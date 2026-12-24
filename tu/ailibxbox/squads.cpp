@@ -186,7 +186,7 @@ s_style_flags style_all;
 const float k_real_max = FLT_MAX;
 
 
-struct placement_properties { long flags; float few_upgrade_chance[4]; float normal[4]; float many_upgrade_chance[4]; };
+struct character_placement_properties { long flags; float few_upgrade_chance[4]; float normal[4]; float many_upgrade_chance[4]; };
 
 struct squad_iterator { squad_datum *datum; s_data_iterator iterator; long index; };
 
@@ -297,7 +297,7 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
                     bool enabled_found = !test_enabled;
                     bool firing_found = !test_firing;
                     for (short i = 0; i < iterator->zone_set->count; i++) {
-                        squads_area_zone_set_entry *entry = &((squads_area_zone_set_entry *)iterator->zone_set->address)[i];
+                        s_area_reference *entry = &((s_area_reference *)iterator->zone_set->address)[i];
                         area_definition *area = zone_get_area(entry->zone_index, entry->area_index);
                         if (area) {
                             if (squad_test_area_type(area_type, (area_definition *)area)) {
@@ -375,12 +375,12 @@ short squad_area_iterator_next(squad_area_iterator *iterator)
             }
         } else if (iterator->iterator_type == 2) {
             while (iterator->next_index != -1) {
-                squads_area_zone_set_entry *entry = 0;
+                s_area_reference *entry = 0;
                 iterator->area_ref_index = iterator->next_index;
                 iterator->next_index++;
                 if (iterator->next_index >= iterator->zone_set->count)
                     iterator->next_index = -1;
-                entry = &((squads_area_zone_set_entry *)iterator->zone_set->address)[iterator->area_ref_index];
+                entry = &((s_area_reference *)iterator->zone_set->address)[iterator->area_ref_index];
                 if (iterator->type_flags & (1 << entry->type)) {
                     short zone_index = entry->zone_index;
                     short area_index = entry->area_index;
@@ -735,7 +735,7 @@ short squad_placement_find_seat(long unit_index, short seat_type, long *selected
 
 
 
-static __forceinline s_scenario_object *squads_identifier_find_scenario_object(const c_object_identifier *identifier, long *scenario_object_index)
+static __forceinline s_scenario_object_datum *squads_identifier_find_scenario_object(const c_object_identifier *identifier, long *scenario_object_index)
 {
     return identifier->find_scenario_object_from_scenario(global_scenario_get(), scenario_object_index);
 }
@@ -989,13 +989,13 @@ void squad_run_placement_script(long actor_index, short squad_index, short team_
     squads_script_location *location = (squads_script_location *)tag_block_get_element_with_size(
         &team->starting_locations, location_index, sizeof(squads_script_location));
     if (location->placement_script_index >= 0 && location->placement_script_index < sc->hs_scripts.count && squads_script_name_length(location->placement_script_name, 32)) {
-        s_hs_script_definition *definition = (s_hs_script_definition *)tag_block_get_element_with_size(
-            &sc->hs_scripts, location->placement_script_index, sizeof(s_hs_script_definition));
+        hs_script *definition = (hs_script *)tag_block_get_element_with_size(
+            &sc->hs_scripts, location->placement_script_index, sizeof(hs_script));
         if (definition->script_type == 4) script_index = location->placement_script_index;
     }
     if (script_index == -1 && team->script_index >= 0 && team->script_index < sc->hs_scripts.count && squads_script_name_length(team->script_name, 32)) {
-        s_hs_script_definition *definition = (s_hs_script_definition *)tag_block_get_element_with_size(
-            &sc->hs_scripts, team->script_index, sizeof(s_hs_script_definition));
+        hs_script *definition = (hs_script *)tag_block_get_element_with_size(
+            &sc->hs_scripts, team->script_index, sizeof(hs_script));
         if (definition->script_type == 4) script_index = team->script_index;
     }
     if (script_index != -1) cs_attach_command_script(actor_index, script_index, -1);
@@ -1103,14 +1103,14 @@ bool squad_update_style(long squad_index, short style_global_index)
 }
 
 // 0x54cf10 (dev ?major_upgrade_chance@@YAXJFPA_N0PAM@Z)
-static __forceinline placement_properties *squads_character_placement_properties_get(long character_index)
+static __forceinline character_placement_properties *squads_character_placement_properties_get(long character_index)
 {
-    placement_properties *result = 0;
+    character_placement_properties *result = 0;
     long index = character_index;
     while (index != NONE) {
         character_definition *definition = (character_definition *)tag_get('char', index);
         if (definition->placement_properties.count > 0) {
-            result = (placement_properties *)definition->placement_properties.address;
+            result = (character_placement_properties *)definition->placement_properties.address;
             break;
         }
         index = definition->parent_reference.index;
@@ -1128,7 +1128,7 @@ extern "C" void major_upgrade_chance(
     // match: 0x566d70: without __restrict the *is_random/*force_major stb stores and *random_chance stfs reorder (extra stb, moved stfs)
     long character_index, short type, bool *__restrict force_major, bool *__restrict is_random, float *__restrict random_chance)
 {
-    placement_properties *properties = squads_character_placement_properties_get(character_index);
+    character_placement_properties *properties = squads_character_placement_properties_get(character_index);
     if (properties) {
         short difficulty = game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
         switch (type) {
@@ -1643,7 +1643,7 @@ void squads_update_dirty_status(void)
 // @address 0x51a530 ?actor_set_active@@YA_NJ_N@Z
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0xd18b8 ?euler_angles2d_from_vector3d@@YAPATreal_euler_angles2d@@PAT1@PBTreal_vector3d@@@Z
-// @address 0x32ef40 ?find_scenario_object_from_scenario@c_object_identifier@@QBAPAUs_scenario_object@@PAUscenario@@PAJ@Z
+// @address 0x32ef40 ?find_scenario_object_from_scenario@c_object_identifier@@QBAPAUs_scenario_object_datum@@PAUscenario@@PAJ@Z
 // @address 0x10cdf8 ?internal_object_get_markers_by_string_id@@YAFJJPAUobject_marker@@F_N@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 
@@ -2087,7 +2087,7 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float fal
                 long area_count = areas->num_dynamic_areas;
                 if (area_count >= 10)
                     break;
-                squads_area_zone_set_entry *entry = &((squads_area_zone_set_entry *)tag_block->address)[i];
+                s_area_reference *entry = &((s_area_reference *)tag_block->address)[i];
                 short zone_index = entry->zone_index;
                 scenario *scenario = global_scenario_get();
                 short area_index = entry->area_index;

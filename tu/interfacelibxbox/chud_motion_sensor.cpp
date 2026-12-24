@@ -149,7 +149,7 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
             object_datum *player_unit = (object_datum *)object_get_and_verify_type(player->unit_index, 8195);
             for (long entity_index = 0; entity_index < 20; ++entity_index)
             {
-                s_tracked_entity *entity = &m_tracked_entities[entity_index];
+                s_motion_sensor_tracked_entity *entity = &m_tracked_entities[entity_index];
                 long object_index = entity->tracked_object_index;
                 if (object_index != -1)
                 {
@@ -301,7 +301,7 @@ void c_chud_motion_sensor::update_tracked_entities(bool)
         chud_motion_sensor_object_marker_begin();
         for (long index = 0; index < 20; ++index)
         {
-            s_tracked_entity *entity = &m_tracked_entities[index];
+            s_motion_sensor_tracked_entity *entity = &m_tracked_entities[index];
             if (entity->tracked_object_index != -1)
             {
                 void *object = object_try_and_get_and_verify_type(entity->tracked_object_index, 0xffffffff);
@@ -374,7 +374,7 @@ void c_chud_motion_sensor::update_tracked_entity(long entity_index, const real_p
     c_chud_motion_sensor * sensor = this;
     // match: 0x1439d0: __restrict keeps the entity->delay lwz below the origin.x lfs (removal hoists it above)
     const real_point3d *__restrict observer_position = position;
-    s_tracked_entity *entity = &sensor->m_tracked_entities[entity_index];
+    s_motion_sensor_tracked_entity *entity = &sensor->m_tracked_entities[entity_index];
     real_point3d origin;
     object_get_origin(entity->tracked_object_index, &origin);
     entity->squared_distance = distance_squared3d(&origin, observer_position);
@@ -386,7 +386,7 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
     float greatest_age = 0.0f;
     long slot = -1;
     for (long index = 0; index < 20; ++index) {
-        s_tracked_entity *entity = &m_tracked_entities[index];
+        s_motion_sensor_tracked_entity *entity = &m_tracked_entities[index];
         if (entity->tracked_object_index != -1) {
             if (entity->squared_distance > greatest_age) {
                 greatest_age = entity->squared_distance;
@@ -399,7 +399,7 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
     }
     if (slot == -1) slot = 0;
     if (slot != -1) {
-        s_tracked_entity *entity = &m_tracked_entities[slot];
+        s_motion_sensor_tracked_entity *entity = &m_tracked_entities[slot];
         entity->tracked_object_index = object_index;
         entity->ping_timer = 0;
         entity->squared_distance = 0.0f;
@@ -431,7 +431,7 @@ bool c_chud_motion_sensor::enemies_nearby()
         {
             for (long entity_index = 0; entity_index < 20; ++entity_index)
             {
-                s_tracked_entity *entity = &m_tracked_entities[entity_index];
+                s_motion_sensor_tracked_entity *entity = &m_tracked_entities[entity_index];
                 if (entity->tracked_object_index != -1)
                 {
                     object_datum *object = (object_datum *)object_try_and_get_and_verify_type(entity->tracked_object_index, ~0ul);
@@ -526,7 +526,7 @@ __forceinline c_chud_motion_sensor::e_blip_size c_chud_motion_sensor::object_get
         if (type_mask & 0x1003)
             size = (e_blip_size)TAG_GET(0, unit_definition, object->definition_index)->blip_type;
         else if (type_mask & 0x800)
-            size = (e_blip_size)TAG_GET(0, creature_definition, object->definition_index)->blip_type;
+            size = (e_blip_size)TAG_GET(0, _creature_definition, object->definition_index)->blip_type;
     }
     return size;
 }
@@ -561,7 +561,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     float yaw = player_control_globals->output_state[m_user_index].action.look.yaw + 1.5707964f;
     float sin_forward = (float)sin((double)-yaw);
     float cos_forward = (float)cos((double)-yaw);
-    s_motion_sensor_contact *contact = &m_histories[contact_index];
+    s_motion_sensor_history *contact = &m_histories[contact_index];
     contact->active = 0;
     m_custom_blip_count = 0;
     for (long navpoint_index = 0; navpoint_index < NUMBEROF(chud_navpoint_manager->navpoints); navpoint_index++)
@@ -579,7 +579,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     }
     for (long entity_index = 0; entity_index < 20; entity_index++)
     {
-        s_tracked_entity *tracked = &m_tracked_entities[entity_index];
+        s_motion_sensor_tracked_entity *tracked = &m_tracked_entities[entity_index];
         long object_index = tracked->tracked_object_index;
         bool skip = false;
         if (object_index != -1 && (((1 << sensor_blip_object_get(object_index)->type) & 8) != 0))
@@ -630,7 +630,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
 bool c_chud_motion_sensor::entity_create_blip(
     long entity_index, s_motion_sensor_blip *blip, real_point3d *origin, real_point2d *override_position, float forward_x, float forward_y)
 {
-    s_tracked_entity *entity = entity_index == -1 ? 0 : &m_tracked_entities[entity_index];
+    s_motion_sensor_tracked_entity *entity = entity_index == -1 ? 0 : &m_tracked_entities[entity_index];
     bool result = false;
     if (entity_index == -1 || entity->tracked_object_index != -1)
     {

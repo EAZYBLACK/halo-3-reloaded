@@ -15,7 +15,7 @@
 #include "rasterizer/rasterizer_timing_types.h"
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char rasterizer_timing_record_size[(sizeof(void *) != 4 || (sizeof(s_rasterizer_timing_record) == 0x60)) ? 1 : -1];
+typedef char rasterizer_timing_record_size[(sizeof(void *) != 4 || (sizeof(s_rasterizer_timing_data) == 0x60)) ? 1 : -1];
 typedef char rasterizer_timing_globals_free_records_offset[(sizeof(void *) != 4 || (offsetof(s_rasterizer_timing_globals, free_records) == 0x1148)) ? 1 : -1];
 typedef char rasterizer_timing_globals_present_free_offset[
     (sizeof(void *) != 4 || (offsetof(s_rasterizer_timing_globals, present_free_records) == 0x12f0)) ? 1 : -1];
@@ -43,7 +43,7 @@ void rasterizer_globals_initialize(void)
     memset(&g_rasterizer_timing_globals, 0, sizeof(g_rasterizer_timing_globals));
     InitializeSListHead(&g_rasterizer_timing_globals.presented_records);
     InitializeSListHead(&g_rasterizer_timing_globals.free_records);
-    s_rasterizer_timing_record *record = g_rasterizer_timing_globals.published_time_set_queue;
+    s_rasterizer_timing_data *record = g_rasterizer_timing_globals.published_time_set_queue;
     for (long count = 0; count < k_timing_record_count; count++, record++)
         record->link.Next = 0;
     g_rasterizer_timing_globals.free_records_initialized = true;
@@ -99,7 +99,7 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
             reversed = cursor;
             cursor = next;
         }
-        s_rasterizer_timing_record *record = CONTAINING_RECORD(reversed, s_rasterizer_timing_record, link);
+        s_rasterizer_timing_data *record = CONTAINING_RECORD(reversed, s_rasterizer_timing_data, link);
 
         PSLIST_ENTRY rest = record->link.Next;
         while (rest) {
@@ -115,7 +115,7 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
         PSLIST_ENTRY free_entry = InterlockedPopEntrySList(&g_rasterizer_timing_globals.free_records);
         __lwsync();
         if (free_entry) {
-            s_rasterizer_timing_record *free_record = CONTAINING_RECORD(free_entry, s_rasterizer_timing_record, link);
+            s_rasterizer_timing_data *free_record = CONTAINING_RECORD(free_entry, s_rasterizer_timing_data, link);
 #ifdef HALO3_64BIT
 { __int64 * s = (__int64 *)record; __int64 *__restrict d = (__int64 *)free_record; for (long n = (long)(sizeof(*record) / sizeof(__int64)); n > 0; n--) { *d++ = *s++; } }
 #else

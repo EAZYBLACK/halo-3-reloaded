@@ -80,7 +80,7 @@ static const long k_device_function_not_fully_open = 581;
 struct s_data_array;
 
 
-struct s_scenario_device_element {
+struct scenario_device_group {
     char name[32];
     float initial_value;
     unsigned long flags;
@@ -95,14 +95,14 @@ struct s_device_groups_data_publisher
 };
 
 
-struct s_scenario_device_properties {
+struct s_scenario_device_datum {
     short power_group_index;
     short position_group_index;
     unsigned long flags;
 };
 
-struct s_scenario_device : s_scenario_object {
-    s_scenario_device_properties device;
+struct s_scenario_device : s_scenario_object_datum {
+    s_scenario_device_datum device;
 };
 
 struct s_devices_function_group_index { long value; };
@@ -119,7 +119,7 @@ static __forceinline long devices_datum_new_with_value(float value, unsigned sho
 {
     long index = datum_new(g_device_groups_data);
     if (index != -1) {
-        s_device_group_datum *datum = datum_get<s_device_group_datum>(g_device_groups_data, index);
+        device_group_datum *datum = datum_get<device_group_datum>(g_device_groups_data, index);
         datum->desired_value = value;
         datum->flags = flags;
         datum->initial_value = value;
@@ -157,7 +157,7 @@ void devices_initialize_for_new_map(void)
     data_delete_all(data);
     scenario *scenario = global_scenario_get();
     for (long i = 0; i < scenario->device_groups.count; ++i) {
-        s_scenario_device_element *element = TAG_BLOCK_GET_ELEMENT(&scenario->device_groups, i, s_scenario_device_element);
+        scenario_device_group *element = TAG_BLOCK_GET_ELEMENT(&scenario->device_groups, i, scenario_device_group);
         unsigned short flags = 0;
         if (element->flags & 1)
             flags = 1;
@@ -171,15 +171,15 @@ struct s_state;
 // @address 0x36e4a8 ?device_unplace@@YAXJ@Z
 void device_unplace(long object_index)
 {
-    device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+    _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
     if (device->power_group_index != -1) {
-        if (datum_get<s_device_group_datum>(g_device_groups_data, device->power_group_index)->flags & 4)
+        if (datum_get<device_group_datum>(g_device_groups_data, device->power_group_index)->flags & 4)
             datum_delete(g_device_groups_data, device->power_group_index);
     }
     long position_group_index = device->position_group_index;
     device->power_group_index = -1;
     if (position_group_index != -1) {
-        if (datum_get<s_device_group_datum>(g_device_groups_data, position_group_index)->flags & 4)
+        if (datum_get<device_group_datum>(g_device_groups_data, position_group_index)->flags & 4)
             datum_delete(g_device_groups_data, position_group_index);
     }
     device->position_group_index = -1;
@@ -213,7 +213,7 @@ long device_group_get_from_scenario_index(short scenario_index)
     long group_index = -1;
     if (scenario_index >= 0 && scenario_index < global_scenario_get()->device_groups.count) {
         group_index = datum_absolute_index_to_index(g_device_groups_data, scenario_index);
-        s_device_group_datum *group = datum_get<s_device_group_datum>(g_device_groups_data, group_index);
+        device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, group_index);
         if (group->flags & 4)
             group_index = -1;
     }
@@ -225,7 +225,7 @@ bool device_has_actual_position(long object_index, long, bool *out)
 {
     bool result = false;
     if (object_index != -1) {
-        device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+        _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
         if (device->device_flags & 128) {
             *out = true;
             result = true;
@@ -238,13 +238,13 @@ bool device_has_actual_position(long object_index, long, bool *out)
 // @address 0x36ebd0 ?device_set_animation_changed@@YAXJ@Z
 void device_set_animation_changed(long object_index)
 {
-    device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+    _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
     if ((1 << device->object_type) & 0x190) {
         device->device_flags |= 4;
         object_wake(object_index);
     }
     for (long child_index = device->first_child_object_index; child_index != -1;
-         child_index = ((device_datum *)object_header_get(child_index)->datum)->next_object_index) {
+         child_index = ((_device_datum *)object_header_get(child_index)->datum)->next_object_index) {
         device_set_animation_changed(child_index);
     }
 }
@@ -254,17 +254,17 @@ void device_set_animation_changed(long object_index)
 void device_group_change_only_once_more_set(long group_index, bool change_only_once_more)
 {
     if (group_index != -1) {
-        s_device_group_datum *group = datum_get<s_device_group_datum>(g_device_groups_data, group_index);
+        device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, group_index);
         if (change_only_once_more)
             group->flags |= 1;
         else
             group->flags &= ~1;
         group->flags &= ~2;
 
-        c_object_iterator<device_datum> iterator;
+        c_object_iterator<_device_datum> iterator;
         iterator.begin(0x190, 0);
         while (iterator.next()) {
-            device_datum *device = iterator.get_datum();
+            _device_datum *device = iterator.get_datum();
             if (device->power_group_index == group_index)
                 object_wake(iterator.get_index());
             if (device->position_group_index == group_index)
@@ -278,7 +278,7 @@ void device_group_change_only_once_more_set(long group_index, bool change_only_o
 void device_set_power(long device_index, float power)
 {
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_header_get(device_index)->datum;
+        _device_datum *device = (_device_datum *)object_header_get(device_index)->datum;
         device_set_animation_changed(device_index);
         device->power = power;
         object_wake(device_index);
@@ -291,7 +291,7 @@ void device_set_power(long device_index, float power)
 void device_set_actual_position(long object_index, float position)
 {
     if (object_index != -1) {
-        device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+        _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
         if (device->position_group_index != -1)
             device_group_set_actual_value(device->position_group_index, position);
         device->device_flags |= 128;
@@ -314,14 +314,14 @@ void device_group_set_actual_value(long device_group_index, float value)
 {
     if (device_group_index != -1) {
         value = DEVICES_PIN(value, 0.0f, 1.0f);
-        s_device_group_datum *group = datum_get<s_device_group_datum>(g_device_groups_data, device_group_index);
+        device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, device_group_index);
         group->desired_value = value;
 
-        c_object_iterator<device_datum> iterator;
+        c_object_iterator<_device_datum> iterator;
         iterator.begin(0x190, 0);
         while (iterator.next()) {
             long device_index = iterator.get_index();
-            device_datum *device = iterator.get_datum();
+            _device_datum *device = iterator.get_datum();
             if (device->power_group_index == device_group_index) {
                 device_set_animation_changed(device_index);
                 device->power = value;
@@ -396,9 +396,9 @@ class c_restricted_memory;
 
 class c_animation_channel;
 
-static __forceinline device_datum *devices_device_get(long object_index)
+static __forceinline _device_datum *devices_device_get(long object_index)
 {
-    return (device_datum *)object_header_get(object_index)->datum;
+    return (_device_datum *)object_header_get(object_index)->datum;
 }
 
 static __forceinline bool devices_device_has_animation(long object_index)
@@ -417,7 +417,7 @@ struct s_animation_event_data;
 // @address 0x36e408 ?device_new@@YA_NJPAUobject_placement_data@@PA_N@Z
 bool device_new(long object_index, object_placement_data *placement, bool *out_of_memory)
 {
-    device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+    _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
     device->position_group_index = -1;
     device->power_group_index = -1;
     device->position_channel.initialize();
@@ -445,8 +445,8 @@ bool device_new(long object_index, object_placement_data *placement, bool *out_o
 void device_preprocess_node_orientations(
     long object_index, const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations)
 {
-    device_datum *device = devices_device_get(object_index);
-    s_object_definition *definition = (s_object_definition *)tag_get(0, device->definition);
+    _device_datum *device = devices_device_get(object_index);
+    _object_definition *definition = (_object_definition *)tag_get(0, device->definition);
     if (definition->model.index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
         if (model->render_model_index != -1) {
@@ -471,7 +471,7 @@ bool device_set_overlay_track(long object_index, long value)
     bool result = false;
     if (object_index != -1)
     {
-        device_datum *state = (device_datum *)object_try_and_get_and_verify_type(object_index, 400);
+        _device_datum *state = (_device_datum *)object_try_and_get_and_verify_type(object_index, 400);
         if (state != 0 && (unsigned short)devices_device_get(object_index)->animation.offset != 0xffff)
         {
             unsigned char ok;
@@ -504,7 +504,7 @@ bool device_setup_position_animation_channel(long object_index, long name)
     bool success = false;
     if (object_index != -1 && devices_device_has_animation(object_index))
     {
-        device_datum *device = devices_device_get(object_index);
+        _device_datum *device = devices_device_get(object_index);
         void *manager = devices_device_block_get(object_index, &device->animation);
         success = ((c_animation_manager *)manager)->setup_animation_channel_by_name(
             (c_animation_channel *)&device->position_channel, name, 64);
@@ -522,7 +522,7 @@ bool device_setup_power_and_overlay_track_animation_channel(long object_index, l
     bool success = false;
     if (object_index != -1 && devices_device_has_animation(object_index))
     {
-        device_datum *device = devices_device_get(object_index);
+        _device_datum *device = devices_device_get(object_index);
         void *manager = devices_device_block_get(object_index, &device->animation);
         success = ((c_animation_manager *)manager)->setup_animation_channel_by_name(
             (c_animation_channel *)&device->power_and_overlay_track_channel, animation_name, 64);
@@ -595,7 +595,7 @@ extern "C" bool update_device_animation_control(long object_index, s_device_anim
     c_animation_channel *channel, float playback_ratio, float *out_playback_ratio)
 {
     bool finished = false;
-    device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+    _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
     if (channel->valid())
     {
         float seconds_per_tick = game_time_globals->tick_length;
@@ -651,10 +651,10 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
     bool result = false;
     if (device_index != -1)
     {
-        device_datum *device = (device_datum *)object_try_and_get_and_verify_type(device_index, 400);
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 400);
         if (device)
         {
-            s_object_definition *definition = (s_object_definition *)tag_get(0, device->definition);
+            _object_definition *definition = (_object_definition *)tag_get(0, device->definition);
             if (definition->model.index != -1)
             {
                 s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
@@ -809,25 +809,25 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
 }
 
 // match: the unsigned flag wrapper preserves terminal test/set signedness and scheduling.
-static __forceinline c_flags_no_init<long, unsigned short, 16> &devices_terminal_flag_bits(s_terminal_datum *terminal)
+static __forceinline c_flags_no_init<long, unsigned short, 16> &devices_terminal_flag_bits(_terminal_datum *terminal)
 {
     return *(c_flags_no_init<long, unsigned short, 16> *)&terminal->flags;
 }
 
-static __forceinline device_datum *devices_touched_object_get(long object_index)
+static __forceinline _device_datum *devices_touched_object_get(long object_index)
 {
-    return (device_datum *)object_header_get(object_index)->datum;
+    return (_device_datum *)object_header_get(object_index)->datum;
 }
 static __forceinline void devices_control_touched(long control_index, long unit_index)
 {
-    device_datum *control = devices_touched_object_get(control_index);
+    _device_datum *control = devices_touched_object_get(control_index);
     s_control_definition *definition = (s_control_definition *)tag_get(0, control->definition);
     if (definition->triggers_when == 0)
         control_toggle(control_index);
 }
 static __forceinline bool devices_terminal_allow_interaction(long terminal_index)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)devices_touched_object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)devices_touched_object_get(terminal_index);
     bool result = false;
     if ((unsigned short)terminal->state == 0 && !devices_terminal_flag_bits(terminal).test(0))
         result = true;
@@ -838,7 +838,7 @@ static __forceinline void devices_terminal_touched(long terminal_index, long uni
     object_wake(terminal_index);
     if (devices_terminal_allow_interaction(terminal_index))
     {
-        s_terminal_datum *terminal = (s_terminal_datum *)devices_touched_object_get(terminal_index);
+        _terminal_datum *terminal = (_terminal_datum *)devices_touched_object_get(terminal_index);
         devices_terminal_flag_bits(terminal).set(0, true);
         terminal->reader_unit_index = unit_index;
     }
@@ -847,7 +847,7 @@ static __forceinline void devices_terminal_touched(long terminal_index, long uni
 // @address 0x36ef08 ?device_touched@@YAXJJ@Z
 void device_touched(long device_index, long unit_index)
 {
-    device_datum *device = devices_touched_object_get(device_index);
+    _device_datum *device = devices_touched_object_get(device_index);
     switch (device->object_type)
     {
     case _object_type_terminal:
@@ -876,20 +876,20 @@ static __forceinline bool devices_control_allow_interaction(long device_index, c
     return result;
 }
 
-static __forceinline s_device_group_datum *devices_group_get(long index)
+static __forceinline device_group_datum *devices_group_get(long index)
 {
-    return datum_get<s_device_group_datum>(g_device_groups_data, index);
+    return datum_get<device_group_datum>(g_device_groups_data, index);
 }
 
 static __forceinline bool devices_groups_allow_interaction(long device_index)
 {
-    device_datum *device = (device_datum *)object_header_get(device_index)->datum;
+    _device_datum *device = (_device_datum *)object_header_get(device_index)->datum;
     bool result = false;
     if (device->position_group_index != -1)
     {
         result = true;
-        s_device_group_datum *position_group = devices_group_get(device->position_group_index);
-        s_device_group_datum *power_group = devices_group_get(device->power_group_index);
+        device_group_datum *position_group = devices_group_get(device->position_group_index);
+        device_group_datum *power_group = devices_group_get(device->power_group_index);
         if ((position_group->flags & 1) && (position_group->flags & 2))
             result = false;
         if (device->device_flags & 2)
@@ -963,12 +963,12 @@ static __forceinline void devices_set_door_occlusion(long bsp_index, long door_i
 // @address 0xfed10 device_update_portals
 extern "C" void device_update_portals(long object_index)
 {
-    s_machine_datum *device = (s_machine_datum *)object_header_get(object_index)->datum;
+    _machine_datum *device = (_machine_datum *)object_header_get(object_index)->datum;
     s_machine_definition *definition = (s_machine_definition *)tag_get(0, device->definition);
     bool active = false;
     if (device->position_group_index != -1) {
         bool present = ((device->device_flags & 0x100) != 0 &&
-                           datum_get<s_device_group_datum>(g_device_groups_data, device->position_group_index)->desired_value != 0.0f) ||
+                           datum_get<device_group_datum>(g_device_groups_data, device->position_group_index)->desired_value != 0.0f) ||
             device->position != 0.0f;
         active = present;
     }
@@ -984,8 +984,8 @@ extern "C" void device_update_portals(long object_index)
 // @address 0x36ed70 ?device_place@@YAXJPAUs_scenario_device@@@Z
 void device_place(long object_index, s_scenario_device *scenario_device)
 {
-    device_datum *device = (device_datum *)object_header_get(object_index)->datum;
-    s_scenario_device_properties *properties = &scenario_device->device;
+    _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
+    s_scenario_device_datum *properties = &scenario_device->device;
     if (properties->power_group_index == -1)
         device->power_group_index = device_group_new((properties->flags & 2) ? 0.0f : 1.0f, 4);
     else
@@ -994,8 +994,8 @@ void device_place(long object_index, s_scenario_device *scenario_device)
         device->position_group_index = device_group_new((properties->flags & 1) ? 1.0f : 0.0f, 4 | ((properties->flags >> 2) & 1));
     else
         device->position_group_index = device_group_get_from_scenario_index(properties->position_group_index);
-    device->power = datum_get<s_device_group_datum>(g_device_groups_data, device->power_group_index)->desired_value;
-    device->position = datum_get<s_device_group_datum>(g_device_groups_data, device->position_group_index)->desired_value;
+    device->power = datum_get<device_group_datum>(g_device_groups_data, device->power_group_index)->desired_value;
+    device->position = datum_get<device_group_datum>(g_device_groups_data, device->position_group_index)->desired_value;
     if (properties->flags & 8)
         device->device_flags |= 1;
     if (properties->flags & 0x10)
@@ -1013,7 +1013,7 @@ void device_effect_new(long object_index, long effect_index)
 {
     if (effect_index != NONE)
     {
-        device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+        _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
         s_damage_owner owner = device->damage_owner;
         switch (tag_get_group_tag(effect_index))
         {
@@ -1034,7 +1034,7 @@ bool device_group_set_desired_value(long device_index, long device_group_index, 
     bool changed = false;
     value = DEVICES_PIN(value, 0.0f, 1.0f);
     if (device_group_index != -1) {
-        s_device_group_datum *group = datum_get<s_device_group_datum>(g_device_groups_data, device_group_index);
+        device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, device_group_index);
         if (group->desired_value != value) {
             if (!TEST_BIT(group->flags, 0) || !TEST_BIT(group->flags, 1)) {
                 group->desired_value = value;
@@ -1044,10 +1044,10 @@ bool device_group_set_desired_value(long device_index, long device_group_index, 
         }
     }
     if (changed) {
-        c_object_iterator<device_datum> iterator;
+        c_object_iterator<_device_datum> iterator;
         iterator.begin(0x190, 0);
         while (iterator.next()) {
-            device_datum *device = iterator.get_datum();
+            _device_datum *device = iterator.get_datum();
             long object_index = iterator.get_index();
             s_device_definition *definition =
                 (s_device_definition *)tag_get(0, device->definition_index);
@@ -1079,14 +1079,14 @@ static __forceinline bool devices_update_game_is_predicted()
 }
 static __forceinline bool devices_update_object_has_animation_manager(long object_index)
 {
-    device_datum *object = (device_datum *)object_header_get(object_index)->datum;
+    _device_datum *object = (_device_datum *)object_header_get(object_index)->datum;
     return (unsigned short)object->animation.offset != 0xffff;
 }
 
 // @address 0xfc7f8 ?machine_update@@YA_NJ@Z
 bool machine_update(long object_index)
 {
-    s_machine_datum *device = (s_machine_datum *)object_header_get(object_index)->datum;
+    _machine_datum *device = (_machine_datum *)object_header_get(object_index)->datum;
     s_control_definition *definition = (s_control_definition *)tag_get(0, device->definition_index);
     c_animation_manager *animation_manager = 0;
     bool has_animation = false;
@@ -1223,7 +1223,7 @@ static __forceinline float devices_function_ticks_to_seconds(float ticks)
 {
     return game_time_globals->tick_length * ticks;
 }
-static __forceinline s_devices_function_group_index devices_function_group_index(const s_machine_datum *machine)
+static __forceinline s_devices_function_group_index devices_function_group_index(const _machine_datum *machine)
 {
     s_devices_function_group_index result;
     result.value = machine->position_group_index;
@@ -1233,7 +1233,7 @@ static __forceinline s_devices_function_group_index devices_function_group_index
 bool device_compute_function_value(long object_index, long function, long index,
     float *out_value, bool *out_active, bool *out_changed)
 {
-    device_datum *device = (device_datum *)object_header_get(object_index)->datum;
+    _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
     s_device_definition *definition = (s_device_definition *)tag_get(0, device->definition_index);
     bool result = true;
     float value = 0.0f;
@@ -1266,8 +1266,8 @@ bool device_compute_function_value(long object_index, long function, long index,
             value = 1.0f;
         if (device->object_type == _object_type_machine && device->position_group_index != -1)
         {
-            s_machine_datum *machine = (s_machine_datum *)object_header_get(object_index)->datum;
-            s_device_group_datum *group = datum_get<s_device_group_datum>(g_device_groups_data, devices_function_group_index(machine).value);
+            _machine_datum *machine = (_machine_datum *)object_header_get(object_index)->datum;
+            device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, devices_function_group_index(machine).value);
             if ((machine->machine_flags.get_unsafe() & 1)
                 || (machine->machine_flags.get_unsafe() & 4)
                 || (machine->machine_flags.get_unsafe() & 8)

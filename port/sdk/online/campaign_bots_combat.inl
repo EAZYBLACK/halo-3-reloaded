@@ -29,7 +29,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     info.radius = 2.6f;
     if (slot < 0 || slot >= 4 || !global_game_globals || slot >= global_game_globals->grenades.count())
         return info;
-    const s_grenade_definition *grenade = &((const s_grenade_definition *)global_game_globals->grenades.address)[slot];
+    const s_game_globals_grenade *grenade = &((const s_game_globals_grenade *)global_game_globals->grenades.address)[slot];
     if (grenade->projectile.index == NONE)
         return info;
     const projectile_definition *projectile = (const projectile_definition *)tag_get('proj', grenade->projectile.index);

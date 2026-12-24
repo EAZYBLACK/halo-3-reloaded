@@ -4,7 +4,7 @@
 #include "math/real_math_types.h"
 #include "memory/data_types.h"
 
-struct s_object_acceleration_info {
+struct s_damage_acceleration {
     real_point3d epicenter;
     real_vector3d acceleration;
     long object_index;

@@ -4,7 +4,7 @@
 #include <stddef.h>
 struct render_lighting;
 struct s_render_object_info;
-struct s_shield_impact_definition;
+struct s_shield_impact_parameters;
 struct s_shader_extern_info;
 
 struct s_mesh_part_counter {
@@ -35,7 +35,7 @@ struct s_context_mesh_part {
   unsigned short mesh_index;
   unsigned short region_index;
   long render_method_index;
-  const s_shield_impact_definition *shield_impact;
+  const s_shield_impact_parameters *shield_impact;
 };
 
 struct s_render_object_globals {

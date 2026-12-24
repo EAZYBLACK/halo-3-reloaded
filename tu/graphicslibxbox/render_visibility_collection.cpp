@@ -90,7 +90,7 @@ static __forceinline float render_visibility_collection_equipment_fraction(long 
     return fraction;
 }
 
-static __forceinline bool render_visibility_collection_group_contains(const s_cinematics_new_group *group, long object_index)
+static __forceinline bool render_visibility_collection_group_contains(const s_cinematic_clip_global *group, long object_index)
 {
     bool found = false;
     for (long index = 0; index < group->count; index++)
@@ -120,7 +120,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
 {
     object_header_datum *header = object_header_get(object_index);
     object_datum *object = OBJECT_GET(object_index, object_datum, _object_mask_all);
-    s_object_definition *definition = TAG_GET('obje', s_object_definition, object->definition_index);
+    _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
     if (info->shader_extern_info == 0)
         return;
     if (((1 << header->object_type) & 0x1003) != 0)
@@ -157,7 +157,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     {
         info->cinematic_clip_plane_mask = 0UL;
         long group_count = cinematic_new_globals->clip_count;
-        s_cinematics_new_group *group = &cinematic_new_globals->clip[0];
+        s_cinematic_clip_global *group = &cinematic_new_globals->clip[0];
         for (long group_index = 0; group_index < group_count; ++group_index)
         {
             bool found = render_visibility_collection_group_contains(group, object_index);
@@ -185,7 +185,7 @@ extern "C" char *render_object_get_render_state_last_level_of_detail(long object
     char *result = 0;
     long index = object_get_cached_render_state(object_index);
     if (index != -1)
-        result = &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->last_level_of_detail_rendered;
+        result = &datum_get_typed<object_render_state>(g_cached_object_render_states, index)->last_level_of_detail_rendered;
     return result;
 }
 
@@ -204,8 +204,8 @@ extern "C" void render_visibility_get_render_model(long object_index, long mode,
     real_matrix4x3 **node_matrices, long *__restrict node_count)
 {
     object_datum *object = object_get(object_index);
-    s_object_definition *definition =
-        TAG_GET('obje', s_object_definition, object->definition_index);
+    _object_definition *definition =
+        TAG_GET('obje', _object_definition, object->definition_index);
     long model_index = definition->model.index;
     if (model_index != -1)
     {
@@ -245,7 +245,7 @@ extern "C" char *render_object_get_render_state_info(long object_index)
     long index = object_get_cached_render_state(object_index);
     if (index != -1)
         result = reinterpret_cast<char *>(
-            &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->render_info);
+            &datum_get_typed<object_render_state>(g_cached_object_render_states, index)->render_info);
     return result;
 }
 
@@ -321,7 +321,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
         short instance_index = -1;
         object_header_datum *header = object_header_get(object_index);
         if (header->object_type == 6)
-            instance_index = (short)((s_scenery_object *)header->datum)->lightmap_object_index;
+            instance_index = (short)((_scenery_datum *)header->datum)->lightmap_object_index;
         info->scenery_instance_index = instance_index;
         real_matrix4x3 *node_matrices;
         long node_count;
@@ -392,8 +392,8 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                     long cache_index = g_object_render_data[absolute_object_index];
                     if (cache_index != -1)
                     {
-                        s_visibility_cached_object_render_state *entry =
-                            datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, cache_index);
+                        object_render_state *entry =
+                            datum_get_typed<object_render_state>(g_cached_object_render_states, cache_index);
                         if (entry->object_index == object_index)
                             entry->frame_index = c_render_globals::get_frame_index();
                     }
@@ -442,7 +442,7 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
         levels, false, false, NONE);
     if (hierarchy_index != NONE)
     {
-        s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
+        s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
         hierarchy->region_cluster_bitvector_index = 0xffff;
         SET_BIT(hierarchy->flags, 3, true);
         SET_BIT(hierarchy->flags, 2, true);

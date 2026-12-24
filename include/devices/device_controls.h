@@ -5,13 +5,13 @@
 #include "devices/device_datum.h"
 #include "scenario/scenario_objects.h"
 
-struct control_datum : device_datum
+struct control_datum : _device_datum
 {
     unsigned long control_flags;
     short hud_override_index;
 };
 
-struct s_scenario_control : s_scenario_object
+struct s_scenario_control : s_scenario_object_datum
 {
     short power_group_index;
     short position_group_index;

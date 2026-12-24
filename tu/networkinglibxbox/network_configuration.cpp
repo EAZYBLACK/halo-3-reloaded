@@ -757,10 +757,10 @@ int network_configuration_get_player_class(s_player_profile_summary *profile)
 #if !defined(_XBOX) || defined(__clang__)
 // The title server delivers the Xbox configuration layout in big-endian byte order.
 static_assert(sizeof(unsigned long) == 4, "Network configuration words must be four bytes");
-static_assert(sizeof(s_bandwidth_host_preference_weights) == 0x34, "Network configuration layout");
-static_assert(sizeof(s_matchmaking_desirability_configuration) == 0x5c, "Network configuration layout");
+static_assert(sizeof(s_bandwidth_configuration_host_preference_table) == 0x34, "Network configuration layout");
+static_assert(sizeof(s_logic_matchmaking_desirability) == 0x5c, "Network configuration layout");
 static_assert(sizeof(s_entity_relevance_configuration) == 0x10, "Network configuration layout");
-static_assert(sizeof(s_position_relevance_configuration) == 0x10, "Network configuration layout");
+static_assert(sizeof(s_simulation_position_relevance) == 0x10, "Network configuration layout");
 static_assert(sizeof(s_simulation_range) == 0x8, "Network configuration layout");
 static_assert(sizeof(s_simulation_entity_creation_configuration) == 0x10, "Network configuration layout");
 static_assert(sizeof(real_bounds) == 0x8, "Network configuration layout");
@@ -768,7 +768,7 @@ static_assert(sizeof(s_simulation_entity_update_configuration) == 0x3c, "Network
 static_assert(sizeof(s_observer_connection_initiation_retry_parameters) == 0x24, "Network configuration layout");
 static_assert(sizeof(s_network_observer_stream_parameters) == 0x30, "Network configuration layout");
 static_assert(sizeof(s_channel_configuration) == 0x10, "Network configuration layout");
-static_assert(sizeof(s_online_lsp_configuration) == 0x14, "Network configuration layout");
+static_assert(sizeof(s_lsp_configuration) == 0x14, "Network configuration layout");
 static_assert(sizeof(s_network_configuration_map_entry) == 0x10, "Network configuration layout");
 
 template<typename t_scalar>
@@ -781,7 +781,7 @@ static void network_configuration_byte_swap(t_scalar &value)
     memcpy(&value, &bits, sizeof(bits));
 }
 
-static void network_configuration_byte_swap(s_bandwidth_host_preference_weights &configuration)
+static void network_configuration_byte_swap(s_bandwidth_configuration_host_preference_table &configuration)
 {
     network_configuration_byte_swap(configuration.connectivity);
     network_configuration_byte_swap(configuration.host_bonus);
@@ -818,13 +818,13 @@ static void network_configuration_byte_swap(s_bandwidth_configuration &configura
     network_configuration_byte_swap(configuration.host_speculative_migration_required_match_host_bandwidth_difference);
     network_configuration_byte_swap(configuration.host_speculative_migration_required_custom_host_rating_difference);
     network_configuration_byte_swap(configuration.host_speculative_migration_required_custom_host_bandwidth_difference);
-    for (s_bandwidth_host_preference_weights &entry : configuration.host_preferences)
+    for (s_bandwidth_configuration_host_preference_table &entry : configuration.host_preferences)
         network_configuration_byte_swap(entry);
     network_configuration_byte_swap(configuration.host_preference_connectivity_rankings_spread);
     network_configuration_byte_swap(configuration.host_preference_host_rankings_spread);
 }
 
-static void network_configuration_byte_swap(s_matchmaking_desirability_configuration &configuration)
+static void network_configuration_byte_swap(s_logic_matchmaking_desirability &configuration)
 {
     network_configuration_byte_swap(configuration.add_to_match_desirability_bonus);
     network_configuration_byte_swap(configuration.desirability_per_player);
@@ -859,7 +859,7 @@ static void network_configuration_byte_swap(s_entity_relevance_configuration &co
         network_configuration_byte_swap(entry);
 }
 
-static void network_configuration_byte_swap(s_position_relevance_configuration &configuration)
+static void network_configuration_byte_swap(s_simulation_position_relevance &configuration)
 {
     network_configuration_byte_swap(configuration.distance_to_player_threshold);
     network_configuration_byte_swap(configuration.aiming_vector_high_tolerance);
@@ -1119,7 +1119,7 @@ static void network_configuration_byte_swap(s_channel_configuration &configurati
     network_configuration_byte_swap(configuration.establishment_timeout);
 }
 
-static void network_configuration_byte_swap(s_online_lsp_configuration &configuration)
+static void network_configuration_byte_swap(s_lsp_configuration &configuration)
 {
     network_configuration_byte_swap(configuration.port);
     network_configuration_byte_swap(configuration.port_count);

@@ -77,7 +77,7 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
     s_character_physics_update_output_datum *output)
 {
     creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, 4096);
-    creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+    _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     const c_animation_manager *animation_manager = (const c_animation_manager *)object_header_block_get(creature,
         &creature->object.animation);
     real_point3d origin;
@@ -147,7 +147,7 @@ bool motor_system_creature_move(long object_index, s_character_physics_move_outp
 {
     creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, 4096);
     bool result = false;
-    creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+    _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     if (creature->object.havok_component_index != -1) {
         c_havok_component *havok_component = datum_get_typed<c_havok_component>(g_havok_component_data,
             creature->object.havok_component_index);

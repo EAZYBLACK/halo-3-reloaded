@@ -111,7 +111,7 @@ namespace {
 class c_buckling_map_iterator
 {
 public:
-    __forceinline void setup(const s_buckling_map *map, long x, long y)
+    __forceinline void setup(const s_buckling_workspace *map, long x, long y)
     {
         m_workspace = map;
         m_x_position = x;
@@ -139,7 +139,7 @@ public:
         return result;
     }
 private:
-    const s_buckling_map *m_workspace;
+    const s_buckling_workspace *m_workspace;
     long m_x_position, m_y_position;
 };
 }
@@ -336,7 +336,7 @@ void giant_clear_foot_tracking_data(long giant_index)
 
     for (long foot_index = 0; foot_index < 4; foot_index++)
     {
-        s_giant_foot *foot = &giant->foot_data[foot_index];
+        s_giant_foot_data *foot = &giant->foot_data[foot_index];
 
         foot->marker = -1;
         foot->target_point = *global_origin3d;
@@ -360,7 +360,7 @@ void giant_setup_foot_tracking_data(long giant_index)
     giant->foot_count = graph->m_foot_markers.count;
     for (long foot_index = 0; foot_index < giant->foot_count; foot_index++)
     {
-        s_giant_foot *foot = &giant->foot_data[foot_index];
+        s_giant_foot_data *foot = &giant->foot_data[foot_index];
 
         foot->marker = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member)->foot_marker_name;
         foot->state = _foot_tracking_none;
@@ -380,7 +380,7 @@ extern "C" void giant_update_elevation(long object_index, float factor)
     float minimum = k_real_max;
     for (long i = 0; i < giant->foot_count; ++i)
     {
-        const s_giant_foot *foot = &giant->foot_data[i];
+        const s_giant_foot_data *foot = &giant->foot_data[i];
         if (foot->foot_flags.test(0))
         {
             elevation_delta += foot->target_point.z - elevation;
@@ -419,7 +419,7 @@ void giant_update_foot_tracking(long giant_index)
     const c_animation_manager *manager = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     for (long foot_index = 0; foot_index < giant->foot_count; foot_index++)
     {
-        s_giant_foot *foot = &giant->foot_data[foot_index];
+        s_giant_foot_data *foot = &giant->foot_data[foot_index];
         if (foot->marker != -1)
         {
             long old_state = foot->state.get();
@@ -511,7 +511,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
     const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x375828: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
-    const s_giant_variant *variant = &definition->variants[giant->buckling_type];
+    const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
     if (!variant)
         return;
     if (giant->buckling_state == k_giant_buckle_state_buckled)
@@ -580,9 +580,9 @@ void giant_preprocess_node_orientations(long giant_index, const c_static_flags<2
     }
 }
 
-// @address 0x375fb0 ?compute_score_of_buckle_angles@@YAMPIBUs_buckling_map@@MMPBUreal_matrix4x3@@PAU2@@Z
+// @address 0x375fb0 ?compute_score_of_buckle_angles@@YAMPIBUs_buckling_workspace@@MMPBUreal_matrix4x3@@PAU2@@Z
 // match: 0x375fb0: pointer __restrict qualifier prevents alias reload
-float compute_score_of_buckle_angles(const s_buckling_map *__restrict map, float pitch, float roll,
+float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict map, float pitch, float roll,
     const real_matrix4x3 *max_depth_matrix, real_matrix4x3 *output_world_matrix)
 {
     float score = -3.402823466e+38f;
@@ -633,7 +633,7 @@ extern "C" long giant_get_variant_animation_state(long giant_index)
     const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x376ae8: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
-    const s_giant_variant *variant = &definition->variants[giant->buckling_type];
+    const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
     if (variant && variant->buckle_animation != -1)
         value = variant->buckle_animation;
     return value;
@@ -733,7 +733,7 @@ void giant_adjust_node_matrices(long giant_index, long node_index, real_matrix4x
         giant_update_elevation(giant_index, elevation_ratio);
         for (long foot_index = 0; foot_index < giant->foot_count; foot_index++)
         {
-            s_giant_foot *foot = &giant->foot_data[foot_index];
+            s_giant_foot_data *foot = &giant->foot_data[foot_index];
             object_marker foot_marker;
             object_marker ankle_marker;
             if (foot->state.get() != 0 && foot->foot_flags.test(0))
@@ -797,7 +797,7 @@ bool giant_ik_foot_chain(long giant_index, real_point3d *target_point, float wei
     bool result = false;
     s_giant_datum *giant = OBJECT_GET(giant_index, s_giant_datum, 0x2000);
     const s_model_definition *model = (const s_model_definition *)tag_get(0, 
-        ((const s_object_definition *)global_tag_instances[datum_index_to_absolute_index(giant->object.definition_index)].definition)->model.index);
+        ((const _object_definition *)global_tag_instances[datum_index_to_absolute_index(giant->object.definition_index)].definition)->model.index);
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, 
         ((const c_animation_manager *)((const char *)giant + giant->object.animation.offset))->m_graph_tag_index);
     object_marker marker;
@@ -913,7 +913,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_index, lon
                 long total_frames = animation->frame_count;
                 frame = PIN(frame, 0, total_frames);
                 float ratio = animation->get_playback_ratio_from_frame_position((float)frame);
-                const s_object_definition *object_definition = (const s_object_definition *)tag_get(0, giant->object.definition_index);
+                const _object_definition *object_definition = (const _object_definition *)tag_get(0, giant->object.definition_index);
                 const s_model_definition *model = (const s_model_definition *)tag_get(0, object_definition->model.index);
                 if (model->render_model_index != -1)
                 {
@@ -985,7 +985,7 @@ void giant_setup_buckling_parameters(long giant_index)
     const s_giant_definition *definition = (const s_giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x3761c8: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
-    const s_giant_variant *variant = &definition->variants[giant->buckling_type];
+    const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
     if (!variant || animation_manager->m_current_goal.state != variant->buckle_animation)
         return;
 
@@ -1034,7 +1034,7 @@ void giant_setup_buckling_parameters(long giant_index)
         pitch_maximum = pitch_minimum;
     if (roll_minimum > roll_maximum)
         roll_maximum = roll_minimum;
-    const s_buckling_map *map = &giant->buckling_map;
+    const s_buckling_workspace *map = &giant->buckling_map;
     float best_score = compute_score_of_buckle_angles(map, 0.0f, 0.0f, &max_depth_matrix, &best_matrix);
     float pitch_step = MAX((pitch_maximum - pitch_minimum) * 0.1f, 0.01f);
     float roll_step = MAX((roll_maximum - roll_minimum) * 0.1f, 0.01f);

@@ -35,7 +35,7 @@ void __tls_set_g_light_volume_location_allocator(void *object);
 extern "C" void light_volume_location_add_sibling(c_light_volume_location *node, int value);
 void __tls_set_g_light_volume_allocator(void *object);
 extern "C" void light_volume_destroy(int index);
-struct s_particle_collision_entry;
+struct s_particle_attachment;
 class c_particle_collision_event;
 class c_particle_state_list;
 
@@ -79,7 +79,7 @@ public:
     __forceinline long get_emitter_index() const { return m_emitter_index; }
 
 private:
-    void spawn_sound(const s_particle_collision_entry *entry, const c_particle_collision_event *) const;
+    void spawn_sound(const s_particle_attachment *entry, const c_particle_collision_event *) const;
     friend void particle_play_attachments(const c_particle *, long, long, const c_particle_collision_event *,
         const c_particle_state_list *);
 };

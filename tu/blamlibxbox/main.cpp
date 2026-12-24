@@ -587,7 +587,7 @@ extern "C" {
 
 
 // @address 0x14f9c8 main_update_resource_demands
-extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, s_tag_resource_cache_external_access_tables *tables,
+extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, c_fixed_or_dynamic_resource_predictor *tables,
     c_tag_resource_demand_callback *demand_interface)
 {
     if (!tag_resource_page_table_all_pending_pages_processed(&globals->m_cache_page_table))
@@ -1270,7 +1270,7 @@ extern "C" {
 }
 
 // @address 0x1bcef0 main_crash_handle_exception
-extern "C" void main_crash_handle_exception(long exception_code, s_thread_exception_record *exception_record)
+extern "C" void main_crash_handle_exception(long exception_code, s_exception_information *exception_record)
 {
     if (g_main_crash_recursion_lock)
         return;
@@ -2072,7 +2072,7 @@ extern "C" void main_encode_pair_entry(unsigned __int64 *data)
 
 void __tls_set_g_water_interaction_event_allocator(void *allocator)
 {
-    g_water_interaction_events = (s_water_interaction_event *)allocator;
+    g_water_interaction_events = (s_new_interaction_event *)allocator;
 }
 
 // 0x211810: one pass over the four controllers. Each signed-in controller's cached profile summary is compared with the
@@ -2273,7 +2273,7 @@ extern "C" void main_update_effects_and_sound(float delta_time)
     {
         for (short i = 0; i < 4; i++)
         {
-            s_widget_type *type = &g_widget_types[i];
+            widget_type_definition *type = &g_widget_types[i];
             if (type->update != 0)
                 type->update(delta_time);
         }
@@ -2308,7 +2308,7 @@ extern "C" void main_modify_zone_activation_private(void)
 {
     main_globals.modify_zone_activation = 0;
     if (game_in_progress_inline())
-        scenario_modify_active_zones((const s_scenario_bits_change *)&main_globals.deactivating_designer_zone_mask);
+        scenario_modify_active_zones((const s_scenario_zone_activation *)&main_globals.deactivating_designer_zone_mask);
     main_globals.deactivating_designer_zone_mask = 0;
     main_globals.activating_designer_zone_mask = 0;
     main_globals.deactivating_cinematic_zone_mask = 0;
@@ -2898,7 +2898,7 @@ static __forceinline void closed_caption_update()
     unsigned long current_time = user_interface_milliseconds();
     for (unsigned long index = 0; index < 5; index++)
     {
-        s_closed_caption_entry *caption = &g_closed_caption_globals.entries[index];
+        s_caption_entry *caption = &g_closed_caption_globals.entries[index];
         if (caption->flags & 1)
         {
             unsigned long elapsed = current_time - caption->entry_time_milliseconds;
@@ -3241,8 +3241,8 @@ void main_halt_and_display_errors()
     XShowDirtyDiscErrorUI(controller);
 }
 
-// @address 0x1ca660 ?report_page_failure@c_tag_resource_error_receiver@@UAAXXZ
-void c_tag_resource_error_receiver::report_page_failure()
+// @address 0x1ca660 ?report_page_failure@c_io_result@@UAAXXZ
+void c_io_result::report_page_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3252,8 +3252,8 @@ void c_tag_resource_error_receiver::report_page_failure()
     m_page_failed = true;
 }
 
-// @address 0x1ca680 ?report_read_failure@c_tag_resource_error_receiver@@UAAXXZ
-void c_tag_resource_error_receiver::report_read_failure()
+// @address 0x1ca680 ?report_read_failure@c_io_result@@UAAXXZ
+void c_io_result::report_read_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3263,8 +3263,8 @@ void c_tag_resource_error_receiver::report_read_failure()
     m_read_failed = true;
 }
 
-// @address 0x1ca6a0 ?report_hash_failure@c_tag_resource_error_receiver@@UAAXXZ
-void c_tag_resource_error_receiver::report_hash_failure()
+// @address 0x1ca6a0 ?report_hash_failure@c_io_result@@UAAXXZ
+void c_io_result::report_hash_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3598,7 +3598,7 @@ extern "C" bool minidump_writer_write(s_main_block_writer *writer, const char *p
 // @address 0x22a2c0 ??_Gc_minidump_provider_interface@@UAAPAXI@Z
 // @address 0x22a2c0 ??_Ec_minidump_provider_interface@@UAAPAXI@Z
 // @address 0x22a318 main_write_crash_minidump
-extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_thread_exception_record *data)
+extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_exception_information *data)
 {
     u_main_callback_storage storage;
     EXCEPTION_RECORD exception_record;
@@ -3736,7 +3736,7 @@ extern "C" void main_demand_update()
     if ((unsigned char)enabled && scenario_index != -1)
     {
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
-        s_tag_resource_cache_external_access_tables tables = { &manager->m_precomputed_resource_predictor, 0 };
+        c_fixed_or_dynamic_resource_predictor tables = { &manager->m_precomputed_resource_predictor, 0 };
         main_update_resource_demands(manager->get_resource_cache(),
             tables.fixed_predictor ? &tables : 0,
             &context);
@@ -4137,7 +4137,7 @@ extern "C" long exceptions_update(void)
 c_interlocked_long g_render_thread_enabled = c_interlocked_long(1);
 c_interlocked_long g_rasterizer_device_reset_flag;
 c_interlocked_long g_single_thread_request_flags;
-s_main_globals main_globals;
+_main_globals main_globals;
 t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
     g_main_gamestate_timing_data_allocator;
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
@@ -4145,13 +4145,13 @@ t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast
 c_stop_watch g_main_status_timer;
 c_stop_watch g_uber_startup_timer;
 c_synchronized_long g_first_exception_flag;
-s_thread_exception_record g_main_crash_data;
+s_exception_information g_main_crash_data;
 
 
 // @address 0x7f5f98 g_status_values
 s_main_status_value g_status_values[32];
 // @address 0x7fc268 g_main_crash_report_globals
-s_main_crash_report_globals g_main_crash_report_globals;
+s_crash_text g_main_crash_report_globals;
 // @address 0x8c3f4b disable_main_loop_throttle
 #if !defined(_XBOX) || defined(__clang__)
 bool disable_main_loop_throttle;

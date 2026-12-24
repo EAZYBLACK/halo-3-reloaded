@@ -65,11 +65,11 @@ struct s_static_codec_header : s_animation_codec_header
 };
 
 struct flags256;
-struct s_node_flag_sets;
+struct c_node_component_flags;
 typedef void animation_codec_decompress_all_function(const s_animation_codec_header *header, long node_count,
     unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only,
-    const s_node_flag_sets *animated, const flags256 *requested,
-    s_node_flag_sets *flags, real_orientation *orientations);
+    const c_node_component_flags *animated, const flags256 *requested,
+    c_node_component_flags *flags, real_orientation *orientations);
 typedef animation_codec_decompress_all_function *animation_codec_decompress_all_proc;
 typedef void (*animation_codec_decompress_translation_proc)(const s_animation_codec_header *header, long node,
     unsigned long frame0, unsigned long frame1, real w0, real w1, real_orientation *orientation);

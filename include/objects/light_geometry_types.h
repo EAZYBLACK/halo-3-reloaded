@@ -17,7 +17,7 @@ struct light_geometry {
     real_vector3d basis_right;
     float origin_offset;
     real_point3d origin;
-    s_light_intermediate_geometry intermediate;
+    light_intermediate_geometry intermediate;
 };
 
 #endif // OBJECTS_LIGHT_GEOMETRY_TYPES_H

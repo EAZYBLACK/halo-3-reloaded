@@ -47,10 +47,10 @@
 
 
 
-static __forceinline s_simulation_gamestate_entity_datum *simulation_gamestate_entity_datum_get(long index)
+static __forceinline s_simulation_gamestate_entity *simulation_gamestate_entity_datum_get(long index)
 {
-    return (s_simulation_gamestate_entity_datum *)(tls_simulation_gamestate_entity_data()->data +
-        (index & 0xffff) * sizeof(s_simulation_gamestate_entity_datum));
+    return (s_simulation_gamestate_entity *)(tls_simulation_gamestate_entity_data()->data +
+        (index & 0xffff) * sizeof(s_simulation_gamestate_entity));
 }
 
 void __tls_set_g_breakable_surface_set_broken_event_allocator(void *object)
@@ -108,12 +108,12 @@ void __tls_set_g_simulation_gamestate_entity_data_allocator(void *object)
 
 void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestate_clear_data *clear_data)
 {
-    c_data_iterator<s_simulation_gamestate_entity_datum> iterator;
+    c_data_iterator<s_simulation_gamestate_entity> iterator;
     memset(clear_data, 0, sizeof(*clear_data));
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next())
     {
-        s_simulation_gamestate_entity_datum *datum = iterator.get_datum();
+        s_simulation_gamestate_entity *datum = iterator.get_datum();
         if (datum->marked_for_deletion == 0)
         {
             short absolute_index = iterator.get_absolute_index();
@@ -125,7 +125,7 @@ void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestat
 
 void simulation_gamestate_entities_notify_simulation_world_reset(void)
 {
-    c_data_iterator<s_simulation_gamestate_entity_datum> iterator;
+    c_data_iterator<s_simulation_gamestate_entity> iterator;
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next())
         iterator.get_datum()->entity_index = -1;
@@ -135,7 +135,7 @@ long simulation_gamestate_entity_create(void)
 {
     long index = datum_new(tls_simulation_gamestate_entity_data());
     if (index != -1) {
-        s_simulation_gamestate_entity_datum *datum = simulation_gamestate_entity_datum_get(index);
+        s_simulation_gamestate_entity *datum = simulation_gamestate_entity_datum_get(index);
         datum->object_index = -1;
         datum->entity_index = -1;
         datum->marked_for_deletion = 0;
@@ -146,7 +146,7 @@ long simulation_gamestate_entity_create(void)
 long simulation_gamestate_entity_get_object_index(long entity_index)
 {
     long object_index = -1;
-    s_simulation_gamestate_entity_datum *datum = 0;
+    s_simulation_gamestate_entity *datum = 0;
     s_data_array *data = tls_simulation_gamestate_entity_data();
     if (entity_index != -1) {
         int absolute_index = entity_index & 0xffff;
@@ -154,7 +154,7 @@ long simulation_gamestate_entity_get_object_index(long entity_index)
             short *entry = (short *)(data->data + data->size * absolute_index);
             int identifier = *entry;
             if (identifier != 0 && identifier == (entity_index >> 16))
-                datum = (s_simulation_gamestate_entity_datum *)entry;
+                datum = (s_simulation_gamestate_entity *)entry;
         }
     }
     if (datum)
@@ -206,8 +206,8 @@ bool c_simulation_object_refresh_event_definition::apply_game_event(long referen
         s_data_array *data = tls_simulation_gamestate_entity_data();
         unsigned char exists = (datum_try_and_get(data, handle) != 0) && 1;
         if (exists) {
-            s_simulation_gamestate_entity_datum *datum =
-                datum_get_typed<s_simulation_gamestate_entity_datum>(data, handle);
+            s_simulation_gamestate_entity *datum =
+                datum_get_typed<s_simulation_gamestate_entity>(data, handle);
             long latch_index = datum->entity_index;
             if (latch_index != -1)
                 simulation_entity_latch_update(latch_index, handle, 54);

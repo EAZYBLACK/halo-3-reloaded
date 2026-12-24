@@ -227,7 +227,7 @@ extern "C" void levels_process_campaign_configuration_file(s_file_reference *fil
         char buffer[0x18ac];
         if (file_get_size(file, &file_size) && file_size <= sizeof(buffer) && file_read(file, file_size, false, buffer))
         {
-            const s_levels_campaign_source *campaign;
+            const s_blf_chunk_campaign *campaign;
             bool byte_swap;
             const char *chunk_buffer = 0;
             long chunk_size = 0;
@@ -235,7 +235,7 @@ extern "C" void levels_process_campaign_configuration_file(s_file_reference *fil
             if (network_blf_verify_start_of_file(buffer, file_size, &byte_swap, &chunk_size) &&
                 network_blf_find_chunk(buffer, file_size, byte_swap, 'cmpn', 1, &chunk_size, &chunk_buffer, 0, 0, &eof_found))
             {
-                campaign = chunk_buffer ? (const s_levels_campaign_source *)(chunk_buffer - sizeof(s_blf_header)) : 0;
+                campaign = chunk_buffer ? (const s_blf_chunk_campaign *)(chunk_buffer - sizeof(s_blf_header)) : 0;
                 if (campaign &&
                     network_blf_find_chunk(buffer, file_size, byte_swap, '_eof', 1, &chunk_size,
                         &chunk_buffer, 0, 0, &eof_found) &&

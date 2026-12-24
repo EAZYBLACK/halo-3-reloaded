@@ -22,15 +22,15 @@ struct s_network_session_parameter_matchmaking_rematch_data
 typedef char network_session_parameter_matchmaking_rematch_data_size_check[(sizeof(s_network_session_parameter_matchmaking_rematch_data) == 1156) ? 1 : -1];
 typedef char network_session_parameter_matchmaking_rematch_teams_offset[(offsetof(s_network_session_parameter_matchmaking_rematch_data, teams) == 4) ? 1 : -1];
 
-struct s_network_session_matchmaking_hopper_category
+struct s_network_session_matchmaking_hopper_custom_category
 {
     unsigned short identifier;
     unsigned short category_image_index;
     char name[32];
 };
-typedef char network_session_hopper_category_count_offset[(offsetof(s_network_session_matchmaking_hopper_category, category_image_index) == 2) ? 1 : -1];
+typedef char network_session_hopper_category_count_offset[(offsetof(s_network_session_matchmaking_hopper_custom_category, category_image_index) == 2) ? 1 : -1];
 
-struct s_network_session_matchmaking_hopper_description
+struct s_network_session_matchmaking_hopper_for_list
 {
     unsigned short identifier;
     unsigned short category_identifier;
@@ -49,9 +49,9 @@ struct s_network_session_matchmaking_hopper_list
     long session_membership_version;
     unsigned long visible_category_mask;
     long category_count;
-    s_network_session_matchmaking_hopper_category hopper_categories[4];
+    s_network_session_matchmaking_hopper_custom_category hopper_categories[4];
     long hopper_count;
-    s_network_session_matchmaking_hopper_description hoppers[32];
+    s_network_session_matchmaking_hopper_for_list hoppers[32];
 };
 typedef char network_session_matchmaking_hopper_list_size_check[(sizeof(s_network_session_matchmaking_hopper_list) == 1700) ? 1 : -1];
 

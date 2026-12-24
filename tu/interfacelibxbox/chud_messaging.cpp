@@ -33,7 +33,7 @@
 #include "game/game_globals_storage.h"
 #include "game/player_mapping_types.h"
 #include "cseries/cseries.h"
-class c_font_cache;
+class c_font_cache_base;
 // @address 0x491af8 ?post@c_chud_messaging_manager@@QAAXPB_WW4e_chud_message_context@@@Z
 // @address 0x491c48 ?post_medal@c_chud_messaging_manager@@QAAXJJ@Z
 // @address 0x492750 ?chud_weapon_state_is_depleted@@YA_NPBUweapon_interface_state@@@Z
@@ -105,7 +105,7 @@ void chud_get_string(long message_index, long string_index, c_static_wchar_strin
 // @address 0x144400 chud_messaging_set_text
 extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const wchar_t *text, long value, long unused, long index)
 {
-    s_chud_text_entry *entry = &block->m_state_messages[index];
+    s_state_message *entry = &block->m_state_messages[index];
     if (entry->valid && chud_strings_equal(entry->text, text))
     {
         ustrnzcpy_inline(entry->text, text, k_chud_message_length);
@@ -123,13 +123,13 @@ extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const w
 // @address 0x5a56c8 wcscmp
 
 // @address 0x199248 ??0c_chud_draw_string@@QAA@XZ
-// @address 0x199788 ??0c_font_cache@@QAA@XZ
-// @address 0x199f40 ?predict_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@@Z
-// @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBUutf32@@@Z
-// @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
-// @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PB_W@Z
-// @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache@@UAAJW4e_character_data_index@@@Z
-// @address 0x2a1960 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBD@Z
+// @address 0x199788 ??0c_font_cache_base@@QAA@XZ
+// @address 0x199f40 ?predict_character@c_chud_draw_string@@UAA_NPAVc_font_cache_base@@W4e_font_id@@Uutf32@@@Z
+// @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PBUutf32@@@Z
+// @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache_base@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
+// @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PB_W@Z
+// @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache_base@@UAAJW4e_character_data_index@@@Z
+// @address 0x2a1960 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PBD@Z
 
 
 static __forceinline long chud_messaging_seconds_to_ticks_round(float seconds)
@@ -210,11 +210,11 @@ void c_chud_messaging_manager::update_state_messages(long user_index)
 {
     for (long i = 0; i < 4; ++i)
     {
-        s_chud_text_entry *message = &m_state_messages[i];
+        s_state_message *message = &m_state_messages[i];
         if (!message->precached && message->text[0])
         {
             c_chud_draw_string draw;
-            c_font_cache cache;
+            c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, message->text, _full_screen_hud_message_font))
             {
                 message->precached = 1;
@@ -407,7 +407,7 @@ void c_chud_messaging_manager::post(const wchar_t *text, e_chud_message_context 
     if (text && text[0])
     {
         long message_index = get_new_message_index();
-        s_chud_message *message = &m_messages[message_index];
+        s_normal_message *message = &m_messages[message_index];
         ustrnzcpy_inline(message->text, text, k_chud_message_length);
         message->precached = false;
         message->valid = true;
@@ -503,7 +503,7 @@ void c_chud_messaging_manager::clear_messages()
 {
     for (long message_index = 0; message_index < k_chud_message_count; message_index++)
     {
-        s_chud_message *message = &m_messages[message_index];
+        s_normal_message *message = &m_messages[message_index];
         message->valid = false;
     }
     chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 1);
@@ -698,12 +698,12 @@ void chud_post_action_response(long user_index)
                 }
                 if (backpack_weapon != -1)
                 {
-                    chud_set_state_text(user_index, chud_post_definition<s_item_definition>(backpack_weapon)->switch_to_message, -1, 0);
+                    chud_set_state_text(user_index, chud_post_definition<_item_definition>(backpack_weapon)->switch_to_message, -1, 0);
                     primary_posted = true;
                 }
                 else
                 {
-                    chud_set_state_text(user_index, chud_post_definition<s_item_definition>(primary_weapon)->notify_empty_message, -1, 0);
+                    chud_set_state_text(user_index, chud_post_definition<_item_definition>(primary_weapon)->notify_empty_message, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -716,7 +716,7 @@ void chud_post_action_response(long user_index)
         case 2:
             if (player_interaction_exists(player_index, _object_mask_equipment, interaction))
             {
-                long string = chud_post_definition<s_item_definition>(interaction->object_index)->swap_message;
+                long string = chud_post_definition<_item_definition>(interaction->object_index)->swap_message;
                 if (string != 0)
                 {
                     chud_set_state_text(user_index, string, -1, 0);
@@ -728,7 +728,7 @@ void chud_post_action_response(long user_index)
         case 9:
             if (player_interaction_exists(player_index, _object_mask_weapon, interaction))
             {
-                s_item_definition *definition = chud_post_definition<s_item_definition>(interaction->object_index);
+                _item_definition *definition = chud_post_definition<_item_definition>(interaction->object_index);
                 long primary_string = 0;
                 long secondary_string = 0;
                 long flags = interaction->pick_up_flags;
@@ -791,7 +791,7 @@ void chud_post_action_response(long user_index)
                 long weapon_index = chud_unit_inventory_get_weapon(interaction->object_index, unit->unit.current_weapon_index);
                 if (weapon_index != -1)
                 {
-                    long string = chud_post_definition<s_item_definition>(weapon_index)->switch_to_from_ai_message;
+                    long string = chud_post_definition<_item_definition>(weapon_index)->switch_to_from_ai_message;
                     if (string != 0 && string != -1)
                         chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;

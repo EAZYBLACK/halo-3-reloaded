@@ -5,7 +5,7 @@
 #include "memory/static_arrays.h"
 #include <stddef.h>
 
-struct s_gui_property_value_option { long string_id; long value; };
+struct s_property_integer_string_id_pair { long string_id; long value; };
 struct c_gui_property_value_datasource : c_gui_ordered_data {
     __forceinline c_gui_property_value_datasource(long name) : property_name(name), number_of_possible_options(0) {}
     virtual bool initialize(long name);
@@ -14,7 +14,7 @@ struct c_gui_property_value_datasource : c_gui_ordered_data {
     virtual bool get_element(long index, void *element, long element_size);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_string_id_value(long index, long type, long *value);
-    s_gui_property_value_option options[32];
+    s_property_integer_string_id_pair options[32];
     long property_name;
     long number_of_possible_options;
     bool use_real_mode;

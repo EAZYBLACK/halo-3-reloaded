@@ -33,7 +33,7 @@ struct s_scenario_lightmap_bsp_data
     s_render_geometry imported_geometry;
 };
 
-struct s_scenario_lightmap_definition
+struct s_scenario_lightmap
 {
     unsigned long job_guid;
     s_tag_block lightmaps;
@@ -52,7 +52,7 @@ typedef char lightmap_luminance_scale_size[(sizeof(s_lightmap_luminance_scale) =
 typedef char scenario_lightmap_bsp_size[(sizeof(s_scenario_lightmap_bsp_data) == 0x1b4) ? 1 : -1];
 typedef char scenario_lightmap_bsp_bsp_reference_index_offset[(offsetof(s_scenario_lightmap_bsp_data, bsp_reference_index) == 2) ? 1 : -1];
 typedef char scenario_lightmap_geometry_offset[(offsetof(s_scenario_lightmap_bsp_data, imported_geometry) == 0x130) ? 1 : -1];
-typedef char scenario_lightmap_definition_size[(sizeof(s_scenario_lightmap_definition) == 0x58) ? 1 : -1];
+typedef char scenario_lightmap_definition_size[(sizeof(s_scenario_lightmap) == 0x58) ? 1 : -1];
 #endif
 
 #endif // SCENARIO_SCENARIO_LIGHTMAP_TYPES_H

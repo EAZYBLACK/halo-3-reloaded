@@ -79,7 +79,7 @@ public:
 protected:
     virtual long get_current_item_count_internal() { return k_start_menu_sidebar_item_count; }
 };
-// @address 0x50688 ??_7c_load_start_menu_pane_message@@6B@
+// @address 0x50688 ??_7c_load_start_menu_pane_screen_message@@6B@
 #include "interface/gui_screens/start_menu/load_start_menu_pane_message.h"
 
 // @address 0x4ae7b0 ??0c_load_start_menu_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JPBUs_player_identifier@@PB_KPBUs_service_record_identity@@PBUs_start_menu_breadcrumb@@J@Z
@@ -323,13 +323,13 @@ void c_start_menu_screen_widget::load_pane_direct(long name, e_screen_transition
     old_pane = start_menu_pc_outgoing_pane(old_pane, name);
 #endif
     m_pane = name;
-    c_load_start_menu_pane_message *message = (c_load_start_menu_pane_message *)user_interface_malloc_tracked(sizeof(c_load_start_menu_pane_message), 0, 0);
+    c_load_start_menu_pane_screen_message *message = (c_load_start_menu_pane_screen_message *)user_interface_malloc_tracked(sizeof(c_load_start_menu_pane_screen_message), 0, 0);
     if (message)
     {
         long owner = m_name;
         e_controller_index controller = get_any_responding_controller();
         e_window_index window = get_render_window();
-        new (message) c_load_start_menu_pane_message(name, controller, window, owner,
+        new (message) c_load_start_menu_pane_screen_message(name, controller, window, owner,
             &m_owner_player_identifier, &m_target_player_identifier, &m_target_xuid,
             &m_service_record_identity, translation, rotation);
         if (old_pane)

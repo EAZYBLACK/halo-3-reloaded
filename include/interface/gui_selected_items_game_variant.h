@@ -10,7 +10,7 @@ class c_gui_game_variant_selected_item : public c_gui_simple_selected_item {
 public:
     c_gui_game_variant_selected_item();
     // A listed variant: the display metadata, where it lives, and the file to load it from (none for a built-in).
-    c_gui_game_variant_selected_item(const s_gui_selected_items_block *metadata, e_gui_selected_item_location location,
+    c_gui_game_variant_selected_item(const s_ui_saved_game_item_metadata *metadata, e_gui_selected_item_location location,
         long controller, const s_file_reference *file, long builtin, long sort, bool corrupt, bool is_new);
     virtual bool get_file_path(char *buffer, long size) const;
     __forceinline long get_special_item_type() const { return m_special_item_type; }

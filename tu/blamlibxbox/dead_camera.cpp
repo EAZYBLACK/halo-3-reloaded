@@ -95,7 +95,7 @@ void c_dead_camera::set_target(long target)
 				if (unit->unit.attackers[i].damage > unit->unit.attackers[best].damage)
 					best = i;
 			}
-			const s_unit_damage_record *record = &unit->unit.attackers[best];
+			const unit_attacker *record = &unit->unit.attackers[best];
 			const player_datum *player = DATUM_TRY_AND_GET_CONST(tls_player_data(), player_datum, record->damage_owner_player_index);
 			if (player != 0)
 			{

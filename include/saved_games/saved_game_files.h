@@ -32,7 +32,7 @@ extern "C" void saved_game_files_write_map_autosave(bool);
 extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_packed *metadata);
 
 class c_bitstream;
-struct s_saved_game_files_context;
+struct s_saved_game_file_text_parser_input;
 
 extern "C" bool saved_film_manager_get_last_recorded_film(char *path);
 extern "C" void saved_game_files_initialize(void);
@@ -50,7 +50,7 @@ extern "C" void saved_game_item_metadata_decode(s_saved_game_item_metadata_packe
 extern "C" long saved_game_files_set_async_result(unsigned char success, long unused, volatile long *result, volatile long *complete);
 bool saved_game_read_metadata_from_open_file_internal(s_file_reference *reference, s_saved_game_item_metadata_packed *metadata);
 extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
-extern "C" void saved_game_files_register_text_parsers(const s_saved_game_files_context *context);
+extern "C" void saved_game_files_register_text_parsers(const s_saved_game_file_text_parser_input *context);
 extern "C" void saved_game_files_unregister_text_parsers(void);
 extern "C" bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_parse_game_variant_name(void *context, wchar_t *output, long capacity);

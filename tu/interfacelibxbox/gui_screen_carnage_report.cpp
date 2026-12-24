@@ -90,7 +90,7 @@ class c_gui_selected_item;
 struct s_group_widget_definition;
 struct s_button_key_definition;
 struct s_model_widget_block;
-class c_font_cache;
+class c_font_cache_base;
 class c_gui_button_key_widget;
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
@@ -1233,7 +1233,7 @@ bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long va
     s_campaing_metagame_globals *metagame = 0;
     if (globals && (globals->flags & 2))
         metagame = globals;
-    s_campaign_metagame_player_globals *slots = 0;
+    s_campaign_metagame_runtime_globals_secondary *slots = 0;
     if (g_campaign_metagame_player_globals.initialized)
         slots = &g_campaign_metagame_player_globals;
     bool result = false;

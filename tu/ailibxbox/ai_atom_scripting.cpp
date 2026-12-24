@@ -841,7 +841,7 @@ void cs_posture_set(long actor_index, long script_index, long posture, bool ente
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (actor->unit_index != -1)
         {
-            behavior_posture_info *info = activities_try_and_get_posture(posture);
+            s_posture_info *info = activities_try_and_get_posture(posture);
             if (info)
             {
                 action_request request;

@@ -95,7 +95,7 @@ public:
  c_gui_saved_film_subitem_datasource(int,int);
 
 };
-struct s_saved_film_category
+struct s_film_category
 {
     wchar_t name[48];
     wchar_t description[256];
@@ -120,7 +120,7 @@ protected:
 private:
     void add_category(long title_id, long description_id, e_saved_film_category category, long mode);
 public:
-    c_static_array<s_saved_film_category, 7> m_saved_films;
+    c_static_array<s_film_category, 7> m_saved_films;
     long m_saved_film_count;
     long m_screen_index;
 };

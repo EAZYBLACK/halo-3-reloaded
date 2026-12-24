@@ -152,7 +152,7 @@ static __forceinline s_file_handle cache_files_windows_handle_from_slot(void *ha
 static __forceinline bool async_category_in_queue(long category)
 {
 bool result=false;
-s_mutex_handle *mutex=&g_synch_globals.mutexes[1];
+c_synchronization_handle *mutex=&g_synch_globals.mutexes[1];
 internal_mutex_take(1);
 for(s_async_queue_element *task=g_async_globals.work_list;task;task=task->next) {
 if(task->category==category) { result=true; break; }
@@ -404,7 +404,7 @@ void cache_files_delete_if_build_number_has_changed(void)
 
 
 extern "C" {
-s_cache_files_windows_pending_load g_cache_files_windows_pending_load;
+s_cache_file_copy_globals g_cache_files_windows_pending_load;
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -1787,7 +1787,7 @@ void cache_files_windows_stop_copying()
     if (g_cache_files_windows_stopping)
         return;
     g_cache_files_windows_stopping = true;
-    s_cache_files_windows_pending_load &load = g_cache_files_windows_pending_load;
+    s_cache_file_copy_globals &load = g_cache_files_windows_pending_load;
     memset(&load.m_cached_maps[1], 0, sizeof(load.m_cached_maps[1]));
     cache_files_windows_cancel_active_copy();
     // Run only the existing cancel, close and finish states. A source close

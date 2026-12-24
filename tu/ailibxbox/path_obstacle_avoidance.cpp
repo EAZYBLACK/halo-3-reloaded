@@ -403,7 +403,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
 {
     actor_datum *actor = 0;
     object_datum *object = object_get(object_index);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     c_havok_component *havok_component = 0;
     c_recent_obstacle *recent_obstacle = 0;
     bool rigid_body_position_valid = false;
@@ -521,7 +521,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     }
     case 7:
     {
-        s_machine_datum *machine = (s_machine_datum *)object;
+        _machine_datum *machine = (_machine_datum *)object;
         s_machine_definition *machine_definition = (s_machine_definition *)tag_get('mach', object->definition_index);
         if (!(machine_definition->flags & 1))
             return false;
@@ -698,8 +698,8 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                     if (rigid_body_position_valid)
                         world_matrix.position = rigid_body_position;
                     for (short sphere_index = 0; sphere_index < collision_model->pathfinding_spheres.count; sphere_index++) {
-                        pathfinding_sphere *sphere = (pathfinding_sphere *)tag_block_get_element_with_size(
-                            &collision_model->pathfinding_spheres, sphere_index, sizeof(pathfinding_sphere));
+                        collision_model_pathfinding_sphere *sphere = (collision_model_pathfinding_sphere *)tag_block_get_element_with_size(
+                            &collision_model->pathfinding_spheres, sphere_index, sizeof(collision_model_pathfinding_sphere));
                         if (door_open && !(sphere->flags & 1))
                             continue;
                         if (pathfinding_object && !(sphere->flags & 4))

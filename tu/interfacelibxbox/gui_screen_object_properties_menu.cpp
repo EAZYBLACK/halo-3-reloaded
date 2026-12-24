@@ -306,7 +306,7 @@ bool c_gui_property_value_datasource::initialize(long name)
                             if (value_pair)
                             {
                                 long index = number_of_possible_options++;
-                                s_gui_property_value_option &pair = options[index];
+                                s_property_integer_string_id_pair &pair = options[index];
                                 /* the record's pair type is {value, string_id}; this unit's option is {string_id, value} */
                                 pair.string_id = value_pair->value;
                                 pair.value = value_pair->text_label;

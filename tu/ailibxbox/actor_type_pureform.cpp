@@ -506,7 +506,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
         }
 
         for (short i = 0; i < area_set->count; i++) {
-            squads_area_zone_set_entry *reference = TAG_BLOCK_GET_ELEMENT(area_set, i, squads_area_zone_set_entry);
+            s_area_reference *reference = TAG_BLOCK_GET_ELEMENT(area_set, i, s_area_reference);
             if (reference->zone_index != NONE && reference->area_index != NONE) {
                 zone_definition *zone = zone_definition_get((unsigned short)reference->zone_index);
                 area_definition *area = TAG_BLOCK_GET_ELEMENT(&zone->areas, reference->area_index, area_definition);

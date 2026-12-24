@@ -216,7 +216,7 @@ bool gui_screen_take_screenshot_parse_map_name(void *context, wchar_t *buffer, l
     bool result = false;
     c_static_wchar_string<1024> string;
     string.clear();
-    levels_map_datum level;
+    s_level_datum level;
     scenario *sc = global_scenario;
     int map_id;
     s_data_array *data;

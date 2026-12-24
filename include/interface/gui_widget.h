@@ -20,7 +20,7 @@ struct s_list_item_widget_block;
 struct s_model_widget_block;
 struct s_gui_skin_definition;
 struct s_widget_animation_definition;
-class c_font_cache;
+class c_font_cache_base;
 class c_controller_input_message;
 class c_gui_screen_widget;
 class c_gui_text_widget;

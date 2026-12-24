@@ -10,7 +10,7 @@
 
 // Session status, shared by the search slots and UI readers.
 // local/types/catalog/s_network_squad_status_data.h and the accepted search/browser accesses.
-struct s_network_squad_status_player
+struct s_player_information
 {
     s_player_identifier identifier;
     s_player_configuration configuration;
@@ -48,7 +48,7 @@ struct s_network_squad_status_data_game_details {
   short current_score;
   short player_count;
   short player_alignment;
-  s_network_squad_status_player players[16];
+  s_player_information players[16];
   long game_timer_type;
   long game_timer_seconds;
   unsigned long valid_team_mask;
@@ -101,9 +101,9 @@ typedef char network_search_globals_available_sessions_count_offset[(sizeof(void
 typedef char network_search_status_session_type_offset[(offsetof(s_network_squad_status_data, details.session_type) == 0x1c) ? 1 : -1];
 typedef char network_search_status_session_privacy_mode_offset[(offsetof(s_network_squad_status_data, details.session_privacy_mode) == 0x20) ? 1 : -1];
 typedef char network_search_player_user_id_offset[
-    (offsetof(s_network_squad_status_player, configuration) + offsetof(s_player_configuration_from_client, xuid) == 0x48) ? 1 : -1];
+    (offsetof(s_player_information, configuration) + offsetof(s_player_configuration_from_client, xuid) == 0x48) ? 1 : -1];
 typedef char network_search_status_size[(sizeof(s_network_squad_status_data) == 0x13c8) ? 1 : -1];
-typedef char network_search_player_size[(sizeof(s_network_squad_status_player) == 0x118) ? 1 : -1];
+typedef char network_search_player_size[(sizeof(s_player_information) == 0x118) ? 1 : -1];
 typedef char network_search_gather_offset[(offsetof(s_network_squad_status_data, details.gather_party_properties) == 0x12f0) ? 1 : -1];
 
 #endif

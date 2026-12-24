@@ -194,7 +194,7 @@ bool measure_text_ink(c_gui_text_widget *label, const pointer_hit &hit, rectangl
     if (out_clip)
         *out_clip = data.clip_bounds;
 
-    c_font_cache cache;
+    c_font_cache_base cache;
     return draw.compute_wchar_string_bounds(&cache, data.text, &ink, nullptr) &&
            ink.x1 > ink.x0 && ink.y1 > ink.y0;
 }

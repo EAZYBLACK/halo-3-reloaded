@@ -18,7 +18,7 @@
 #include "interface/user_interface_dialog_globals.h"
 
 class c_view;
-struct s_main_pregame_frame_colors;
+struct pregame_frame_definition;
 
 #if defined(_XBOX) && !defined(__clang__)
 #include <stddef.h>
@@ -36,7 +36,7 @@ extern "C" main_render_shader_state g_main_render_shader_state;
 extern "C" {
 extern signed char g_main_render_rasterizer_reset;
 extern c_view *g_view_stack[4];
-extern const s_main_pregame_frame_colors k_main_pregame_frame_colors[];
+extern const pregame_frame_definition k_main_pregame_frame_colors[];
 extern float g_main_pregame_frame_scales[];
 extern bool g_main_render_predict_first_person;
 extern bool g_main_render_predict_structure;

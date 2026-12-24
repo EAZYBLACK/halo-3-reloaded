@@ -53,12 +53,12 @@ public:
         return network_shared_memory_globals.heap->allocate(size);
     }
 };
-struct s_replication_entity_view_packet {
+struct c_replication_entity_packet_record {
     long sequence;
     void *status;
     c_replication_entity_update_record *updates;
-    s_replication_entity_view_packet *next;
-    __forceinline s_replication_entity_view_packet() : sequence(-1), status(0), updates(0), next(0) {}
+    c_replication_entity_packet_record *next;
+    __forceinline c_replication_entity_packet_record() : sequence(-1), status(0), updates(0), next(0) {}
     __forceinline static void *operator new(size_t size) { return network_shared_memory_globals.heap->allocate(size); }
 };
 struct s_replication_entity_view_status_record {
@@ -75,10 +75,10 @@ enum e_replication_entity_request_type
     _replication_entity_request_deletion,
     _replication_entity_request_update
 };
-static __forceinline void unlink_entity_update(s_replication_entity_view_packet *packets,
-    s_replication_entity_view_packet *packet, long entity_index, c_replication_entity_update_record *update)
+static __forceinline void unlink_entity_update(c_replication_entity_packet_record *packets,
+    c_replication_entity_packet_record *packet, long entity_index, c_replication_entity_update_record *update)
 {
-    for (s_replication_entity_view_packet *p = packets; p && p != packet; ) {
+    for (c_replication_entity_packet_record *p = packets; p && p != packet; ) {
         c_replication_entity_update_record *u = p->updates;
         p = p->next;
         for (; u; u = u->packet_next) {
@@ -122,7 +122,7 @@ __forceinline void c_replication_entity_manager::replication_entity_manager_view
     manager->m_client->c_simulation_entity_database::process_creation(entity_index, entity_type, update_mask, block_count, blocks);
 }
 
-__forceinline s_replication_entity_view_entry *c_replication_entity_manager_view::get_entity(long id) { return &m_entity_data[id & 0x3ff]; }
+__forceinline s_replication_entity_view_data *c_replication_entity_manager_view::get_entity(long id) { return &m_entity_data[id & 0x3ff]; }
 __forceinline void c_replication_entity_manager_view::set_pending_update(unsigned long index, bool enabled) {
     unsigned long word_index = index >> 6;
     unsigned long bit_index = index & 63;
@@ -170,7 +170,7 @@ void c_replication_entity_manager_view::reset()
 // @address 0x431288 ?set_entity_dirty@c_replication_entity_manager_view@@QAAXJK@Z
 void c_replication_entity_manager_view::set_entity_dirty(long entity_index, unsigned long update_mask)
 {
-    s_replication_entity_view_entry *view_data = get_entity(entity_index);
+    s_replication_entity_view_data *view_data = get_entity(entity_index);
     s_replication_entity_data *entity_data = m_entity_manager->get_entity(entity_index);
     if (view_data->state == _replication_entity_view_state_active && !(entity_data->deletion_mask & (1 << m_view_index)) && view_data->update_mask == 0) {
         ++m_statistics.updates_pending;
@@ -204,14 +204,14 @@ void c_replication_entity_manager_view::write_to_packet(
     LONG_PTR absolute_index, long request_type, const void *data, long request_size, c_bitstream *packet, long bits_reserved)
 {
     if (!m_outgoing_packet) {
-        s_replication_entity_view_packet *new_packet = new s_replication_entity_view_packet;
+        c_replication_entity_packet_record *new_packet = new c_replication_entity_packet_record;
         m_outgoing_packet = new_packet;
         if (new_packet) {
             m_outgoing_packet->sequence = request_size;
             m_outgoing_packet->status = 0;
             m_outgoing_packet->updates = 0;
             m_outgoing_packet->next = 0;
-            s_replication_entity_view_packet **tail = &m_packet_list;
+            c_replication_entity_packet_record **tail = &m_packet_list;
             if (*tail) {
                 do {
                     tail = &(*tail)->next;
@@ -325,7 +325,7 @@ void c_replication_entity_manager_view::record_entity_update(long entity_index, 
         record->packet_next = m_outgoing_packet->updates;
         m_outgoing_packet->updates = record;
         c_replication_entity_update_record *previous_record = 0;
-        s_replication_entity_view_packet *packet = m_packet_list;
+        c_replication_entity_packet_record *packet = m_packet_list;
         while (packet) {
             c_replication_entity_update_record *update = packet->updates;
             while (update) {
@@ -388,7 +388,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
         if (result == _network_read_result_success && count >= maximum_requests && entity_count > 0)
             result = _network_read_result_corrupt;
         if (result != _network_read_result_success || !entity_count) break;
-        s_replication_request_data data;
+        s_replication_entity_request_data data;
         memset(&data, 0, sizeof(data));
         long block_count = 0;
         s_replication_allocation_block blocks[8];
@@ -452,7 +452,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
 void c_replication_entity_manager_view::process_incoming_request(s_replication_incoming_request *replication_incoming_request)
 {
     s_replication_incoming_request *r = replication_incoming_request;
-    s_replication_request_data *data = &r->request_data;
+    s_replication_entity_request_data *data = &r->request_data;
     long index = r->entity_index;
     long absolute = index & 1023;
     switch (r->request_type) {
@@ -518,7 +518,7 @@ void c_replication_entity_manager_view::mark_entity_for_deletion(long entity_ind
 {
     s_replication_entity_data *entity_data = m_entity_manager->get_entity(entity_index);
     unsigned long absolute_index = entity_index & 0x3ff;
-    s_replication_entity_view_entry *view_data = &m_entity_data[absolute_index];
+    s_replication_entity_view_data *view_data = &m_entity_data[absolute_index];
     if (view_data->state == _replication_entity_view_state_ready && !view_data->creation_sent()) {
         set_state(entity_index, _replication_entity_view_state_none);
         ++m_statistics.deletions_sent;
@@ -541,7 +541,7 @@ void c_replication_entity_manager_view::set_state(long id, e_replication_entity_
 {
     c_replication_entity_manager_view *manager = this;
     unsigned long index = id & 0x3ff;
-    s_replication_entity_view_entry *entry = &manager->m_entity_data[index];
+    s_replication_entity_view_data *entry = &manager->m_entity_data[index];
     long old_state = manager->m_entity_data[index].state;
     if (state == old_state)
         return;
@@ -594,8 +594,8 @@ void c_replication_entity_manager_view::notify_packet_acknowledged(long sequence
 // @address 0x4321f0 ?notify_packet_retired@c_replication_entity_manager_view@@UAAXJ_N@Z
 void c_replication_entity_manager_view::notify_packet_retired(long packet_index, bool delivered)
 {
-    s_replication_entity_view_packet **prev = &m_packet_list;
-    s_replication_entity_view_packet *packet = *prev;
+    c_replication_entity_packet_record **prev = &m_packet_list;
+    c_replication_entity_packet_record *packet = *prev;
     while (packet) {
         if (packet->sequence == packet_index)
             break;
@@ -611,7 +611,7 @@ void c_replication_entity_manager_view::notify_packet_retired(long packet_index,
         s_replication_entity_data *entity = m_entity_manager->get_entity(entity_index);
         if (!delivered) {
             unsigned long remaining_mask = update->update_mask;
-            for (s_replication_entity_view_packet *later = packet->next; later; later = later->next) {
+            for (c_replication_entity_packet_record *later = packet->next; later; later = later->next) {
                 for (c_replication_entity_update_record *u = later->updates; u; u = u->packet_next) {
                     if (u->entity_index == entity_index)
                         remaining_mask &= ~u->update_mask;

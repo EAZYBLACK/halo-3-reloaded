@@ -10,7 +10,7 @@ struct s_soft_ceiling_group {
     unsigned short type;
     short pad6;
     long triangle_count;
-    TAG_POINTER(s_soft_ceiling_triangle) triangles;
+    TAG_POINTER(s_structure_soft_ceiling_triangle) triangles;
     long pad10;
 };
 

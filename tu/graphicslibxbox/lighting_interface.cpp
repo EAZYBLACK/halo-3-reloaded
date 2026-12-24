@@ -254,7 +254,7 @@ extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst
                 long object_definition_index = ((const object_datum *)obj)->definition_index;
                 if (object_definition_index != -1) {
                     const void *object_definition = tag_get('obje', object_definition_index);
-                    long model_index = ((const s_object_definition *)object_definition)->model.index;
+                    long model_index = ((const _object_definition *)object_definition)->model.index;
                     if (model_index != -1) {
                         const void *model = tag_get('hlmt', model_index);
                         long render_model_index = ((const s_model_definition *)model)->render_model_index;
@@ -295,8 +295,8 @@ void c_lighting_interface::setup_default_lighting()
             long definition_index = OBJECT_GET(sky_index, object_datum, _object_mask_all)->definition_index;
             if (definition_index != -1)
             {
-                const s_object_definition *object_definition =
-                    (const s_object_definition *)tag_get('obje', definition_index);
+                const _object_definition *object_definition =
+                    (const _object_definition *)tag_get('obje', definition_index);
                 long address = object_definition->model.index;
                 if (address != -1)
                 {

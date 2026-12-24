@@ -866,7 +866,7 @@ void compute_airborne_ticks(long vehicle_index, s_havok_vehicle_physics_instance
     {
         for (long wheel_index = 0; wheel_index < physics->anti_gravity_points.count; wheel_index++)
         {
-            const s_havok_vehicle_anti_gravity_point *wheel = &instance->anti_gravity_points[wheel_index];
+            const s_anti_gravity_vehicle_physics_point_datum *wheel = &instance->anti_gravity_points[wheel_index];
             if (wheel->anti_gravitating)
             {
                 vehicle->vehicle.airborne_ticks = 0;
@@ -1039,7 +1039,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                     const s_havok_vehicle_physics_definition *physics = &definition->havok_vehicle_physics;
                     float total = 0.0f;
                     for (long i = 0; i < physics->anti_gravity_points.count; i++) {
-                        const s_havok_vehicle_anti_gravity_point *point = &instance.anti_gravity_points[i];
+                        const s_anti_gravity_vehicle_physics_point_datum *point = &instance.anti_gravity_points[i];
                         total += point->antigrav_height_fraction;
                     }
                     vehicle->vehicle.mean_antigrav_fraction = physics->anti_gravity_points.count ? total / physics->anti_gravity_points.count : 0.0f;

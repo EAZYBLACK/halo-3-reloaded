@@ -11,11 +11,11 @@ class c_dialog_result_message;
 #include "networking/session/network_session_class.h"
 class c_gui_selected_item;
 extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(
-    c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup);
+    c_gui_pregame_setup_manager *manager, s_gui_single_game_setup_storage *setup);
 
 class c_gui_pregame_setup_manager {
     friend void gui_pregame_setup_manager_restore_game_setup_internal(
-        c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup);
+        c_gui_pregame_setup_manager *manager, s_gui_single_game_setup_storage *setup);
     friend bool user_interface_networking_enter_pregame_location(long game_mode);
 public:
     c_gui_pregame_setup_manager()
@@ -28,7 +28,7 @@ public:
     long get_selected_item_category_id(e_gui_selected_item_type type);
     void set_selected_item(e_controller_index controller_index, const c_gui_selected_item *selected_item, bool locked, long parent_screen_index);
 public:
-    __forceinline s_pregame_setup_params *get_pending_setup() { return &m_storage_to_set_on_next_update; }
+    __forceinline s_gui_single_game_setup_storage *get_pending_setup() { return &m_storage_to_set_on_next_update; }
     __forceinline void set_pending_setup(const void *setup)
     {
         memcpy(&m_storage_to_set_on_next_update, setup, sizeof(m_storage_to_set_on_next_update));
@@ -40,7 +40,7 @@ private:
     static void set_default_privacy(e_gui_game_mode game_mode, bool is_new_session);
     unsigned char m_selected_from_recent_list[8];
     e_gui_network_session_advertisement_mode m_network_mode_change_request;
-    s_pregame_setup_params m_storage_to_set_on_next_update;
+    s_gui_single_game_setup_storage m_storage_to_set_on_next_update;
     bool m_start_countdown_when_ready;
 };
 extern c_gui_pregame_setup_manager g_pregame_setup_manager;

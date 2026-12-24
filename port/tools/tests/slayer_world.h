@@ -53,7 +53,7 @@ template<class T> struct c_data_iterator {
 using c_player_in_game_iterator=c_data_iterator<player_datum>;
 void default_player_iterator_begin(c_player_in_game_iterator *it) { it->begin(player_data); }
 void simulation_action_game_statborg_update(unsigned long);
-struct s_simulation_gamestate_entity_datum { long entity_index; } stat_entity;
+struct s_simulation_gamestate_entity { long entity_index; } stat_entity;
 struct EntityTable { void *data; } entity_table{&stat_entity}, *g_simulation_gamestate_entity_data=&entity_table;
 bool coop;
 int stat_index;
@@ -69,7 +69,7 @@ void game_results_statistic_set(long player,int team,int stat,long value) {
     else { assert(team>=0 && team<8); logbook.teams[team][stat]=value; }
 }
 static_assert(sizeof(s_statborg_update)==sizeof(s_apply_statborg_update));
-static_assert(sizeof(s_statborg_kill_stat)==sizeof(s_player_statborg_statistics));
+static_assert(sizeof(s_game_statborg_team_stats)==sizeof(s_game_statborg_player_stats));
 static_assert(sizeof(s_statborg_team)==24);
 
 constexpr int _game_results_statistic_in_game_total_score=7;

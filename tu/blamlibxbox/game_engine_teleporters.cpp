@@ -368,7 +368,7 @@ extern "C" void teleporter_area_update(c_teleporter_area *area)
         if (game_globals->options.game_simulation == 4)
             skip_teleporter_updates = true;
         if (!skip_teleporter_updates) {
-            const c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> passability = area->get_multiplayer_properties()->teleporter_passability;
+            const c_flags_no_init<e_teleporter_passability, unsigned char, 5> passability = area->get_multiplayer_properties()->teleporter_passability;
             if (passability.test(_multiplayer_object_boundary_passability_light_land_vehicles) ||
             passability.test(_multiplayer_object_boundary_passability_heavy_land_vehicles) ||
             passability.test(_multiplayer_object_boundary_passability_flying_vehicles))

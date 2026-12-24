@@ -21,7 +21,7 @@ void scenario_zone_set_pvs_get_row(long scenario_index,s_scenario_pvs_row *outpu
     s_scenario_zone_set *zone=&((s_scenario_zone_set *)scenario_definition->zone_sets.address)[zone_index];
     s_scenario_zone_set_visibility *visibility=&((s_scenario_zone_set_visibility *)scenario_definition->zone_set_pvs.address)[zone->pvs_index];
     long bsp_index=count_bits(zone->bsp_zone_flags&(unsigned long)((1i64<<(reference.bsp_index+1))-1))-1;
-    s_scenario_bsp_pvs *pvs=&((s_scenario_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_index];
+    s_scenario_zone_set_structure_bsp_pvs *pvs=&((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_index];
     s_tag_block *clusters=doors?&pvs->cluster_pvs_doors_closed:&pvs->cluster_pvs;
     s_scenario_cluster_pvs *cluster_index=TAG_BLOCK_GET_ELEMENT(clusters,reference.cluster_index,s_scenario_cluster_pvs);
     long pvs_bsp_index=0;

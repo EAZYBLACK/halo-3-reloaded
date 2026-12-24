@@ -3,7 +3,7 @@
 
 #include "math/real_math_types.h"
 
-struct s_light_intermediate_geometry {
+struct light_intermediate_geometry {
     // Unreferenced gap: March names intermediate.valid (+0x18) and intermediate_frustum->length
     // but nothing at +0x38, and 0x17c6b0 never loads or stores it.
     long pad;

@@ -24,14 +24,14 @@ struct render_model_region
 
 typedef char render_model_region_size[(sizeof(render_model_region) == 0x10) ? 1 : -1];
 
-struct render_model_instance_placement
+struct s_render_model_instance_placement
 {
     long name;
     long node_index;
     real_matrix4x3 model_transform;
 };
 
-typedef char render_model_instance_placement_size[(sizeof(render_model_instance_placement) == 0x3c) ? 1 : -1];
+typedef char render_model_instance_placement_size[(sizeof(s_render_model_instance_placement) == 0x3c) ? 1 : -1];
 
 struct render_model_node
 {

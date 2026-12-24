@@ -355,7 +355,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             if (index >= 0 && index < settings->sandbox.count) {
                 const void *definition = (const char *)settings->sandbox.address + index * 68;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 5);
-                game_engine_zone_variant_set((const s_game_engine_zone_variant_definition *)definition, (s_game_engine_zone_variant *)storage);
+                game_engine_zone_variant_set((const s_game_engine_sandbox_variant_definition *)definition, (s_game_engine_zone_variant *)storage);
 #ifdef HALO3_64BIT
                 game_engine_variant_move_preset_fields<c_game_engine_sandbox_variant>(storage);
 #endif
@@ -375,7 +375,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
                 const void *definition = (const char *)settings->vip_definitions.address + index * 92;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 6);
                 game_engine_vip_variant_set_from_definition(
-                    (c_game_engine_vip_variant *)storage, (const s_game_engine_vip_settings_definition *)definition);
+                    (c_game_engine_vip_variant *)storage, (const s_game_engine_vip_variant_definition *)definition);
                 result = true;
             }
             break;

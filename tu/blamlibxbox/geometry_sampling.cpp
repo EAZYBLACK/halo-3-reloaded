@@ -431,7 +431,7 @@ inline bool object_has_lighting_samples(long object_index)
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get(object_index);
-    s_object_definition *object_definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *object_definition = (_object_definition *)tag_get('obje', object->definition_index);
     if (object_definition->model.index != -1)
     {
         s_model_definition *model_definition = (s_model_definition *)tag_get('hlmt', object_definition->model.index);
@@ -544,7 +544,7 @@ extern "C" long geometry_sampler_sample_one_air_probe(const real_point3d *point,
     long status = 1;
     if (global_scenario->new_lightmaps.index != -1)
     {
-        const s_scenario_lightmap_definition *lightmap = (const s_scenario_lightmap_definition *)tag_get('sLdT', global_scenario->new_lightmaps.index);
+        const s_scenario_lightmap *lightmap = (const s_scenario_lightmap *)tag_get('sLdT', global_scenario->new_lightmaps.index);
         if (probe_index < lightmap->airprobes.count && probe_index >= 0)
         {
             result->dominant_direction.i = 0.0f;
@@ -961,9 +961,9 @@ extern "C" bool geometry_sampling_sample_model_probes(
 
 
 namespace {
-static __forceinline const s_visibility_cached_object_render_state *geometry_sampling_cached_render_state_get(long index)
+static __forceinline const object_render_state *geometry_sampling_cached_render_state_get(long index)
 {
-    return datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, index);
+    return datum_get<object_render_state>(g_cached_object_render_states, index);
 }
 static __forceinline long mesh_get_vertex_buffer_index_safe(const s_mesh *mesh, long index)
 {
@@ -1396,9 +1396,9 @@ static __forceinline real_vector3d *geometry_sampling_transform_vector(const rea
     result->k = vector->i * matrix->forward.k + vector->j * matrix->left.k + vector->k * matrix->up.k;
     return result;
 }
-static __forceinline const s_visibility_cached_object_render_state *geometry_sampling_cached_lightprobe_get(long index)
+static __forceinline const object_render_state *geometry_sampling_cached_lightprobe_get(long index)
 {
-    return (const s_visibility_cached_object_render_state *)geometry_sampling_cached_render_state_get(index);
+    return (const object_render_state *)geometry_sampling_cached_render_state_get(index);
 }
 
 // @address 0x16d410 geometry_sampler_sample
@@ -1428,12 +1428,12 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                 sample.sample_point = geometry.m_collision_point;
                 if (cached_render_state_index != -1)
                 {
-                    const s_visibility_cached_object_render_state *render_state = geometry_sampling_cached_render_state_get(cached_render_state_index);
+                    const object_render_state *render_state = geometry_sampling_cached_render_state_get(cached_render_state_index);
                     const s_global_material_definition *material = geometry_sampling_global_get_material(geometry.m_global_material_type);
                     if (material && (bool)((material->flags >> 2) & 1) && object_has_lighting_samples(geometry.m_object_index))
                     {
-                        const s_object_definition *object_definition =
-                            (const s_object_definition *)tag_get('obje', object->definition_index);
+                        const _object_definition *object_definition =
+                            (const _object_definition *)tag_get('obje', object->definition_index);
                         if (object_definition->model.index != -1)
                         {
                             const s_model_definition *model_definition =
@@ -1449,7 +1449,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                 s_geometry_sampling_model_result model_result;
                                 if (geometry_sampling_sample_model_probes(render_model, &model_point, matrix, &model_result) && cached_render_state_index != -1)
                                 {
-                                    const s_visibility_cached_object_render_state *lightprobe = geometry_sampling_cached_lightprobe_get(
+                                    const object_render_state *lightprobe = geometry_sampling_cached_lightprobe_get(
                                         cached_render_state_index);
                                     float scale = MAX(model_result.coefficients[0] * 3.545f, 0.1f);
                                     scale = MIN(scale, 1.0f);
@@ -1470,7 +1470,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                     }
                     else if (render_state->valid_lighting == 1)
                     {
-                        const s_visibility_cached_object_render_state *lightprobe = (const s_visibility_cached_object_render_state *)render_state;
+                        const object_render_state *lightprobe = (const object_render_state *)render_state;
                         memcpy(sample.light_probe_r, lightprobe->render_info.lightprobe_sample.light_probe_r, sizeof(float) * 9);
                         memcpy(sample.light_probe_g, lightprobe->render_info.lightprobe_sample.light_probe_g, sizeof(float) * 9);
                         memcpy(sample.light_probe_b, lightprobe->render_info.lightprobe_sample.light_probe_b, sizeof(float) * 9);

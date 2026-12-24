@@ -77,15 +77,15 @@ static __forceinline void game_engine_vip_traits_copy_limited(unsigned char *des
 }
 
 static __forceinline void game_engine_vip_traits_copy_limited(
-    c_enum_no_init<e_vip_zone_order_setting, unsigned char, _vip_zone_order_random, k_vip_zone_order_settings_count> *destination,
+    c_enum_no_init<e_vip_zone_order_settings, unsigned char, _vip_zone_order_random, k_vip_zone_order_settings_count> *destination,
     unsigned long value,
     unsigned long limit,
     unsigned char fallback)
 {
     if (value <= limit)
-        *destination = (e_vip_zone_order_setting)value;
+        *destination = (e_vip_zone_order_settings)value;
     else
-        *destination = (e_vip_zone_order_setting)fallback;
+        *destination = (e_vip_zone_order_settings)fallback;
 }
 
 static __forceinline void game_engine_vip_traits_copy_limited(unsigned short *destination, short value, short minimum, short maximum, short fallback)

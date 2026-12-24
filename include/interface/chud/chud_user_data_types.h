@@ -14,7 +14,7 @@
 
 struct s_chud_color_labels { unsigned short labels[4]; };
 
-struct s_chud_persistent_display_state
+struct s_chud_shared_persistent_user_data
 {
     bool player_training_available;
 
@@ -65,10 +65,10 @@ struct s_chud_persistent_display_state
     };
     long resolution;
 };
-typedef char chud_persistent_display_state_size[(sizeof(s_chud_persistent_display_state) == 0x72c) ? 1 : -1];
+typedef char chud_persistent_display_state_size[(sizeof(s_chud_shared_persistent_user_data) == 0x72c) ? 1 : -1];
 
 
-struct chud_persistent_weapon_entry { long chud_definition_index; long active_widget_count; long weapon_index; };
+struct s_persistent_chud_definition_data { long chud_definition_index; long active_widget_count; long weapon_index; };
 
 class c_chud_persistent_user_data
 {
@@ -87,7 +87,7 @@ private:
     __forceinline void update_sounds(long user_index, c_chud_update_user_data *update_data);
 
 public:
-    chud_persistent_weapon_entry m_persistent_definitions[8];
+    s_persistent_chud_definition_data m_persistent_definitions[8];
     long m_updates_since_spawn;
     long m_user_index;
     long m_active_unit_index;
@@ -97,7 +97,7 @@ public:
     c_chud_directional_damage m_directional_damage;
     c_chud_cinematic_fade m_cinematic_fade;
     c_chud_motion_sensor m_motion_sensor;
-    s_chud_persistent_display_state m_shared_data;
+    s_chud_shared_persistent_user_data m_shared_data;
     c_chud_navpoint_manager m_navpoint_manager;
     c_chud_impulse_manager m_impulse_manager;
     c_chud_messaging_manager m_messaging_manager;
@@ -112,15 +112,15 @@ public:
 
 typedef char chud_persistent_data_size[(sizeof(c_chud_persistent_user_data) == 0x2880) ? 1 : -1];
 typedef char chud_display_state_flash_ticks_offset[
-    (offsetof(s_chud_persistent_display_state, campaign_objective_timer) == 0x204) ? 1 : -1];
+    (offsetof(s_chud_shared_persistent_user_data, campaign_objective_timer) == 0x204) ? 1 : -1];
 typedef char chud_display_state_point_tracker_position_offset[
-    (offsetof(s_chud_persistent_display_state, lockable_target_point) == 0x518) ? 1 : -1];
+    (offsetof(s_chud_shared_persistent_user_data, lockable_target_point) == 0x518) ? 1 : -1];
 typedef char chud_display_state_cortana_effect_offset[
-    (offsetof(s_chud_persistent_display_state, cortana_effect) == 0x550) ? 1 : -1];
+    (offsetof(s_chud_shared_persistent_user_data, cortana_effect) == 0x550) ? 1 : -1];
 typedef char chud_display_state_widget_lists_offset[
-    (offsetof(s_chud_persistent_display_state, widget_list_heads) == 0x678) ? 1 : -1];
+    (offsetof(s_chud_shared_persistent_user_data, widget_list_heads) == 0x678) ? 1 : -1];
 typedef char chud_display_state_emblems_offset[
-    (offsetof(s_chud_persistent_display_state, emblems) == 0x6c4) ? 1 : -1];
+    (offsetof(s_chud_shared_persistent_user_data, emblems) == 0x6c4) ? 1 : -1];
 typedef char chud_persistent_flags_offset[
     (offsetof(c_chud_persistent_user_data, m_flags) == 0x6c) ? 1 : -1];
 typedef char chud_persistent_updates_since_spawn_offset[

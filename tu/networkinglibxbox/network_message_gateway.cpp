@@ -78,7 +78,7 @@ bool c_network_message_gateway::send_message_directed(
         }
         m_outgoing_packet.push_position();
         m_outgoing_packet.write_bool("has_message", true);
-        s_network_message_type_definition *definition = &m_message_types[message_type];
+        s_message_type *definition = &m_message_types[message_type];
         m_outgoing_packet.write_integer("type", message_type, 8);
         m_outgoing_packet.write_integer("size", message_size, 16);
         if (!(definition->flags & 2))

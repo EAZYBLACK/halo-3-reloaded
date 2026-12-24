@@ -15,7 +15,7 @@ struct s_animation_entry { long name; c_animation_id animation; };
 struct s_animation_damage_entry { long name; s_tag_block directions; };
 struct s_animation_damage_direction { s_tag_block region; };
 
-struct s_vehicle_suspension {
+struct c_vehicle_suspension {
     long name;
     c_animation_id animation;
     long marker;
@@ -89,9 +89,9 @@ struct s_frame_event { short type; short frame; };
 struct s_animation_asset_event { short sound_index, frame; long marker; };
 struct s_animation_dialogue_event { short dialogue, frame; };
 
-struct s_object_space_correction;
+struct s_object_space_node_data;
 
-struct s_foot_tracking_cycle {
+struct s_foot_lock_cycle {
     short begin_locking;
     short lock;
     short begin_unlocking;
@@ -102,7 +102,7 @@ struct s_foot_tracking_foot {
     short type;
     short pad;
     long cycle_count;
-    TAG_POINTER(s_foot_tracking_cycle) cycles;
+    TAG_POINTER(s_foot_lock_cycle) cycles;
     long definition;
 };
 
@@ -165,15 +165,15 @@ public:
     s_tag_block sound_events;
     s_tag_block effect_events;
     s_tag_block dialogue_events;
-    c_typed_tag_block<s_object_space_correction> object_space_nodes;
+    c_typed_tag_block<s_object_space_node_data> object_space_nodes;
     c_typed_tag_block<s_foot_tracking_foot> foot_tracking_data;
     real_vector3d movement_heading;
     float average_translation_magnitude;
     float average_pivot_magnitude;
 };
 
-typedef char foot_tracking_lock_point_offset[(offsetof(s_foot_tracking_cycle, lock_point) == 8) ? 1 : -1];
-typedef char foot_tracking_cycle_size[(sizeof(s_foot_tracking_cycle) == 0x14) ? 1 : -1];
+typedef char foot_tracking_lock_point_offset[(offsetof(s_foot_lock_cycle, lock_point) == 8) ? 1 : -1];
+typedef char foot_tracking_cycle_size[(sizeof(s_foot_lock_cycle) == 0x14) ? 1 : -1];
 typedef char model_animation_size[(sizeof(c_model_animation) == 0x88) ? 1 : -1];
 typedef char model_animation_checksum_offset[(offsetof(c_model_animation, node_list_checksum) == 0x18) ? 1 : -1];
 typedef char model_animation_pivot_offset[(offsetof(c_model_animation, average_pivot_magnitude) == 0x84) ? 1 : -1];

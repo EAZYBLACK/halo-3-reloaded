@@ -332,7 +332,7 @@ void flocks_handle_weapon_detonation(real_point3d *point)
   while ((flock = flock_iterator_next(&iterator)) != 0) {
     if (flock->active) {
       float danger_radius = 3.0f;
-      float tag_radius = ((boid_flock_definition *)tag_get(NONE, flock->definition_index))->danger_radius;
+      float tag_radius = ((flock_definition *)tag_get(NONE, flock->definition_index))->danger_radius;
       if (tag_radius > 0.0f)
         danger_radius = tag_radius;
       if (flock_volume_test_point(iterator.current_index, point, danger_radius + 1.0f)) {
@@ -351,7 +351,7 @@ void flock_update_danger(long flock_index)
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
   float danger_radius = k_flocks_danger;
   float zero = k_flocks_zero;
-  float tag_radius = ((boid_flock_definition *)tag_get(NONE, flock->definition_index))->danger_radius;
+  float tag_radius = ((flock_definition *)tag_get(NONE, flock->definition_index))->danger_radius;
   if (!(tag_radius <= zero))
     danger_radius = tag_radius + k_flocks_offset;
   c_data_iterator<player_datum> players;
@@ -730,7 +730,7 @@ extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *in
 
 // @address 0x8c3f24 ?g_active_structure_bsp_mask@@3KA
 
-static __forceinline bool ai_flocks_creature_planar(const creature_definition *definition)
+static __forceinline bool ai_flocks_creature_planar(const _creature_definition *definition)
 {
   return (definition->physics.flags & (1 << 4)) != 0;
 }
@@ -776,8 +776,8 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
       if ((short)source_index >= 0 && (short)source_index < instance->source_count) {
         scenario_object_palette_entry *creature = &((scenario_object_palette_entry *)scenario->creature_palette.address)[instance->creature_index];
         if (creature->object.index != -1) {
-          creature_definition *definition =
-              (creature_definition *)tag_get(NONE, creature->object.index);
+          _creature_definition *definition =
+              (_creature_definition *)tag_get(NONE, creature->object.index);
           ai_flocks_spawn_source *source = &instance->sources[(short)source_index];
           // match: 0x575448: identity rotate keeps the source +0x0c/+0x18 float loads in fr13/fr0 order for placement.position.y
           bool planar = ai_flocks_creature_planar(definition) || ((long)_rotl(_rotl(source->flags, 0), 0) & 1) != 0;
@@ -1066,7 +1066,7 @@ extern "C" void boid_update_target(long flock_index, long object_index)
 {
     flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
     creature_datum *object = (creature_datum *)object_get_and_verify_type(object_index, NONE);
-    boid_flock_definition *definition = (boid_flock_definition *)tag_get(NONE, flock->definition_index);
+    flock_definition *definition = (flock_definition *)tag_get(NONE, flock->definition_index);
     boid_state *link = object->creature.ai_state_type == 1 ? (boid_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
     scenario *scenario = global_scenario;
     s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
@@ -1172,7 +1172,7 @@ void boid_update(long flock_index, long boid_index)
 {
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
   creature_datum *object = (creature_datum *)object_get_and_verify_type(boid_index, NONE);
-  boid_flock_definition *definition = (boid_flock_definition *)tag_get(NONE, flock->definition_index);
+  flock_definition *definition = (flock_definition *)tag_get(NONE, flock->definition_index);
   s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)global_scenario->ai_flock_instances.address)[flock->instance_index];
   if (object->creature.ai_state_type != 1)
     return;
@@ -1192,7 +1192,7 @@ void boid_update(long flock_index, long boid_index)
   float scale = 1.0f;
   float perch_scale_b = instance->scale_to_zero_sink_radius;
   real_vector3d throttle = *global_zero_vector3d;
-  creature_definition *object_definition = (creature_definition *)tag_get(NONE, object->object.definition_index);
+  _creature_definition *object_definition = (_creature_definition *)tag_get(NONE, object->object.definition_index);
   bool planar = (((~object_definition->physics.flags) >> 4) & 1) != 0;
   if (perch_scale_a > ai_flocks_boid_scale_threshold) {
     short perch = state->source_index;

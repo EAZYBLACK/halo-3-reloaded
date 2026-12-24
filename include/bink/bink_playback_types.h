@@ -178,7 +178,7 @@ struct s_bink_prepare_texture_set
     unsigned long fence;
     bool fence_pending;
 };
-struct s_bink_video_state
+struct s_bink_video_frame
 {
     bool started[2];
     s_bink_prepare_texture_set texture_sets[2];
@@ -203,7 +203,7 @@ struct s_bink_runtime
     // March bink_thread_should_stop_forever reads this word: the worker thread exits when it is nonzero.
     long bink_playback_stop;
     s_bink_info *bink;
-    s_bink_video_state video_frame;
+    s_bink_video_frame video_frame;
     bool have_decoded_texture;
     long decoded_texture;
     unsigned long next_frame;
@@ -249,7 +249,7 @@ typedef char bink_runtime_next_frame_offset[(sizeof(void *) != 4 || ((offsetof(s
 typedef char bink_runtime_video_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame) == 0x30))) ? 1 : -1];
 typedef char bink_prediction_flags_offset[(offsetof(s_bink_prediction_message, flags) == 0x10c) ? 1 : -1];
 typedef char bink_texture_fence_pending_offset[(offsetof(s_bink_prepare_texture_set, fence_pending) == 0xd4) ? 1 : -1];
-typedef char bink_video_texture_sets_offset[(offsetof(s_bink_video_state, texture_sets) == 4) ? 1 : -1];
+typedef char bink_video_texture_sets_offset[(offsetof(s_bink_video_frame, texture_sets) == 4) ? 1 : -1];
 typedef char bink_runtime_fade_time_offset[(offsetof(s_bink_runtime, bink_fade_out_start_time) == 4) ? 1 : -1];
 typedef char bink_runtime_decoded_texture_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, decoded_texture) == 0x270))) ? 1 : -1];
 typedef char bink_globals_resource_flags_offset[(offsetof(_bink_globals, movie_resource_flags) == 0x18) ? 1 : -1];

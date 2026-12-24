@@ -797,7 +797,7 @@ __assume(packet != 0);
             }
             else
             {
-                s_network_squad_status_player *player = (s_network_squad_status_player *)&status_data->details.players[player_index];
+                s_player_information *player = (s_player_information *)&status_data->details.players[player_index];
                 if (player_index > 0)
                 {
                     player->identifier = status_data->details.players[0].identifier;

@@ -5,15 +5,15 @@
 #include <string.h>
 
 // Shared runtime request state, preserved from main.obj.
-struct s_main_globals
+struct _main_globals
 {
-    s_main_globals()
+    _main_globals()
     {
         startup_sequence = 0;
         memset(&startup_sequence_performed, 0,
-            offsetof(s_main_globals, core_file_name) - offsetof(s_main_globals, startup_sequence_performed));
+            offsetof(_main_globals, core_file_name) - offsetof(_main_globals, startup_sequence_performed));
         core_file_name[0] = 0;
-        memset(&reset_map, 0, sizeof(*this) - offsetof(s_main_globals, reset_map));
+        memset(&reset_map, 0, sizeof(*this) - offsetof(_main_globals, reset_map));
     }
     unsigned char startup_sequence;
     unsigned char startup_sequence_performed;
@@ -52,15 +52,15 @@ struct s_main_globals
     unsigned int main_loop_pregame_last_time;
 };
 
-typedef char main_globals_halted_offset[(offsetof(s_main_globals, halted_with_errors) == 2) ? 1 : -1];
-typedef char main_globals_core_file_name_offset[(offsetof(s_main_globals, core_file_name) == 7) ? 1 : -1];
-typedef char main_globals_reset_map_random_seed_offset[(offsetof(s_main_globals, reset_map_random_seed) == 0x48) ? 1 : -1];
-typedef char main_globals_save_map_offset[(offsetof(s_main_globals, save_map) == 0x4a) ? 1 : -1];
-typedef char main_globals_ui_saving_files_offset[(offsetof(s_main_globals, ui_saving_files) == 0x51) ? 1 : -1];
-typedef char main_globals_zone_set_index_offset[(offsetof(s_main_globals, prepare_to_switch_to_zone_set_index) == 0x5c) ? 1 : -1];
-typedef char main_globals_zone_mask_offset[(offsetof(s_main_globals, deactivating_designer_zone_mask) == 0x64) ? 1 : -1];
-typedef char main_globals_size[(sizeof(s_main_globals) == 0x80) ? 1 : -1];
+typedef char main_globals_halted_offset[(offsetof(_main_globals, halted_with_errors) == 2) ? 1 : -1];
+typedef char main_globals_core_file_name_offset[(offsetof(_main_globals, core_file_name) == 7) ? 1 : -1];
+typedef char main_globals_reset_map_random_seed_offset[(offsetof(_main_globals, reset_map_random_seed) == 0x48) ? 1 : -1];
+typedef char main_globals_save_map_offset[(offsetof(_main_globals, save_map) == 0x4a) ? 1 : -1];
+typedef char main_globals_ui_saving_files_offset[(offsetof(_main_globals, ui_saving_files) == 0x51) ? 1 : -1];
+typedef char main_globals_zone_set_index_offset[(offsetof(_main_globals, prepare_to_switch_to_zone_set_index) == 0x5c) ? 1 : -1];
+typedef char main_globals_zone_mask_offset[(offsetof(_main_globals, deactivating_designer_zone_mask) == 0x64) ? 1 : -1];
+typedef char main_globals_size[(sizeof(_main_globals) == 0x80) ? 1 : -1];
 
-extern s_main_globals main_globals;
+extern _main_globals main_globals;
 
 #endif

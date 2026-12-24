@@ -44,5 +44,5 @@ extern "C" void particle_block_initialize_spawn_slot_list(void);
 #include "gpu_particle/shader_slot_types.h"
 #include "gpu_particle/particle_emitter_gpu.h"
 extern "C" void particle_block_bind_render_slot_set(
-    s_gpu_global_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list> *slot_set, s_entry_table *table);
+    s_gpu_global_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list> *slot_set, c_rasterizer_constant_table_definition *table);
 #endif // GPU_PARTICLE_PARTICLE_BLOCK_H

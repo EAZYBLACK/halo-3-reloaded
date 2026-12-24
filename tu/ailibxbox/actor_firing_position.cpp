@@ -314,7 +314,7 @@ void actor_clear_discarded_firing_positions(long actor_index, bool temporary_onl
 void actor_discard_firing_position(long actor_index, firing_position_ref reference, bool temporary) {
  if (!fp_ref_equals(reference, FP_REF_NONE)) {
   actor_datum *actor = actor_firing_position_check_get(actor_index);
-  actor_firing_position_entry *discarded = actor->firing_positions;
+  actor_firing_position_data *discarded = actor->firing_positions;
   bool add = true;
   for (short index = 0; index < 4; index++) {
    if (fp_ref_equals(reference, discarded[index].reference)) {
@@ -1273,7 +1273,7 @@ extern "C" void actor_move_to_firing_position_update_status(long actor_index, fi
    while (squad_area_iterator_next(&iterator) != -1) {
     if (area_valid_firing_positions(iterator.zone_index, iterator.area_index, reference)) {
      if (iterator.iterator_type == 2) {
-      squads_area_zone_set_entry *entry = &((squads_area_zone_set_entry *)iterator.zone_set->address)[iterator.area_ref_index];
+      s_area_reference *entry = &((s_area_reference *)iterator.zone_set->address)[iterator.area_ref_index];
       flag = (entry->flags & 1) != 0;
       valid = entry->type == 1;
      }
@@ -1428,7 +1428,7 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
   short area_type = 0;
   short area_flags = 0;
   if (iterator.iterator_type == 2) {
-   squads_area_zone_set_entry *area = &((squads_area_zone_set_entry *)iterator.zone_set->address)[iterator.area_ref_index];
+   s_area_reference *area = &((s_area_reference *)iterator.zone_set->address)[iterator.area_ref_index];
    area_type = area->type;
    area_flags = area->flags;
   }

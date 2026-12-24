@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include "animations/animation_id.h"
 
-struct s_weapon_magazine
+struct weapon_magazine
 {
     short state;
     short state_timer;
@@ -21,7 +21,7 @@ struct s_weapon_magazine
     short shotgun_chambered_timer;
 };
 
-struct s_weapon_barrel {
+struct weapon_barrel {
     char firing_idle_ticks;
     char state_1;
     short state_timer;
@@ -44,7 +44,7 @@ struct s_weapon_barrel {
     unsigned char predicted_recovery_timer;
     long effect_index;
 };
-struct s_weapon_trigger {
+struct weapon_trigger {
     char state;
     unsigned char utility_timer;
     unsigned char recent_spew_timer;
@@ -91,9 +91,9 @@ struct weapon_datum
     long recoil_angular_velocity; // unreferenced bytes between tracked_object_index and queued_projectile_count; no readers in tree
     long pad1ac;
     short alternate_shots_loaded;
-    s_weapon_barrel barrels[2];
-    s_weapon_trigger triggers[2];
-    s_weapon_magazine magazines[2];
+    weapon_barrel barrels[2];
+    weapon_trigger triggers[2];
+    weapon_magazine magazines[2];
     long overheated_effect_index;
     long game_time_last_fired;
     long target_time;
@@ -104,18 +104,18 @@ struct weapon_datum
 
 typedef char weapon_multiplayer_identifier_offset[(offsetof(weapon_datum, multiplayer_weapon_identifier) == 0x186) ? 1 : -1];
 
-typedef char weapon_magazine_size[(sizeof(s_weapon_magazine) == 0x18) ? 1 : -1];
+typedef char weapon_magazine_size[(sizeof(weapon_magazine) == 0x18) ? 1 : -1];
 typedef char weapon_desired_power_offset[(offsetof(weapon_datum, desired_power) == 0x1a0) ? 1 : -1];
 typedef char weapon_age_offset[(offsetof(weapon_datum, age) == 0x190) ? 1 : -1];
 typedef char weapon_overcharged_offset[(offsetof(weapon_datum, overcharged) == 0x198) ? 1 : -1];
-typedef char weapon_magazine_original_time_offset[(offsetof(s_weapon_magazine, original_time) == 4) ? 1 : -1];
+typedef char weapon_magazine_original_time_offset[(offsetof(weapon_magazine, original_time) == 4) ? 1 : -1];
 typedef char weapon_tracked_model_target_offset[(offsetof(weapon_datum, tracked_model_target_index) == 0x17e) ? 1 : -1];
 typedef char weapon_predicted_offset[(offsetof(weapon_datum, predicted) == 0x17f) ? 1 : -1];
 typedef char weapon_magazines_offset[(offsetof(weapon_datum, magazines) == 0x234) ? 1 : -1];
 
-typedef char weapon_barrel_size[(sizeof(s_weapon_barrel) == 0x34) ? 1 : -1];
-typedef char weapon_trigger_size[(sizeof(s_weapon_trigger) == 0xc) ? 1 : -1];
-typedef char weapon_trigger_timer_offset[(offsetof(s_weapon_trigger, timer) == 4) ? 1 : -1];
+typedef char weapon_barrel_size[(sizeof(weapon_barrel) == 0x34) ? 1 : -1];
+typedef char weapon_trigger_size[(sizeof(weapon_trigger) == 0xc) ? 1 : -1];
+typedef char weapon_trigger_timer_offset[(offsetof(weapon_trigger, timer) == 4) ? 1 : -1];
 typedef char weapon_alternate_shots_loaded_offset[(offsetof(weapon_datum, alternate_shots_loaded) == 0x1b0) ? 1 : -1];
 typedef char weapon_barrels_offset[(offsetof(weapon_datum, barrels) == 0x1b4) ? 1 : -1];
 typedef char weapon_triggers_offset[(offsetof(weapon_datum, triggers) == 0x21c) ? 1 : -1];

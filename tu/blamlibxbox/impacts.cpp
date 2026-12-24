@@ -113,7 +113,7 @@ enum e_game_sound_impulse_additional_override_bit { _game_sound_impulse_override
 
 // @address 0x1201f3c g_impacts_globals
 extern "C" {
-__declspec(thread) impacts_globals_type *g_impacts_globals;
+__declspec(thread) s_impact_globals *g_impacts_globals;
 }
 // @address 0x1201f04 g_impact_data
 // @address 0x1201fec g_impact_array_data
@@ -168,19 +168,19 @@ static __forceinline c_havok_component *impacts_contact_component_get(s_data_arr
 
 
 namespace {
-static __forceinline s_impact_array *impact_array_get(long array_index)
+static __forceinline s_impact_array_datum *impact_array_get(long array_index)
 {
-    s_impact_array *result = &((s_impact_array *)TLS_IMPACT_ARRAY_DATA->data)[datum_index_to_absolute_index(array_index)];
+    s_impact_array_datum *result = &((s_impact_array_datum *)TLS_IMPACT_ARRAY_DATA->data)[datum_index_to_absolute_index(array_index)];
     return result;
 }
 static __forceinline long impact_array_impact_count(long array_index)
 {
-    s_impact_array *array = impact_array_get(array_index);
+    s_impact_array_datum *array = impact_array_get(array_index);
     return array->impact_count;
 }
 static __forceinline void impact_array_remove_impact(long array_index, long impact_index)
 {
-    s_impact_array *array = impact_array_get(array_index);
+    s_impact_array_datum *array = impact_array_get(array_index);
     for (long index = 0; index < array->impact_count; ++index) {
         if (array->impact_indexes[index] == impact_index) {
             array->impact_indexes[index] = array->impact_indexes[array->impact_count - 1];
@@ -198,14 +198,14 @@ static __forceinline void impact_array_delete(long array_index)
 static __forceinline long impacts_impact_array_new(long object_index)
 {
     long array_index = datum_new(TLS_IMPACT_ARRAY_DATA);
-    s_impact_array *array = impact_array_get(array_index);
+    s_impact_array_datum *array = impact_array_get(array_index);
     array->object_index = object_index;
     array->impact_count = 0;
     return array_index;
 }
 static __forceinline void impacts_impact_array_add_impact(long array_index, long impact_index)
 {
-    s_impact_array *array = impact_array_get(array_index);
+    s_impact_array_datum *array = impact_array_get(array_index);
     array->impact_indexes[array->impact_count] = impact_index;
     array->impact_count = array->impact_count + 1;
 }
@@ -379,7 +379,7 @@ void impacts_notify_object_deleted(long object_index)
 // @address 0x259418 __tls_set_g_impact_globals_allocator
 void __tls_set_g_impact_globals_allocator(void *address)
 {
-    g_impacts_globals = (impacts_globals_type *)address;
+    g_impacts_globals = (s_impact_globals *)address;
 }
 
 // @address 0x259428 ?impacts_disconnect_from_physics@@YAXXZ
@@ -569,10 +569,10 @@ extern "C" void impact_resolve_material_effects(
     bool swap_materials = false;
     if (impact->is_between_pair_of_dynamic_rigid_bodies()) {
         object_datum *object_a = ((object_datum *)object_get_and_verify_type(impact->m_object_index_a, -1));
-        s_object_definition *definition_a = (s_object_definition *)tag_get('obje', object_a->definition_index);
+        _object_definition *definition_a = (_object_definition *)tag_get('obje', object_a->definition_index);
         if (definition_a->material_effects.index == -1) {
             object_datum *object_b = ((object_datum *)object_get_and_verify_type(impact->m_object_index_b, -1));
-            s_object_definition *definition_b = (s_object_definition *)tag_get('obje', object_b->definition_index);
+            _object_definition *definition_b = (_object_definition *)tag_get('obje', object_b->definition_index);
             if (definition_b->material_effects.index != -1) swap_materials = true;
         }
     }
@@ -855,7 +855,7 @@ void impacts_create_orphaned_impact(long object_index, c_havok_contact_point *co
         object_index_b, contact_point->get_rigid_body_index_b(), contact_point->calculate_global_material_type_b(),
         contact_point->get_position(), contact_point->get_normal(), -1, 0);
     if (havok_component_a->is_physics_model_havok_component()) {
-        s_object_definition *object_definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *object_definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model_definition = (s_model_definition *)tag_get('hlmt', object_definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
         phantom_only = (physics_model->flags & (1UL << 1)) != 0;
@@ -890,7 +890,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
     c_havok_component *havok_component = havok_component_get(object->havok_component);
     if (!havok_component->is_physics_model_havok_component() || !havok_component_is_active(havok_component))
         return;
-    s_object_definition *object_definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *object_definition = (_object_definition *)tag_get('obje', object->definition_index);
     s_model_definition *model_definition = (s_model_definition *)tag_get('hlmt', object_definition->model.index);
     s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
     for (long constraint_index = 0; constraint_index < havok_component->get_constraint_count(); constraint_index++) {
@@ -986,7 +986,7 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     long index = g_restricted_regions[k_region_index].add_member((const char *)name, (const char *)type, size, alignment_bits,
         k_set_allocator_function, k_adopt_function, k_post_copy_function);
     void *address = g_restricted_address[k_region_index] + g_restricted_regions[k_region_index].get_member_offset(index);
-    g_impacts_globals = (impacts_globals_type *)address;
+    g_impacts_globals = (s_impact_globals *)address;
     m_member_index = index;
     m_thread_id = g_registered_thread_index;
     return g_restricted_address[k_region_index] + g_restricted_regions[k_region_index].get_member_offset(m_member_index);
@@ -1086,10 +1086,10 @@ bool c_impact::includes_point(const s_contact_description *contact_description, 
 
 
 
-static __forceinline const s_object_definition *impacts_get_sweetener_definition(long object_index)
+static __forceinline const _object_definition *impacts_get_sweetener_definition(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    return (const s_object_definition *)tag_get('obje', object->definition_index);
+    return (const _object_definition *)tag_get('obje', object->definition_index);
 }
 static __forceinline void impacts_set_dynamic_pair_flag(c_impact *impact, bool enabled)
 {
@@ -1116,7 +1116,7 @@ __forceinline long c_impact::create(const s_contact_description *__restrict desc
 {
     long index = datum_new((s_data_array *)TLS_IMPACT_DATA);
     c_impact *impact = (c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)index * sizeof(c_impact));
-    const s_object_definition *definition_a = impacts_get_sweetener_definition(description->object_a);
+    const _object_definition *definition_a = impacts_get_sweetener_definition(description->object_a);
     if (description->object_b != -1) {
         unsigned char size_a = definition_a->sweetener_size;
         unsigned char size_b = impacts_get_sweetener_definition(description->object_b)->sweetener_size;
@@ -1243,7 +1243,7 @@ extern "C" void impact_get_material_effects(long p0, long p1, const real_vector3
     if (p0 != -1 && p1 == -1)
     {
         object_datum *object = (object_datum *)datum_get<s_object_header>(object_header_data, p0)->datum;
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         material_effects_index = definition->material_effects.index;
     }
 

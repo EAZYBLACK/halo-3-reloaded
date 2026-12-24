@@ -12,21 +12,21 @@ public:
     c_rasterizer_draw_string();
     void set_rotation(float rotation);
     static bool begin_rendering();
-    virtual bool predict_character(c_font_cache *, e_font_id, utf32);
-    virtual bool precache_character(c_font_cache *, e_font_id, utf32, const s_font_character **);
-    virtual bool draw(c_font_cache *font_cache, const utf32 *string);
-    virtual bool draw(c_font_cache *font_cache, const wchar_t *string);
+    virtual bool predict_character(c_font_cache_base *, e_font_id, utf32);
+    virtual bool precache_character(c_font_cache_base *, e_font_id, utf32, const s_font_character **);
+    virtual bool draw(c_font_cache_base *font_cache, const utf32 *string);
+    virtual bool draw(c_font_cache_base *font_cache, const wchar_t *string);
 private:
-    void add_character_to_glyph_cache(c_font_cache *font_cache, e_font_id font, utf32 character, unsigned long color,
+    void add_character_to_glyph_cache(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color,
         unsigned long shadow_color, float x, float y, float tx, float ty, float width, float height);
-    bool render_and_flush_glyph_cache(c_font_cache *font_cache);
-    bool render_glyphs_with_color_and_offset(c_font_cache *font_cache, unsigned long color, const real_vector2d *offset);
-    __forceinline bool render_glyph_drop_shadows(c_font_cache *font_cache)
+    bool render_and_flush_glyph_cache(c_font_cache_base *font_cache);
+    bool render_glyphs_with_color_and_offset(c_font_cache_base *font_cache, unsigned long color, const real_vector2d *offset);
+    __forceinline bool render_glyph_drop_shadows(c_font_cache_base *font_cache)
     {
         real_vector2d offset = { 1.0f, 1.0f };
         return render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.shadow_color, &offset);
     }
-    __forceinline bool render_glyph_outline_shadows(c_font_cache *font_cache)
+    __forceinline bool render_glyph_outline_shadows(c_font_cache_base *font_cache)
     {
         real_vector2d offsets[4] = { { 1.0f, 1.0f }, { -1.0f, 1.0f }, { -1.0f, -1.0f }, { 1.0f, -1.0f } };
         bool success = true;
@@ -34,12 +34,12 @@ private:
             success &= render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.shadow_color, &offsets[i]);
         return success;
     }
-    __forceinline bool render_glyphs(c_font_cache *font_cache)
+    __forceinline bool render_glyphs(c_font_cache_base *font_cache)
     {
         real_vector2d offset = { 0.0f, 0.0f };
         return render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.color, &offset);
     }
-    virtual void draw_character(c_font_cache *font_cache, e_font_id font, utf32 character, unsigned long color,
+    virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color,
         unsigned long shadow_color, float x, float y, float tx, float ty, float width, float height);
 public:
     struct s_glyph_render_data

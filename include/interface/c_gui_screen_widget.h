@@ -39,7 +39,7 @@ struct s_runtime_screen_widget_definition : s_runtime_core_widget_definition {
 
 typedef char runtime_screen_widget_definition_size[(sizeof(s_runtime_screen_widget_definition) == 0x88) ? 1 : -1];
 
-struct s_window_manager_render_list_entry {
+struct s_depth_sorted_render_widget {
     long type;
     long render_data_offset;
     float rendered_depth;
@@ -54,7 +54,7 @@ struct s_window_manager_screen_render_data {
     char *render_data_buffer;
     long render_data_buffer_length;
     long render_data_buffer_count;
-    s_window_manager_render_list_entry render_list[384];
+    s_depth_sorted_render_widget render_list[384];
     unsigned long current_count;
     rectangle2d built_for_viewport_bounds; // the window bounds the render list was assembled for
 };

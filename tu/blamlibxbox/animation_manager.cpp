@@ -292,7 +292,7 @@ bool c_animation_manager::find_next_vehicle_suspension(suspension_animation_iter
     short suspension_index = (short)(iterator->index + 1);
     if (suspension_index < graph->m_vehicle_suspensions.count) {
         iterator->index = suspension_index;
-        const s_vehicle_suspension *suspension = &((const s_vehicle_suspension *)graph->m_vehicle_suspensions.address)[iterator->index];
+        const c_vehicle_suspension *suspension = &((const c_vehicle_suspension *)graph->m_vehicle_suspensions.address)[iterator->index];
         iterator->animation = suspension->animation;
         iterator->compression_distance = suspension->compression_distance;
         iterator->extension_distance = suspension->extension_distance;
@@ -847,7 +847,7 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
 
 static __forceinline const s_animation_entry *animation_manager_find_suspension(const c_model_animation_graph *graph, long key)
 {
- return (const s_animation_entry *)find_named_block_entry_with_size(&graph->m_vehicle_suspensions, key, sizeof(s_vehicle_suspension));
+ return (const s_animation_entry *)find_named_block_entry_with_size(&graph->m_vehicle_suspensions, key, sizeof(c_vehicle_suspension));
 }
 static __forceinline const s_animation_entry *animation_manager_find_object_overlay(const c_model_animation_graph *graph, long key)
 {
@@ -1529,7 +1529,7 @@ bool c_animation_manager::get_current_foot_tracking_state(
             {
                 for (long j = 0; j < f->cycle_count; ++j)
                 {
-                    const s_foot_tracking_cycle *v = &f->cycles[j];
+                    const s_foot_lock_cycle *v = &f->cycles[j];
                     if (animation_manager_compute_wrapped_range_fraction(position, (float)v->begin_locking, (float)v->lock, count, fraction))
                     {
                         *state = _foot_tracking_plant;

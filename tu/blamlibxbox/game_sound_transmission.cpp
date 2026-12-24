@@ -102,7 +102,7 @@ static __forceinline bool game_sound_transmission_location_valid(const s_locatio
 
 // @address 0x20bfb8 compute_structure_obstruction
 extern "C" void compute_structure_obstruction(
-    const c_game_audibility *map, const float *values, const s_game_sound_transmission_listener *listener, s_game_sound_transmission_source *source)
+    const c_game_audibility *map, const float *values, const s_sound_transmission_listener *listener, s_game_sound_transmission_source *source)
 {
     if (!game_sound_transmission_locations_equal(&listener->location, &source->location))
     {
@@ -271,7 +271,7 @@ static __forceinline float game_sound_transmission_door_occlusion(long bsp_index
 
 // @address 0x20bb20 game_sound_calculate_obstruction
 extern "C" void game_sound_calculate_obstruction(
-    const c_game_audibility *map, const s_game_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters)
+    const c_game_audibility *map, const s_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters)
 {
     if (map->valid && game_sound_transmission_location_valid(&listener->location))
     {

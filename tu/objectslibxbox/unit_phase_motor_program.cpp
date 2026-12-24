@@ -16,7 +16,7 @@
 
 
 // the unit's phase block: object.animation (+0x14e, offset at +0x150) and unit motor (+0x164, offset at +0x166)
-struct unit_phase_motor_state {
+struct c_unit_phase_state {
     c_motor_program_state program;
     bool initialized;
     short phase_ticks;
@@ -24,9 +24,9 @@ struct unit_phase_motor_state {
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char unit_phase_motor_initialized_offset[(offsetof(unit_phase_motor_state, initialized) == 8) ? 1 : -1];
-typedef char unit_phase_motor_phase_ticks_offset[(offsetof(unit_phase_motor_state, phase_ticks) == 0xa) ? 1 : -1];
-typedef char unit_phase_motor_phase_destination_offset[(offsetof(unit_phase_motor_state, phase_destination) == 0xc) ? 1 : -1];
+typedef char unit_phase_motor_initialized_offset[(offsetof(c_unit_phase_state, initialized) == 8) ? 1 : -1];
+typedef char unit_phase_motor_phase_ticks_offset[(offsetof(c_unit_phase_state, phase_ticks) == 0xa) ? 1 : -1];
+typedef char unit_phase_motor_phase_destination_offset[(offsetof(c_unit_phase_state, phase_destination) == 0xc) ? 1 : -1];
 #endif
 
 static __forceinline mover_datum *unit_phase_object_get(long object_index)
@@ -57,7 +57,7 @@ void unit_phase_deactivate(long object_index)
 e_motor_program unit_phase_move(long object_index)
 {
     mover_datum *object = unit_phase_object_get(object_index);
-    unit_phase_motor_state *state = (unit_phase_motor_state *)object_header_block_get(object, &object->motor_state);
+    c_unit_phase_state *state = (c_unit_phase_state *)object_header_block_get(object, &object->motor_state);
     e_motor_program program = _motor_program_none;
     state->phase_ticks = state->phase_ticks - 1;
     if (state->phase_ticks <= 0)
@@ -66,7 +66,7 @@ e_motor_program unit_phase_move(long object_index)
 }
 
 
-static __forceinline void unit_phase_update_position(long object_index, unit_phase_motor_state *motor)
+static __forceinline void unit_phase_update_position(long object_index, c_unit_phase_state *motor)
 {
     real_point3d origin;
     object_get_origin(object_index, &origin);
@@ -95,7 +95,7 @@ bool unit_phase_update(long object_index, s_animation_control_data *control_data
     s_animation_control_data local_control;
     local_control.set_defaults();
     mover_datum *object = unit_phase_object_get(object_index);
-    unit_phase_motor_state *motor = (unit_phase_motor_state *)object_header_block_get(object, &object->motor_state);
+    c_unit_phase_state *motor = (c_unit_phase_state *)object_header_block_get(object, &object->motor_state);
     {
         real_point3d origin;
         object_get_origin(object_index, &origin);

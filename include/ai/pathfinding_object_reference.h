@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 
-struct pathfinding_object_bsp_reference
+struct environment_object_bsp_reference
 {
     unsigned long bsp_reference;
     short node_index;
@@ -16,7 +16,7 @@ struct pathfinding_object_reference
     unsigned short flags;
     short unused;
     long count;
-    TAG_POINTER(pathfinding_object_bsp_reference) entries;
+    TAG_POINTER(environment_object_bsp_reference) entries;
     long bsp_block_definition;
     long object_unique_id;
     short origin_bsp_index;
@@ -24,5 +24,5 @@ struct pathfinding_object_reference
     unsigned char source;
 };
 typedef char pathfinding_object_reference_size[(sizeof(pathfinding_object_reference) == 0x18) ? 1 : -1];
-typedef char pathfinding_object_bsp_reference_size[(sizeof(pathfinding_object_bsp_reference) == 0x18) ? 1 : -1];
+typedef char pathfinding_object_bsp_reference_size[(sizeof(environment_object_bsp_reference) == 0x18) ? 1 : -1];
 #endif

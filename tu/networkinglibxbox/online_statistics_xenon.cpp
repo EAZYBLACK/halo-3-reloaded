@@ -825,7 +825,7 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
     result_out->leaderboard_count = results->dwNumViews;
     for (long leaderboard_index = 0; leaderboard_index < result_out->leaderboard_count; leaderboard_index++)
     {
-        s_online_stat_query_leaderboard *leaderboard_result_out = &result_out->leaderboard_results[leaderboard_index];
+        s_online_stat_query_leaderboard_result *leaderboard_result_out = &result_out->leaderboard_results[leaderboard_index];
         XUSER_STATS_VIEW *view = &results->pViews[leaderboard_index];
         if (view->dwNumRows > 16)
             goto invalid_results;
@@ -834,7 +834,7 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
         for (long player_index = 0; player_index < leaderboard_result_out->player_count; player_index++)
         {
             XUSER_STATS_ROW *row = &view->pRows[player_index];
-            s_online_stat_query_player *player_stat_collection = &leaderboard_result_out->player_stats[player_index];
+            s_online_player_stat_collection *player_stat_collection = &leaderboard_result_out->player_stats[player_index];
             if (row->dwNumColumns > 32)
                 goto invalid_results;
             player_stat_collection->xuid = row->xuid;
@@ -843,7 +843,7 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
             for (long stat_index = 0; stat_index < player_stat_collection->stat_count; stat_index++)
             {
                 XUSER_STATS_COLUMN *column = &row->pColumns[stat_index];
-                s_online_stat_query_stat *stat = &player_stat_collection->stats[stat_index];
+                s_online_stat *stat = &player_stat_collection->stats[stat_index];
                 stat->id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
                 stat->data = column->Value;
             }

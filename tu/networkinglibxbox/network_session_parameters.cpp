@@ -1350,7 +1350,7 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
 // 0x3f9850
 template<> void c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::get_update_payload(long peer_index, void *payload) const
 {
-    s_network_session_parameter_chunked_change_request *update = (s_network_session_parameter_chunked_change_request *)payload;
+    s_network_session_parameter_chunked_update_chunk *update = (s_network_session_parameter_chunked_update_chunk *)payload;
     if (m_update_chunk_count > 0 && m_update_size > 0)
     {
         update->index = m_peer_chunk_indices[peer_index] + 1;
@@ -1387,7 +1387,7 @@ static __forceinline unsigned long network_session_parameters_crc_new()
 // 0x3f98d8
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::handle_update_payload(const void *payload)
 {
-    const s_network_session_parameter_chunked_change_request *update = (const s_network_session_parameter_chunked_change_request *)payload;
+    const s_network_session_parameter_chunked_update_chunk *update = (const s_network_session_parameter_chunked_update_chunk *)payload;
     bool success = false;
     bool valid = false;
 
@@ -1456,7 +1456,7 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
 template<typename t_type>
 void c_network_session_parameter_chunked<t_type>::get_change_request_payload(long change_request_size, void *payload) const
 {
-    s_network_session_parameter_chunked_change_request *request = (s_network_session_parameter_chunked_change_request *)payload;
+    s_network_session_parameter_chunked_update_chunk *request = (s_network_session_parameter_chunked_update_chunk *)payload;
     if (m_transmit_chunk_count > 0 && m_transmit_size > 0)
     {
         request->index = m_change_request_chunk_index + 1;
@@ -1476,7 +1476,7 @@ template void c_network_session_parameter_chunked<s_network_session_parameter_ga
 // 0x3f9b30
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::handle_change_request_payload(const void *payload)
 {
-    const s_network_session_parameter_chunked_change_request *request = (const s_network_session_parameter_chunked_change_request *)payload;
+    const s_network_session_parameter_chunked_update_chunk *request = (const s_network_session_parameter_chunked_update_chunk *)payload;
     bool success = false;
     bool valid = false;
 
@@ -1662,7 +1662,7 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
 // 0x3fa3e0
 template<> void c_network_session_parameter_chunked<s_network_session_parameter_map_variant>::get_update_payload(long peer_index, void *payload) const
 {
-    s_network_session_parameter_chunked_change_request *update = (s_network_session_parameter_chunked_change_request *)payload;
+    s_network_session_parameter_chunked_update_chunk *update = (s_network_session_parameter_chunked_update_chunk *)payload;
     if (m_update_chunk_count > 0 && m_update_size > 0) {
         update->index = m_peer_chunk_indices[peer_index] + 1;
         if (update->index == 0) {
@@ -1682,7 +1682,7 @@ template<> void c_network_session_parameter_chunked<s_network_session_parameter_
 // 0x3fa480
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_map_variant>::handle_update_payload(const void *payload)
 {
-    const s_network_session_parameter_chunked_change_request *update = (const s_network_session_parameter_chunked_change_request *)payload;
+    const s_network_session_parameter_chunked_update_chunk *update = (const s_network_session_parameter_chunked_update_chunk *)payload;
     bool success = false;
     bool valid = false;
 
@@ -1752,7 +1752,7 @@ template<>
 void c_network_session_parameter_chunked<s_network_session_parameter_map_variant>::get_change_request_payload(
     long change_request_size, void *payload) const
 {
-    s_network_session_parameter_chunked_change_request *request = (s_network_session_parameter_chunked_change_request *)payload;
+    s_network_session_parameter_chunked_update_chunk *request = (s_network_session_parameter_chunked_update_chunk *)payload;
     if (m_transmit_chunk_count <= 0 || m_transmit_size <= 0)
         return;
     request->index = m_change_request_chunk_index + 1;
@@ -1772,7 +1772,7 @@ void c_network_session_parameter_chunked<s_network_session_parameter_map_variant
 // 0x3fa728
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_map_variant>::handle_change_request_payload(const void *payload)
 {
-    const s_network_session_parameter_chunked_change_request *request = (const s_network_session_parameter_chunked_change_request *)payload;
+    const s_network_session_parameter_chunked_update_chunk *request = (const s_network_session_parameter_chunked_update_chunk *)payload;
     bool success = false;
     bool valid = false;
 
@@ -2154,27 +2154,27 @@ template<> void c_network_session_parameter_chunked<s_network_session_parameter_
 // @address 0x414588 ?get_change_request_payload_size@?$c_network_session_parameter_chunked@Us_network_session_parameter_saved_film_game_options@@@@EBAJXZ
 template<> long c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::get_update_payload_size() const
 {
-    return sizeof(s_network_session_parameter_chunked_change_request);
+    return sizeof(s_network_session_parameter_chunked_update_chunk);
 }
 template<> long c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::get_change_request_payload_size() const
 {
-    return sizeof(s_network_session_parameter_chunked_change_request);
+    return sizeof(s_network_session_parameter_chunked_update_chunk);
 }
 template<> long c_network_session_parameter_chunked<s_network_session_parameter_map_variant>::get_update_payload_size() const
 {
-    return sizeof(s_network_session_parameter_chunked_change_request);
+    return sizeof(s_network_session_parameter_chunked_update_chunk);
 }
 template<> long c_network_session_parameter_chunked<s_network_session_parameter_map_variant>::get_change_request_payload_size() const
 {
-    return sizeof(s_network_session_parameter_chunked_change_request);
+    return sizeof(s_network_session_parameter_chunked_update_chunk);
 }
 template<> long c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::get_update_payload_size() const
 {
-    return sizeof(s_network_session_parameter_chunked_change_request);
+    return sizeof(s_network_session_parameter_chunked_update_chunk);
 }
 template<> long c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::get_change_request_payload_size() const
 {
-    return sizeof(s_network_session_parameter_chunked_change_request);
+    return sizeof(s_network_session_parameter_chunked_update_chunk);
 }
 
 // 0x3fbd28: get_update_payload_size and get_change_request_payload_size of
@@ -2374,8 +2374,8 @@ template<> void c_generic_network_session_parameter_data<unsigned __int64>::get_
 }
 
 // 0x3fc520
-// @address 0x412010 ?notify_transition_state_to_become_host@?$c_generic_network_session_parameter_data@W4e_network_game_privacy@@@@MAAXXZ
-template<> void c_generic_network_session_parameter_data<e_network_game_privacy>::notify_transition_state_to_become_host()
+// @address 0x412010 ?notify_transition_state_to_become_host@?$c_generic_network_session_parameter_data@W4e_network_session_privacy@@@@MAAXXZ
+template<> void c_generic_network_session_parameter_data<e_network_session_privacy>::notify_transition_state_to_become_host()
 {
     memset(&m_requested_data, 0, sizeof(m_requested_data));
 }
@@ -2670,7 +2670,7 @@ template<>
 void c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::get_update_payload(
     long peer_index, void *payload) const
 {
-    s_network_session_parameter_chunked_change_request *update = (s_network_session_parameter_chunked_change_request *)payload;
+    s_network_session_parameter_chunked_update_chunk *update = (s_network_session_parameter_chunked_update_chunk *)payload;
     if (m_update_chunk_count <= 0)
         return;
     if (m_update_size <= 0)
@@ -2742,7 +2742,7 @@ template<> void c_network_session_parameter_chunked<s_network_session_parameter_
 // 0x3fb5e8
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::handle_update_payload(const void *payload)
 {
-    const s_network_session_parameter_chunked_change_request *update = (const s_network_session_parameter_chunked_change_request *)payload;
+    const s_network_session_parameter_chunked_update_chunk *update = (const s_network_session_parameter_chunked_update_chunk *)payload;
     bool success = false;
     bool valid = false;
 
@@ -2810,7 +2810,7 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
 // 0x3fb898
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::handle_change_request_payload(const void *payload)
 {
-    const s_network_session_parameter_chunked_change_request *request = (const s_network_session_parameter_chunked_change_request *)payload;
+    const s_network_session_parameter_chunked_update_chunk *request = (const s_network_session_parameter_chunked_update_chunk *)payload;
     bool success = false;
     bool valid = false;
 
@@ -2886,7 +2886,7 @@ template<>
 void c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::get_change_request_payload(
     long change_request_size, void *payload) const
 {
-    s_network_session_parameter_chunked_change_request *request = (s_network_session_parameter_chunked_change_request *)payload;
+    s_network_session_parameter_chunked_update_chunk *request = (s_network_session_parameter_chunked_update_chunk *)payload;
     if (m_transmit_chunk_count <= 0)
         return;
     if (m_transmit_size <= 0)

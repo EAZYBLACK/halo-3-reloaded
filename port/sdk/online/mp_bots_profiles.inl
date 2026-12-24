@@ -147,7 +147,7 @@ static long bot_profile_times_met(long controller_index, unsigned short hopper_i
     const s_network_banhammer_repeated_play_list &history = controller.repeated_play_list;
     long met = 0, examined = 0;
     for (long i = history.entry_count < 384 ? history.entry_count : 384; i-- > 0 && examined < recent; ) {
-        const s_network_banhammer_repeated_play_entry &entry = history.list[i];
+        const s_files_user_recent_players_entry &entry = history.list[i];
         if (entry.hopper_identifier != hopper_identifier)
             continue;
         if (memcmp(entry.player_identifier, &xuid, sizeof(xuid)) == 0)

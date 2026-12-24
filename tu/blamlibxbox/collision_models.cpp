@@ -59,7 +59,7 @@ static __forceinline real_matrix4x3 *collision_models_get_node_matrices(long obj
 bool collision_model_instance_new(struct collision_model_instance * __restrict instance, long object_index)
 {
     object_datum *object = object_get(object_index);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     bool result = false;
     if (definition->model.index != -1)
     {
@@ -180,12 +180,12 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
 
 bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  long region_index,permutation_index,bsp_index;
- s_collision_model_region *r;s_collision_model_permutation *p;
+ s_collision_model_region *r;collision_model_permutation *p;
  if(iterator->bsp_reference==-1) {region_index=-1;permutation_index=-1;bsp_index=-1;r=0;p=0;}
  else {
  region_index=(iterator->bsp_reference>>24)&255;permutation_index=(iterator->bsp_reference>>16)&255;bsp_index=(iterator->bsp_reference>>8)&255;
  r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->model->regions,region_index,sizeof(s_collision_model_region));
- p=(s_collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(s_collision_model_permutation));
+ p=(collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(collision_model_permutation));
  }
  if(p && bsp_index+1<p->bsps.count) bsp_index++;
  else {
@@ -195,7 +195,7 @@ bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->model->regions,region_index,sizeof(s_collision_model_region));
  permutation_index=iterator->permutations[region_index];
  if(permutation_index>=0 && permutation_index<r->permutations.count) {
- p=(s_collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(s_collision_model_permutation));
+ p=(collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(collision_model_permutation));
  if(p->bsps.count>0) {bsp_index=0;break;}
  }
  } else {region_index=-1;break;}

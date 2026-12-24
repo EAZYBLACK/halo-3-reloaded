@@ -332,7 +332,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             valid = true;
             break;
         case _saved_film_string_game_engine_index: {
-            const s_gui_selected_items_block *item = &this->items[element_handle].m_metadata;
+            const s_ui_saved_game_item_metadata *item = &this->items[element_handle].m_metadata;
             if (item->campaign_id == -1)
                 *value = item->game_engine_index;
             else
@@ -341,7 +341,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             break;
         }
         case _saved_film_string_map_id: {
-            const s_gui_selected_items_block *item = &this->items[element_handle].m_metadata;
+            const s_ui_saved_game_item_metadata *item = &this->items[element_handle].m_metadata;
             *value = item->map_id;
             valid = true;
             break;
@@ -353,7 +353,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
         case _saved_film_string_item_saved: {
             c_gui_saved_film_selected_item *item = &this->items[element_handle];
             if (item->get_location() == 2) {
-                s_gui_selected_items_block metadata;
+                s_ui_saved_game_item_metadata metadata;
                 const unsigned __int64 *unique_id = (const unsigned __int64 *)item->get_metadata(&metadata);
                 *value = (unsigned char)saved_game_files_does_file_exist(this->m_controller_index, *unique_id);
                 valid = true;
@@ -365,8 +365,8 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
         }
         case _saved_film_string_image_index: {
             c_gui_saved_film_selected_item *item = &this->items[element_handle];
-            s_gui_selected_items_block metadata;
-            long file_type = ((const s_gui_selected_items_block *)item->get_metadata(&metadata))->file_type;
+            s_ui_saved_game_item_metadata metadata;
+            long file_type = ((const s_ui_saved_game_item_metadata *)item->get_metadata(&metadata))->file_type;
             if (file_type != 11) {
                 if (file_type == 12) {
                     *value = 1;
@@ -380,8 +380,8 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
         }
         case _saved_film_string_map_image_type: {
             c_gui_saved_film_selected_item *item = &this->items[element_handle];
-            s_gui_selected_items_block metadata;
-            long file_type = ((const s_gui_selected_items_block *)item->get_metadata(&metadata))->file_type;
+            s_ui_saved_game_item_metadata metadata;
+            long file_type = ((const s_ui_saved_game_item_metadata *)item->get_metadata(&metadata))->file_type;
             if (file_type != 11) {
                 if (file_type == 12) {
                     *value = 4;
@@ -439,7 +439,7 @@ bool c_gui_saved_film_subitem_datasource::get_text_value(long index, long string
 {
     bool result = false;
     if (index >= 0 && index < this->m_saved_film_count) {
-        s_gui_selected_items_block metadata;
+        s_ui_saved_game_item_metadata metadata;
         result = ui_saved_game_item_metadata_get_metadata_text(this->items[index].get_metadata(&metadata), string_id, string);
     }
     return result;
@@ -583,8 +583,8 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
 extern "C" int saved_film_sort_proc(const c_gui_saved_film_selected_item *item_a, const c_gui_saved_film_selected_item *item_b)
 {
     int result;
-    s_gui_selected_items_block metadata_a;
-    s_gui_selected_items_block metadata_b;
+    s_ui_saved_game_item_metadata metadata_a;
+    s_ui_saved_game_item_metadata metadata_b;
     item_a->get_metadata(&metadata_a);
     item_b->get_metadata(&metadata_b);
     unsigned __int64 sort_key_b = item_b->m_sort_key;
@@ -649,7 +649,7 @@ typedef char saved_film_workspace_completion_offset[(offsetof(s_saved_film_works
 
 typedef char saved_film_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_selected_item, m_metadata) == 0x18))) ? 1 : -1];
 typedef char saved_film_item_file_offset[(sizeof(void *) != 4 || (offsetof(c_gui_saved_film_selected_item, file_reference) == 0x194)) ? 1 : -1];
-typedef char saved_film_category_special_item_type_offset[(offsetof(s_saved_film_category, special_item_type) == 0x264) ? 1 : -1];
+typedef char saved_film_category_special_item_type_offset[(offsetof(s_film_category, special_item_type) == 0x264) ? 1 : -1];
 
 typedef char saved_film_m_autosave_enumerator_offset[(sizeof(void *) != 4 || (offsetof(c_gui_saved_film_subitem_datasource, m_autosave_enumerator) == 0x19ba8)) ? 1 : -1];
 typedef char saved_film_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_saved_film_selected_item) == 0x2b8))) ? 1 : -1];

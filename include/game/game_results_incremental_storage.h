@@ -9,7 +9,7 @@
 
 // Full-layout view of g_current_game_results used by incremental replication.
 // Same object (0xa33f80), same member names and offsets as c_game_results.
-struct s_game_results_incremental_storage
+struct s_game_results
 {
     bool initialized;
     bool finalized;
@@ -42,15 +42,15 @@ struct s_game_results_incremental_storage
     s_entry entries[16];
 };
 
-extern "C" s_game_results_incremental_storage g_game_results_incremental_storage;
+extern "C" s_game_results g_game_results_incremental_storage;
 
-typedef char incremental_hopper_identifier_offset[(offsetof(s_game_results_incremental_storage, hopper_identifier) == 4) ? 1 : -1];
-typedef char incremental_hopper_mode_offset[(offsetof(s_game_results_incremental_storage, trueskill_draw_probability) == 0x4c) ? 1 : -1];
-typedef char incremental_unique_id_offset[(offsetof(s_game_results_incremental_storage, unique_id) == 0x68) ? 1 : -1];
-typedef char incremental_game_variant_offset[(offsetof(s_game_results_incremental_storage, game_variant) == 0x70) ? 1 : -1];
-typedef char incremental_map_id_offset[(offsetof(s_game_results_incremental_storage, map_id) == 0x314) ? 1 : -1];
-typedef char incremental_scenario_path_offset[(offsetof(s_game_results_incremental_storage, scenario_path) == 0x318) ? 1 : -1];
-typedef char incremental_finish_time_offset[(offsetof(s_game_results_incremental_storage, finish_time) == 0x428) ? 1 : -1];
-typedef char incremental_players_offset[(offsetof(s_game_results_incremental_storage, players) == 0x430) ? 1 : -1];
+typedef char incremental_hopper_identifier_offset[(offsetof(s_game_results, hopper_identifier) == 4) ? 1 : -1];
+typedef char incremental_hopper_mode_offset[(offsetof(s_game_results, trueskill_draw_probability) == 0x4c) ? 1 : -1];
+typedef char incremental_unique_id_offset[(offsetof(s_game_results, unique_id) == 0x68) ? 1 : -1];
+typedef char incremental_game_variant_offset[(offsetof(s_game_results, game_variant) == 0x70) ? 1 : -1];
+typedef char incremental_map_id_offset[(offsetof(s_game_results, map_id) == 0x314) ? 1 : -1];
+typedef char incremental_scenario_path_offset[(offsetof(s_game_results, scenario_path) == 0x318) ? 1 : -1];
+typedef char incremental_finish_time_offset[(offsetof(s_game_results, finish_time) == 0x428) ? 1 : -1];
+typedef char incremental_players_offset[(offsetof(s_game_results, players) == 0x430) ? 1 : -1];
 
 #endif

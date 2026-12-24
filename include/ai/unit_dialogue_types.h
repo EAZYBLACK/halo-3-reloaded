@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "units/unit_speech_item.h"
 
-struct s_unit_dialogue
+struct s_unit_speech
 {
     long dialogue_index;
     long designator;
@@ -25,11 +25,11 @@ struct s_unit_dialogue
     long impulse_sound_index;
 };
 
-typedef char unit_dialogue_playback_offset[(offsetof(s_unit_dialogue, dialogue_effect_id) == 8) ? 1 : -1];
+typedef char unit_dialogue_playback_offset[(offsetof(s_unit_speech, dialogue_effect_id) == 8) ? 1 : -1];
 
-typedef char unit_dialogue_current_type_offset[(offsetof(s_unit_dialogue, current) + offsetof(unit_speech_item, priority) == 0xe) ? 1 : -1];
+typedef char unit_dialogue_current_type_offset[(offsetof(s_unit_speech, current) + offsetof(unit_speech_item, priority) == 0xe) ? 1 : -1];
 
-typedef char unit_dialogue_sound_timer_offset[(offsetof(s_unit_dialogue, sound_timer) == 0x50) ? 1 : -1];
-typedef char unit_dialogue_state_size[(sizeof(s_unit_dialogue) == 0x5c) ? 1 : -1];
+typedef char unit_dialogue_sound_timer_offset[(offsetof(s_unit_speech, sound_timer) == 0x50) ? 1 : -1];
+typedef char unit_dialogue_state_size[(sizeof(s_unit_speech) == 0x5c) ? 1 : -1];
 
 #endif // AI_UNIT_DIALOGUE_TYPES_H

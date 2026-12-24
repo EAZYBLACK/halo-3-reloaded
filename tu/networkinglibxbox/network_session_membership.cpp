@@ -155,7 +155,7 @@ void c_network_session_membership::reset_transmitted_membership_state()
         memset(m_transmitted_shared_network_membership.peers[peer_index].user_player_indices, -1,
             sizeof(m_transmitted_shared_network_membership.peers[peer_index].user_player_indices));
 
-    s_peer_channel *entry = m_local_peer_state;
+    s_local_session_peer *entry = m_local_peer_state;
     int index = 0;
     do {
         if ((1U << (index & 31)) & m_shared_network_membership.peer_valid_flags.m_storage[index >> 5]) {
@@ -379,7 +379,7 @@ bool c_network_session_membership::add_peer_internal(long peer_index, e_network_
 {
     bool success = true;
     s_network_session_peer *peer = &m_shared_network_membership.peers[peer_index];
-    s_peer_channel *transmitted = &m_local_peer_state[peer_index];
+    s_local_session_peer *transmitted = &m_local_peer_state[peer_index];
     c_network_session *network_session = m_session;
     c_network_observer *observer = network_session ? network_session->m_observer : 0;
     long observer_index = -1;
@@ -415,7 +415,7 @@ bool c_network_session_membership::add_peer_internal(long peer_index, e_network_
 void c_network_session_membership::remove_peer_internal(long peer_index)
 {
     s_network_session_peer *peer = get_raw_peer(peer_index);
-    s_peer_channel *transmitted = &m_local_peer_state[peer_index];
+    s_local_session_peer *transmitted = &m_local_peer_state[peer_index];
     const c_network_session *network_session = get_session();
     c_network_observer *observer = (network_session ? network_session->m_observer : 0);
     for (unsigned int player_index = 0; player_index < 4; ++player_index) {}
@@ -1018,7 +1018,7 @@ bool c_network_session_membership::clone_for_connect(const c_network_session_mem
         peer_index = (this)->get_next_peer(peer_index))
     {
         s_network_session_peer *peer = get_peer(peer_index);
-        s_peer_channel *transmitted = &m_local_peer_state[peer_index];
+        s_local_session_peer *transmitted = &m_local_peer_state[peer_index];
         peer->join_start_time = time;
         transmitted->peer_needs_reestablishment = 0;
         transmitted->membership_update_number = -1;

@@ -39,7 +39,7 @@ static const float scenario_interpolators_pi = 3.1415927f;
 #define SCENARIO_INTERPOLATORS_PIN_LOW(value, lower) ((value) < (lower) ? (lower) : (value))
 
 
-struct s_scenario_interpolator_tag_element
+struct s_scenario_interpolator
 {
     long name;
     long accelerator_name;
@@ -88,7 +88,7 @@ void scenario_interpolators_frame_update(float delta)
     for (long index = 0; index < global_scenario->interpolators.count; ++index)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
-        s_scenario_interpolator_tag_element *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator_tag_element);
+        s_scenario_interpolator *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator);
         if (state->flags & 1)
         {
             float value = 0.0f;
@@ -112,12 +112,12 @@ void scenario_interpolators_frame_update(float delta)
     for (long index = 0; index < global_scenario->interpolators.count; ++index)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
-        s_scenario_interpolator_tag_element *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator_tag_element);
+        s_scenario_interpolator *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator);
         if ((state->flags & 1) && definition->runtime_accelerator_interpolator_index >= 0 && definition->runtime_accelerator_interpolator_index < global_scenario->interpolators.count)
         {
             s_scenario_interpolator_state *source = &scenario_interpolators_globals_get()->states[definition->runtime_accelerator_interpolator_index];
-            s_scenario_interpolator_tag_element *source_definition =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, definition->runtime_accelerator_interpolator_index, s_scenario_interpolator_tag_element);
+            s_scenario_interpolator *source_definition =
+                TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, definition->runtime_accelerator_interpolator_index, s_scenario_interpolator);
             if ((unsigned short)source_definition->runtime_accelerator_interpolator_index == 0xffff && (unsigned short)source_definition->runtime_multiplier_interpolator_index == 0xffff)
                 state->phase += delta * source->value_current;
         }
@@ -133,8 +133,8 @@ s_scenario_interpolator_state *scenario_get_interpolator_state(long name, long *
     {
         for (long interpolator_index = 0; interpolator_index < global_scenario_get()->interpolators.count; ++interpolator_index)
         {
-            s_scenario_interpolator_tag_element *interpolator =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, interpolator_index, s_scenario_interpolator_tag_element);
+            s_scenario_interpolator *interpolator =
+                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, interpolator_index, s_scenario_interpolator);
             if (interpolator->name && interpolator->name == name)
             {
                 index = interpolator_index;
@@ -203,13 +203,13 @@ float scenario_interpolator_evaluate_at(long index, float value)
     if (state)
     {
         float offset = state->phase + value;
-        s_scenario_interpolator_tag_element *definition =
-            TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, index, s_scenario_interpolator_tag_element);
+        s_scenario_interpolator *definition =
+            TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, index, s_scenario_interpolator);
         short link = definition->runtime_multiplier_interpolator_index;
         if (link >= 0 && link < global_scenario_get()->interpolators.count)
         {
-            s_scenario_interpolator_tag_element *linked =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, link, s_scenario_interpolator_tag_element);
+            s_scenario_interpolator *linked =
+                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, link, s_scenario_interpolator);
             if ((unsigned short)linked->runtime_multiplier_interpolator_index == 0xffff)
             {
                 float legacy = definition->function.evaluate_legacy(offset, 0.0f);

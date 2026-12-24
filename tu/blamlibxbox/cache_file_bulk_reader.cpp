@@ -154,7 +154,7 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
 }
 
 // @address 0x94fa8 cache_file_bulk_reader_complete_request
-void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_request *request, s_cache_file_tag_resource_page_state *state)
+void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_request *request, c_cache_file_tag_resource_codec_service *state)
 {
     long slot;
     c_sound_cache_hash_source *source;

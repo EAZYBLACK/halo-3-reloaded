@@ -12,7 +12,7 @@ struct s_model_instance_group_member {
     unsigned long instances[2];
 };
 
-struct s_model_instance_group {
+struct c_model_instance_group {
     long group_name;
     long choice;
     s_tag_block members;
@@ -75,7 +75,7 @@ struct s_model_permutation_possibility {
 };
 
 
-struct s_model_permutation_state {
+struct s_model_variant_state {
     long permutation_name;
     signed char permutation_index;
     unsigned char property;
@@ -108,8 +108,8 @@ typedef char model_variant_region_size[(sizeof(s_model_variant_region) == 24) ? 
 
 typedef char model_node_translation_offset[(offsetof(s_model_node, default_translation) == 0xc) ? 1 : -1];
 typedef char model_node_inverse_offset[(offsetof(s_model_node, default_inverse) == 0x28) ? 1 : -1];
-typedef char model_permutation_state_size[(sizeof(s_model_permutation_state) == 0x20) ? 1 : -1];
-typedef char model_permutation_state_effect_offset[(offsetof(s_model_permutation_state, looping_effect) == 8) ? 1 : -1];
+typedef char model_permutation_state_size[(sizeof(s_model_variant_state) == 0x20) ? 1 : -1];
+typedef char model_permutation_state_effect_offset[(offsetof(s_model_variant_state, looping_effect) == 8) ? 1 : -1];
 typedef char model_permutation_size[(sizeof(s_model_permutation) == 0x24) ? 1 : -1];
 typedef char model_permutation_runtime_indices_offset[
     (offsetof(s_model_permutation, runtime_state_permutation_indices) == 0x18) ? 1 : -1];

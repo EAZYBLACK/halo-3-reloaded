@@ -50,7 +50,7 @@ class c_rasterizer
 {
 public:
     // Only the values units name are listed; the rest are used by number until they are settled.
-    enum e_multires { _multires_full = 0 };
+    enum e_splitscreen_res { _multires_full = 0 };
 
     enum e_surface
     {

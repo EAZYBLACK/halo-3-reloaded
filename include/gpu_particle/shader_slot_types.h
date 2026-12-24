@@ -8,7 +8,7 @@
 struct s_tag_reference;
 class c_rasterizer_constant_table_ref;
 
-static __forceinline int gpu_constant_table_find_entry(const s_entry_table *table, int key)
+static __forceinline int gpu_constant_table_find_entry(const c_rasterizer_constant_table_definition *table, int key)
 {
     for (int entry_index = 0; entry_index < table->count; entry_index++) {
         if (key == table->entries[entry_index].key)
@@ -26,7 +26,7 @@ struct s_slot
 template<int SlotCount>
 struct c_slot_set
 {
-    s_entry_table *table;
+    c_rasterizer_constant_table_definition *table;
     s_slot *slots_base;
     int slot_count;
     unsigned char any_required;

@@ -50,7 +50,7 @@ typedef char behavior_state_offset_input_sector[((offsetof(c_behavior_state, inp
 // deploy_turret behavior callbacks (behavior.cpp). March behavior_deploy_turret_setup (82f00620)
 // sets keep at +0x39 and point_ref at +0x3c; behavior_deploy_turret_activate (82f00710) writes
 // +0x24 (false), +0x28 (NONE) and +0x38 (false).
-struct deploy_turret_state_data : public c_behavior_state
+struct c_deploy_turret_data : public c_behavior_state
 {
     bool turret_deployed;
     long deployed_vehicle_index;
@@ -60,12 +60,12 @@ struct deploy_turret_state_data : public c_behavior_state
     long scripted_cs_index;
 };
 
-typedef char deploy_turret_state_turret_deployed_offset[(offsetof(deploy_turret_state_data, turret_deployed) == 0x24) ? 1 : -1];
-typedef char deploy_turret_state_deployed_vehicle_index_offset[(offsetof(deploy_turret_state_data, deployed_vehicle_index) == 0x28) ? 1 : -1];
-typedef char deploy_turret_state_alignment_vector_offset[(offsetof(deploy_turret_state_data, alignment_vector) == 0x2c) ? 1 : -1];
-typedef char deploy_turret_state_alignment_valid_offset[(offsetof(deploy_turret_state_data, alignment_valid) == 0x38) ? 1 : -1];
-typedef char deploy_turret_state_scripted_cs_index_valid_offset[(offsetof(deploy_turret_state_data, scripted_cs_index_valid) == 0x39) ? 1 : -1];
-typedef char deploy_turret_state_scripted_cs_index_offset[(offsetof(deploy_turret_state_data, scripted_cs_index) == 0x3c) ? 1 : -1];
+typedef char deploy_turret_state_turret_deployed_offset[(offsetof(c_deploy_turret_data, turret_deployed) == 0x24) ? 1 : -1];
+typedef char deploy_turret_state_deployed_vehicle_index_offset[(offsetof(c_deploy_turret_data, deployed_vehicle_index) == 0x28) ? 1 : -1];
+typedef char deploy_turret_state_alignment_vector_offset[(offsetof(c_deploy_turret_data, alignment_vector) == 0x2c) ? 1 : -1];
+typedef char deploy_turret_state_alignment_valid_offset[(offsetof(c_deploy_turret_data, alignment_valid) == 0x38) ? 1 : -1];
+typedef char deploy_turret_state_scripted_cs_index_valid_offset[(offsetof(c_deploy_turret_data, scripted_cs_index_valid) == 0x39) ? 1 : -1];
+typedef char deploy_turret_state_scripted_cs_index_offset[(offsetof(c_deploy_turret_data, scripted_cs_index) == 0x3c) ? 1 : -1];
 
 
 // Behavior inputs, arguments and child tables shared by the behavior callbacks.

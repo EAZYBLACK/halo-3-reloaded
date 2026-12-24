@@ -17,7 +17,7 @@ enum e_unit_definition_flags
 
 // Unit-tag fields shared by unit and camera readers.
 // Offsets include the object definition. The trailing fields are read by the biped/giant paths.
-struct unit_definition : s_object_definition
+struct unit_definition : _object_definition
 {
     union {
         unsigned long flags;

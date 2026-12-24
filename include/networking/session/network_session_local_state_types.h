@@ -14,7 +14,7 @@ enum e_peer_reestablish_state;
 // "host_handoff.host_leaving", "host_reestablish.reestablish_host_leaving"). Field sources: the March 2007 bodies of
 // change_local_state_* / idle_* and the bodies in
 // network_session_state.cpp and network_session.cpp. Type names are not attested.
-struct s_network_session_state_peer_creating                // state 1
+struct s_local_state_data_peer_creating                // state 1
 {
     e_transport_platform transport_platform;
     bool unknown;                                           // (change_local_state_peer_creating's bool)
@@ -22,7 +22,7 @@ struct s_network_session_state_peer_creating                // state 1
     s_network_session_join_request join_request;
 };
 
-struct s_network_session_state_peer_joining                 // state 2
+struct s_local_state_data_peer_joining                 // state 2
 {
     long observer_channel_index;                            // March: observer_channel_secure_connection_established(owner, this)
     s_transport_secure_address join_address;                // (March: change_local_state_peer_joining's parameter names)
@@ -38,7 +38,7 @@ struct s_network_session_state_peer_joining                 // state 2
     unsigned long join_request_timestamp;                   // last request sent
 };
 
-struct s_network_session_state_peer_join_abort              // state 3 (March memset 120)
+struct s_local_state_data_peer_join_abort              // state 3 (March memset 120)
 {
     s_transport_secure_address join_address;                // copied from peer_joining.join_address
     transport_address join_usable_address;                  // March assert
@@ -49,14 +49,14 @@ struct s_network_session_state_peer_join_abort              // state 3 (March me
     unsigned long join_abort_request_timestamp;             // last abort sent (check_to_send_peer_join_abort)
 };
 
-struct s_network_session_state_peer_leaving                 // state 5
+struct s_local_state_data_peer_leaving                 // state 5
 {
     e_peer_reestablish_state peer_reestablish_state;
     unsigned long leave_start_timestamp;
     unsigned long leave_request_timestamp;
 };
 
-struct s_network_session_election_state                 // state 10
+struct s_local_state_data_election                 // state 10
 {
     unsigned long start_time, decision_time;
     long local_peer_index;
@@ -69,33 +69,33 @@ struct s_network_session_election_state                 // state 10
     unsigned long peer_times[16];
 };
 
-union s_network_session_local_state_data
+union s_local_state_data
 {
-    s_network_session_state_peer_creating peer_creating;
-    s_network_session_state_peer_joining peer_joining;
-    s_network_session_state_peer_join_abort peer_join_abort;
-    s_network_session_state_peer_leaving peer_leaving;
-    s_network_session_state_host_handoff host_handoff;
-    s_network_session_state_host_reestablish host_reestablish;
-    s_network_session_election_state election;           // network_session_message.cpp's view disagrees at 0x00 and 0x14
+    s_local_state_data_peer_creating peer_creating;
+    s_local_state_data_peer_joining peer_joining;
+    s_local_state_data_peer_join_abort peer_join_abort;
+    s_local_state_data_peer_leaving peer_leaving;
+    s_local_state_data_host_handoff host_handoff;
+    s_local_state_data_host_reestablish host_reestablish;
+    s_local_state_data_election election;           // network_session_message.cpp's view disagrees at 0x00 and 0x14
 };
-typedef char network_session_local_state_data_size_check[(sizeof(s_network_session_local_state_data) == 0x8d8) ? 1 : -1];
+typedef char network_session_local_state_data_size_check[(sizeof(s_local_state_data) == 0x8d8) ? 1 : -1];
 #define NETWORK_SESSION_STATE_OFFSET_CHECK(type, field, offset) typedef char type##_##field##_offset[(offsetof(type, field) == (offset)) ? 1 : -1]
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, joining_player_count, 0x394);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, join_to_public_slots, 0x798);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, payload, 0x79c);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_creating, join_request, 0x10);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_joining, join_usable_address, 0x28);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_joining, join_nonce, 0x40);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_joining, join_start_timestamp, 0x8c0);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_joining, join_request_timestamp, 0x8d0);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_join_abort, join_usable_address, 0x24);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_join_abort, join_nonce, 0x60);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_join_abort, join_abort_request_timestamp, 0x70);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, handoff_selection_timestamp, 0x14);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, handoff_initiated, 0x1e);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, handoff_transition_time, 0x2c);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_reestablish, reestablish_leaving_peer_flags, 0x1c);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_creating, join_request, 0x10);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_joining, join_usable_address, 0x28);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_joining, join_nonce, 0x40);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_joining, join_start_timestamp, 0x8c0);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_joining, join_request_timestamp, 0x8d0);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_join_abort, join_usable_address, 0x24);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_join_abort, join_nonce, 0x60);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_peer_join_abort, join_abort_request_timestamp, 0x70);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_host_handoff, handoff_selection_timestamp, 0x14);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_host_handoff, handoff_initiated, 0x1e);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_host_handoff, handoff_transition_time, 0x2c);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_local_state_data_host_reestablish, reestablish_leaving_peer_flags, 0x1c);
 #undef NETWORK_SESSION_STATE_OFFSET_CHECK
 
 #endif

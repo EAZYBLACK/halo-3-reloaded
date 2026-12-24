@@ -223,17 +223,17 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
-    const s_object_definition *definition = TAG_GET('obje', const s_object_definition, object->definition_index);
+    const _object_definition *definition = TAG_GET('obje', const _object_definition, object->definition_index);
     if (definition->model.index != -1)
     {
         long iterator;
-        for (s_object_hierarchy *root =
+        for (s_visible_object_hierarchy *root =
                  c_visible_items::m_items.root_objects.list_iterator_new(&iterator, c_visible_items::get_root_objects_starting_index());
             root; root = c_visible_items::m_items.root_objects.list_iterator_next(&iterator))
         {
             if ((root->flags & 8) && root->visibility_object_index_count > 0)
             {
-                s_object_visibility &visibility = c_visible_items::m_items.objects[root->first_visibility_object_index];
+                s_visible_object_render_visibility &visibility = c_visible_items::m_items.objects[root->first_visibility_object_index];
                 if (visibility.render_setup.object_index == object_index)
                 {
                     result = true;

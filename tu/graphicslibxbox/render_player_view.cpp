@@ -1274,7 +1274,7 @@ static __forceinline float render_player_view_distance3d(const real_point3d *a, 
 
 
 // @address 0x162db0 frame_texture_get_source
-extern "C" bool frame_texture_get_source(long camera_type, s_render_texture_camera *camera, c_player_view *player_view)
+extern "C" bool frame_texture_get_source(long camera_type, s_frame_texture_camera *camera, c_player_view *player_view)
 {
     s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1485,7 +1485,7 @@ void c_player_view::submit_attachments()
 {
     long view = this->view_index;
     long iterator;
-    s_object_visibility *item = c_visible_items::m_items.objects.list_iterator_new(&iterator, c_visible_items::get_objects_starting_index());
+    s_visible_object_render_visibility *item = c_visible_items::m_items.objects.list_iterator_new(&iterator, c_visible_items::get_objects_starting_index());
     while (item != 0)
     {
         ::c_object_renderer::submit_object_attachments(view, item->render_setup.object_index);
@@ -1723,7 +1723,7 @@ void c_player_view::create_frame_textures(long view_index)
         }
         else
         {
-            s_render_texture_camera camera;
+            s_frame_texture_camera camera;
             if (!frame_texture_get_source(target_type, &camera, this) || render_player_view_texture_camera_rendered())
                 continue;
             long target_index = render_player_view_get_frame_texture_target(target_type, camera.width, camera.height, camera.name);

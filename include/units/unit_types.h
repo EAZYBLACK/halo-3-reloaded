@@ -188,7 +188,7 @@ struct _unit_datum {
     union { long predicted_simulation_actor_squad_index; long simulation_actor_squad_index; };
     long predicted_simulation_actor_fire_team_index;
     union { long predicted_simulation_actor_starting_location_index; long simulation_actor_starting_location_index; };
-    s_unit_predicted_weapon_state predicted_weapon_states[4];
+    unit_predicted_weapon_state predicted_weapon_states[4];
     union { float active_camouflage; float active_camo_regrowth; };
     union { float active_camouflage_maximum; float active_camo_maximum; };
     float active_camouflage_super_amount;
@@ -210,7 +210,7 @@ struct _unit_datum {
     short movement_stun_ticks;
     short killing_spree_count;
     long killing_spree_time;
-    s_unit_damage_record attackers[4];
+    unit_attacker attackers[4];
     unsigned char attacker_damage_reporting_infos[4];
     float boost_time;
     float boost_dead_time;

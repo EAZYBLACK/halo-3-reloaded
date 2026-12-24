@@ -14,7 +14,7 @@ struct s_unit_camera_track
     s_tag_reference track;
 };
 
-struct s_unit_camera_acceleration_axis
+struct s_unit_camera_acceleration_displacement_function
 {
     float k;
     float scale;
@@ -26,7 +26,7 @@ struct s_unit_camera_acceleration_axis
 
 struct s_unit_camera_acceleration
 {
-    s_unit_camera_acceleration_axis velocity_displacements[3];
+    s_unit_camera_acceleration_displacement_function velocity_displacements[3];
     float maximum_displacement_velocity;
 };
 

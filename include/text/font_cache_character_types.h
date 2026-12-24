@@ -47,7 +47,7 @@ struct s_font_cache_page_entry
     unsigned short reserved;
 };
 
-struct font_cache_character_data
+struct s_character_datum
 {
     long key;
     long last_used_time;
@@ -57,9 +57,9 @@ struct font_cache_character_data
 
 
 typedef char font_cache_metrics_size[(sizeof(s_font_cache_character_metrics) == 12) ? 1 : -1];
-typedef char font_cache_character_data_size[(sizeof(font_cache_character_data) == 24) ? 1 : -1];
-typedef char font_cache_character_hardware_offset[(offsetof(font_cache_character_data, hardware_block_index) == 8) ? 1 : -1];
-typedef char font_cache_character_character_offset[(offsetof(font_cache_character_data, character) == 12) ? 1 : -1];
+typedef char font_cache_character_data_size[(sizeof(s_character_datum) == 24) ? 1 : -1];
+typedef char font_cache_character_hardware_offset[(offsetof(s_character_datum, hardware_block_index) == 8) ? 1 : -1];
+typedef char font_cache_character_character_offset[(offsetof(s_character_datum, character) == 12) ? 1 : -1];
 typedef char font_cache_page_header_size[(sizeof(s_font_cache_page_header) == 8) ? 1 : -1];
 typedef char font_cache_page_entry_size[(sizeof(s_font_cache_page_entry) == 8) ? 1 : -1];
 

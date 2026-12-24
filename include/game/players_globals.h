@@ -25,7 +25,7 @@ extern "C" {
 extern const real_vector3d k_player_fix_position_search_directions[9];
 }
 
-static __forceinline s_players_globals *tls_players_globals()
+static __forceinline players_global_data *tls_players_globals()
 {
     return players_globals;
 }

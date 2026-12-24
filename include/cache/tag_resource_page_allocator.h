@@ -25,7 +25,7 @@ struct s_tag_resource_page_location
 };
 
 // Paging uses one interface for locations, hashes, and synchronous request priorities, in this slot order.
-class c_tag_resource_page_allocator
+class c_tag_resource_cache_file_location_handler
 {
 public:
     virtual bool get_page_location(long handle, s_tag_resource_page_location *location) = 0;

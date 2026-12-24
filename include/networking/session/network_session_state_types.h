@@ -2,7 +2,7 @@
 #define NETWORKING_SESSION_NETWORK_SESSION_STATE_TYPES_H
 
 // Host-state payloads for handoff and reestablishment.
-struct s_network_session_state_host_handoff
+struct s_local_state_data_host_handoff
 {
     bool host_leaving;                                      // March assert
     unsigned long handoff_eligible_peer_mask;
@@ -20,7 +20,7 @@ struct s_network_session_state_host_handoff
     unsigned long handoff_transition_time;
 };
 
-struct s_network_session_state_host_reestablish
+struct s_local_state_data_host_reestablish
 {
     long reestablish_state;
     bool reestablish_host_leaving;                          // March assert
@@ -33,7 +33,7 @@ struct s_network_session_state_host_reestablish
     unsigned long reestablish_leaving_peer_flags;                           // peers leaving during reestablishment
 };
 
-typedef char network_session_host_handoff_size[(sizeof(s_network_session_state_host_handoff) == 48) ? 1 : -1];
-typedef char network_session_host_reestablish_size[(sizeof(s_network_session_state_host_reestablish) == 32) ? 1 : -1];
+typedef char network_session_host_handoff_size[(sizeof(s_local_state_data_host_handoff) == 48) ? 1 : -1];
+typedef char network_session_host_reestablish_size[(sizeof(s_local_state_data_host_reestablish) == 32) ? 1 : -1];
 
 #endif

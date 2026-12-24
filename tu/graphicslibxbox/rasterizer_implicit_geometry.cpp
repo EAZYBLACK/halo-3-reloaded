@@ -136,7 +136,7 @@ void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *allocator)
 void *implicit_geometry_new_primitive(int object_index, const void *color, const void *transform)
 {
     void *result = 0;
-    s_implicit_geometry_globals *globals = (s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
+    s_rasterizer_implicit_geometry_globals *globals = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
     int count = globals->implicit_object_count;
     if (count < 64) {
         s_implicit_geometry_primitive *primitive = &globals->implicit_objects[count];
@@ -228,7 +228,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
             DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
             device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
         else if (primitive->type == _implicit_geometry_sphere)
@@ -265,7 +265,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
                 DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
                 device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
             }
         }
@@ -315,7 +315,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
 
 void initialize_circle_strip()
 {
-    s_circle_strip_vertex *vertex = ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip;
+    s_circle_strip_vertex *vertex = ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip;
     for (long index = 0; index < 64; ++index) {
         float fraction = (float)index / 63.0f;
         float angle = 6.2831855f * fraction;

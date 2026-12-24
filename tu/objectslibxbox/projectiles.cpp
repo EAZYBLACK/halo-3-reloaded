@@ -145,7 +145,7 @@ struct translate_collision_result : collision_result {
     __forceinline translate_collision_result() {}
 };
 
-struct conical_distribution {
+struct s_projectile_conical_projection_definition {
     short yaw_count;
     short pitch_count;
     float exponent;
@@ -321,7 +321,7 @@ extern "C" void projectile_targeting_data_get_ideal_point(const s_projectile_tar
     unit_get_body_position(object_index, position);
     if (target->model_target_index != -1) {
         long model_index =
-            ((const s_object_definition *)tag_get(0, object->definition_index))
+            ((const _object_definition *)tag_get(0, object->definition_index))
                 ->model.index;
         if (model_index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get(0, model_index);
@@ -2200,8 +2200,8 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     s_projectile_object_datum *object = projectile_object_get_datum(object_index);
                     if (!projectile_flag_test(object->damage_flags, 2) && projectile->damage_owner.object_index != object_index) {
                         if (object->shield_vitality > 0.0f) {
-                            const s_object_definition *object_definition =
-                                (const s_object_definition *)tag_get(0, object->definition_index);
+                            const _object_definition *object_definition =
+                                (const _object_definition *)tag_get(0, object->definition_index);
                             if (object_definition->model.index != -1) {
                                 const s_model_definition *shield_definition =
                                     (const s_model_definition *)tag_get(0, object_definition->model.index);
@@ -3121,7 +3121,7 @@ void projectile_initial_update(long projectile_index, bool use_seed, unsigned sh
     *distributed = false;
     if (projectile_flag_test(definition->targeting_flags, 5)) {
         if (definition->conical_projection.count) {
-            const conical_distribution *distribution = (const conical_distribution *)definition->conical_projection.address;
+            const s_projectile_conical_projection_definition *distribution = (const s_projectile_conical_projection_definition *)definition->conical_projection.address;
             s_projectile_object_datum original;
             memcpy(&original, projectile, sizeof(original));
             real_vector3d direction = projectile->translational_velocity;

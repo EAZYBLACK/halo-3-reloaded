@@ -13,7 +13,7 @@ struct s_hs_script_parameter
     short : 16;
 };
 
-struct s_hs_script_definition
+struct hs_script
 {
     char name[32];
     unsigned short script_type;
@@ -23,11 +23,11 @@ struct s_hs_script_definition
 };
 
 typedef char hs_script_parameter_size[(sizeof(s_hs_script_parameter) == 36) ? 1 : -1];
-typedef char hs_script_definition_size[(sizeof(s_hs_script_definition) == 52) ? 1 : -1];
-typedef char hs_script_root_offset[(offsetof(s_hs_script_definition, root_expression) == 36) ? 1 : -1];
-typedef char hs_script_parameters_offset[(offsetof(s_hs_script_definition, parameters) == 40) ? 1 : -1];
+typedef char hs_script_definition_size[(sizeof(hs_script) == 52) ? 1 : -1];
+typedef char hs_script_root_offset[(offsetof(hs_script, root_expression) == 36) ? 1 : -1];
+typedef char hs_script_parameters_offset[(offsetof(hs_script, parameters) == 40) ? 1 : -1];
 
-struct s_hs_global_definition
+struct hs_global_internal
 {
     char name[32];
     unsigned short type;
@@ -42,9 +42,9 @@ struct hs_global_external
     void *pointer;
 };
 
-typedef char hs_global_definition_size[(sizeof(s_hs_global_definition) == 40) ? 1 : -1];
-typedef char hs_global_definition_type_offset[(offsetof(s_hs_global_definition, type) == 32) ? 1 : -1];
-typedef char hs_global_definition_root_offset[(offsetof(s_hs_global_definition, initialization_expression_index) == 36) ? 1 : -1];
+typedef char hs_global_definition_size[(sizeof(hs_global_internal) == 40) ? 1 : -1];
+typedef char hs_global_definition_type_offset[(offsetof(hs_global_internal, type) == 32) ? 1 : -1];
+typedef char hs_global_definition_root_offset[(offsetof(hs_global_internal, initialization_expression_index) == 36) ? 1 : -1];
 
 struct hs_syntax_node
 {

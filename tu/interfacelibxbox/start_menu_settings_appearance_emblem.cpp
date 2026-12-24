@@ -18,7 +18,7 @@ enum e_emblem_list_name { _emblem_foreground_list = 0x10594, _emblem_background_
 
 enum e_emblem_navigation_component { _emblem_previous_color = 14, _emblem_next_color = 15 };
 
-class c_font_cache;
+class c_font_cache_base;
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/c_gui_screen_widget.h"

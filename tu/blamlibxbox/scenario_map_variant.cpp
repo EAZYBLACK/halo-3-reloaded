@@ -679,7 +679,7 @@ static __forceinline void scenario_map_variant_object_get_entity_index(long obje
 {
   long gamestate_index = object_get(object_index)->gamestate_index;
   if (gamestate_index != -1) {
-    long index = datum_get<s_simulation_gamestate_entity_datum>(tls_simulation_gamestate_entity_data(), gamestate_index)->entity_index;
+    long index = datum_get<s_simulation_gamestate_entity>(tls_simulation_gamestate_entity_data(), gamestate_index)->entity_index;
     if (index != -1)
       *entity_index = index;
   }
@@ -824,8 +824,8 @@ void c_map_variant::recalculate_quota(long quota_index, long notify)
     return;
 
   s_variant_quota *quota = &quotas[quota_index];
-  const s_object_definition *definition =
-      TAG_GET('obje', const s_object_definition, quota->object_definition_index);
+  const _object_definition *definition =
+      TAG_GET('obje', const _object_definition, quota->object_definition_index);
   e_object_type object_type = (e_object_type)definition->type;
 
   byte active_object_count = 0;
@@ -1192,8 +1192,8 @@ extern "C" void process_early_mover_attachment_for_scenario_attachments(long obj
     s_object_datum *parent = object_get(parent_object_index);
     if (parent_object_index != object_index && (unsigned short)parent->scenario_datum_index != 0xffff) {
       s_variant_object_datum placement;
-      const s_scenario_object *object_placement = scenario_object_try_and_get(scenario_data, (e_object_type)object->object_type, object->scenario_datum_index);
-      const s_scenario_object *parent_placement = scenario_object_try_and_get(scenario_data, (e_object_type)parent->object_type, parent->scenario_datum_index);
+      const s_scenario_object_datum *object_placement = scenario_object_try_and_get(scenario_data, (e_object_type)object->object_type, object->scenario_datum_index);
+      const s_scenario_object_datum *parent_placement = scenario_object_try_and_get(scenario_data, (e_object_type)parent->object_type, parent->scenario_datum_index);
       real_point3d object_position = object_placement->position;
       real_point3d parent_position = parent_placement->position;
       real_vector3d object_forward, object_up;

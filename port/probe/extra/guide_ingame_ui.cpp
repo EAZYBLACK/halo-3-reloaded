@@ -381,7 +381,7 @@ static void measure(const s_frame *frame, const wchar_t *text, long font, float 
     if (text[0] == 0)
         return;
     c_user_interface_draw_string draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     draw.set_font((e_font_id)font);
     draw.m_justification = _text_justification_left;
     draw.m_scale = frame->text_scale;

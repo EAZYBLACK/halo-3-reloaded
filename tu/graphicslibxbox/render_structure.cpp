@@ -1944,8 +1944,8 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 if ((unsigned short)sorting_index & 0x8000)
                                     sorting_index = (short)(sorting_index - 0x8000);
                                 ASSERT(part->transparent_sorting_index & 0x8000);
-                                const s_transparent_sorting_node *node = (const s_transparent_sorting_node *)tag_block_get_element_with_size(
-                                    &render_geometry->positioning, sorting_index, sizeof(s_transparent_sorting_node));
+                                const s_positioning *node = (const s_positioning *)tag_block_get_element_with_size(
+                                    &render_geometry->positioning, sorting_index, sizeof(s_positioning));
                                 point = node->position;
                                 radius = node->radius;
                                 plane = node->plane;
@@ -2021,10 +2021,10 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 plane.d = 0.0f;
                                 if (part->transparent_sorting_index != -1)
                                 {
-                                    const s_transparent_sorting_node *node =
-                                        (const s_transparent_sorting_node *)tag_block_get_element_with_size(
+                                    const s_positioning *node =
+                                        (const s_positioning *)tag_block_get_element_with_size(
                                             &render_geometry->positioning, part->transparent_sorting_index,
-                                            sizeof(s_transparent_sorting_node));
+                                            sizeof(s_positioning));
                                     point = node->position;
                                     radius = node->radius;
                                     plane = node->plane;

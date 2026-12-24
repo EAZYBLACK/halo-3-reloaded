@@ -25,7 +25,7 @@ static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
 {
     if (global_scenario && global_scenario->players.address &&
         audit.locations < global_scenario->players.count) {
-        const auto *list = (const s_scenario_player_starting_location *)
+        const auto *list = (const scenario_player *)
             global_scenario->players.address;
         out = list[audit.locations++].position;
         return true;

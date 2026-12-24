@@ -762,7 +762,7 @@ bool oddball_find_ball_spawn_position(long ball_index, real_point3d *point, long
         long index = candidates[selected];
         object_datum *object = OBJECT_GET(candidates[selected], object_datum, _object_mask_all);
         s_multiplayer_object_properties_definition *attachment = (s_multiplayer_object_properties_definition *)TAG_GET('obje',
-            s_object_definition, object->definition_index)->multiplayer_object.address;
+            _object_definition, object->definition_index)->multiplayer_object.address;
         if (attachment->spawned_object_reference.index != -1 && attachment->spawned_object_reference.group_tag == 0x77656170) {
             object_get_origin(index, point);
             *weapon_definition = attachment->spawned_object_reference.index;

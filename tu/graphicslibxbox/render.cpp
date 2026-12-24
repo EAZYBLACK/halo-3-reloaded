@@ -57,7 +57,7 @@
 #include "render/render_visibility_cached_state_types.h"
 
 struct s_render_object_first_person_globals;
-class c_font_cache;
+class c_font_cache_base;
 struct s_font_header;
 struct D3DDevice;
 struct s_resolve_short_rectangle;
@@ -67,11 +67,11 @@ struct D3DVertexShader;
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
 // @flags /TP /O2 /Oc
-// @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_text_style@@PAVc_draw_string@@PAVc_font_cache@@@Z
+// @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_fullscreen_text_context@@PAVc_draw_string@@PAVc_font_cache_base@@@Z
 // @address 0x1fc628 ?data_new@@YAPAUs_data_array@@PBDJJJPAVc_allocation_base@@@Z
 // @address 0x1a14f0 ?set_shadow_color@c_draw_string@@QAAXPBTreal_argb_color@@@Z
 // @address 0x2a1750 ?set_color_deprecated@c_draw_string@@QAAXPBTreal_argb_color@@_N@Z
-// @address 0x2a1a40 ?draw_more@c_draw_string@@QAA_NPAVc_font_cache@@PBD@Z
+// @address 0x2a1a40 ?draw_more@c_draw_string@@QAA_NPAVc_font_cache_base@@PBD@Z
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
 // @address 0x90608 GetTickCount
 // @address 0x162590 ?combine_projection_and_view_matrix@@YAXPBUreal_matrix4x3@@QAY03$$CBMQAM@Z
@@ -169,7 +169,7 @@ void render_initialize()
     const long k_cached_object_render_state_count = 2048;
     static_assert(
         sizeof(s_render_object_globals) +
-            (size_t)k_cached_object_render_state_count * sizeof(s_visibility_cached_object_render_state) +
+            (size_t)k_cached_object_render_state_count * sizeof(object_render_state) +
             0x100000 <= k_restricted_render_bytes,
         "Region 4 must fit s_render_object_globals, cached render states, and decals");
 #else
@@ -182,7 +182,7 @@ void render_initialize()
     ::restricted_region_lock_primary(4);
     c_render_globals::set_frame_index(0);
     c_render_globals::set_frame_time(0.0f);
-    g_cached_object_render_states=data_new("cached object render states",k_cached_object_render_state_count,sizeof(s_visibility_cached_object_render_state),0,(c_allocation_base *)&g_cached_object_render_states_allocator);
+    g_cached_object_render_states=data_new("cached object render states",k_cached_object_render_state_count,sizeof(object_render_state),0,(c_allocation_base *)&g_cached_object_render_states_allocator);
     render_object_globals.object_index=-1;
     g_render_object_globals =
         (s_render_object_globals *)g_render_object_globals_allocator.reserve_memory(
@@ -232,8 +232,8 @@ void initialize_default_shader_extern_info(s_shader_extern_info *info)
 }
 
 
-// @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_text_style@@PAVc_draw_string@@PAVc_font_cache@@@Z
-void render_fullscreen_text_internal(const s_render_text_style *style, c_draw_string *draw, c_font_cache *font_cache)
+// @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_fullscreen_text_context@@PAVc_draw_string@@PAVc_font_cache_base@@@Z
+void render_fullscreen_text_internal(const s_render_fullscreen_text_context *style, c_draw_string *draw, c_font_cache_base *font_cache)
 {
     const real_rgb_color *color = style->color;
     if (!color)
@@ -260,14 +260,14 @@ void render_fullscreen_text_internal(const s_render_text_style *style, c_draw_st
     }
 }
 // @address 0x1138 ??_7c_simple_font_draw_string@@6B@
-// @address 0x1a1648 ?draw@c_simple_font_draw_string@@UAA_NPAVc_font_cache@@PBD@Z
-// @address 0x481d58 ?draw@c_simple_font_draw_string@@UAA_NPAVc_font_cache@@PB_W@Z
+// @address 0x1a1648 ?draw@c_simple_font_draw_string@@UAA_NPAVc_font_cache_base@@PBD@Z
+// @address 0x481d58 ?draw@c_simple_font_draw_string@@UAA_NPAVc_font_cache_base@@PB_W@Z
 extern "C" {
 // @address 0x10a0 k_font_cache_vtable
 }
 
 // @address 0x4611d0 render_fullscreen_text
-extern "C" void render_fullscreen_text(const s_render_text_style *style, bool simple)
+extern "C" void render_fullscreen_text(const s_render_fullscreen_text_context *style, bool simple)
 {
     if ((unsigned char)simple != 0)
     {
@@ -276,7 +276,7 @@ extern "C" void render_fullscreen_text(const s_render_text_style *style, bool si
         return;
     }
     c_rasterizer_draw_string draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     draw.m_font_id = _terminal_font;
     draw.m_styled_font_header = font_get_header(0);
     render_fullscreen_text_internal(style, &draw, &cache);

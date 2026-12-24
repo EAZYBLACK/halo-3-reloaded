@@ -20,7 +20,7 @@
 
 typedef c_map_variant s_game_engine_map_info;
 
-struct s_player_statborg_statistics
+struct s_game_statborg_player_stats
 {
     short values[26];
 };
@@ -47,7 +47,7 @@ struct s_statborg_team {
  short stats[9];
  signed char round_locked;
 };
-struct s_statborg_kill_stat {
+struct s_game_statborg_team_stats {
  short values[11];
  short killing_spree;
  short multikill_count;
@@ -84,9 +84,9 @@ public:
     union
     {
         short m_player_stats[16][26];
-        s_player_statborg_statistics player_stats[16];
+        s_game_statborg_player_stats player_stats[16];
         s_statborg_player players[16];
-        s_statborg_kill_stat stats[16];
+        s_game_statborg_team_stats stats[16];
     };
  __forceinline void set_player_stat(long index, e_statborg_entry statistic, short value)
  {
@@ -131,7 +131,7 @@ struct s_dead_player_info
 };
 
 struct s_territories_globals;
-struct s_juggernaut_spawn_state;
+struct s_juggernaut_globals;
 struct s_vip_globals;
 struct s_king_globals;
 
@@ -148,7 +148,7 @@ struct s_oddball_globals
 
 struct s_game_engine_globals                /* tls game_engine_globals */
 {
-    __forceinline s_juggernaut_spawn_state &juggernaut();
+    __forceinline s_juggernaut_globals &juggernaut();
     __forceinline s_vip_globals &vip();
     __forceinline s_king_globals &king();
     __forceinline s_territories_globals &territories();
@@ -207,7 +207,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     short global_shot_id;
     s_dead_player_info dead_player_records[64];
     c_game_statborg stats;
-    s_player_waypoint_data player_navpoint_data[16];
+    s_player_navpoint_data player_navpoint_data[16];
     long last_netdebug_update_time;                /* game_engine_update broadcasts player updates every 3 s */
     union
     {

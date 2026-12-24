@@ -1224,7 +1224,7 @@ template<class t_buffer, class t_vertex>
 static __forceinline unsigned long decals_block_offset(const c_decal::c_mesh_allocator<t_buffer, t_vertex> *allocator, long block_index)
 {
     const s_lruv_cache *cache = allocator->get_cache();
-    const s_lruv_block *block = &((s_lruv_block *)((s_data_array *)cache->blocks.block_data)->data)[datum_index_to_absolute_index(block_index)];
+    const s_lruv_cache_block *block = &((s_lruv_cache_block *)((s_data_array *)cache->blocks.block_data)->data)[datum_index_to_absolute_index(block_index)];
     return block->page_index << cache->page_size_bits;
 }
 // @address 0x241108 ?get_vertex_start@c_decal@@ABAJXZ
@@ -1572,12 +1572,12 @@ void c_decal::choose_sprite()
         if (postprocess->query_sprite_bitmap(&reference) && reference->bitmap.index != NONE)
         {
             const bitmap_group *bitmap = (const bitmap_group *)global_tag_instances[datum_index_to_absolute_index(reference->bitmap.index)].definition;
-            const bitmap_sequence *sequence = 0;
+            const bitmap_group_sequence *sequence = 0;
             if ((long)bitmap->manual_sequences.count > 0)
-                sequence = decals_bitmap_get_element<bitmap_sequence>(
+                sequence = decals_bitmap_get_element<bitmap_group_sequence>(
                     &bitmap->manual_sequences, _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (unsigned long)bitmap->manual_sequences.count));
             else if ((long)bitmap->sequences.count > 0)
-                sequence = decals_bitmap_get_element<bitmap_sequence>(
+                sequence = decals_bitmap_get_element<bitmap_group_sequence>(
                     &bitmap->sequences, _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (unsigned long)bitmap->sequences.count));
             if (sequence)
             {

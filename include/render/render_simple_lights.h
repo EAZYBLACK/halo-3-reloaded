@@ -3,7 +3,7 @@
 
 #include "math/real_math_types.h"
 
-struct simple_light {
+struct s_simple_light {
     real_point3d position;
     float light_source_size;
     real_vector3d inv_direction;
@@ -15,7 +15,7 @@ struct simple_light {
     unsigned long : 32;
     unsigned long : 32;
 };
-typedef char simple_light_size_check[(sizeof(simple_light) == 80) ? 1 : -1];
+typedef char simple_light_size_check[(sizeof(s_simple_light) == 80) ? 1 : -1];
 
 void render_lights_submit_simple_light_draw_list_to_shader(const float *lights, long count);
 

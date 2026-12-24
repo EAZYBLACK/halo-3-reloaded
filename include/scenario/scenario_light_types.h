@@ -5,7 +5,7 @@
 
 // Light-specific placement fields extending the common scenario object.
 // The common scenario object supplies the palette index used by game_create_objects.
-struct s_scenario_light : s_scenario_object
+struct s_scenario_light : s_scenario_object_datum
 {
     char spare_before_type[8];
     short type;

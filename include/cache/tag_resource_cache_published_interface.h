@@ -4,7 +4,7 @@
 #include "cache/tag_resource_cache_new.h"
 #include "tag_files/tag_resource_cache_external_access.h"
 
-class c_tag_resource_cache_published_interface
+class c_tag_resource_cache_published_location_interface
 {
 public:
     c_tag_resource_cache_new *m_cache;

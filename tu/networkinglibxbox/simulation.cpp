@@ -110,7 +110,7 @@ class c_simulation_type_collection;
 class c_simulation_world;
 class c_simulation_distributed_world;
 class c_game_results;
-struct s_simulation_distributed_view;
+struct c_simulation_distributed_view;
 struct s_world_update_queue;
 
 // @address 0x1201f80 g_simulation_gamestate_entity_data
@@ -640,12 +640,12 @@ static __forceinline void simulation_remove_view_destroy_view(c_simulation_view 
 }
 static __forceinline void simulation_remove_view_memory_delete(c_simulation_view *view)
 {
-    s_simulation_distributed_view *distributed_view = (s_simulation_distributed_view *)view->m_distributed_view;
+    c_simulation_distributed_view *distributed_view = (c_simulation_distributed_view *)view->m_distributed_view;
     long datum_index = view->m_view_datum_index;
     ::datum_delete(network_shared_memory_globals.simulation_view_data_array, datum_index);
     if (distributed_view != 0) {
         s_data_array *distributed_views = network_shared_memory_globals.simulation_distributed_view_data_array;
-        distributed_view->~s_simulation_distributed_view();
+        distributed_view->~c_simulation_distributed_view();
         ::datum_delete(distributed_views, datum_index);
     }
 }
@@ -676,7 +676,7 @@ void simulation_remove_view_from_world(c_simulation_view *view)
 // @address 0x3b5c58 simulation_add_view_to_world
 void simulation_add_view_to_world(int view_type, const unsigned char *machine_identifier, long machine_index, const char *name)
 {
-    struct { s_simulation_distributed_view *distributed; c_simulation_view *view; } allocation;
+    struct { c_simulation_distributed_view *distributed; c_simulation_view *view; } allocation;
     int view_datum_index;
     view_datum_index = network_memory_allocate_simulation_view(&allocation.view, &allocation.distributed);
     if (view_datum_index != -1) {

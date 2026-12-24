@@ -123,9 +123,9 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     object_get_region_information(vehicle_index, &region_count, &region_permutations, 0, &regions);
     for (long index = 0; index < instance->physics->anti_gravity_points.count; ++index)
     {
-        s_havok_vehicle_anti_gravity_point *wheel = &instance->anti_gravity_points[index];
-        const s_havok_vehicle_anti_gravity_point_definition *wheel_definition =
-            &((const s_havok_vehicle_anti_gravity_point_definition *)instance->physics->anti_gravity_points.address)[index];
+        s_anti_gravity_vehicle_physics_point_datum *wheel = &instance->anti_gravity_points[index];
+        const s_anti_gravity_point_definition *wheel_definition =
+            &((const s_anti_gravity_point_definition *)instance->physics->anti_gravity_points.address)[index];
         wheel->antigrav_fraction = throttle_scale;
         if (TEST_BIT(wheel_definition->flags, 0) && VALID_INDEX(wheel_definition->damage_source_region_index, region_count))
             wheel->antigrav_error = wheel_definition->runtime_damage_state_errors[regions[wheel_definition->damage_source_region_index].state];

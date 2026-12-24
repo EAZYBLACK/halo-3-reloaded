@@ -20,7 +20,7 @@ struct s_implicit_geometry_primitive
     float parameters[4];
 };
 
-struct s_implicit_geometry_globals
+struct s_rasterizer_implicit_geometry_globals
 {
     int implicit_object_count;
     s_implicit_geometry_primitive implicit_objects[64];
@@ -29,9 +29,9 @@ struct s_implicit_geometry_globals
 
 typedef char implicit_geometry_primitive_size[(sizeof(s_implicit_geometry_primitive) == 0x5c) ? 1 : -1];
 typedef char implicit_geometry_primitive_centroid_offset[(offsetof(s_implicit_geometry_primitive, transform.position) == 0x40) ? 1 : -1];
-typedef char implicit_geometry_implicit_objects_offset[(offsetof(s_implicit_geometry_globals, implicit_objects) == 4) ? 1 : -1];
-typedef char implicit_geometry_circle_strip_offset[(offsetof(s_implicit_geometry_globals, circle_strip) == 0x1704) ? 1 : -1];
-typedef char implicit_geometry_globals_size[(sizeof(s_implicit_geometry_globals) == 0x2104) ? 1 : -1];
+typedef char implicit_geometry_implicit_objects_offset[(offsetof(s_rasterizer_implicit_geometry_globals, implicit_objects) == 4) ? 1 : -1];
+typedef char implicit_geometry_circle_strip_offset[(offsetof(s_rasterizer_implicit_geometry_globals, circle_strip) == 0x1704) ? 1 : -1];
+typedef char implicit_geometry_globals_size[(sizeof(s_rasterizer_implicit_geometry_globals) == 0x2104) ? 1 : -1];
 
 struct rasterizer_implicit_geometry_binding
 {

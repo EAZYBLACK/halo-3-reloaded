@@ -288,7 +288,7 @@ static __forceinline s_transport_qos_globals *transport_qos_globals_get()
 #endif
 }
 
-static __forceinline s_bandwidth_globals *bandwidth_globals_get()
+static __forceinline s_network_bandwidth_globals *bandwidth_globals_get()
 {
     return &network_bandwidth_globals;
 }

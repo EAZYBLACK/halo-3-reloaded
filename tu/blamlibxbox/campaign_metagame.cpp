@@ -88,7 +88,7 @@
 
 extern "C" {
 // @address 0x8097a0 g_campaign_metagame_player_globals
-s_campaign_metagame_player_globals g_campaign_metagame_player_globals;
+s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_player_globals;
 }
 #include "memory/tls_globals.h"
 #include "game/player_mapping_types.h"
@@ -714,7 +714,7 @@ s_campaing_metagame_player *campaign_metagame_try_and_get_owner_slot(s_campaing_
 // Finds the player's slot in the global slot table by key; when none matches, claims the first slot no active player's
 // key is using and copies the player's key into it.
 // @address 0x22a0c8 campaign_metagame_try_and_get_player_slot
-extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player_slot(s_campaign_metagame_player_globals *, long player_index, int)
+extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player_slot(s_campaign_metagame_runtime_globals_secondary *, long player_index, int)
 {
     s_data_array *players = (s_data_array *)tls_player_data();
     player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(player_index)];
@@ -812,7 +812,7 @@ extern "C" bool parse_xml_time_completed(long unused, wchar_t *buffer, unsigned 
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
-        s_campaign_metagame_player_globals *globals = 0;
+        s_campaign_metagame_runtime_globals_secondary *globals = 0;
         if (g_campaign_metagame_player_globals.initialized)
             globals = &g_campaign_metagame_player_globals;
         c_static_wchar_string<256> string;
@@ -1170,7 +1170,7 @@ extern "C" s_campaign_metagame_damage_definition *campaign_metagame_try_and_get_
             }
         }
     } else if (type_mask & 0x800) {
-        creature_definition *definition = (creature_definition *)tag_get('crea',
+        _creature_definition *definition = (_creature_definition *)tag_get('crea',
             ((unit_datum *)header->datum)->object.definition_index);
         if (definition->campaign_metagame.count == 1)
             result = (s_campaign_metagame_damage_definition *)definition->campaign_metagame.address;

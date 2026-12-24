@@ -12,13 +12,13 @@ public:
     signed char m_value;
 };
 
-struct s_facial_emotion {
+struct c_facial_animation_emotion {
     t_short_fixed<8> m_transition;
     c_facial_animation_value m_weight;
     c_facial_animation_value m_target;
 };
 
 typedef char facial_animation_value_size[(sizeof(c_facial_animation_value) == 1) ? 1 : -1];
-typedef char facial_animation_emotion_value_size[(sizeof(s_facial_emotion) == 4) ? 1 : -1];
+typedef char facial_animation_emotion_value_size[(sizeof(c_facial_animation_emotion) == 4) ? 1 : -1];
 
 #endif

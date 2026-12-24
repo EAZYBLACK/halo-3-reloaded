@@ -11,7 +11,7 @@ struct s_damage_effect_player_response_sound
     c_function_definition function;
 };
 
-struct s_damage_effect_player_response
+struct s_damage_effect_player_response_definition
 {
     short type;
     unsigned short : 16;
@@ -20,7 +20,7 @@ struct s_damage_effect_player_response
     s_damage_effect_player_response_sound sound_effect;
 };
 
-typedef char damage_effect_player_response_size[(sizeof(s_damage_effect_player_response) == 0x70) ? 1 : -1];
-typedef char damage_effect_player_response_sound_offset[(offsetof(s_damage_effect_player_response, sound_effect) == 0x54) ? 1 : -1];
+typedef char damage_effect_player_response_size[(sizeof(s_damage_effect_player_response_definition) == 0x70) ? 1 : -1];
+typedef char damage_effect_player_response_sound_offset[(offsetof(s_damage_effect_player_response_definition, sound_effect) == 0x54) ? 1 : -1];
 
 #endif

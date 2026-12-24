@@ -401,7 +401,7 @@ void export_contacts() {
         if (id==7) game.options.game_simulation=4;
         if (id==8) p.damage_owner.team=0;
         scene.objects[shooter].unit.team=p.damage_owner.team;
-        conical_distribution pair{1,2,0,1};
+        s_projectile_conical_projection_definition pair{1,2,0,1};
         if (id==10) def.conical_projection={1,&pair};
         spawn();
         bool distributed=false;
@@ -714,7 +714,7 @@ void check_combine() {
 void check_distribution() {
     for (bool use_seed : {false,true}) {
         reset();
-        conical_distribution cone{2,3,.1f,1};
+        s_projectile_conical_projection_definition cone{2,3,.1f,1};
         def.conical_projection={1,&cone};
         patch(3,target);
         spawn();
@@ -727,7 +727,7 @@ void check_distribution() {
         for (int i=0;i<6;++i) assert(scene.direct[i].data.shot_id==101);
     }
     reset();
-    conical_distribution stationary{2,2,0,1};
+    s_projectile_conical_projection_definition stationary{2,2,0,1};
     def.initial_velocity=0;
     def.conical_projection={1,&stationary};
     launch();

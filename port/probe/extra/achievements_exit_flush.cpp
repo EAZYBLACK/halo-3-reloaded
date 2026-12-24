@@ -26,7 +26,7 @@ namespace {
 void achievements_exit_flush()
 {
     for (unsigned long controller = 0; controller < 4; controller++) {
-        const s_controller_achievements &pending = g_achievement_globals.controllers[controller];
+        const s_launch_and_dlc_achievement_bit_vector &pending = g_achievement_globals.controllers[controller];
         XUSER_ACHIEVEMENT achievements[79];
         unsigned long count = 0;
         for (unsigned long achievement = 0; achievement < 79; achievement++) {

@@ -9,14 +9,14 @@
 // and havok_component.cpp (muffin_datum_update, the spring that animates each piece).
 
 // One marker the muffin may grow a piece on.
-struct s_muffin_entry
+struct s_muffin_marker
 {
     long marker_name;
     unsigned short muffinage_chance;
     unsigned short allowed_muffin_types;
 };
 
-struct s_muffin_definition_piece
+struct s_muffin_type
 {
     short permutation_index;
     unsigned short flags;
@@ -44,14 +44,14 @@ struct s_muffin_definition
     char spare_before_entries[0x20 - 0x10];
     s_tag_block muffin_markers;
     long piece_count;
-    TAG_POINTER(s_muffin_definition_piece) pieces;
+    TAG_POINTER(s_muffin_type) pieces;
     TAG_POINTER(void) pieces_definition;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char muffin_definition_piece_size[(sizeof(s_muffin_definition_piece) == 0x70) ? 1 : -1];
-typedef char muffin_definition_piece_curve_offset[(offsetof(s_muffin_definition_piece, growth_time) == 0x28) ? 1 : -1];
-typedef char muffin_definition_piece_immortal_percentage_offset[(offsetof(s_muffin_definition_piece, immortal_percentage) == 0x5c) ? 1 : -1];
+typedef char muffin_definition_piece_size[(sizeof(s_muffin_type) == 0x70) ? 1 : -1];
+typedef char muffin_definition_piece_curve_offset[(offsetof(s_muffin_type, growth_time) == 0x28) ? 1 : -1];
+typedef char muffin_definition_piece_immortal_percentage_offset[(offsetof(s_muffin_type, immortal_percentage) == 0x5c) ? 1 : -1];
 typedef char muffin_definition_muffin_markers_offset[(offsetof(s_muffin_definition, muffin_markers) == 0x20) ? 1 : -1];
 #endif
 

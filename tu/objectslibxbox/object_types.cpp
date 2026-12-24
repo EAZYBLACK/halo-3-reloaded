@@ -7,7 +7,7 @@
 // @address 0x35ef30 ?object_types_initialize@@YAXXZ
 // @address 0x1226f8 ?object_type_delete@@YAXJ@Z
 // @address 0x35f320 ?object_type_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-// @address 0x35f438 ?object_type_place@@YAXJPBUs_scenario_object@@@Z
+// @address 0x35f438 ?object_type_place@@YAXJPBUs_scenario_object_datum@@@Z
 // @address 0x35f580 ?object_type_preprocess_node_orientations@@YAXJPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@@Z
 #include <string.h>
 #include <math.h>
@@ -178,7 +178,7 @@ void device_preprocess_node_orientations(long object_index, const c_static_flags
 namespace {
 void object_type_noop() {}
 void object_type_noop_bsp(unsigned long) {}
-void object_type_noop_place(long, const s_scenario_object *) {}
+void object_type_noop_place(long, const s_scenario_object_datum *) {}
 void object_type_noop_object(long) {}
 void object_type_noop_matrix(long, real_matrix4x3 *) {}
 bool object_type_noop_region(long, short, unsigned long) { return false; }
@@ -196,18 +196,18 @@ void biped_dispose_from_old_structure_bsp_adapter(unsigned long object_index)
     biped_dispose_from_old_structure_bsp(static_cast<long>(object_index));
 }
 
-void object_place_adapter(long object_index, const s_scenario_object *)
+void object_place_adapter(long object_index, const s_scenario_object_datum *)
 {
     object_update_ai_flags(object_index);
 }
 
 template<typename T, void (*Fn)(long, T *)>
-void object_place_cast(long object_index, const s_scenario_object *scenario_object)
+void object_place_cast(long object_index, const s_scenario_object_datum *scenario_object)
 {
-    Fn(object_index, reinterpret_cast<T *>(const_cast<s_scenario_object *>(scenario_object)));
+    Fn(object_index, reinterpret_cast<T *>(const_cast<s_scenario_object_datum *>(scenario_object)));
 }
 
-void weapon_place_adapter(long object_index, const s_scenario_object *scenario_object)
+void weapon_place_adapter(long object_index, const s_scenario_object_datum *scenario_object)
 {
     weapon_place(object_index, reinterpret_cast<const s_scenario_weapon *>(scenario_object));
 }
@@ -667,7 +667,7 @@ bool object_type_new(long object_index, object_placement_data *placement, bool *
  }
  return success;
 }
-void object_type_place(long object_index,const s_scenario_object *scenario_object) {
+void object_type_place(long object_index,const s_scenario_object_datum *scenario_object) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition=object_type_definition_get(object_data->object_identifier.get_type());
  for (short type_index=0; definition->part_definitions[type_index]; type_index++) {

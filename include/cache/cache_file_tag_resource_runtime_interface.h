@@ -41,7 +41,7 @@ public:
 struct tag_header;
 struct s_cache_file_tag_resource_data;
 struct s_tag_resource_definition;
-struct s_cache_file_tag_resource_codec_resolver;
+struct c_cache_file_decompressor_registry;
 struct s_cache_file_resource_runtime_data_new;
 
 // Shared runtime interface and resource request storage.
@@ -120,7 +120,7 @@ struct s_cache_file_tag_resource_slot_source
 struct s_cache_file_tag_resource_cursor;
 struct s_cache_file_tag_resource_memory_stream;
 struct s_tag_persistent_identifier;
-struct s_cache_file_tag_resource_cursor_source_slot;
+struct s_cache_file_resource_streaming_sublocation_table;
 struct s_cache_file_tag_resource_cursor_storage
 {
     __forceinline s_cache_file_tag_resource_cursor_storage() : object(0) {}
@@ -143,29 +143,29 @@ struct s_cache_file_tag_resource_stream_storage
 };
 class c_cache_file_tag_resource_runtime_listener_storage;
 // vtable 0x3bbd4: create (0x1af2b8) opens a reader over a buffer, release (0x1af3b0) drops the reader a slot handed out.
-struct s_cache_file_tag_resource_page_state
+struct c_cache_file_tag_resource_codec_service
 {
-    __forceinline s_cache_file_tag_resource_page_state() : source_count(0), buffer(), busy(false) {}
+    __forceinline c_cache_file_tag_resource_codec_service() : source_count(0), buffer(), busy(false) {}
 
     void initialize(c_allocation_base *allocator, c_wrapped_array<const s_tag_persistent_identifier> codecs,
-        s_cache_file_tag_resource_codec_resolver *resolver, c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> sources);
+        c_cache_file_decompressor_registry *resolver, c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> sources);
     virtual s_cache_file_tag_resource_reader *create(unsigned long long position, long index, c_basic_buffer<void> buffer);
     virtual void release(unsigned long long position, long index, c_sound_cache_hash_source *source);
     __forceinline void dispose_from_old_map(c_cache_file_tag_resource_runtime_listener_storage *allocator);
 
     s_cache_file_tag_resource_slot_source *sources[127];
     long source_count;
-    c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> cursor_sources;
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> cursor_sources;
     s_cache_file_tag_resource_cursor_storage cursor;
     s_cache_file_tag_resource_stream_storage stream;
     c_basic_buffer<void> buffer;
     bool busy;
 };
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, source_count) == 0x200, resource_state_source_count_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, cursor_sources) == 0x204, resource_state_cursor_sources_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, cursor) == 0x20c, resource_state_cursor_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, stream) == 0x228, resource_state_stream_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, buffer) == 0x23c, resource_state_buffer_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, source_count) == 0x200, resource_state_source_count_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, cursor_sources) == 0x204, resource_state_cursor_sources_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, cursor) == 0x20c, resource_state_cursor_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, stream) == 0x228, resource_state_stream_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_codec_service, buffer) == 0x23c, resource_state_buffer_offset);
 struct s_cache_file_tag_resource_page_request
 {
     __forceinline s_cache_file_tag_resource_page_request() : task_id(-1) {}
@@ -188,7 +188,7 @@ struct s_cache_file_tag_resource_page_request
 };
 
 extern "C" void cache_file_bulk_reader_complete_request(
-    s_cache_file_tag_resource_page_request *request, s_cache_file_tag_resource_page_state *state);
+    s_cache_file_tag_resource_page_request *request, c_cache_file_tag_resource_codec_service *state);
 
 // The legacy interface view has a four-byte vptr and four-byte member packing.
 #ifndef HALO3_64BIT
@@ -197,7 +197,7 @@ extern "C" void cache_file_bulk_reader_complete_request(
 class c_cache_file_tag_resource_runtime_manager :
     public c_tag_resource_runtime_listener,
     public c_tag_resource_runtime_active_set,
-    public c_tag_resource_paging_page_filter,
+    public c_tag_resource_cache_file_prefetch_set,
     public c_tag_resource_page_range_allocator
 {
 public:
@@ -223,7 +223,7 @@ public:
 #endif
 
         __forceinline void initialize_for_new_map(tag_header *header, long zone_tag_index, c_wrapped_array<s_cache_file_resource_runtime_data_new> runtime_data,
-            bool streaming, s_cache_file_resource_element_set *element_set)
+            bool streaming, c_cache_file_resource_uber_location_table *element_set)
         {
             m_tags_header = header;
             m_cache_file_resource_gestalt_index = zone_tag_index;
@@ -244,18 +244,18 @@ public:
         long m_cache_file_resource_gestalt_index;
         c_wrapped_array<s_cache_file_resource_runtime_data_new> m_resource_runtime_data;
         bool m_cache_streaming_data;
-        s_cache_file_resource_element_set *m_file_location_table;
+        c_cache_file_resource_uber_location_table *m_file_location_table;
     };
 
     void initialize_for_new_map(tag_header *header, long game_mode, long gestalt_index,
-        c_wrapped_array<const s_cache_file_tag_resource_vtable *> vtables, s_cache_file_tag_resource_codec_resolver *resolver);
+        c_wrapped_array<const s_cache_file_tag_resource_vtable *> vtables, c_cache_file_decompressor_registry *resolver);
     __forceinline s_resource_access_cookie *unlock_for_render_access();
     void commit_active_zones();
     __forceinline c_tag_resource_cache_new *get_resource_cache() { return &m_threaded_tag_resource_cache.m_geometry_storage; }
     void *m_runtime_interfaces[5];
     tag_header *m_active_tags_header;
     long m_cache_file_resource_gestalt_index;
-    s_cache_file_tag_resource_zone_state m_active_zone_state;
+    s_cache_file_resource_runtime_active_zone_state m_active_zone_state;
     s_cache_file_tag_resource_zone_names m_zone_names;
     bool m_loaded_any_resources;
     bool m_dirty_active_resource_mask;
@@ -270,7 +270,7 @@ public:
     c_wrapped_array<s_cache_file_resource_runtime_data_new> m_resource_runtime_data;
     c_basic_buffer<void> m_resource_interop_buffer;
     c_cache_file_tag_resource_datum_handler m_resource_datum_handler;
-    c_cache_file_tag_resource_runtime_window_allocator_storage m_resource_location_handler;
+    c_cache_file_tag_resource_location_handler m_resource_location_handler;
     c_basic_buffer<void> m_resource_storage_range;
     union {
         struct {
@@ -298,17 +298,17 @@ public:
     c_basic_buffer<void> m_cache_file_resource_allocation_region;
     s_cache_file_runtime_handle_stack m_shared_file_datum_indices;
     s_data_array *m_shared_file_handles;
-    c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> m_file_location_table;
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> m_file_location_table;
     c_wrapped_array<const long> m_shared_pages;
     c_wrapped_array<const long> m_shared_requests;
     s_data_array *m_runtime_locations;
     s_data_array *m_pending_locations;
-    s_cache_file_resource_element_set m_uber_location_table;
+    c_cache_file_resource_uber_location_table m_uber_location_table;
     long m_last_game_mode;
-    s_cache_file_tag_resource_named_value m_last_ui_prefetch_state;
-    s_cache_file_tag_resource_named_value m_last_game_prefetch_state;
-    s_cache_file_tag_resource_relocation_list m_rollover_table;
-    s_cache_file_tag_resource_page_state m_codec_service;
+    s_cache_file_resource_prefetch_map_state m_last_ui_prefetch_state;
+    s_cache_file_resource_prefetch_map_state m_last_game_prefetch_state;
+    c_cache_file_resource_rollover_table m_rollover_table;
+    c_cache_file_tag_resource_codec_service m_codec_service;
     s_cache_file_tag_resource_page_request m_page_cursor;
     c_cache_file_resource_optional_cache_backend m_file_slots;
     long m_active_game_mode;
@@ -337,7 +337,7 @@ STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_rollov
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_codec_service) == 0x8b31c, runtime_manager_page_storage_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_map_initialized) == 0x2acec, runtime_map_initialized_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_locked_window) == 0x2acf0, runtime_locked_window_offset);
-STATIC_ASSERT(sizeof(s_cache_file_tag_resource_zone_state) == 0x24, runtime_zone_state_size);
+STATIC_ASSERT(sizeof(s_cache_file_resource_runtime_active_zone_state) == 0x24, runtime_zone_state_size);
 STATIC_ASSERT(sizeof(s_cache_file_tag_resource_zone_names) == 0x20c, runtime_zone_names_size);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_active_zone_state) == 0x2c, runtime_zone_state_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_zone_names) == 0x50, runtime_zone_names_offset);

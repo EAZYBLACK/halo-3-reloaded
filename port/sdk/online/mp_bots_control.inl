@@ -68,7 +68,7 @@ static bool bot_classify_power_pad(long def_index, unsigned char spawn_rate_sec,
 {
     if (def_index == NONE)
         return false;
-    const s_object_definition *od = (const s_object_definition *)tag_get(0, def_index);
+    const _object_definition *od = (const _object_definition *)tag_get(0, def_index);
     if (!od)
         return false;
 

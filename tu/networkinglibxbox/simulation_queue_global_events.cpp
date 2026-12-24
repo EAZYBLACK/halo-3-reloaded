@@ -380,7 +380,7 @@ static __forceinline void simulation_gamestate_entities_clear_by_flags(const s_s
     {
         if ((clear_data->bits[absolute_index >> 5] & (1UL << (absolute_index & 31))) != 0)
         {
-            s_simulation_gamestate_entity_datum *datum = &((s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data)[absolute_index];
+            s_simulation_gamestate_entity *datum = &((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index];
             long gamestate_index = absolute_index | (datum->identifier << 16);
             ::datum_delete(tls_simulation_gamestate_entity_data(), gamestate_index);
         }
@@ -402,7 +402,7 @@ void simulation_queue_gamestates_delete_apply(const s_simulation_queue_element *
 }
 
 
-extern "C" void simulation_queue_sandbox_event_insert(game_engine_sandbox_editor_action *action)
+extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *action)
 {
     if (!game_is_playback())
     {
@@ -481,7 +481,7 @@ static __forceinline float simulation_queue_global_events_read_quantized_real(
     long quantized = packet->read_integer(name, size_in_bits);
     return dequantize_real(quantized, minimum, maximum, size_in_bits, exact_midpoint);
 }
-static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *packet, game_engine_sandbox_editor_action *action)
+static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *packet, s_simulation_queue_sandbox_event_data *action)
 {
     memset(action, 0, sizeof(*action));
     action->player_absolute_index = -1;
@@ -536,7 +536,7 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
         break;
     }
 }
-static __forceinline void simulation_queue_sandbox_event_execute(const game_engine_sandbox_editor_action *action)
+static __forceinline void simulation_queue_sandbox_event_execute(const s_simulation_queue_sandbox_event_data *action)
 {
     if (action->player_absolute_index != -1)
     {
@@ -587,7 +587,7 @@ static __forceinline void simulation_queue_sandbox_event_execute(const game_engi
 }
 void simulation_queue_sandbox_event_apply(const s_simulation_queue_element *element)
 {
-    game_engine_sandbox_editor_action action;
+    s_simulation_queue_sandbox_event_data action;
     c_bitstream packet;
     bitstream_construct(&packet, (unsigned char *)element->data, element->data_size);
     packet.begin_reading();

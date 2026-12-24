@@ -92,7 +92,7 @@ public:
 };
 
 extern "C" void network_session_check_to_send_membership_update(c_network_session *session);
-struct s_network_session_election_state;
+struct s_local_state_data_election;
 
 // Pending and local player-add requests.
 struct s_network_session_pending_player_request
@@ -401,7 +401,7 @@ private:
     void change_local_state_host_disband();
     void change_local_state_host_handoff(long peer_index, bool leaving, bool option1, bool option2);
     void change_local_state_host_reestablish(bool use_election, long reestablishment_mode);
-    __forceinline void network_session_state_generate_election_data(const c_network_session_membership *, s_network_session_election_state *) const;
+    __forceinline void network_session_state_generate_election_data(const c_network_session_membership *, s_local_state_data_election *) const;
     void change_local_state_election();
     void idle_peer_creating();
     void idle_peer_joining();
@@ -428,7 +428,7 @@ public:
     char m_session_parameters[0x62af0];                    // c_network_session_parameters (raw until typed)
 #endif
     e_network_session_state m_local_state;
-    s_network_session_local_state_data m_local_state_data;
+    s_local_state_data m_local_state_data;
     long m_connection_identifier;
     unsigned long m_time_synchronization_end_time;         // network time a time synchronization answer came in
     unsigned long m_time_synchronization_start_time;       // network time the last request went out

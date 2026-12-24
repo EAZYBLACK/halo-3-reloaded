@@ -12,7 +12,7 @@ struct s_cache_file_sound_permutation;
 struct s_data_array;
 struct s_data_iterator;
 struct s_sound_output_parameters;
-struct sound_effect_manager_definition;
+struct s_sound_effect_definition;
 
 extern "C"
 {
@@ -53,7 +53,7 @@ struct s_sound_effect_datum
         long source_sound_identifier;
         float scale;
     };
-    const sound_effect_manager_definition *sound_effect_definition;
+    const s_sound_effect_definition *sound_effect_definition;
 
     long get_identifier(long index) const;
     __forceinline bool source_stopped() const { return (flags >> 4) & 1; }
@@ -93,7 +93,7 @@ struct sound_effect_manager_component
     unsigned long flags;
 };
 
-struct sound_effect_manager_definition
+struct s_sound_effect_definition
 {
     char effect_template[16];
     sound_effect_manager_block<sound_effect_manager_component> components;

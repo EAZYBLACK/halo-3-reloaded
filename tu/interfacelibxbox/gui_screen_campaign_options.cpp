@@ -28,7 +28,7 @@
 // @address 0x4a1760 ?update_render_state@c_gui_widget@@UAAXK@Z
 // @address 0x49b570 ?tint_widget_to_change_color@@YAXPAVc_gui_widget@@J_N@Z
 
-class c_font_cache;
+class c_font_cache_base;
 
 
 #include <new>

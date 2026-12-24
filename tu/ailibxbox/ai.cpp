@@ -194,7 +194,7 @@ union u_ai_update_iterators {
 // @address 0x1201e70 ai_globals
 __declspec(thread) ai_globals_type *ai_globals;
 // @address 0x8b9e58 g_ai_scratch_buffers
-s_ai_scratch_block g_ai_scratch_buffers[2];
+s_ai_scratch_buffer g_ai_scratch_buffers[2];
 // @address 0x8e69a6 g_ai_scratch_flags
 char g_ai_scratch_flags[2];
 // @compiler xdk6130
@@ -531,7 +531,7 @@ void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, flo
     if (ai_globals->ai_initialized_for_map) {
         character_general_properties *props = character_definition_general_properties_get(p0);
         if ((props->flags & 1) != 0) {
-            swarms_spawner_definition def;
+            swarm_spawner_definition def;
             def.reference.marker_name = 0;
             def.values[4] = p7;
             def.values[5] = p8;
@@ -575,7 +575,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
     if(!actor->active) ignore=true;
     else if(actor->unit_index!=-1) {
      biped_datum *actor_unit=ai_unit_get_and_verify_type(actor->unit_index,-1);
-     s_object_definition *definition=(s_object_definition *)tag_get(0, actor_unit->object.definition_index);
+     _object_definition *definition=(_object_definition *)tag_get(0, actor_unit->object.definition_index);
      if(definition->model.index!=-1) {
       s_model_definition *model=(s_model_definition *)tag_get(0, definition->model.index);
       if((model->flags&16) && reference->distance>2.5f) ignore=true;
@@ -588,8 +588,8 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
      creature_datum *creature=swarm_creature_iterator_next(&creature_iterator);
      while(creature) {
       bool flying=false;
-      s_object_definition *definition =
-          (s_object_definition *)tag_get(0, creature->object.definition_index);
+      _object_definition *definition =
+          (_object_definition *)tag_get(0, creature->object.definition_index);
       if(definition->model.index!=-1) {
        s_model_definition *model=(s_model_definition *)tag_get(0, definition->model.index);
        if(model->flags&16) flying=true;
@@ -832,7 +832,7 @@ long ai_release_inactive_swarms(
 long ai_release_inactive_squads(
     long unused, unsigned char *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_size)
 {
- s_ai_releasable_storage *storage = (s_ai_releasable_storage *)working_memory;
+ potentially_releasable_storage *storage = (potentially_releasable_storage *)working_memory;
  long released_count = 0;
  if (storage->next_release_index < storage->releasable_count) {
   s_ai_releasable_entry *entry = &storage->releasable[storage->next_release_index];
@@ -846,7 +846,7 @@ long ai_release_inactive_squads(
   }
   storage->next_release_index++;
  }
- s_ai_releasable_storage *s = storage;
+ potentially_releasable_storage *s = storage;
  *more_to_release = s->next_release_index < s->releasable_count;
  return released_count;
 }
@@ -1562,8 +1562,8 @@ extern "C" void ai_handle_noisemaker(long object_index)
         s_damage_owner owner = unit->object.damage_owner;
         signed char team = owner.team;
         s_equipment_definition *definition = ai_9a68_unit_definition_get(object_index);
-        const s_equipment_orbit_definition *orbit =
-            (const s_equipment_orbit_definition *)definition->equipment_types[4].address;
+        const s_equipment_type_motion_tracker_noise *orbit =
+            (const s_equipment_type_motion_tracker_noise *)definition->equipment_types[4].address;
         struct { real_point3d point; float w; } center;
         object_get_center_of_mass(object_index, &center.point);
         actor_iterator iterator;
@@ -1744,7 +1744,7 @@ static __forceinline squad_datum *ai_inactive_squad_next(clump_actor_cursor *ite
     }
     return squad;
 }
-static __forceinline void ai_inactive_add(s_ai_releasable_storage *storage, bool actor, const long &index, const long &release_index)
+static __forceinline void ai_inactive_add(potentially_releasable_storage *storage, bool actor, const long &index, const long &release_index)
 {
     storage->releasable[storage->releasable_count].squadless_actor = actor;
     storage->releasable[storage->releasable_count].index = index;
@@ -1754,7 +1754,7 @@ static __forceinline void ai_inactive_add(s_ai_releasable_storage *storage, bool
 // @address 0x512148 ?ai_find_inactive_squads@@YAXJPAEJ@Z
 void ai_find_inactive_squads(long unused, unsigned char *working_memory, long working_memory_size)
 {
-    s_ai_releasable_storage *storage = (s_ai_releasable_storage *)working_memory;
+    potentially_releasable_storage *storage = (potentially_releasable_storage *)working_memory;
     storage->releasable_count = 0;
     storage->next_release_index = 0;
     union {
@@ -1798,9 +1798,9 @@ static __forceinline actor_datum *ai_death_actor_get(long index)
 {
     return datum_get<actor_datum>(actor_data, index);
 }
-static __forceinline unit_dialogue_vocalization_record *ai_death_record_get(long index)
+static __forceinline s_vocalization_record *ai_death_record_get(long index)
 {
-    return datum_get<unit_dialogue_vocalization_record>(g_ai_dialogue_records, index);
+    return datum_get<s_vocalization_record>(g_ai_dialogue_records, index);
 }
 
 static __forceinline void ai_death_set_state(long actor_index)
@@ -1861,7 +1861,7 @@ static __forceinline void ai_death_remove_dialogue(long unit_index)
     team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
     long index = team->first;
     while (index != -1) {
-        unit_dialogue_vocalization_record *record = ai_death_record_get(index);
+        s_vocalization_record *record = ai_death_record_get(index);
         long next = record->next;
         if (record->speaker_unit_index == unit_index && queue_remove_record(team, index))
             record_delete(index);
@@ -1876,7 +1876,7 @@ static __forceinline void ai_death_obsess(long unit_index)
         team_dialogue_state *team = &teams[team_index];
         long index = team->first;
         while (index != -1) {
-            unit_dialogue_vocalization_record *record = ai_death_record_get(index);
+            s_vocalization_record *record = ai_death_record_get(index);
             index = record->next;
             record->remove = true;
         }

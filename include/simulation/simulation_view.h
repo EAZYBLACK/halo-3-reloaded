@@ -14,7 +14,7 @@ class c_screenshots_file_share_previewer_screen_widget;
 class c_network_observer;
 class c_replication_control_view;
 class c_simulation_view;
-struct s_simulation_distributed_view;
+struct c_simulation_distributed_view;
 struct s_transport_secure_address;
 struct s_player_identifier;
 struct player_action;
@@ -35,7 +35,7 @@ public:
     s_datum_header m_header;
     long m_view_type;
     long m_view_datum_index;
-    s_simulation_distributed_view *m_distributed_view;
+    c_simulation_distributed_view *m_distributed_view;
     c_simulation_world *m_world;
     long m_view_index;
     s_machine_identifier m_machine_identifier;

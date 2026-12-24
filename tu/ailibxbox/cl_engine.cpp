@@ -1007,7 +1007,7 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
     return result;
   if (line && line->variants.count() > 0) {
     unit_datum *object = (unit_datum *)object_get(actor->unit_index);
-    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)object + object->unit.speech_storage_offset);
+    s_unit_speech *dialogue = (s_unit_speech *)((char *)object + object->unit.speech_storage_offset);
     if (dialogue->dialogue_index != -1) {
       bool role_found = false;
       for (short index = 0; index < role_count; index++) {
@@ -1030,7 +1030,7 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
         character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);
         if (voice && voice->voices.count() > 0) {
           for (short line_index = 0; line_index < line->variants.count(); line_index++) {
-            const s_ai_mission_dialogue_variant *entry = &line->variants.begin()[line_index];
+            const mission_dialogue_variant *entry = &line->variants.begin()[line_index];
             bool covered = false;
             for (short role_index = 0; role_index < role_count; role_index++) {
               if (role_set->variants[role_index] == entry->variant_name) {
@@ -1171,7 +1171,7 @@ static __forceinline void cs_reset_thread_order(long thread_index)
 static __forceinline void cl_engine_unit_dialogue_set(long unit_index, long dialogue_index, long designator)
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
-    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)unit + unit->unit.speech_storage_offset);
+    s_unit_speech *dialogue = (s_unit_speech *)((char *)unit + unit->unit.speech_storage_offset);
     dialogue->dialogue_index = dialogue_index;
     dialogue->designator = designator;
 }
@@ -1231,7 +1231,7 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
                         for (short role_index = 0; role_index < set->count; role_index++) {
                             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), set->roles[role_index]);
                             unit_datum *unit = (unit_datum *)object_get(actor->unit_index);
-                            s_unit_dialogue *unit_dialogue = (s_unit_dialogue *)((char *)unit + unit->unit.speech_storage_offset);
+                            s_unit_speech *unit_dialogue = (s_unit_speech *)((char *)unit + unit->unit.speech_storage_offset);
                             short variant = set->voice_index[role_index];
                             if (unit_dialogue->designator != set->variants[role_index] && set->variants[role_index] != 0 && variant != -1) {
                                 character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);

@@ -52,7 +52,7 @@ enum e_game_engine_symmetric_placement {
     _game_engine_symmetric_placement_symmetric = 1,
     _game_engine_symmetric_placement_asymmetric = 2
 };
-enum e_multiplayer_object_boundary_passability {
+enum e_teleporter_passability {
     _multiplayer_object_boundary_passability_disallow_players = 0,
     _multiplayer_object_boundary_passability_light_land_vehicles = 1,
     _multiplayer_object_boundary_passability_heavy_land_vehicles = 2,
@@ -60,7 +60,7 @@ enum e_multiplayer_object_boundary_passability {
     _multiplayer_object_boundary_passability_projectiles = 4,
     k_multiplayer_object_boundary_passability_count = 5
 };
-enum e_multiplayer_object_spawn_timer_mode { _multiplayer_object_spawn_timer_default = 0 };
+enum e_multiplayer_object_spawn_timer_type { _multiplayer_object_spawn_timer_default = 0 };
 enum e_multiplayer_object_placement_spawn_flags
 {
     _placement_unique_spawn_bit = 0,
@@ -77,14 +77,14 @@ struct s_multiplayer_object_properties
     c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> shape;
     c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;
-    c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> teleporter_passability;
+    c_flags_no_init<e_teleporter_passability, unsigned char, 5> teleporter_passability;
     c_enum<e_game_engine_symmetric_placement, unsigned char, 0, 3> game_engine_symmetric_placement;
     c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_placement_flags;
     c_enum<e_multiplayer_team_designator, unsigned short, 0, 9> team_designator;
     signed char spawn_order;
     unsigned char quota_minimum;
     signed char quota_maximum;
-    c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> spawn_timer_type;
+    c_enum<e_multiplayer_object_spawn_timer_type, char, 0, 2> spawn_timer_type;
     short spawn_time_seconds;
     unsigned short abandoned_time_seconds;
     float boundary_width_or_radius;
@@ -116,10 +116,10 @@ struct s_multiplayer_object_properties_definition
 {
     c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_flags;
     c_enum<e_multiplayer_object_type, char, 0, 24> object_type;
-    c_flags_no_init<e_multiplayer_object_boundary_passability, unsigned char, 5> passability;
+    c_flags_no_init<e_teleporter_passability, unsigned char, 5> passability;
     c_flags_no_init<e_multiplayer_object_data_flags, short, 12> flags;
     c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> boundary_shape;
-    c_enum<e_multiplayer_object_spawn_timer_mode, char, 0, 2> default_spawn_timer_type;
+    c_enum<e_multiplayer_object_spawn_timer_type, char, 0, 2> default_spawn_timer_type;
     short spawn_time;
     unsigned short abandon_time;
     float boundary_width_or_radius;

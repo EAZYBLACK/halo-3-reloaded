@@ -815,9 +815,9 @@ s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_constant_list> g_b
 };
 }
 #endif
-// @address 0x47c2c8 ?initialize_constant_table@?$s_gpu_global_vertex_shader@Us_render_vertex_shader_constant_list@c_beam_gpu@@@@AAAPAUs_entry_table@@XZ
+// @address 0x47c2c8 ?initialize_constant_table@?$s_gpu_global_vertex_shader@Us_render_vertex_shader_constant_list@c_beam_gpu@@@@AAAPAUc_rasterizer_constant_table_definition@@XZ
 template<>
-s_entry_table *s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
+c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
 {
     // match: 0x47c2c8: value range assumption guides branch lowering
     __assume(this == &g_beam_gpu_render_shader);
@@ -835,7 +835,7 @@ s_entry_table *s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_con
 template<>
 void s_gpu_global_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::initialize(c_rasterizer_constant_table_ref table_ref)
 {
-    s_entry_table *table = table_ref.table;
+    c_rasterizer_constant_table_definition *table = table_ref.table;
     this->table = table;
     const int *key = c_beam_gpu::s_render_vertex_shader_constant_list::x_keys;
     for (int slot_index = 0; slot_index < 2; slot_index++)
@@ -850,7 +850,7 @@ void s_gpu_global_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::init
 }
 
 // @address 0x47ae10 light_volume_gpu_shader_initialize
-extern "C" void light_volume_gpu_shader_initialize(s_gpu_global_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> *shader, s_entry_table *table)
+extern "C" void light_volume_gpu_shader_initialize(s_gpu_global_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> *shader, c_rasterizer_constant_table_definition *table)
 {
     shader->table = table;
     const int *key = k_light_volume_render_keys;
@@ -927,7 +927,7 @@ void c_light_volume_gpu::render(const c_light_volume_states *states) const
 template<>
 void s_gpu_shader<c_beam_gpu::s_update_vertex_shader_constant_list>::initialize(c_rasterizer_constant_table_ref table_ref)
 {
-    s_entry_table *table = table_ref.table;
+    c_rasterizer_constant_table_definition *table = table_ref.table;
     this->table = table;
     const int *key = c_beam_gpu::s_update_vertex_shader_constant_list::x_keys;
     for (int slot_index = 0; slot_index < 7; slot_index++)

@@ -77,7 +77,7 @@ public:
 
     c_chud_equipment_effect_manager m_equipment_effect_manager;
     c_chud_scripting m_chud_scripting_globals;
-    s_player_waypoint_data m_campaign_player_navpoint_data[k_campaign_player_count];
+    s_player_navpoint_data m_campaign_player_navpoint_data[k_campaign_player_count];
 };
 
 typedef char chud_persistent_scripting_offset[(offsetof(c_chud_persistent_global_data, m_chud_scripting_globals) == 0x144) ? 1 : -1];

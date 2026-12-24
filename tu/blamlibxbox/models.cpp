@@ -76,8 +76,8 @@ long model_find_region_by_name(long model_index, long name)
 
 void model_instance_group_choose_instances(const s_model_definition *model, long group_index, unsigned long *instances)
 {
-    const s_model_instance_group *group = (const s_model_instance_group *)tag_block_get_element_with_size(
-        &model->groups, group_index, sizeof(s_model_instance_group));
+    const c_model_instance_group *group = (const c_model_instance_group *)tag_block_get_element_with_size(
+        &model->groups, group_index, sizeof(c_model_instance_group));
     float random = _real_random_range(get_local_random_seed_address(), 0.0f, group->total_probability);
     bool choose_all = group->choice == 1;
     for (long member_index = 0; member_index < group->members.count; ++member_index) {
@@ -103,7 +103,7 @@ void model_instance_group_choose_instances(const s_model_definition *model, long
 void model_instance_group_calculate_all_possible_instances(long model_index, long group_index, unsigned long *instances)
 {
     s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
-    s_model_instance_group *group = (s_model_instance_group *)tag_block_get_element_with_size(&model->groups, group_index, sizeof(s_model_instance_group));
+    c_model_instance_group *group = (c_model_instance_group *)tag_block_get_element_with_size(&model->groups, group_index, sizeof(c_model_instance_group));
     for (long member_index = 0; member_index < group->members.count; ++member_index) {
         s_model_instance_group_member *member = (s_model_instance_group_member *)tag_block_get_element_with_size(
             &group->members, member_index, sizeof(s_model_instance_group_member));
@@ -322,8 +322,8 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                     float random_value = _real_random(tls_random_seed(), __FILE__, __FUNCTION__, __LINE__);
                     float accumulated_weight = 0.0f;
                     for (long state_index = 0; state_index < permutation->states.count; state_index++) {
-                        const s_model_permutation_state *state = (const s_model_permutation_state *)tag_block_get_element_with_size(
-                            &permutation->states, state_index, sizeof(s_model_permutation_state));
+                        const s_model_variant_state *state = (const s_model_variant_state *)tag_block_get_element_with_size(
+                            &permutation->states, state_index, sizeof(s_model_variant_state));
                         if (state->initial_probability + accumulated_weight > random_value) {
                             permutation_index = state->permutation_index;
                             effect = state->looping_effect.index;
@@ -344,8 +344,8 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                     found = true;
                 } else {
                     for (long state_index = 0; state_index < permutation->states.count; state_index++) {
-                        const s_model_permutation_state *state = (const s_model_permutation_state *)tag_block_get_element_with_size(
-                            &permutation->states, state_index, sizeof(s_model_permutation_state));
+                        const s_model_variant_state *state = (const s_model_variant_state *)tag_block_get_element_with_size(
+                            &permutation->states, state_index, sizeof(s_model_variant_state));
                         if (state->state == type && state->property == property) {
                             permutation_index = state->permutation_index;
                             effect = state->looping_effect.index;

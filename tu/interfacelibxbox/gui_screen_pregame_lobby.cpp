@@ -1252,7 +1252,7 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
                 else if (max_teams == 0)
                     max_teams = 8;
                 long i = 0;
-                s_roster_team *entry = ((c_gui_roster_list_widget *)roster_list)->m_teams;
+                s_temporary_team_change *entry = ((c_gui_roster_list_widget *)roster_list)->m_teams;
                 for (; i < 16; i++, entry++) {
                     if (entry->active) {
                         long team_index = entry->desired_team;
@@ -1595,5 +1595,5 @@ extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *output, l
     return result;
 }
 
-typedef char pregame_roster_team_index_offset[(offsetof(s_roster_team, desired_team) == 4) ? 1 : -1];
-typedef char pregame_roster_team_size[(sizeof(s_roster_team) == 0x10) ? 1 : -1];
+typedef char pregame_roster_team_index_offset[(offsetof(s_temporary_team_change, desired_team) == 4) ? 1 : -1];
+typedef char pregame_roster_team_size[(sizeof(s_temporary_team_change) == 0x10) ? 1 : -1];

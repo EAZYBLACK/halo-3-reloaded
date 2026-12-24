@@ -70,7 +70,7 @@ struct s_synchronization_globals;
 #include "interface/gui_pregame_setup_manager_types.h"
 
 typedef char preferences_mode_alignment[(__alignof(s_game_preferences_mode_settings) == __alignof(s_gui_game_setup_storage)) ? 1 : -1];
-typedef char preferences_snapshot_size[(sizeof(s_game_preferences_snapshot) == sizeof(s_pregame_setup_params)) ? 1 : -1];
+typedef char preferences_snapshot_size[(sizeof(s_game_preferences_snapshot) == sizeof(s_gui_single_game_setup_storage)) ? 1 : -1];
 
 s_global_preferences_close_state g_global_preferences_close_state = { false, -1 };
 // @address 0x905e38 g_global_preferences

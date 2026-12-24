@@ -983,7 +983,7 @@ extern "C" void screenshot_render_engine_render_single_tile(const s_rasterizer_s
             if (cache_index != -1) {
                 const unsigned short &entry = static_cast<unsigned short>(cache_index);
                 // Preserve the unsigned all-bits-set cache invalidation store.
-                ((s_visibility_cached_object_render_state *)g_cached_object_render_states->data)
+                ((object_render_state *)g_cached_object_render_states->data)
                     [(unsigned short)entry].render_info.render_frame_allocated = -1;
             }
         } while (iterator.next());

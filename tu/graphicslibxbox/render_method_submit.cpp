@@ -947,7 +947,7 @@ extern "C" void render_method_submit_build_declaration(long position, long secon
 }
 // @address 0x4a44c0 apply_texture_coordinate_animation
 extern "C" void apply_texture_coordinate_animation(s_animation_transform *transform, float time, bool combine,
-    const s_gui_texture_offset_keyframe *start, const s_gui_texture_offset_keyframe *end, const c_function_definition *function)
+    const s_texture_coordinate_keyframe_block *start, const s_texture_coordinate_keyframe_block *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
         function = start->custom_function;
@@ -962,7 +962,7 @@ extern "C" void apply_texture_coordinate_animation(s_animation_transform *transf
 }
 // @address 0x4a45a0 apply_sprite_animation
 extern "C" void apply_sprite_animation(s_animation_transform *transform, float time, bool combine,
-    const s_gui_bitmap_keyframe *start, const s_gui_bitmap_keyframe *end, const c_function_definition *function)
+    const s_sprite_keyframe_block *start, const s_sprite_keyframe_block *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
         function = start->custom_function;
@@ -1627,7 +1627,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
     {
     case 1:
         {
-            s_render_texture_camera camera;
+            s_frame_texture_camera camera;
             if (frame_texture_get_source(1, &camera, 0))
             {
                 target_type = 1;
@@ -2211,7 +2211,7 @@ extern "C" void get_extern_constant(long index, real_vector4d *value)
     case _render_method_extern_flat_envmap_matrix_x:
         {
             render_method_submit_constant(value->n, 1.0f, 0.0f, 0.0f, 0.0f);
-            s_render_texture_camera camera;
+            s_frame_texture_camera camera;
             if (frame_texture_get_source(1, &camera, 0))
             {
                 real_vector3d right;
@@ -2223,7 +2223,7 @@ extern "C" void get_extern_constant(long index, real_vector4d *value)
     case _render_method_extern_flat_envmap_matrix_y:
         {
             render_method_submit_constant(value->n, 0.0f, 0.0f, 1.0f, 0.0f);
-            s_render_texture_camera camera;
+            s_frame_texture_camera camera;
             if (frame_texture_get_source(1, &camera, 0))
                 render_method_submit_constant(value->n, -camera.up.n[0], -camera.up.n[1], -camera.up.n[2], 0.0f);
         }
@@ -2231,7 +2231,7 @@ extern "C" void get_extern_constant(long index, real_vector4d *value)
     case _render_method_extern_flat_envmap_matrix_z:
         {
             render_method_submit_constant(value->n, 0.0f, 1.0f, 0.0f, 0.0f);
-            s_render_texture_camera camera;
+            s_frame_texture_camera camera;
             if (frame_texture_get_source(1, &camera, 0))
                 render_method_submit_constant(value->n, -camera.forward.n[0], -camera.forward.n[1], -camera.forward.n[2], 0.0f);
         }

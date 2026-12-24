@@ -518,8 +518,8 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   object_region_information *region_information;
   object_get_region_information(vehicle_index, &region_count, &region_permutations, 0, &region_information);
   for (long index = 0; index < physics->anti_gravity_points.count; ++index) {
-    const s_havok_vehicle_anti_gravity_point_definition *point =
-        TAG_BLOCK_GET_ELEMENT(&physics->anti_gravity_points, index, s_havok_vehicle_anti_gravity_point_definition);
+    const s_anti_gravity_point_definition *point =
+        TAG_BLOCK_GET_ELEMENT(&physics->anti_gravity_points, index, s_anti_gravity_point_definition);
     instance->anti_gravity_points[index].antigrav_fraction = physics_scale;
     if (TEST_BIT(point->flags, 0) && point->damage_source_region_index >= 0 && point->damage_source_region_index < region_count)
       instance->anti_gravity_points[index].antigrav_error = point->runtime_damage_state_errors[region_information[point->damage_source_region_index].state];

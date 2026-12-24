@@ -21,17 +21,17 @@ enum
 };
 
 // March chud.obj 8363c278 picks dervish_sound (+0x18) instead of sound when its alternate flag is set.
-struct chud_sound_reference
+struct chud_sound_element_definition
 {
     s_tag_reference sound;
     long type_flags;
     float scale;
     s_tag_reference dervish_sound;
 };
-typedef char chud_sound_reference_size[(sizeof(chud_sound_reference) == 0x28) ? 1 : -1];
-typedef char chud_sound_reference_dervish_sound_offset[(offsetof(chud_sound_reference, dervish_sound) == 0x18) ? 1 : -1];
+typedef char chud_sound_reference_size[(sizeof(chud_sound_element_definition) == 0x28) ? 1 : -1];
+typedef char chud_sound_reference_dervish_sound_offset[(offsetof(chud_sound_element_definition, dervish_sound) == 0x18) ? 1 : -1];
 
-struct s_chud_widget_animation_entry
+struct s_chud_widget_animation_block
 {
     unsigned short flags;
     short input;
@@ -40,12 +40,12 @@ struct s_chud_widget_animation_entry
 
 struct s_chud_widget_animation_data
 {
-    s_chud_widget_animation_entry animations[6];
+    s_chud_widget_animation_block animations[6];
     long compute_type_duration_msec(long animation_index, bool looping);
 };
 
-typedef char chud_widget_animation_entry_size[(sizeof(s_chud_widget_animation_entry) == 20) ? 1 : -1];
-typedef char chud_widget_animation_entry_animation_offset[(offsetof(s_chud_widget_animation_entry, animation) == 4) ? 1 : -1];
+typedef char chud_widget_animation_entry_size[(sizeof(s_chud_widget_animation_block) == 20) ? 1 : -1];
+typedef char chud_widget_animation_entry_animation_offset[(offsetof(s_chud_widget_animation_block, animation) == 4) ? 1 : -1];
 typedef char chud_widget_animation_data_size[(sizeof(s_chud_widget_animation_data) == 0x78) ? 1 : -1];
 
 struct state

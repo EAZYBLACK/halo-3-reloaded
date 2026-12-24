@@ -162,7 +162,7 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
     bool profile = false;
     bool online = ::online_is_connected_to_live()
         && online_cached_user_is_silver_or_gold(controller) && online_cached_user_is_online_enabled(controller);
-    const s_network_squad_status_player *player = &config->details.players[player_index];
+    const s_player_information *player = &config->details.players[player_index];
     bool local_player = ::user_interface_session_player_get_player_index(&player->identifier) != -1;
     bool live_player = player->configuration.client.is_silver_or_gold_live && player->configuration.client.is_online_enabled;
     if (!local_player && user_interface_remote_squad_is_joinable(config))
@@ -566,7 +566,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
       c_gui_bitmap_widget *frame = static_cast<c_gui_bitmap_widget *>(widget);
       bitmap_group *definition = (bitmap_group *)tag_get('bitm', frame->m_definition.bitmap_definition_index);
       if (definition) {
-        long count = definition->sequences.count ? ((bitmap_sequence *)definition->sequences.address)->sprites.count : definition->bitmaps.count;
+        long count = definition->sequences.count ? ((bitmap_group_sequence *)definition->sequences.address)->sprites.count : definition->bitmaps.count;
         frame_count = (short)count;
       }
       short *minimum = &view->connection_quality;
@@ -879,7 +879,7 @@ extern "C" bool parse_map(c_gui_screen_widget *screen, wchar_t *destination, lon
 {
   bool result = false;
   long campaign_id = static_cast<c_gui_game_details *>(screen)->m_game_data.details.campaign_id;
-  levels_map_datum level;
+  s_level_datum level;
   c_static_wchar_string<1024> text;
   if (campaign_id != -1) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.details.map_id;
@@ -1071,7 +1071,7 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
     bool handled = false;
     long action = -1;
     long selected_player = m_selected_player_index;
-    const s_network_squad_status_player *player = &m_game_data.details.players[selected_player];
+    const s_player_information *player = &m_game_data.details.players[selected_player];
     unsigned __int64 xuid = player->configuration.client.xuid;
     if (list_name == _game_details_string_game_details_menu) {
         if (data->get_string_id_value(item->get_element_handle(), _game_details_string_options_list, &action)) {

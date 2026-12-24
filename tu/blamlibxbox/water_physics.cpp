@@ -36,7 +36,7 @@
 #include "effects/material_effect_types.h"
 #include "physics/havok_component_class.h"
 #include "memory/data_typed_access.h"
-struct s_water_physics_instance {
+struct s_structure_physics_water_instance {
     short group_index;
     short pad;
     real_vector3d direction;
@@ -98,7 +98,7 @@ extern "C" bool scenario_position_underwater(const real_point3d *point, c_global
             const s_structure_design *design = design_index != -1 ?
                 (const s_structure_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition : 0;
             *material_name = TAG_BLOCK_GET_ELEMENT(&design->water_groups, TAG_BLOCK_GET_ELEMENT(&design->water_instances,
-                result.water_instance_index, const s_water_physics_instance)->group_index, const s_water_physics_material)->name;
+                result.water_instance_index, const s_structure_physics_water_instance)->group_index, const s_water_physics_material)->name;
         }
     }
     return found;
@@ -201,9 +201,9 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                 {
                     const phys_bvh_primitive_info *hit = &hits[hit_index];
                     long instance_index = hit->ID;
-                    const s_water_physics_instance *instances = TAG_BLOCK_GET_ELEMENT(&design->water_instances, 0,
-                        const s_water_physics_instance);
-                    const s_water_physics_instance *instance = &instances[instance_index];
+                    const s_structure_physics_water_instance *instances = TAG_BLOCK_GET_ELEMENT(&design->water_instances, 0,
+                        const s_structure_physics_water_instance);
+                    const s_structure_physics_water_instance *instance = &instances[instance_index];
                     bool intersects = false;
                     float best_fraction = 1.0f;
                     float surface_depth = k_water_physics_maximum_surface_depth;
@@ -273,8 +273,8 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
             {
                 for (long hit_index = 0; hit_index < hits.getSize(); hit_index++)
                 {
-                    const s_water_physics_instance *instance = TAG_BLOCK_GET_ELEMENT(
-                        &design->water_instances, hits[hit_index].ID, const s_water_physics_instance);
+                    const s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(
+                        &design->water_instances, hits[hit_index].ID, const s_structure_physics_water_instance);
                     bool inside = true;
                     for (long plane_index = 0; plane_index < instance->water_planes.count; plane_index++)
                     {
@@ -298,8 +298,8 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
     if (result->water_instance_index != -1)
     {
         const s_structure_design *design = water_physics_structure_design_get(result->structure_bsp_index);
-        const s_water_physics_instance *instance = TAG_BLOCK_GET_ELEMENT(
-            &design->water_instances, result->water_instance_index, const s_water_physics_instance);
+        const s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(
+            &design->water_instances, result->water_instance_index, const s_structure_physics_water_instance);
         float flow_speed = instance->angle * 0.63661975f;
         float velocity = flow_speed * g_water_physics_flow_maximum + g_water_physics_flow_minimum;
         scale_vector3d(&instance->direction, velocity, &result->water_velocity);
@@ -345,7 +345,7 @@ static __forceinline float water_physics_vector_intersect_plane(const real_point
     }
     return 0.0f;
 }
-static __forceinline void water_physics_instance_get_flow(s_water_physics_instance *instance, real_vector3d *flow);
+static __forceinline void water_physics_instance_get_flow(s_structure_physics_water_instance *instance, real_vector3d *flow);
 
 // @address 0x10ba98 ?water_physics_test_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@PAUs_water_physics_test_vector_result@@@Z
 bool water_physics_test_vector(const real_point3d *point, const real_vector3d *vector, s_water_physics_test_vector_result *result)
@@ -371,8 +371,8 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
             for (long hit_index = 0; !inside && hit_index < hits.getSize(); ++hit_index)
             {
                 long instance_index = hits[hit_index].ID;
-                s_water_physics_instance *instance = TAG_BLOCK_GET_ELEMENT(&design->water_instances, instance_index,
-                    s_water_physics_instance);
+                s_structure_physics_water_instance *instance = TAG_BLOCK_GET_ELEMENT(&design->water_instances, instance_index,
+                    s_structure_physics_water_instance);
                 long inside_plane_count = 0;
                 bool intersects = false;
                 float best_fraction = 0.0f;
@@ -430,7 +430,7 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
     return found;
 }
 
-static __forceinline void water_physics_instance_get_flow(s_water_physics_instance *instance, real_vector3d *flow)
+static __forceinline void water_physics_instance_get_flow(s_structure_physics_water_instance *instance, real_vector3d *flow)
 {
     const float *minimum = &g_water_physics_flow_minimum;
     const float *maximum = &g_water_physics_flow_maximum;
@@ -481,8 +481,8 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
-    s_object_definition *definition =
-        (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition =
+        (_object_definition *)tag_get('obje', object->definition_index);
     if (object->havok_component_index != -1)
     {
         if ((unsigned char)definition->water_density != 6)
@@ -596,7 +596,7 @@ static const float k_water_physics_update_ripple_radius = 40.0f;
 
 static __forceinline long water_physics_impact_index(const c_havok_component *component, long index)
 {
-    return datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
+    return datum_get_typed<s_impact_array_datum>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
 }
 static __forceinline void water_physics_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *result)
 {
@@ -663,8 +663,8 @@ bool water_physics_update(long object_index)
     const s_game_globals *globals = global_game_globals;
     const s_object_header *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
-    const s_object_definition *definition =
-        (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition =
+        (const _object_definition *)tag_get('obje', object->definition_index);
     bool static_object = (object->physics_flags >> 9) & 1;
     bool destroyed = TEST_BIT(object->damage_flags, 2);
     bool in_water = false;
@@ -903,16 +903,16 @@ static const float k_water_ripple_max_rates[3] = { 12.0f, 15.0f, 25.0f };
 static const float k_water_ripple_speed_divisors[3] = { 2.0f, 3.0f, 5.0f };
 // @rdata-end
 static const float k_water_ripple_minimum_rate = 0.001f;
-static __forceinline const s_object_definition *water_physics_object_definition_get(long object_index)
+static __forceinline const _object_definition *water_physics_object_definition_get(long object_index)
 {
     long definition_index = object_get(object_index)->definition_index;
-    return (const s_object_definition *)tag_get('obje', definition_index);
+    return (const _object_definition *)tag_get('obje', definition_index);
 }
 // @address 0x1ca490 water_physcis_model_sphere_should_create_rippple
 extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
     const s_water_physics_model *model, long object_index, float depth, float speed, long sequence, long scale)
 {
-    const s_object_definition *definition = water_physics_object_definition_get(object_index);
+    const _object_definition *definition = water_physics_object_definition_get(object_index);
     unsigned long type = PIN((unsigned char)definition->sweetener_size, 0, 2);
     bool result = false;
     if (depth < k_water_ripple_depth_limits[type])
@@ -940,5 +940,5 @@ extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
     return result;
 }
 
-typedef char water_physics_instance_size[(sizeof(s_water_physics_instance) == 0x2c) ? 1 : -1];
+typedef char water_physics_instance_size[(sizeof(s_structure_physics_water_instance) == 0x2c) ? 1 : -1];
 typedef char water_physics_structure_design_size[(sizeof(s_structure_design) == 0x40) ? 1 : -1];

@@ -5,7 +5,7 @@
 
 // Structure-physics key table; this header names
 // the trailing six floats as axis bounds, rather than unused bytes.
-struct s_breakable_surfaces_mopp_record
+struct s_structure_physics_breakable_surface_key_value
 {
     short instanced_geometry_index;
     unsigned char set_index;
@@ -13,6 +13,6 @@ struct s_breakable_surfaces_mopp_record
     long seed_surface_index;
     real_rectangle3d bounding_rectangle;
 };
-typedef char breakable_surface_key_size[(sizeof(s_breakable_surfaces_mopp_record) == 0x20) ? 1 : -1];
-typedef char breakable_surface_key_bounding_rectangle_offset[(offsetof(s_breakable_surfaces_mopp_record, bounding_rectangle) == 8) ? 1 : -1];
+typedef char breakable_surface_key_size[(sizeof(s_structure_physics_breakable_surface_key_value) == 0x20) ? 1 : -1];
+typedef char breakable_surface_key_bounding_rectangle_offset[(offsetof(s_structure_physics_breakable_surface_key_value, bounding_rectangle) == 8) ? 1 : -1];
 #endif

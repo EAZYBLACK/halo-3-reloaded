@@ -127,7 +127,7 @@ static __forceinline c_havok_contact_point *items_gravity_contact_get(const c_ha
 void item_adjust_gravity(long item_index, real_vector3d *gravity)
 {
     item_datum *item = items_gravity_item_get(item_index);
-    s_item_definition *definition = (s_item_definition *)items_tag_definition_get(item->object.definition_index);
+    _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
     if (item->object.havok_component_index != -1 && definition->linear_damping != 0.0f) {
         float threshold = (item->inventory_flags & 4) ? 0.72f : g_item_contact_normal_threshold;
         float maximum = -3.402823466e+38f;
@@ -171,7 +171,7 @@ static __forceinline long items_scale_parent_get(const item_datum *item)
 void item_adjust_scale(long item_index, long unit_index)
 {
     item_datum *item = items_scale_datum_get(item_index);
-    s_item_definition *definition = (s_item_definition *)items_tag_definition_get(item->object.definition_index);
+    _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
     long scale_index = -1;
     if (unit_index != -1 && unit_index != items_scale_parent_get(item)) {
         unsigned char relation = item->inventory_state;
@@ -318,7 +318,7 @@ extern "C" void item_fix_position(long object_index)
         c_havok_component *component = &((c_havok_component *)g_havok_component_data->data)[datum_index_to_absolute_index(item->object.havok_component_index)];
         if (component->get_rigid_body_count() != 0)
         {
-            const s_object_definition *definition = (const s_object_definition *)items_tag_definition_get(item->object.definition_index);
+            const _object_definition *definition = (const _object_definition *)items_tag_definition_get(item->object.definition_index);
             real_matrix4x3 world_matrix;
             real_matrix4x3 best_matrix;
             bool found = false;
@@ -422,7 +422,7 @@ static __forceinline void items_object_get_damage_owner(long object_index, s_dam
 void item_detonate(long item_index)
 {
     item_datum *item = items_object_datum_get(item_index);
-    const s_item_definition *definition = (const s_item_definition *)items_tag_definition_get(item->object.definition_index);
+    const _item_definition *definition = (const _item_definition *)items_tag_definition_get(item->object.definition_index);
     if (item->detonation_ticks == 0) {
         float seconds = _real_random_range(tls_random_seed(), definition->detonation_time_lower, definition->detonation_time_upper);
         s_damage_owner damage_owner;
@@ -477,7 +477,7 @@ static __forceinline void item_update_damp_velocity(real_vector3d *velocity, flo
 bool item_update(long item_index)
 {
     item_datum *item = (item_datum *)items_object_datum_get(item_index);
-    s_item_definition *definition = (s_item_definition *)items_tag_definition_get(item->object.definition_index);
+    _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
     bool result = false;
     if (items_object_flag_test(item, _object_connected_to_map_bit)) {
         item_fix_position(item_index);

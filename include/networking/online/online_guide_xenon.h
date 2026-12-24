@@ -20,14 +20,14 @@ extern "C" void string_verify_task_initialize(c_string_verify_task *task, long l
 void online_guide_set_dynamic_actions(bool show_details, bool allow_join);
 extern "C" bool online_guide_can_join(void);
 
-struct s_compose_text;
+struct s_custom_message_text;
 struct s_service_record_identity;
 struct s_transport_secure_identifier;
 
 unsigned long online_guide_show_gamer_card_ui(e_controller_index controller_index, unsigned __int64 xuid);
 unsigned long online_guide_show_friends_ui(e_controller_index controller_index);
 void online_guide_show_file_share_recommendation(e_controller_index controller_index, unsigned __int64 xuid, long value,
-    const char *name, const s_service_record_identity *identity, const s_compose_text *texts);
+    const char *name, const s_service_record_identity *identity, const s_custom_message_text *texts);
 void online_guide_show_player_details_for_player(e_controller_index controller_index, const s_transport_secure_identifier *session_id);
 
 class c_virtual_keyboard_task;

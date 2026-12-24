@@ -402,8 +402,8 @@ extern "C" void obstacles_compute_effect_clusters(path_obstacle_cluster *cluster
     for (long effect_index = data_next_index(effect_data, -1); effect_index != -1;
          effect_index = path_obstacles_effect_next_index(effect_data, effect_index)) {
         const effect_datum *effect = &((effect_datum *)effect_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect_index)];
-        const s_effect_definition *definition =
-            TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition =
+            TAG_GET('effe', const effect_definition, effect->definition_index);
         if (!definition->flags.test(_effect_must_be_deterministic_bit))
             return;
         if (!effect->flags.test(_effect_stopping_bit) && definition->danger_radius != 0.0f) {

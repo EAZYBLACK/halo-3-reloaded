@@ -894,7 +894,7 @@ bool motor_animation_fix_pill(long object_index, long mode, long state)
 {
     object_datum *unit = motor_animation_fix_pill_unit_get(object_index);
     real_matrix4x3 *root = motor_animation_fix_pill_node_matrix_get(object_index, 0);
-    s_object_definition *definition = (s_object_definition *)tag_get(
+    _object_definition *definition = (_object_definition *)tag_get(
         'unit', unit->definition);
     render_model_definition *model = motor_animation_fix_pill_render_model_get(definition->model.index);
     render_model_node *node = (render_model_node *)motor_animation_fix_pill_block_element_get(
@@ -994,8 +994,8 @@ void motor_animation_posture_exit_end(long object_index, long mode, long exit_na
         forward_vec.k = 0.0f;
         if (posture == 79)
         {
-            s_object_definition *object_def =
-                (s_object_definition *)tag_get('obje', object->object.definition_index);
+            _object_definition *object_def =
+                (_object_definition *)tag_get('obje', object->object.definition_index);
             s_model_definition *model_def =
                 (s_model_definition *)tag_get('hlmt', object_def->model.index);
             long render_index = model_def->render_model_index;
@@ -1508,7 +1508,7 @@ extern "C" c_motor_task *motor_task_start_custom_animation(long object_index, e_
                 short unit_offset = object->unit.animation_storage.offset;
                 long unit_byte_offset = unit_offset;
                 c_animation_manager *manager = (c_animation_manager *)((char *)object + manager_offset);
-                const s_object_definition *object_definition = (const s_object_definition *) tag_get('obje', object->object.definition_index);
+                const _object_definition *object_definition = (const _object_definition *) tag_get('obje', object->object.definition_index);
                 if (manager->m_graph_tag_index == graph_tag_index
                     || manager->reset_graph(graph_tag_index, object_definition->model.index, true)) {
                     c_animation_id manager_animation =

@@ -8,7 +8,7 @@
 #include "tag_files/tag_types.h"
 #include "ai/actor_datum.h"
 #include "cseries/cseries.h"
-// @address 0x532968 ?activities_try_and_get_posture@@YAPAUbehavior_posture_info@@H@Z
+// @address 0x532968 ?activities_try_and_get_posture@@YAPAUs_posture_info@@H@Z
 // @address 0x5329d0 activity_index_get_by_name
 // @address 0x532ae8 ?actor_activity_set@@YA_NJFFF_N@Z
 // @address 0x532c18 ?actor_get_patrol_block@@YAPAUs_tag_block@@JPAF@Z
@@ -93,10 +93,10 @@ static __forceinline int activities_posture_out_of_range(short posture_index)
 }
 
 
-behavior_posture_info *activities_try_and_get_posture(int key)
+s_posture_info *activities_try_and_get_posture(int key)
 {
-    behavior_posture_info *table = k_behavior_posture_info;
-    behavior_posture_info *result = 0;
+    s_posture_info *table = k_behavior_posture_info;
+    s_posture_info *result = 0;
     int found = 0;
     short i = 0;
     do

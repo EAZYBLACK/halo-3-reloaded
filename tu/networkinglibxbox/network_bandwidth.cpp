@@ -23,7 +23,7 @@
 // reset_bandwidth is c_network_observer's member (0x3d8f98): the observer is its this.
 #include "networking/session/network_session_parameter_observer.h"
 #include "networking/logic/network_bandwidth_globals.h"
-static s_bandwidth_globals network_bandwidth_globals;
+static s_network_bandwidth_globals network_bandwidth_globals;
 
 void network_bandwidth_dispose()
 {
@@ -82,7 +82,7 @@ long network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(long 
 // 0x3dcba8
 void network_bandwidth_notify_live_service_qos_measurement(const s_transport_qos_result *transport_qos_result)
 {
-  s_bandwidth_history *history = network_bandwidth_globals.history;
+  s_network_bandwidth_persistent_data *history = network_bandwidth_globals.history;
   if (history) {
     if (history->qos_count >= 8) {
       history->qos_count = 7;
@@ -179,7 +179,7 @@ void network_bandwidth_tracking_end(void)
       if (due && !low && (first < network_bandwidth_globals.estimated_bps || second < network_bandwidth_globals.estimated_bps))
         due = false;
       if (due) {
-        s_bandwidth_history *history = network_bandwidth_globals.history;
+        s_network_bandwidth_persistent_data *history = network_bandwidth_globals.history;
         if (history->measurement_count >= 8) {
           history->measurement_count = 7;
           memmove(history->bandwidth_measurement_successful_bps, history->bandwidth_measurement_successful_bps + 1, sizeof(history->bandwidth_measurement_successful_bps) - sizeof(history->bandwidth_measurement_successful_bps[0]));

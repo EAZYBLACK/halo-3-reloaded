@@ -44,7 +44,7 @@ extern "C" {
 __declspec(thread) s_data_array *g_antenna_data;
 }
 
-struct antenna_vertex_definition {
+struct antenna_vertex {
     real_euler_angles2d angle_to_next;
     float length_to_next;
     short sequence_index;
@@ -65,11 +65,11 @@ struct antenna_definition {
     float ending_bend;
     float runtime_total_length;
     long vertex_count;
-    TAG_POINTER(antenna_vertex_definition) vertices;
+    TAG_POINTER(antenna_vertex) vertices;
     TAG_POINTER(void) vertex_definition;
 };
 
-typedef char antenna_vertex_definition_size[(sizeof(antenna_vertex_definition) == 0x40) ? 1 : -1];
+typedef char antenna_vertex_definition_size[(sizeof(antenna_vertex) == 0x40) ? 1 : -1];
 typedef char antenna_definition_size[(sizeof(antenna_definition) == 0x4c) ? 1 : -1];
 typedef char antenna_bitmap_index_offset[(offsetof(antenna_definition, texture) + offsetof(s_tag_reference, index) == 0x10) ? 1 : -1];
 typedef char antenna_physics_index_offset[(offsetof(antenna_definition, physics) + offsetof(s_tag_reference, index) == 0x20) ? 1 : -1];
@@ -128,7 +128,7 @@ static __forceinline bitmap_data *antenna_try_get_bitmap(long bitmap_index, shor
     return bitmap;
 }
 
-static __forceinline void antenna_initialize_vertex(antenna_vertex *vertex, const real_point3d *position)
+static __forceinline void antenna_initialize_vertex(antenna_vertex_datum *vertex, const real_point3d *position)
 {
     vertex->flags = 0;
     set_real_vector3d(&vertex->velocity, 0.0f, 0.0f, 0.0f);
@@ -155,7 +155,7 @@ long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
             antenna->last_attachment_location.x = 0.0f;
             antenna->last_attachment_location.z = 0.0f;
             antenna->last_update_index = -1;
-            antenna_vertex *vertex = antenna->vertices;
+            antenna_vertex_datum *vertex = antenna->vertices;
             antenna_initialize_vertex(vertex, &antenna->last_attachment_location);
             real_point3d base = antenna->last_attachment_location;
             vertex = &antenna->vertices[1];
@@ -187,7 +187,7 @@ void antenna_update_attachment(antenna_datum *datum, antenna_definition *definit
     delta.k = point->z - datum->last_attachment_location.z;
     if (fabsf(delta.i) > 1.0f || fabsf(delta.j) > 1.0f || fabsf(delta.k) > 1.0f) {
         for (short i = 0; i < 2; i++) {
-            antenna_vertex *vertex = &datum->vertices[i];
+            antenna_vertex_datum *vertex = &datum->vertices[i];
             vertex->position.x += delta.i;
             vertex->position.y += delta.j;
             vertex->position.z += delta.k;
@@ -206,7 +206,7 @@ extern "C" float antenna_compute_sprite_width_scale(antenna_definition *definiti
         const short &sequence_index = definition->vertices[vertex_index].sequence_index;
         bitmap_group *bitmap_definition = antenna_get_bitmap_definition(definition->texture.index);
         if (sequence_index >= 0 && sequence_index < bitmap_definition->sequences.count) {
-            bitmap_sequence *sequence = &((bitmap_sequence *)bitmap_definition->sequences.address)[sequence_index];
+            bitmap_group_sequence *sequence = &((bitmap_group_sequence *)bitmap_definition->sequences.address)[sequence_index];
             if (sequence->sprites.count != 0) {
                 bitmap_sprite *sprite = (bitmap_sprite *)sequence->sprites.address;
                 bitmap_data *bitmap = antenna_try_get_bitmap(definition->texture.index, sprite->bitmap_index);
@@ -353,7 +353,7 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
         antenna_get_hermite_vectors(antenna, &base, &tip, &base_tangent, &tip_tangent);
         real_point3d previous = base;
         for (short vertex_index = 0; vertex_index < definition->vertex_count; vertex_index++) {
-            antenna_vertex_definition *vertex = &definition->vertices[vertex_index];
+            antenna_vertex *vertex = &definition->vertices[vertex_index];
             float t = vertex->hermite_t;
             float t2 = t * t;
             float t3 = t2 * t;
@@ -395,7 +395,7 @@ void antenna_update(antenna_datum *antenna, antenna_definition *definition, floa
         float inverse_time = 1.0f / 0.0333f;
         for (long vertex_index = 0; vertex_index < 2; vertex_index++)
         {
-            antenna_vertex *vertex = &antenna->vertices[vertex_index];
+            antenna_vertex_datum *vertex = &antenna->vertices[vertex_index];
             float spring = definition->spring_strength_coefficient;
             vertex->flags++;
             real_point3d point;

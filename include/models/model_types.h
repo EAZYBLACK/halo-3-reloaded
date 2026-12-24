@@ -22,7 +22,7 @@ struct s_model_region
     s_tag_block permutations;
 };
 
-struct s_model_fade_parameters
+struct s_model_level_of_detail
 {
     float max_draw_distance;
     float begin_fade_distance;
@@ -70,7 +70,7 @@ struct s_model_definition
     long physics_model_name_length;
     long physics_model_index;
     union {
-        s_model_fade_parameters level_of_detail;
+        s_model_level_of_detail level_of_detail;
         struct {
             float max_draw_distance;
             float begin_fade_distance;
@@ -127,8 +127,8 @@ typedef char model_shadow_receive_overrides_offset[(offsetof(s_model_definition,
 typedef char model_render_override_offset[(offsetof(s_model_definition, tag_index_174) == 0x174) ? 1 : -1];
 typedef char model_render_override_alternate_offset[(offsetof(s_model_definition, tag_index_184) == 0x184) ? 1 : -1];
 
-typedef char model_fade_parameters_size[(sizeof(s_model_fade_parameters) == 0x24) ? 1 : -1];
-typedef char model_fade_render_model_offset[(offsetof(s_model_fade_parameters, render_model_index) == 0x20) ? 1 : -1];
+typedef char model_fade_parameters_size[(sizeof(s_model_level_of_detail) == 0x24) ? 1 : -1];
+typedef char model_fade_render_model_offset[(offsetof(s_model_level_of_detail, render_model_index) == 0x20) ? 1 : -1];
 typedef char model_level_of_detail_offset[(offsetof(s_model_definition, level_of_detail) == 0x40) ? 1 : -1];
 typedef char model_level_of_detail_shadow_offset[(offsetof(s_model_definition, level_of_detail.cutoff_distance) == 0x4c) ? 1 : -1];
 typedef char model_level_of_detail_lod_offset[(offsetof(s_model_definition, level_of_detail.instance_max_draw_distance) == 0x50) ? 1 : -1];

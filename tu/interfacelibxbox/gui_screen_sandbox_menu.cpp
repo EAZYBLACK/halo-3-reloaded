@@ -95,7 +95,7 @@ struct s_sandbox_placeable_object_block
 // match: 0x4bfa80: the Boolean helper preserves the explicit result materialization;
 // direct canonical multiplayer_object.count() testing shrinks this body by 20 bytes.
 #include "objects/object_definitions.h"
-struct s_sandbox_object_filter_definition : s_object_definition
+struct s_sandbox_object_filter_definition : _object_definition
 {
     __forceinline bool has_game_engine_masks() const { return multiplayer_object.count() > 0; }
 };
@@ -580,7 +580,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
                 long player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
                 if (player_index != -1)
                 {
-                    game_engine_sandbox_editor_action action;
+                    s_simulation_queue_sandbox_event_data action;
                     {
                         unsigned __int64 *p = (unsigned __int64 *)&action;
                         unsigned int count = 8;
@@ -1093,7 +1093,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
             long player_index = gui_screen_sandbox_menu_controller_player(controller_get(gui_screen_sandbox_menu_message_controller(message)));
             long name = data->m_name;
             long handle = item->get_element_handle();
-            game_engine_sandbox_editor_action action;
+            s_simulation_queue_sandbox_event_data action;
             {
                 unsigned __int64 *p = (unsigned __int64 *)&action;
                 unsigned int count = 8;

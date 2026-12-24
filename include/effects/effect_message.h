@@ -76,7 +76,7 @@ struct s_effect_message {
         s_effects_message_location light_volume;
         s_effect_message_system system;
         s_effect_message_particle particle;
-        s_effect_render_location_data m_location_relocated;
+        s_location_relocated m_location_relocated;
     };
     s_effect_message() {}
     s_effect_message(long effect_index, long event_index);

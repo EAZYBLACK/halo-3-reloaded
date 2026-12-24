@@ -69,7 +69,7 @@ static __forceinline long unit_scripting_list_iterator_new(long list_index, long
 {
     long result = -1;
     if (list_index != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list_index)->first_reference_index;
+        *iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), list_index)->first_reference_index;
         result = object_list_get_first(list_index, iterator);
     }
     return result;
@@ -423,7 +423,7 @@ static __forceinline long unit_scripting_magic_list_get_first(long list_index, l
 {
     long result = -1;
     if (list_index != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list_index)->first_reference_index;
+        *iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), list_index)->first_reference_index;
         result = object_list_get_first(list_index, iterator);
     }
     return result;

@@ -379,7 +379,7 @@ static __forceinline void object_recycling_update_group_list(s_recycling_workspa
    work->groups[i].score |= group_entry->member_count << 16;
   } else work->groups[i].score = 0;
  }
- if (work->count > 1) { if (work->count != 0) qsort(work->groups, work->count, sizeof(object_recycling_group_entry), sort_recycling_entry_descending); }
+ if (work->count > 1) { if (work->count != 0) qsort(work->groups, work->count, sizeof(s_recycling_entry), sort_recycling_entry_descending); }
 }
 // @address 0x379d70 recycle_worst_object_available
 long recycle_worst_object_available(long flags, s_recycling_workspace *work, long size, bool *more, char *reason, long reason_size) {
@@ -486,7 +486,7 @@ static __forceinline long object_recycling_process_axis(const real_point3d *size
 // @address 0x378cc0 ?objects_recycling_group_process@@YAXPAUs_recycling_workspace@@J@Z
 void objects_recycling_group_process(s_recycling_workspace *workspace, long entry_index)
 {
-    object_recycling_group_entry *entry = workspace->groups + entry_index;
+    s_recycling_entry *entry = workspace->groups + entry_index;
 
     bool split;
     do {
@@ -505,7 +505,7 @@ void objects_recycling_group_process(s_recycling_workspace *workspace, long entr
                 long new_index = datum_new(object_recycling_groups());
                 if (new_index != -1) {
                     struct group *new_group = datum_get<struct group>(tls_recycling_groups(), new_index);
-                    object_recycling_group_entry *new_entry = &workspace->groups[workspace->count++];
+                    s_recycling_entry *new_entry = &workspace->groups[workspace->count++];
                     new_entry->index = new_index;
                     new_group->first_member = -1;
                     new_group->member_count = 0;
@@ -693,7 +693,7 @@ void prepare_recycling_group_list(s_recycling_workspace *workspace)
     }
     if (workspace->count > 1) {
         if (workspace->count != 0)
-            qsort(workspace->groups, workspace->count, sizeof(object_recycling_group_entry), sort_recycling_entry_descending);
+            qsort(workspace->groups, workspace->count, sizeof(s_recycling_entry), sort_recycling_entry_descending);
     }
 }
 static __forceinline void object_recycling_scale_point(const real_point3d *point, float scale, real_point3d *out)
@@ -757,7 +757,7 @@ void update_active_recycling_volumes(s_recycling_workspace *workspace)
                         if (group_index != -1) {
                             long count = workspace->count;
                             struct group *group = datum_get<struct group>(tls_recycling_groups(), group_index);
-                            object_recycling_group_entry *entry = &workspace->groups[count];
+                            s_recycling_entry *entry = &workspace->groups[count];
                             workspace->count = count + 1;
                             entry->index = group_index;
                             group->member_count = 0;
@@ -765,7 +765,7 @@ void update_active_recycling_volumes(s_recycling_workspace *workspace)
                             group->world_position = center;
                             object_recycling_resume_sphere_bounds(&center, radius, &entry->bounding_box);
                             for (long i = 0; i < count; ++i) {
-                                object_recycling_group_entry *source = &workspace->groups[i];
+                                s_recycling_entry *source = &workspace->groups[i];
                                 if (object_recycling_bounds_intersect(&entry->bounding_box, &source->bounding_box)) {
                                     long previous = -1;
                                     for (long object_index = datum_get<struct group>(tls_recycling_groups(), source->index)->first_member; object_index != -1; ) {
@@ -831,7 +831,7 @@ const char k_recycling_method_name_remove_worst2[16] = "remove_worst2";
 // @address 0x43d58 k_recycling_method_name_remove_worst3
 const char k_recycling_method_name_remove_worst3[16] = "remove_worst3";
 // @address 0x75cb50 g_object_recycling_methods
-object_recycling_method g_object_recycling_methods[10] = {
+s_recycling_filter_functions g_object_recycling_methods[10] = {
     { k_recycling_method_name_setup, -1, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))setup_recycling_workspace, 0 },
     { k_recycling_method_name_remove_active0, 4, 0, 0,
@@ -885,7 +885,7 @@ void objects_recycling_update(e_recycling_methods method)
             if (tolerance.test(0)) objects_compact_memory_pool();
             c_recycling_tolerance_flags pressure = recycling_get_target_flags(tolerance);
             if (pressure.value & 15UL) {
-            object_recycling_method *entry = g_object_recycling_methods;
+            s_recycling_filter_functions *entry = g_object_recycling_methods;
             unsigned long offset = 0;
             do {
                 if (offset >= sizeof(g_object_recycling_methods)) break;
@@ -915,7 +915,7 @@ void objects_recycling_update(e_recycling_methods method)
                     if (compact && pressure.test(0)) objects_compact_memory_pool();
                     pressure = recycling_get_target_flags(tolerance);
                 }
-                offset += sizeof(object_recycling_method);
+                offset += sizeof(s_recycling_filter_functions);
                 ++entry;
             } while (pressure.value & 15UL);
             }

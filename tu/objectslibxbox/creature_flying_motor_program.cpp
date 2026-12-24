@@ -59,7 +59,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 	control.set_defaults();
 	bool result = false;
 	creature_datum *creature = creature_flying_motor_program_get(object_index);
-	creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+	_creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
 	bool dead = (creature->object.damage_flags >> 2) & 1;
 	if (dead && creature->creature.physics.m_mode != c_character_physics_component::_mode_dead)
 		creature->creature.physics.set_mode(c_character_physics_component::_mode_dead);

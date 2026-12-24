@@ -6,7 +6,7 @@
 #include "multithreading/synchronized_value.h"
 
 #pragma pack(push, 1)
-struct s_font_cache_file
+struct s_font_loading_state
 {
     char debug_filename[32];
     long font_index;
@@ -20,6 +20,6 @@ struct s_font_cache_file
 };
 #pragma pack(pop)
 
-typedef char font_cache_file_size[(sizeof(void *) != 4 || sizeof(s_font_cache_file) == 0x148) ? 1 : -1];
+typedef char font_cache_file_size[(sizeof(void *) != 4 || sizeof(s_font_loading_state) == 0x148) ? 1 : -1];
 
 #endif

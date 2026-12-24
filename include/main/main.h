@@ -57,8 +57,8 @@ void main_loop_enter();
 extern "C" void main_loop_pregame_show_progress_screen();
 void main_loop_process_global_state_changes();
 extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer);
-struct s_thread_exception_record;
-extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_thread_exception_record *exception_record);
+struct s_exception_information;
+extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_exception_information *exception_record);
 extern "C" void main_demand_update();
 
 // Data defined in tu/blamlibxbox/main.cpp that other units use.

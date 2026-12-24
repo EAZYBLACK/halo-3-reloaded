@@ -7,7 +7,7 @@
 
 template <long k_blend_mode, bool k_remap>
 void animation_blend_node_orientations(long, const s_animation_inheritence *inheritance,
-    const s_node_flag_sets *correction_flags, const real_orientation *corrections, const s_node_flag_sets *flags,
+    const c_node_component_flags *correction_flags, const real_orientation *corrections, const c_node_component_flags *flags,
     const real_orientation *source, long, real_orientation *destination, real ratio, real inverse_ratio);
 
 #endif

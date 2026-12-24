@@ -42,7 +42,7 @@ static __forceinline s_cache_file_sound_definition *sound_tag_get(unsigned long 
 float sound_definition_get_maximum_distance(long sound_index)
 {
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_index);
-    const s_sound_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
+    const s_sound_definition_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
     float result;
     if (playback->test(3))
         result = sound_class_get(definition->sound_class)->maximum_distance;
@@ -54,7 +54,7 @@ float sound_definition_get_maximum_distance(long sound_index)
 float sound_definition_get_silence_distance(long sound_index)
 {
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_index);
-    const s_sound_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
+    const s_sound_definition_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
     float result;
     if (playback->test(0))
         result = sound_class_get(definition->sound_class)->silence_distance;
@@ -65,7 +65,7 @@ float sound_definition_get_silence_distance(long sound_index)
 float sound_definition_get_minimum_distance(long sound_index)
 {
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_index);
-    const s_sound_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
+    const s_sound_definition_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
     float result;
     if (playback->test(2))
         result = sound_class_get(definition->sound_class)->minimum_distance;
@@ -215,7 +215,7 @@ static __forceinline const s_sound_cache_file_gestalt_definition *sound_definiti
 }
 float sound_pitch_range_get_default_sample_time(s_cache_file_sound_definition *definition, s_cache_file_sound_pitch_range *range, unsigned long sample_count)
 {
-    const s_sound_playback_parameters *playback = &sound_definitions_gestalt_get()->playback_parameters[definition->playback_index];
+    const s_sound_definition_playback_parameters *playback = &sound_definitions_gestalt_get()->playback_parameters[definition->playback_index];
     const s_sound_scale_modifiers *scale = &sound_definitions_gestalt_get()->scale_parameters[definition->scale_index];
     long natural_pitch = (short)sound_definitions_gestalt_get()->pitch_parameters[range->parameter_index].natural_pitch;
     short playback_pitch = (short)playback->pitch_lower <= (short)playback->pitch_upper ? (short)playback->pitch_lower : (short)playback->pitch_upper;
@@ -324,7 +324,7 @@ long s_cache_file_sound_pitch_range::get_first_deterministic_flag_index(s_cache_
 extern "C" {
 float sound_definition_get_permutation_play_time_for_language(long sound_index, long pitch_range_index, long permutation_index, long block_index)
 {
-    const s_sound_language_permutation_info *block = &g_sound_cache_file_gestalt.data->language_permutation_info[block_index];
+    const s_sound_language_info *block = &g_sound_cache_file_gestalt.data->language_permutation_info[block_index];
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_index);
     long sample_offset = block->pitch_ranges_info[definition->first_sample_index + pitch_range_index].permutation_start_index;
     unsigned short sample_count = block->permutations_info[sample_offset + permutation_index];

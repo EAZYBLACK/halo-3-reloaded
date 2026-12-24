@@ -43,8 +43,8 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 class c_chud_cortana_effect;
 class c_chud_persistent_user_data;
 class c_chud_update_user_data;
-struct chud_metagame_state;
-struct chud_saved_film_progress;
+struct s_campaign_metagame_interface_state;
+struct s_saved_film_hud_interface_state;
 struct s_chud_widget_base;
 struct s_chud_widget_collection;
 
@@ -52,17 +52,17 @@ extern "C" long chud_get_active_skin_type(long id);
 void chud_get_widget_collection_and_definition(long tag_index, long entry_index, long element_index, s_chud_widget_collection **collection,
     s_chud_widget_base **widget, bool *text);
 extern "C" bool chud_compute_curve_value_3d(void *curve, unsigned long frame, bool smooth, real_point3d *out);
-extern "C" void chud_get_saved_film_progress(chud_saved_film_progress *progress);
+extern "C" void chud_get_saved_film_progress(s_saved_film_hud_interface_state *progress);
 extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data *data, long user_index);
-extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_metagame_state *state);
+extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_campaign_metagame_interface_state *state);
 extern "C" bool chud_should_draw_motion_sensor(long user_index);
 extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_user_data *update_data, long user_index, long last_unit_index, bool force);
 extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *effect, long user_index);
 
-struct s_chud_curve_follower_2d;
+struct s_cortana_effect_3d;
 union real_point2d;
 
-extern "C" void chud_compute_follower_value_2d(s_chud_curve_follower_2d *follower, unsigned long frame, real_point2d *position, real_point3d *offset,
+extern "C" void chud_compute_follower_value_2d(s_cortana_effect_3d *follower, unsigned long frame, real_point2d *position, real_point3d *offset,
     real_point3d *secondary);
 
 class c_chud_state_allocator;

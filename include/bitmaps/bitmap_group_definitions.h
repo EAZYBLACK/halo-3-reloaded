@@ -15,7 +15,7 @@ struct bitmap_sprite
     real_point2d registration_point;
 };
 
-struct bitmap_sequence
+struct bitmap_group_sequence
 {
     char name[32];
     short first_bitmap_index;
@@ -25,7 +25,7 @@ struct bitmap_sequence
 };
 
 typedef char bitmap_sprite_size[(sizeof(bitmap_sprite) == 32) ? 1 : -1];
-typedef char bitmap_sequence_size[(sizeof(void *) != 4 || sizeof(bitmap_sequence) == 64) ? 1 : -1];
+typedef char bitmap_sequence_size[(sizeof(void *) != 4 || sizeof(bitmap_group_sequence) == 64) ? 1 : -1];
 typedef char bitmap_sprite_bounds_offset[(offsetof(bitmap_sprite, bounds) == 8) ? 1 : -1];
 
 // Bitmap tag containing source pixels, sprite sequences, and platform texture resources.

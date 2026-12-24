@@ -2339,7 +2339,7 @@ static __forceinline short actions_swarm_num_spawners_of_type(long definition_in
  }
  return count;
 }
-static __forceinline void actions_swarm_spawner_definition_new(swarms_spawner_definition *definition)
+static __forceinline void actions_swarm_spawner_definition_new(swarm_spawner_definition *definition)
 {
  definition->local_transform=0;
  definition->node_index=-1;
@@ -2360,7 +2360,7 @@ bool unit_action_infection_spew_submit(long unit_index,const action_request *req
    if (actions_swarm_num_spawners_of_type(infection_definition) < 2 &&
        ((character_definition *)tag_get(0, infection_definition))->creature.index != -1)
    {
-    swarms_spawner_definition spawner;
+    swarm_spawner_definition spawner;
     actions_swarm_spawner_definition_new(&spawner);
     spawner.reference.character_definition_index=infection_definition;
     spawner.reference.object_index=unit_index;

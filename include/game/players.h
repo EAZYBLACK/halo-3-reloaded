@@ -111,7 +111,7 @@ extern "C" long player_get_user_from_controller(long controller_index);
 extern "C" real_rgb_color *player_profile_get_rgb_color(real_rgb_color * __restrict color, long index);
 extern "C" bool players_any_are_in_the_air(long *out_unit_index);
 
-struct s_persistent_campaign_player;
+struct s_campaign_armaments_player;
 struct s_player_appearance;
 extern "C" void equipment_throw_release(long unit_index, long unused, const real_point3d *point, const real_vector3d *direction);
 struct s_aim_assist_targeting_result;
@@ -138,7 +138,7 @@ extern "C" void player_mapping_detach_output_users(long player_index);
 extern "C" void player_mapping_input_user_set_unit(int active_index, int value);
 extern "C" void player_mapping_output_user_set_unit(int user_index, int unit_index);
 extern "C" bool players_is_zone_loading_required(const s_scenario_game_state *zone_state, long zone_set_index);
-bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign_player const * _sym_p0, long _sym_p1);
+bool players_arm_unit_from_persistent_campaign_data(struct s_campaign_armaments_player const * _sym_p0, long _sym_p1);
 extern "C" bool player_appearance_valid(const s_player_appearance *appearance);
 extern "C" short point_distance(const cs_point *scenario_point);
 extern "C" bool player_action_valid(player_action *action);

@@ -68,11 +68,11 @@ extern "C" void effects_render_pass(long user_index, long pass);
 
 struct c_render_batch;
 struct effect_part_definition;
-struct s_effect_definition;
+struct effect_definition;
 
 void __tls_set_g_event_data_allocator(void *object);
 void __tls_set_g_effect_message_queue_allocator(void *address);
-extern "C" long event_allocate(const s_effect_definition *definition);
+extern "C" long event_allocate(const effect_definition *definition);
 void effect_start_event(long effect_index, long event_index);
 void effect_delete_locations(long effect_index);
 bool effect_update_object(long effect_index);

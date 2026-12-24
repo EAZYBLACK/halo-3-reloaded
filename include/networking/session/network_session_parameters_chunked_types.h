@@ -4,7 +4,7 @@
 enum { k_network_session_parameter_chunk_size = 128 };
 
 // Wire record for a single chunk of a chunked session parameter update.
-struct s_network_session_parameter_chunked_change_request
+struct s_network_session_parameter_chunked_update_chunk
 {
     long index;
     char payload[k_network_session_parameter_chunk_size];
@@ -14,6 +14,6 @@ struct s_network_session_parameter_chunked_change_request
 };
 
 typedef char network_session_parameter_chunked_request_size_check[
-    (sizeof(s_network_session_parameter_chunked_change_request) == 0x90) ? 1 : -1];
+    (sizeof(s_network_session_parameter_chunked_update_chunk) == 0x90) ? 1 : -1];
 
 #endif

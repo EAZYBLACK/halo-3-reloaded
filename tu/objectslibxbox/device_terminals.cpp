@@ -93,12 +93,12 @@ private:
     long m_terminal_index;
 };
 
-typedef char terminal_flags_offset[(offsetof(s_terminal_datum, flags) == 0x228) ? 1 : -1];
-typedef char terminal_state_timer_offset[(offsetof(s_terminal_datum, state_timer) == 0x22c) ? 1 : -1];
-typedef char terminal_screen_state_timer_offset[(offsetof(s_terminal_datum, screen_state_timer) == 0x230) ? 1 : -1];
-typedef char terminal_reading_mode_transition_ticks_offset[(offsetof(s_terminal_datum, reading_mode_transition_ticks) == 0x25a) ? 1 : -1];
-typedef char terminal_seek_initial_position_offset[(offsetof(s_terminal_datum, seek_initial_position) == 0x284) ? 1 : -1];
-typedef char terminal_can_exit_offset[(offsetof(s_terminal_datum, can_exit) == 0x29c) ? 1 : -1];
+typedef char terminal_flags_offset[(offsetof(_terminal_datum, flags) == 0x228) ? 1 : -1];
+typedef char terminal_state_timer_offset[(offsetof(_terminal_datum, state_timer) == 0x22c) ? 1 : -1];
+typedef char terminal_screen_state_timer_offset[(offsetof(_terminal_datum, screen_state_timer) == 0x230) ? 1 : -1];
+typedef char terminal_reading_mode_transition_ticks_offset[(offsetof(_terminal_datum, reading_mode_transition_ticks) == 0x25a) ? 1 : -1];
+typedef char terminal_seek_initial_position_offset[(offsetof(_terminal_datum, seek_initial_position) == 0x284) ? 1 : -1];
+typedef char terminal_can_exit_offset[(offsetof(_terminal_datum, can_exit) == 0x29c) ? 1 : -1];
 
 void c_load_terminal_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
@@ -125,7 +125,7 @@ static __forceinline void device_terminals_seek_direction(float speed, real_vect
 
 bool terminal_new(long terminal_index, object_placement_data *placement, bool *)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     terminal->flags = 0;
     terminal->state = _terminal_state_default;
     terminal->state_timer = 0;
@@ -163,7 +163,7 @@ bool terminal_new(long terminal_index, object_placement_data *placement, bool *)
 // @address 0x37aab0 terminal_end
 extern "C" void terminal_end(long terminal_index)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_terminal_screen);
     if (screen)
@@ -179,7 +179,7 @@ extern "C" void terminal_end(long terminal_index)
     c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = true;
     if (terminal->reader_unit_index != -1)
         object_set_hidden(terminal->reader_unit_index, false);
-    terminal = (s_terminal_datum *)object_get(terminal_index);
+    terminal = (_terminal_datum *)object_get(terminal_index);
     terminal->screen_state = 0;
     terminal->screen_state_timer = 0;
 }
@@ -187,7 +187,7 @@ extern "C" void terminal_end(long terminal_index)
 // @address 0x37bd20 terminal_is_unread
 extern "C" unsigned char terminal_is_unread(int terminal_index)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
     unsigned char result = true;
     if (((1 << (definition->terminal_number - 1)) & players_globals->terminals_read) != 0)
@@ -197,7 +197,7 @@ extern "C" unsigned char terminal_is_unread(int terminal_index)
 
 void terminal_seek(long terminal_index, float time, float speed, float end_time)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     device_terminals_seek_direction(speed, &terminal->seek_desired_velocity);
     terminal->seek_original_velocity = terminal->scroll_velocity;
     terminal->seek_transition_ticks = 0;
@@ -210,7 +210,7 @@ void terminal_seek(long terminal_index, float time, float speed, float end_time)
 
 void terminal_seek_to_zero(long terminal_index, float time)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     terminal->seek_original_velocity = terminal->scroll_velocity;
     terminal->seek_desired_velocity = *global_zero_vector2d;
     terminal->seek_transition_ticks = 0;
@@ -254,7 +254,7 @@ void terminal_seek_to_zero(long terminal_index, float time)
 
 bool terminal_get_reading_mode(long terminal_index)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     if (terminal->reading_mode_max_transition_ticks == terminal->reading_mode_transition_ticks)
         return terminal->desired_reading_mode;
     else
@@ -270,7 +270,7 @@ static __forceinline bool device_terminals_controller_flag_test(const c_controll
 // @address 0x37c180 terminal_mark_as_read
 extern "C" void terminal_mark_as_read(long terminal_index)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
     short difficulty = game_is_campaign() ? tls_game_globals()->options.campaign_difficulty : 1;
     bool legendary = difficulty >= 3;
@@ -306,7 +306,7 @@ extern "C" void terminal_mark_as_read(long terminal_index)
 
 bool terminal_compute_function_value(long terminal_index, long function_index, long, float *value, bool *active, bool *)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     float result = 0.0f;
     bool valid = true;
     switch (function_index)
@@ -359,7 +359,7 @@ bool terminal_compute_function_value(long terminal_index, long function_index, l
 
 float c_gui_screen_terminal::get_scroll_rate() const
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(m_terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(m_terminal_index);
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);
     long index = definition->terminal_number - 1;
     if (index < 0 || index >= 7)
@@ -389,7 +389,7 @@ static __forceinline float device_terminals_distance_limit()
 // @address 0x37bb48 device_terminal_allow_interaction
 extern "C" bool device_terminal_allow_interaction(long terminal_index, const real_point3d *position)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     bool result = false;
     if (terminal->state == _terminal_state_default && !(static_cast<unsigned short>(terminal->flags) & 1))
     {
@@ -451,7 +451,7 @@ static __forceinline long device_terminals_get_label(const long *const &labels, 
 
 static __forceinline void device_terminals_set_reading_mode(long terminal_index, bool reading, short duration)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     if (terminal->desired_reading_mode != reading)
     {
         terminal->desired_reading_mode = reading;
@@ -464,20 +464,20 @@ static __forceinline void device_terminals_set_reading_mode(long terminal_index,
 
 static __forceinline void device_terminals_set_screen_state(long terminal_index, short state)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     terminal->screen_state = state;
     terminal->screen_state_timer = 0;
 }
 
 static __forceinline void device_terminals_stop_seeking(long terminal_index)
 {
-    ((s_terminal_datum *)object_get(terminal_index))->currently_seeking = false;
+    ((_terminal_datum *)object_get(terminal_index))->currently_seeking = false;
 }
 
 static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_terminal *terminal)
 {
     short i;
-    s_terminal_difficulty_definition *display;
+    terminal_difficulty_setting *display;
     s_terminal_definition *definition;
     short difficulty;
     c_gui_widget *child;
@@ -490,7 +490,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     if (terminal->m_state == 3)
         return;
     display = 0;
-    definition = TAG_GET('term', s_terminal_definition, ((s_terminal_datum *)object_get(terminal->m_terminal_index))->definition_index);
+    definition = TAG_GET('term', s_terminal_definition, ((_terminal_datum *)object_get(terminal->m_terminal_index))->definition_index);
     difficulty = game_is_campaign() ? tls_game_globals()->options.campaign_difficulty : 1;
     if (difficulty >= 0 && difficulty < 4)
         display = &definition->displays[difficulty];
@@ -602,7 +602,7 @@ static __forceinline float device_terminals_update_random_range(unsigned long *s
 // @address 0x37abf0 ?device_terminal_update@@YA_NJ@Z
 bool device_terminal_update(long terminal_index)
 {
-    s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
+    _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     long old_state = terminal->state;
     long new_state = old_state;
     s_terminal_definition *definition = TAG_GET('term', s_terminal_definition, terminal->definition_index);

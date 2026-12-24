@@ -39,7 +39,7 @@ struct unit_datum {
         long weapon_object_indices[4];
         e_game_team team;
         long player_index,motion_control_unit_index,weapon_control_unit_index,killing_spree_time,killing_spree_count;
-        s_unit_damage_record attackers[4];
+        unit_attacker attackers[4];
         unsigned char attacker_damage_reporting_infos[4];
 #ifdef CHAIN_SCORE
         long actor_index, delayed_damage_category, delayed_damage_owner_object_index;
@@ -87,9 +87,9 @@ struct Observations {
 struct c_game_statborg {
     union {
         short m_player_stats[16][26];
-        s_player_statborg_statistics player_stats[16];
+        s_game_statborg_player_stats player_stats[16];
         s_statborg_player players[16];
-        s_statborg_kill_stat stats[16];
+        s_game_statborg_team_stats stats[16];
     };
     void record_kill(long,long,e_game_team,unsigned char,float,bool);
     void record_player_kill(long,long,long,unsigned char);

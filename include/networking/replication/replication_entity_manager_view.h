@@ -6,7 +6,7 @@
 #include "networking/replication/replication_scheduler_client.h"
 #include "networking/replication/replication_entity_view_state_types.h"
 enum e_replication_entity_view_data_entity_flags { _creation_sent_bit = 0 };
-struct s_replication_entity_view_entry
+struct s_replication_entity_view_data
 {
     c_flags<e_replication_entity_view_data_entity_flags, short, 1> flags;
     c_enum<e_replication_entity_view_state, short, 0, 6> state;
@@ -25,7 +25,7 @@ struct s_replication_entity_manager_view_statistics
     long deletions_pending;
 };
 class c_replication_entity_manager;
-struct s_replication_entity_view_packet;
+struct c_replication_entity_packet_record;
 struct s_replication_allocation_block;
 struct s_simulation_event_manager;
 class c_replication_entity_manager_view : public c_replication_scheduler_client
@@ -49,10 +49,10 @@ public:
     long m_view_mask;
     unsigned long m_replication_start_time;
     c_replication_entity_manager *m_entity_manager;
-    s_replication_entity_view_packet *m_packet_list;
-    union { long packet_entity_count; s_replication_entity_view_packet *m_outgoing_packet; };
+    c_replication_entity_packet_record *m_packet_list;
+    union { long packet_entity_count; c_replication_entity_packet_record *m_outgoing_packet; };
     unsigned long : 32;
-    s_replication_entity_view_entry m_entity_data[1024];
+    s_replication_entity_view_data m_entity_data[1024];
     unsigned __int64 m_valid_entity_mask[16];
     s_replication_entity_manager_view_statistics m_statistics;
     __forceinline void create_entity(long id) { set_state(id, _replication_entity_view_state_ready); }
@@ -60,7 +60,7 @@ public:
     void reset();
     void set_entity_dirty(long entity_index, unsigned long update_mask);
 private:
-    s_replication_entity_view_entry *get_entity(long id);
+    s_replication_entity_view_data *get_entity(long id);
     void set_pending_update(unsigned long index, bool enabled);
     void push_status_record(long entity_index, long type);
     bool handle_incoming_creation(long entity_index, long entity_type, const s_replication_allocation_block *blocks);

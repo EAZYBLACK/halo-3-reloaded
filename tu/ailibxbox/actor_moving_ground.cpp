@@ -782,8 +782,8 @@ e_movement_result actor_move_calculate_ground_movement(
                     if (projected_dist > 0.0f) {
                         if (dot_product3d(obstacle_facing, &movement_vector) > k_actor_ground_jump_facing_cosine) {
                             short jump_height = 1;
-                            s_object_definition *obj_def =
-                                TAG_GET('obje', s_object_definition, obstacle_object->definition_index);
+                            _object_definition *obj_def =
+                                TAG_GET('obje', _object_definition, obstacle_object->definition_index);
                             if (obj_def->ai_properties.count > 0) {
                                 const object_ai_properties *ai_properties = (const object_ai_properties *)obj_def->ai_properties.address;
                                 const long &size = ai_properties->leap_jump_speed;

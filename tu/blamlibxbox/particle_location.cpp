@@ -46,8 +46,8 @@ static __forceinline bool particle_location_test_long_flag(unsigned long flags, 
 static __forceinline const c_particle_system_definition *get_location_system_definition(
     const c_particle_system *system)
 {
-    const s_effect_definition *effect =
-        TAG_GET('effe', const s_effect_definition, system->m_definition_index);
+    const effect_definition *effect =
+        TAG_GET('effe', const effect_definition, system->m_definition_index);
     const s_particle_location_effect_event *event = &static_cast<const s_particle_location_effect_event *>(effect->events.address)[system->m_event_block_index];
     return &event->particle_systems[system->m_particle_system_definition_index];
 }

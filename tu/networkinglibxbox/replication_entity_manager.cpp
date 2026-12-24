@@ -119,8 +119,8 @@ void c_replication_entity_manager::make_all_local() {
             simulation_entity->entity_index = (rotated_generation << 28) | (entity_word & 0x3ff);
             definition->rotate_entity_indices(simulation_entity);
             if (simulation_entity->gamestate_index != -1) {
-                s_simulation_gamestate_entity_datum *gamestate_entities =
-                    (s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data;
+                s_simulation_gamestate_entity *gamestate_entities =
+                    (s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data;
                 gamestate_entities[datum_index_to_absolute_index(simulation_entity->gamestate_index)].entity_index =
                     simulation_entity->entity_index;
             }

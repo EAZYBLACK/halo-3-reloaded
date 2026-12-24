@@ -124,7 +124,7 @@ struct hu_squared { union { __vector4 m_simd_scalar; float m_components[4]; }; }
 #include "items/item_definitions.h"
 // The item prefix and equipment duration fields are shared with equipment_definitions.h.
 // Its +0x1b6 flags are still opaque in that header.
-struct havok_utilities_group_definition : s_item_definition {
+struct havok_utilities_group_definition : _item_definition {
     float duration;
     float phantom_duration;
     short max_charges;
@@ -1636,7 +1636,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                 if (object_type == 11) {
                     const object_datum *datum = (const object_datum *)header->datum;
                     bool damaged = (datum->damage_flags & (1UL << 2)) != 0;
-                    const creature_definition *creature = (const creature_definition *)tag_get(0, datum->definition_index);
+                    const _creature_definition *creature = (const _creature_definition *)tag_get(0, datum->definition_index);
                     const phys_material *entity_surface = &entity->get_body_material();
                     *friction = entity_surface->get_friction();
                     *restitution = entity_surface->get_restitution();

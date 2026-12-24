@@ -27,10 +27,10 @@ class c_sector_ref;
 
 void giant_find_pathfinding_location(long giant_index, short *, long *, c_sector_ref * sector, real_point3d *point, long *object_index, unsigned long *flags);
 
-struct s_buckling_map;
+struct s_buckling_workspace;
 
 // match: 0x375fb0: __restrict on this first declaration pins the I in the mangled name
-float compute_score_of_buckle_angles(const s_buckling_map *__restrict map, float pitch, float roll,
+float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict map, float pitch, float roll,
     const real_matrix4x3 *max_depth_matrix, real_matrix4x3 *output_world_matrix);
 
 struct real_orientation;

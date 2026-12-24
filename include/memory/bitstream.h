@@ -60,7 +60,7 @@ static inline unsigned __int64 bitstream_shift_right(unsigned __int64 value, uns
 }
 #endif
 
-struct s_bitstream_position
+struct s_bitstream_stack_entry
 {
     long current_stream_bit_position;
     long current_memory_bit_position;
@@ -296,11 +296,11 @@ public:
     long m_data_size_alignment;
     long m_state;
     bool m_data_error_detected;
-    s_bitstream_position m_bitstream_data;
+    s_bitstream_stack_entry m_bitstream_data;
     // Sum of the declared sizes of the quantized, point, axis and string values written; integers and bools are not counted.
     long m_potential_bit_position;
     long m_position_stack_depth;
-    s_bitstream_position m_position_stack[4];
+    s_bitstream_stack_entry m_position_stack[4];
     long m_number_of_bits_rewound;
     long m_number_of_position_resets;
 };
@@ -329,7 +329,7 @@ static __forceinline void read_bytes32(c_bitstream *stream, unsigned char *bytes
     }
 }
 
-typedef char bitstream_position_size_must_be_24[(sizeof(void *) != 4 || ((sizeof(s_bitstream_position) == 24) )) ? 1 : -1];
+typedef char bitstream_position_size_must_be_24[(sizeof(void *) != 4 || ((sizeof(s_bitstream_stack_entry) == 24) )) ? 1 : -1];
 typedef char bitstream_size_must_be_160[(sizeof(void *) != 4 || ((sizeof(c_bitstream) == 160) )) ? 1 : -1];
 typedef char bitstream_current_offset[
     (sizeof(void *) != 4 || offsetof(c_bitstream, m_bitstream_data) == 0x18) ? 1 : -1];

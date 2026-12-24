@@ -4,7 +4,7 @@
 #include "memory/data_types.h"
 #include <stddef.h>
 
-struct levels_map_datum
+struct s_level_datum
 {
     short identifier;
     unsigned short flags;
@@ -24,11 +24,11 @@ struct levels_map_datum
     bool try_to_use_fake_o_dlc_path;
 };
 
-typedef char levels_map_datum_size[(sizeof(levels_map_datum) == 0x360) ? 1 : -1];
-typedef char levels_map_datum_description_offset[(offsetof(levels_map_datum, description) == 0x48) ? 1 : -1];
-typedef char levels_map_datum_scenario_file_offset[(offsetof(levels_map_datum, scenario_file) == 0x148) ? 1 : -1];
+typedef char levels_map_datum_size[(sizeof(s_level_datum) == 0x360) ? 1 : -1];
+typedef char levels_map_datum_description_offset[(offsetof(s_level_datum, description) == 0x48) ? 1 : -1];
+typedef char levels_map_datum_scenario_file_offset[(offsetof(s_level_datum, scenario_file) == 0x148) ? 1 : -1];
 
-typedef char levels_map_maximum_teams_offset[(offsetof(levels_map_datum, maximum_teams) == 0x352) ? 1 : -1];
-typedef char levels_map_try_to_use_fake_o_dlc_path_offset[(offsetof(levels_map_datum, try_to_use_fake_o_dlc_path) == 0x35d) ? 1 : -1];
+typedef char levels_map_maximum_teams_offset[(offsetof(s_level_datum, maximum_teams) == 0x352) ? 1 : -1];
+typedef char levels_map_try_to_use_fake_o_dlc_path_offset[(offsetof(s_level_datum, try_to_use_fake_o_dlc_path) == 0x35d) ? 1 : -1];
 
 #endif // MAIN_LEVELS_MAP_DATUM_TYPES_H

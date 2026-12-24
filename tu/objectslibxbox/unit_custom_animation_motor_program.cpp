@@ -46,7 +46,7 @@
 #include "animations/animation_search_path_iterator.h"
 #include "physics/collision_vector_query.h"
 
-struct unit_custom_animation_state
+struct c_unit_custom_animation_state
 {
     c_motor_program_state motor;
     unsigned char finished;
@@ -54,9 +54,9 @@ struct unit_custom_animation_state
     short finished_ticks;
     real_vector3d exit_translation_velocity;
 };
-typedef char custom_animation_layout_1[(sizeof(unit_custom_animation_state) == 0x18) ? 1 : -1];
-typedef char custom_animation_layout_2[(offsetof(unit_custom_animation_state, finished) == 8) ? 1 : -1];
-typedef char custom_animation_layout_3[(offsetof(unit_custom_animation_state, exit_translation_velocity) == 0x0c) ? 1 : -1];
+typedef char custom_animation_layout_1[(sizeof(c_unit_custom_animation_state) == 0x18) ? 1 : -1];
+typedef char custom_animation_layout_2[(offsetof(c_unit_custom_animation_state, finished) == 8) ? 1 : -1];
+typedef char custom_animation_layout_3[(offsetof(c_unit_custom_animation_state, exit_translation_velocity) == 0x0c) ? 1 : -1];
 
 typedef c_channel_base unit_custom_animation_channel;
 typedef s_unit_animation_storage unit_custom_animation_flags_block;
@@ -94,7 +94,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
   if (motor_task_start_custom_animation(object_index, _motor_task_play_animation, request->action, animation_index,
       animation_name, goal_flag, clear_custom) != 0)
   {
-   unit_custom_animation_state *motor_state = (unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
+   c_unit_custom_animation_state *motor_state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
    unit_custom_animation_flags_block *anim_task = (unit_custom_animation_flags_block *)((char *)datum + datum->unit.animation_storage.offset);
    motor_state->animate_to_death = request->m_custom_animation.animate_to_death;
    motor_state->exit_translation_velocity = *global_zero_vector3d;
@@ -147,7 +147,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
 bool unit_custom_animation_play_animation_interrupted(long index,c_motor_task *task) {
  if(mover_get_motor_program(index)==11) {
   unit_datum *datum = OBJECT_GET(index, unit_datum, _object_mask_unit);
-  unit_custom_animation_state *state=(unit_custom_animation_state *)object_header_block_get(object_get(index),&datum->unit.motor_state);
+  c_unit_custom_animation_state *state=(c_unit_custom_animation_state *)object_header_block_get(object_get(index),&datum->unit.motor_state);
   state->finished=true;
  }
  return true;
@@ -162,7 +162,7 @@ static __forceinline void unit_custom_animation_motor_program_set_animation_flag
 extern "C" bool unit_custom_animation_play_animation_finished(long object_index, c_motor_task *task)
 {
  unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_all);
- unit_custom_animation_state *state = (unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
+ c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
  c_animation_manager *manager = (c_animation_manager *)((char *)datum + datum->object.animation.offset);
  unit_custom_animation_channel *channel = (unit_custom_animation_channel *)motor_animation_task_get_channel(object_index, task);
  bool result = true;
@@ -255,7 +255,7 @@ e_motor_result unit_custom_animation_death_ping_submit(long object_index, const 
 bool unit_custom_animation_activate(long object_index)
 {
  unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit | _object_mask_creature);
- unit_custom_animation_state *state = (unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
+ c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
  unsigned short flags = state->motor.generic_flags;
  state->animate_to_death = 0;
  state->finished = 0;
@@ -272,7 +272,7 @@ e_motor_program unit_custom_animation_move(long object_index, c_motor_request *r
 {
  e_motor_program program = _motor_program_none;
  unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
- unit_custom_animation_state *state = (unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
+ c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
  if (datum->object.object_type == 0) {
   s_character_physics_move_output_datum output;
   motor_system_biped_move(object_index, false, false, false, false, &output);
@@ -328,7 +328,7 @@ static __forceinline void unit_custom_animation_restore_graph(long object_index)
 {
     unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(object_index), &datum->object.animation);
-    const s_object_definition *object_definition = (const s_object_definition *)unit_custom_animation_tag_get(datum->object.definition_index);
+    const _object_definition *object_definition = (const _object_definition *)unit_custom_animation_tag_get(datum->object.definition_index);
     const s_model_definition *model = (const s_model_definition *)unit_custom_animation_tag_get(object_definition->model.index);
     if (animation->m_graph_tag_index != model->animation_graph.index)
     {
@@ -397,7 +397,7 @@ static __forceinline void *unit_custom_animation_block_get(const unit_datum *obj
 void unit_custom_animation_deactivate(long object_index)
 {
     unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-    unit_custom_animation_state *motor = (unit_custom_animation_state *)unit_custom_animation_block_get(datum, &datum->unit.motor_state);
+    c_unit_custom_animation_state *motor = (c_unit_custom_animation_state *)unit_custom_animation_block_get(datum, &datum->unit.motor_state);
     c_animation_manager *animation = (c_animation_manager *)unit_custom_animation_block_get(datum, &datum->object.animation);
     unit_custom_animation_flags_block *custom_animation =
         (unit_custom_animation_flags_block *)unit_custom_animation_block_get(datum, &datum->unit.animation_storage);
@@ -507,7 +507,7 @@ void unit_custom_animation_deactivate(long object_index)
             else if (saved_land_index != -1)
             {
                 unit_custom_animation_object_reset_interpolation(object_index);
-                const s_object_definition *object_definition = (const s_object_definition *)unit_custom_animation_tag_get(datum->object.definition_index);
+                const _object_definition *object_definition = (const _object_definition *)unit_custom_animation_tag_get(datum->object.definition_index);
                 const render_model_definition *render_model = unit_custom_animation_model_get_render_model(object_definition->model.index);
                 real_matrix4x3 matrix;
                 if (render_model != 0)

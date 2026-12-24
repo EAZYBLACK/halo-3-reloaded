@@ -49,7 +49,7 @@
 #include "game/game_engine_teleporter_types.h"
 #include "interface/chud/chud_user_data_types.h"
 #include "camera/director_globals_types.h"
-typedef char game_engine_simulation_sound_permutation_size_check[(sizeof(s_game_engine_simulation_sound_permutation) == 0xc8) ? 1 : -1];
+typedef char game_engine_simulation_sound_permutation_size_check[(sizeof(s_multiplayer_event_sound_response_definition) == 0xc8) ? 1 : -1];
 typedef char multiplayer_event_response_size_check[(sizeof(s_multiplayer_event_response_definition) == 0x104) ? 1 : -1];
 typedef char multiplayer_event_response_sound_offset_check[(offsetof(s_multiplayer_event_response_definition, sounds) == 0x34) ? 1 : -1];
 
@@ -616,7 +616,7 @@ extern "C" void player_submit_event_response_sounds(long player, const s_game_en
         float random = _real_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
         float cumulative = 0.0f;
         for (long i = 0; i < response->sound_permutation_count; i++) {
-            s_game_engine_simulation_sound_permutation *permutation = &response->sound_permutations[i];
+            s_multiplayer_event_sound_response_definition *permutation = &response->sound_permutations[i];
             cumulative += permutation->probability;
             if (cumulative < random) {
                 sound = permutation->sounds[language].index;

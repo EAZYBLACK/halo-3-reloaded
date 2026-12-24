@@ -297,7 +297,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
                 long trigger_index = 0;
                 for (;trigger_index < definition->trigger_count;trigger_index++)
                 {
-                    s_weapon_trigger *trigger = &weapon->triggers[trigger_index];
+                    weapon_trigger *trigger = &weapon->triggers[trigger_index];
                     s_weapon_trigger_definition *trigger_definition = &definition->triggers[trigger_index];
                     if (trigger_definition->prediction_type != 1)
                     {

@@ -6,7 +6,7 @@
 
 // Network time statistics are collected over
 // twenty event/value intervals. The constructor initializes only the periods.
-struct s_network_interval_statistics
+struct s_statistics_interval
 {
     long events;
     long total_values;
@@ -42,13 +42,13 @@ public:
     unsigned __int64 m_total_events;
     unsigned __int64 m_total_values;
     unsigned long m_interval_start;
-    s_network_interval_statistics m_current;
+    s_statistics_interval m_current;
     long m_period_duration_msec;
     long m_interval_duration_msec;
     float m_period_inverse_seconds;
     long m_next_interval_index;
-    s_network_interval_statistics m_intervals[20];
-    s_network_interval_statistics m_stored_total;
+    s_statistics_interval m_intervals[20];
+    s_statistics_interval m_stored_total;
 private:
     void check_interval_rollover();
 };
@@ -58,7 +58,7 @@ typedef char network_time_statistics_period_offset[(offsetof(c_network_time_stat
 typedef char network_time_statistics_intervals_offset[(offsetof(c_network_time_statistics, m_intervals) == 0x2c) ? 1 : -1];
 typedef char network_time_statistics_stored_total_offset[(offsetof(c_network_time_statistics, m_stored_total) == 0xcc) ? 1 : -1];
 
-struct s_network_window_entry
+struct s_statistics_window_entry
 {
     unsigned long timestamp;
     long value;
@@ -82,7 +82,7 @@ public:
 
     long m_window_size;
     long m_window_next_entry;
-    s_network_window_entry m_window_entries[32];
+    s_statistics_window_entry m_window_entries[32];
     long m_window_total_values;
     long m_window_aperture_msec;
 };

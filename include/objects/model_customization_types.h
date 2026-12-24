@@ -7,7 +7,7 @@
 // The customization tag's character -> region -> permutation -> override hierarchy.
 // c_player_profile.cpp and start_menu_settings_appearance_model.cpp also read the
 // permutation's name, description, flags and unlockable at +0, +4, +8 and +0xc.
-struct s_multiplayer_customized_model_permutation
+struct s_multiplayer_customized_model_selection
 {
     long selection_name;
     long description;
@@ -20,7 +20,7 @@ struct s_multiplayer_customized_model_permutation
 struct s_multiplayer_customized_model_region
 {
     long name;
-    c_typed_tag_block<s_multiplayer_customized_model_permutation> permutations;
+    c_typed_tag_block<s_multiplayer_customized_model_selection> permutations;
 };
 
 struct s_multiplayer_customized_model_character
@@ -30,7 +30,7 @@ struct s_multiplayer_customized_model_character
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char multiplayer_customized_model_permutation_size[(sizeof(s_multiplayer_customized_model_permutation) == 28) ? 1 : -1];
+typedef char multiplayer_customized_model_permutation_size[(sizeof(s_multiplayer_customized_model_selection) == 28) ? 1 : -1];
 typedef char multiplayer_customized_model_region_size[(sizeof(s_multiplayer_customized_model_region) == 16) ? 1 : -1];
 typedef char multiplayer_customized_model_character_size[(sizeof(s_multiplayer_customized_model_character) == 16) ? 1 : -1];
 #endif

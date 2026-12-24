@@ -16,7 +16,7 @@ struct s_platform_sound_playback_submit_parameters {
     bool use_3d_radio;
 };
 
-struct sound_manager_output_quad { float n[4]; };
+struct s_platform_sound_low_frequency_output_definition { float n[4]; };
 
 #include "sound/sound_impulse_definition.h"
 
@@ -46,7 +46,7 @@ struct s_platform_sound_effect_input_parameters
 typedef char sound_output_parameters_size[(sizeof(s_sound_output_parameters) == 0x3c) ? 1 : -1];
 typedef char sound_output_local_position_offset[(offsetof(s_sound_output_parameters, local_position) == 0x20) ? 1 : -1];
 typedef char sound_impulse_source_offset[(offsetof(s_sound_impulse_definition, source) == 0xc) ? 1 : -1];
-enum e_sound_manager_channel_flag
+enum e_sound_playback_bit
 {
     _sound_manager_channel_primary_flag,
     _sound_manager_channel_secondary_flag,
@@ -57,8 +57,8 @@ struct sound_channel_datum {    /* 36 bytes */
     long voice_index;
     unsigned char type_index;
     bool paused;
-    c_flags_no_init<e_sound_manager_channel_flag, unsigned char, k_sound_manager_channel_flag_count> output_flags;
-    c_flags_no_init<e_sound_manager_channel_flag, unsigned char, k_sound_manager_channel_flag_count> last_update_output_flags;
+    c_flags_no_init<e_sound_playback_bit, unsigned char, k_sound_manager_channel_flag_count> output_flags;
+    c_flags_no_init<e_sound_playback_bit, unsigned char, k_sound_manager_channel_flag_count> last_update_output_flags;
     short source_index;
     short hardware_voice_index;
     float estimated_elapsed_seconds;
@@ -104,7 +104,7 @@ typedef char sound_source_properties_size[(sizeof(s_platform_sound_source_proper
 struct s_sound_channel_properties {
     s_platform_sound_source_properties source;
     s_platform_sound_playback_submit_parameters playback;
-    sound_manager_output_quad low_frequency_output;
+    s_platform_sound_low_frequency_output_definition low_frequency_output;
 };
 typedef char sound_channel_submit_offset[(offsetof(s_sound_channel_properties, playback) == 0x78) ? 1 : -1];
 

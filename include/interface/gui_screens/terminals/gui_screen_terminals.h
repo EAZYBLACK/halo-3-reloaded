@@ -9,7 +9,7 @@
 #include "game/players_global_data.h"
 
 // Each difficulty occupies 0x38 bytes: three tag references surround the image selectors.
-struct s_terminal_difficulty_definition
+struct terminal_difficulty_setting
 {
     s_tag_reference dummy_strings;
     s_tag_reference story_strings;
@@ -19,7 +19,7 @@ struct s_terminal_difficulty_definition
     unsigned short story_image_frame_index;
     s_tag_reference error_strings;
 };
-typedef char terminal_difficulty_definition_size[(sizeof(s_terminal_difficulty_definition) == 0x38) ? 1 : -1];
+typedef char terminal_difficulty_definition_size[(sizeof(terminal_difficulty_setting) == 0x38) ? 1 : -1];
 
 
 class c_gui_screen_terminal : public c_gui_screen_widget {

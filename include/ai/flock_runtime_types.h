@@ -43,7 +43,7 @@ struct flock_datum {
   real_rectangle3d bounding_box;
 };
 
-struct boid_flock_definition {
+struct flock_definition {
   float forward_scale;
   float leveling_force_scale;
   float sink_scale;

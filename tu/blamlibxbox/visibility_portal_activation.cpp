@@ -33,7 +33,7 @@ extern "C" { __declspec(thread) unsigned long *g_active_portal_bitvectors; }
 
 // Machine-only portal state follows the shared device prefix. 0x1be940
 // and 0x1be9d8 access the three shorts at +0x232, +0x234, +0x236.
-struct visibility_portal_machine_datum : device_datum
+struct visibility_portal_machine_datum : _device_datum
 {
     unsigned long machine_flags;
     long door_open_ticks;

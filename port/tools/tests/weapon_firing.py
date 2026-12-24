@@ -49,7 +49,7 @@ FUNCTIONS = {
 def declarations():
     # Keep byte-sized counters and signedness in sync with the actual runtime records.
     types = (ROOT / "include/ai/weapon_datum_types.h").read_text(encoding="utf-8")
-    records = types[types.index("struct s_weapon_magazine"):types.index("struct s_weapon_first_person_emulation")]
+    records = types[types.index("struct weapon_magazine"):types.index("struct s_weapon_first_person_emulation")]
     fire = (ROOT / "include/items/weapon_fire_types.h").read_text(encoding="utf-8")
     records += fire[fire.index("struct s_predicted_weapon_fire_data"):fire.index("#endif")]
     world = (HERE / "weapon_world.h").as_posix()

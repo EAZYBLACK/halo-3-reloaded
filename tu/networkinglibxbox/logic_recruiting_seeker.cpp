@@ -207,7 +207,7 @@ static __forceinline bool logic_recruiting_seeker_session_contacted(long session
 void c_recruiting_seeker::update_tracked_session_statistics()
 {
     long session_count = logic_recruiting_seeker_session_count();
-    s_recruiting_search_statistics *stats = &m_searches[m_current_session_search_index].stats;
+    s_recruiting_session_search_status *stats = &m_searches[m_current_session_search_index].stats;
     m_current_sessions_contacted_count = 0;
     stats->qos_desired_count = 0;
     stats->probe_only_qos_completed_count = 0;

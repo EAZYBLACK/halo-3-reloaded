@@ -52,8 +52,8 @@ void closed_caption_dispose_from_old_map() {
 }
 // @address 0x4881e0 ?closed_caption_scroll_one_entry@@YAXXZ
 void closed_caption_scroll_one_entry() {
-    memmove(&g_closed_caption_globals.entries[0], &g_closed_caption_globals.entries[1], 4 * sizeof(s_closed_caption_entry));
-    memset(&g_closed_caption_globals.entries[4], 0, sizeof(s_closed_caption_entry));
+    memmove(&g_closed_caption_globals.entries[0], &g_closed_caption_globals.entries[1], 4 * sizeof(s_caption_entry));
+    memset(&g_closed_caption_globals.entries[4], 0, sizeof(s_caption_entry));
     for (unsigned int i = 0; i < 5; i++) {
         g_closed_caption_globals.entries[i].vertical_position = 0;
     }
@@ -92,7 +92,7 @@ void closed_caption_render()
     unsigned long now = g_user_interface_globals.milliseconds.peek();
     c_rasterizer_draw_string rasterizer_draw;
     c_draw_string &draw = rasterizer_draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     bool overflow = false;
     real_argb_color color;
     color.red = 0.760784f; color.green = 0.929412f; color.blue = 1.0f;
@@ -111,7 +111,7 @@ void closed_caption_render()
     bounds.x1=(short)(bounds.x1-(caption_width>>1));
     for (unsigned long i = 0; i < 5; ++i)
     {
-        s_closed_caption_entry *entry = &g_closed_caption_globals.entries[i];
+        s_caption_entry *entry = &g_closed_caption_globals.entries[i];
         if (entry->flags & 1)
         {
             if (overflow) { closed_caption_scroll_one_entry(); break; }

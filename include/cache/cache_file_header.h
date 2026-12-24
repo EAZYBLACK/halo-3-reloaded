@@ -29,7 +29,7 @@ struct s_cache_file_tag_interop_type_fixup
 struct s_cache_file_tags_header
 {
     long group_count;
-    TAG_POINTER(cache_file_tag_group) groups;
+    TAG_POINTER(s_cache_file_tag_group) groups;
     long instance_count;
     TAG_POINTER(const cache_file_tag_instance) instances;
     long global_tag_count;

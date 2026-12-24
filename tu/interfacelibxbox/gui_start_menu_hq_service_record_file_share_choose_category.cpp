@@ -41,7 +41,7 @@
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share_choose_item.h"
 
-class c_font_cache;
+class c_font_cache_base;
 
 // @address 0x51da4 ??_7c_load_file_share_choose_item_screen_message@@6B@
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z

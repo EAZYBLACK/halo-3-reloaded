@@ -394,14 +394,14 @@ void c_controller_interface::set_as_unsigned_in_user(bool unsigned_in)
 
 
 
-static __forceinline s_network_session_interface_user_record *network_session_interface_get_local_user(long user_index)
+static __forceinline s_network_session_interface_user *network_session_interface_get_local_user(long user_index)
 {
-    return (s_network_session_interface_user_record *)&g_network_session_interface_local_users[user_index].state;
+    return (s_network_session_interface_user *)&g_network_session_interface_local_users[user_index].state;
 }
 
 static __forceinline void network_session_interface_add_local_user(long user_index, const s_player_identifier *identifier)
 {
-    s_network_session_interface_user_record *user = network_session_interface_get_local_user(user_index);
+    s_network_session_interface_user *user = network_session_interface_get_local_user(user_index);
     for (unsigned long index = 0; index < 4; ++index)
     {
         if (network_session_interface_get_local_user(index)->user_state == 12)
@@ -739,7 +739,7 @@ static __forceinline bool network_session_interface_get_is_user_signed_in(long u
 static __forceinline void network_session_interface_set_local_user_properties(long user_index, unsigned __int64 xuid,
     bool silver_or_gold, bool online_enabled, bool online_restricted, bool can_use_file_share, bool can_use_friends_user_created_content)
 {
-    s_network_session_interface_user_record *user = network_session_interface_get_local_user(user_index);
+    s_network_session_interface_user *user = network_session_interface_get_local_user(user_index);
     if (xuid != user->player_data.client.xuid || silver_or_gold != user->player_data.client.is_silver_or_gold_live || online_enabled != user->player_data.client.is_online_enabled ||
         online_restricted != user->player_data.client.is_free_live_gold_account || can_use_file_share != user->player_data.client.is_user_created_content_allowed ||
         can_use_friends_user_created_content != user->player_data.client.is_friend_created_content_allowed)

@@ -28,7 +28,7 @@ def declarations():
     headers = ROOT / "include"
     score = (headers / "game/game_engine_scoring_globals.h").read_text(encoding="utf-8")
     seat = (headers / "units/unit_seat.h").read_text(encoding="utf-8")
-    start = seat.index("struct s_unit_damage_record {")
+    start = seat.index("struct unit_attacker {")
     results = (ROOT / "tu/blamlibxbox/game_results.cpp").read_text(encoding="utf-8")
     table = results.index("const e_game_results_damage_type_description g_game_results_damage_type_descriptions[61]")
     notice = (ROOT / "tu/blamlibxbox/game_engine_notifications.cpp").read_text(encoding="utf-8")
@@ -37,7 +37,7 @@ def declarations():
         results[table:results.index("\n};", table) + 3],
         notice[constants:notice.index("\n#endif", constants) + 7],
         seat[start:seat.index("\n};", start) + 3],
-        score[score.index("struct s_player_statborg_statistics\n"):score.index("class c_game_statborg\n")],
+        score[score.index("struct s_game_statborg_player_stats\n"):score.index("class c_game_statborg\n")],
         (ROOT / "port/tools/tests/death_world.h").read_text(encoding="utf-8"),
         (ROOT / "port/tools/tests/death_notice.h").read_text(encoding="utf-8"),
         "",

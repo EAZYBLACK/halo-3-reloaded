@@ -26,7 +26,7 @@ short hs_global_get_type(short global_index)
   if ((global_index & 0x8000) != 0) {
     return (short)hs_external_globals[global_index & 0x7fff]->type;
   }
-  return ((s_hs_global_definition *)global_scenario->hs_globals.address)[global_index & 0x7fff].type;
+  return ((hs_global_internal *)global_scenario->hs_globals.address)[global_index & 0x7fff].type;
 }
 
 namespace {

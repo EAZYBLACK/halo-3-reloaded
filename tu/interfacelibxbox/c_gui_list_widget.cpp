@@ -71,14 +71,14 @@
 // @address 0x4fd078 ?offset_horizontal_list_item_indicators@c_gui_list_widget@@AAAXXZ
 // @address 0x4fd1d8 ??0s_list_widget_block@@QAA@XZ
 // @address 0x4a5340 ??0s_core_widget_definition@@QAA@XZ
-// @address 0x199788 ??0c_font_cache@@QAA@XZ
+// @address 0x199788 ??0c_font_cache_base@@QAA@XZ
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B
-// @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache@@UAAJW4e_character_data_index@@@Z
-// @address 0x201890 ?character_data_set_hardware_block_index@c_font_cache@@UAAXW4e_character_data_index@@J@Z
-// @address 0x19ace0 ?character_data_touch@c_font_cache@@UAAXW4e_character_data_index@@@Z
-// @address 0x2018f8 ?get_pixels@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@PBUs_font_character@@PAG@Z
-// @address 0x2019b0 ?font_character_predict@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@@Z
-// @address 0x201970 ?character_data_get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
+// @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache_base@@UAAJW4e_character_data_index@@@Z
+// @address 0x201890 ?character_data_set_hardware_block_index@c_font_cache_base@@UAAXW4e_character_data_index@@J@Z
+// @address 0x19ace0 ?character_data_touch@c_font_cache_base@@UAAXW4e_character_data_index@@@Z
+// @address 0x2018f8 ?get_pixels@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@PBUs_font_character@@PAG@Z
+// @address 0x2019b0 ?font_character_predict@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@@Z
+// @address 0x201970 ?character_data_get_character@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
 
 template <class T> __forceinline const T &list_maximum(const T &a, const T &b) { return a > b ? a : b; }
 template <class T> __forceinline const T &list_minimum(const T &a, const T &b) { return a < b ? a : b; }
@@ -486,9 +486,9 @@ void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *boun
     }
 }
 
-// @address 0x4fcf28 ?get_child_list_item_text_bounds@c_gui_list_widget@@QAAXPAVc_font_cache@@PATrectangle2d@@PA_N@Z
+// @address 0x4fcf28 ?get_child_list_item_text_bounds@c_gui_list_widget@@QAAXPAVc_font_cache_base@@PATrectangle2d@@PA_N@Z
 // match: 0x4fcf28: pointer __restrict qualifier prevents alias reload
-void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache *font_cache, rectangle2d *__restrict bounds, bool *all_text_precached)
+void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_cache, rectangle2d *__restrict bounds, bool *all_text_precached)
 {
     bounds->x0 = 32767;
     bounds->y0 = 32767;
@@ -532,7 +532,7 @@ void c_gui_list_widget::offset_horizontal_list_item_indicators()
         bounds.y1 = 0;
         bounds.x1 = 0;
         bool all_text_precached = false;
-        c_font_cache font_cache;
+        c_font_cache_base font_cache;
         ((c_gui_list_widget *)self)->get_child_list_item_text_bounds(&font_cache, &bounds, &all_text_precached);
         bool visible = all_text_precached;
         if (self->m_more_items_preceeding_bitmap != 0) {

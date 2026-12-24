@@ -6,8 +6,8 @@
 #include <cstring>
 #include "game/game_results_types.h"
 
-struct s_game_results_statistic { short value; bool flag; };
-using Stat=s_game_results_statistic;
+struct s_integer_statistic { short value; bool flag; };
+using Stat=s_integer_statistic;
 struct s_entry { int id; };
 struct s_game_results_team_data { int team_exists,standing,final_score,id; };
 struct s_game_results_player_data { int player_exists,standing,team; };
@@ -37,29 +37,29 @@ struct s_game_results_incremental {
     Teams teams;
     struct { s_entry machine[16]; } machines;
 } previous;
-struct s_game_results_packet_player { bool exists,has_definition; s_game_results_player_data definition; };
-struct s_game_results_packet_team {
+struct s_game_results_player_data_update { bool exists,has_definition; s_game_results_player_data definition; };
+struct s_game_results_team_data_update {
     bool exists,has_identifier;
     int flag,standing,final_score;
     s_game_results_team_data identifier[1];
 };
-struct s_game_results_packet_player_statistics {
+struct s_game_results_statistics_update {
     bool exists,statistics_valid,statistics_58_valid,statistics_49_valid;
     Stat statistics[51],statistics_58[58],statistics_49[49];
     struct { bool valid; Stat values[5]; } damage[61];
 };
 struct s_game_results_packet_player_vs_player_statistics { bool valid; Stat statistics[2]; };
 struct s_game_results_packet_team_statistics { bool valid; Stat statistics[51]; };
-struct s_game_results_packet_machine { bool valid; s_entry identifier[1]; };
+struct s_game_results_machine_data_update { bool valid; s_entry identifier[1]; };
 struct s_game_results_incremental_update {
     bool started,finished,finalized;
     long start_time,finish_time;
-    s_game_results_packet_player players[16];
-    s_game_results_packet_team teams[16];
-    s_game_results_packet_player_statistics player_statistics[16];
+    s_game_results_player_data_update players[16];
+    s_game_results_team_data_update teams[16];
+    s_game_results_statistics_update player_statistics[16];
     s_game_results_packet_player_vs_player_statistics player_vs_player_statistics[16][16];
     s_game_results_packet_team_statistics team_statistics[16];
-    s_game_results_packet_machine machines[16];
+    s_game_results_machine_data_update machines[16];
 };
 struct s_network_message_distributed_game_results {
     long establishment_identifier,update_number;
@@ -70,8 +70,8 @@ struct c_game_results_replicator {
     long m_next_update_number;
     bool m_receiving_updates,fatal_error;
 };
-struct s_simulation_distributed_view { c_game_results_replicator game_results; } distributed;
-struct c_simulation_view { long m_view_type,m_establishment_identifier; s_simulation_distributed_view *m_distributed_view; };
+struct c_simulation_distributed_view { c_game_results_replicator game_results; } distributed;
+struct c_simulation_view { long m_view_type,m_establishment_identifier; c_simulation_distributed_view *m_distributed_view; };
 c_simulation_view view{3,17,&distributed};
 enum { _network_channel_state_connected, _network_message_type_distributed_game_results };
 struct Channel { int get_state() { return _network_channel_state_connected; } } channel;

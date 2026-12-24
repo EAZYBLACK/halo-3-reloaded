@@ -244,8 +244,8 @@ struct s_antenna_record {
 // One user's HUD world points.
 struct s_chud_record {
     s_navpoint_record navpoints[k_navpoint_count];
-    bool tracking;                             // s_chud_persistent_display_state::point_tracker_enabled
-    real_point3d tracked_position;             // s_chud_persistent_display_state::point_tracker_position
+    bool tracking;                             // s_chud_shared_persistent_user_data::point_tracker_enabled
+    real_point3d tracked_position;             // s_chud_shared_persistent_user_data::point_tracker_position
 };
 
 // The poses of one game tick, as the render thread last saw them.
@@ -1682,7 +1682,7 @@ long blend_chud(const s_tick_record *previous, float t)
             }
             navpoint->scale = lerp(seen->scale, navpoint->scale, t);
         }
-        s_chud_persistent_display_state *display = &data->m_display_state;
+        s_chud_shared_persistent_user_data *display = &data->m_display_state;
         if (display->lockable_target_available && entry->tracking &&
             distance_squared(&entry->tracked_position, &display->lockable_target_point) <= max_d2 &&
             memcmp(&entry->tracked_position, &display->lockable_target_point, sizeof(real_point3d)) != 0) {

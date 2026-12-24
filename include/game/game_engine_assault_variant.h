@@ -3,9 +3,9 @@
 
 #include "game/game_engine_base_variant.h"
 
-enum e_assault_game_type { _assault_game_type_default = 0 };
-enum e_assault_respawn { _assault_respawn_default = 0 };
-enum e_assault_enemy_bomb_waypoint { _assault_enemy_bomb_waypoint_default = 1 };
+enum e_assault_game_type_settings { _assault_game_type_default = 0 };
+enum e_assault_respawn_settings { _assault_respawn_default = 0 };
+enum e_assault_enemy_bomb_waypoint_settings { _assault_enemy_bomb_waypoint_default = 1 };
 class c_game_engine_assault_variant : public c_game_engine_base_variant
 {
 protected:
@@ -23,16 +23,16 @@ public:
     __forceinline void set_game_type(long value)
     {
         if (value >= 0 && value < 3)
-            m_game_type = (e_assault_game_type)value;
+            m_game_type = (e_assault_game_type_settings)value;
         else
             m_game_type = _assault_game_type_default;
     }
-    __forceinline void set_respawn(long value) { if (value >= 0 && value < 4) m_respawn = (e_assault_respawn)value; else m_respawn = _assault_respawn_default; }
+    __forceinline void set_respawn(long value) { if (value >= 0 && value < 4) m_respawn = (e_assault_respawn_settings)value; else m_respawn = _assault_respawn_default; }
     __forceinline void set_enemy_bomb_waypoint(long value)
     {
         if ((unsigned long)value > 3)
             value = 1;
-        m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint)value;
+        m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)value;
     }
     __forceinline void set_reset_bomb_on_disarm(bool value) { m_assault_flags.set(0, value); }
     __forceinline short get_score_to_win() const { return m_score_to_win; }
@@ -63,9 +63,9 @@ private:
 #endif
 public:
     c_flags_no_init<long, short, 1> m_assault_flags;
-    c_enum<e_assault_respawn, short, 0, 4> m_respawn;
-    c_enum<e_assault_game_type, short, 0, 4> m_game_type;
-    c_enum<e_assault_enemy_bomb_waypoint, short, 0, 4> m_enemy_bomb_waypoint;
+    c_enum<e_assault_respawn_settings, short, 0, 4> m_respawn;
+    c_enum<e_assault_game_type_settings, short, 0, 4> m_game_type;
+    c_enum<e_assault_enemy_bomb_waypoint_settings, short, 0, 4> m_enemy_bomb_waypoint;
     short m_score_to_win;
     short m_sudden_death_time;
     short m_bomb_reset_time;

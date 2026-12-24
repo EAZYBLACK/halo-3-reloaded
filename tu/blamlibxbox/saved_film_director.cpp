@@ -155,7 +155,7 @@ void c_saved_film_director::update(float elapsed_time)
     if (get_camera()->get_type() == _camera_mode_authored)
     {
         s_controllers *globals = g_director_globals;
-        s_director_slot *user = &globals->slots[m_user_index];
+        s_director_info *user = &globals->slots[m_user_index];
         user->perspective = director_get_effective_perspective(this);
     }
     if (*g_director_camera_scripted)

@@ -37,7 +37,7 @@ __declspec(thread) s_structure_seam_globals *g_structure_seam_globals;
 
 void __tls_set_g_hs_runtime_globals_allocator(void *allocator)
 {
-    g_hs_runtime_globals = static_cast<hs_runtime_globals *>(allocator);
+    g_hs_runtime_globals = static_cast<s_hs_runtime_globals *>(allocator);
 }
 
 

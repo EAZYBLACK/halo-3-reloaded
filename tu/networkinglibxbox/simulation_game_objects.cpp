@@ -157,7 +157,7 @@ namespace
     }
     static __forceinline long simulation_gamestate_entity_get_simulation_entity_index(long gamestate_index)
     {
-        s_simulation_gamestate_entity_datum *entity = datum_get<s_simulation_gamestate_entity_datum>(tls_simulation_gamestate_entity_data(), gamestate_index);
+        s_simulation_gamestate_entity *entity = datum_get<s_simulation_gamestate_entity>(tls_simulation_gamestate_entity_data(), gamestate_index);
         long entity_index = entity->entity_index;
         return entity_index;
     }
@@ -294,7 +294,7 @@ bool c_simulation_object_entity_definition::create_game_entity(long gamestate_in
         object_data = header->datum;
         if (!(header->flags & 16))
         {
-            datum_get<s_simulation_gamestate_entity_datum>(
+            datum_get<s_simulation_gamestate_entity>(
                 tls_simulation_gamestate_entity_data(), gamestate_index)->object_index = object_index;
             object_attach_gamestate_entity(created_object_index, gamestate_index);
 #if !defined(_XBOX) || defined(__clang__)
@@ -369,7 +369,7 @@ bool c_simulation_object_entity_definition::gameworld_attachment_valid(long enti
     }
     return result;
 }
-static __forceinline float simulation_game_objects_scenario_object_get_scale(const s_scenario_object *object)
+static __forceinline float simulation_game_objects_scenario_object_get_scale(const s_scenario_object_datum *object)
 {
     return object->scale > 0.0f ? object->scale : 1.0f;
 }
@@ -381,8 +381,8 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
     bool success = false;
     if (tag_try_and_get_unsafe('obje', creation_data->object_definition_index))
     {
-        const s_object_definition *definition =
-            (const s_object_definition *)tag_get('obje', creation_data->object_definition_index);
+        const _object_definition *definition =
+            (const _object_definition *)tag_get('obje', creation_data->object_definition_index);
         state_data->relative_position = *global_origin3d;
         state_data->forward = *global_forward3d;
         state_data->up = *global_up3d;
@@ -400,7 +400,7 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
                 const s_tag_block *datums = (s_tag_block *)((char *)scenario_data + datums_offset);
                 if (creation_data->scenario_datum_index >= 0 && creation_data->scenario_datum_index < datums->count)
                 {
-                    const s_scenario_object *placement = (const s_scenario_object *)tag_block_get_range_with_size(datums,
+                    const s_scenario_object_datum *placement = (const s_scenario_object_datum *)tag_block_get_range_with_size(datums,
                         creation_data->scenario_datum_index, 1, datum_size);
                     state_data->relative_position = placement->position;
                     vectors3d_from_euler_angles3d(&state_data->forward, &state_data->up, &placement->rotation);
@@ -590,8 +590,8 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
     }
     if (update_mask & 512)
     {
-        const s_object_definition *definition =
-            TAG_GET('obje', const s_object_definition, object->definition_index);
+        const _object_definition *definition =
+            TAG_GET('obje', const _object_definition, object->definition_index);
         long constraint_count = 0;
         if (definition->model.index != -1)
         {
@@ -818,8 +818,8 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
     if (TEST_BIT(update_mask, 9))
     {
         s_object_datum *object = object_get(object_index);
-        const s_object_definition *definition =
-            (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition =
+            (const _object_definition *)tag_get('obje', object->definition_index);
         long constraint_count = 0;
         if (definition->model.index != -1)
         {
@@ -1360,8 +1360,8 @@ void c_simulation_object_entity_definition::object_attach_to_initial_parent(
     if (parent_object_index != -1)
     {
         s_object_datum *parent = (s_object_datum *)object_get(parent_object_index);
-        s_object_definition *definition =
-            TAG_GET('obje', s_object_definition, parent->definition_index);
+        _object_definition *definition =
+            TAG_GET('obje', _object_definition, parent->definition_index);
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, definition->model.index);
         s_model_variant *variant = (s_model_variant *)model->variants.address + parent->variant_index;
         if (creation_data->child_variant_index >= 0 && creation_data->child_variant_index < variant->objects.count)

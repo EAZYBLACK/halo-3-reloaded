@@ -347,7 +347,7 @@ static __forceinline c_simulation_world *simulation_game_action_get_world()
 }
 static __forceinline void simulation_game_action_set_object_index(long gamestate_index, long object_index)
 {
-    s_simulation_gamestate_entity_datum *entity = (s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data;
+    s_simulation_gamestate_entity *entity = (s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data;
     entity = &entity[datum_index_to_absolute_index(gamestate_index)];
     entity->object_index = object_index;
 }
@@ -491,7 +491,7 @@ void simulation_action_object_update(long handle, unsigned long value)
         if (index != -1)
         {
             long other =
-                ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
+                ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
             if (other != -1)
                 simulation_entity_update(other, handle, value);
         }
@@ -523,7 +523,7 @@ void simulation_action_object_delete(long object_index)
                 if (!game_is_playback())
                 {
                     long other =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
                     if (other != -1)
                         simulation_entity_delete(other, object_index, index);
                 }
@@ -646,7 +646,7 @@ void simulation_action_game_engine_globals_update(unsigned long flags)
                 if (index != -1)
                 {
                     long target =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
                     if (target != -1)
                         simulation_entity_update(target, -1, flags);
                 }
@@ -668,7 +668,7 @@ void simulation_action_game_engine_globals_delete(void)
                 if (!game_is_playback())
                 {
                     long entity_index =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)
                             [datum_index_to_absolute_index(gamestate_index)].entity_index;
                     if (entity_index != -1)
                         simulation_entity_delete(entity_index, -1, gamestate_index);
@@ -714,7 +714,7 @@ void simulation_action_game_statborg_update(unsigned long player_mask)
                 if (index != -1)
                 {
                     long target =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
                     if (target != -1)
                         simulation_entity_update(target, -1, player_mask);
                 }
@@ -736,7 +736,7 @@ void simulation_action_game_statborg_delete(void)
                 if (!game_is_playback())
                 {
                     long entity_index =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)
                             [datum_index_to_absolute_index(gamestate_index)].entity_index;
                     if (entity_index != -1)
                         simulation_entity_delete(entity_index, -1, gamestate_index);
@@ -780,7 +780,7 @@ extern "C" void simulation_action_game_map_variant_update_internal(long surface_
                 if (gamestate_index != -1)
                 {
                     long entity_index =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)
                             [datum_index_to_absolute_index(gamestate_index)].entity_index;
                     if (entity_index != -1)
                     {
@@ -810,7 +810,7 @@ extern "C" void simulation_action_game_map_variant_delete(void)
                     if (!game_is_playback())
                     {
                         long entity_index =
-                            ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)
+                            ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)
                                 [datum_index_to_absolute_index(gamestate_index)].entity_index;
                         if (entity_index != -1)
                             simulation_entity_delete(entity_index, group_index, gamestate_index);
@@ -856,7 +856,7 @@ void simulation_action_game_engine_player_update(short handle, unsigned long mas
                 if (index != -1)
                 {
                     long target =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
                     if (target != -1)
                         simulation_entity_update(target, 0xffffffff, mask);
                 }
@@ -878,7 +878,7 @@ void simulation_action_game_engine_player_delete(short player_index)
                 if (!game_is_playback())
                 {
                     long entity_index =
-                        ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)
+                        ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)
                             [datum_index_to_absolute_index(gamestate_index)].entity_index;
                     if (entity_index != -1)
                         simulation_entity_delete(entity_index, -1, gamestate_index);
@@ -962,7 +962,7 @@ extern "C" void simulation_action_object_force_update(long object_index)
         if (index != -1)
         {
             long entity =
-                ((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
+                ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].entity_index;
             if (entity != -1)
                 simulation_entity_latch_update(entity, object_index, 2);
         }
@@ -1173,8 +1173,8 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
             if (!game_is_playback())
             {
         unit_datum *object = (unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
-        s_object_definition *definition =
-            (s_object_definition *)global_tag_instances[datum_index_to_absolute_index(object->object.definition_index)].definition;
+        _object_definition *definition =
+            (_object_definition *)global_tag_instances[datum_index_to_absolute_index(object->object.definition_index)].definition;
         s_damage_effect_definition *damage_definition = (s_damage_effect_definition *)global_tag_instances[
             datum_index_to_absolute_index(result->damage_definition_index)].definition;
         long object_type = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type;
@@ -1899,8 +1899,8 @@ extern "C" void simulation_request_unit_throw_release(
             object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(aim->object_index)].datum;
             if (object->gamestate_index != -1)
             {
-                s_simulation_gamestate_entity_datum *entity =
-                    &((s_simulation_gamestate_entity_datum *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(object->gamestate_index)];
+                s_simulation_gamestate_entity *entity =
+                    &((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(object->gamestate_index)];
                 if (entity->entity_index != -1)
                 {
                     data.target_valid = true;
@@ -2178,7 +2178,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 for (long i = 0; i < result_count; ++i)
                 {
                     const s_simulation_action_projectile_fire_result *result = &projectile_results[i];
-                    s_simulation_weapon_fire_projectile *projectile = &event_data.predicted_projectile_fire_data[event_data.predicted_projectile_fire_data_count];
+                    s_simulation_projectile_fire_predicted_data *projectile = &event_data.predicted_projectile_fire_data[event_data.predicted_projectile_fire_data_count];
                     if (result->impact_valid)
                     {
                         long entity_index;

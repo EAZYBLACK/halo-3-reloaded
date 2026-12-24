@@ -13,10 +13,10 @@ struct s_saved_film_description;
 enum e_gui_game_mode;
 enum e_network_session_class;
 enum e_network_game_start_mode;
-enum e_network_game_privacy;
+enum e_network_session_privacy;
 
 e_network_game_start_mode network_squad_session_get_start_mode(void);
-e_network_game_privacy network_squad_session_get_privacy_mode(void);
+e_network_session_privacy network_squad_session_get_privacy_mode(void);
 
 e_gui_game_mode network_life_cycle_squad_session_get_ui_game_mode(void);
 

@@ -348,7 +348,7 @@ long dynamic_firing_set_new_automatic(long object_index)
         object_datum *object = object_get(object_index);
         float radius = object->bounding_radius;
         c_sector_ref sector = firing_set->sector;
-        s_object_definition *definition = (s_object_definition *)tag_get(
+        _object_definition *definition = (_object_definition *)tag_get(
             'obje', object->definition_index);
         if (definition->ai_properties.count > 0 &&
             TEST_BIT(TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties)->flags, 4))
@@ -552,8 +552,8 @@ extern "C" bool dynamic_firing_position_find_test_point(long actor_index, long s
 static __forceinline long dynamic_firing_set_new_cover_markers(long object_index)
 {
     long firing_set = -1;
-    s_object_definition *definition = TAG_GET(
-        'obje', s_object_definition, object_get(object_index)->definition_index);
+    _object_definition *definition = TAG_GET(
+        'obje', _object_definition, object_get(object_index)->definition_index);
     if (definition->ai_properties.count > 0
         && TEST_BIT(TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties)->flags, 2))
     {
@@ -591,8 +591,8 @@ extern "C" bool dynamic_firing_positions_find(
                 if (candidate != actor->unit_index)
                 {
                     object_datum *object = object_get(candidate);
-                    s_object_definition *definition = TAG_GET(
-                        'obje', s_object_definition, object->definition_index);
+                    _object_definition *definition = TAG_GET(
+                        'obje', _object_definition, object->definition_index);
                     if (definition->ai_properties.count > 0)
                     {
                         object_ai_properties *properties = TAG_BLOCK_GET_ELEMENT(

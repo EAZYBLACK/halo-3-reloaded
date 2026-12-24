@@ -44,7 +44,7 @@ struct s_multiplayer_weapon_set;
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
 // @address 0x2d1a88 ?game_engine_settings_player_traits_get_by_name@@YAPBUs_game_engine_player_traits@@J@Z
 
-struct s_game_engine_zone_variant_definition {
+struct s_game_engine_sandbox_variant_definition {
     char base[56];
     unsigned long flags;
     short edit_mode;
@@ -486,7 +486,7 @@ void c_game_engine_base_variant::decode(c_bitstream *stream)
         m_team_scoring_method = 0;
 }
 
-static __forceinline void game_results_encode_statistics(c_bitstream *packet, const char *name, const s_game_results_statistic *statistics,
+static __forceinline void game_results_encode_statistics(c_bitstream *packet, const char *name, const s_integer_statistic *statistics,
     const s_integer_statistic_definition *definitions, long count)
 {
     for (long index = 0; index < count; ++index)
@@ -509,9 +509,9 @@ static __forceinline void game_results_write_bytes(c_bitstream *packet, const un
     } while (bytes != 0);
     packet->write_value_internal(value, size_in_bits);
 }
-static __forceinline const s_game_results_packet_player *game_results_packet_player(const unsigned char *identifier)
+static __forceinline const s_game_results_player_data_update *game_results_packet_player(const unsigned char *identifier)
 {
-    return (const s_game_results_packet_player *)(identifier - offsetof(s_game_results_packet_player, definition.identifier));
+    return (const s_game_results_player_data_update *)(identifier - offsetof(s_game_results_player_data_update, definition.identifier));
 }
 
 // @address 0x256058 game_results_encode_player_data
@@ -526,7 +526,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
     stream->write_bool("finalized", results->finalized);
     // match: 0x256058: the loop walks the player identifiers, the address every player field access is based on.
     const unsigned char *player_identifier = results->players[0].definition.identifier;
-    for (long player_index = 0; player_index < 16; ++player_index, player_identifier += sizeof(s_game_results_packet_player))
+    for (long player_index = 0; player_index < 16; ++player_index, player_identifier += sizeof(s_game_results_player_data_update))
     {
         stream->write_bool("player-exists", game_results_packet_player(player_identifier)->exists);
         if (game_results_packet_player(player_identifier)->exists)
@@ -554,7 +554,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
     }
     for (long team_index = 0; team_index < 16; ++team_index)
     {
-        const s_game_results_packet_team *team = &results->teams[team_index];
+        const s_game_results_team_data_update *team = &results->teams[team_index];
         stream->write_bool("team-exists", team->exists);
         if (team->exists)
         {
@@ -573,7 +573,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
     }
     for (long player_index = 0; player_index < 16; ++player_index)
     {
-        const s_game_results_packet_player_statistics *player = &results->player_statistics[player_index];
+        const s_game_results_statistics_update *player = &results->player_statistics[player_index];
         stream->write_bool("player-statistics-exist", player->exists);
         if (player->exists)
         {
@@ -616,7 +616,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *stream, const s_gam
     }
     for (long machine_index = 0; machine_index < 16; ++machine_index)
     {
-        const s_game_results_packet_machine *machine = &results->machines[machine_index];
+        const s_game_results_machine_data_update *machine = &results->machines[machine_index];
         stream->write_bool("machine-valid", machine->valid);
         if (machine->valid)
         {
@@ -639,7 +639,7 @@ const short k_game_engine_zone_variant_times[12] = { 0, 3, 4, 5, 6, 7, 8, 9, 10,
 // @rdata-end
 
 // @address 0x254de8 game_engine_zone_variant_set
-extern "C" void game_engine_zone_variant_set(const s_game_engine_zone_variant_definition *definition, s_game_engine_zone_variant *variant)
+extern "C" void game_engine_zone_variant_set(const s_game_engine_sandbox_variant_definition *definition, s_game_engine_zone_variant *variant)
 {
     game_engine_base_variant_set(variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_sandbox);
     long count = definition->edit_mode;

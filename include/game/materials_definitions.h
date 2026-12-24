@@ -17,7 +17,7 @@ struct water_physics_material_properties
 
 typedef char water_physics_material_properties_size[(sizeof(water_physics_material_properties) == 0x28) ? 1 : -1];
 
-struct s_underwater_material_proxy
+struct s_global_material_underwater_proxy
 {
     long underwater_material_name;
     long proxy_material_name;
@@ -26,7 +26,7 @@ struct s_underwater_material_proxy
 };
 
 typedef char underwater_material_proxy_size[
-    (sizeof(s_underwater_material_proxy) == 0x0c) ? 1 : -1];
+    (sizeof(s_global_material_underwater_proxy) == 0x0c) ? 1 : -1];
 
 // Material properties and sound references for the globals tag.
 struct s_global_material_definition

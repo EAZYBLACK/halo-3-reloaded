@@ -6,10 +6,10 @@
 
 // Campaign insertion-point selection list.
 // Customizes initialization, text lookup, column names and ordered item count.
-class c_gui_campaign_insertion_datasource : public c_gui_ordered_data
+class c_gui_insertion_point_data : public c_gui_ordered_data
 {
 public:
-    __forceinline c_gui_campaign_insertion_datasource(long string_list_tag_index)
+    __forceinline c_gui_insertion_point_data(long string_list_tag_index)
         : m_insertion_point_count(0), m_insertion_point_unlocked(1), m_string_list_tag_index(string_list_tag_index) {}
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -24,6 +24,6 @@ private:
     short m_insertion_point_unlocked;
     long m_string_list_tag_index;
 };
-typedef char campaign_insertion_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_gui_campaign_insertion_datasource) == 0x614))) ? 1 : -1];
+typedef char campaign_insertion_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_gui_insertion_point_data) == 0x614))) ? 1 : -1];
 
 #endif

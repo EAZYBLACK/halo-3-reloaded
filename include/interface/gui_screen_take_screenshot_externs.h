@@ -4,14 +4,14 @@
 // External dependencies used by gui_screen_take_screenshot.
 template<long k_maximum_count> class c_static_wchar_string;
 struct s_data_array;
-struct levels_map_datum;
+struct s_level_datum;
 class c_content_catalogue;
 enum e_controller_index;
 enum e_async_completion;
 struct s_async_task;
 
 extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
-extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, levels_map_datum *definition);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_level_datum *definition);
 extern "C" bool content_catalogue_verify_name_or_show_error(c_content_catalogue *catalogue, e_controller_index controller, const wchar_t *name, long content_type);
 extern "C" e_async_completion create_and_copy_to_content_item_callback(s_async_task *task);
 

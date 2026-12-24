@@ -26,7 +26,7 @@ struct s_scenario_cluster_portals
     s_tag_block portal_indices;
 };
 
-struct s_scenario_bsp_pvs
+struct s_scenario_zone_set_structure_bsp_pvs
 {
     s_tag_block cluster_pvs;
     s_tag_block cluster_pvs_doors_closed;
@@ -68,9 +68,9 @@ struct s_scenario_zone_set_visibility
     s_tag_block machine_door_mappings;
 };
 
-typedef char scenario_bsp_pvs_size[(sizeof(s_scenario_bsp_pvs) == 84) ? 1 : -1];
-typedef char scenario_bsp_sky_indices_offset[(offsetof(s_scenario_bsp_pvs, cluster_visible_sky_indices) == 36) ? 1 : -1];
-typedef char scenario_bsp_skies_bit_vector_offset[(offsetof(s_scenario_bsp_pvs, cluster_multiple_skies_visible_bit_vector) == 48) ? 1 : -1];
+typedef char scenario_bsp_pvs_size[(sizeof(s_scenario_zone_set_structure_bsp_pvs) == 84) ? 1 : -1];
+typedef char scenario_bsp_sky_indices_offset[(offsetof(s_scenario_zone_set_structure_bsp_pvs, cluster_visible_sky_indices) == 36) ? 1 : -1];
+typedef char scenario_bsp_skies_bit_vector_offset[(offsetof(s_scenario_zone_set_structure_bsp_pvs, cluster_multiple_skies_visible_bit_vector) == 48) ? 1 : -1];
 typedef char scenario_zone_set_visibility_size[(sizeof(s_scenario_zone_set_visibility) == 44) ? 1 : -1];
 typedef char scenario_zone_set_visibility_bsp_offset[(offsetof(s_scenario_zone_set_visibility, structure_bsp_pvs) == 20) ? 1 : -1];
 typedef char scenario_zone_set_visibility_doors_offset[(offsetof(s_scenario_zone_set_visibility, machine_door_mappings) == 32) ? 1 : -1];

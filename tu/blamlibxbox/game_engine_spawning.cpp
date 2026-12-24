@@ -303,7 +303,7 @@ void game_engine_add_starting_equipment(long unit_index)
   for (unsigned long index = 0; index < 2; index++)
     game_engine_spawning_add_starting_weapon(unit_index, weapon_definition_indices[index]);
   scenario *map = global_scenario;
-  s_scenario_starting_profile *profile = map->starting_profiles.count > 0 ? (s_scenario_starting_profile *)map->starting_profiles.address : 0;
+  scenario_starting_profile *profile = map->starting_profiles.count > 0 ? (scenario_starting_profile *)map->starting_profiles.address : 0;
   if (profile && weapons->m_grenade_count != 2)
   {
     for (long index = 0; index < 4; index++)

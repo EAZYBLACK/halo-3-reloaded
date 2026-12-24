@@ -55,9 +55,9 @@ void __tls_set_g_prop_ref_data_allocator(void *object);
 struct boid_state;
 struct s_flock_instance;
 struct flock_datum;
-struct boid_flock_definition;
+struct flock_definition;
 
-extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *flags, boid_flock_definition *properties, boid_state *actor,
+extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *flags, flock_definition *properties, boid_state *actor,
     const real_point3d *position, float *strength, real_vector3d *vector, bool unused, float *result);
 
 #endif // AI_PROPS_H

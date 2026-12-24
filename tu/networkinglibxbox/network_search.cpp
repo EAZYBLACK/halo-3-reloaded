@@ -52,7 +52,7 @@ struct s_search_globals
     s_voice_interface_globals voice;
     __declspec(align(8)) s_online_url_name_globals url;
     __declspec(align(8)) s_transport_qos_globals qos; // TU2: url grew to 0x94; qos stays 8-aligned (0x10ed618)
-    s_bandwidth_globals bandwidth;
+    s_network_bandwidth_globals bandwidth;
     s_network_search_globals squads;
     s_online_lsp_globals lsp;
     s_network_broadcast_search_globals search;

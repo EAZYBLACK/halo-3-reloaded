@@ -4,7 +4,7 @@
 
 #include "memory/static_arrays.h"
 class c_game_variant;
-struct s_gui_selected_items_block;
+struct s_ui_saved_game_item_metadata;
 struct s_saved_game_item_metadata_packed;
 struct s_file_reference;
 class c_content_catalogue;

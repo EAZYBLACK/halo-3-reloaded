@@ -2140,9 +2140,9 @@ static __forceinline s_campaing_metagame_globals *game_won_metagame_globals_get(
     return result;
 }
 
-static __forceinline s_campaign_metagame_player_globals *game_won_slot_globals_get(void)
+static __forceinline s_campaign_metagame_runtime_globals_secondary *game_won_slot_globals_get(void)
 {
-    s_campaign_metagame_player_globals *result = 0;
+    s_campaign_metagame_runtime_globals_secondary *result = 0;
     if (g_campaign_metagame_player_globals.initialized)
         result = &g_campaign_metagame_player_globals;
     return result;
@@ -2255,7 +2255,7 @@ void game_tick()
         simulation_build_update(1, &update, &metadata);
         saved_film_manager_write_simulation_update(&update);
         g_water_interaction_event_count = 0;
-        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
+        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
         for (unsigned long index = 0; index < 128; ++index)
             g_water_interaction_events[index].water_ripple_definition_index = -1;
         g_tracked_object_globals->active = true;

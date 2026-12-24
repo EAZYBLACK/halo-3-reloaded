@@ -48,7 +48,7 @@ s_visibility_collection_frame g_visibility_collection_frame = {};
 void c_visibility_collection::generate_objects_visible_subparts()
 {
     long iterator;
-    s_object_hierarchy *hierarchy = c_visible_items::get_global_items().root_objects.list_iterator_new(
+    s_visible_object_hierarchy *hierarchy = c_visible_items::get_global_items().root_objects.list_iterator_new(
         &iterator, c_visible_items::get_root_objects_starting_index());
     for (; hierarchy; hierarchy = c_visible_items::get_global_items().root_objects.list_iterator_next(&iterator))
     {
@@ -56,7 +56,7 @@ void c_visibility_collection::generate_objects_visible_subparts()
         long object_end = first_object + hierarchy->visibility_object_index_count;
         for (long object_index = first_object; object_index < object_end; object_index++)
         {
-            s_object_visibility &visibility = c_visible_items::get_global_items().objects[object_index];
+            s_visible_object_render_visibility &visibility = c_visible_items::get_global_items().objects[object_index];
             visibility.render_setup.render_data = 0;
             hierarchy->flags |= 8;
         }
@@ -117,7 +117,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
         visible = visibility_collection_objects_point_in_sphere_k_first(&input->sphere_center, &center, input->sphere_radius + radius);
     if (!visible && !(this->m_input->flags & (1 << 6)))
         return;
-    simple_list<long, 50> &list = c_visible_items::get_global_items().lights;
+    c_simple_list<long, 50> &list = c_visible_items::get_global_items().lights;
     long entry = list.add();
     if (entry == -1)
         return;
@@ -207,7 +207,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
     {
         long user_data;
         visibility_collection_objects_object_mark_get_user_data(object_index, &user_data);
-        s_object_hierarchy &hierarchy = c_visible_items::get_global_items().root_objects[user_data];
+        s_visible_object_hierarchy &hierarchy = c_visible_items::get_global_items().root_objects[user_data];
         if (!TEST_BIT(hierarchy.flags, 2) && hierarchy.region_cluster_bitvector_index != 0xffff)
             region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_index, (short)cluster_index);
         if (get_collection_type() == _visibility_collection_type_camera && !TEST_BIT(hierarchy.flags, 0))
@@ -461,7 +461,7 @@ static __forceinline const visibility_cluster *visibility_collection_objects_vis
 {
     return &region->clusters[cluster_index];
 }
-static __forceinline simple_list<long, 6> &visibility_collection_objects_get_sky_objects()
+static __forceinline c_simple_list<long, 6> &visibility_collection_objects_get_sky_objects()
 {
     return c_visible_items::get_global_items().skies;
 }

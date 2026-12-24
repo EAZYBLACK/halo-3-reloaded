@@ -5,7 +5,7 @@
 
 #include "interface/chud/chud_message_context_types.h"
 
-struct s_chud_message
+struct s_normal_message
 {
     wchar_t text[96];
     bool precached;
@@ -21,7 +21,7 @@ struct s_chud_message
     e_chud_message_context context;
 };
 
-typedef char chud_message_size[(sizeof(s_chud_message) == 0xe8) ? 1 : -1];
-typedef char chud_message_precached_time_offset[(offsetof(s_chud_message, precached_time) == 0xc8) ? 1 : -1];
+typedef char chud_message_size[(sizeof(s_normal_message) == 0xe8) ? 1 : -1];
+typedef char chud_message_precached_time_offset[(offsetof(s_normal_message, precached_time) == 0xc8) ? 1 : -1];
 
 #endif

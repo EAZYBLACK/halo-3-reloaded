@@ -27,7 +27,7 @@ char *c_gui_simple_selected_item::get_description_ascii(char *destination, long 
 
 // @address 0x4a90d0 ?get_metadata@c_gui_simple_selected_item@@UBAPBXPAX@Z
 const void *c_gui_simple_selected_item::get_metadata(void *metadata) const {
-    *static_cast<s_gui_selected_items_block *>(metadata) = m_metadata;
+    *static_cast<s_ui_saved_game_item_metadata *>(metadata) = m_metadata;
     return metadata;
 }
 c_load_pregame_selection_screen_message::c_load_pregame_selection_screen_message(e_controller_index controller,

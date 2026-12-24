@@ -1328,7 +1328,7 @@ extern "C" void walker_physics_calculate_foot_matrix(const s_walker_physics_defi
     use_marker_position = false;
     const s_walker_leg_definition *leg = &definition->legs[leg_index];
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
-    const s_object_definition *object_definition = (const s_object_definition *)tag_get(
+    const _object_definition *object_definition = (const _object_definition *)tag_get(
         'obje', object->definition_index);
     const s_model_definition *model = (const s_model_definition *)tag_get(
         'hlmt', object_definition->model.index);
@@ -2208,7 +2208,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force)
                     attachment.object_indices[1] = player_get_character_type(unit->unit.player_index);
                     if (VALID_INDEX(attachment.object_indices[1], game_globals->player_representation.count()))
                     {
-                        const s_player_representation *representation = &game_globals->player_representation[attachment.object_indices[1]];
+                        const s_game_globals_player_representation *representation = &game_globals->player_representation[attachment.object_indices[1]];
                         if (representation->first_person_hands.index != NONE)
                         {
                             attachment.object_indices[6] = representation->first_person_hands.index;

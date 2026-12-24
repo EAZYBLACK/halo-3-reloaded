@@ -11,7 +11,7 @@ class c_screen_postprocess {
 public:
     static void copy(long, c_rasterizer::e_surface, c_rasterizer::e_surface, c_rasterizer::e_sampler_filter_mode,
         c_rasterizer::e_sampler_address_mode, float, float, float, float, real_rectangle2d *);
-    static c_rasterizer::e_surface postprocess_bloom_buffer(c_rasterizer::e_surface, c_camera_fx_values &, c_rasterizer::e_multires);
+    static c_rasterizer::e_surface postprocess_bloom_buffer(c_rasterizer::e_surface, c_camera_fx_values &, c_rasterizer::e_splitscreen_res);
     static c_rasterizer::e_surface blur_display(float sigma_x, float sigma_y);
     static void blit(long, c_rasterizer::e_surface, c_rasterizer::e_surface, c_rasterizer::e_sampler_filter_mode,
         c_rasterizer::e_sampler_address_mode, float, float, float, float, real_rectangle2d *, real_rectangle2d *);

@@ -300,7 +300,7 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
     s_chud_navpoint *navpoint) const
 {
     long viewing_player_index = player_index_from_user_index_render(user_index);
-    s_player_waypoint_data *waypoint = &((s_game_engine_globals *)tls_game_engine_globals())->player_navpoint_data[(unsigned short)player_index];
+    s_player_navpoint_data *waypoint = &((s_game_engine_globals *)tls_game_engine_globals())->player_navpoint_data[(unsigned short)player_index];
     bool result = true;
     player_datum *viewing_player = default_player_get(viewing_player_index);
     player_datum *player = default_player_get(player_index);
@@ -827,7 +827,7 @@ void c_game_engine::player_update(long player_index) const
                 long threshold = game_engine_default_player_update_ticks(5.0f);
                 if (player->grenade_recharge_timer++ >= threshold) {
                     for (unsigned long index = 0; index < 3; index++) {
-                        s_grenade_definition *entry = game_engine_default_player_update_get_globals()->grenades.count()
+                        s_game_globals_grenade *entry = game_engine_default_player_update_get_globals()->grenades.count()
                             ? game_engine_default_player_update_get_globals()->grenades.begin() + index
                             : 0;
                         signed char grenade_count = object->unit.grenade_counts[index];
@@ -885,7 +885,7 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
         long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_index);
         long respawn_timer_ticks = game_engine_default_waypoint_globals()->player_navpoint_data[player_index].total_time_to_respawn_in_ticks;
         unsigned char waypoint_state = game_engine_default_waypoint_globals()->player_navpoint_data[player_index].current_navpoint_action;
-        s_player_waypoint_data *waypoint = &game_engine_default_waypoint_globals()->player_navpoint_data[player_index];
+        s_player_navpoint_data *waypoint = &game_engine_default_waypoint_globals()->player_navpoint_data[player_index];
         real_point3d waypoint_position = waypoint->last_living_location;
         bool alive = player->telefrag_timer > 0;
         short lives_remaining = player->lives;

@@ -84,7 +84,7 @@ struct real_matrix4x3;
 
 struct s_object_shot_frame { long flags; s_camera_frame camera; };
 struct s_object_shot { long frame_count; TAG_POINTER(s_object_shot_frame) frames; long definition; };
-struct s_object_shot_set { long name; long type; long shot_count; TAG_POINTER(s_object_shot) shots; long definition; };
+struct s_scene_extra_camera { long name; long type; long shot_count; TAG_POINTER(s_object_shot) shots; long definition; };
 typedef char camera_shot_size[(sizeof(hs_cinematic_shot) == 0xa4) ? 1 : -1];
 typedef char camera_shot_frames_offset[(offsetof(hs_cinematic_shot, frames) == 0x9c) ? 1 : -1];
 
@@ -201,7 +201,7 @@ static __forceinline void camera_scripting_begin_animation()
     g_camera_script_globals->mode = 3;
     g_camera_script_globals->animation_changed = true;
 }
-static __forceinline s_camera_script_globals::s_animation_state *camera_scripting_get_animation_state()
+static __forceinline s_camera_script_globals::s_scripted_camera_animation *camera_scripting_get_animation_state()
 {
     return &g_camera_script_globals->animation;
 }
@@ -219,7 +219,7 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long graph_in
             if (animation) {
                 playback_scale = playback_scale > 0.01f ? playback_scale : 0.01f;
                 camera_scripting_begin_animation();
-                s_camera_script_globals::s_animation_state *state = camera_scripting_get_animation_state();
+                s_camera_script_globals::s_scripted_camera_animation *state = camera_scripting_get_animation_state();
                 float duration = ((float)animation->get_frame_count() - 1.0f) / 30.0f;
                 duration *= playback_scale;
                 state->graph_index = graph_index;
@@ -589,8 +589,8 @@ bool cinematic_scripting_object_coop_flags_valid(long cinematic_index, long scen
     bool result = false;
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && object_index >= 0 && object_index < scene->objects.count) {
-        s_cinematic_scene_object *object =
-            (s_cinematic_scene_object *)tag_block_get_element_with_size(&scene->objects, object_index, sizeof(s_cinematic_scene_object));
+        s_scene_object *object =
+            (s_scene_object *)tag_block_get_element_with_size(&scene->objects, object_index, sizeof(s_scene_object));
         if (object) {
             long player_count = 0;
             if (game_globals->options.game_mode == 1) {
@@ -616,8 +616,8 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long bsp_inde
 {
     s_cinematic_scene *track = scripted_camera_get_scene(bsp_index, camera_index);
     if (track && camera_scripting_structure_active(bsp_index) && object_index >= 0 && object_index < track->objects.count) {
-        s_cinematic_scene_object *object = (s_cinematic_scene_object *)tag_block_get_element_with_size(
-            &track->objects, object_index, sizeof(s_cinematic_scene_object));
+        s_scene_object *object = (s_scene_object *)tag_block_get_element_with_size(
+            &track->objects, object_index, sizeof(s_scene_object));
         if (object) {
             if ((long)object->flags & 8) {
                 if (name_index != -1 && camera_scripting_object_index(name_index) == -1)
@@ -679,7 +679,7 @@ s_cluster_reference scripted_camera_get_deterministic_cluster_reference(void)
 bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *matrix, float *time)
 {
     bool result = false;
-    s_camera_script_globals::s_animation_state *animation_state = camera_scripting_get_animation_state();
+    s_camera_script_globals::s_scripted_camera_animation *animation_state = camera_scripting_get_animation_state();
     const c_model_animation_graph *graph = camera_scripting_get_animation_graph(animation_state->graph_index);
     if (graph) {
         c_animation_id animation_id = graph->find_animation(animation_state->animation_name);
@@ -849,8 +849,8 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && scene_object_index >= 0 && scene_object_index < scene->objects.count) {
-        s_cinematic_scene_object *entry = (s_cinematic_scene_object *)tag_block_get_element_with_size(
-            &scene->objects, scene_object_index, sizeof(s_cinematic_scene_object));
+        s_scene_object *entry = (s_scene_object *)tag_block_get_element_with_size(
+            &scene->objects, scene_object_index, sizeof(s_scene_object));
         if (entry && object_index != -1) {
             const object_datum *object =
                 ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
@@ -870,7 +870,7 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
         }
     }
 }
-static __forceinline long camera_scripting_object_animation_disabled(const s_cinematic_scene_object *entry)
+static __forceinline long camera_scripting_object_animation_disabled(const s_scene_object *entry)
 {
     long flags = (long)entry->flags;
     if ((flags & 8) != 0)
@@ -889,8 +889,8 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
         || scene_object_index < 0
         || scene_object_index >= scene->objects.count)
         return;
-    s_cinematic_scene_object *entry = (s_cinematic_scene_object *)tag_block_get_element_with_size(
-        &scene->objects, scene_object_index, sizeof(s_cinematic_scene_object));
+    s_scene_object *entry = (s_scene_object *)tag_block_get_element_with_size(
+        &scene->objects, scene_object_index, sizeof(s_scene_object));
     if (!entry)
         return;
     if (!cinematic_scripting_object_coop_flags_valid(cinematic_index, scene_index, scene_object_index))
@@ -932,8 +932,8 @@ extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long sc
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && scene_object_index >= 0 && scene_object_index < scene->objects.count) {
-        s_cinematic_scene_object *entry = (s_cinematic_scene_object *)tag_block_get_element_with_size(
-            &scene->objects, scene_object_index, sizeof(s_cinematic_scene_object));
+        s_scene_object *entry = (s_scene_object *)tag_block_get_element_with_size(
+            &scene->objects, scene_object_index, sizeof(s_scene_object));
         if (entry && object_index != -1) {
             long entry_flags = (long)entry->flags;
             object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
@@ -958,8 +958,8 @@ extern "C" void cinematic_scripting_start_music(long cinematic_index, long scene
     if (scene && shot_index >= 0 && shot_index < scene->shots.count) {
         hs_cinematic_shot *shot = (hs_cinematic_shot *)tag_block_get_element_with_size(&scene->shots, shot_index, sizeof(hs_cinematic_shot));
         if (shot && sound_index >= 0 && sound_index < shot->music.count) {
-            s_cinematic_scene_music *sound = (s_cinematic_scene_music *)tag_block_get_element_with_size(
-                &shot->music, sound_index, sizeof(s_cinematic_scene_music));
+            s_scene_shot_music *sound = (s_scene_shot_music *)tag_block_get_element_with_size(
+                &shot->music, sound_index, sizeof(s_scene_shot_music));
             if (sound->music.group_tag == 'snd!') {
                 scripted_sound_new_internal(sound->music.index, -1, 1.0f, k_scripted_sound_default_gain, k_scripted_sound_default_gain, -1, 0);
                 return;
@@ -1266,8 +1266,8 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                 command->relative_space_identifier = -1;
                 command->flags |= 25;
                 for (long object_index = 0; object_index < definition->extra_cameras.count; ++object_index) {
-                    s_object_shot_set *objects = (s_object_shot_set *)definition->extra_cameras.address;
-                    s_object_shot_set *object = &objects[object_index];
+                    s_scene_extra_camera *objects = (s_scene_extra_camera *)definition->extra_cameras.address;
+                    s_scene_extra_camera *object = &objects[object_index];
                     if (object->shot_count > 0) {
                         s_object_shot *shot = &object->shots[CAMERA_PIN(track->shot_index, 0, object->shot_count - 1)];
                         if (shot->frame_count > 0) {

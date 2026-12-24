@@ -34,14 +34,14 @@ static __forceinline unsigned long lruv_get_page_address(s_lruv_cache *cache, un
     return page_index << cache->page_size_bits;
 }
 
-static __forceinline s_lruv_block *lruv_get_block(s_data_array *array, long index)
+static __forceinline s_lruv_cache_block *lruv_get_block(s_data_array *array, long index)
 {
-    return datum_get_typed<s_lruv_block>(array, index);
+    return datum_get_typed<s_lruv_cache_block>(array, index);
 }
 
 static __forceinline unsigned long lruv_get_block_address(s_lruv_cache *cache, long index)
 {
-    s_lruv_block *block = lruv_get_block((s_data_array *)cache->blocks.block_data, index);
+    s_lruv_cache_block *block = lruv_get_block((s_data_array *)cache->blocks.block_data, index);
     unsigned long result = lruv_get_page_address(cache, block->page_index);
     return result;
 }

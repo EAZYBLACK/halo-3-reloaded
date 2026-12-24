@@ -82,7 +82,7 @@ public:
     bool lipsync_in_progress() const { return m_blink_weight.m_value > 0; }
 
     c_animation_id m_animation_ids[2];
-    s_facial_emotion m_emotions[9];
+    c_facial_animation_emotion m_emotions[9];
     long m_sound_definition_index;
     long m_permutation_info_index;
     float m_time_position;
@@ -104,7 +104,7 @@ protected:
         animation_node_orientations_callback callback, long user_data);
 };
 
-typedef char facial_emotion_size[(sizeof(s_facial_emotion) == 4) ? 1 : -1];
+typedef char facial_emotion_size[(sizeof(c_facial_animation_emotion) == 4) ? 1 : -1];
 typedef char facial_animation_channel_size[(sizeof(c_facial_animation_channel) == 92) ? 1 : -1];
 
 #endif // ANIMATIONS_MIXING_BOARD_CHANNELS_FACIAL_ANIMATION_CHANNEL_TYPES_H

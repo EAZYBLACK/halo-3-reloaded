@@ -19,7 +19,7 @@ struct s_thread_name_info {
     unsigned long flags;
 };
 
-struct s_thread_exception_record {
+struct s_exception_information {
     c_synchronized_long state;
     unsigned long thread_id;
     CONTEXT context;
@@ -33,7 +33,7 @@ struct s_thread_exception_record {
 
 extern "C" { extern unsigned long g_first_exception_tick_count; }
 extern c_synchronized_long g_first_exception_flag;
-extern s_thread_exception_record g_main_crash_data;
+extern s_exception_information g_main_crash_data;
 extern __declspec(thread) s_thread_assert_arguments g_thread_assert_arguments;
 extern __declspec(thread) bool g_thread_assert_triggered;
 

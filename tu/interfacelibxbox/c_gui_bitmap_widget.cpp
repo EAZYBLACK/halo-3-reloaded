@@ -315,7 +315,7 @@ const bitmap_data *c_gui_bitmap_widget::get_current_bitmap() const
             {
                 if (frame_index >= 0 &&
                     frame_index <
-                        ((const bitmap_sequence *)group->sequences.address)[sequence_index].sprites.count)
+                        ((const bitmap_group_sequence *)group->sequences.address)[sequence_index].sprites.count)
                     bitmap = bitmap_group_get_bitmap_from_sequence(m_definition.bitmap_definition_index,
                         sequence_index, frame_index);
             }
@@ -342,7 +342,7 @@ struct bitmap_data * get_bitmap_and_hardware_format(long bitmap_tag, long sequen
             if (group->sequences.count > 0)
             {
                 if (sequence_index >= 0 && sequence_index < group->sequences.count && frame_index >= 0 &&
-                    frame_index < ((const bitmap_sequence *)group->sequences.address)[sequence_index].sprites.count)
+                    frame_index < ((const bitmap_group_sequence *)group->sequences.address)[sequence_index].sprites.count)
                 {
                     long bitmap_index = bitmap_group_get_bitmap_index_from_sequence(bitmap_tag, (short)sequence_index, (short)frame_index);
                     if (::bitmap_group_get_xenon_hardware_format(bitmap_tag, bitmap_index, texture,

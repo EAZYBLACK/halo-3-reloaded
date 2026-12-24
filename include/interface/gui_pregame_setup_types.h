@@ -60,11 +60,11 @@ union u_pregame_setup_data {
     s_theater_setup_data theater;
 };
 
-struct s_pregame_setup_params {
+struct s_gui_single_game_setup_storage {
     long mode;
     u_pregame_setup_data data;
 };
 
-typedef char pregame_setup_params_size[(sizeof(s_pregame_setup_params) == 0xfa44) ? 1 : -1];
+typedef char pregame_setup_params_size[(sizeof(s_gui_single_game_setup_storage) == 0xfa44) ? 1 : -1];
 
 #endif

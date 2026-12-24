@@ -6,14 +6,14 @@
 #include "structures/cluster_bit_vectors.h"
 #include <stddef.h>
 
-struct s_ai_mission_critical_unit {
+struct ai_mission_critical_actor {
     long object_index;
     long character_definition_index;
     short flags;
     short teleport_ticks;
     float teleport_range;
 };
-typedef s_ai_mission_critical_unit s_mission_critical;
+typedef ai_mission_critical_actor s_mission_critical;
 
 // Pending sound entry: ai_handle_spatial_effect reads 28-byte entries at globals + 0x40.
 struct s_ai_sound_slot {
@@ -66,13 +66,13 @@ struct ai_globals_type {
     short active_ai_count;
     long last_player_shooting_time;
     long last_prop_track_cleanup_time; // Prop cleanup throttle.
-    s_ai_mission_critical_unit mission_critical_units[8];
+    ai_mission_critical_actor mission_critical_units[8];
     union { short current_mission_critical; s_cluster_reference cached_cluster_ref; };
     short pad47e;
     s_game_cluster_bit_vectors cached_pas;
 };
 
-typedef char actor_globals_size_mc[(sizeof(s_ai_mission_critical_unit) == 0x10) ? 1 : -1];
+typedef char actor_globals_size_mc[(sizeof(ai_mission_critical_actor) == 0x10) ? 1 : -1];
 typedef char actor_globals_size_globals[(sizeof(ai_globals_type) == 0x680) ? 1 : -1];
 
 typedef char actor_globals_cleanup_offset[((unsigned long)&((ai_globals_type *)0)->last_prop_track_cleanup_time == 0x3f8) ? 1 : -1];

@@ -30,7 +30,7 @@ struct path_node
     short pad42;
 };
 
-struct path_heap_entry { short node_index; short cost_estimate; };
+struct path_heap_element { short node_index; short cost_estimate; };
 
 struct path_state
 {
@@ -47,7 +47,7 @@ struct path_state
     short node_count;
     path_node node_list[2048];
     short heap_count;
-    path_heap_entry heap[2049];
+    path_heap_element heap[2049];
     unsigned short hash_table[8192];
     special_movement movement;
     s_hint_penalty_cache cache;

@@ -173,7 +173,7 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
     long unique_ids[52];
     long unique_id_count = 50;
     levels_get_multiplayer_map_ids(unique_ids, &unique_id_count);
-    levels_map_datum level;
+    s_level_datum level;
     long count = unique_id_count;
     for (long i = 0; i < count; i++) {
         long id = unique_ids[i];
@@ -186,7 +186,7 @@ bool c_gui_map_category_datasource::initialize(long mode) __restrict
             this->m_map_count++;
         }
     }
-    qsort(this->m_maps, this->m_map_count, sizeof(s_gui_selected_items_map_category_entry), game_variant_category_sort_proc);
+    qsort(this->m_maps, this->m_map_count, sizeof(s_map_category), game_variant_category_sort_proc);
     return 1;
 }
 
@@ -293,7 +293,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_text_value(long element_h
     if (element_handle >= 0 && element_handle < this->item_count()) {
         const c_gui_map_selected_item *item =
             this->item_at(element_handle);
-        s_gui_selected_items_block metadata;
+        s_ui_saved_game_item_metadata metadata;
         result = ui_saved_game_item_metadata_get_metadata_text(item->get_metadata(&metadata), value_name, value);
     }
     return result;
@@ -352,8 +352,8 @@ void c_gui_map_subitem_selectable_item_datasource::update_autosave_enumeration(l
             continue;
         if (m_map_count >= 151)
             continue;
-        s_gui_selected_items_block metadata;
-        ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), &item.metadata);
+        s_ui_saved_game_item_metadata metadata;
+        ui_saved_game_item_metadata_set((s_ui_saved_game_item_metadata *)(&metadata), &item.metadata);
         long index = m_map_count++;
         m_maps[index] = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(2),
             m_controller_index, &item.file, 0, -1, item.state == 2, 0);
@@ -451,10 +451,10 @@ void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(lo
                     metadata.file_type == 10 && metadata.map_id == m_enumeration_map_id &&
                     content_catalogue_content_item_get_game_file_reference((const c_content_catalogue *)session, handle, (s_file_reference *)&file))
                 {
-                    ui_saved_game_item_metadata_set((s_gui_selected_items_block *)name, &metadata);
+                    ui_saved_game_item_metadata_set((s_ui_saved_game_item_metadata *)name, &metadata);
                     int index = m_map_count++;
                     int special_type = content_catalogue_content_item_is_new(session, handle);
-                    m_maps[index] = c_gui_map_selected_item((const s_gui_selected_items_block *)name,
+                    m_maps[index] = c_gui_map_selected_item((const s_ui_saved_game_item_metadata *)name,
                         static_cast<e_gui_selected_item_location>(1), m_controller_index, &file, 0, -1,
                         content_catalogue_content_item_is_corrupt(session, handle), (unsigned char)special_type);
                 }
@@ -485,8 +485,8 @@ void c_gui_level_subitem_selectable_item_datasource::get_column_names(long *cons
     names[(*count)++] = _string_id_description;
 }
 
-// @address 0x5057e8 ??0c_gui_map_selected_item@@QAA@PBUs_gui_selected_items_block@@W4e_gui_selected_item_location@@JPBUs_file_reference@@JJEE@Z
-c_gui_map_selected_item::c_gui_map_selected_item(const s_gui_selected_items_block *metadata, e_gui_selected_item_location location,
+// @address 0x5057e8 ??0c_gui_map_selected_item@@QAA@PBUs_ui_saved_game_item_metadata@@W4e_gui_selected_item_location@@JPBUs_file_reference@@JJEE@Z
+c_gui_map_selected_item::c_gui_map_selected_item(const s_ui_saved_game_item_metadata *metadata, e_gui_selected_item_location location,
     long controller_index, const s_file_reference *file, long sort_order, long, unsigned char enabled, unsigned char corrupt) :
     c_gui_simple_selected_item(_gui_selected_item_map, metadata, location, enabled, corrupt)
 {
@@ -525,15 +525,15 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
     bool success = true;
     if (map_id != -1)
     {
-        levels_map_datum level;
+        s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
         {
             s_saved_game_item_metadata_packed record;
             saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&record,
                 controller_index, 10, level.name, (const wchar_t *)L"", 0, 0);
             record.map_id = map_id;
-            s_gui_selected_items_block metadata;
-            ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)((const char *)&record));
+            s_ui_saved_game_item_metadata metadata;
+            ui_saved_game_item_metadata_set((s_ui_saved_game_item_metadata *)(&metadata), (const s_saved_game_item_metadata_packed *)((const char *)&record));
             gui_selected_items_map_wstring_copy(metadata.description, level.description, 128);
             c_gui_map_selected_item *entry = &m_maps[m_map_count];
             *entry = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(0),
@@ -600,9 +600,9 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
             const c_gui_map_selected_item *entry = &m_maps[element_handle];
             if (entry->get_location() == 2)
             {
-                s_gui_selected_items_block metadata;
+                s_ui_saved_game_item_metadata metadata;
                 const void *info = entry->get_metadata(&metadata);
-                unsigned __int64 unique_id = ((const s_gui_selected_items_block *)info)->unique_id;
+                unsigned __int64 unique_id = ((const s_ui_saved_game_item_metadata *)info)->unique_id;
                 *value = saved_game_files_does_file_exist(m_controller_index, unique_id);
                 result = true;
             }
@@ -631,7 +631,7 @@ int map_selected_item_sort_proc(const void *a, const void *b)
     int result = 0;
     const c_gui_map_selected_item *map_a = (const c_gui_map_selected_item *)a;
     const c_gui_map_selected_item *map_b = (const c_gui_map_selected_item *)b;
-    s_gui_selected_items_block metadata_a, metadata_b;
+    s_ui_saved_game_item_metadata metadata_a, metadata_b;
     map_a->get_metadata(&metadata_a);
     map_b->get_metadata(&metadata_b);
     if (map_a->get_special_item_type() < map_b->get_special_item_type()) result = -1;

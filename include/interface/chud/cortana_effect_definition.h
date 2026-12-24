@@ -3,7 +3,7 @@
 #include "tag_files/tag_types.h"
 #include <stddef.h>
 
-struct s_cortana_effect_postprocessing
+struct s_cortana_background_effect_params
 {
     s_tag_block fov_effect;
     s_tag_block hsv_effect;
@@ -27,7 +27,7 @@ struct s_cortana_effect_definition
     s_tag_data footer_script;
     s_tag_reference cinematic_scene;
     long cinematic_anchor_name;
-    c_typed_tag_block<s_cortana_effect_postprocessing> background_effect_params;
+    c_typed_tag_block<s_cortana_background_effect_params> background_effect_params;
     s_tag_block texcam_effect_params;
     s_tag_block widgets;
     s_tag_block composite_effect_params;
@@ -36,5 +36,5 @@ typedef char cortana_effect_sound_size[(sizeof(s_cortana_effect_sound) == 0x14) 
 typedef char cortana_effect_sound_reference_offset[(offsetof(s_cortana_effect_sound, sound.index) == 0x10) ? 1 : -1];
 typedef char cortana_effect_definition_size[(sizeof(s_cortana_effect_definition) == 0x80) ? 1 : -1];
 typedef char cortana_effect_background_effect_params_offset[(offsetof(s_cortana_effect_definition, background_effect_params) == 0x50) ? 1 : -1];
-typedef char cortana_effect_rumble_offset[(offsetof(s_cortana_effect_postprocessing, rumble) == 0x24) ? 1 : -1];
+typedef char cortana_effect_rumble_offset[(offsetof(s_cortana_background_effect_params, rumble) == 0x24) ? 1 : -1];
 #endif

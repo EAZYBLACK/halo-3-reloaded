@@ -15,7 +15,7 @@
 // @address 0x4ae2d8 gui_screen_terminal_test_screen_index
 // @address 0x4ad140 get_error_text
 // @address 0x4ae678 ?handle_controller_input_message@c_gui_screen_terminal@@UAA_NPBVc_controller_input_message@@@Z
-// @address 0x4ae708 ?apply_initial_state@c_load_start_menu_pane_message@@UBAXPAVc_gui_screen_widget@@@Z
+// @address 0x4ae708 ?apply_initial_state@c_load_start_menu_pane_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
 // @address 0x4ad0b8 ?create_bitmap_widget@c_gui_screen_terminal@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 // @address 0x5000a8 ??0c_gui_bitmap_widget@@QAA@XZ
 // @address 0x4a9128 ??0c_gui_custom_bitmap_widget@@QAA@XZ
@@ -354,9 +354,9 @@ static __forceinline long gui_terminal_impulse_sound_new(long sound_index, float
     return game_sound_impulse_new_internal(sound_index, &parameters);
 }
 
-static __forceinline s_terminal_datum *gui_terminal_object_get(long terminal_index)
+static __forceinline _terminal_datum *gui_terminal_object_get(long terminal_index)
 {
-    return (s_terminal_datum *)object_get(terminal_index);
+    return (_terminal_datum *)object_get(terminal_index);
 }
 
 static __forceinline unsigned short gui_terminal_get_screen_state(long terminal_index)
@@ -453,7 +453,7 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
             float threshold = 1.0f - (position - offset) / width;
             threshold = PIN(threshold, k_terminal_translate_threshold_min, k_terminal_translate_threshold_max);
 
-            s_terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
+            _terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
             if (object->screen_state == _terminal_screen_dummy &&
                 gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_dummy && !object->screen_flags.test(3))
             {
@@ -505,7 +505,7 @@ extern "C" bool gui_screen_terminal_test_screen_index(c_gui_screen_terminal *ter
             }
             short difficulty = (short)campaign_difficulty;
             if (difficulty >= 0 && difficulty < 4) {
-                s_terminal_difficulty_definition *entry = &definition->displays[difficulty];
+                terminal_difficulty_setting *entry = &definition->displays[difficulty];
                 long string_list;
                 switch (state) {
                 case 1:
@@ -537,7 +537,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
     s_terminal_definition *definition;
     long campaign_difficulty;
     short difficulty;
-    s_terminal_difficulty_definition *entry;
+    terminal_difficulty_setting *entry;
     long string_list;
     long string_id;
     int text_id;
@@ -641,7 +641,7 @@ static const float k_gui_screen_terminals_rounding_bias = 0.5f;
 void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
 {
     short i;
-    s_terminal_difficulty_definition *display;
+    terminal_difficulty_setting *display;
     game_globals_storage *game_globals;
     s_terminal_definition *definition;
     long campaign_difficulty;
@@ -793,7 +793,7 @@ bool c_gui_screen_terminal::handle_controller_input_message(const c_controller_i
     return handled;
 }
 
-void c_load_start_menu_pane_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
+void c_load_start_menu_pane_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_start_menu_pane_screen_widget *pane = static_cast<c_start_menu_pane_screen_widget *>(screen_widget);
     float rotation = m_appearance_camera_yaw;

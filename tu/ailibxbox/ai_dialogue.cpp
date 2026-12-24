@@ -562,7 +562,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
     bool matched = false;
     if (object_index != -1) {
         unit_datum *o = dialogue_object_get_and_verify_type(object_index, -1);
-        s_object_definition *d = (s_object_definition *)dialogue_tag_get(0x6f626a65, o->object.definition);
+        _object_definition *d = (_object_definition *)dialogue_tag_get(0x6f626a65, o->object.definition);
         if (d->ai_properties.count > 0) {
             object_ai_properties *p = (object_ai_properties *)d->ai_properties.address;
             if (p->ai_type_name == name)
@@ -574,7 +574,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
                 long root = ai_get_root_vehicle(unit->object.parent);
                 if (root != -1) {
                     unit_datum *vehicle = dialogue_object_get_and_verify_type(root, 2);
-                    s_object_definition *vd = (s_object_definition *)dialogue_tag_get(0x76656869, vehicle->object.definition);
+                    _object_definition *vd = (_object_definition *)dialogue_tag_get(0x76656869, vehicle->object.definition);
                     if (vd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)vd->ai_properties.address;
                         if (p->ai_type_name == name)
@@ -587,7 +587,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
                     0x1003)->unit.current_weapon_index);
                 if (weapon != -1) {
                     unit_datum *w = dialogue_object_get_and_verify_type(weapon, 4);
-                    s_object_definition *wd = (s_object_definition *)dialogue_tag_get(0x77656170, w->object.definition);
+                    _object_definition *wd = (_object_definition *)dialogue_tag_get(0x77656170, w->object.definition);
                     if (wd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)wd->ai_properties.address;
                         if (p->ai_type_name == name)
@@ -732,7 +732,7 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
         long posture = actor_get_posture(actor_index);
         if (posture != 0)
         {
-            behavior_posture_info *posture_info = &k_behavior_posture_info[posture];
+            s_posture_info *posture_info = &k_behavior_posture_info[posture];
             if (posture_info && posture_info->debilitated_value != 0)
                 return false;
         }
@@ -884,7 +884,7 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *definitions, c_dialogu
             if (state) {
                 joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), state->jindex);
                 for (short i = 0; i < 10; i++) {
-                    joint_member *participant = &joint->participants[i];
+                    participant_entry *participant = &joint->participants[i];
                     if (participant->actor_index != NONE && participant->status == 3 &&
                         participant->actor_index != event->subject_unit->unit.actor_index &&
                         (!leader || actor_is_leader(event->subject_unit->unit.actor_index, participant->actor_index)))
@@ -1245,7 +1245,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *weight)
                 long dialogue_index = pattern_unit_get_dialogue(object);
                 if (dialogue_index == NONE)
                     break;
-                result = (((dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->flags & 1) == 0;
+                result = (((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->flags & 1) == 0;
             }
             break;
         case _dialogue_object_special_dialogue:
@@ -1255,7 +1255,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *weight)
                 long dialogue_index = pattern_unit_get_dialogue(object);
                 if (dialogue_index == NONE)
                     break;
-                result = (((dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->flags & 1) != 0;
+                result = (((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->flags & 1) != 0;
             }
             break;
         case _dialogue_object_grenade:
@@ -1559,12 +1559,12 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
 }
 
 // Vocalization record layout expected by the dialogue queue.
-typedef char dialogue_record_layout_0[(sizeof(unit_dialogue_vocalization_record) == 0x5c) ? 1 : -1];
-typedef char dialogue_record_layout_1[(offsetof(unit_dialogue_vocalization_record, duration) == 0x1c) ? 1 : -1];
-typedef char dialogue_record_layout_2[(offsetof(unit_dialogue_vocalization_record, ai_packet) + offsetof(unit_dialogue_information_packet,
+typedef char dialogue_record_layout_0[(sizeof(s_vocalization_record) == 0x5c) ? 1 : -1];
+typedef char dialogue_record_layout_1[(offsetof(s_vocalization_record, duration) == 0x1c) ? 1 : -1];
+typedef char dialogue_record_layout_2[(offsetof(s_vocalization_record, ai_packet) + offsetof(unit_dialogue_information_packet,
     listener_object_index) == 0x2c) ? 1 : -1];
-typedef char dialogue_record_layout_3[(offsetof(unit_dialogue_vocalization_record, notified) == 0x49) ? 1 : -1];
-typedef char dialogue_record_layout_4[(offsetof(unit_dialogue_vocalization_record, variant_designator) == 0x54) ? 1 : -1];
+typedef char dialogue_record_layout_3[(offsetof(s_vocalization_record, notified) == 0x49) ? 1 : -1];
+typedef char dialogue_record_layout_4[(offsetof(s_vocalization_record, variant_designator) == 0x54) ? 1 : -1];
 // @tu0-rdata 0x82022f04..0x82022f34
 static const long g_involuntary_vocalization_names[12] = { 0x0, 0x31c, 0x308, 0x2d, 0x2e, 0x309, 0x30a, 0x30b, 0x30c, 0x30d, 0x30e, 0x30f };
 // @rdata-end
@@ -1640,13 +1640,13 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
 {
     unit_datum *unit = dialogue_object_get_and_verify_type(unit_index, 0x1003);
     unit_datum *target = 0;
-    unit_dialogue_vocalization_record *record = 0;
+    s_vocalization_record *record = 0;
     actor_datum *actor = 0;
     unit_speech_item::s_information *information = &item->ai;
     if (information->listener_object_index != NONE)
         target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
     if (item->vocalization_record_index != NONE)
-        record = datum_get<unit_dialogue_vocalization_record>((s_data_array *)g_ai_dialogue_records, item->vocalization_record_index);
+        record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, item->vocalization_record_index);
     if (unit->unit.actor_index != NONE)
         actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
 
@@ -1844,7 +1844,7 @@ static __forceinline long ai_dialogue_unit_get_dialogue_variant(long unit_index)
     unit_datum *unit = (unit_datum *)dialogue_object_get_and_verify_type(unit_index, 0x1003);
     long dialogue_index = pattern_unit_get_dialogue(unit);
     if (dialogue_index != NONE)
-        variant = ((dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->mission_dialogue_designator;
+        variant = ((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->mission_dialogue_designator;
     return variant;
 }
 static __forceinline bool ai_dialogue_biped_is_stunned(long biped_index)
@@ -1979,7 +1979,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
         }
         if (valid && event->record_im_responding_to_index != NONE)
         {
-            unit_dialogue_vocalization_record *record = datum_get<unit_dialogue_vocalization_record>((s_data_array *)g_ai_dialogue_records, event->record_im_responding_to_index);
+            s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, event->record_im_responding_to_index);
             if (ai_dialogue_unit_get_dialogue_variant(unit_index) == record->variant_designator)
                 valid = false;
         }
@@ -2334,7 +2334,7 @@ bool dialogue_reply_event(long unit_index, long object_index, long reply_record_
 {
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
     s_data_array *record_data = (s_data_array *)g_ai_dialogue_records;
-    unit_dialogue_vocalization_record *record = datum_get<unit_dialogue_vocalization_record>(record_data, reply_record_index);
+    s_vocalization_record *record = datum_get<s_vocalization_record>(record_data, reply_record_index);
     void *object = object_try_and_get_and_verify_type(object_index, -1);
     short vocalization_index = record->vocalization;
     short option_count = 0;
@@ -2563,7 +2563,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     ai_information_packet *packet = (ai_information_packet *)information;
     if (record_index != NONE)
     {
-        unit_dialogue_vocalization_record *record = datum_get<unit_dialogue_vocalization_record>((s_data_array *)g_ai_dialogue_records, record_index);
+        s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, record_index);
         bool *notified = &record->notified;
         *notified = true;
         dialogue_reply_event(unit_index, record->ai_packet.listener_object_index, record_index, 0, 0);
@@ -2621,10 +2621,10 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
             if (target->unit.actor_index != NONE)
             {
                 actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), target->unit.actor_index);
-                unit_dialogue_vocalization_record *record = 0;
+                s_vocalization_record *record = 0;
                 float seconds = 1.5f;
                 if (record_index != NONE)
-                    record = datum_get<unit_dialogue_vocalization_record>((s_data_array *)g_ai_dialogue_records, record_index);
+                    record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, record_index);
                 if (record)
                     seconds = ai_dialogue_ticks_to_seconds(record->duration) + 1.0f;
                 if (actor->glance_priority <= 1)

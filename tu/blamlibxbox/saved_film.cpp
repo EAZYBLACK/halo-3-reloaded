@@ -319,7 +319,7 @@ struct s_saved_film_game_state_header
 
 // TU2 (12070): the screenshot's camera, written by the capture (main_screenshot_start_capture), stored in a
 // new 'scnc' chunk (version 2.1, 0x170 bytes) between the content header and the 'scnd' data chunk.
-struct s_saved_film_screenshot_camera_chunk
+struct s_blf_chunk_saved_screenshot_camera
 {
     s_blf_header header;
     long dummy_data_size;
@@ -332,7 +332,7 @@ struct s_saved_film_screenshot_header
 {
     __forceinline s_saved_film_screenshot_header() {}
     s_blffile_saved_game_file file;
-    s_saved_film_screenshot_camera_chunk camera;
+    s_blf_chunk_saved_screenshot_camera camera;
     s_blf_header screenshot;
     long data_size;
 };
@@ -351,7 +351,7 @@ struct s_saved_film_chunk_header
 };
 
 typedef char saved_film_timer_globals_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_manager_globals) == 0x10258))) ? 1 : -1];
-typedef char saved_film_screenshot_camera_chunk_size[(sizeof(s_saved_film_screenshot_camera_chunk) == 0x170) ? 1 : -1];
+typedef char saved_film_screenshot_camera_chunk_size[(sizeof(s_blf_chunk_saved_screenshot_camera) == 0x170) ? 1 : -1];
 typedef char saved_film_screenshot_header_size[(sizeof(s_saved_film_screenshot_header) == 0x2b8) ? 1 : -1];
 typedef char saved_film_screenshot_chunk_flags_offset[(offsetof(s_saved_film_screenshot_chunk, flags) == 0x10) ? 1 : -1];
 
@@ -2424,7 +2424,7 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     chunk.header.minor_version = 1;
     chunk.flags = 0;
     header.camera.header.chunk_type = 'scnc';
-    header.camera.header.chunk_size = sizeof(s_saved_film_screenshot_camera_chunk);
+    header.camera.header.chunk_size = sizeof(s_blf_chunk_saved_screenshot_camera);
     header.camera.header.major_version = 2;
     header.camera.header.minor_version = 1;
     memcpy(header.camera.camera_data, camera_data, sizeof(header.camera.camera_data));

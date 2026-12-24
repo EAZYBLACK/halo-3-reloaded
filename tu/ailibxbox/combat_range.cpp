@@ -331,7 +331,7 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
         if (m_leader_index != -1)
             leader_ready = datum_get<actor_datum>(combat_range_actor_data, m_leader_index)->goal_status == 3;
         for (short area_index = 0; area_index < task->areas.count; ++area_index) {
-            squads_area_zone_set_entry *area = (squads_area_zone_set_entry *)task->areas.address + area_index;
+            s_area_reference *area = (s_area_reference *)task->areas.address + area_index;
             if (leader_ready && !(area->flags & 1))
                 continue;
             short type = area->type;

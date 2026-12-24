@@ -24,7 +24,7 @@ public:
 };
 
 enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 };
-struct s_tag_resource_control_datum_data
+struct s_tag_resource_control_datum
 {
     s_datum_header header;
     unsigned char flags;
@@ -43,7 +43,7 @@ struct s_tag_resource_control_datum_data
 class c_tag_resource_control_datum {
 public:
     __forceinline c_tag_resource_control_datum(bool cache, long h, c_tag_resource_cache_control_datum_info *o,
-        s_tag_resource_control_datum_data *d, c_resource_buffer_handler *f)
+        s_tag_resource_control_datum *d, c_resource_buffer_handler *f)
         : handle(h), external_handle(c_tag_resource_cache_internal_handle(h).external),
           is_optional(c_tag_resource_cache_internal_handle(h).optional), cache_enabled(cache), owner_info(o), resource_datum(d), handler(f) {}
     int handle;
@@ -51,7 +51,7 @@ public:
     bool is_optional;
     unsigned char cache_enabled;
     c_tag_resource_cache_control_datum_info *owner_info;
-    s_tag_resource_control_datum_data *resource_datum;
+    s_tag_resource_control_datum *resource_datum;
     void set_state(e_tag_resource_control_datum_state state);
     bool always_required() const;
     __forceinline long get_absolute_internal_index() const { return handle & 0xffff; }

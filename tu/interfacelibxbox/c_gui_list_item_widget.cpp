@@ -35,7 +35,7 @@
 // @address 0x4a0840 ??0c_gui_widget@@QAA@W4e_gui_widget_type@@@Z
 // @address 0x4a0ec8 ?add_definition_fields@c_gui_widget@@SAXW4e_gui_widget_type@@PBUs_core_widget_definition@@PAUs_runtime_core_widget_definition@@PBTreal_rectangle2d@@_N@Z
 
-class c_font_cache;
+class c_font_cache_base;
 struct s_widget_animation_definition;
 
 class c_gui_text_widget;

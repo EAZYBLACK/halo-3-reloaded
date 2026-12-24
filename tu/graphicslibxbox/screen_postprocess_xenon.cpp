@@ -52,7 +52,7 @@ struct s_range_source {
     float value;
 };
 
-struct s_postprocess_color_settings {
+struct s_screen_effect_settings {
     float ex_positionure_boost;
     float hue_left;
     float hue_right;
@@ -674,9 +674,9 @@ extern "C" void screenshot_render_engine_crop_render_to_tile_size(long surface, 
         (c_rasterizer::e_sampler_filter_mode)(1), (c_rasterizer::e_sampler_address_mode)(1), 1.0f, 1.0f, 1.0f, 1.0f, 0);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)surface2, 0, 0, 0, 0);
 }
-// @address 0x46d588 ?postprocess_bloom_buffer@c_screen_postprocess@@SA?AW4e_surface@c_rasterizer@@W423@AAVc_camera_fx_values@@W4e_multires@3@@Z
+// @address 0x46d588 ?postprocess_bloom_buffer@c_screen_postprocess@@SA?AW4e_surface@c_rasterizer@@W423@AAVc_camera_fx_values@@W4e_splitscreen_res@3@@Z
 c_rasterizer::e_surface c_screen_postprocess::postprocess_bloom_buffer(c_rasterizer::e_surface source, c_camera_fx_values &fx_values,
-    c_rasterizer::e_multires multires)
+    c_rasterizer::e_splitscreen_res multires)
 {
     c_camera_fx_values *fx = &fx_values;
     int result = 0;
@@ -950,7 +950,7 @@ static __forceinline float screen_postprocess_xenon_get_display_exposure_stops(c
 }
 // @address 0x194310 screen_postprocess_render_view
 extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const render_camera *camera,
-    const s_postprocess_color_settings *color, long multires, const s_range_source *focus)
+    const s_screen_effect_settings *color, long multires, const s_range_source *focus)
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     c_rasterizer::end_high_quality_blend();
@@ -1049,7 +1049,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
         }
         c_rasterizer::end_high_quality_blend();
         result = (c_rasterizer::e_surface)c_screen_postprocess::postprocess_bloom_buffer(surface, *(c_camera_fx_values *)fx,
-            (c_rasterizer::e_multires)multires);
+            (c_rasterizer::e_splitscreen_res)multires);
     }
     if (result != c_rasterizer::_surface_none)
     {

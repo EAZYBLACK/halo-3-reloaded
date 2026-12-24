@@ -11,7 +11,7 @@ enum e_network_game_countdown_delayed_reason;
 // Replicated payload layouts shared by the parameter owner and its consumers.
 struct s_network_session_privacy_mode
 {
-    e_network_game_privacy privacy_mode;
+    e_network_session_privacy privacy_mode;
     long closed_mode;
     long maximum_player_count;
     bool is_closed_by_user;

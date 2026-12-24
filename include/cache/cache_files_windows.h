@@ -45,7 +45,7 @@ void cached_map_file_get_path(e_map_file_index index, char *path, unsigned int s
 
 
 // Shared declarations used by cache_files_windows.cpp.
-struct s_cache_files_windows_pending_load;
+struct s_cache_file_copy_globals;
 struct s_cache_files_windows_completion
 {
     s_lruv_completion result;
@@ -89,7 +89,7 @@ public:
     virtual void terminate(const void *);
 };
 
-extern "C" s_cache_files_windows_pending_load g_cache_files_windows_pending_load;
+extern "C" s_cache_file_copy_globals g_cache_files_windows_pending_load;
 extern "C" s_cache_files_windows_stream_state g_cache_files_windows_stream_state;
 extern "C" c_cache_file_copy_optional_cache_callback g_cache_file_copy_optional_cache_callback;
 

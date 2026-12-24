@@ -83,7 +83,7 @@
 #include "interface/gui_selected_items_game_variant.h"
 #include "interface/controller_inline.h"
 
-enum e_network_game_privacy;
+enum e_network_session_privacy;
 struct s_saved_film_description;
 enum e_session_game_start_status;
 enum e_session_game_start_error;
@@ -1751,7 +1751,7 @@ bool user_interface_remote_squad_contains_local_peer(const s_network_squad_statu
     {
         for (long player_index = 0; player_index < squad->details.player_count && !result; player_index++)
         {
-            const s_network_squad_status_player *player = &squad->details.players[player_index];
+            const s_player_information *player = &squad->details.players[player_index];
             for (e_controller_index index = first_controller(); index != _controller_none && !result;
                 index = next_controller(index))
             {

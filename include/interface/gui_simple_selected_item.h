@@ -21,7 +21,7 @@ public:
     }
 
     // A saved-file item: clears the metadata block, then copies the caller's block in.
-    __forceinline c_gui_simple_selected_item(e_gui_selected_item_type type, const s_gui_selected_items_block *metadata,
+    __forceinline c_gui_simple_selected_item(e_gui_selected_item_type type, const s_ui_saved_game_item_metadata *metadata,
         e_gui_selected_item_location location, unsigned char corrupt, unsigned char is_new)
     {
         m_selection_type = type;
@@ -79,7 +79,7 @@ public:
     bool m_enabled;
     union { bool m_corrupt; unsigned char m_corrupt_byte; };
     union { bool m_is_new; unsigned char m_is_new_byte; };
-    s_gui_selected_items_block m_metadata;
+    s_ui_saved_game_item_metadata m_metadata;
 };
 
 #endif

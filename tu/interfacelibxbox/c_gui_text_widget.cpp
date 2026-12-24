@@ -98,7 +98,7 @@ static __forceinline void c_gui_text_widget_set_animated_state_baseline_base(s_a
     baseline->font = 0;
 }
 
-class c_font_cache;
+class c_font_cache_base;
 
 
 c_gui_text_widget::c_gui_text_widget() : c_gui_widget(_gui_text_widget)
@@ -505,8 +505,8 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
 }
 
 
-// @address 0x4fff10 ?get_text_bounds@c_gui_text_widget@@QAA_NPAVc_font_cache@@PATrectangle2d@@@Z
-bool c_gui_text_widget::get_text_bounds(c_font_cache *font_cache, rectangle2d *rectangle)
+// @address 0x4fff10 ?get_text_bounds@c_gui_text_widget@@QAA_NPAVc_font_cache_base@@PATrectangle2d@@@Z
+bool c_gui_text_widget::get_text_bounds(c_font_cache_base *font_cache, rectangle2d *rectangle)
 {
     bool result = false;
     rectangle2d screen_bounds;

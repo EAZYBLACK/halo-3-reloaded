@@ -10,7 +10,7 @@ struct s_simulation_breakable_surface_damage_event_data {
     real_point3d epicenter;
 };
 
-struct s_simulation_damage_section_response_event_data {
+struct s_simulation_damage_section_response_data {
     long damage_section_index;
     long response_index;
     long response_type;
@@ -19,6 +19,6 @@ struct s_simulation_breakable_surface_group_creation_data { unsigned short group
 struct s_simulation_breakable_surface_group_state_data { unsigned char damaged_surfaces[4]; };
 
 typedef char simulation_breakable_surface_damage_size[(sizeof(s_simulation_breakable_surface_damage_event_data) == 0x18) ? 1 : -1];
-typedef char simulation_damage_section_response_size[(sizeof(s_simulation_damage_section_response_event_data) == 0xc) ? 1 : -1];
+typedef char simulation_damage_section_response_size[(sizeof(s_simulation_damage_section_response_data) == 0xc) ? 1 : -1];
 
 #endif

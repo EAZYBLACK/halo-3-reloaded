@@ -3283,7 +3283,7 @@ extern "C" bool actor_moving_vehicle_test_destination(long actor_index, long veh
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_path *path = &actor->path;
     object_datum *object = actor_moving_destination_vehicle_object_get(vehicle_index);
-    s_object_definition *definition = (s_object_definition *)tag_get('vehi', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('vehi', object->definition_index);
     long current_step_index = path->step_index;
     bool last_step = current_step_index + 1 >= path->step_count;
     long definition_index = object->definition_index;

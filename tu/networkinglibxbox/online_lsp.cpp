@@ -64,7 +64,7 @@ public:
 };
 }
 #include "networking/online/online_lsp_manager.h"
-struct s_lsp_raw_server {
+struct s_server_connect_info {
     c_static_string<16> ip;
     unsigned short port;
     c_static_string<200> services_supported;
@@ -108,7 +108,7 @@ __forceinline bool c_online_lsp_manager::has_had_recent_activity()
     return result;
 }
 c_online_lsp_manager g_online_lsp_manager;
-const s_lsp_raw_server k_additional_raw_upload_address_list[1] = { { "0.0.0.0", 0, "" } };
+const s_server_connect_info k_additional_raw_upload_address_list[1] = { { "0.0.0.0", 0, "" } };
 const c_static_string<4> g_server_descriptions[5] = { "ttl", "usr", "shr", "web", "dbg" };
 
 void c_online_lsp_manager::server_connected(long token) {
@@ -319,16 +319,16 @@ bool c_online_lsp_manager::register_best_server(e_online_lsp_service_type servic
 
 static __forceinline unsigned short online_lsp3_random_port()
 {
-    s_online_lsp_configuration *configuration = &g_network_configuration.online_lsp;
+    s_lsp_configuration *configuration = &g_network_configuration.online_lsp;
     short lower = (short)configuration->port;
     long upper = configuration->port + configuration->port_count;
     return (unsigned short)random_range(get_local_random_seed_address(), (short)lower, (short)upper);
 }
 static __forceinline void online_lsp3_initialize_configuration()
 {
-    s_online_lsp_configuration empty;
+    s_lsp_configuration empty;
     memset(&empty, 0, sizeof(empty));
-    s_online_lsp_configuration *configuration = &g_network_configuration.online_lsp;
+    s_lsp_configuration *configuration = &g_network_configuration.online_lsp;
     if (memcmp(configuration, &empty, sizeof(empty)) == 0) {
         configuration->port = 1001;
         configuration->port_count = 2;

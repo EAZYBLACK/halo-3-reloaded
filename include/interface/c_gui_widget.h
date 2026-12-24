@@ -14,8 +14,8 @@ union real_rectangle2d;
 union real_vector2d;
 union rectangle2d;
 struct s_animation_transform;
-struct s_gui_bitmap_keyframe;
-struct s_gui_texture_offset_keyframe;
+struct s_sprite_keyframe_block;
+struct s_texture_coordinate_keyframe_block;
 struct s_gui_widget_render_data;
 struct s_widget_animation_definition;
 
@@ -36,9 +36,9 @@ extern "C" void gui_widget_calculate_animation_transform(
 
 
 extern "C" void apply_texture_coordinate_animation(s_animation_transform *transform, float time, bool combine,
-    const s_gui_texture_offset_keyframe *start, const s_gui_texture_offset_keyframe *end, const c_function_definition *function);
+    const s_texture_coordinate_keyframe_block *start, const s_texture_coordinate_keyframe_block *end, const c_function_definition *function);
 extern "C" void apply_sprite_animation(s_animation_transform *transform, float time, bool combine,
-    const s_gui_bitmap_keyframe *start, const s_gui_bitmap_keyframe *end, const c_function_definition *function);
+    const s_sprite_keyframe_block *start, const s_sprite_keyframe_block *end, const c_function_definition *function);
 
 template<typename t_type> class c_robust_pointer;
 template<typename t_type> bool c_gui_widget_robust_pointer_valid(c_robust_pointer<t_type> *pointer);

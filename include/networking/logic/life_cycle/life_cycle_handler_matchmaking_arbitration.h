@@ -24,7 +24,7 @@ private:
     unsigned int arbitration_flags;
     unsigned long arbitration_start_time;
     unsigned long completion_start_time;
-    s_online_arbitration_result arbitration_result;
+    s_arbitration_registration_result arbitration_result;
 };
 
 typedef char matchmaking_arbitration_handler_size[(sizeof(void *) != 4 || ((sizeof(c_life_cycle_state_handler_matchmaking_arbitration) == 0x1c0))) ? 1 : -1];

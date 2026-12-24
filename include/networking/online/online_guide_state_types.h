@@ -28,7 +28,7 @@ struct s_compose_string
     c_static_wchar_string<256> text;
 };
 
-struct s_compose_text
+struct s_custom_message_text
 {
     c_static_wchar_string<256> title;
     c_static_wchar_string<256> game_message;
@@ -76,7 +76,7 @@ public:
     {
     }
     __forceinline c_show_custom_message_compose_task(const char *file, long line, long controller, unsigned __int64 xuid, long value,
-        const char *name, const s_service_record_identity *identity, const s_compose_text *texts)
+        const char *name, const s_service_record_identity *identity, const s_custom_message_text *texts)
         : c_overlapped_task(file, line),
           controller_index(controller),
           source(xuid, value, name, identity),
@@ -105,7 +105,7 @@ private:
     long controller_index;
     unsigned long padding;
     s_compose_data source;
-    s_compose_text m_texts;
+    s_custom_message_text m_texts;
     s_compose_button buttons[4];
     unsigned long button_count;
     s_compose_custom_data custom_data;

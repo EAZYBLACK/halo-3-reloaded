@@ -1075,7 +1075,7 @@ void c_rasterizer::dispose_from_old_map()
         rasterizer_main_lens_flares_reset();
         c_atmosphere_fog_interface::disable_atmosphere();
         rasterizer_main_reset_color_tweaking();
-        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
+        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
     }
 }
 
@@ -2614,8 +2614,8 @@ void c_rasterizer::initialize()
 {
     rasterizer_text_cache_initialize();
     g_rasterizer_implicit_geometry_data = g_rasterizer_implicit_geometry_data_allocator.reserve_memory(
-        "rasterizer", "implicit geometry data", sizeof(s_implicit_geometry_globals), 0);
-    memset(g_rasterizer_implicit_geometry_data, 0, sizeof(s_implicit_geometry_globals));
+        "rasterizer", "implicit geometry data", sizeof(s_rasterizer_implicit_geometry_globals), 0);
+    memset(g_rasterizer_implicit_geometry_data, 0, sizeof(s_rasterizer_implicit_geometry_globals));
     initialize_circle_strip();
     rasterizer_main_initialize_loading_resources(&g_main_render_loading_globals.loading);
     rasterizer_main_initialize_loading_camera_curves((real_point2d **)&g_main_render_loading_globals.camera_curves);

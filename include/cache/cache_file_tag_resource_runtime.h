@@ -22,14 +22,14 @@ public:
     bool m_cache_streaming_data;
 };
 
-struct s_cache_file_resource_element_set;
+struct c_cache_file_resource_uber_location_table;
 struct s_cache_file_tag_resource_set_iterator
 {
-    __forceinline s_cache_file_tag_resource_set_iterator(s_cache_file_resource_element_set *set, bool streaming) :
+    __forceinline s_cache_file_tag_resource_set_iterator(c_cache_file_resource_uber_location_table *set, bool streaming) :
         m_resource_location_table(set), m_streaming(streaming), m_next_index(0) {}
     virtual bool next_tracked_page_handle(long *out_handle, long *out_first_index);
 
-    s_cache_file_resource_element_set *m_resource_location_table;
+    c_cache_file_resource_uber_location_table *m_resource_location_table;
     bool m_streaming;
     long m_next_index;
 };
@@ -47,7 +47,7 @@ class c_cache_file_tag_resource_runtime_manager_storage;
 class c_allocation_base;
 class c_tag_resource_cache_file_access_cache;
 class c_tag_resource_cache_thread_lock_lock_freeish;
-struct s_cache_file_resource_element_set;
+struct c_cache_file_resource_uber_location_table;
 
 extern "C" void cache_file_tag_resource_compute_required_flags(
     c_cache_file_tag_resource_runtime_manager *runtime, void *resource_bits, void *tag_bits);
@@ -60,9 +60,9 @@ extern "C" void tag_resources_lock_render(void);
 extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_tag_resource_runtime_manager_storage *storage, c_allocation_base *allocator);
 struct s_geometry_globals;
 extern "C" int cache_file_tag_resource_runtime_dispose(s_geometry_globals *globals);
-extern "C" long cache_file_resource_get_first_handle_datum(const s_cache_file_resource_element_set *set, long index);
+extern "C" long cache_file_resource_get_first_handle_datum(const c_cache_file_resource_uber_location_table *set, long index);
 extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_lock_lock_freeish_acquire_access_cache(c_tag_resource_cache_thread_lock_lock_freeish *lock);
-extern "C" long tag_resource_fixed_array_get_second_handle(const s_cache_file_resource_element_set *set, long index);
+extern "C" long tag_resource_fixed_array_get_second_handle(const c_cache_file_resource_uber_location_table *set, long index);
 extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, long file_index, long flags, const char *file_name);
 
 struct s_cache_file_bit_vector_target;
@@ -88,18 +88,18 @@ class c_allocation_base;
 template <typename t_type> class c_basic_buffer;
 class c_cache_file_tag_resource_page_demand;
 class c_tag_resource_cache_file_datum_handler;
-class c_cache_file_tag_resource_runtime_window_allocator_storage;
+class c_cache_file_tag_resource_location_handler;
 class c_indirect_cache_file_bulk_read_iterator;
 class c_indirect_cache_file_location_atlas;
 class c_physical_memory_allocation;
 class c_sound_cache_hash_source;
 class c_tag_resource_cache_new;
-class c_tag_resource_controller_page_table_io_listener;
+class c_tag_resource_page_table_io_listener;
 class c_tag_resource_page_table;
 template <typename t_type> class c_wrapped_array;
 struct s_tag_resource_interop_type;
 struct s_cache_file_tag_resource_page_request;
-struct s_cache_file_tag_resource_page_state;
+struct c_cache_file_tag_resource_codec_service;
 struct s_cache_file_tag_resource_cursor;
 struct s_cache_file_tag_resource_cursor_source;
 struct s_cache_file_tag_resource_external_access_flush_view;
@@ -107,7 +107,7 @@ struct s_tag_resource_cache_external_access_hash_table;
 struct s_cache_file_tag_resource_file_globals;
 struct s_cache_file_tag_resource_page_reader;
 struct s_cache_file_tag_resource_physical_globals;
-struct s_cache_file_tag_resource_relocation_list;
+struct c_cache_file_resource_rollover_table;
 struct s_cache_file_tag_resource_sort_key_predicate;
 struct s_cache_file_tag_resource_sort_predicate;
 struct s_geometry_globals;
@@ -115,14 +115,14 @@ struct s_sound_cache_hash_state;
 struct s_tag_persistent_identifier;
 
 // Maps each codec identifier of a resource layout table to its handler result.
-struct s_cache_file_tag_resource_codec_resolver
+struct c_cache_file_decompressor_registry
 {
     virtual void *resolve(const s_tag_persistent_identifier *codec) = 0;
 };
 
 // The resolver main_game_internal_open_caches hands to initialize_for_new_map:
 // runs every k_tag_resource_handler_table entry whose key equals the codec.
-struct s_cache_file_tag_resource_handler_table_resolver : s_cache_file_tag_resource_codec_resolver
+struct s_cache_file_tag_resource_handler_table_resolver : c_cache_file_decompressor_registry
 {
     virtual void *resolve(const s_tag_persistent_identifier *codec);
 };
@@ -138,7 +138,7 @@ extern "C" void cache_file_tag_resource_sort_heap_by_key(s_cache_file_tag_resour
 extern "C" void cache_file_tag_resource_sort_adjust_heap_by_key(s_cache_file_tag_resource_relocation *first, long hole, long bottom,
     s_cache_file_tag_resource_relocation value, s_cache_file_tag_resource_sort_key_predicate predicate);
 extern "C" void cache_file_resource_rollover_table_handle_resize(
-    s_cache_file_tag_resource_relocation_list *list, c_basic_buffer<void> old_buffer, c_basic_buffer<void> buffer);
+    c_cache_file_resource_rollover_table *list, c_basic_buffer<void> old_buffer, c_basic_buffer<void> buffer);
 extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle);
 extern "C" bool cache_file_is_ready(const char *path);
 extern "C" bool tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_table *page_table);
@@ -151,7 +151,7 @@ extern "C" void tag_resource_cache_controller_mark_necessary_resources(void *sta
 extern "C" void main_loop_pregame(void);
 extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resource_cache_new *cache, long resource, long unknown);
 extern "C" bool tag_resource_page_table_restore_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
-    c_tag_resource_controller_page_table_io_listener *listener);
+    c_tag_resource_page_table_io_listener *listener);
 extern "C" { extern const s_tag_resource_interop_type *k_tag_resource_interop_types[]; }
 struct s_cache_file_tag_resource_cursor_storage;
 extern "C" s_cache_file_tag_resource_cursor *cache_file_tag_resource_cursor_new(

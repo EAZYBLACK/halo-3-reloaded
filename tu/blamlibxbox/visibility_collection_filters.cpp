@@ -17,19 +17,19 @@ void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
     {
         bool found = false;
         bool camera_flag = false;
-        s_object_hierarchy &root = items.root_objects[root_index];
+        s_visible_object_hierarchy &root = items.root_objects[root_index];
         if (root.visibility_object_index_count > 0)
         {
-            s_object_visibility &visibility = items.objects[root.first_visibility_object_index];
+            s_visible_object_render_visibility &visibility = items.objects[root.first_visibility_object_index];
             for (long camera_index = camera_root_start; camera_index < camera_root_count && found == 0; camera_index++)
             {
-                s_object_hierarchy &camera_root = items.root_objects[camera_index];
+                s_visible_object_hierarchy &camera_root = items.root_objects[camera_index];
                 if (camera_root.visibility_object_index_count > 0)
                 {
                     for (long object_index = camera_root.first_visibility_object_index;
                         object_index < camera_root.first_visibility_object_index + camera_root.visibility_object_index_count && found == 0; object_index++)
                     {
-                        s_object_visibility &camera_visibility = items.objects[object_index];
+                        s_visible_object_render_visibility &camera_visibility = items.objects[object_index];
                         found |= camera_visibility.render_setup.object_index - visibility.render_setup.object_index == 0;
                         camera_flag = (camera_root.flags & 1) != 0;
                     }

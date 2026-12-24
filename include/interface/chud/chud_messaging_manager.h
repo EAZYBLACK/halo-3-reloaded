@@ -11,7 +11,7 @@ enum { k_chud_message_medal_count = 4 };
 enum { k_chud_message_count = 5 };
 enum { k_chud_message_length = 96 };
 
-struct s_chud_text_entry
+struct s_state_message
 {
     wchar_t text[k_chud_message_length];
     long : 32;
@@ -27,8 +27,8 @@ struct s_chud_text_entry
 struct c_chud_messaging_manager
 {
     s_chud_medal_message m_medals[k_chud_message_medal_count];
-    s_chud_message m_messages[k_chud_message_count];
-    s_chud_text_entry m_state_messages[4];
+    s_normal_message m_messages[k_chud_message_count];
+    s_state_message m_state_messages[4];
 
     __forceinline long get_new_message_index()
     {
@@ -37,7 +37,7 @@ struct c_chud_messaging_manager
         long oldest_index = -1;
         for (long message_index = 0; message_index < k_chud_message_count; message_index++)
         {
-            s_chud_message *message = &m_messages[message_index];
+            s_normal_message *message = &m_messages[message_index];
             if (!message->valid)
             {
                 index = message_index;
@@ -79,8 +79,8 @@ private:
 
 };
 
-typedef char chud_text_entry_size[(sizeof(s_chud_text_entry) == 0xe0) ? 1 : -1];
-typedef char chud_text_entry_valid_offset[(offsetof(s_chud_text_entry, valid) == 0xd0) ? 1 : -1];
+typedef char chud_text_entry_size[(sizeof(s_state_message) == 0xe0) ? 1 : -1];
+typedef char chud_text_entry_valid_offset[(offsetof(s_state_message, valid) == 0xd0) ? 1 : -1];
 typedef char chud_manager_state_messages_offset[(offsetof(c_chud_messaging_manager, m_state_messages) == 0x518) ? 1 : -1];
 typedef char chud_messaging_manager_size[(sizeof(c_chud_messaging_manager) == 0x898) ? 1 : -1];
 

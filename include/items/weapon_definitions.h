@@ -90,7 +90,7 @@ struct s_weapon_trigger_definition {
     float lock_on_grace_period;
 };
 /* one barrel firing effect: its shot count range and the effect/damage/rider damage per firing kind (fire, misfire, empty, secondary) */
-struct s_barrel_firing_effect {
+struct barrel_firing_effect {
     short shot_count_lower_bound;
     short shot_count_upper_bound;
     s_tag_reference effects[4];
@@ -186,12 +186,12 @@ struct s_weapon_barrel_definition {
     float runtime_error_acceleration_rate;
     float runtime_error_deceleration_rate;
     long firing_effect_count;
-    TAG_POINTER(s_barrel_firing_effect) firing_effects;
+    TAG_POINTER(barrel_firing_effect) firing_effects;
     long firing_effect_definition;          /* (0x134 bytes) */
 };
-typedef char weapon_item_definition_size[(sizeof(s_item_definition) == 0x1ac) ? 1 : -1];
+typedef char weapon_item_definition_size[(sizeof(_item_definition) == 0x1ac) ? 1 : -1];
 struct weapon_definition {
-    s_item_definition item;
+    _item_definition item;
     union {
         unsigned long flags;
         c_flags_no_init<e_weapon_definition_flags, unsigned long, 30> m_flags;

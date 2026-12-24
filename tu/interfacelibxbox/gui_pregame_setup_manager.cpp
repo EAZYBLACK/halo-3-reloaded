@@ -100,7 +100,7 @@ struct s_pregame_setup_work {
     char map_name[256];                                      // +0
     union {
         char variant_storage[sizeof(c_game_variant)];          // +256
-        levels_map_datum level;
+        s_level_datum level;
     };
     __forceinline c_game_variant &variant() { return *(c_game_variant *)variant_storage; }
     u_options_buffer options_buffer;                         // +1120
@@ -273,7 +273,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
     e_campaign_id campaign_id;
     e_map_id map_id;
     s_hopper_information hopper_information;
-    levels_map_datum level;
+    s_level_datum level;
     switch (type) {
     case _gui_selected_item_map: {
         const c_map_variant *map_variant =
@@ -481,13 +481,13 @@ static __forceinline bool pregame_setup_controller_in_use(const c_controller_int
 // These overlapping buffers are filled by the storage and setup APIs.
 
 // @address 0x4ba4e8 gui_pregame_setup_manager_restore_game_setup_internal
-extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup)
+extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_pregame_setup_manager *manager, s_gui_single_game_setup_storage *setup)
 {
     unsigned char *item_locked = manager->m_selected_from_recent_list;
     s_pregame_setup_work work_data;
     char (&map_name)[256] = work_data.map_name;
     c_game_variant &variant = work_data.variant();
-    levels_map_datum &level = work_data.level;
+    s_level_datum &level = work_data.level;
     u_options_buffer &options_buffer = work_data.options_buffer;
     int &request_mode = work_data.request_mode;
     u_pregame_setup_data &request_setup = work_data.request_setup;
@@ -828,7 +828,7 @@ bool user_interface_networking_enter_pregame_location(long game_mode)
 }
 
 // @address 0x4ba2b8 gui_pregame_setup_manager_save_game_setup
-extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void *stored_setup, s_pregame_setup_params *storage)
+extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void *stored_setup, s_gui_single_game_setup_storage *storage)
 {
     const s_pregame_stored_setup_layout *source = static_cast<const s_pregame_stored_setup_layout *>(stored_setup);
     switch (mode)
@@ -941,7 +941,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
     {
     case _gui_selection_type_level:
     {
-        levels_map_datum level;
+        s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.map_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, (s_datum *)&level)
             && test_bit(level.flags, 2)
            

@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-struct s_damage_model_material;
+struct s_model_material;
 struct s_model_damage_info;
 struct s_damage_owner;
 struct s_damage_data;
@@ -12,7 +12,7 @@ union real_vector3d;
 // The 0x3c-byte object_deplete_body_internal response, as accessed by damage.cpp.
 struct s_destroy_routine_response
 {
-    const s_damage_model_material *material;
+    const s_model_material *material;
     const s_model_damage_info *damage_info;
     short body_part;
     long region_index;

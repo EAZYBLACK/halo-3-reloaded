@@ -179,11 +179,11 @@ template<typename t_type> static __forceinline void store_ordered(t_type *destin
 
 // the window manager's render pass for one window: snapshot each screen's assembled render list under the
 // font cache lock, then draw the entries that fall between the projection planes
-struct s_window_manager_render_snapshot
+struct s_window_manager_static_render_data
 {
     __declspec(align(4)) unsigned char render_data_buffer[k_render_data_size_large];
     long render_data_buffer_count;
-    s_window_manager_render_list_entry render_list[384];
+    s_depth_sorted_render_widget render_list[384];
     long current_count;
 };
 class window_manager_render_font_cache_lock
@@ -1105,7 +1105,7 @@ extern "C" void window_manager_render(
         }
         font_cache_unlock(&font_lock);
     }
-    s_window_manager_render_snapshot snapshot;
+    s_window_manager_static_render_data snapshot;
     for (long screen_index = 0; screen_index < screen_count; screen_index++) {
         snapshot.current_count = 0;
         {
@@ -1134,7 +1134,7 @@ extern "C" void window_manager_render(
             near_plane -= camera_distance;
             far_plane -= camera_distance;
             for (long entry_index = 0; entry_index < entry_count; entry_index++) {
-                s_window_manager_render_list_entry *entry = &snapshot.render_list[entry_index];
+                s_depth_sorted_render_widget *entry = &snapshot.render_list[entry_index];
                 if (!(near_plane > entry->rendered_depth) && !(entry->rendered_depth > far_plane)) {
                     const s_gui_widget_render_data *render_data =
                         buffer.get_as_type_from_offset<const s_gui_widget_render_data>(entry->render_data_offset);
@@ -1716,8 +1716,8 @@ static __forceinline float user_interface_window_manager_absolute(const float &v
 // @address 0x499c98 ?gui_widget_depth_sort_proc@@YAHPBX0@Z
 int gui_widget_depth_sort_proc(const void *first_entry, const void *second_entry)
 {
-    const s_window_manager_render_list_entry *first = static_cast<const s_window_manager_render_list_entry *>(first_entry);
-    const s_window_manager_render_list_entry *second = static_cast<const s_window_manager_render_list_entry *>(second_entry);
+    const s_depth_sorted_render_widget *first = static_cast<const s_depth_sorted_render_widget *>(first_entry);
+    const s_depth_sorted_render_widget *second = static_cast<const s_depth_sorted_render_widget *>(second_entry);
     float epsilon = k_window_manager_depth_epsilon;
     float first_depth = first->rendered_depth;
     float second_depth = second->rendered_depth;
@@ -2244,7 +2244,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                             screen, render_state, controller_index);
                     long render_count = render_state->current_count;
                     if (render_count > 0)
-                        qsort(render_state->render_list, render_count, sizeof(s_window_manager_render_list_entry), gui_widget_depth_sort_proc);
+                        qsort(render_state->render_list, render_count, sizeof(s_depth_sorted_render_widget), gui_widget_depth_sort_proc);
                 }
             }
         }

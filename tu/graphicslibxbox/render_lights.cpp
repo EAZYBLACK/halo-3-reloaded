@@ -157,8 +157,8 @@ extern "C" void render_cpu_light_callback(long light_index, long unused, float s
  }
 }
 
-// @address 0x474158 ?initialize_simple_light@c_lights_view@@SAXPAUsimple_light@@Treal_point3d@@Treal_rgb_color@@MMTreal_vector3d@@MMM@Z
-void c_lights_view::initialize_simple_light(simple_light *light, real_point3d position, real_rgb_color color, float intensity, float radius,
+// @address 0x474158 ?initialize_simple_light@c_lights_view@@SAXPAUs_simple_light@@Treal_point3d@@Treal_rgb_color@@MMTreal_vector3d@@MMM@Z
+void c_lights_view::initialize_simple_light(s_simple_light *light, real_point3d position, real_rgb_color color, float intensity, float radius,
     real_vector3d direction, float angle, float exponent, float diffuse)
 {
  light->position=position;
@@ -245,7 +245,7 @@ extern "C" void lights_view_submit_single_expensive_light(c_lights_view *state, 
  if(radius<=0.0f) radius=5.0f;
  if(angle<=0.0f) angle=0.5f;
  if(exponent<=0.0f) exponent=1.0f;
- simple_light *light=&state->m_local_light;
+ s_simple_light *light=&state->m_local_light;
  c_lights_view::initialize_simple_light(light,position,color,intensity,radius,direction,angle,exponent,diffuse);
  render_lights_submit_simple_light_draw_list_to_shader((const float *)light,1);
 }

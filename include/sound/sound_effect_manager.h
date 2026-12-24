@@ -18,11 +18,11 @@ extern "C" void sound_effect_manager_stop_all(void);
 
 struct s_sound_event_callbacks;
 struct s_sound_source;
-struct sound_effect_manager_definition;
+struct s_sound_effect_definition;
 
-extern "C" long sound_effect_new(const sound_effect_manager_definition *definition);
+extern "C" long sound_effect_new(const s_sound_effect_definition *definition);
 
-extern "C" bool sound_playback_has_sound_effect_components(long sound_index, long playback_index, const sound_effect_manager_definition **out_definition);
+extern "C" bool sound_playback_has_sound_effect_components(long sound_index, long playback_index, const s_sound_effect_definition **out_definition);
 void sound_effect_get_source(long sound_effect_index, s_sound_source *sound_source);
 void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_definition *impulse_definition);
 

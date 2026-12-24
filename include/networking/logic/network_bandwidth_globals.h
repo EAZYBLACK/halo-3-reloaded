@@ -5,7 +5,7 @@
 
 class c_network_observer;
 struct s_bandwidth_configuration;
-struct s_bandwidth_history {
+struct s_network_bandwidth_persistent_data {
   long qos_count;
   long qos[8];
   long measurement_count;
@@ -15,12 +15,12 @@ struct s_bandwidth_history {
 };
 
 
-struct s_bandwidth_globals
+struct s_network_bandwidth_globals
 {
     bool initialized;
     c_network_observer *observer;
     s_bandwidth_configuration *configuration;
-    s_bandwidth_history *history;
+    s_network_bandwidth_persistent_data *history;
     bool online_network_environment;
     bool tracking;
     bool in_game;
@@ -30,11 +30,11 @@ struct s_bandwidth_globals
     long estimated_max_machine_count;
 };
 
-typedef char bandwidth_globals_size[(sizeof(void *) != 4 || ((sizeof(s_bandwidth_globals) == 0x24))) ? 1 : -1];
-typedef char bandwidth_globals_observer_offset[(sizeof(void *) != 4 || ((offsetof(s_bandwidth_globals, observer) == 4))) ? 1 : -1];
-typedef char bandwidth_globals_tracking_start_timestamp_offset[(sizeof(void *) != 4 || ((offsetof(s_bandwidth_globals, tracking_start_timestamp) == 0x14))) ? 1 : -1];
-typedef char estimated_bps_globals_estimated_bps_offset[(sizeof(void *) != 4 || ((offsetof(s_bandwidth_globals, estimated_bps) == 0x1c))) ? 1 : -1];
+typedef char bandwidth_globals_size[(sizeof(void *) != 4 || ((sizeof(s_network_bandwidth_globals) == 0x24))) ? 1 : -1];
+typedef char bandwidth_globals_observer_offset[(sizeof(void *) != 4 || ((offsetof(s_network_bandwidth_globals, observer) == 4))) ? 1 : -1];
+typedef char bandwidth_globals_tracking_start_timestamp_offset[(sizeof(void *) != 4 || ((offsetof(s_network_bandwidth_globals, tracking_start_timestamp) == 0x14))) ? 1 : -1];
+typedef char estimated_bps_globals_estimated_bps_offset[(sizeof(void *) != 4 || ((offsetof(s_network_bandwidth_globals, estimated_bps) == 0x1c))) ? 1 : -1];
 
-extern "C" s_bandwidth_globals network_bandwidth_globals;
+extern "C" s_network_bandwidth_globals network_bandwidth_globals;
 
 #endif

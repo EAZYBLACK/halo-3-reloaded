@@ -45,7 +45,7 @@ enum {
 
 // One frame-timing record: the lock-free list link first (records move between the free, pending and presented
 // SLists), copied whole (96 bytes) into the presented list by the vblank callback.
-struct s_rasterizer_timing_record {
+struct s_rasterizer_timing_data {
     SLIST_ENTRY link;
     __int64 input_collection_milliseconds;
     __int64 input_adjustment_time;
@@ -61,25 +61,25 @@ struct s_rasterizer_timing_record {
 };
 
 struct s_rasterizer_timing_globals {
-    s_rasterizer_timing_record last_presented_record;
-    s_rasterizer_timing_record published_time_set_queue[k_timing_record_count];
+    s_rasterizer_timing_data last_presented_record;
+    s_rasterizer_timing_data published_time_set_queue[k_timing_record_count];
     SLIST_HEADER presented_records;
     SLIST_HEADER free_records;
     bool free_records_initialized;
     long free_record_count;
     __int64 pad; // unreferenced 8 bytes between free_record_count and pending_time_set_queue; March has no field records
-    s_rasterizer_timing_record pending_time_set_queue[k_present_record_count];
+    s_rasterizer_timing_data pending_time_set_queue[k_present_record_count];
     SLIST_HEADER present_pending_records;
     SLIST_HEADER present_pending_overflow_records;
     SLIST_HEADER present_free_records;
     bool present_free_initialized;
-    s_rasterizer_timing_record next_time_set;
+    s_rasterizer_timing_data next_time_set;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char timing_record_size[(sizeof(void *) != 4 || ((sizeof(s_rasterizer_timing_record) == 0x60))) ? 1 : -1];
-typedef char timing_record_input_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_record, input_collection_milliseconds) == 8))) ? 1 : -1];
-typedef char timing_record_present_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_record, present_start_time) == 0x38))) ? 1 : -1];
+typedef char timing_record_size[(sizeof(void *) != 4 || ((sizeof(s_rasterizer_timing_data) == 0x60))) ? 1 : -1];
+typedef char timing_record_input_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_data, input_collection_milliseconds) == 8))) ? 1 : -1];
+typedef char timing_record_present_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_data, present_start_time) == 0x38))) ? 1 : -1];
 typedef char timing_globals_current_offset[(sizeof(void *) != 4 || ((offsetof(s_rasterizer_timing_globals, next_time_set) == 0x1300))) ? 1 : -1];
 typedef char timing_globals_size[(sizeof(void *) != 4 || ((sizeof(s_rasterizer_timing_globals) == 0x1360))) ? 1 : -1];
 #endif

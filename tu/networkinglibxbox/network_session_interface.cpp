@@ -120,7 +120,7 @@ extern "C" void port_write_error(const char *text);
 // @address 0x75a914 g_online_url_version
 long g_online_url_version = 1;
 enum e_network_game_start_mode;
-enum e_network_game_privacy;
+enum e_network_session_privacy;
 
 class c_game_variant;
 // @address 0x3cc280 ?set@?$c_generic_network_session_parameter@Us_nsi_session_string@@@@QAA_NPBUs_nsi_session_string@@@Z
@@ -146,7 +146,7 @@ class c_game_variant;
 // @address 0x3c75d0 ?network_squad_session_get_map@@YAXPAW4e_campaign_id@@PAW4e_map_id@@PAD@Z
 // @address 0x3c8270 ?network_squad_session_get_start_mode@@YA?AW4e_network_game_start_mode@@XZ
 // @address 0x3c7c60 network_squad_session_set_saved_film_game_options
-// @address 0x3c8470 ?network_squad_session_get_privacy_mode@@YA?AW4e_network_game_privacy@@XZ
+// @address 0x3c8470 ?network_squad_session_get_privacy_mode@@YA?AW4e_network_session_privacy@@XZ
 // @address 0x3c9330 ?network_squad_session_get_countdown_timer@@YAJXZ
 // @address 0x3c93d8 network_squad_session_get_countdown_delayed_culprit
 // @address 0x3c9520 ?network_squad_session_get_session_class@@YA?AW4e_network_session_class@@XZ
@@ -1086,7 +1086,7 @@ enum e_network_game_start_mode network_squad_session_get_start_mode(void)
 }
 
 // 0x3b2060
-enum e_network_game_privacy network_squad_session_get_privacy_mode(void)
+enum e_network_session_privacy network_squad_session_get_privacy_mode(void)
 {
   s_network_session *session = 0;
   long result = 0;
@@ -1095,7 +1095,7 @@ enum e_network_game_privacy network_squad_session_get_privacy_mode(void)
     if (membership->privacy_mode.m_flags & 1)
       result = membership->privacy_mode.get()->privacy_mode;
   }
-  return (e_network_game_privacy)result;
+  return (e_network_session_privacy)result;
 }
 
 // 0x3b21e0
@@ -1234,7 +1234,7 @@ extern "C" void network_session_interface_set_player_and_session_names(const wch
 long network_session_interface_get_user_team_index(long user_index)
 {
   long team_index = -1;
-  const s_network_session_interface_user_record *user = &g_network_session_interface_globals.users[user_index];
+  const s_network_session_interface_user *user = &g_network_session_interface_globals.users[user_index];
   if (user->desired_team_index != -1) {
     team_index = user->desired_team_index;
   } else {
@@ -1688,7 +1688,7 @@ extern "C" void network_session_set_privacy_details(
     else
       value.is_closed_by_user = false;
     if (privacy_mode != -1)
-      value.privacy_mode = (e_network_game_privacy)privacy_mode;
+      value.privacy_mode = (e_network_session_privacy)privacy_mode;
     else
       value.privacy_mode = current ? current->privacy_mode : _network_game_privacy_invite_only;
     if (closed_mode != -1)
@@ -1846,7 +1846,7 @@ static __forceinline bool network_session_interface_in_squad_session(s_network_s
 
 static __forceinline void network_session_interface_set_desired_team_index(long user_index, long desired_team_index)
 {
-  s_network_session_interface_user_record *user = &g_network_session_interface_globals.users[user_index];
+  s_network_session_interface_user *user = &g_network_session_interface_globals.users[user_index];
   s_network_session *active_squad_session;
   if (network_session_interface_in_squad_session(&active_squad_session)
       && session_state_is_established(active_squad_session)) {
@@ -1874,7 +1874,7 @@ typedef char nsi_is_online_enabled_client_offset[(offsetof(s_player_configuratio
 // @address 0x3c8ee0 network_session_interface_remove_local_user
 extern "C" void network_session_interface_remove_local_user(long user_index)
 {
-  s_network_session_interface_user_record *slot = &g_network_session_interface_globals.users[user_index];
+  s_network_session_interface_user *slot = &g_network_session_interface_globals.users[user_index];
   if (get_alpha_is_internal_beta()
       && !get_alpha_is_external_beta()
       && slot->user_state == 1
@@ -2115,7 +2115,7 @@ void network_session_update_peer_properties(c_network_session *session, const s_
 // @address 0x3ca868 ?network_session_update_user_properties@@YAXPAVc_network_session@@J@Z
 void network_session_update_user_properties(c_network_session *session, long user_index)
 {
-  s_network_session_interface_user_record *user = &g_network_session_interface_globals.users[user_index];
+  s_network_session_interface_user *user = &g_network_session_interface_globals.users[user_index];
   long update_index = session->session_index();
   if (user->desired_team_index != -1) {
     const s_session_membership *parameters = network_session_interface_parameters(session);
@@ -2542,7 +2542,7 @@ extern "C" void network_session_update_local_specific_parameters(c_network_sessi
   const char *selected = 0;
   s_nsi_session_string value = {};
   for (long user_index = 0; user_index < (long)NUMBEROF(globals->users); user_index++) {
-    const s_network_session_interface_user_record *user = &globals->users[user_index];
+    const s_network_session_interface_user *user = &globals->users[user_index];
     if (user->user_state == 1 && user->override_hopper_directory[0]) {
       if (!selected || strcmp(user->override_hopper_directory, selected) < 0)
         selected = user->override_hopper_directory;
@@ -3053,7 +3053,7 @@ static __forceinline void network_session_interface_reset(long session_index)
 static __forceinline void remove_player_rate_limited(c_network_session *session, long user_index)
 {
   network_session_interface_globals *globals = (network_session_interface_globals *)(&g_network_session_interface_globals);
-  s_network_session_interface_user_record *user = &globals->users[user_index];
+  s_network_session_interface_user *user = &globals->users[user_index];
   long session_index = session->session_index();
   long last_remove_time = user->user_remove_timestamp[session_index];
   if (network_session_interface_system_time_get() - last_remove_time >= g_network_configuration.player_remove_interval) {
@@ -3113,7 +3113,7 @@ void network_session_update_properties(c_network_session *session)
       bool remove_player = false;
       bool add_player = false;
       long user_state = g_network_session_interface_globals.users[user_index].user_state;
-      s_network_session_interface_user_record *user = &globals->users[user_index];
+      s_network_session_interface_user *user = &globals->users[user_index];
       if (user_state == 1 && !membership->does_player_exist((const s_player_identifier *)user->player_identifier, membership->m_local_peer_index, user_index))
         add_player = true;
       if (network_session_interface_membership_has_user(membership, user_index)) {

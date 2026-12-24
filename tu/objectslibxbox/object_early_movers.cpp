@@ -60,13 +60,13 @@ typedef s_physics_model_rigid_body s_early_mover_physics_body;
 typedef s_physics_model_definition s_early_mover_physics_model;
 typedef biped_datum s_early_mover_biped;
 typedef s_collision_model_bsp early_mover_bsp_block;
-typedef s_collision_model_permutation early_mover_permutation;
+typedef collision_model_permutation early_mover_permutation;
 typedef s_collision_model_region early_mover_region;
 typedef collision_model_definition early_mover_collision_definition;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator> early_movers_allocation_manager;
 struct s_object_early_mover_obb { real_rectangle3d aabb; real_matrix4x3 transform; };
-struct s_early_mover_obb_entry {
+struct s_object_early_mover_obb_definition {
     long node_name;
     real_rectangle3d bounds;
     real_euler_angles3d angles;
@@ -139,7 +139,7 @@ static __forceinline real_vector3d *object_early_mover_add_vectors3d(const real_
 }
 static __forceinline bool attachment_owner_flag(const s_object_early_movers_globals *globals, long index)
 {
-    bool flag = (TAG_GET(0, s_object_definition, object_get(globals->object_indexes[index])->definition_index)->flags >> 7) & 1;
+    bool flag = (TAG_GET(0, _object_definition, object_get(globals->object_indexes[index])->definition_index)->flags >> 7) & 1;
     return flag;
 }
 static __forceinline void flag_set(unsigned long *flags, int bit, bool value) { if (value) *flags |= 1 << bit; else *flags &= ~(1 << bit); }
@@ -335,7 +335,7 @@ extern "C" bool object_get_early_mover_local_space_acceleration(long object_inde
    long owner_index=object_early_movers_globals()->object_indexes[index];
    s_mover *m=&object_early_movers_globals()->meta[index];
    object_datum *owner=object_get(owner_index);
-   s_object_definition *d=TAG_GET(0, s_object_definition, owner->definition_index);
+   _object_definition *d=TAG_GET(0, _object_definition, owner->definition_index);
    if(flag16_test(&d->flags,7) && m->valid_frame_transform && m->valid_current_velocities && m->valid_last_frame_transform) {
     real_vector3d angular_delta,velocity_delta,offset;
     if(true) {
@@ -367,7 +367,7 @@ extern "C" bool object_early_mover_is_owner(long object_index, bool check_defini
         for (long i = 0; i < table->object_index_count; i++) {
             if (table->object_indexes[i] == object_index) {
                 if (check_definition) {
-                    bool flagged = flag16_test(&TAG_GET(0, s_object_definition, object_get(object_index)->definition_index)->flags, 7);
+                    bool flagged = flag16_test(&TAG_GET(0, _object_definition, object_get(object_index)->definition_index)->flags, 7);
                     if (!flagged)
                         break;
                 }
@@ -490,11 +490,11 @@ bool object_early_mover_get_obb(long early_mover_array_index, s_object_early_mov
 {
     long object_index = object_early_movers_globals()->object_indexes[early_mover_array_index];
     object_datum *object = object_get(object_index);
-    s_object_definition *definition = (s_object_definition *)TAG_GET(0, s_object_definition, object->definition_index);
+    _object_definition *definition = (_object_definition *)TAG_GET(0, _object_definition, object->definition_index);
     bool result = false;
     if (definition->early_mover_obb.count != 0) {
         s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
-        s_early_mover_obb_entry *entry = (s_early_mover_obb_entry *)definition->early_mover_obb.address;
+        s_object_early_mover_obb_definition *entry = (s_object_early_mover_obb_definition *)definition->early_mover_obb.address;
         real_matrix4x3 transform;
         object_get_world_matrix(object_index, &transform);
         for (long node_index = 0; node_index < model->nodes.count; node_index++) {
@@ -521,7 +521,7 @@ bool object_early_mover_get_obb(long early_mover_array_index, s_object_early_mov
 // match: 0x345a80: pointer __restrict qualifier prevents alias reload
 extern "C" bool object_early_mover_get_node_and_rigid_body_index(long index, long *__restrict node, long *__restrict rigid) {
     object_datum *o = object_get(index);
-    s_object_definition *d = (s_object_definition *)tag_get(0, o->definition_index);
+    _object_definition *d = (_object_definition *)tag_get(0, o->definition_index);
     bool result = false;
     *node = -1; *rigid = -1;
     if (o->havok_component_index != -1) {
@@ -723,7 +723,7 @@ static __forceinline void object_early_mover_biped_notify_deleted(long object_in
 void object_early_mover_delete(long object_index)
 {
     object_datum *object = object_get(object_index);
-    s_object_definition *definition = TAG_GET(0, s_object_definition, object->definition_index);
+    _object_definition *definition = TAG_GET(0, _object_definition, object->definition_index);
     if (flag16_test(&definition->flags, 6)) {
         bool found = false;
         s_object_early_movers_globals *globals = object_early_movers_globals();
@@ -816,7 +816,7 @@ bool object_move_in_early_mover_local_space(long index, real_vector3d *mover_vel
                 s_mover *mover = (s_mover *)&g_object_early_movers_globals->meta[mover_index];
                 if (mover->valid_last_frame_transform && mover->valid_frame_transform && object->object.parent_object_index == -1) {
                     object_datum *owner = object_get(owner_index);
-                    s_object_definition *definition = TAG_GET(0, s_object_definition, owner->definition_index);
+                    _object_definition *definition = TAG_GET(0, _object_definition, owner->definition_index);
                     if (owner->havok_component_index != -1) {
                         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, owner->havok_component_index);
                         long rigid_body_index = component->get_object_postion_controlling_rigid_body_index();

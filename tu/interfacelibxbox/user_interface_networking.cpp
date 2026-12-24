@@ -84,7 +84,7 @@
 #include "saved_games/saved_game_files.h"
 #include "saved_games/campaign_autosave.h"
 
-enum e_network_game_privacy;
+enum e_network_session_privacy;
 enum e_session_game_start_status;
 enum e_session_game_start_error;
 typedef char uinet_joining_offset[

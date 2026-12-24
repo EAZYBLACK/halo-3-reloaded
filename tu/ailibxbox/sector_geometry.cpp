@@ -284,7 +284,7 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                 if (instance_index >= 0 && instance_index < view->instanced_geometry_refs.count) {
                     short index = ((short *)view->instanced_geometry_refs.address)[instance_index * 2];
                     if (index >= 0 && index < view->object_refs.count) {
-                        pathfinding_object_bsp_reference *entry = ((pathfinding_object_reference *)view->object_refs.address)[index].entries;
+                        environment_object_bsp_reference *entry = ((pathfinding_object_reference *)view->object_refs.address)[index].entries;
                         scenario_structure_bsp_reference *reference = &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp];
                         structure_bsp *definition = TAG_GET('sbsp', structure_bsp, reference->structure_bsp.index);
                         if (instance_index < definition->instanced_geometry_instances.count) {
@@ -303,7 +303,7 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                 if (index >= 0 && index < view->object_refs.count) {
                     pathfinding_object_reference *ref = &((pathfinding_object_reference *)view->object_refs.address)[index];
                     for (short i = 0; i < ref->count; ++i) {
-                        pathfinding_object_bsp_reference *entry = &ref->entries[i];
+                        environment_object_bsp_reference *entry = &ref->entries[i];
                         if (entry->bsp_reference == flags) {
                             collision_model_instance model;
                             if (collision_model_instance_new(&model, object_index)) {
@@ -313,8 +313,8 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                                 if (node >= 0 && node < node_count) {
                                     s_collision_model_region *region =
                                         &((s_collision_model_region *)model.collision_model->regions.address)[(flags >> 24) & 255];
-                                    s_collision_model_permutation *permutation =
-                                        &((s_collision_model_permutation *)region->permutations.address)[(flags >> 16) & 255];
+                                    collision_model_permutation *permutation =
+                                        &((collision_model_permutation *)region->permutations.address)[(flags >> 16) & 255];
                                     s_collision_model_bsp *entries = (s_collision_model_bsp *)permutation->bsps.address;
                                     const collision_bsp *bsp_data =
                                 &entries[(flags >> 8) & 255].bsp;

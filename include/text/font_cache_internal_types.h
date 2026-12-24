@@ -3,7 +3,7 @@
 
 #include "multithreading/synchronized_value.h"
 #include "memory/byte_swapping_types.h"
-struct s_font_cache_channel
+struct s_font_package_cache_entry
 {
     int package_index;
     long package_allocation_time;
@@ -15,7 +15,7 @@ struct s_font_cache_channel
     int status;
     char package[32768];
 };
-struct s_font_cache_channel_block { c_synchronized_long active; long reserved; s_font_cache_channel channels[8]; };
+struct s_font_cache_channel_block { c_synchronized_long active; long reserved; s_font_package_cache_entry channels[8]; };
 
 struct font_cache_swap_definition
 {

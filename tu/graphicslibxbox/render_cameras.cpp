@@ -551,7 +551,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
         long render_model_index = first_person->object_indices[7];
         render_model_definition *render_model = TAG_GET('mode', render_model_definition, render_model_index);
         object_datum *object = object_get(object_index);
-        s_object_definition *definition = TAG_GET('obje', s_object_definition, object->definition_index);
+        _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
         if (definition->model.index != -1)
         {
             s_model_definition *model = TAG_GET('hlmt', s_model_definition, definition->model.index);

@@ -290,7 +290,7 @@ bool encode_object(command &entry, long index, long object_index)
     if (!object)
         return false;
     if (object->gamestate_index != -1) {
-        const s_simulation_gamestate_entity_datum *entity = (const s_simulation_gamestate_entity_datum *)
+        const s_simulation_gamestate_entity *entity = (const s_simulation_gamestate_entity *)
             datum_try_and_get(tls_simulation_gamestate_entity_data(), object->gamestate_index);
         if (entity && entity->entity_index != -1) {
             // Its replicated entity is another one after a checkpoint load (rebuild_entities): looked up when sent.
@@ -311,7 +311,7 @@ bool encode_object(command &entry, long index, long object_index)
 
 long entity_from_gamestate(long gamestate_index)
 {
-    const s_simulation_gamestate_entity_datum *entity = (const s_simulation_gamestate_entity_datum *)
+    const s_simulation_gamestate_entity *entity = (const s_simulation_gamestate_entity *)
         datum_try_and_get(tls_simulation_gamestate_entity_data(), gamestate_index);
     return entity ? entity->entity_index : -1;
 }
@@ -1333,11 +1333,11 @@ namespace {
 // network's half of them did not.
 void rebuild_entities(c_simulation_world *world)
 {
-    c_data_iterator<s_simulation_gamestate_entity_datum> iterator;
+    c_data_iterator<s_simulation_gamestate_entity> iterator;
     long rebuilt = 0;
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next()) {
-        s_simulation_gamestate_entity_datum *entity = iterator.get_datum();
+        s_simulation_gamestate_entity *entity = iterator.get_datum();
         const object_datum *object = entity->entity_index != -1 || entity->object_index == -1 ? 0 :
             (const object_datum *)object_try_and_get_and_verify_type(entity->object_index, ~0ul);
         if (!object || object->gamestate_index != iterator.get_index())
@@ -1431,7 +1431,7 @@ void simulation_campaign_state_release_object(long object_index)
     if (!object || object->gamestate_index == -1)
         return;
     const long gamestate_index = object->gamestate_index;
-    s_simulation_gamestate_entity_datum *entity = (s_simulation_gamestate_entity_datum *)
+    s_simulation_gamestate_entity *entity = (s_simulation_gamestate_entity *)
         datum_try_and_get(tls_simulation_gamestate_entity_data(), gamestate_index);
     if (entity && entity->object_index == object_index)
         entity->object_index = -1;

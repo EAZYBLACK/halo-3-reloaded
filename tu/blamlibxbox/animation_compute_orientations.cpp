@@ -43,23 +43,23 @@
 // @address 0xfddb0 ?set_range@?$c_static_flags_no_init@$0CA@@@QAAXJ@Z
 // @address 0xf1f50 ?get_animation_data@c_model_animation_graph@@QBA_NVc_animation_id@@PAVc_animation_data@@@Z
 // @address 0x3187c0 ?combine_node_flag_masks@@YA_NPBV?$c_static_flags_no_init@$0PP@@@0PAV1@@Z
-// @address 0x318f98 ??$animation_blend_node_orientations@$00$0A@@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x3196a0 ??$animation_blend_node_orientations@$0A@$0A@@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x319bb8 ??$animation_blend_node_orientations@$01$0A@@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31a278 ??$animation_blend_node_orientations@$02$0A@@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31a998 ??$animation_blend_node_orientations@$03$0A@@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31b108 ??$animation_blend_node_orientations@$0A@$00@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31b718 ??$animation_blend_node_orientations@$00$00@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31bf88 ??$animation_blend_node_orientations@$01$00@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31c7b0 ??$animation_blend_node_orientations@$02$00@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x31d038 ??$animation_blend_node_orientations@$03$00@@YAXJPBUs_animation_inheritence@@PBUs_node_flag_sets@@PBUreal_orientation@@12JPIAU2@MM@Z
-// @address 0x322860 ?decompress_all@?$c_codec_decompressor@U?$c_keyframe_codec@E$0A@@@@@SAXPBUs_keyframe_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
-// @address 0x325030 ?decompress_all@?$c_codec_decompressor@U?$c_keyframe_codec@G$0A@@@@@SAXPBUs_keyframe_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
-// @address 0x323c30 ?decompress_all@?$c_codec_decompressor@U?$c_interpolated_keyframe_codec@E@@@@SAXPBUs_keyframe_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
-// @address 0x31ee50 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_uncompressed_static_data_codec@@@@SAXPBUs_static_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
-// @address 0x31fa60 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_uncompressed_animated_data_codec@@@@SAXPBUs_fullframe_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
-// @address 0x3206f0 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_8byte_quantized_rotation_only_codec@@@@SAXPBUs_fullframe_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
-// @address 0x3211e8 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_8byte_quantized_rotation_only_interpolated_codec@@@@SAXPBUs_fullframe_codec_header@@JKKMM_NPBUs_node_flag_sets@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x318f98 ??$animation_blend_node_orientations@$00$0A@@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x3196a0 ??$animation_blend_node_orientations@$0A@$0A@@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x319bb8 ??$animation_blend_node_orientations@$01$0A@@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31a278 ??$animation_blend_node_orientations@$02$0A@@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31a998 ??$animation_blend_node_orientations@$03$0A@@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31b108 ??$animation_blend_node_orientations@$0A@$00@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31b718 ??$animation_blend_node_orientations@$00$00@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31bf88 ??$animation_blend_node_orientations@$01$00@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31c7b0 ??$animation_blend_node_orientations@$02$00@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x31d038 ??$animation_blend_node_orientations@$03$00@@YAXJPBUs_animation_inheritence@@PBUc_node_component_flags@@PBUreal_orientation@@12JPIAU2@MM@Z
+// @address 0x322860 ?decompress_all@?$c_codec_decompressor@U?$c_keyframe_codec@E$0A@@@@@SAXPBUs_keyframe_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x325030 ?decompress_all@?$c_codec_decompressor@U?$c_keyframe_codec@G$0A@@@@@SAXPBUs_keyframe_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x323c30 ?decompress_all@?$c_codec_decompressor@U?$c_interpolated_keyframe_codec@E@@@@SAXPBUs_keyframe_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x31ee50 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_uncompressed_static_data_codec@@@@SAXPBUs_static_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x31fa60 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_uncompressed_animated_data_codec@@@@SAXPBUs_fullframe_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x3206f0 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_8byte_quantized_rotation_only_codec@@@@SAXPBUs_fullframe_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
+// @address 0x3211e8 ?decompress_all@?$c_fullframe_codec_decompressor@Uc_8byte_quantized_rotation_only_interpolated_codec@@@@SAXPBUs_fullframe_codec_header@@JKKMM_NPBUc_node_component_flags@@PBUflags256@@PAU3@PIAUreal_orientation@@@Z
 // @address 0x70abd4 __savevmx_124
 // @address 0x70ae6c __restvmx_124
 
@@ -101,7 +101,7 @@ struct c_quantized_orientation {
  }
 };
 
-struct s_object_space_correction {
+struct s_object_space_node_data {
  short node_index;
  unsigned short component_flags;
  c_quantized_orientation orientation;
@@ -349,9 +349,9 @@ template <typename t_codec>
 struct c_fullframe_codec_decompressor
 {
  static void decompress_all(const typename t_codec::header_type *header, long node_count, unsigned long frame0,
-  unsigned long frame1, real w0, real w1, bool root_only, const s_node_flag_sets *animated,
+  unsigned long frame1, real w0, real w1, bool root_only, const c_node_component_flags *animated,
   // match: 0x31ee50: __restrict is part of this instantiation's mangled name and prevents alias reload
-  const flags256 *requested, s_node_flag_sets *flags, real_orientation *__restrict out);
+  const flags256 *requested, c_node_component_flags *flags, real_orientation *__restrict out);
 };
 
 bool combine_node_flag_masks(const c_static_flags_no_init<255> *flags_a, const c_static_flags_no_init<255> *flags_b,
@@ -422,7 +422,7 @@ bool animation_node_flags_are_empty(const flags256 *flags) {
 // @address 0x317988 animation_codec_decompress_orientations
 extern "C" void animation_codec_decompress_orientations(const s_animation_codec_header *header, long node_count,
  unsigned long frame0, unsigned long frame1, real w0, real w1, bool interpolated, bool root_only,
- const s_node_flag_sets *animated, const flags256 *requested, s_node_flag_sets *flags,
+ const c_node_component_flags *animated, const flags256 *requested, c_node_component_flags *flags,
  real_orientation *orientations)
 {
  animation_codec_decompress_all_proc decompress = interpolated ?
@@ -450,12 +450,12 @@ static __forceinline void animation_compute_orientations_flags_set(flags256 *fla
   flags->m_storage[index >> 5] &= ~(1 << (index & 31));
 }
 
-// @address 0x318bf8 ?build_object_space_correction_data@@YA_NPIBVc_model_animation_graph@@PBVc_model_animation@@JPBUreal_orientation@@PIAUs_node_flag_sets@@PAU3@@Z
+// @address 0x318bf8 ?build_object_space_correction_data@@YA_NPIBVc_model_animation_graph@@PBVc_model_animation@@JPBUreal_orientation@@PIAUc_node_component_flags@@PAU3@@Z
 // match: 0x318bf8: pointer __restrict qualifier prevents alias reload
 bool build_object_space_correction_data(const c_model_animation_graph *__restrict graph,
     const c_model_animation *animation, long node_count,
  // match: 0x318bf8: pointer __restrict qualifier prevents alias reload
- const real_orientation *orientations, s_node_flag_sets *__restrict flags, real_orientation *corrections)
+ const real_orientation *orientations, c_node_component_flags *__restrict flags, real_orientation *corrections)
 {
  bool result = false;
  if (animation->object_space_nodes.count() > 0)
@@ -467,7 +467,7 @@ bool build_object_space_correction_data(const c_model_animation_graph *__restric
    const __vector4 quantized_scale = k_animation_codec_interpolated_rotation_constants[0];
    do
    {
-    const s_object_space_correction *correction = &animation->object_space_nodes[correction_index];
+    const s_object_space_node_data *correction = &animation->object_space_nodes[correction_index];
     long node_index = correction->node_index;
     if (node_index >= 0 && node_index < node_count)
     {
@@ -641,7 +641,7 @@ static __forceinline void animation_compute_orientations_copy_rotation(real_orie
 
 template <long k_blend_mode, bool k_remap>
 void animation_blend_node_orientations(long, const s_animation_inheritence *inheritance,
- const s_node_flag_sets *correction_flags, const real_orientation *corrections, const s_node_flag_sets *flags,
+ const c_node_component_flags *correction_flags, const real_orientation *corrections, const c_node_component_flags *flags,
  // match: 0x318f98: __restrict is part of this instantiation's mangled name and prevents alias reload
  const real_orientation *source, long, real_orientation *__restrict destination, real ratio, real inverse_ratio)
 {
@@ -826,7 +826,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
 }
 
 #define ANIMATION_BLEND_INSTANCE(MODE, REMAP) template void animation_blend_node_orientations<MODE, REMAP>(long, \
- const s_animation_inheritence *, const s_node_flag_sets *, const real_orientation *, const s_node_flag_sets *, \
+ const s_animation_inheritence *, const c_node_component_flags *, const real_orientation *, const c_node_component_flags *, \
  const real_orientation *, long, real_orientation *__restrict, real, real);
 ANIMATION_BLEND_INSTANCE(_animation_blend_mode_blend, false)
 ANIMATION_BLEND_INSTANCE(_animation_blend_mode_replace, false)
@@ -841,8 +841,8 @@ ANIMATION_BLEND_INSTANCE(_animation_blend_mode_weighted_overlay, true)
 ANIMATION_BLEND_INSTANCE(_animation_blend_mode_object_space_correction, true)
 
 // 0x307ae8: mask the rotation, translation and scale flags.
-// @address 0x31d920 ?animation_mask_node_flags@@YAXPAUs_node_flag_sets@@PBUflags256@@@Z
-void animation_mask_node_flags(s_node_flag_sets *flags, const flags256 *mask)
+// @address 0x31d920 ?animation_mask_node_flags@@YAXPAUc_node_component_flags@@PBUflags256@@@Z
+void animation_mask_node_flags(c_node_component_flags *flags, const flags256 *mask)
 {
  flags->rotation.and_with(mask);
  flags->translation.and_with(mask);
@@ -944,7 +944,7 @@ s_compute_node_orientations_workspace g_compute_node_orientations_workspaces[2];
 #define ANIMATION_COMPUTE_ORIENTATIONS_PIN(VALUE, \
     MAXIMUM) ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(VALUE, 0), MAXIMUM)
 
-static __forceinline void animation_compute_orientations_clear_flags(s_node_flag_sets *flags)
+static __forceinline void animation_compute_orientations_clear_flags(c_node_component_flags *flags)
 {
  memset(&flags->rotation, 0, sizeof(flags256));
  memset(&flags->translation, 0, sizeof(flags256));
@@ -1034,9 +1034,9 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  for (long offset = 0; offset < prefetch_size; offset += 128)
   __dcbt(offset, (void *)base);
 
- s_node_flag_sets correction_flags;
- s_node_flag_sets static_node_flags;
- s_node_flag_sets animated_node_flags;
+ c_node_component_flags correction_flags;
+ c_node_component_flags static_node_flags;
+ c_node_component_flags animated_node_flags;
  animation_compute_orientations_clear_flags(&correction_flags);
  flags256 requested_nodes;
  memset(&requested_nodes, 0, sizeof(flags256));
@@ -1176,7 +1176,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  if (blend_mode != 0 || has_inheritance)
   destination = workspace->orientations;
 
- s_node_flag_sets static_flags;
+ c_node_component_flags static_flags;
  animation_compute_orientations_clear_flags(&static_flags);
  real fraction_pinned = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(fraction, 0.0f),
      1.0f); fraction = fraction_pinned;
@@ -1199,7 +1199,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
    &static_node_flags, &requested_nodes, &static_flags, destination);
  }
 
- s_node_flag_sets animated_flags;
+ c_node_component_flags animated_flags;
  animation_compute_orientations_clear_flags(&animated_flags);
  if (sizes->m_compressed_data_size)
  {
@@ -1236,8 +1236,8 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  }
  if (blend_mode == 0 && !has_inheritance)
   return;
- s_node_flag_sets combined_flags;
- XMemCpy(&combined_flags, &static_flags, sizeof(s_node_flag_sets));
+ c_node_component_flags combined_flags;
+ XMemCpy(&combined_flags, &static_flags, sizeof(c_node_component_flags));
  combined_flags.rotation.or_with(&animated_flags.rotation);
  combined_flags.translation.or_with(&animated_flags.translation);
  combined_flags.scale.or_with(&animated_flags.scale);
@@ -1378,14 +1378,14 @@ static __forceinline __vector4 animation_compute_orientations_quantized_constant
 
 template <typename t_codec>
 void c_codec_decompressor<t_codec>::decompress_all(const typename t_codec::header_type *header, long node_count,
- unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, const s_node_flag_sets *animated,
+ unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, const c_node_component_flags *animated,
  // match: 0x322860: __restrict is part of this instantiation's mangled name and prevents alias reload
- const flags256 *requested, s_node_flag_sets *flags, real_orientation *__restrict out)
+ const flags256 *requested, c_node_component_flags *flags, real_orientation *__restrict out)
 {
  if (animation_compute_orientations_node_flags_empty(requested))
   return;
 
- XMemCpy(flags, animated, sizeof(s_node_flag_sets));
+ XMemCpy(flags, animated, sizeof(c_node_component_flags));
  animation_mask_node_flags(flags, requested);
  unsigned long words = (node_count + 31) >> 5;
  unsigned long word_count = words > 8 ? 8 : words;
@@ -5093,15 +5093,15 @@ __forceinline void animation_compute_orientations_walk_pad2<c_8byte_quantized_ro
 
 template <typename t_codec>
 void c_fullframe_codec_decompressor<t_codec>::decompress_all(const typename t_codec::header_type *header, long node_count,
- unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, const s_node_flag_sets *animated,
+ unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, const c_node_component_flags *animated,
  // match: 0x31ee50: __restrict is part of this instantiation's mangled name and prevents alias reload
- const flags256 *requested, s_node_flag_sets *flags, real_orientation *__restrict out)
+ const flags256 *requested, c_node_component_flags *flags, real_orientation *__restrict out)
 {
  animation_compute_orientations_walk_pad<t_codec>(node_count, frame0);
  if (animation_compute_orientations_flags_empty_loop(requested))
   return;
 
- XMemCpy(flags, animated, sizeof(s_node_flag_sets));
+ XMemCpy(flags, animated, sizeof(c_node_component_flags));
  animation_mask_node_flags(flags, requested);
  unsigned long words = (node_count + 31) >> 5;
  unsigned long word_count = animation_compute_orientations_word_count(header, words);
@@ -5365,9 +5365,9 @@ void c_fullframe_codec_decompressor<t_codec>::decompress_all(const typename t_co
 template <>
 void c_fullframe_codec_decompressor<c_8byte_quantized_rotation_only_codec>::decompress_all(const
     s_fullframe_codec_header *header, long node_count,
- unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, const s_node_flag_sets *animated,
+ unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, const c_node_component_flags *animated,
  // match: 0x3206f0: __restrict is part of this instantiation's mangled name and prevents alias reload
- const flags256 *requested, s_node_flag_sets *flags, real_orientation *__restrict out)
+ const flags256 *requested, c_node_component_flags *flags, real_orientation *__restrict out)
 {
  typedef c_8byte_quantized_rotation_only_codec t_codec;
  long animation_compute_orientations_symbol_pad1 = node_count * (1 + 2);
@@ -6063,7 +6063,7 @@ void c_fullframe_codec_decompressor<c_8byte_quantized_rotation_only_codec>::deco
  if (animation_compute_orientations_flags_empty_loop(requested))
   return;
 
- XMemCpy(flags, animated, sizeof(s_node_flag_sets));
+ XMemCpy(flags, animated, sizeof(c_node_component_flags));
  animation_mask_node_flags(flags, requested);
  unsigned long words = (node_count + 31) >> 5;
  unsigned long word_count = animation_compute_orientations_word_count(header, words);
@@ -6332,7 +6332,7 @@ template struct c_fullframe_codec_decompressor<c_8byte_quantized_rotation_only_i
 #define DECOMPRESS_CODEC(name, decompressor, codec) \
 void name(const s_animation_codec_header *header, long node_count, \
     unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only, \
-    const s_node_flag_sets *animated, const flags256 *requested, s_node_flag_sets *flags, real_orientation *out) \
+    const c_node_component_flags *animated, const flags256 *requested, c_node_component_flags *flags, real_orientation *out) \
 { \
     typedef codec::header_type header_type; \
     decompressor<codec>::decompress_all(static_cast<const header_type *>(header), node_count, \

@@ -87,7 +87,7 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                         {
                             long playback = ai_mission_dialogue_pick(ai_mission_dialogue_default_playback(), line->default_sound_effect_id);
                             unit_datum *object = (unit_datum *)object_get(actor->unit_index);
-                            s_unit_dialogue *dialogue = (s_unit_dialogue *)object_header_block_get(object, &object->unit.speech_storage);
+                            s_unit_speech *dialogue = (s_unit_speech *)object_header_block_get(object, &object->unit.speech_storage);
                             if (dialogue->dialogue_index != -1)
                             {
                                 long fallback = dialogue->dialogue_effect_id;
@@ -99,7 +99,7 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                                 long variant_count = line->variants.count();
                                 for (short k = 0; k < variant_count; k++)
                                 {
-                                    s_ai_mission_dialogue_variant *variant = &line->variants.begin()[k];
+                                    mission_dialogue_variant *variant = &line->variants.begin()[k];
                                     if (variant->variant_name == tag->mission_dialogue_designator)
                                     {
                                         if (variant->sound.index != -1)
@@ -136,9 +136,9 @@ void __tls_set_g_scenario_soft_ceilings_allocator(void *allocator)
     g_scenario_soft_ceilings_globals = (unsigned long *)allocator;
 }
 
-s_ai_mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, long sub_id, long *out)
+mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, long sub_id, long *out)
 {
-    s_ai_mission_dialogue_variant *result = 0;
+    mission_dialogue_variant *result = 0;
     scenario *scenario_data = global_scenario;
     if (scenario_data->ai_mission_dialogue.count > 0)
     {
@@ -168,7 +168,7 @@ s_ai_mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, 
                             {
                                 for (short j = 0; j < variant_count; j++)
                                 {
-                                    s_ai_mission_dialogue_variant *variant = &line->variants.begin()[j];
+                                    mission_dialogue_variant *variant = &line->variants.begin()[j];
                                     if (variant->variant_name == sub_id)
                                     {
                                         result = variant;

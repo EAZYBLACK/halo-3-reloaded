@@ -84,7 +84,7 @@
  static __forceinline long hs_flag_list_first(long list, long *iterator) {
     long result = -1;
     if (list != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list)->first_reference_index;
+        *iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), list)->first_reference_index;
         result = object_list_get_first(list, iterator);
     }
     return result;
@@ -148,7 +148,7 @@ extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index
     long reference_iterator_storage;
     first_trigger_object = -1;
     if (test_object_list != -1) {
-        reference_iterator_storage = datum_get<s_object_list_header>(tls_object_list_header_data(), test_object_list)->first_reference_index;
+        reference_iterator_storage = datum_get<object_list_header_datum>(tls_object_list_header_data(), test_object_list)->first_reference_index;
         first_trigger_object = object_list_get_first(test_object_list, &reference_iterator_storage);
     }
     object_index = first_trigger_object;
@@ -193,7 +193,7 @@ extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index
  static __forceinline long hs_library_external_distance_list_first(long list, long *iterator) {
     long result = -1;
     if (list != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list)->first_reference_index;
+        *iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), list)->first_reference_index;
         result = object_list_get_first(list, iterator);
     }
     return result;
@@ -333,8 +333,8 @@ void hs_object_iterate_names_containing(const char *substring,void (*callback)(s
   scenario *scenario_data=global_scenario_get();
   for(short name_index=0;name_index<scenario_data->object_names.count;name_index++)
   {
-    s_scenario_object_name *name = (s_scenario_object_name *)tag_block_get_element_with_size(
-        &scenario_data->object_names, name_index, sizeof(s_scenario_object_name));
+    scenario_object_name *name = (scenario_object_name *)tag_block_get_element_with_size(
+        &scenario_data->object_names, name_index, sizeof(scenario_object_name));
     if(strstr(name->name,substring)) callback(name_index);
   }
 }
@@ -431,7 +431,7 @@ void hs_objects_predict(long object_list_index,bool low_priority)
   long reference_index;
   long object_index = -1;
   if (object_list_index != -1) {
-      reference_index = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index)->first_reference_index;
+      reference_index = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index)->first_reference_index;
       object_index = object_list_get_first(object_list_index, &reference_index);
   }
   for (; object_index != -1;
@@ -477,7 +477,7 @@ void hs_damage_object(long object_index, long region_name, float damage_amount)
                 &global_game_globals->falling_damage, 0, sizeof(s_falling_damage_definition));
         if (globals->script_damage.index != -1 && object_index != -1) {
             object_datum *object = object_get(object_index);
-            s_object_definition *definition = (s_object_definition *)tag_get(0, object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
             if (definition->model.index != -1) {
                 s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
                 long region_count = model->materials.count;
@@ -556,7 +556,7 @@ static __forceinline long hs_library_external_object_get_root_parent(long object
 extern "C" void hs_object_create_folder_internal(int id, s_tag_block *table, s_tag_block *palette, long stride)
 {
     for (short i = 0; i < table->count; i++) {
-        s_scenario_object *entry = (s_scenario_object *)((char *)table->address + i * stride);
+        s_scenario_object_datum *entry = (s_scenario_object_datum *)((char *)table->address + i * stride);
         if (entry->editor_folder != id)
             continue;
         s_object_globals *name_data = tls_object_runtime_globals();
@@ -595,7 +595,7 @@ extern "C" void hs_object_destroy_folder_internal(int id, s_tag_block *table, vo
     if (table->count <= 0)
         return;
     for (short i = 0; i < table->count; i++) {
-        s_scenario_object *entry = (s_scenario_object *)((char *)table->address + i * stride);
+        s_scenario_object_datum *entry = (s_scenario_object_datum *)((char *)table->address + i * stride);
         if (entry->editor_folder != id)
             continue;
         signed char type = entry->object_identifier.m_type;
@@ -653,7 +653,7 @@ bool hs_objects_can_see_object(long object_list_index, long target_object_index,
     long first_index = -1;
     if (object_list_index != -1) {
         long list_slot = object_list_index & 0xffff;
-        reference_index = ((s_object_list_header *)(tls_object_list_header_data()->data + 12 * list_slot))->first_reference_index;
+        reference_index = ((object_list_header_datum *)(tls_object_list_header_data()->data + 12 * list_slot))->first_reference_index;
         first_index = object_list_get_first(object_list_index, &reference_index);
     }
     long object_index = first_index;
@@ -705,7 +705,7 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, float ang
     long first_index = -1;
     if (object_list_index != -1) {
         long list_slot = object_list_index & 0xffff;
-        reference_index = ((s_object_list_header *)(tls_object_list_header_data()->data + 12 * list_slot))->first_reference_index;
+        reference_index = ((object_list_header_datum *)(tls_object_list_header_data()->data + 12 * list_slot))->first_reference_index;
         first_index = object_list_get_first(object_list_index, &reference_index);
     }
     long object_index = first_index;

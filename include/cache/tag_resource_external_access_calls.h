@@ -2,7 +2,7 @@
 #define CACHE_TAG_RESOURCE_EXTERNAL_ACCESS_CALLS_H
 
 class c_tag_resource_page_table;
-class c_tag_resource_controller_page_table_io_listener;
+class c_tag_resource_page_table_io_listener;
 struct s_tag_resource_cache_external_access_block_stack;
 struct s_tag_resource_paging_fiber;
 
@@ -19,6 +19,6 @@ extern "C" __declspec(noalias) void tag_resource_page_table_get_necessary_resour
 // match: 0x22e898: without noalias update_active_resources keeps the result byte in r3 and reloads it.
 extern "C" __declspec(noalias) long tag_resource_cache_reconcile_published_resources(void *, void *, void *);
 extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int minimum_size);
-extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_controller_page_table_io_listener *listener);
+extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_page_table_io_listener *listener);
 
 #endif // CACHE_TAG_RESOURCE_EXTERNAL_ACCESS_CALLS_H

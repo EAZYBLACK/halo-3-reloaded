@@ -1316,7 +1316,7 @@ extern "C" void PORT_MS_ABI port_cache_swap_header(void *header_0x3000) {
     swap16_n(h + 0x4ac, 2);   /* resource_count, page_count */
     swap32_n(h + 0x4b0, 5);   /* offset, key (s_tag_persistent_identifier) */
     for (uint32_t page = 0; page < 320u; ++page) {
-        swap32_n(h + 0x4c4 + page * 28u, 2); /* s_cache_file_tag_resource_file_page: flags, size; 20-byte hash */
+        swap32_n(h + 0x4c4 + page * 28u, 2); /* s_cache_file_local_resource_location: flags, size; 20-byte hash */
     }
     const uint32_t zone_count = h[0x27c4];
     for (uint32_t zone = 0; zone < zone_count && 0x27c8u + (zone + 1u) * 172u <= 0x2ffcu; ++zone) {
@@ -1460,7 +1460,7 @@ extern "C" int PORT_MS_ABI port_cache_swap_tags(
         if (instance_count > 0) mark_range(claimed, instances_off, (uint32_t)instance_count * 8u);
         if (global_count > 0)   mark_range(claimed, globals_off, (uint32_t)global_count * 8u);
         if (fixup_count > 0)    mark_range(claimed, fixups_off, (uint32_t)fixup_count * 8u);
-        /* cache_file_tag_group: 4 x u32 (group_tags[3], string_id name) */
+        /* s_cache_file_tag_group: 4 x u32 (group_tags[3], string_id name) */
         if (group_count > 0)    swap32_n(groups_ptr, (uint32_t)group_count * 4u);
         /* global_tag_index: 2 x u32 (group, index) */
         if (global_count > 0)   swap32_n(ctx.tag_base + globals_off, (uint32_t)global_count * 2u);

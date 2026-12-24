@@ -11,12 +11,12 @@ struct s_game_results_incremental_update
     bool finished;
     long finish_time;
     bool finalized;
-    s_game_results_packet_player players[16];
-    s_game_results_packet_team teams[16];
-    s_game_results_packet_player_statistics player_statistics[16];
+    s_game_results_player_data_update players[16];
+    s_game_results_team_data_update teams[16];
+    s_game_results_statistics_update player_statistics[16];
     s_game_results_packet_player_vs_player_statistics player_vs_player_statistics[16][16];
     s_game_results_packet_team_statistics team_statistics[16];
-    s_game_results_packet_machine machines[16];
+    s_game_results_machine_data_update machines[16];
 };
 
 typedef char game_results_incremental_update_size[(sizeof(s_game_results_incremental_update) == 25560) ? 1 : -1];

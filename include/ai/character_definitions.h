@@ -158,7 +158,7 @@ struct character_guardian_properties
 typedef char character_guardian_properties_size[(sizeof(character_guardian_properties) == 0x18) ? 1 : -1];
 
 // Equipment selection weights and usage conditions.
-struct character_equipment_condition
+struct character_equipment_usage
 {
     short use_when;
     short use_how;
@@ -172,14 +172,14 @@ struct character_equipment_properties
     unsigned long flags;
     float weight;
     long condition_count;
-    TAG_POINTER(character_equipment_condition) conditions;
+    TAG_POINTER(character_equipment_usage) conditions;
     long definition;
 };
 
 typedef char character_equipment_flags_offset[(offsetof(character_equipment_properties, flags) == 0x10) ? 1 : -1];
 
-typedef char character_equipment_condition_size[(sizeof(character_equipment_condition) == 0xc) ? 1 : -1];
-typedef char character_equipment_use_how_offset[(offsetof(character_equipment_condition, use_how) == 2) ? 1 : -1];
+typedef char character_equipment_condition_size[(sizeof(character_equipment_usage) == 0xc) ? 1 : -1];
+typedef char character_equipment_use_how_offset[(offsetof(character_equipment_usage, use_how) == 2) ? 1 : -1];
 typedef char character_equipment_properties_size[(sizeof(character_equipment_properties) == 0x24) ? 1 : -1];
 typedef char character_equipment_conditions_offset[(offsetof(character_equipment_properties, condition_count) == 0x18) ? 1 : -1];
 

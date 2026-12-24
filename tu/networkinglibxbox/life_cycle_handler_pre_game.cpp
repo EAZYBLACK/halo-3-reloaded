@@ -87,7 +87,7 @@ enum e_pre_game_hopper_type
     _pre_game_hopper_type_team_ranked = 3,
 };
 
-static __forceinline bool life_cycle_handler_pre_game_level_hidden(const levels_map_datum *level)
+static __forceinline bool life_cycle_handler_pre_game_level_hidden(const s_level_datum *level)
 {
     return ((level->flags >> 2) & 1) != 0;
 }
@@ -513,12 +513,12 @@ static __forceinline bool life_cycle_handler_pre_game_all_player_experience_rati
     return result;
 }
 
-static __forceinline const s_network_session_matchmaking_hopper_category *life_cycle_handler_pre_game_get_category_from_index(long
+static __forceinline const s_network_session_matchmaking_hopper_custom_category *life_cycle_handler_pre_game_get_category_from_index(long
     category_index)
 {
-    const s_network_session_matchmaking_hopper_category *result = NULL;
+    const s_network_session_matchmaking_hopper_custom_category *result = NULL;
     if (category_index < g_multiplayer_game_hopper_globals.m_configuration.category_count)
-        result = (const s_network_session_matchmaking_hopper_category *)&g_multiplayer_game_hopper_globals.m_configuration.categories[category_index];
+        result = (const s_network_session_matchmaking_hopper_custom_category *)&g_multiplayer_game_hopper_globals.m_configuration.categories[category_index];
     return result;
 }
 
@@ -642,12 +642,12 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
         hopper_list.session_membership_version = membership->m_shared_network_membership.update_number;
         if (load_status == 2)
         {
-            s_network_session_matchmaking_hopper_description *hopper_entry = hopper_list.hoppers;
+            s_network_session_matchmaking_hopper_for_list *hopper_entry = hopper_list.hoppers;
             const c_network_session_membership *session_membership = squad_session->get_session_membership();
-            s_network_session_matchmaking_hopper_category *category_entry = hopper_list.hopper_categories;
+            s_network_session_matchmaking_hopper_custom_category *category_entry = hopper_list.hopper_categories;
             for (long category_index = 0; category_index < NUMBEROF(hopper_list.hopper_categories); category_index++)
             {
-                const s_network_session_matchmaking_hopper_category *category =
+                const s_network_session_matchmaking_hopper_custom_category *category =
                     life_cycle_handler_pre_game_get_category_from_index(category_index);
                 if (category == NULL)
                     break;

@@ -6,7 +6,7 @@
 #include "items/item_definitions.h"
 #include "tag_files/tag_types.h"
 
-struct s_equipment_super_shield_definition
+struct s_equipment_type_super_shield
 {
     float shield_recharge_delay_multiplier;
     float shield_recharge_rate_multiplier;
@@ -27,7 +27,7 @@ struct s_equipment_spawner_definition
     short spawn_type;
 };
 
-struct s_equipment_orbit_definition
+struct s_equipment_type_motion_tracker_noise
 {
     float arm_time;
     float radius;
@@ -35,7 +35,7 @@ struct s_equipment_orbit_definition
     float flash_radius;
 };
 
-typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_super_shield_definition, shield_ceiling_multiplier) == 8) ? 1 : -1];
+typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_type_super_shield, shield_ceiling_multiplier) == 8) ? 1 : -1];
 typedef char equipment_spawner_object_index_offset[
     (offsetof(s_equipment_spawner_definition, spawned_object) + offsetof(s_tag_reference, index) == 0xc) ? 1 : -1];
 
@@ -56,7 +56,7 @@ struct s_equipment_type_invincibility
     s_tag_reference end_effect;
 };
 
-struct s_equipment_proximity_mine_definition
+struct s_equipment_type_proximity_mine
 {
     s_tag_reference explosion_effect;
     s_tag_reference explosion_damage_effect;
@@ -73,11 +73,11 @@ typedef char equipment_invincibility_size[(sizeof(s_equipment_type_invincibility
 typedef char equipment_layout_activation_effect[(offsetof(s_equipment_type_invincibility, activation_effect) == 0xc) ? 1 : -1];
 typedef char equipment_layout_ongoing_effect[(offsetof(s_equipment_type_invincibility, ongoing_effect) == 0x1c) ? 1 : -1];
 typedef char equipment_layout_end_effect[(offsetof(s_equipment_type_invincibility, end_effect) == 0x2c) ? 1 : -1];
-typedef char equipment_layout_mine_size[(sizeof(s_equipment_proximity_mine_definition) == 0x30) ? 1 : -1];
+typedef char equipment_layout_mine_size[(sizeof(s_equipment_type_proximity_mine) == 0x30) ? 1 : -1];
 
 struct s_equipment_definition
 {
-    s_item_definition item;
+    _item_definition item;
     float duration;
     float phantom_duration;
     short max_charges;

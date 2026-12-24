@@ -60,13 +60,13 @@ struct unit_seat {
 };
 typedef unit_seat s_unit_seat;
 
-struct s_unit_predicted_weapon_state {
+struct unit_predicted_weapon_state {
     short rounds_loaded;
     short rounds_inventory;
     float age;
 };
 
-struct s_unit_damage_record {
+struct unit_attacker {
     unsigned long game_time_stamp;
     float damage;
     long damage_owner_object_index;
@@ -87,8 +87,8 @@ typedef char unit_seat_built_in_actor_reference_deprecated_offset[(offsetof(unit
 typedef char unit_seat_invisible_seat_region_offset[(offsetof(unit_seat, invisible_seat_region) == 0xdc) ? 1 : -1];
 typedef char unit_seat_offset_scariness[(offsetof(unit_seat, scariness) == 0x3c) ? 1 : -1];
 typedef char unit_seat_offset_seat_huds[(offsetof(unit_seat, seat_huds) == 0xa4) ? 1 : -1];
-typedef char unit_seat_size_pred[(sizeof(s_unit_predicted_weapon_state) == 8) ? 1 : -1];
-typedef char unit_seat_size_dmg[(sizeof(s_unit_damage_record) == 16) ? 1 : -1];
+typedef char unit_seat_size_pred[(sizeof(unit_predicted_weapon_state) == 8) ? 1 : -1];
+typedef char unit_seat_size_dmg[(sizeof(unit_attacker) == 16) ? 1 : -1];
 
 typedef char unit_seat_turnover_time_offset[(offsetof(unit_seat, turnover_time) == 0x24) ? 1 : -1];
 

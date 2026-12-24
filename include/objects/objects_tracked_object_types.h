@@ -4,7 +4,7 @@
 #include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 
-// Layout-identical to s_object_acceleration_info: damage_acceleration_queue
+// Layout-identical to s_damage_acceleration: damage_acceleration_queue
 // memcpys one wholesale into objects[] and both flush paths cast elements to it.
 struct s_objects_tracked_object {
     real_point3d point;

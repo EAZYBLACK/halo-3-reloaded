@@ -103,7 +103,7 @@ typedef char obj_place_multiplayer_cinematic_object_offset[(offsetof(object_plac
 typedef char obj_place_multiplayer_placement_data_offset[(offsetof(object_placement_data, multiplayer_placement_data) == 0x150) ? 1 : -1];
 
 // Datum of the object activation regions array (128 entries of 40 bytes).
-struct object_placement_activation_region
+struct s_object_activation_region
 {
     short identifier;
     long creation_time;
@@ -111,17 +111,17 @@ struct object_placement_activation_region
     unsigned long havok_group;
     s_location location;
 };
-typedef char object_placement_activation_region_size[(sizeof(object_placement_activation_region) == 40) ? 1 : -1];
-typedef char object_placement_activation_region_time_offset[(offsetof(object_placement_activation_region, creation_time) == 4) ? 1 : -1];
+typedef char object_placement_activation_region_size[(sizeof(s_object_activation_region) == 40) ? 1 : -1];
+typedef char object_placement_activation_region_time_offset[(offsetof(s_object_activation_region, creation_time) == 4) ? 1 : -1];
 
 
 // Functions defined in tu/objectslibxbox/object_placement.cpp that other units call.
 
-struct s_scenario_object;
+struct s_scenario_object_datum;
 struct scenario;
 struct scenario_object_palette_entry;
 
-scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scenario_data, const s_scenario_object *scenario_object);
+scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scenario_data, const s_scenario_object_datum *scenario_object);
 void destroy_child_objects_from_marker_name(long object_index, long zone_set_index);
 void object_placement_create_global_objects(long game_mode, bool only_unplaced);
 void object_placement_create_active_zone_set_objects(long mode);
@@ -131,9 +131,9 @@ extern "C" void object_activation_regions_add_region(int object_index, unsigned 
 
 struct s_tag_block;
 
-const s_scenario_object *scenario_object_try_and_get(scenario *scenario, e_object_type type, long index);
+const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e_object_type type, long index);
 bool object_placement_data_new_from_scenario_object(
-    e_object_type type, long scenario_index, const s_scenario_object *object,
+    e_object_type type, long scenario_index, const s_scenario_object_datum *object,
     s_tag_block *palette, bool force, bool cinematic, object_placement_data *placement);
 
 

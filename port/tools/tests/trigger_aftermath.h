@@ -39,12 +39,12 @@ void data_mine_add_player_death_with_killer_data(...) {}
 struct actor_datum { int type; };
 s_data_array *actor_data;
 struct Ref { long index; };
-struct s_grenade_definition { Ref item; };
-struct s_item_definition { Ref detonation_damage_effect, detonating_effect; };
+struct s_game_globals_grenade { Ref item; };
+struct _item_definition { Ref detonation_damage_effect, detonating_effect; };
 struct s_game_globals {
     struct {
         int count() { std::abort(); }
-        s_grenade_definition &operator[](int) { std::abort(); }
+        s_game_globals_grenade &operator[](int) { std::abort(); }
     } grenades;
     int player_information;
 } *global_game_globals;
@@ -59,8 +59,8 @@ struct action_request {
     int type;
     struct { int damage_part,ping_type,incoming_direction_valid; real_vector3d incoming_direction; } ping;
 };
-struct s_player_waypoint_data {};
-struct c_chud_manager { struct Nav { s_player_waypoint_data m_campaign_player_navpoint_data[1]; }; static Nav *x_persistent_global_data; };
+struct s_player_navpoint_data {};
+struct c_chud_manager { struct Nav { s_player_navpoint_data m_campaign_player_navpoint_data[1]; }; static Nav *x_persistent_global_data; };
 c_chud_manager::Nav *c_chud_manager::x_persistent_global_data;
 struct s_player_information_definition { float stun_penalty_minimum_time, stun_penalty_maximum_time; };
 void *tag_block_get_element_with_size(...) { std::abort(); }

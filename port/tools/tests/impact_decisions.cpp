@@ -110,7 +110,7 @@ struct s_damage_effect_definition {
     damage_definition damage;
     float aoe_spike_damage_bump;
 } effect{{{100,100},0},0};
-struct s_object_definition {
+struct _object_definition {
     e_object_type type;
     reference model, material_effects;
     int sweetener_size;
@@ -120,8 +120,8 @@ struct s_object_definition {
     {_object_type_biped,{-1},{-1},0,{-1},{-1},1,1},
     {_object_type_vehicle,{-1},{-1},0,{4},{5},2,1},
 };
-using unit_definition = s_object_definition;
-using vehicle_definition = s_object_definition;
+using unit_definition = _object_definition;
+using vehicle_definition = _object_definition;
 void *tag_get(int,long index) {
     assert(index >= 0 && index <= 5);
     if (index >= 3) return &profiles[index-3];

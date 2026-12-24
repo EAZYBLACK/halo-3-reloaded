@@ -28,7 +28,7 @@ typedef char pursuit_position_point_offset[(offsetof(s_pursuit_position, positio
 
 struct joint_invitation_iterator { long actor_index; short index; short behavior_index; bool checking_clump; };
 
-struct joint_member { long actor_index; unsigned short status; short joint_priority; float grade; };
+struct participant_entry { long actor_index; unsigned short status; short joint_priority; float grade; };
 
 struct joint_vehicle_flip_data {
     long vehicle_index;
@@ -42,7 +42,7 @@ typedef char joint_vehicle_flip_size[(sizeof(joint_vehicle_flip_data) == 0x18) ?
 
 struct joint_state_datum {
     union { long header; struct { short identifier; short datum_padding; }; };
-    union { joint_member members[10]; joint_member participants[10]; };
+    union { participant_entry members[10]; participant_entry participants[10]; };
     short behavior_index;
     short num_members;
     // PC port: stores 0..3; bool folds status==3 into 1 under Clang !range !{0, 2}.
@@ -119,12 +119,12 @@ typedef char flee_state_resolved_offset[(offsetof(c_flee_state_data, initialized
 typedef char joint_state_pursuit_sync_ticks_offset[(offsetof(joint_state_datum, pursuit_sync_ticks) == 0x9c) ? 1 : -1];
 typedef char joint_state_pursuit_sync_pursuit_location_offset[(offsetof(joint_state_datum, pursuit_sync_pursuit_location) == 0xa4) ? 1 : -1];
 typedef char joint_state_pursuit_sync_orphan_vector_offset[(offsetof(joint_state_datum, pursuit_sync_orphan_vector) == 0xc0) ? 1 : -1];
-typedef char joint_member_status_offset[(offsetof(joint_member, status) == 4) ? 1 : -1];
+typedef char joint_member_status_offset[(offsetof(participant_entry, status) == 4) ? 1 : -1];
 typedef char joint_presearch_prop_ref_index_offset[(offsetof(joint_state_datum, presearch.prop_ref_index) == 0x98) ? 1 : -1];
 typedef char joint_huddle_actor_type_offset[(offsetof(joint_state_datum, huddle.actor_type) == 0x98) ? 1 : -1];
 typedef char joint_formation_point_ref_destination_offset[(offsetof(joint_state_datum, formation_data.point_ref_destination) == 0x98) ? 1 : -1];
-typedef char joint_member_joint_priority_offset[(offsetof(joint_member, joint_priority) == 0x6) ? 1 : -1];
-typedef char joint_member_grade_offset[(offsetof(joint_member, grade) == 0x8) ? 1 : -1];
+typedef char joint_member_joint_priority_offset[(offsetof(participant_entry, joint_priority) == 0x6) ? 1 : -1];
+typedef char joint_member_grade_offset[(offsetof(participant_entry, grade) == 0x8) ? 1 : -1];
 typedef char joint_state_behavior_offset[(offsetof(joint_state_datum, behavior_index) == 0x7c) ? 1 : -1];
 typedef char joint_state_joint_type_offset[(offsetof(joint_state_datum, joint_type) == 0x84) ? 1 : -1];
 typedef char joint_state_clump_offset[(offsetof(joint_state_datum, clump_index) == 0x88) ? 1 : -1];

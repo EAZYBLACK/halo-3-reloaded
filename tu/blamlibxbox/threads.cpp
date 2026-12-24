@@ -34,7 +34,7 @@ enum e_thread_priority { priority_default = 0 };
 
 // @address 0x3af38 k_thread_default_definitions
 // @rdata 0x8203af38..0x8203b014
-const s_thread_default_row k_thread_default_definitions[] = {
+const s_thread_definition k_thread_default_definitions[] = {
     { "UNKNOWN_THREAD", 4, 0, 4, 0, 0 },
     { "MAIN_THREAD", 0, 0, 4, 0, 0 },
     { "RENDER", 2, 0x64000, 4, (unsigned long (*)(void *))render_thread_loop, 0 },
@@ -140,10 +140,10 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
 }
 
 // @address 0x1bcb38 build_exception_information
-extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_pointers, s_thread_exception_record *record)
+extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_pointers, s_exception_information *record)
 {
     if (record != NULL) {
-        memset(record, 0, sizeof(s_thread_exception_record));
+        memset(record, 0, sizeof(s_exception_information));
         if (exception_pointers != NULL) {
             record->thread_id = GetCurrentThreadId();
             record->context = *exception_pointers->ContextRecord;
@@ -215,7 +215,7 @@ int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_pointers, long
 extern "C" int initialize_thread(int thread_index)
 {
     int result = 1;
-    const s_thread_default_row *definition = &k_thread_default_definitions[thread_index];
+    const s_thread_definition *definition = &k_thread_default_definitions[thread_index];
     set_current_thread_index(thread_index);
     __try
     {

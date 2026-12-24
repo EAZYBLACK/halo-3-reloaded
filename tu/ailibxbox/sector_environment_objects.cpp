@@ -166,16 +166,16 @@ static __forceinline s_tag_block *sector_environment_objects_identifier_scenario
     return (s_tag_block *)((char *)global_scenario + offset);
 }
 
-static __forceinline s_scenario_object *sector_environment_objects_find_scenario_object(const c_object_identifier *identifier, long *scenario_datum_index)
+static __forceinline s_scenario_object_datum *sector_environment_objects_find_scenario_object(const c_object_identifier *identifier, long *scenario_datum_index)
 {
-    s_scenario_object *result = 0;
+    s_scenario_object_datum *result = 0;
     long source = identifier->m_source;
     if (source == 1 || source == 0) {
         if (object_type_definitions[identifier->m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_tag_block *datums = sector_environment_objects_identifier_scenario_datums(identifier->m_type, &datum_size);
             for (long index = 0; index < datums->count; index++) {
-                s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, index, datum_size);
+                s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)tag_block_get_element_with_size(datums, index, datum_size);
                 if (scenario_object->object_identifier.is_equal(identifier)) {
                     result = scenario_object;
                     if (scenario_datum_index)
@@ -193,7 +193,7 @@ short pathfinding_object_get_object_ref_index(long object_index, short node_inde
 {
     short result = -1;
     object_datum *object = object_get(object_index);
-    s_scenario_object *scenario_object = sector_environment_objects_find_scenario_object(&object->identifier, 0);
+    s_scenario_object_datum *scenario_object = sector_environment_objects_find_scenario_object(&object->identifier, 0);
     if (scenario_object) {
         c_typed_tag_block<s_scenario_object_reference> *block = 0;
         switch (object->identifier.get_type()) {

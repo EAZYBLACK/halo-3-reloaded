@@ -45,8 +45,8 @@ void apply_secondary_weapon_index(unit_control_data *control, const animation_ev
 void apply_throttle(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
     const char *next = *stream;
-    control->throttle.i = ((const recorded_throttle_event *)event)->throttle.i;
-    control->throttle.j = ((const recorded_throttle_event *)event)->throttle.j;
+    control->throttle.i = ((const throttle_set_event_v1 *)event)->throttle.i;
+    control->throttle.j = ((const throttle_set_event_v1 *)event)->throttle.j;
     control->throttle.k = 0.0f;
     *stream = next + 12;
 }
@@ -54,21 +54,21 @@ void apply_throttle(unit_control_data *control, const animation_event_v1 *event,
 // @address 0x2cf880 ?apply_facing_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_facing_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
-    control->facing_vector = ((const recorded_vector_event *)event)->vector;
+    control->facing_vector = ((const multi_vector_set_event_v1 *)event)->vector;
     *stream += 16;
 }
 
 // @address 0x2cf8b0 ?apply_aiming_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_aiming_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
-    control->aiming_vector = ((const recorded_vector_event *)event)->vector;
+    control->aiming_vector = ((const multi_vector_set_event_v1 *)event)->vector;
     *stream += 16;
 }
 
 // @address 0x2cf8e0 ?apply_looking_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_looking_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
-    control->looking_vector = ((const recorded_vector_event *)event)->vector;
+    control->looking_vector = ((const multi_vector_set_event_v1 *)event)->vector;
     *stream += 16;
 }
 
@@ -76,23 +76,23 @@ void apply_looking_vector(unit_control_data *control, const animation_event_v1 *
 void apply_angle_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
     real_vector3d vector;
-    vector3d_from_euler_angles2d(&vector, &((const recorded_angles_event *)event)->angles);
-    if (((const recorded_angles_event *)event)->type != 21) control->facing_vector = vector;
-    if (((const recorded_angles_event *)event)->type != 20) control->aiming_vector = vector;
-    if (((const recorded_angles_event *)event)->type != 19) control->looking_vector = vector;
-    *stream += sizeof(recorded_angles_event);
+    vector3d_from_euler_angles2d(&vector, &((const angle_vector_set_event_v1 *)event)->angles);
+    if (((const angle_vector_set_event_v1 *)event)->type != 21) control->facing_vector = vector;
+    if (((const angle_vector_set_event_v1 *)event)->type != 20) control->aiming_vector = vector;
+    if (((const angle_vector_set_event_v1 *)event)->type != 19) control->looking_vector = vector;
+    *stream += sizeof(angle_vector_set_event_v1);
 }
 
 // @address 0x2cf9a8 ?apply_multi_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_multi_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
 {
-    if (((const recorded_vector_event *)event)->type != 14)
-        control->facing_vector = ((const recorded_vector_event *)event)->vector;
-    if (((const recorded_vector_event *)event)->type != 13)
-        control->aiming_vector = ((const recorded_vector_event *)event)->vector;
-    if (((const recorded_vector_event *)event)->type != 12)
-        control->looking_vector = ((const recorded_vector_event *)event)->vector;
-    *stream += sizeof(recorded_vector_event);
+    if (((const multi_vector_set_event_v1 *)event)->type != 14)
+        control->facing_vector = ((const multi_vector_set_event_v1 *)event)->vector;
+    if (((const multi_vector_set_event_v1 *)event)->type != 13)
+        control->aiming_vector = ((const multi_vector_set_event_v1 *)event)->vector;
+    if (((const multi_vector_set_event_v1 *)event)->type != 12)
+        control->looking_vector = ((const multi_vector_set_event_v1 *)event)->vector;
+    *stream += sizeof(multi_vector_set_event_v1);
 }
 
 // @address 0x2cfa40 ?recorded_animation_initialize_event_stream_v1@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PAPBDE@Z

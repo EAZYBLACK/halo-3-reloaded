@@ -4,9 +4,9 @@
 #include "interface/user_interface_messages.h"
 #include "networking/online/online_service_record.h"
 
-class c_load_start_menu_pane_message : public c_load_screen_message {
+class c_load_start_menu_pane_screen_message : public c_load_screen_message {
 public:
-    __forceinline c_load_start_menu_pane_message(long name, e_controller_index controller, e_window_index window,
+    __forceinline c_load_start_menu_pane_screen_message(long name, e_controller_index controller, e_window_index window,
         long owner, const s_player_identifier *player, const s_player_identifier *target,
         const unsigned __int64 *xuid, const s_service_record_identity *identity, float translation, float rotation)
         : c_load_screen_message(name, controller, window, owner)

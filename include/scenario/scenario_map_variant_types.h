@@ -39,7 +39,7 @@ struct s_scenario_unit_placement
 };
 struct s_scenario_equipment
 {
-    s_scenario_object object;
+    s_scenario_object_datum object;
     long equipment_flags;
     s_scenario_object_placement multiplayer;
 };

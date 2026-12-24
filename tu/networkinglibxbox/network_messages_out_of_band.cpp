@@ -103,7 +103,7 @@ inline void c_network_message_type_collection::register_message_type(
         bool (*compare)(long, void *, void *),
         void (*dispose)(long, void *))
     {
-        s_network_message_type_definition *definition = &m_message_types[message_type];
+        s_message_type *definition = &m_message_types[message_type];
         if (message_type == _network_message_type_ping)
             m_message_types[0].name = name;
         else

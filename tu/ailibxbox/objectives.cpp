@@ -482,7 +482,7 @@ actor_datum *task_actor_iterator_next(task_actor_iterator *__restrict iterator)
 }
 
 // @address 0x74d288 k_task_group_state_definitions
-s_group_state_definition k_task_group_state_definitions[] =
+group_behavior_state k_task_group_state_definitions[] =
 {
     { 0, 0, 0 },
     { 1, 0, clump_timed_entry_is_recent },
@@ -1133,8 +1133,8 @@ float task_score(short objective_index, short task_index, short squad_index, sho
     {
         for (short area_index = 0; area_index < task->areas.count; ++area_index)
         {
-            squads_area_zone_set_entry *task_area = (squads_area_zone_set_entry *)
-                tag_block_get_element_with_size(&task->areas, area_index, sizeof(squads_area_zone_set_entry));
+            s_area_reference *task_area = (s_area_reference *)
+                tag_block_get_element_with_size(&task->areas, area_index, sizeof(s_area_reference));
             if ((unsigned short)task_area->zone_index != (unsigned short)NONE)
             {
                 zone_definition *zone = objectives3_zone_definition_get(scenario_data, task_area->zone_index);
@@ -1662,8 +1662,8 @@ const real_point3d *objective_task_get_position(short objective_index, short tas
             real_point3d position = k_real_math_origin3d;
             short count = 0;
             for (short area_index = 0; area_index < task->areas.count; ++area_index) {
-                squads_area_zone_set_entry *task_area = (squads_area_zone_set_entry *)
-                    tag_block_get_element_with_size(&task->areas, area_index, sizeof(squads_area_zone_set_entry));
+                s_area_reference *task_area = (s_area_reference *)
+                    tag_block_get_element_with_size(&task->areas, area_index, sizeof(s_area_reference));
                 if (task_area->zone_index >= 0 && task_area->zone_index < scenario_data->ai_zones.count) {
                     zone_definition *zone = (zone_definition *)scenario_data->ai_zones.address + (unsigned short)task_area->zone_index;
                     if (task_area->area_index >= 0 && task_area->area_index < zone->areas.count) {
@@ -2434,8 +2434,8 @@ void task_exhaust(short objective_index, short task_index) {
   if (task->exhaust_script_index != NONE) {
    global_script_context.current_actor_index = 0;
    global_script_context.current_squad_index = ((0xA000 | (task_index & 0x1fff)) << 16) | (unsigned short)objective_index;
-   s_hs_script_definition *script = (s_hs_script_definition *)tag_block_get_element_with_size(&global_scenario->hs_scripts,
-       task->exhaust_script_index, sizeof(s_hs_script_definition));
+   hs_script *script = (hs_script *)tag_block_get_element_with_size(&global_scenario->hs_scripts,
+       task->exhaust_script_index, sizeof(hs_script));
    hs_runtime_evaluate(script->root_expression, false, true);
    objectives_cs_global_script_context_clear();
   }
@@ -2452,8 +2452,8 @@ void task_update(short objective_index, short task_index) {
    unsigned long encoded=0xa0000000UL|((task_index&8191)<<16)|(unsigned short)objective_index;
    global_script_context.current_actor_index=0;
    global_script_context.current_squad_index=encoded;
-   s_hs_script_definition *script=(s_hs_script_definition *)tag_block_get_element_with_size(
-       &global_scenario->hs_scripts,task->script_index,sizeof(s_hs_script_definition));
+   hs_script *script=(hs_script *)tag_block_get_element_with_size(
+       &global_scenario->hs_scripts,task->script_index,sizeof(hs_script));
    hs_runtime_evaluate(script->root_expression,false,true);
    objectives_cs_global_script_context_clear();
   }
@@ -2522,8 +2522,8 @@ inline bool objectives_objective_task_test_script_activation(short objective_ind
     bool result = true;
     if (task->activation_script_index >= 0 && task->activation_script_index < scenario->hs_scripts.count)
     {
-        s_hs_script_definition *script = (s_hs_script_definition *)tag_block_get_element_with_size(&scenario->hs_scripts, task->activation_script_index,
-            sizeof(s_hs_script_definition));
+        hs_script *script = (hs_script *)tag_block_get_element_with_size(&scenario->hs_scripts, task->activation_script_index,
+            sizeof(hs_script));
         hs_value value;
         value.long_value = hs_runtime_internal_evaluate(script->root_expression);
         result = value.boolean_value;

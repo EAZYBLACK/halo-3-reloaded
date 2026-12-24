@@ -17,7 +17,7 @@ typedef char campaign_metagame_player_slot_deaths_offset[(offsetof(s_campaign_me
 typedef char campaign_metagame_player_slot_betrayals_offset[(offsetof(s_campaign_metagame_player_slot, betrayals) == 0xc) ? 1 : -1];
 typedef char campaign_metagame_player_slot_size[(sizeof(s_campaign_metagame_player_slot) == 0x18) ? 1 : -1];
 
-struct s_campaign_metagame_player_globals
+struct s_campaign_metagame_runtime_globals_secondary
 {
     long total_elapsed_tick_count;
     unsigned char initialized;
@@ -26,7 +26,7 @@ struct s_campaign_metagame_player_globals
     char : 8;
     s_campaign_metagame_player_slot stats[4];
 };
-typedef char campaign_metagame_player_globals_size[(sizeof(s_campaign_metagame_player_globals) == 0x68) ? 1 : -1];
-extern "C" s_campaign_metagame_player_globals g_campaign_metagame_player_globals;
+typedef char campaign_metagame_player_globals_size[(sizeof(s_campaign_metagame_runtime_globals_secondary) == 0x68) ? 1 : -1];
+extern "C" s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_player_globals;
 
 #endif

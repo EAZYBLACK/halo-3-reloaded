@@ -36,15 +36,15 @@ public:
         m_last.bitmap_index = -1;
     }
 
-    struct s_sample
+    struct s_cubemap_sample
     {
         s_cluster_reference cluster_reference;
         short cubemap_index;
         short bitmap_index;
     };
 
-    s_sample m_current;
-    s_sample m_last;
+    s_cubemap_sample m_current;
+    s_cubemap_sample m_last;
     float m_blend_factor;
 };
 

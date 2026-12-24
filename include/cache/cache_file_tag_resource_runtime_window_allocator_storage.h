@@ -3,11 +3,11 @@
 
 #include "cache/tag_resource_page_allocator.h"
 
-struct s_cache_file_resource_element_set;
+struct c_cache_file_resource_uber_location_table;
 
 // The runtime's page allocator: paging asks it for the location, size, hash, position and request priority of a
 // datum index's page in the runtime element set.
-class c_cache_file_tag_resource_runtime_window_allocator_storage : public c_tag_resource_page_allocator
+class c_cache_file_tag_resource_location_handler : public c_tag_resource_cache_file_location_handler
 {
 public:
     virtual bool get_page_location(long handle, s_tag_resource_page_location *location);
@@ -16,7 +16,7 @@ public:
     virtual __int64 get_page_position(long handle);
     virtual unsigned long get_request_priority(long handle);
 
-    s_cache_file_resource_element_set *m_element_set;
+    c_cache_file_resource_uber_location_table *m_element_set;
 };
 
 #endif

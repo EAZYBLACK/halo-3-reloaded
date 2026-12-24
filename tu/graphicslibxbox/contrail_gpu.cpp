@@ -238,9 +238,9 @@ void s_gpu_vertex_shader<c_contrail_gpu::s_spawn_vertex_shader_constant_list>::i
     constants.slots[0].required = false;
     constants.any_required = constants.any_required || constants.slots[0].required;
 }
-// @address 0x479300 ?initialize_constant_table@?$s_gpu_global_vertex_shader@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@@AAAPAUs_entry_table@@XZ
+// @address 0x479300 ?initialize_constant_table@?$s_gpu_global_vertex_shader@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@@AAAPAUc_rasterizer_constant_table_definition@@XZ
 template<>
-s_entry_table *s_gpu_global_vertex_shader<c_contrail_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
+c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_contrail_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
 {
     // match: 0x479300: this-aliasing assumption folds member accesses to the render-shader global
     __assume(this == &g_contrail_render_vertex_shader);
@@ -804,7 +804,7 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
 
 // 0x463f88: the render constant table of the shader instance at g_light_volume_gpu_render_shader
 // @address 0x47ad90 light_volume_gpu_get_render_constant_table
-extern "C" s_entry_table *light_volume_gpu_get_render_constant_table(void)
+extern "C" c_rasterizer_constant_table_definition *light_volume_gpu_get_render_constant_table(void)
 {
     long pass_index = g_light_volume_gpu_render_shader.vertex_type;
     const s_tag_reference *source = g_light_volume_gpu_render_shader.shader_reference;

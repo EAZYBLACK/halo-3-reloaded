@@ -7,7 +7,7 @@
 struct display_statistics;
 struct game_options;
 struct s_campaing_metagame_globals;
-struct s_campaign_metagame_player_globals;
+struct s_campaign_metagame_runtime_globals_secondary;
 struct s_blffile_webstats_multiplayer_game_result;
 class c_game_results;
 class c_game_variant;
@@ -21,7 +21,7 @@ extern "C" void store_game(s_blffile_webstats_multiplayer_game_result *webstats,
 extern "C" {
 
 bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_globals *metagame_globals,
-    s_campaign_metagame_player_globals *player_globals);
+    s_campaign_metagame_runtime_globals_secondary *player_globals);
 }
 
 #endif // GAME_GAME_LSP_STATISTICS_EXTERNS_H

@@ -440,7 +440,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
  short best_recent_index=-1;
  float best_value=-3.402823466e+38f;
  short recent_index;
- s_unit_damage_record *recent;
+ unit_attacker *recent;
  for(recent_index=0,recent=unit->unit.attackers;recent_index<4;recent_index++,recent++) {
   if(recent->damage_owner_player_index!=-1) {
    bool valid=false;
@@ -464,7 +464,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
  long assist_player_count=0;
  long assist_player_indices[5];
  if(best_recent_index!=-1) {
-  s_unit_damage_record *best=&unit->unit.attackers[best_recent_index];
+  unit_attacker *best=&unit->unit.attackers[best_recent_index];
   final_damage_reporting_info=unit->unit.attacker_damage_reporting_infos[best_recent_index];
   if(statborg_datum_try_and_get(tls_player_data(),best->damage_owner_player_index)) {
    responsible_player_index=best->damage_owner_player_index;
@@ -493,7 +493,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
  }
  if(score>0.0f && dead_player_index!=-1) {
   short assist_index;
-  s_unit_damage_record *assist;
+  unit_attacker *assist;
   for(assist_index=0,assist=unit->unit.attackers;assist_index<4;assist_index++,assist++) {
    if(assist->damage_owner_player_index!=-1) {
     player_datum *player=(player_datum *)statborg_datum_try_and_get(tls_player_data(),assist->damage_owner_player_index);

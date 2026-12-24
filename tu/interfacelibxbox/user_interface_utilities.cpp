@@ -60,7 +60,7 @@
 // @address 0x4f7eb8 parse_timestamp
 // @address 0x49ab70 user_interface_precache_common_characters
 // @address 0x1992c0 ??0c_draw_string@@QAA@XZ
-// @address 0x199788 ??0c_font_cache@@QAA@XZ
+// @address 0x199788 ??0c_font_cache_base@@QAA@XZ
 
 #include <stdarg.h>
 #include "interface/gui_screens/scoreboard/gui_screen_scoreboard.h"
@@ -84,7 +84,7 @@
 #include "sound/sound_cache_file_definitions.h"
 #include "objects/object_type_definition.h"
 #include "interface/user_interface_utilities_externs.h"
-class c_font_cache;
+class c_font_cache_base;
 #include "interface/user_interface_controller.h"
 class c_message;
 struct utf8;
@@ -547,7 +547,7 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
                     {
                         const char *biped_object_name = 0;
                         if (biped->object.name_index != NONE)
-                            biped_object_name = ((const s_scenario_object_name *)global_scenario->object_names.address)[biped->object.name_index].name;
+                            biped_object_name = ((const scenario_object_name *)global_scenario->object_names.address)[biped->object.name_index].name;
                         if (biped_object_name && *biped_object_name && ::csstricmp((char const *)(biped_object_name), (char const *)(object_name)) == 0)
                             object_index = iterator.get_index();
                     }
@@ -590,11 +590,11 @@ void user_interface_update_main_menu_character_model(const s_player_appearance *
             short placement_index = biped->object.scenario_datum_index;
             if (placement_index != NONE)
             {
-                const s_scenario_object *scenario_object = 0;
+                const s_scenario_object_datum *scenario_object = 0;
                 object_type_definition *definition = object_type_definitions[_object_type_biped];
                 s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->placement_tag_block_offset);
                 if (placement_index >= 0 && placement_index < datums->count)
-                    scenario_object = (const s_scenario_object *)((char *)datums->address + definition->placement_tag_block_element_size * placement_index);
+                    scenario_object = (const s_scenario_object_datum *)((char *)datums->address + definition->placement_tag_block_element_size * placement_index);
                 long palette_offset = definition->palette_tag_block_offset;
                 object_placement_data placement;
                 if (object_placement_data_new_from_scenario_object(
@@ -685,7 +685,7 @@ extern "C" bool user_interface_get_year_number(void *context, wchar_t *output, l
 static __forceinline bool uiu_precache_charset(const wchar_t *charset, long font)
 {
     c_user_interface_draw_string draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     return draw.precache_wchar_string_for_font(&cache, charset, (e_font_id)font);
 }
 

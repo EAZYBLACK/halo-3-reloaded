@@ -4,7 +4,7 @@
 #include "game/game_engine_base_variant.h"
 #include <stdlib.h>
 
-enum e_vip_zone_order_setting
+enum e_vip_zone_order_settings
 {
     _vip_zone_order_random = 0,
     _vip_zone_order_sequential = 1,
@@ -48,13 +48,13 @@ public:
 
     char m_base_padding[4];
     short m_score_to_win_round;
-    enum e_vip_variant_flags {
+    enum e_vip_flags {
         _vip_variant_single_vip = 0,
         _vip_variant_destination_zones_enabled,
         _vip_variant_end_round_on_vip_death,
         k_vip_variant_flags
     };
-    c_flags_no_init<e_vip_variant_flags, short, k_vip_variant_flags> m_variant_flags;
+    c_flags_no_init<e_vip_flags, short, k_vip_variant_flags> m_variant_flags;
     signed char m_kill_points;
     signed char m_takedown_points;
     signed char m_kill_as_vip_points;
@@ -65,7 +65,7 @@ public:
     signed char m_vip_suicide_points;
     unsigned char m_vip_selection;
     unsigned char m_zone_movement;
-    c_enum_no_init<e_vip_zone_order_setting, unsigned char, _vip_zone_order_random, k_vip_zone_order_settings_count> m_zone_order;
+    c_enum_no_init<e_vip_zone_order_settings, unsigned char, _vip_zone_order_random, k_vip_zone_order_settings_count> m_zone_order;
     unsigned short m_influence_radius;
     c_player_traits m_vip_team_traits;
     c_player_traits m_vip_influence_traits;

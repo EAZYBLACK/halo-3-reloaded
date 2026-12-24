@@ -5,7 +5,7 @@
 
 
 #include "networking/logic/logic_matchmaking_seeker.h"
-struct s_recruiting_search_statistics {
+struct s_recruiting_session_search_status {
     long session_count;                     /* (session_search.count in the search) */
     unsigned long start_timestamp;
     unsigned long completed_timestamp;
@@ -20,7 +20,7 @@ struct s_recruiting_search_statistics {
 };
 struct s_recruiting_session_search {
     long unused_first;
-    s_recruiting_search_statistics stats;
+    s_recruiting_session_search_status stats;
     s_online_session_search_parameters online_query;
     long unused_last;
 };

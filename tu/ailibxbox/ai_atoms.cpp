@@ -620,7 +620,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
 short vocalize_atom_update(long actor_index, long atom_index, cs_command *command, s_atom_control *atom, long command_index)
 {
     s_unit_dialogue_datum *unit = (s_unit_dialogue_datum *)object_get_and_verify_type(atom_index, _object_mask_biped);
-    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)unit + unit->dialogue_offset);
+    s_unit_speech *dialogue = (s_unit_speech *)((char *)unit + unit->dialogue_offset);
     return (dialogue->current.priority == 14) ? 2 : 0;
 }
 
@@ -701,7 +701,7 @@ short deploy_atom_update(long actor_index, long atom_index, cs_command *command,
         long target = command->ref_index;
         if (valid_point_ref(target))
         {
-            deploy_turret_state_data *request = ((deploy_turret_state_data *)global_new_state_data);
+            c_deploy_turret_data *request = ((c_deploy_turret_data *)global_new_state_data);
             if (valid_point_ref(target))
             {
                 request->scripted_cs_index = target;

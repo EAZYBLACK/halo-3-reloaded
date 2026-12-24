@@ -11,18 +11,18 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
 #include "networking/logic/storage/network_storage_cache_key_types.h"
 #include "networking/logic/storage/network_http_request_hash.h"
 #include "networking/logic/storage/network_http_blf_simple_downloader.h"
+struct s_online_file_manifest_entry {
+    s_network_storage_cache_key cache_key;
+    s_network_http_request_hash hash;
+};
+struct s_online_file_manifest {
+    long entry_count;
+    s_online_file_manifest_entry entries[1];
+};
 class c_network_storage_manifest {
 public:
     enum e_entry_state { _entry_state_none, _entry_tracked, _entry_state_untracked_success, _entry_state_untracked_file_not_found, _entry_state_no_manifest };
-    struct s_tracked_entry {
-        s_network_storage_cache_key key;
-        s_network_http_request_hash hash;
-    };
-    struct s_manifest {
-        long entry_count;
-        s_tracked_entry entries[1];
-    };
-    struct s_untracked_entry {
+    struct s_untracked_manifest_entry {
         e_entry_state state;
         s_network_storage_cache_key key;
         s_network_http_request_hash hash;
@@ -36,11 +36,11 @@ public:
     }
 public:
     long m_next_refresh_time_milliseconds;
-    s_manifest *m_manifest;
+    s_online_file_manifest *m_manifest;
     bool m_manifest_download_error;
     long m_manifest_entry_last_download_time[128];
     c_http_blf_simple_downloader<s_online_file_manifest> m_downloader;
-    s_untracked_entry m_untracked_entries[32];
+    s_untracked_manifest_entry m_untracked_entries[32];
 };
 
 extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *manifest,

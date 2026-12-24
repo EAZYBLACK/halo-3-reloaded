@@ -8,7 +8,7 @@ struct s_ai_releasable_entry
     long last_active_time;
 };
 
-struct s_ai_releasable_storage
+struct potentially_releasable_storage
 {
     short releasable_count;
     short next_release_index;

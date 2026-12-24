@@ -44,7 +44,7 @@ public:
 public: // Initialization and disposal are shared with network_globals.cpp.
     bool m_initialized;
     c_network_link *m_link;
-    s_network_message_type_definition *m_message_types;
+    s_message_type *m_message_types;
     c_network_message_handler *m_message_handler;
     bool m_outgoing_packet_pending;
     unsigned char m_outgoing_packet_storage[0x600];

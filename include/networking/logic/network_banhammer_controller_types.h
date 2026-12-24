@@ -22,7 +22,7 @@ struct s_network_banhammer_controller_downloaders    // 0x2fa4
 struct s_network_banhammer_repeated_play_list
 {
     long entry_count;
-    s_network_banhammer_repeated_play_entry list[384];
+    s_files_user_recent_players_entry list[384];
 };
 
 struct s_network_banhammer_controller_data {   // 0xfd8
@@ -70,7 +70,7 @@ struct s_network_banhammer_globals : s_network_banhammer_globals_base {
     unsigned long machine_ban_flags;
     unsigned long machine_ban_message_flags;
     s_network_banhammer_controller_data controller_data[4];
-    s_network_banhammer_remote_data remote_cheater_cache[64];
+    s_network_banhammer_remote_cheater_data remote_cheater_cache[64];
     long machine_file_download_time;
     long machine_file_refresh_time;
     s_network_banhammer_map_signatures map_signatures;

@@ -1217,9 +1217,9 @@ static __forceinline void network_bandwidth_set_online_network_environment(bool 
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x418d00: the store at +24 and observer load at +12 keep the listener base in r31 across the estimate update.
-    s_bandwidth_globals &bandwidth = transport_qos_shutdown_globals.bandwidth;
+    s_network_bandwidth_globals &bandwidth = transport_qos_shutdown_globals.bandwidth;
 #else
-    s_bandwidth_globals &bandwidth = network_bandwidth_globals;
+    s_network_bandwidth_globals &bandwidth = network_bandwidth_globals;
 #endif
     bandwidth.online_network_environment = online;
     bandwidth.observer->set_online_network_environment(online);

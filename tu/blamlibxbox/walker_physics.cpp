@@ -157,7 +157,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
 {
     const s_walker_leg_definition *leg = &definition->legs[leg_index];
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
-    const s_object_definition *object_definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *object_definition = (const _object_definition *)tag_get('obje', object->definition_index);
     const s_model_definition *model_definition = (const s_model_definition *)tag_get('hlmt', object_definition->model.index);
     s_physics_model_definition *physics_definition = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
     const s_model_node *element_a =

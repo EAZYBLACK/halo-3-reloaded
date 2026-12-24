@@ -529,7 +529,7 @@ extern "C" bool file_share_item_selected_get_category_text(
     return result;
 }
 
-// @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_compose_text@@@Z
+// @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_custom_message_text@@@Z
 
 // @address 0x4ccdf8 gui_start_menu_hq_service_record_file_share_item_selected_recommend_file
 extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
@@ -601,7 +601,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recomm
             e_controller_index controller = ((c_gui_widget *)screen)->get_any_responding_controller();
             online_guide_show_file_share_recommendation(controller,
                 screen->m_share_xuid, screen->m_slot_index, screen->m_file_share_slot.server_identifier,
-                &screen->m_identity.identity, (const s_compose_text *)l.name);
+                &screen->m_identity.identity, (const s_custom_message_text *)l.name);
         }
     }
 }

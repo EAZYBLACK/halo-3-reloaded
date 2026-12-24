@@ -5,7 +5,7 @@
 #include "memory/static_arrays.h"
 #include "networking/simulation/simulation_game_engine_globals.h"
 
-struct s_juggernaut_spawn_state {
+struct s_juggernaut_globals {
     int juggernaut_player_index;
     unsigned short juggernaut_delay_seconds;
     unsigned char juggernaut_visited_zone;
@@ -20,15 +20,15 @@ struct s_juggernaut_spawn_state {
 };
 
 
-typedef char juggernaut_spawn_zones_offset[(offsetof(s_juggernaut_spawn_state, zones) == 0xc) ? 1 : -1];
-typedef char juggernaut_spawn_active_player_offset[(offsetof(s_juggernaut_spawn_state, juggernaut_player_index_at_game_update_start) == 0x50c) ? 1 : -1];
-typedef char juggernaut_spawn_size[(sizeof(s_juggernaut_spawn_state) == 0x510) ? 1 : -1];
+typedef char juggernaut_spawn_zones_offset[(offsetof(s_juggernaut_globals, zones) == 0xc) ? 1 : -1];
+typedef char juggernaut_spawn_active_player_offset[(offsetof(s_juggernaut_globals, juggernaut_player_index_at_game_update_start) == 0x50c) ? 1 : -1];
+typedef char juggernaut_spawn_size[(sizeof(s_juggernaut_globals) == 0x510) ? 1 : -1];
 
 #include "game/game_engine_scoring_globals.h"
 
-__forceinline s_juggernaut_spawn_state &s_game_engine_globals::juggernaut()
+__forceinline s_juggernaut_globals &s_game_engine_globals::juggernaut()
 {
-    return *(s_juggernaut_spawn_state *)multiplayer_globals_storage;
+    return *(s_juggernaut_globals *)multiplayer_globals_storage;
 }
 
 struct s_juggernaut_simulation_state {

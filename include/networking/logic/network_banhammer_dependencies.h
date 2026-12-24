@@ -5,7 +5,7 @@
 #include "networking/network_time_types.h"
 
 #if defined(_XBOX) && !defined(__clang__)
-extern "C" s_network_time_override banhammer_network_time_globals;
+extern "C" s_network_time_globals banhammer_network_time_globals;
 #endif
 
 // match: preserve the banhammer caller's signed index view; the unsigned

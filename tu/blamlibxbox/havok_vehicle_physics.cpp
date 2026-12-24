@@ -104,7 +104,7 @@ void havok_vehicle_physics_remove_impacts_for_friction_point_index(
     c_havok_component *component = havok_vehicle_physics_component_datum_get(object->havok_component);
     if (!disconnected_from_physics) {
         for (long index = 0; index < component->get_impact_count(); ++index) {
-            long impact_index = datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
+            long impact_index = datum_get_typed<s_impact_array_datum>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
             c_impact *impact = havok_vehicle_physics_impact_datum_get(impact_index);
             if (impact->m_reference_count > 0 && impact->m_vehicle_friction_point_index == friction_point_index)
                 impact->remove_reference(impact_index, false);
@@ -282,7 +282,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
                 instance->steering = 0.0f;
                 instance->throttle = object->unit.throttle;
                 memset(instance->anti_gravity_points, 0,
-                    definition->anti_gravity_points.count * sizeof(s_havok_vehicle_anti_gravity_point));
+                    definition->anti_gravity_points.count * sizeof(s_anti_gravity_vehicle_physics_point_datum));
                 memset(instance->friction_points, 0, definition->friction_points.count * sizeof(s_friction_vehicle_physics_point_datum));
                 long region_count;
                 object_region_information *regions;
@@ -290,9 +290,9 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
                 for (long index = 0; index < definition->anti_gravity_points.count; index++)
                 {
                     object_marker markers[1];
-                    s_havok_vehicle_anti_gravity_point_definition *point_definition =
-                        (s_havok_vehicle_anti_gravity_point_definition *)tag_block_get_element_with_size(
-                            &definition->anti_gravity_points, index, sizeof(s_havok_vehicle_anti_gravity_point_definition));
+                    s_anti_gravity_point_definition *point_definition =
+                        (s_anti_gravity_point_definition *)tag_block_get_element_with_size(
+                            &definition->anti_gravity_points, index, sizeof(s_anti_gravity_point_definition));
                     internal_object_get_markers_by_string_id(object_index, point_definition->marker_name, markers, 1, false);
                     instance->anti_gravity_points[index].local_physics_object_index = -1;
                     memcpy(&instance->anti_gravity_points[index], &instance->world_matrix, sizeof(real_matrix4x3));
@@ -441,11 +441,11 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
     {
         for (long index = 0; index < physics->anti_gravity_points.count; index++)
         {
-            s_havok_vehicle_anti_gravity_point *point = &instance->anti_gravity_points[index];
+            s_anti_gravity_vehicle_physics_point_datum *point = &instance->anti_gravity_points[index];
             const float &throttle = instance->throttle.j;
-            s_havok_vehicle_anti_gravity_point_definition *definition =
-                (s_havok_vehicle_anti_gravity_point_definition *)tag_block_get_element_with_size(
-                    &physics->anti_gravity_points, index, sizeof(s_havok_vehicle_anti_gravity_point_definition));
+            s_anti_gravity_point_definition *definition =
+                (s_anti_gravity_point_definition *)tag_block_get_element_with_size(
+                    &physics->anti_gravity_points, index, sizeof(s_anti_gravity_point_definition));
             vector_from_points3d(&instance->center_of_mass, force_position ? force_position : &point->marker_position,
                 &point->position_offset);
             havok_vehicle_physics_cross_product3d(&angular_velocity, &point->position_offset, &point->velocity);
@@ -701,7 +701,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
     }
     for (long index = 0; index < component->get_impact_count(); index++)
     {
-        long impact_index = datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
+        long impact_index = datum_get_typed<s_impact_array_datum>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
         c_impact *impact = havok_vehicle_physics_impact_datum_get(impact_index);
         if (impact->m_vehicle_friction_point_sound_only)
         {
@@ -712,7 +712,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 {
                     for (long other_index = 0; other_index < component->get_impact_count(); other_index++)
                     {
-                        long other_impact_index = datum_get_typed<s_impact_array>(
+                        long other_impact_index = datum_get_typed<s_impact_array_datum>(
                             TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[other_index];
                         c_impact *other_impact = havok_vehicle_physics_impact_datum_get(other_impact_index);
                         if (other_impact->m_vehicle_friction_point_index != -1 && !other_impact->m_vehicle_friction_point_sound_only

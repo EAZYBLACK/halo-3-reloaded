@@ -36,7 +36,7 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
     {
         for (long entry_index = 0; entry_index < network_blf_payload_long(m_manifest->entry_count); ++entry_index)
         {
-            if (key_string.is_equal(m_manifest->entries[entry_index].key.value))
+            if (key_string.is_equal(m_manifest->entries[entry_index].cache_key.value))
             {
                 result = _entry_tracked;
                 break;
@@ -102,7 +102,7 @@ extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m,
         {
             for (long i = 0; i < network_blf_payload_long(m->m_manifest->entry_count); i++)
             {
-                if (name.is_equal(m->m_manifest->entries[i].key.value))
+                if (name.is_equal(m->m_manifest->entries[i].cache_key.value))
                 {
                     memcpy(out, &m->m_manifest->entries[i].hash, sizeof(*out));
                     result = true;
@@ -172,7 +172,7 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
         }
         data = downloader->m_last_chunk_data;
         if (status == 2 && data) {
-            manifest->m_manifest = (c_network_storage_manifest::s_manifest *)data;
+            manifest->m_manifest = (s_online_file_manifest *)data;
             manifest->m_manifest_download_error = false;
             manifest->m_next_refresh_time_milliseconds = now + 900000;
         }

@@ -5,7 +5,7 @@
 #include "cutscene/cinematic_title_types.h"
 
 // The subtitle on screen: its string, its full display time, and the time it has left.
-struct s_cinematic_subtitle
+struct s_subtitle
 {
     long string_id;
     union
@@ -28,8 +28,8 @@ struct s_cinematic_globals_definition
     bool in_progress;
     bool skip_in_progress;
     bool suppress_bsp_object_creation;
-    s_cinematic_title titles[4];
-    s_cinematic_subtitle subtitle;
+    s_cinematic_title_datum titles[4];
+    s_subtitle subtitle;
     short letter_box_type;
     bool cinematic_is_outro;
     char pad1;

@@ -127,8 +127,8 @@ void deliver(Report report,Change change=clean,int mode=5,int shift=0,bool delet
 // Use the real setter with a layout adapter. Only the four round counts
 // cross the adapter. The unit entity packet itself is not simulated.
 namespace ammo {
-struct s_weapon_magazine { short rounds_loaded,rounds_inventory,rounds_loaded_delayed,rounds_inventory_delayed; };
-struct weapon_datum { long definition_index; unsigned char predicted; s_weapon_magazine magazines[1]; } slot;
+struct weapon_magazine { short rounds_loaded,rounds_inventory,rounds_loaded_delayed,rounds_inventory_delayed; };
+struct weapon_datum { long definition_index; unsigned char predicted; weapon_magazine magazines[1]; } slot;
 struct s_weapon_magazine_definition { short rounds_loaded_maximum,rounds_inventory_maximum; };
 struct weapon_definition { s_weapon_magazine_definition magazines[1]; } tag{{{36,108}}};
 void *unit_get(long) { return &slot; }

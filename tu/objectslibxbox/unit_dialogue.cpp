@@ -342,13 +342,13 @@ void unit_dialogue_update(long unit_index)
     float lower_bound = -rate;
     unit->unit.mouth_aperture = PIN(difference, lower_bound, rate) + aperture;
 }
-static __forceinline unit_dialogue_vocalization_record *unit_dialogue_next_vocalization_for_unit(long unit_index)
+static __forceinline s_vocalization_record *unit_dialogue_next_vocalization_for_unit(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, -1);
     team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
-    unit_dialogue_vocalization_record *vocalization = 0;
+    s_vocalization_record *vocalization = 0;
     for (long index = team->first; index != -1; ) {
-        unit_dialogue_vocalization_record *record = datum_get<unit_dialogue_vocalization_record>(g_ai_dialogue_records, index);
+        s_vocalization_record *record = datum_get<s_vocalization_record>(g_ai_dialogue_records, index);
         if (record->speaker_unit_index == unit_index && !record->remove && !record->started) {
             vocalization = record;
             break;
@@ -368,7 +368,7 @@ extern "C" bool unit_grunt(
     long unit_index, short scream_type, short vocalization, short speech_type, const unit_dialogue_sound_permutation *permutation)
 {
     bool result;
-    unit_dialogue_vocalization_record *record = unit_dialogue_next_vocalization_for_unit(unit_index);
+    s_vocalization_record *record = unit_dialogue_next_vocalization_for_unit(unit_index);
     if (record && record->start_time - tls_game_time_globals()->time < unit_dialogue_seconds_to_ticks_round(1.0f))
         result = false;
     else if (unit_dialogue_unit_is_speaking(unit_index))

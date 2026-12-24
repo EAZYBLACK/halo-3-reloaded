@@ -618,7 +618,7 @@ bool actor_start_first_burst_delay(long actor_index, character_weapon_properties
 static __forceinline long actor_combat_grenade_projectile_definition_index(short grenade_type)
 {
  s_game_globals *globals = (s_game_globals *)global_game_globals;
- s_grenade_definition *definition = globals->grenades.count() ? &((s_grenade_definition *)globals->grenades.address)[grenade_type] : 0;
+ s_game_globals_grenade *definition = globals->grenades.count() ? &((s_game_globals_grenade *)globals->grenades.address)[grenade_type] : 0;
  long result = -1;
  if (definition && definition->projectile.index != -1)
   result = definition->projectile.index;
@@ -1309,8 +1309,8 @@ bool actor_target_choose_target_marker(long actor_index, long object_index)
  bool result = false;
  actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
  object_datum *object = object_get(object_index);
- const s_object_definition *object_definition =
-     (const s_object_definition *)actor_combat_tag_definition_get(object->definition_index);
+ const _object_definition *object_definition =
+     (const _object_definition *)actor_combat_tag_definition_get(object->definition_index);
  character_weapon_properties *weapon = (character_weapon_properties *)actor_weapon_properties_get(actor_index);
  long chosen_marker = -1;
  float best_score = 0.0f;

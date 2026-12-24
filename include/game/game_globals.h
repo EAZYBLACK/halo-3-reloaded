@@ -12,7 +12,7 @@
 #include "text/language_pack.h"
 
 struct sound_globals_reference;
-struct s_player_control_constants;
+struct s_game_globals_player_control;
 
 // Default camera track for units without an assigned track.
 struct s_game_globals_camera
@@ -20,7 +20,7 @@ struct s_game_globals_camera
     s_tag_reference default_unit_camera_track;
 };
 
-struct s_grenade_definition
+struct s_game_globals_grenade
 {
     short maximum_count;
     s_tag_reference throwing_effect;
@@ -29,13 +29,13 @@ struct s_grenade_definition
     s_tag_reference projectile;
 };
 
-typedef char grenade_definition_size[(sizeof(s_grenade_definition) == 0x44) ? 1 : -1];
-typedef char grenade_definition_maximum_count_offset[(offsetof(s_grenade_definition, maximum_count) == 0) ? 1 : -1];
-typedef char grenade_definition_effect_offset[((offsetof(s_grenade_definition, throwing_effect) + offsetof(s_tag_reference, index)) == 0x10) ? 1 : -1];
-typedef char grenade_definition_item_offset[((offsetof(s_grenade_definition, item) + offsetof(s_tag_reference, index)) == 0x30) ? 1 : -1];
-typedef char grenade_definition_projectile_offset[((offsetof(s_grenade_definition, projectile) + offsetof(s_tag_reference, index)) == 0x40) ? 1 : -1];
+typedef char grenade_definition_size[(sizeof(s_game_globals_grenade) == 0x44) ? 1 : -1];
+typedef char grenade_definition_maximum_count_offset[(offsetof(s_game_globals_grenade, maximum_count) == 0) ? 1 : -1];
+typedef char grenade_definition_effect_offset[((offsetof(s_game_globals_grenade, throwing_effect) + offsetof(s_tag_reference, index)) == 0x10) ? 1 : -1];
+typedef char grenade_definition_item_offset[((offsetof(s_game_globals_grenade, item) + offsetof(s_tag_reference, index)) == 0x30) ? 1 : -1];
+typedef char grenade_definition_projectile_offset[((offsetof(s_game_globals_grenade, projectile) + offsetof(s_tag_reference, index)) == 0x40) ? 1 : -1];
 struct s_player_information_definition;
-struct s_player_representation
+struct s_game_globals_player_representation
 {
     s_tag_reference first_person_hands;
     s_tag_reference first_person_body;
@@ -44,7 +44,7 @@ struct s_player_representation
     s_tag_reference binoculars_zoom_in_sound;
     s_tag_reference binoculars_zoom_out_sound;
 };
-typedef char player_representation_size[(sizeof(s_player_representation) == 0x54) ? 1 : -1];
+typedef char player_representation_size[(sizeof(s_game_globals_player_representation) == 0x54) ? 1 : -1];
 struct s_global_material_definition;
 struct s_campaign_metagame_definition;
 // Cinematic lens settings.
@@ -75,15 +75,15 @@ struct s_game_globals {
     s_tag_block unused;
     c_typed_tag_block<s_tag_reference> sounds;
     c_typed_tag_block<s_game_globals_camera> camera;      // following_camera reads element 0
-    c_typed_tag_block<s_player_control_constants> player_control;  // (132-byte elements)
+    c_typed_tag_block<s_game_globals_player_control> player_control;  // (132-byte elements)
     s_tag_block difficulty_information;                                 // (644-byte elements)
-    c_typed_tag_block<s_grenade_definition> grenades;       // (68-byte elements)
+    c_typed_tag_block<s_game_globals_grenade> grenades;       // (68-byte elements)
     s_tag_block unused_grenade_block;
     s_tag_block interface_tag_references;
     c_typed_tag_block<s_tag_reference> weapon_list_OBSOLETE;
     c_typed_tag_block<s_tag_reference> cheat_powerups;
     c_typed_tag_block<s_player_information_definition> player_information;  // (388-byte elements)
-    c_typed_tag_block<s_player_representation> player_representation;
+    c_typed_tag_block<s_game_globals_player_representation> player_representation;
     s_tag_block falling_damage;                             // (120-byte elements)
     union {
         c_typed_tag_block<s_global_material_definition> global_materials;

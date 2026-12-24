@@ -121,7 +121,7 @@ void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *source)
 
 extern "C" {
 void game_engine_vip_variant_set_from_definition(
-    c_game_engine_vip_variant *settings, const s_game_engine_vip_settings_definition *definition)
+    c_game_engine_vip_variant *settings, const s_game_engine_vip_variant_definition *definition)
 {
     short signed_score_limit;
     unsigned char primary_points_byte;

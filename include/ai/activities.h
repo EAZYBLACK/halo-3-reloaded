@@ -3,8 +3,8 @@
 
 // Functions defined in tu/ailibxbox/activities.cpp that other units call.
 
-struct behavior_posture_info;
-behavior_posture_info *activities_try_and_get_posture(int key);
+struct s_posture_info;
+s_posture_info *activities_try_and_get_posture(int key);
 
 struct s_activity_info {
     long type;

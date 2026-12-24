@@ -133,7 +133,7 @@ static __forceinline bool motor_tasks_common_ai_posture_allow_animation(long act
     bool result = true;
     if (posture > 0)
     {
-        const behavior_posture_info *info = &k_behavior_posture_info[posture];
+        const s_posture_info *info = &k_behavior_posture_info[posture];
         result = false;
         if (!info->debilitated_value)
         {

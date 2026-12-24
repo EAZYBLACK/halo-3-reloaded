@@ -56,7 +56,7 @@ struct s_sound_language_permutation_sample_index
     short permutation_start_index;
     short permutation_count;
 };
-struct s_sound_language_permutation_info
+struct s_sound_language_info
 {
     long language;
     c_typed_tag_block<unsigned short> permutations_info;
@@ -64,9 +64,9 @@ struct s_sound_language_permutation_info
 };
 
 typedef char sound_language_block_size[
-    (sizeof(s_sound_language_permutation_info) == 28) ? 1 : -1];
+    (sizeof(s_sound_language_info) == 28) ? 1 : -1];
 typedef char sound_language_counts_offset[
-    (offsetof(s_sound_language_permutation_info, permutations_info) + offsetof(s_tag_block, address) == 8) ? 1 : -1];
+    (offsetof(s_sound_language_info, permutations_info) + offsetof(s_tag_block, address) == 8) ? 1 : -1];
 typedef char sound_dialogue_info_offset[
     (offsetof(s_sound_encoded_dialogue_section, permutation_dialogue_info) == 20) ? 1 : -1];
 
@@ -80,7 +80,7 @@ struct s_sound_promotion_rule
     long promotion_rollover_time;
     long impulse_promotion_time;
 };
-struct s_sound_promotion
+struct s_sound_promotion_parameters
 {
     c_typed_tag_block<s_sound_promotion_rule> rules;
     c_typed_tag_block<long> runtime_timers;
@@ -88,7 +88,7 @@ struct s_sound_promotion
     long runtime_last_promotion_time;
     long runtime_suppression_timeout;
 };
-struct s_sound_codec
+struct s_cache_file_sound_codec
 {
     signed char sample_rate;
     unsigned char encoding;
@@ -103,7 +103,7 @@ struct s_sound_override_playback_location
     union { float first_person_gain_db; long first_person_gain_db_bits; };
 };
 
-struct s_sound_playback_parameters
+struct s_sound_definition_playback_parameters
 {
     unsigned long flags;
     float silence_distance;
@@ -125,9 +125,9 @@ struct s_sound_playback_parameters
 };
 
 typedef char sound_playback_override_offset[
-    (offsetof(s_sound_playback_parameters, override_location) == 0x34) ? 1 : -1];
+    (offsetof(s_sound_definition_playback_parameters, override_location) == 0x34) ? 1 : -1];
 typedef char sound_playback_parameters_size[
-    (sizeof(s_sound_playback_parameters) == 0x44) ? 1 : -1];
+    (sizeof(s_sound_definition_playback_parameters) == 0x44) ? 1 : -1];
 
 struct s_sound_pitch_bounds { short lower, upper; };
 struct s_sound_scale_modifiers
@@ -229,21 +229,21 @@ struct s_cache_file_sound_permutation
 
 struct s_sound_cache_file_gestalt_definition
 {
-    c_typed_tag_block<s_sound_codec> codecs;
-    c_typed_tag_block<s_sound_playback_parameters> playback_parameters;
+    c_typed_tag_block<s_cache_file_sound_codec> codecs;
+    c_typed_tag_block<s_sound_definition_playback_parameters> playback_parameters;
     c_typed_tag_block<s_sound_scale_modifiers> scale_parameters;
     s_tag_block import_names;
     c_typed_tag_block<s_sound_gestalt_pitch_parameters> pitch_parameters;
     c_typed_tag_block<s_cache_file_sound_pitch_range> pitch_ranges;
     c_typed_tag_block<s_cache_file_sound_permutation> permutations;
     c_typed_tag_block<s_platform_sound_playback_definition> platform_playbacks;
-    c_typed_tag_block<s_sound_language_permutation_info> language_permutation_info;
+    c_typed_tag_block<s_sound_language_info> language_permutation_info;
     s_tag_block runtime_permutation_flags;                      // one bit per permutation, bytes big-endian
     s_tag_data sample_data;                                     // cache_file_sound_get_sample_pointer
     unsigned long sample_data_offset;                           // cache_file_sound_get_sample_offset base
     unsigned long : 32;
     c_typed_tag_block<sound_chunk> chunks;
-    c_typed_tag_block<s_sound_promotion> promotions;
+    c_typed_tag_block<s_sound_promotion_parameters> promotions;
     c_typed_tag_block<s_cache_file_sound_definition_extra_info> extra_infos;
 };
 
@@ -251,13 +251,13 @@ typedef char sound_pitch_maximum_gain_offset[
     (offsetof(s_sound_gestalt_pitch_parameters, maximum_gain_pitch_bounds) == 0xa) ? 1 : -1];
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char sound_promotion_size[(sizeof(s_sound_promotion) == 36) ? 1 : -1];
+typedef char sound_promotion_size[(sizeof(s_sound_promotion_parameters) == 36) ? 1 : -1];
 typedef char sound_promotion_runtime_timers_offset[
-    (offsetof(s_sound_promotion, runtime_timers) == 12) ? 1 : -1];
+    (offsetof(s_sound_promotion_parameters, runtime_timers) == 12) ? 1 : -1];
 typedef char sound_playback_parameters_size[
-    (sizeof(s_sound_playback_parameters) == 0x44) ? 1 : -1];
+    (sizeof(s_sound_definition_playback_parameters) == 0x44) ? 1 : -1];
 typedef char sound_playback_gain_offset[
-    (offsetof(s_sound_playback_parameters, gain_base) == 0x1c) ? 1 : -1];
+    (offsetof(s_sound_definition_playback_parameters, gain_base) == 0x1c) ? 1 : -1];
 typedef char sound_scale_modifiers_size[
     (sizeof(s_sound_scale_modifiers) == 0x14) ? 1 : -1];
 typedef char sound_pitch_bend_offset[
@@ -267,7 +267,7 @@ typedef char sound_pitch_runtime_bend_offset[
 typedef char sound_pitch_parameters_size[
     (sizeof(s_sound_gestalt_pitch_parameters) == 0xe) ? 1 : -1];
 typedef char sound_codec_size[
-    (sizeof(s_sound_codec) == 3) ? 1 : -1];
+    (sizeof(s_cache_file_sound_codec) == 3) ? 1 : -1];
 typedef char sound_gestalt_language_offset[
     (offsetof(s_sound_cache_file_gestalt_definition, language_permutation_info) == 0x60) ? 1 : -1];
 typedef char sound_gestalt_scale_offset[

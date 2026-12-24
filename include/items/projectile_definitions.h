@@ -6,7 +6,7 @@
 #include "game/material_constants.h"
 
 struct projectile_definition {
-  s_object_definition object;
+  _object_definition object;
   union {
     unsigned long targeting_flags;
     // Xbox big-endian halfword view used by AI projectile attachment.

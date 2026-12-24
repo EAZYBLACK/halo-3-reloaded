@@ -23,7 +23,7 @@ struct start_menu_game_editor_saved_file
     s_player_identifier owner;
     char path[256];
 };
-struct s_start_menu_game_editor_saved_settings
+struct s_mapeditor_settings
 {
     unsigned char setup_type;
     unsigned char map_variant_edited;
@@ -55,7 +55,7 @@ public:
     e_controller_index m_operation_controller;
     c_virtual_keyboard_task *m_keyboard_task;
     wchar_t m_virtual_keyboard_results_buffer[256];
-    s_start_menu_game_editor_saved_settings m_multiplayer_setup;
+    s_mapeditor_settings m_multiplayer_setup;
     long m_create_variant_task;
     long m_write_new_variant_task;
     long m_write_variant_task;
@@ -71,9 +71,9 @@ public:
 
 typedef char game_editor_saved_file_size[(sizeof(start_menu_game_editor_saved_file) == 0x110) ? 1 : -1];
 typedef char game_editor_saved_file_location_offset[(offsetof(start_menu_game_editor_saved_file, location) == 4) ? 1 : -1];
-typedef char game_editor_saved_settings_size[(sizeof(s_start_menu_game_editor_saved_settings) == 0xe1a8) ? 1 : -1];
+typedef char game_editor_saved_settings_size[(sizeof(s_mapeditor_settings) == 0xe1a8) ? 1 : -1];
 typedef char game_editor_saved_settings_location_offset[
-    (offsetof(s_start_menu_game_editor_saved_settings, location) == 4) ? 1 : -1];
+    (offsetof(s_mapeditor_settings, location) == 4) ? 1 : -1];
 typedef char game_editor_operation_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_operation) == 0x1b08))) ? 1 : -1];
 typedef char game_editor_variant_file_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_variant_on_disk) == 0x1b18))) ? 1 : -1];
 typedef char game_editor_operation_controller_offset[

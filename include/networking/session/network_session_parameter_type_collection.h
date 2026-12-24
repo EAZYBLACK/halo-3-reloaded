@@ -11,7 +11,7 @@ typedef void (*t_encode_network_session_parameter)(c_bitstream *, const void *, 
 typedef bool (*t_decode_network_session_parameter)(c_bitstream *, void *, long);
 
 
-struct s_network_session_parameter_type
+struct s_parameter_type
 {
     bool initialized;
     const char *name;
@@ -36,7 +36,7 @@ public:
         t_decode_network_session_parameter change_request_decode,
         long change_request_size)
     {
-        s_network_session_parameter_type *parameter = &m_session_parameter_types[session_parameter_type];
+        s_parameter_type *parameter = &m_session_parameter_types[session_parameter_type];
         if (session_parameter_type == _network_session_parameter_type_session_size)
             m_session_parameter_types[0].name = session_parameter_name;
         else
@@ -53,7 +53,7 @@ public:
     __forceinline long get_update_size(long type)
     {
         long result = 0;
-        s_network_session_parameter_type *parameter = &m_session_parameter_types[type];
+        s_parameter_type *parameter = &m_session_parameter_types[type];
         result = parameter->update_size;
         return result;
     }
@@ -68,7 +68,7 @@ public:
     __forceinline bool decode_update(long type, c_bitstream *stream, void *data, long size)
     {
         bool result = false;
-        s_network_session_parameter_type *parameter = &m_session_parameter_types[type];
+        s_parameter_type *parameter = &m_session_parameter_types[type];
         result = parameter->update_decode(stream, data, size);
         return result;
     }
@@ -82,7 +82,7 @@ public:
     }
 
 private:
-    s_network_session_parameter_type m_session_parameter_types[k_network_session_parameter_type_count];
+    s_parameter_type m_session_parameter_types[k_network_session_parameter_type_count];
 };
 
 

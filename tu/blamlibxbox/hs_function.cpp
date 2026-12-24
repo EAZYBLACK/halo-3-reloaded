@@ -470,7 +470,7 @@ static __forceinline void global_physics_velocity_frame_set(float x, float y, fl
 namespace {
 static __forceinline void breakable_surfaces_enable(bool enabled)
 {
-    ((collisions_breakable_surface_globals *)g_breakable_surface_globals)->enabled = enabled;
+    ((s_breakable_surface_globals *)g_breakable_surface_globals)->enabled = enabled;
 }
 }
 
@@ -886,7 +886,7 @@ static __forceinline short object_list_count(long list_index)
 {
     short count = 0;
     if (list_index != -1)
-        count = datum_get<s_object_list_header>(g_object_list_header_data, list_index)->count;
+        count = datum_get<object_list_header_datum>(g_object_list_header_data, list_index)->count;
     return count;
 }
 static __forceinline void object_scripting_clear_function_variable(long object_index, long name)
@@ -907,19 +907,19 @@ static __forceinline float device_get_power(long device_index)
 {
     float value = 0.0f;
     if (device_index != -1)
-        value = ((s_machine_datum *)object_get(device_index))->power;
+        value = ((_machine_datum *)object_get(device_index))->power;
     return value;
 }
 static __forceinline float device_get_position(long device_index)
 {
     float value = 0.0f;
     if (device_index != -1)
-        value = ((s_machine_datum *)object_get(device_index))->position;
+        value = ((_machine_datum *)object_get(device_index))->position;
     return value;
 }
 static __forceinline float device_group_get_value(long group_index)
 {
-    return datum_get<s_device_group_datum>(g_device_groups_data, group_index)->desired_value;
+    return datum_get<device_group_datum>(g_device_groups_data, group_index)->desired_value;
 }
 static __forceinline bool flock_start(long name)
 {
@@ -1271,7 +1271,7 @@ void hs_scripting_kill_all_threads_evaluate(short function_index, long thread_in
 // @address 0x2d1d70 ?hs_scripting_get_executing_thread_index_evaluate@@YAXFJ_N@Z
 void hs_scripting_get_executing_thread_index_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_return(thread_index, ((hs_runtime_globals *)g_hs_runtime_globals)->executing_thread_index);
+    hs_return(thread_index, ((s_hs_runtime_globals *)g_hs_runtime_globals)->executing_thread_index);
 }
 
 
@@ -2298,7 +2298,7 @@ void hs_object_set_region_state_evaluate(short function_index, long thread_index
         long object_index = arguments->object_index;
         if (object_index != -1) {
             object_datum *object = object_get(object_index);
-            s_object_definition *definition = (s_object_definition *)tag_get(0, object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
             const long &model = definition->model.index;
             if (model != -1) {
                 object_set_model_state(object_index, model_find_region_by_name(model, arguments->region_name), arguments->state, true);
@@ -3986,7 +3986,7 @@ static __forceinline void weapon_hold_trigger_hs(long weapon_index, long trigger
         weapon_definition *definition =
             (weapon_definition *)tag_get(0, ((object_datum *)weapon)->definition_index);
         if (trigger_index >= 0 && trigger_index < definition->trigger_count) {
-            s_weapon_trigger *trigger = &weapon->triggers[trigger_index];
+            weapon_trigger *trigger = &weapon->triggers[trigger_index];
             if (hold)
                 trigger->flags |= 0x80;
             else
@@ -4033,7 +4033,7 @@ namespace {
 static __forceinline void device_set_never_appears_locked(long device_index, bool never_locked)
 {
     if (device_index != -1) {
-        s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+        _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
         if (device) {
             if (never_locked)
                 device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x10);
@@ -4085,7 +4085,7 @@ static __forceinline bool device_set_desired_position(long device_index, float p
 {
     bool result = false;
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_get(device_index);
+        _device_datum *device = (_device_datum *)object_get(device_index);
         long group_index = device->position_group_index;
         if (group_index != -1)
             result = device_group_set_desired_value(device_index, group_index, position);
@@ -4144,7 +4144,7 @@ void device_group_get_value_evaluate(short function_index, long thread_index, bo
 namespace {
 static __forceinline void device_one_sided_set(long device_index, bool one_sided)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
     if (device) {
         if (one_sided)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 4);
@@ -4194,7 +4194,7 @@ void device_one_sided_set_evaluate(short function_index, long thread_index, bool
 namespace {
 static __forceinline void device_ignore_player_set(long device_index, bool ignore)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
     if (device) {
         if (ignore)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x80);
@@ -4205,7 +4205,7 @@ static __forceinline void device_ignore_player_set(long device_index, bool ignor
 }
 static __forceinline void device_operates_automatically_set(long device_index, bool automatic)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
     if (device) {
         if (!automatic)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 1);
@@ -4216,7 +4216,7 @@ static __forceinline void device_operates_automatically_set(long device_index, b
 }
 static __forceinline void device_closes_automatically_set(long device_index, bool automatic)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
     if (device) {
         if (!automatic)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 2);
@@ -4292,7 +4292,7 @@ static __forceinline void device_animate_position(long device_index, float posit
     float acceleration_duration, float deceleration_duration, bool interpolate)
 {
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
         if (device && (device->device_flags & 0x8)) {
             device->device_flags &= ~0x20;
             setup_device_animation_control(&device->position_track, position, duration, acceleration_duration, deceleration_duration,
@@ -4320,7 +4320,7 @@ static __forceinline void device_animate_overlay(long device_index, float positi
     float acceleration_duration, float deceleration_duration)
 {
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
         if (device && (device->device_flags & 0x10)) {
             device->device_flags &= ~0x40;
             setup_device_animation_control(&device->power_and_overlay_track, position, duration, acceleration_duration, deceleration_duration,
@@ -6260,7 +6260,7 @@ static __forceinline void vs_set_cleanup_script_thread_1(long thread_index, shor
     if ((thread->ai_flags & 0x10) == 0) {
         scenario *current_scenario = global_scenario;
         if (script_index >= 0 && script_index < current_scenario->hs_scripts.count) {
-            s_hs_script_definition *script = &((s_hs_script_definition *)current_scenario->hs_scripts.address)[script_index];
+            hs_script *script = &((hs_script *)current_scenario->hs_scripts.address)[script_index];
             if (script->script_type == 3 && script->parameters.count == 0)
                 thread->cleanup_script_index = script_index;
         }
@@ -12035,7 +12035,7 @@ static __forceinline long cinematic_tag_reference_get_animation(long cinematic_i
         s_cinematic_scene *scene =
             (s_cinematic_scene *)tag_get(0, scene_tag_index);
         if (music_index >= 0 && music_index < scene->objects.count)
-            music_tag_index = ((s_cinematic_scene_object *)scene->objects.address)[music_index].animation_graph.index;
+            music_tag_index = ((s_scene_object *)scene->objects.address)[music_index].animation_graph.index;
     }
     return music_tag_index;
 }
@@ -15696,7 +15696,7 @@ static __forceinline void cinematic_scripting_start_dialogue(
 {
     hs_cinematic_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
     if (shot && dialogue_index >= 0 && dialogue_index < shot->dialogue_count) {
-        hs_cinematic_dialogue *dialogue = &shot->dialogue[dialogue_index];
+        s_scene_shot_dialogue *dialogue = &shot->dialogue[dialogue_index];
         long subtitle = dialogue->subtitle;
         float playing_time;
         scripted_sound_new_internal(
@@ -15710,7 +15710,7 @@ static __forceinline void cinematic_scripting_start_effect(
 {
     hs_cinematic_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
     if (shot && effect_index >= 0 && effect_index < shot->effect_count) {
-        hs_cinematic_effect *effect = &shot->effects[effect_index];
+        s_scene_shot_effect *effect = &shot->effects[effect_index];
         hs_effect_new_from_object_marker(effect->effect.index, object_index, effect->marker_name);
     }
 }
@@ -16417,7 +16417,7 @@ extern "C" void cinematic_lighting_rebuild_all_evaluate(short function_index, lo
 {
     s_cinematic_light_globals *globals = g_cinematic_light_globals;
     for (long index = 0; index < globals->sh_light_count; ++index) {
-        s_light_sh_data *entry = &globals->object_sh_entries[index];
+        s_sh_light_state *entry = &globals->object_sh_entries[index];
         entry->scale = 1.0f;
         memset(entry->sh0, 0, sizeof(entry->sh0));
         memset(entry->sh1, 0, sizeof(entry->sh1));

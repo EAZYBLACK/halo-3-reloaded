@@ -89,7 +89,7 @@ static __forceinline float relevance_normalize3d(real_vector3d *vector)
 float simulation_calculate_position_relevance(const real_point3d *position, float maximum_distance, const s_simulation_view_telemetry_data *telemetry_data)
 {
     float relevance = 0.0f;
-    const s_position_relevance_configuration *configuration = &g_network_configuration.position_relevance;
+    const s_simulation_position_relevance *configuration = &g_network_configuration.position_relevance;
 
     for (long player_index = 0; player_index < telemetry_data->number_of_players; player_index++)
     {

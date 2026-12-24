@@ -106,7 +106,7 @@ void render_model_build_skinning(long object_index, long render_model_index, con
         bool is_child = false;
         if (render_model_index != -1) {
             object_datum *object = object_get(object_index);
-            s_object_definition *object_definition = (s_object_definition *)tag_get(0, object->definition_index);
+            _object_definition *object_definition = (_object_definition *)tag_get(0, object->definition_index);
             long model_index = object_definition->model.index;
             if (model_index != -1) {
                 s_model_definition *model = (s_model_definition *)tag_get(0, model_index);
@@ -206,7 +206,7 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
         s_object_header *header = object_header_get(object_index);
         object_datum *object = header->datum;
         if (!(bool)((object->flags >> 14) & 1)) {
-            const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+            const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
             if (definition->model.index != -1) {
                 const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
                 c_animation_manager *manager = (c_animation_manager *)object_header_block_get(object, &object->animation);

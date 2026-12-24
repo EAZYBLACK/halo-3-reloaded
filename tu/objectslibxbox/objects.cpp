@@ -376,7 +376,7 @@ extern "C" {
 
 
 
-struct objects_sound_scenery_definition : s_object_definition { float minimum_distance; float maximum_distance; };
+struct objects_sound_scenery_definition : _object_definition { float minimum_distance; float maximum_distance; };
 struct s_placement_owner_constants { s_damage_owner unknown; float neighbor; };
 
 
@@ -774,7 +774,7 @@ bool object_get_function_value(long object_index, long function_name, long funct
     {
         bool found = false;
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         for (long function_index = 0; function_index < definition->functions.count; function_index++) {
             s_object_function_definition *function = &((s_object_function_definition *)definition->functions.address)[function_index];
             if (function->export_name == function_name) {
@@ -889,7 +889,7 @@ void object_set_damage_owner(long object_index, const s_damage_owner *damage_own
         if (((valid << object->identifier_type) & 32) != 0)
             valid = 0;
         else {
-            const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+            const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
             if ((unsigned int)lift_sel_bit_u16_2(definition->flags) != 0)
                 valid = 0;
         }
@@ -977,7 +977,7 @@ short internal_object_get_markers_by_string_id(long object_index, long marker_na
         marker_object_index = object_get_marker_object(object_index);
     if (marker_object_index != -1) {
         object_datum *object = ((object_datum *)object_get_and_verify_type(marker_object_index, -1));
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         if (definition->model.index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
             long region_count;
@@ -1075,7 +1075,7 @@ long object_get_attachment_marker_name(long object_index, short attachment_index
 {
     long marker_name = -1;
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (attachment_index >= 0 && attachment_index < definition->attachments.count) {
         const s_object_attachment_definition *attachment = &((s_object_attachment_definition *)definition->attachments.address)[attachment_index];
         marker_name = attachment->marker;
@@ -1302,7 +1302,7 @@ static __forceinline bool object_can_interpolate(long object_index)
 bool object_start_interpolation(long object_index, float interpolation_time)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     bool result = false;
     if (object_can_interpolate(object_index) && definition->model.index != -1)
     {
@@ -1474,7 +1474,7 @@ static __forceinline long cluster_partition_get_next_datum_and_payload(
 // 0x20e030
 /* the object list of a hierarchy: a bit per object index, the object indices and their definition indices */
 /* the objects of the two cluster partitions in one cluster that flag themselves for hierarchy lists (payload flag 3) */
-void objects_hierarchy_list_add_cluster(s_objects_hierarchy_list *list, const s_cluster_reference *cluster)
+void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, const s_cluster_reference *cluster)
 {
     const s_object_cluster_payload *payload;
     {
@@ -1510,7 +1510,7 @@ void objects_hierarchy_list_add_cluster(s_objects_hierarchy_list *list, const s_
 }
 
 // 0x20e208
-void objects_hierarchy_list_add_object(s_objects_hierarchy_list *list, long object_index)
+void objects_hierarchy_list_add_object(c_main_render_object_collector *list, long object_index)
 {
     do {
         object_datum *object = object_get(object_index);
@@ -1887,18 +1887,18 @@ static __forceinline s_tag_block *objects_identifier_scenario_datums(scenario *s
     return (s_tag_block *)((char *)scenario + offset);
 }
 // 0x319108
-s_scenario_object *c_object_identifier::find_scenario_object_from_scenario(scenario *scenario, long *scenario_datum_index) const throw()
+s_scenario_object_datum *c_object_identifier::find_scenario_object_from_scenario(scenario *scenario, long *scenario_datum_index) const throw()
 {
     // TU2 searches the scenario it is given; TU0 ignored the argument and always read global_scenario
     // (every caller passes global_scenario, so the result is the same).
-    s_scenario_object *result = 0;
+    s_scenario_object_datum *result = 0;
     long source = m_source;
     if (source == 1 || source == 0) {
         if (object_type_definitions[m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_tag_block *datums = objects_identifier_scenario_datums(scenario, m_type, &datum_size);
             for (long index = 0; index < datums->count; index++) {
-                s_scenario_object *scenario_object = (s_scenario_object *)((char *)datums->address + index * datum_size);
+                s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)((char *)datums->address + index * datum_size);
                 if (scenario_object->object_identifier.is_equal(this)) {
                     result = scenario_object;
                     if (scenario_datum_index)
@@ -1934,7 +1934,7 @@ long find_first_predicted_object_recursive(long object_index)
 // 0x31ade0
 static __forceinline bool object_definition_uses_parent_markers(const object_datum *object)
 {
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     return (definition->flags & (1 << 4)) != 0;
 }
 
@@ -1958,7 +1958,7 @@ static __forceinline unsigned char objects318cf0_sel_bit_u16_11(unsigned short v
 extern "C" void object_set_movable(long object_index, unsigned char enable)
 {
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if ((unsigned int)objects318cf0_sel_bit_u16_11(definition->flags) != 0)
         return;
     if (((object->physics_flags >> 20) & 1) == enable)
@@ -2080,7 +2080,7 @@ static __forceinline long model_find_variant_by_name(long model_index, long vari
 static __forceinline long object_lookup_variant_index_from_name(long object_index, long variant_name)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (variant_name == 0)
         variant_name = definition->default_model_variant;
     return model_find_variant_by_name(definition->model.index, variant_name);
@@ -2209,14 +2209,14 @@ void object_compute_instance_bitfield_visible(long object_index)
         object_get_render_model_instance_bitfield_visible(object_index, (void **)&visible_bitfield))
     {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
         const render_model_definition *render_model = (const render_model_definition *)tag_get('mode', model->render_model_index);
         memset(visible_bitfield, 0, sizeof(unsigned long) * 2);
         const signed char *permutation_indices = (const signed char *)region_permutations;
         for (long region_index = 0; region_index < render_model->regions.count; region_index++) {
             if (permutation_indices[region_index] != -1) {
-                const s_render_model_permutation *permutation = &((const s_render_model_region
+                const render_model_permutation *permutation = &((const s_render_model_region
                     *)render_model->regions.address)[region_index].permutations[permutation_indices[region_index]];
                 for (long word_index = 0; word_index < 2; word_index++)
                     visible_bitfield[word_index] |= permutation->instance_mask[word_index];
@@ -2413,7 +2413,7 @@ void object_compute_origin_matrix(long object_index, const real_point3d *positio
 void object_postprocess_node_matrices(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     if (definition->model.index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         if (model->render_model_index != -1 && model->animation_graph.index != -1) {
@@ -2477,7 +2477,7 @@ void object_connect_lights_recursive(long object_index, bool disconnect, bool re
 void object_update_ai_flags(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->ai_properties.count > 0) {
         if ((bool)(((unsigned long)((object_ai_properties *)definition->ai_properties.address)->flags >> 3) & 1))
             object->ai_flags |= 4;
@@ -2542,7 +2542,7 @@ void resursive_add_child_objects_to_list(long object_index, long definition_inde
 void object_find_structure_bsp_fake_lightprobe_index(long structure_bsp_index, long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
     bool found = false;
     if (definition->object_flags.test(8)) {
@@ -2636,7 +2636,7 @@ void object_reverse_compute_node_orientations_from_matrices(long object_index, u
     if (!object_can_interpolate(object_index))
         return;
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *object_definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *object_definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (object_definition->model.index == -1)
         return;
     const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', object_definition->model.index);
@@ -2656,9 +2656,9 @@ bool object_load_scenario_placement_matrices(long object_index)
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (object->parent_object_index == -1 && ((1 << object->identifier.get_source()) & 3) != 0) {
         long scenario_datum_index;
-        const s_scenario_object *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_datum_index);
+        const s_scenario_object_datum *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_datum_index);
         if (scenario_object && scenario_object->node_orientations.count() != 0) {
-            const s_object_definition *object_definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+            const _object_definition *object_definition = (const _object_definition *)tag_get('obje', object->definition_index);
             if (object_definition->model.index != -1) {
                 const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', object_definition->model.index);
                 if (model->render_model_index != -1) {
@@ -2795,7 +2795,7 @@ bool havok_state_is_accessible(void)
 void object_placement_reset_scale_for_physics(object_placement_data *data)
 {
     if (data->definition_index != -1) {
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', data->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', data->definition_index);
         if (definition->model.index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
             if (model->physics_model_index != -1)
@@ -3262,7 +3262,7 @@ bool get_marker_position_in_world_space(long object_index, long marker_name, lon
     if (object_index != -1 && marker_index != -1 && point) {
         object_datum *object = object_get(object_index);
         if (object->definition_index != -1) {
-            const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+            const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
             long model_index = definition->model.index;
             if (model_index != -1) {
                 const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', model_index);
@@ -3288,7 +3288,7 @@ bool get_marker_position_in_world_space(long object_index, long marker_name, lon
 
 
 
-static s_widget_type g_widget_types[] = {
+static widget_type_definition g_widget_types[] = {
     { 'ant!', 2, antennas_initialize, antennas_initialize_for_new_map,
       antennas_dispose_from_old_map, antennas_dispose, antenna_new, antenna_delete,
       0, (void (*)(float))antennas_update, antenna_render_debug, 0, 0,
@@ -3331,7 +3331,7 @@ static __forceinline void release_object_header(long object_index)
 static __forceinline void objects_widgets_dispose_from_old_map()
 {
     for (short type_index = 0; type_index < 4; type_index++) {
-        s_widget_type *type = &g_widget_types[type_index];
+        widget_type_definition *type = &g_widget_types[type_index];
         if (type->dispose_from_old_map)
             type->dispose_from_old_map();
     }
@@ -3384,7 +3384,7 @@ void objects_dispose_from_old_map()
 static __forceinline void objects_widgets_dispose()
 {
     for (short type_index = 0; type_index < 4; type_index++) {
-        s_widget_type *type = &g_widget_types[type_index];
+        widget_type_definition *type = &g_widget_types[type_index];
         if (type->dispose)
             type->dispose();
     }
@@ -3411,7 +3411,7 @@ static __forceinline void objects_widgets_initialize_for_new_map()
 {
     data_make_valid(g_widget_data);
     for (short type_index = 0; type_index < 4; type_index++) {
-        s_widget_type *type = &g_widget_types[type_index];
+        widget_type_definition *type = &g_widget_types[type_index];
         if (type->initialize_for_new_map)
             type->initialize_for_new_map();
     }
@@ -3532,7 +3532,7 @@ bool object_visible_to_any_player(long object_index)
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
         float bounding_radius = object->bounding_radius;
         float radius_squared = bounding_radius * bounding_radius;
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         float view_distance_squared;
         if (definition->model.index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
@@ -3581,7 +3581,7 @@ bool object_visible_to_any_player(long object_index)
 // 0x3614c8: an object type's compute_activation callback: active when a cluster of the object is in the given set
 bool object_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active)
 {
-    s_scenery_object *object = (s_scenery_object *)object_get(object_index);
+    _scenery_datum *object = (_scenery_datum *)object_get(object_index);
     bool result = false;
     if (((long)object->flags) & 4) {
         s_cluster_reference_iterator iterator;
@@ -3651,7 +3651,7 @@ static __forceinline bool objects_render_object_has_lightmap_shadow(long object_
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     bool result = false;
     if (!(bool)((object->flags >> 16) & 1)) {
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         if (!(definition->flags & 1)) {
             long object_type = definition->type;
             unsigned long lightmap_shadow_mode = definition->lightmap_shadow_mode;
@@ -3696,7 +3696,7 @@ void cluster_build_object_payload(long object_index, s_object_cluster_payload *_
     if ((bool)((object->flags >> 9) & 1))
         cull_flags = collision_compute_object_cull_flags(object_index);
     bool has_render_model = false;
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->model.index != -1) {
         const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
         has_render_model = model->render_model_index + 1 != 0;
@@ -4005,7 +4005,7 @@ bool object_compute_function_value(long object_index, long function_name, long a
         break;
     }
     case _string_id_variant: {
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         if (definition->model.index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
             if (model->variants.count > 0)
@@ -4525,7 +4525,7 @@ static __forceinline void objects_object_name_set(long object_index, short name)
     }
 }
 
-long object_new_from_scenario_internal(long object_type, short index, s_scenario_object *scenario_object, s_tag_block *palette,
+long object_new_from_scenario_internal(long object_type, short index, s_scenario_object_datum *scenario_object, s_tag_block *palette,
     long definition_override, bool query_simulation, bool a, bool b)
 {
     long object_index = -1;
@@ -4580,8 +4580,8 @@ void objects_activation(const s_game_cluster_bit_vectors *active_clusters, const
                                 object_type_definition *definition = object_type_definitions[object_type];
                                 long datums_offset = (short)definition->placement_tag_block_offset;
                                 s_tag_block *palette = (s_tag_block *)((char *)current_scenario + (short)definition->palette_tag_block_offset);
-                                s_scenario_object *scenario_object =
-                                    (s_scenario_object *)((char *)((s_tag_block *)((char *)current_scenario + datums_offset))->address +
+                                s_scenario_object_datum *scenario_object =
+                                    (s_scenario_object_datum *)((char *)((s_tag_block *)((char *)current_scenario + datums_offset))->address +
                                         (short)definition->placement_tag_block_element_size * (short)reference->index);
                                 object_new_from_scenario_internal(object_type, reference->index, scenario_object, palette, -1, true, true, false);
                             }
@@ -4618,7 +4618,7 @@ void object_deactivate(long object_index, bool deactivate_children)
     unsigned char flags = header->flags;
     if ((flags & 1) != 0) {
         object_datum *object = header->datum;
-        const s_scenario_object *placement;
+        const s_scenario_object_datum *placement;
         if (object->scenario_datum_index != -1)
             placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->scenario_datum_index);
         else
@@ -4700,11 +4700,11 @@ void object_delete_recursive(long object_index, bool recursive)
     long widget_index = parent->first_widget_index;
     if (widget_index != -1) {
         do {
-            s_widget_datum *widget = &((s_widget_datum *)g_widget_data->data)[(unsigned short)widget_index];
+            widget_datum *widget = &((widget_datum *)g_widget_data->data)[(unsigned short)widget_index];
             long datum_index = widget->type_datum_index;
             long next_index = widget->next_widget;
             if (datum_index != -1) {
-                s_widget_type *type = (s_widget_type *)&g_widget_types[widget->type];
+                widget_type_definition *type = (widget_type_definition *)&g_widget_types[widget->type];
                 type->delete_proc(datum_index);
             }
             ::datum_delete(g_widget_data, widget_index);
@@ -4765,7 +4765,7 @@ void objects_initialize(void)
     widget_index = 0;
     g_widget_data = widget_data;
     do {
-        s_widget_type *e = &g_widget_types[widget_index];
+        widget_type_definition *e = &g_widget_types[widget_index];
         if (e->initialize)
             e->initialize();
         widget_index++;
@@ -5286,7 +5286,7 @@ static __forceinline void objects_lw_set_region_permutation(
 void object_set_region_permutation_direct(long object_index, long region_name, long permutation_name)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->model.index != -1) {
         long requested_region = model_find_region_by_name(definition->model.index, region_name);
         long region_count;
@@ -5325,7 +5325,7 @@ void object_choose_initial_permutation(
     long object_index, long region_mask, s_model_customization_region *customization_regions, long customization_region_count)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     char *visible_permutations;
     long region_count;
     char *region_permutations;
@@ -5358,7 +5358,7 @@ void object_choose_initial_permutation(
 void object_set_model_state(long object_index, long region_name, long state, bool force)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->model.index != -1) {
         long region_count;
         char *permutation_indices;
@@ -5380,7 +5380,7 @@ void object_set_model_state(long object_index, long region_name, long state, boo
 void object_set_model_state_property_per_region(long object_index, long region_name, long property, short value, bool force)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->model.index != -1) {
         long region_count;
         char *permutation_indices;
@@ -5474,7 +5474,7 @@ typedef char objects_sound_scenery_maximum_distance_offset[(offsetof(s_sound_sce
 void object_compute_bounding_sphere_recursive(long object_index, const real_point3d *point, float *radius)
 {
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     real_point3d recursive_center;
     float bound_radius;
     bool check_havok_thread = get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
@@ -5561,7 +5561,7 @@ bool object_compute_change_colors(long object_index)
 {
     bool result = false;
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->runtime_flags & 1)
     {
         real_rgb_color *change_colors = (real_rgb_color *)((char *)object + object->change_colors.offset);
@@ -5610,9 +5610,9 @@ bool object_compute_change_colors(long object_index)
 typedef char objects_widget_reference_size[(sizeof(s_structure_bsp_widget_reference) == 0x14) ? 1 : -1];
 typedef char objects_widget_reference_offset[(offsetof(s_structure_bsp_widget_reference, widget) == 4) ? 1 : -1];
 
-static __forceinline s_widget_type *objects_widget_type_get(short type_index)
+static __forceinline widget_type_definition *objects_widget_type_get(short type_index)
 {
-    return (s_widget_type *)&g_widget_types[type_index];
+    return (widget_type_definition *)&g_widget_types[type_index];
 }
 static __forceinline real_point3d *objects39_set_real_point3d(real_point3d *point, float x, float y, float z)
 {
@@ -5638,7 +5638,7 @@ extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long mask)
                 if (reference->marker != -1) {
                     for (long type_index = 0; type_index < 4; type_index++) {
                         short type = (short)type_index;
-                        s_widget_type *widget_type = objects_widget_type_get(type);
+                        widget_type_definition *widget_type = objects_widget_type_get(type);
                         if (widget_type->group_tag == reference->widget.group_tag) {
                             structure_marker *marker = &((structure_marker *)structure_bsp->markers.address)[reference->marker];
                             real_matrix4x3 matrix;
@@ -5646,7 +5646,7 @@ extern "C" void widgets_initialize_for_new_structure_bsp(unsigned long mask)
                             matrix.position = marker->translation;
                             long datum_index = ::datum_new(g_widget_data);
                             if (datum_index != -1) {
-                                s_widget_datum *widget = &((s_widget_datum *)g_widget_data->data)[(unsigned short)datum_index];
+                                widget_datum *widget = &((widget_datum *)g_widget_data->data)[(unsigned short)datum_index];
                                 widget->type = type;
                                 if (widget_type->new_proc) {
                                     widget->type_datum_index = widget_type->new_proc(reference->widget.index, -1, &matrix);
@@ -5710,7 +5710,7 @@ extern "C" void object_limit_acceleration(long object_index, real_vector3d *vect
 
 
 // @address 0x3536c8 damage_acceleration_apply
-extern "C" void damage_acceleration_apply(const s_object_acceleration_info *info)
+extern "C" void damage_acceleration_apply(const s_damage_acceleration *info)
 {
     real_vector3d acceleration = info->acceleration;
     long object_index = info->object_index;
@@ -5766,7 +5766,7 @@ extern "C" void objects_flush_tracked_accelerations(void)
 {
     for (long index = 0; index < ((s_objects_tracked_object_globals *)g_tracked_object_globals)->count; index++) {
         if (((s_objects_tracked_object_globals *)g_tracked_object_globals)->objects[index].object_index != -1)
-            damage_acceleration_apply((const s_object_acceleration_info *)&((s_objects_tracked_object_globals
+            damage_acceleration_apply((const s_damage_acceleration *)&((s_objects_tracked_object_globals
                 *)g_tracked_object_globals)->objects[index]);
     }
     s_objects_tracked_object_globals *globals = (s_objects_tracked_object_globals *)g_tracked_object_globals;
@@ -5833,7 +5833,7 @@ bool object_compute_bounding_sphere(long object_index)
     bool result = false;
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     bool connected_to_map = (bool)((object->flags >> 8) & 1);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     object_compute_bounding_sphere_recursive(object_index, 0, 0);
 
     if (definition->dynamic_light_sphere_radius > k_real_constant_pool_zero[0]) {
@@ -5968,7 +5968,7 @@ static __forceinline void object_type_preprocess_root_node_matrix(long object_in
 static __forceinline void objects_postprocess_biped_node_matrices(long object_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
     if (node_matrices && node_matrices_count > 0) {
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', ((object_datum
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', ((object_datum
             *)object_get_and_verify_type(object_index, -1))->definition_index);
         if ((1 << definition->type) & 1)
             biped_adjust_node_matrices(object_index, node_matrices_count, node_matrices);
@@ -5978,7 +5978,7 @@ static __forceinline void objects_postprocess_biped_node_matrices(long object_in
 void object_compute_node_matrices_non_recursive(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     long node_matrices_count = object->node_matrices.size / sizeof(real_matrix4x3);
     real_matrix4x3 *node_matrices = (real_matrix4x3 *)((char *)object + object->node_matrices.offset);
     c_static_flags<255> simulation_controlled_nodes;
@@ -6523,7 +6523,7 @@ extern "C" bool object_physics_update(long object_index)
 void object_set_initial_change_colors(long object_index, unsigned long flags, const real_rgb_color *colors)
 {
     object_datum *object = object_get(object_index);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     real_rgb_color *base = (real_rgb_color *)((char *)object + object->change_colors.offset);
     long count = (unsigned long)object->change_colors.size / 12;
     count /= 2;
@@ -6870,7 +6870,7 @@ long object_new_by_name(short name_index, bool clone, bool cinematic)
     }
     if (object_index == -1)
     {
-        const s_scenario_object_name *name = &((const s_scenario_object_name *)global_scenario->object_names.address)[name_index];
+        const scenario_object_name *name = &((const scenario_object_name *)global_scenario->object_names.address)[name_index];
         placement_index = name->runtime_scenario_datum_index;
         if (placement_index != -1)
         {
@@ -6882,7 +6882,7 @@ long object_new_by_name(short name_index, bool clone, bool cinematic)
             s_tag_block *palette = objects_scenario_get_type_palette(current_scenario, table_offset);
             long placement_offset = objects_name_element_offset(datum_size, placement_index);
             char *scenario_address = (char *)datums->address;
-            s_scenario_object *scenario_object = (s_scenario_object *)(scenario_address + placement_offset);
+            s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)(scenario_address + placement_offset);
             if (cinematic)
                 result = object_new_from_scenario_internal(type, (short)placement_index, scenario_object, palette, -1, false, false, cinematic);
             else
@@ -6925,7 +6925,7 @@ static __forceinline long light_new_attached(long definition_index, long object_
 void attachments_new(long object_index)
 {
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->attachments.count > 0) {
         s_objects_attached_light *slots = (s_objects_attached_light *)((char *)object + object->attachments.offset);
         for (long i = 0; i < definition->attachments.count; i++) {
@@ -7010,7 +7010,7 @@ static __forceinline long objects_attachments_effect_new_looping(s_attachment_ef
 void attachments_update(long object_index)
 {
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if (definition->attachments.count > 0) {
         long attachment_count;
         s_objects_attached_light *attachments = (s_objects_attached_light *)objects_object_header_block_get_with_count(
@@ -7073,7 +7073,7 @@ void object_create_children(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (object->variant_index != -1) {
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         long child_index = 0;
         const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
         const s_model_variant *variant = &((s_model_variant *)model->variants.address)[object->variant_index];
@@ -7096,7 +7096,7 @@ void object_create_children(long object_index)
                         create = false;
                     if (create) {
                         object_datum *ultimate_object = ((object_datum *)object_get_and_verify_type(object_get_ultimate_parent(object_index), -1));
-                        const s_object_definition *child_definition = (const s_object_definition *)tag_get('obje', child_definition_index);
+                        const _object_definition *child_definition = (const _object_definition *)tag_get('obje', child_definition_index);
                         s_damage_owner damage_owner;
                         object_placement_data placement;
                         objects_get_damage_owner(object_index, &damage_owner);
@@ -7340,7 +7340,7 @@ static __forceinline void objects_new_register_scenario_object(long object_index
 static __forceinline void objects_new_early_mover(long object_index)
 {
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     if ((bool)((definition->flags >> 6) & 1)) {
         s_object_early_movers_globals *globals = g_object_early_movers_globals;
         long owner_count = globals->object_index_count;
@@ -7408,7 +7408,7 @@ long object_new(object_placement_data *data)
         object_type_adjust_placement(data);
     }
     if (data->definition_index != -1 && objects_new_definition_can_be_placed(data->definition_index)) {
-        const s_object_definition *definition = (const s_object_definition *)tag_get('obje', data->definition_index);
+        const _object_definition *definition = (const _object_definition *)tag_get('obje', data->definition_index);
         const s_model_definition *model = 0;
         object_type_definition *type_definition = object_type_definitions[definition->type];
         if (definition->model.index != -1)
@@ -7651,10 +7651,10 @@ long object_new(object_placement_data *data)
                 object_header_delete(object_index);
                 object_index = -1;
             } else if (global_scenario->new_lightmaps.index != -1) {
-                const s_scenario_lightmap_definition *cinematic = (const s_scenario_lightmap_definition *)tag_get('sLdT', global_scenario->new_lightmaps.index);
+                const s_scenario_lightmap *cinematic = (const s_scenario_lightmap *)tag_get('sLdT', global_scenario->new_lightmaps.index);
                 if (cinematic->airprobes.count > 0) {
                     long scenario_index;
-                    s_scenario_object *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_index);
+                    s_scenario_object_datum *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_index);
                     if (scenario_object && scenario_object->lit_airprobe_name != 0) {
                         long cinematic_index = -1;
                         for (long index = 0; index < cinematic->airprobes.count; index++) {

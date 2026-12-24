@@ -17,7 +17,7 @@ struct s_director_storage
     __forceinline const c_director *get_director() const { return static_cast<const c_director *>(static_cast<const void *>(bytes)); }
 };
 
-struct s_director_slot
+struct s_director_info
 {
     int mode;
     int perspective;
@@ -27,7 +27,7 @@ struct s_director_slot
 struct s_controllers
 {
     s_director_storage directors[4];
-    s_director_slot slots[4];
+    s_director_info slots[4];
     float dt;
     float transition;
     float transition_remaining;

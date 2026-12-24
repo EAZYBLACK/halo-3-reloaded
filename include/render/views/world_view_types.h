@@ -24,7 +24,7 @@ public:
     __forceinline void build_simple_light_draw_list(long window, const float &scale);
     __forceinline void submit_simple_light_draw_list_to_shader() { render_lights_submit_simple_light_draw_list_to_shader(simple_light_data,
         m_simple_light_count); }
- static void initialize_simple_light(simple_light *,real_point3d,real_rgb_color,float,float,real_vector3d,float,float,float);
+ static void initialize_simple_light(s_simple_light *,real_point3d,real_rgb_color,float,float,real_vector3d,float,float,float);
 public:
   virtual void render() {}
   virtual void render_setup();
@@ -47,8 +47,8 @@ public:
   long m_user_index;
 public:
   long m_simple_light_count;
-  simple_light m_local_light;
-  union { simple_light m_simple_lights[16]; float simple_light_data[320]; };
+  s_simple_light m_local_light;
+  union { s_simple_light m_simple_lights[16]; float simple_light_data[320]; };
   float exposure;
 };
 

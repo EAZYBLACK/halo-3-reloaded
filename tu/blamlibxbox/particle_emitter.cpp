@@ -464,7 +464,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     }
 
     long tag_index = particle_system->m_definition_index;
-    s_effect_definition *tag_definition = (s_effect_definition *)tag_get(0, tag_index);
+    effect_definition *tag_definition = (effect_definition *)tag_get(0, tag_index);
     c_particle_system_definition *system_definition =
         &((c_particle_system_definition *)
             ((s_particle_movement_effect_event *)tag_definition->events.address)[particle_system->m_event_block_index].particle_systems.address)
@@ -586,7 +586,7 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
         (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);
     c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->m_parent_system_index)];
     // match: 0x1537f0: rotating the tag index keeps the emitter base in the first source operand of the add at 0x14383c.
-    const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, _rotl(system->m_definition_index, 0));
+    const effect_definition *effect = (const effect_definition *)tag_get(0, _rotl(system->m_definition_index, 0));
     const c_particle_system_definition *system_definition = &(
         (const c_particle_system_definition *)((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index].particle_systems.address)
         [system->m_particle_system_definition_index];
@@ -669,7 +669,7 @@ static __forceinline float particle_emitter_frame_floor(float value)
 
 static __forceinline const c_particle_system_definition *particle_emitter_frame_get_system_definition(const c_particle_system *system)
 {
-    const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, system->m_definition_index);
+    const effect_definition *effect = (const effect_definition *)tag_get(0, system->m_definition_index);
     return &((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index].particle_systems[system->m_particle_system_definition_index];
 }
 

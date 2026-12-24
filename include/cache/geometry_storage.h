@@ -92,12 +92,12 @@ struct s_cache_file_tag_resource_buffer
     c_cache_file_tag_resource_allocator *m_allocator;
 };
 
-struct s_cache_file_tag_resource_named_value
+struct s_cache_file_resource_prefetch_map_state
 {
     long m_value;
     c_static_string<256> m_name;
 };
-struct s_cache_file_tag_resource_active_state
+struct s_scenario_zone_state
 {
     unsigned char using_designer_zones;
     unsigned long active_bsp_mask;
@@ -108,7 +108,7 @@ struct s_cache_file_tag_resource_active_state
     unsigned long pending_designer_zone_mask;
     unsigned long pending_cinematic_zone_mask;
 };
-struct s_cache_file_tag_resource_zone_state
+struct s_cache_file_resource_runtime_active_zone_state
 {
         __forceinline void reset()
         {
@@ -117,7 +117,7 @@ struct s_cache_file_tag_resource_zone_state
             m_prefetching_shared_file_index = NONE;
         }
 
-        union { long m_state_words[8]; s_cache_file_tag_resource_active_state m_active_state; };
+        union { long m_state_words[8]; s_scenario_zone_state m_active_state; };
         long m_prefetching_shared_file_index;
 };
 struct s_cache_file_tag_resource_zone_names
@@ -128,15 +128,15 @@ struct s_cache_file_tag_resource_zone_names
             reset_name(&m_first);
             reset_name(&m_second);
         }
-        static __forceinline void reset_name(s_cache_file_tag_resource_named_value *name)
+        static __forceinline void reset_name(s_cache_file_resource_prefetch_map_state *name)
         {
             name->m_value = NONE;
             name->m_name.clear();
         }
 
         long m_zone_set_index;
-        s_cache_file_tag_resource_named_value m_first;
-        s_cache_file_tag_resource_named_value m_second;
+        s_cache_file_resource_prefetch_map_state m_first;
+        s_cache_file_resource_prefetch_map_state m_second;
 };
 
 

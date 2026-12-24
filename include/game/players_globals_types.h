@@ -21,7 +21,7 @@ enum e_player_respawn_failure
     _player_respawn_failure_can_not_find_valid_location,
 };
 
-struct s_players_globals {
+struct players_global_data {
     long players_in_game_count;
     bool input_inhibited;
     bool input_mostly_inhibited;
@@ -69,10 +69,10 @@ struct s_players_globals {
     unsigned long : 32;
     unsigned long : 32;
 };
-typedef char players_globals_size[(sizeof(s_players_globals) == 0x11c) ? 1 : -1];
-typedef char players_globals_switch_switching_player_position_offset[(offsetof(s_players_globals, switching_player_position) == 0x80) ? 1 : -1];
-typedef char players_globals_reading_terminal_offset[(offsetof(s_players_globals, reading_terminal) == 0xd8) ? 1 : -1];
+typedef char players_globals_size[(sizeof(players_global_data) == 0x11c) ? 1 : -1];
+typedef char players_globals_switch_switching_player_position_offset[(offsetof(players_global_data, switching_player_position) == 0x80) ? 1 : -1];
+typedef char players_globals_reading_terminal_offset[(offsetof(players_global_data, reading_terminal) == 0xd8) ? 1 : -1];
 
-typedef char players_globals_terminals_accessed_offset[(offsetof(s_players_globals, terminals_accessed) == 0xd6) ? 1 : -1];
+typedef char players_globals_terminals_accessed_offset[(offsetof(players_global_data, terminals_accessed) == 0xd6) ? 1 : -1];
 
 #endif

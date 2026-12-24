@@ -1232,7 +1232,7 @@ short prop_get_audibility(long actor_index, long object_index, actor_position_da
         }
         if (source_index != -1)
         {
-            creature_definition *definition = TAG_GET('crea', creature_definition, props_audibility_object_get(source_index)->object.definition_index);
+            _creature_definition *definition = TAG_GET('crea', _creature_definition, props_audibility_object_get(source_index)->object.definition_index);
             audibility = actor_audibility_at_point(actor_index, position_data, point, location, definition->blip_type, 1.0f, flags);
         }
     }
@@ -1517,7 +1517,7 @@ static const float props_avoidance_zero = 0.0f;
 static const float props_avoidance_three = 3.0f;
 // @rdata 0x82024334
 static const float props_avoidance_two = 2.0f;
-static __forceinline float props_avoidance_interpolate(const boid_flock_definition *properties, float aggregate, float one)
+static __forceinline float props_avoidance_interpolate(const flock_definition *properties, float aggregate, float one)
 {
  const float weight = aggregate > one ? one : aggregate;
  return (properties->max_throttle - properties->ave_throttle) * weight + properties->ave_throttle;
@@ -1534,7 +1534,7 @@ static __forceinline void props_avoidance_add(real_vector3d *vector, const real_
  vector->k = dz * scale + z;
 }
 // @address 0x5768a8 accumulate_danger_vector
-extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *flags, boid_flock_definition *properties,
+extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *flags, flock_definition *properties,
     // match: 0x5768a8: pointer __restrict qualifier prevents alias reload
     boid_state *actor, const real_point3d *position, float *__restrict strength, real_vector3d *vector, bool unused, float *result)
 {

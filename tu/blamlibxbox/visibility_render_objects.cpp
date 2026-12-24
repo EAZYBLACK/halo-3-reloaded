@@ -70,7 +70,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
     if ((unsigned long)hierarchy_count < c_visible_items::m_items.root_objects.unknown) {
         c_visible_items::m_items.root_objects.count = (unsigned short)(hierarchy_count + 1);
         if (hierarchy_count != -1) {
-            s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_count];
+            s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_count];
             long added = 0;
             hierarchy->flags |= 15;
             hierarchy->region_cluster_bitvector_index = -1;
@@ -153,7 +153,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                         const long &cached_object_index = instance->object_index;
                         long cached_state = object_get_cached_render_state(cached_object_index);
                         if (cached_state != -1)
-                            render_state = &datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_state)->render_info;
+                            render_state = &datum_get<object_render_state>(g_cached_object_render_states, cached_state)->render_info;
 #if !defined(_XBOX) || defined(__clang__)
                         else
                         {
@@ -164,7 +164,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                         item->shader_extern_info = render_state;
                         if (render_state != 0) {
 #ifdef HALO3_64BIT
-                            datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_state)->frame_index =
+                            datum_get<object_render_state>(g_cached_object_render_states, cached_state)->frame_index =
                                 c_render_globals::get_frame_index();
 #endif
                             render_lighting *lighting = object_update_cached_render_lighting(p1, 10000.0f);
@@ -231,7 +231,7 @@ bool visibility_render_objects_find_geometry(int target_object_index, unsigned i
     cached_permutations = 0;
     cached_render_state_index = object_get_cached_render_state(target_object_index);
     if ((int)cached_render_state_index != -1) {
-        cached_permutations = datum_get<s_visibility_cached_object_render_state>(
+        cached_permutations = datum_get<object_render_state>(
             g_cached_object_render_states, cached_render_state_index)->last_rendered_permutation_indices[0];
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -274,7 +274,7 @@ bool visibility_render_objects_geometry_in_cache(long index, long region_count, 
 }
 
 // @address 0x315e70 visibility_render_objects_compute_level_of_detail
-int visibility_render_objects_compute_level_of_detail(long object_index, int view_index, const s_model_fade_parameters *fade, float distance, signed char previous_lod)
+int visibility_render_objects_compute_level_of_detail(long object_index, int view_index, const s_model_level_of_detail *fade, float distance, signed char previous_lod)
 {
     float scaled_distance = distance;
     int cinematic_in_progress;

@@ -87,19 +87,19 @@ typedef char particle_definition_gpu_sprite_count_offset[(offsetof(c_particle_de
 typedef char particle_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_definition) == 0x194) ? 1 : -1];
 
 // Particle collision entry: tag reference to trigger, collision type it handles, and scale selectors.
-struct s_particle_collision_entry {
+struct s_particle_attachment {
     s_tag_reference reference;
     unsigned char type;
     unsigned char flags;
     unsigned char primary_scale;
     unsigned char secondary_scale;
 };
-typedef char particle_collision_entry_size[(sizeof(s_particle_collision_entry) == 0x14) ? 1 : -1];
+typedef char particle_collision_entry_size[(sizeof(s_particle_attachment) == 0x14) ? 1 : -1];
 
 struct s_particle_collision_effect {
     unsigned long flags;
     unsigned long count;
-    TAG_POINTER(s_particle_collision_entry) entries;
+    TAG_POINTER(s_particle_attachment) entries;
 };
 
 #endif // EFFECTS_PARTICLE_DEFINITIONS_H

@@ -372,9 +372,9 @@ extern "C" bool material_effect_create_sounds(long *definition_indices, const re
 
 // 0x1275a0: the definition of the default block's tag, when at most one player is playing
 // @address 0x137488 game_sound_try_and_get_default_acoustics_definition
-extern "C" const s_default_acoustics_definition *game_sound_try_and_get_default_acoustics_definition(bool enabled)
+extern "C" const s_sound_propagation_definition *game_sound_try_and_get_default_acoustics_definition(bool enabled)
 {
-    const s_default_acoustics_definition *definition = 0;
+    const s_sound_propagation_definition *definition = 0;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: Campaign bots are not split-screen players (game/campaign_bots_hooks.h).
     if (campaign_bot_view_count(tls_player_mapping_globals()->active_output_user_count) <= 1 && enabled) {
@@ -385,7 +385,7 @@ extern "C" const s_default_acoustics_definition *game_sound_try_and_get_default_
             ? (sound_globals_reference *)((s_game_globals *)global_game_globals)->sound_globals.address
             : 0;
         if (block->sound_propagation_reference.index != -1)
-            definition = TAG_GET(block->sound_propagation_reference.group_tag, const s_default_acoustics_definition, block->sound_propagation_reference.index);
+            definition = TAG_GET(block->sound_propagation_reference.group_tag, const s_sound_propagation_definition, block->sound_propagation_reference.index);
     }
     return definition;
 }
@@ -748,7 +748,7 @@ long impact_looping_sound_start(long definition_index, long impact_index)
     return sound_index;
 }
 static __forceinline const s_sound_override_playback_location *game_sound_definition_try_and_get_override_location(s_cache_file_sound_definition *sound) {
- s_sound_playback_parameters *parameters =
+ s_sound_definition_playback_parameters *parameters =
      &g_sound_cache_file_gestalt.data->playback_parameters[sound->playback_index];
  const s_sound_override_playback_location *location = &parameters->override_location;
  const s_sound_override_playback_location *result = 0; if ((unsigned char)((parameters->override_location.override_flags & 7) != 0)) result = location; return result;
@@ -880,7 +880,7 @@ bool sound_attachment_is_sky(long object_index)
   unsigned short index = (unsigned short)root;
   s_object_header *header = object_header_get(index);
   if ((1 << header->object_type) & 0x40) {
-    if (((const s_scenery_object *)header->datum)->flags & 4)
+    if (((const _scenery_datum *)header->datum)->flags & 4)
       result = true;
   }
   return result;
@@ -1151,8 +1151,8 @@ extern "C" void cinematic_scripting_stop_music_evaluate(short function_index, lo
         if (scene && shot_index >= 0 && shot_index < scene->shots.count) {
             hs_cinematic_shot *shot = (hs_cinematic_shot *)tag_block_get_element_with_size(&scene->shots, shot_index, sizeof(hs_cinematic_shot));
             if (shot && sound_index >= 0 && sound_index < shot->music.count) {
-                s_cinematic_scene_music *sound = (s_cinematic_scene_music *)tag_block_get_element_with_size(
-                    &shot->music, sound_index, sizeof(s_cinematic_scene_music));
+                s_scene_shot_music *sound = (s_scene_shot_music *)tag_block_get_element_with_size(
+                    &shot->music, sound_index, sizeof(s_scene_shot_music));
                 if (sound->music.group_tag == 'lsnd') {
                     scripted_looping_sound_stop_internal(sound->music.index, _looping_sound_fadeout_type_default);
                 }
@@ -2080,7 +2080,7 @@ extern "C" float mission_dialogue_play_line_at_point(
     s_location &location = spatial.location;
     dialogue_result.playing_time = zero;
     dialogue_result.playback_label = 0;
-    s_ai_mission_dialogue_variant *variant = ai_mission_dialogue_try_and_get_variant(dialogue_id, variant_id, &dialogue_result.playback_label);
+    mission_dialogue_variant *variant = ai_mission_dialogue_try_and_get_variant(dialogue_id, variant_id, &dialogue_result.playback_label);
     if (variant && variant->sound.index != -1) {
         scenario_location_from_point(&location, position);
         if (location.leaf_index != -1) {
@@ -2901,7 +2901,7 @@ static __forceinline void game_sound_background_loop_stop(long sound_index)
 
 // @address 0x10d2e0 game_sound_update_background_sound
 extern "C" void game_sound_update_background_sound(const s_cluster_reference &cluster, long user_index, const real_matrix4x3 *matrix,
-    long, const s_default_acoustics_definition *override_sound, float delta)
+    long, const s_sound_propagation_definition *override_sound, float delta)
 {
     c_static_stack<s_active_background_sound, 3> active;
     long active_palette_index = -1;
@@ -3187,7 +3187,7 @@ bool track_object_impulse_sound(long object_index, long sound_index, const s_sou
             }
             else if (object_type == 7)
             {
-                const s_machine_datum *device = (const s_machine_datum *)object_header_get(tracked_object_index)->datum;
+                const _machine_datum *device = (const _machine_datum *)object_header_get(tracked_object_index)->datum;
                 if (device->door_machine_first_portal_index != -1 && game_sound_tracking_first_user() != -1)
                 {
                     long user_index = game_sound_tracking_first_user();
@@ -3371,7 +3371,7 @@ void game_sound_update_listeners(float delta)
                 }
 
                 reverbs.count = 0;
-                const s_default_acoustics_definition *definition =
+                const s_sound_propagation_definition *definition =
                     game_sound_try_and_get_default_acoustics_definition(listener->underwater);
                 if (definition && definition->sound_environment.index != -1) {
                     s_sound_manager_reverb reverb;
@@ -3438,9 +3438,9 @@ void game_sound_update_listeners(float delta)
             state->active_fog_definition_index = fog_definition_index;
         }
         if (listener->underwater != state->tracked_as_underwater) {
-            const s_default_acoustics_definition *entered =
+            const s_sound_propagation_definition *entered =
                 game_sound_try_and_get_default_acoustics_definition(listener->underwater);
-            const s_default_acoustics_definition *exited =
+            const s_sound_propagation_definition *exited =
                 game_sound_try_and_get_default_acoustics_definition(state->tracked_as_underwater);
             if (exited) {
                 exit_parameters.valid_overrides = 0;
@@ -3536,7 +3536,7 @@ void game_sound_restore(long flags)
     }
     if (restore_music) {
         game_sound_restore_iterator iterator;
-        game_sound_restore_state state;
+        s_looping_sound_music_state state;
         iterator.index = -1;
         while (looping_sound_music_iterator_next(&iterator, &state)) {
             long definition_index = state.definition_index;
@@ -3623,7 +3623,7 @@ static __forceinline unsigned char game_sound_update_effect_looping(long effect_
     const effect_datum *effect = game_sound_update_effect_get(effect_index, effect_data);
     if (effect) {
         long event_index =
-            (signed char)(TAG_GET('effe', const s_effect_definition, effect->definition_index))
+            (signed char)(TAG_GET('effe', const effect_definition, effect->definition_index))
                 ->looping_sound_event_index;
         if (event_index != -1)
             result = game_sound_update_event_looping((const event_datum *)effect_get_event((const effect_datum *)effect, event_index));

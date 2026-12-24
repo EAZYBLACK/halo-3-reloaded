@@ -211,7 +211,7 @@ __forceinline void c_game_statborg::player_indices_swapped(long player_index1, l
     {
         long absolute_player_index1 = player_index1;
         long absolute_player_index2 = player_index2;
-        s_player_statborg_statistics temporary_stats = player_stats[absolute_player_index1];
+        s_game_statborg_player_stats temporary_stats = player_stats[absolute_player_index1];
         player_stats[absolute_player_index1] = player_stats[absolute_player_index2];
         player_stats[absolute_player_index2] = temporary_stats;
         simulation_action_game_statborg_update(1 << absolute_player_index1);
@@ -345,7 +345,7 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
 void game_engine_setup_player_for_respawn(long player_index)
 {
     player_datum *player = notification_prepare_player_get(player_index);
-    s_player_waypoint_data *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_navpoint_data[(short)player_index];
+    s_player_navpoint_data *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_navpoint_data[(short)player_index];
     long respawn_ticks = game_seconds_to_ticks_round((float)notifications_current_game_variant()->respawn_time_seconds);
     long minimum_ticks = game_seconds_to_ticks_round(1.0f);
     long earliest_ticks = player->respawn_penalty > minimum_ticks ? player->respawn_penalty : minimum_ticks;
@@ -687,7 +687,7 @@ __forceinline void c_game_statborg::player_added(long player_index)
     if (!notifications_game_is_predicted())
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
-        memset(&player_stats[absolute_player_index], 0, sizeof(s_player_statborg_statistics));
+        memset(&player_stats[absolute_player_index], 0, sizeof(s_game_statborg_player_stats));
         simulation_action_game_statborg_update(1 << absolute_player_index);
     }
 }
@@ -944,8 +944,8 @@ extern "C" void game_engine_player_killed(long killer,
     {
         long absolute_killer = datum_index_to_absolute_index(killer);
         c_game_statborg *statborg = game_engine_get_statborg();
-        const s_player_statborg_statistics *killer_stats = &statborg->player_stats[absolute_killer];
-        const s_player_statborg_statistics *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(victim)];
+        const s_game_statborg_player_stats *killer_stats = &statborg->player_stats[absolute_killer];
+        const s_game_statborg_player_stats *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(victim)];
         long multiple = killer_stats->values[12];
         long streak = killer_stats->values[11];
         long team_streak = (short)*(long *)&killer_stats->values[16];

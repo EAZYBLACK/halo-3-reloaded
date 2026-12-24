@@ -82,7 +82,7 @@ struct damage_definition {
     int category, general_damage, specific_damage, side_effect, custom_response_label;
 };
 struct s_damage_effect_definition { damage_definition damage; float aoe_spike_damage_bump; struct { float lower,upper; } radius; } effect;
-struct s_damage_model_material { int damage_section; c_global_material_type material; } hit_material;
+struct s_model_material { int damage_section; c_global_material_type material; } hit_material;
 struct s_damage_section {
     unsigned flags;
     float vitality, recharge_rate, damage_stun_time;
@@ -232,12 +232,12 @@ struct c_game_engine { virtual bool team_is_enemy(int,int) const; } normal;
 struct c_infection_engine : c_game_engine { bool team_is_enemy(int,int) const override; } infection;
 struct c_juggernaut_engine : c_game_engine { bool team_is_enemy(int,int) const override; } juggernaut;
 c_game_engine *game_engines[11];
-struct s_juggernaut_spawn_state { long juggernaut_player_index_at_game_update_start, juggernaut_player_index, juggernaut_delay_ticks; };
+struct s_juggernaut_globals { long juggernaut_player_index_at_game_update_start, juggernaut_player_index, juggernaut_delay_ticks; };
 struct s_game_engine_globals {
     long game_engine_index;
     unsigned flags;
     c_game_statborg stats;
-    s_juggernaut_spawn_state jug;
+    s_juggernaut_globals jug;
     auto &juggernaut() { return jug; }
 } engine_state, *game_engine_globals = &engine_state;
 auto tls_game_engine_globals() { return &engine_state; }

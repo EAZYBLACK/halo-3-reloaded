@@ -717,7 +717,7 @@ extern "C" {
 void force_object_physics_to_dynamic(unsigned long object_index, long is_connected)
 {
   object_datum *object = object_get(object_index);
-  unsigned long index = ((const s_object_definition *)global_tag_instances[(unsigned short)object->definition_index].definition)->model.index;
+  unsigned long index = ((const _object_definition *)global_tag_instances[(unsigned short)object->definition_index].definition)->model.index;
   if (index != 0xffffffff &&
       ((const s_model_definition *)global_tag_instances[datum_index_to_absolute_index(index)].definition)->physics_model_index != -1 &&
 #if !defined(_XBOX) || defined(__clang__)
@@ -866,7 +866,7 @@ void c_sandbox_engine::build_simulation_baseline(long unused, void *state) const
 
 float game_engine_sandbox_get_object_radius(unsigned long object_index)
 {
-  s_object_definition *object = (s_object_definition *)global_tag_instances[datum_index_to_absolute_index(object_index)].definition;
+  _object_definition *object = (_object_definition *)global_tag_instances[datum_index_to_absolute_index(object_index)].definition;
   float result = object->bounding_radius;
   unsigned long index = object->model.index;
   if (index != 0xffffffff) {
@@ -1210,10 +1210,10 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
   s_variant_object_datum datum;
   ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.get_variant_object_datum(variant_object_index, &datum);
   if (memcmp(properties, &datum, sizeof(s_variant_multiplayer_object_properties_definition)) != 0) {
-    typedef char editor_action_storage_size[(sizeof(datum) >= sizeof(game_engine_sandbox_editor_action)) ? 1 : -1];
-    typedef char editor_action_storage_alignment[(__alignof(s_variant_object_datum) >= __alignof(game_engine_sandbox_editor_action)) ? 1 : -1];
+    typedef char editor_action_storage_size[(sizeof(datum) >= sizeof(s_simulation_queue_sandbox_event_data)) ? 1 : -1];
+    typedef char editor_action_storage_alignment[(__alignof(s_variant_object_datum) >= __alignof(s_simulation_queue_sandbox_event_data)) ? 1 : -1];
     // The editor action reuses the datum slot after the comparison.
-    game_engine_sandbox_editor_action &action = *new (&datum) game_engine_sandbox_editor_action;
+    s_simulation_queue_sandbox_event_data &action = *new (&datum) s_simulation_queue_sandbox_event_data;
     action.properties.game_engine_flags = 0;
     action.properties.placement_flags = 12;
     action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
@@ -1427,7 +1427,7 @@ static __forceinline long game_engine_sandbox_tracked_object_index(long object_i
 // @address 0x27e4f0 player_drop_object
 void player_drop_object(long object_index, float time)
 {
-  game_engine_sandbox_editor_action action;
+  s_simulation_queue_sandbox_event_data action;
   action.properties.game_engine_flags = 0;
   action.properties.boundary_negative_height = k_real_zero_storage;
   action.properties.boundary_positive_height = k_real_zero_storage;
@@ -2189,9 +2189,9 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
 
 // 0x2700c8: sandbox editor input: the edit button grabs/drops, the two manipulation buttons nudge the edited object, the
 // delete button asks the simulation to delete the held or edited object
-typedef char sandbox_editor_event_properties_offset[(offsetof(game_engine_sandbox_editor_action, properties) == 0x28) ? 1 : -1];
-typedef char sandbox_editor_action_position_offset[(offsetof(game_engine_sandbox_editor_action, position) == 0x18) ? 1 : -1];
-static __forceinline void game_engine_sandbox_editor_action_clear(game_engine_sandbox_editor_action *event)
+typedef char sandbox_editor_event_properties_offset[(offsetof(s_simulation_queue_sandbox_event_data, properties) == 0x28) ? 1 : -1];
+typedef char sandbox_editor_action_position_offset[(offsetof(s_simulation_queue_sandbox_event_data, position) == 0x18) ? 1 : -1];
+static __forceinline void game_engine_sandbox_editor_action_clear(s_simulation_queue_sandbox_event_data *event)
 {
   __int64 *p = (__int64 *)event;
   unsigned int count = 8;
@@ -2294,7 +2294,7 @@ static void sandbox_repeat_placement(long player_index, long aimed_object)
   g_keyboard_duplicate.pending = true;
   if (held != NONE)
     player_drop_object(held, 0.0f);
-  game_engine_sandbox_editor_action action;
+  s_simulation_queue_sandbox_event_data action;
   game_engine_sandbox_editor_action_clear(&action);
   action.type = 0;
   action.object_definition_index = quota.object_definition_index;
@@ -2336,7 +2336,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
     if (network_life_cycle_squad_local_peer_is_leader() || g_sandbox_editor_variant->m_edit_mode != 1) {
       edit_button->latch();
       if (!locked && player->unit_index != -1) {
-        game_engine_sandbox_editor_action action;
+        s_simulation_queue_sandbox_event_data action;
         game_engine_sandbox_editor_action_clear(&action);
         action.type = 2;
         action.player_absolute_index = datum_index_to_absolute_index(player_index);
@@ -2352,7 +2352,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
 #endif
     if (!game_engine_sandbox_player_is_editing(player_index) && (grab_button->down_frames() >= 1 || key_grab) && !locked && held_object_index != -1) {
       grab_button->latch();
-      game_engine_sandbox_editor_action action;
+      s_simulation_queue_sandbox_event_data action;
       game_engine_sandbox_editor_action_clear(&action);
       action.type = 3;
       action.player_absolute_index = datum_index_to_absolute_index(player_index);
@@ -2407,7 +2407,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
       if (object_index != -1 && (editor_index == -1 || editor_index == player_index)) {
         object_datum *object = object_get(object_index);
         delete_button->latch();
-        game_engine_sandbox_editor_action action;
+        s_simulation_queue_sandbox_event_data action;
         game_engine_sandbox_editor_action_clear(&action);
         action.type = 1;
         action.player_absolute_index = datum_index_to_absolute_index(player_index);

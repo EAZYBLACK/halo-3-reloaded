@@ -135,12 +135,12 @@ static void main_loading_dispose() { assert(++exit_step == 10); }
 static int attempts, succeed_at, halts;
 struct c_cache_file_tag_resource_runtime_manager {};
 static struct { c_cache_file_tag_resource_runtime_manager *manager; } g_geometry_globals;
-struct c_tag_resource_error_receiver {
+struct c_io_result {
     bool finished = false;
     bool succeeded() const { return finished && attempts == succeed_at; }
 };
 static void scenario_commit_resources(c_cache_file_tag_resource_runtime_manager *, bool,
-                                      c_tag_resource_error_receiver *) { ++attempts; }
+                                      c_io_result *) { ++attempts; }
 static void main_halt_and_display_errors() { ++halts; }
 
 #include "cleanup.inl"

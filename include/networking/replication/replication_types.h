@@ -45,7 +45,7 @@ enum e_replication_entity_allocation_type
 };
 
 // Entity creation/update metadata carried in the incoming request's 16-byte payload.
-struct s_replication_request_data
+struct s_replication_entity_request_data
 {
     long entity_count;
     long entity_index;
@@ -61,14 +61,14 @@ struct s_replication_incoming_request
     long entity_index;
     union
     {
-        s_replication_request_data request_data;
+        s_replication_entity_request_data request_data;
         long entity_references[2];
     };
     long block_count;
     s_replication_allocation_block blocks[8];
 };
 
-typedef char replication_request_data_size[(sizeof(s_replication_request_data) == 0x10) ? 1 : -1];
+typedef char replication_request_data_size[(sizeof(s_replication_entity_request_data) == 0x10) ? 1 : -1];
 typedef char replication_incoming_request_size[(sizeof(void *) != 4 || ((sizeof(s_replication_incoming_request) == 0x5c) )) ? 1 : -1];
 typedef char replication_incoming_request_payload_offset[(offsetof(s_replication_incoming_request, request_data) == 8) ? 1 : -1];
 typedef char replication_incoming_request_blocks_offset[(sizeof(void *) != 4 || ((offsetof(s_replication_incoming_request, blocks) == 0x1c) )) ? 1 : -1];

@@ -5,7 +5,7 @@
 #include "tag_files/tag_types.h"
 #include "units/unit_definitions.h"
 
-struct s_giant_variant
+struct giant_buckle_parameters
 {
     float buckle_lower_time;
     long buckle_lower_curve_type;
@@ -38,14 +38,14 @@ struct s_giant_definition : unit_definition
     float elevation_change_rate;
     float max_vertical_reach;
     long variant_count;
-    TAG_POINTER(s_giant_variant) variants;
+    TAG_POINTER(giant_buckle_parameters) variants;
     TAG_POINTER(void) variant_definition;
     float ik_scale;
 };
 
-typedef char giant_variant_size[(sizeof(s_giant_variant) == 0x5c) ? 1 : -1];
-typedef char giant_variant_buckle_animation_offset[(offsetof(s_giant_variant, buckle_animation) == 0x48) ? 1 : -1];
-typedef char giant_variant_descending_overlay_animation_offset[(offsetof(s_giant_variant, descending_overlay_animation) == 0x4c) ? 1 : -1];
+typedef char giant_variant_size[(sizeof(giant_buckle_parameters) == 0x5c) ? 1 : -1];
+typedef char giant_variant_buckle_animation_offset[(offsetof(giant_buckle_parameters, buckle_animation) == 0x48) ? 1 : -1];
+typedef char giant_variant_descending_overlay_animation_offset[(offsetof(giant_buckle_parameters, descending_overlay_animation) == 0x4c) ? 1 : -1];
 typedef char giant_tag_acceleration_time_offset[(offsetof(s_giant_definition, acceleration_time) == 0x310) ? 1 : -1];
 typedef char giant_tag_flags_offset[(offsetof(s_giant_definition, giant_flags) == 0x30c) ? 1 : -1];
 typedef char giant_tag_variants_offset[(offsetof(s_giant_definition, variants) == 0x328) ? 1 : -1];

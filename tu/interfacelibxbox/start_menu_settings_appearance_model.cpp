@@ -138,8 +138,8 @@ long c_model_customization_selections_datasource::get_current_item_count_interna
             s_multiplayer_customized_model_region *selection = &regions[i];
             if (selection->name == m_name) {
                 for (long j = 0; j < selection->permutations.count(); j++) {
-                    s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
-                    s_multiplayer_customized_model_permutation *item = &permutations[j];
+                    s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
+                    s_multiplayer_customized_model_selection *item = &permutations[j];
                     if ((item->flags & 2) == 0 ||
                         m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
                         result++;
@@ -176,8 +176,8 @@ bool c_model_customization_selections_datasource::get_integer_value(
                 if (selection->name == m_name && element_handle >= 0 && element_handle < selection->permutations.count()) {
                     long visible_index = 0;
                     for (long j = 0; j < selection->permutations.count(); j++) {
-                        s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
-                        s_multiplayer_customized_model_permutation *item = &permutations[j];
+                        s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
+                        s_multiplayer_customized_model_selection *item = &permutations[j];
                         if ((item->flags & 2) == 0 ||
                             m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
                             if (element_handle == visible_index) {
@@ -209,8 +209,8 @@ bool c_model_customization_selections_datasource::get_string_id_value(
             if (selection->name == m_name) {
                 long visible_index = 0;
                 for (long j = 0; j < selection->permutations.count(); j++) {
-                    s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
-                    s_multiplayer_customized_model_permutation *item = &permutations[j];
+                    s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
+                    s_multiplayer_customized_model_selection *item = &permutations[j];
                     if ((item->flags & 2) != 0 &&
                         !m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
                         continue;

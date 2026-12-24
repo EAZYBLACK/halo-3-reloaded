@@ -7,7 +7,7 @@
 
 // The creature tag ('crea'). Only the fields after the shared object definition that cleaned units read are named.
 // The character physics definition at 0x110 is what motor_system_creature passes to character_physics_*_initialize.
-struct creature_definition : s_object_definition
+struct _creature_definition : _object_definition
 {
     unsigned long flags;                            // damage.cpp tests bit 1 in area_effect_infection_form_damage
     short default_team;                             // creatures.cpp creatures_creature_definition
@@ -25,15 +25,15 @@ struct creature_definition : s_object_definition
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char creature_definition_metagame_offset[(offsetof(creature_definition, campaign_metagame) == 0x1e4) ? 1 : -1];
-typedef char creature_definition_blip_size_offset[(offsetof(creature_definition, blip_type) == 0xfe) ? 1 : -1];
-typedef char creature_definition_offset_flags[(offsetof(creature_definition, flags) == 0xf8) ? 1 : -1];
-typedef char creature_definition_offset_default_team[(offsetof(creature_definition, default_team) == 0xfc) ? 1 : -1];
-typedef char creature_definition_offset_turning_velocity_maximum[(offsetof(creature_definition, turning_velocity_maximum) == 0x100) ? 1 : -1];
-typedef char creature_definition_offset_physics[(offsetof(creature_definition, physics) == 0x110) ? 1 : -1];
-typedef char creature_definition_offset_impact_damage[(offsetof(creature_definition, impact_damage) == 0x1c4) ? 1 : -1];
-typedef char creature_definition_offset_impact_shield_damage[(offsetof(creature_definition, impact_shield_damage) == 0x1d4) ? 1 : -1];
-typedef char creature_definition_offset_destroy_after_death_time[(offsetof(creature_definition, destroy_after_death_time_lower) == 0x1f0) ? 1 : -1];
+typedef char creature_definition_metagame_offset[(offsetof(_creature_definition, campaign_metagame) == 0x1e4) ? 1 : -1];
+typedef char creature_definition_blip_size_offset[(offsetof(_creature_definition, blip_type) == 0xfe) ? 1 : -1];
+typedef char creature_definition_offset_flags[(offsetof(_creature_definition, flags) == 0xf8) ? 1 : -1];
+typedef char creature_definition_offset_default_team[(offsetof(_creature_definition, default_team) == 0xfc) ? 1 : -1];
+typedef char creature_definition_offset_turning_velocity_maximum[(offsetof(_creature_definition, turning_velocity_maximum) == 0x100) ? 1 : -1];
+typedef char creature_definition_offset_physics[(offsetof(_creature_definition, physics) == 0x110) ? 1 : -1];
+typedef char creature_definition_offset_impact_damage[(offsetof(_creature_definition, impact_damage) == 0x1c4) ? 1 : -1];
+typedef char creature_definition_offset_impact_shield_damage[(offsetof(_creature_definition, impact_shield_damage) == 0x1d4) ? 1 : -1];
+typedef char creature_definition_offset_destroy_after_death_time[(offsetof(_creature_definition, destroy_after_death_time_lower) == 0x1f0) ? 1 : -1];
 #endif
 
 #endif // CREATURES_CREATURE_DEFINITIONS_H

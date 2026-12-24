@@ -303,7 +303,7 @@ bool c_candy_spawner::spawn_object(bool)
     {
         if (candy_runtime_map_variant()->get_object_scenario_properties(map_variant_index, &object_type, &scenario_index))
         {
-            const s_scenario_object *scenario_object =
+            const s_scenario_object_datum *scenario_object =
                 scenario_object_try_and_get(scenario_data, object_type, scenario_index);
             if (object_placement_data_new_from_scenario_object(
                     object_type, scenario_index, scenario_object,
@@ -330,8 +330,8 @@ bool c_candy_spawner::spawn_object(bool)
         if (definition_index != -1)
         {
             bool clear = true;
-            s_object_definition *blocker =
-                (s_object_definition *)tag_get('obje', definition_index);
+            _object_definition *blocker =
+                (_object_definition *)tag_get('obje', definition_index);
             if (blocker->type == 1)
             {
                 real_point3d center;
@@ -367,7 +367,7 @@ bool c_candy_spawner::spawn_object(bool)
                         (s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
                     if (object_type == _object_type_weapon && scenario_index != -1)
                     {
-                        const s_scenario_object *scenario_weapon =
+                        const s_scenario_object_datum *scenario_weapon =
                             scenario_object_try_and_get(scenario_data, _object_type_weapon, scenario_index);
                         weapon_set_initial_rounds_from_scenario_weapon(object_index,
                                                                        (const s_scenario_weapon *)scenario_weapon);
@@ -517,7 +517,7 @@ extern "C" long multiplayer_candy_monitor_manager_get_active_object_count(c_mult
     long count = 0;
     if (definition_index != -1)
     {
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', definition_index);
         long object_type = definition->type;
         if ((unsigned long)object_type <= 13)
         {
@@ -645,7 +645,7 @@ namespace {
 static __forceinline long game_engine_candy_monitor_definition_respawn_time(long definition_index)
 {
     if (definition_index != -1) {
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', definition_index);
         if (definition && definition->multiplayer_object.count() > 0)
             return definition->multiplayer_object[0].spawn_time;
     }
@@ -654,7 +654,7 @@ static __forceinline long game_engine_candy_monitor_definition_respawn_time(long
 static __forceinline long game_engine_candy_monitor_definition_abandonment_time(long definition_index)
 {
     if (definition_index != -1) {
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', definition_index);
         if (definition && definition->multiplayer_object.count() > 0)
             return (short)definition->multiplayer_object[0].abandon_time;
     }
@@ -695,12 +695,12 @@ extern "C" int scenario_object_get_pre_remapping_active_object_count(
                 object_datum *object = iterator.get_datum();
                 short scenario_datum_index = object->scenario_datum_index;
                 if (scenario_datum_index != -1) {
-                    const s_scenario_object *scenario_object = 0;
+                    const s_scenario_object_datum *scenario_object = 0;
                     if ((unsigned int)object_type <= _object_type_effect_scenery) {
                         object_type_definition *type = object_type_definitions[object_type];
                         s_tag_block *datums = (s_tag_block *)((char *)scenario_data + type->placement_tag_block_offset);
                         if (scenario_datum_index >= 0 && scenario_datum_index < datums->count) {
-                            scenario_object = (const s_scenario_object *)((char *)datums->address
+                            scenario_object = (const s_scenario_object_datum *)((char *)datums->address
                                 + type->placement_tag_block_element_size * scenario_datum_index);
                         }
                     }
@@ -821,7 +821,7 @@ bool game_engine_object_has_been_disturbed(long object_index)
                 scenario *__restrict scenario_data;
                 scenario_data = global_scenario;
                 long scenario_index = datum->scenario_datum_index;
-                const s_scenario_object *scenario_object = scenario_object_try_and_get(scenario_data, object_type, scenario_index);
+                const s_scenario_object_datum *scenario_object = scenario_object_try_and_get(scenario_data, object_type, scenario_index);
                 short variant_index = datum->map_variant_index;
                 if (variant_index == -1)
                 {

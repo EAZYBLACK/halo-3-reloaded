@@ -543,7 +543,7 @@ long havok_component_new(long object_index)
 long c_havok_component::calculate_rigid_body_index_from_node_index(long node_index)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
     s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
     long physics_model_rigid_body_index = -1;
@@ -591,7 +591,7 @@ void c_havok_component::get_rigid_body_center_of_mass(long marker_index, union r
         if (marker->m_rigid_body->get_motion_type() == 7 && marker->m_physics_model_rigid_body_indices.getSize() > 0
             && (node_index = marker->m_physics_model_rigid_body_indices[0]) != -1) {
             object_datum *object = object_get(m_object_index);
-            s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
             phys_vec4 result;
@@ -801,7 +801,7 @@ extern "C" void impact_initialize_contact_description(c_impact::s_contact_descri
 
 static __forceinline long havok_component_impact_array_impact_get(long array_index, long index)
 {
-    return ((s_impact_array *)tls_impact_array_data()->data)[datum_index_to_absolute_index(array_index)].impact_indexes[index];
+    return ((s_impact_array_datum *)tls_impact_array_data()->data)[datum_index_to_absolute_index(array_index)].impact_indexes[index];
 }
 static __forceinline c_impact *havok_component_impact_datum_get(long impact_index)
 {
@@ -1019,7 +1019,7 @@ bool entity_belongs_in_phantom(long havok_component_index, long body_havok_compo
     if (body_havok_component_index != -1) {
         c_havok_component *component = havok_component_get(havok_component_index);
         object_datum *object = (object_datum *)object_get_and_verify_type(component->get_object_index(), 0xffffffff);
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
         s_physics_model_phantom *phantom = tag_block_get_element<s_physics_model_phantom>(&physics_model->materials, phantom_index);
@@ -1126,7 +1126,7 @@ extern "C" bool entity_should_update_in_phantom(long component_index, long entit
     bool result = false;
     c_havok_component *source = havok_component_get(component_index);
     object_datum *source_object = object_get(source->m_object_index);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', source_object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', source_object->definition_index);
     s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
     s_physics_model_definition *physics = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
     s_physics_model_phantom *s = (s_physics_model_phantom *)havok_component_tag_block_element(&physics->materials, shape_index, sizeof(s_physics_model_phantom));
@@ -1517,7 +1517,7 @@ bool c_havok_component::calculate_physics_bounding_box(real_rectangle3d *rectang
     bool result = false;
     if (is_connected_to_world() && is_physics_model_havok_component()) {
         object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
         phys_aabb aabb;
@@ -1583,7 +1583,7 @@ static __forceinline float havok_component_length3(const phys_vec4 &v)
 bool c_havok_component::calculate_physics_bounding_sphere(real_point3d *center, float *radius)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-    const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
+    const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     bool result = false;
     real_rectangle3d bounds;
     if (!((definition->runtime_flags >> 1) & 1) && get_rigid_body_count() > 1 && calculate_physics_bounding_box(&bounds)) {
@@ -1763,7 +1763,7 @@ bool c_havok_component::rigid_body_calculate_fixed_position(long rigid_body_inde
 void c_havok_component::calculate_transform_between_nodes_on_rigid_body(long rigid_body_index, long node_index_a, long node_index_b, real_matrix4x3 *matrix)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
     s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
     long index_a = -1;
@@ -1863,7 +1863,7 @@ void c_havok_component::c_rigid_body::remove_contact_point(long contact_point_in
 c_havok_component::s_powered_chain_link_reference c_havok_component::find_powered_chain_reference_connecting_nodes(long node_a, long node_b)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
     s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
     s_powered_chain_link_reference result;
@@ -2040,7 +2040,7 @@ void c_havok_component::calculate_object_transform(real_matrix4x3 *transform, co
         memcpy(transform, matrix, sizeof(real_matrix4x3));
         if ((short)get_object_postion_controlling_node_index() != -1) {
             object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-            s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             render_model_definition *render_model = (render_model_definition *)tag_get('mode', model->render_model_index);
             render_model_node *node = tag_block_get_element<render_model_node>(&render_model->nodes, (short)get_object_postion_controlling_node_index());
@@ -2058,7 +2058,7 @@ void c_havok_component::body_slam_unsimulated_nodes_recursive(long node_index, c
     const c_static_flags<255> *desired_simulation_controlled_nodes, real_orientation *node_orientations, long node_orientations_count)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-    s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
     s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
     s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
     s_physics_model_node *node = tag_block_get_element<s_physics_model_node>(&physics_model->nodes, node_index);
@@ -2199,7 +2199,7 @@ void c_havok_component::deactivator_update_in_local_space(
         float low_scale = high_scale;
         if (is_physics_model_havok_component()) {
             object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-            s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
             if (physics_model->low_frequency_deactivator_scale > 0.001f && physics_model->high_frequency_deactivator_scale > 0.001f) {
@@ -2305,7 +2305,7 @@ void c_havok_component::connect_to_havok_world()
         if (!fixed && !keyframed) {
             c_object_rigid_body_deactivator *deactivator = new c_object_rigid_body_deactivator(rigid_body, m_object_index);
             if (is_physics_model_havok_component()) {
-                s_object_definition *definition = (s_object_definition *)tag_get('obje', (*object_ptr)->definition_index);
+                _object_definition *definition = (_object_definition *)tag_get('obje', (*object_ptr)->definition_index);
                 s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
                 s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
                 if (physics_model->high_frequency_deactivator_scale != one || physics_model->low_frequency_deactivator_scale != one) {
@@ -2442,7 +2442,7 @@ void c_havok_component::scale_constraint_motor_power(long constraint_index, floa
     if (is_physics_model_havok_component() && is_constraint_powered(constraint_index)) {
         c_constraint &constraint = m_component_constraints[constraint_index];
         object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
         s_physics_model_node_constraint_edge_constraint *constraint_reference = 0;
@@ -2602,13 +2602,13 @@ static __forceinline void get_object_region_permutations(long object_index, long
     *region_count = *region_count / 10;
     *permutations = (char *)(base + *region_count * 8);
 }
-static __forceinline long havok_component_creature_model_index(const s_object_definition *definition)
+static __forceinline long havok_component_creature_model_index(const _object_definition *definition)
 {
     long index = definition->model.index;
     return index;
 }
 static __forceinline phys_shape *havok_component_creature_scaled_shape(s_collision_bsp_physics_definition *bsp_physics,
-    s_object_definition *definition, float scale)
+    _object_definition *definition, float scale)
 {
     phys_vec4 aabb_center;
     aabb_center.m_simd_quad = ((c_collision_geometry_shape *)bsp_physics->m_geometry_shape)->m_aabb_center.m_simd_quad;
@@ -2639,7 +2639,7 @@ void c_havok_component::build_scenery_component()
 {
     bool built = false;
     object_datum *scenery = (object_datum *)object_get_and_verify_type(get_object_index(), 0x40);
-    s_object_definition *definition = (s_object_definition *)tag_get('scen', scenery->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get('scen', scenery->definition_index);
     float scale = scenery->scale;
     if (definition->model.index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
@@ -2670,7 +2670,7 @@ void c_havok_component::build_scenery_component()
                     'coll', collision_model_index);
                 s_collision_model_region *collision_region = tag_block_get_element<s_collision_model_region>(
                     &collision_model->regions, region->collision_region_index);
-                s_collision_model_permutation *collision_permutation = tag_block_get_element<s_collision_model_permutation>(
+                collision_model_permutation *collision_permutation = tag_block_get_element<collision_model_permutation>(
                     &collision_region->permutations, permutation->collision_permutation_index);
                 if (collision_permutation->bsps.count == 0 || collision_permutation->physics.count == 0)
                     continue;
@@ -2723,7 +2723,7 @@ void c_havok_component::build_scenery_component()
 static __forceinline const phys_shape *havok_vehicle_physics_get_phantom_shape(const s_havok_vehicle_physics_definition *physics)
 {
     if (physics->shapes.count != 0) {
-        s_havok_vehicle_physics_shapes *block = ((s_havok_vehicle_physics_shapes *)physics->shapes.address);
+        s_vehicle_phantom_shape_definition *block = ((s_vehicle_phantom_shape_definition *)physics->shapes.address);
         if (block->multisphere_count > 0) {
             if (block->list_shape.get_child_shape_count() <= 1)
                 return &block->multisphere_shapes[0];
@@ -2736,7 +2736,7 @@ static __forceinline bool havok_vehicle_physics_has_suspension(const s_havok_veh
 {
     bool result = false;
     if (physics->shapes.count != 0)
-        result = (static_cast<unsigned long>(static_cast<s_havok_vehicle_physics_shapes *>(physics->shapes.address)->flags) >> 1) & 1;
+        result = (static_cast<unsigned long>(static_cast<s_vehicle_phantom_shape_definition *>(physics->shapes.address)->flags) >> 1) & 1;
     return result;
 }
 // @address 0x267840 ?build_vehicle_component@c_havok_component@@AAAXXZ
@@ -3067,7 +3067,7 @@ void havok_component_construct(long havok_component_index)
         component->build_biped_component();
     } else if ((type_mask & 0x800) != 0) {
         creature_datum *creature = (creature_datum *)object_get_and_verify_type(component->get_object_index(), 0x800);
-        creature_definition *definition = (creature_definition *)tag_get('gint', creature->object.definition_index);
+        _creature_definition *definition = (_creature_definition *)tag_get('gint', creature->object.definition_index);
         component->build_character_component(&definition->physics, &creature->creature.physics, _havok_group_creatures, _havok_group_creatures, false,
             creature->creature.physics.m_mode == 3, false);
     } else if ((type_mask & 0x80) != 0) {
@@ -3796,8 +3796,8 @@ void c_object_rigid_body_deactivator::update_in_local_space(const real_vector3d 
     low->m_simd_quad = __vaddfp(low->m_simd_quad, translation.m_simd_quad);
 }
 
-typedef char havok_component_spring_source_offset[(offsetof(s_muffin_piece, fixed_world_to_muffin_matrices) == 0x5c) ? 1 : -1];
-typedef char havok_component_spring_jiggle_amount_offset[(offsetof(s_muffin_definition_piece, jiggle_amount) == 0x40) ? 1 : -1];
+typedef char havok_component_spring_source_offset[(offsetof(s_muffin, fixed_world_to_muffin_matrices) == 0x5c) ? 1 : -1];
+typedef char havok_component_spring_jiggle_amount_offset[(offsetof(s_muffin_type, jiggle_amount) == 0x40) ? 1 : -1];
 
 
 static __forceinline real_point3d *havok_component_spring_add_vector3d(const real_point3d *point, const real_vector3d *vector, real_point3d *result)
@@ -3816,7 +3816,7 @@ static __forceinline void havok_component_spring_add_scaled_point3d(real_vector3
 }
 
 // @address 0x383000 muffin_calculate_jiggle
-extern "C" void muffin_calculate_jiggle(s_muffin_piece *spring, const s_muffin_definition_piece *settings)
+extern "C" void muffin_calculate_jiggle(s_muffin *spring, const s_muffin_type *settings)
 {
     if (settings->jiggle_amount > 0.0f) {
         const real_vector3d *up = &spring->fixed_world_to_muffin_matrices[0].rotation.up;
@@ -3859,7 +3859,7 @@ void c_havok_component::body_slam_object_node_matrices(c_static_flags<255> *simu
 {
     if (!is_one_body_object_space_component() && is_physics_model_havok_component() && get_rigid_body_count() > 0) {
         object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
         render_model_definition *render_model = (render_model_definition *)tag_get('mode', ((s_model_definition *)model)->render_model_index);
@@ -4362,7 +4362,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
     if ((physics_model_node_constraint_edge_constraint->flags & 4) == 0)
     {
         object_datum *object = (object_datum *)object_get_and_verify_type(get_object_index(), 0xffffffff);
-        s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
         const s_physics_model_constraint_bodies *constraint_bodies = (const s_physics_model_constraint_bodies *)
@@ -4962,7 +4962,7 @@ bool reverse, float &maximum_scale, bool &accelerated, bool &updated, bool &was_
     if (other_object_index != -1) {
         object_datum *other = (object_datum *)headers[datum_index_to_absolute_index(other_object_index)].datum;
         if (other->havok_component_index != -1 && entity_should_update_in_phantom(component_index, other->havok_component_index, body.material_index)) {
-            s_object_definition *definition = (s_object_definition *)tag_get('obje', object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             s_physics_model_definition *physics = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
             s_physics_model_phantom *phantom = tag_block_get_element<s_physics_model_phantom>(&physics->materials, body.material_index);
@@ -5177,7 +5177,7 @@ static __forceinline short havok_component_muffin_random_range(short minimum, sh
     unsigned long range = (unsigned long)(maximum - minimum) * (unsigned short)(*seed >> 16);
     return (short)((range >> 16) + minimum);
 }
-static __forceinline float havok_component_muffin_random_ticks(const s_muffin_definition_piece *definition)
+static __forceinline float havok_component_muffin_random_ticks(const s_muffin_type *definition)
 {
     short lifetime = havok_component_muffin_random_range((short)definition->minimum_lifetime, (short)(definition->maximum_lifetime + 1.0f));
     return (float)lifetime * (float)game_time_globals->ticks_per_second;
@@ -5196,7 +5196,7 @@ extern "C" void muffin_datum_update(long muffin_index, float time)
     s_muffin_datum *muffin = &((s_muffin_datum *)tls_muffin_data()->data)[(unsigned short)muffin_index];
     const s_muffin_definition *definition = (const s_muffin_definition *)tag_get('mufn', muffin->definition_index);
     for (long index = 0; index < muffin->muffin_count; ++index) {
-        s_muffin_piece *piece = &muffin->muffins[index];
+        s_muffin *piece = &muffin->muffins[index];
         bool destroy = false;
         if (piece->event_delay != 0) {
             if (--piece->event_delay == 0) {
@@ -5210,7 +5210,7 @@ extern "C" void muffin_datum_update(long muffin_index, float time)
         if (piece->flags & 4)
             continue;
         {
-            const s_muffin_definition_piece *piece_definition = &definition->pieces[piece->type_index];
+            const s_muffin_type *piece_definition = &definition->pieces[piece->type_index];
             matrix4x3_compute_product(object_get_node_matrix(muffin->object_index, piece->attached_node_index), &piece->matrix, &piece->fixed_world_to_muffin_matrices[0]);
             piece->flags |= 16;
             if (piece->flags & 1) {

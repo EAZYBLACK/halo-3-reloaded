@@ -49,8 +49,8 @@
 // @address 0x35eb78 ?machine_door_test_object@@YA_NJPAJF@Z
 struct s_animation_event_data;
 
-typedef char machine_datum_flags_offset[(offsetof(s_machine_datum, machine_flags) == 0x228) ? 1 : -1];
-typedef char machine_datum_pathfinding_offset[(offsetof(s_machine_datum, door_machine_first_portal_index) == 0x232) ? 1 : -1];
+typedef char machine_datum_flags_offset[(offsetof(_machine_datum, machine_flags) == 0x228) ? 1 : -1];
+typedef char machine_datum_pathfinding_offset[(offsetof(_machine_datum, door_machine_first_portal_index) == 0x232) ? 1 : -1];
 typedef char machine_definition_policy_offset[(offsetof(s_machine_definition, pathfinding_policy) == 0x1a4) ? 1 : -1];
 namespace
 {
@@ -87,9 +87,9 @@ namespace
     {
         return (vectors->bit_vectors[bsp_index].m_storage[cluster >> 5] & (1 << (cluster & 31))) != 0;
     }
-    static __forceinline s_device_group_datum *device_machines_group_get(long group_index)
+    static __forceinline device_group_datum *device_machines_group_get(long group_index)
     {
-        return datum_get<s_device_group_datum>(g_device_groups_data, group_index);
+        return datum_get<device_group_datum>(g_device_groups_data, group_index);
     }
     static __forceinline long device_machines_portal_bsp_index(s_portal_reference reference)
     {
@@ -118,7 +118,7 @@ namespace
 
 static __forceinline void machine_align_rigid_bodies_to_node_positions(long object_index)
 {
-    s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(object_index, 128);
     havok_object_keyframed_rigid_bodies_to_node_transforms(object_index, true);
     machine->machine_flags.set(_machine_flag_6, false);
 }
@@ -127,7 +127,7 @@ static __forceinline void machine_align_rigid_bodies_to_node_positions(long obje
 bool device_update(long object_index)
 {
     bool result = false;
-    s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(object_index, 128);
     const s_machine_definition *definition = (const s_machine_definition *)tag_get('mach', machine->definition_index);
     c_animation_manager *manager = 0;
     if (object_has_animation_manager(object_index))
@@ -156,7 +156,7 @@ bool device_update(long object_index)
     }
     else if (machine->position_group_index != -1)
     {
-        s_device_group_datum *group = device_machines_group_get(machine->position_group_index);
+        device_group_datum *group = device_machines_group_get(machine->position_group_index);
         if (group->desired_value != machine->position || machine->position_velocity != zero
             || (machine->device_flags & 0x80) != 0)
         {
@@ -244,7 +244,7 @@ bool device_update(long object_index)
     }
     else if ((machine->device_flags & 8) == 0 && machine->power_group_index != -1)
     {
-        s_device_group_datum *group = device_machines_group_get(machine->power_group_index);
+        device_group_datum *group = device_machines_group_get(machine->power_group_index);
         if (group->desired_value != machine->power || machine->power_velocity != zero)
         {
             if (manager != 0 && machine->power_and_overlay_track_channel.valid())
@@ -283,8 +283,8 @@ bool device_update(long object_index)
 
 void machine_place(long object_index, s_scenario_machine *scenario_machine)
 {
-    s_machine_datum *machine =
-        (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine =
+        (_machine_datum *)object_get_and_verify_type(object_index, 128);
     if ((scenario_machine->flags & 1) != 0)
         machine->machine_flags.set(_machine_flag_0, true);
     if ((scenario_machine->flags & 32) != 0)
@@ -352,15 +352,15 @@ void machine_place(long object_index, s_scenario_machine *scenario_machine)
 // @address 0x35e938 ?machine_unplace@@YAXJ@Z
 void machine_unplace(long object_index)
 {
-    s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(object_index, 128);
     machine->machine_flags.m_storage = 0;
 }
 
 // @address 0x35e960 ?machine_new@@YA_NJPAUobject_placement_data@@PA_N@Z
 bool machine_new(long object_index, object_placement_data *placement, bool *out_of_memory)
 {
-    s_machine_datum *machine =
-        (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine =
+        (_machine_datum *)object_get_and_verify_type(object_index, 128);
     const s_machine_definition *definition =
         (const s_machine_definition *)tag_get('mach', machine->definition_index);
     machine->object_flag_bits().set(_object_static_lighting_recompute_bit, machine_definition_flag_test(definition, 2));
@@ -374,7 +374,7 @@ bool machine_new(long object_index, object_placement_data *placement, bool *out_
 // @address 0x35ea00 ?machine_delete@@YAXJ@Z
 void machine_delete(long object_index)
 {
-    s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(object_index, 128);
     if (machine->door_machine_portal_index_count > 0)
     {
         for (long door_index = machine->door_machine_first_portal_index;
@@ -390,7 +390,7 @@ void machine_delete(long object_index)
 
 bool machine_door_test_object(long machine_index, long *objects, short count)
 {
-    s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(machine_index, 128);
+    _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(machine_index, 128);
     bool result = false;
     if ((machine->machine_flags.m_storage & 1) == 0)
     {
@@ -440,7 +440,7 @@ bool machine_door_test_object(long machine_index, long *objects, short count)
 bool machine_compute_activation(long object_index, const s_game_cluster_bit_vectors *active, bool *out_active)
 {
     bool result = false;
-    s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
+    _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(object_index, 128);
     if (machine->door_machine_portal_index_count > 0)
     {
         long bsp_index = machine->door_machine_portal_structure_bsp_index;

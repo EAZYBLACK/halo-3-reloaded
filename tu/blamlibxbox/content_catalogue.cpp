@@ -77,7 +77,7 @@ public:
     __forceinline s_content_item *get_datum() const { return m_datum; }
     __forceinline long get_index() const { return m_iterator.index; }
 };
-struct s_content_catalogue_enumeration_task
+struct s_content_data_metadata_retrieval_task
 {
     long state;
     long controller_index;
@@ -636,7 +636,7 @@ extern "C" void content_catalogue_trim_whitespace(unsigned short *string)
 
 
 // @address 0x1f9fa8 ui_saved_game_item_metadata_set
-extern "C" void ui_saved_game_item_metadata_set(s_gui_selected_items_block *metadata, const s_saved_game_item_metadata_packed *packed)
+extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *metadata, const s_saved_game_item_metadata_packed *packed)
 {
     memset(metadata, 0, sizeof(*metadata));
     metadata->unique_id = packed->unique_id;
@@ -950,7 +950,7 @@ extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_meta
 
 
 // @address 0x296c50 content_catalogue_retrieve_content_item_metadata_callback
-extern "C" int content_catalogue_retrieve_content_item_metadata_callback(s_content_catalogue_enumeration_task *enumeration_task)
+extern "C" int content_catalogue_retrieve_content_item_metadata_callback(s_content_data_metadata_retrieval_task *enumeration_task)
 {
     int finished = 1;
     c_content_catalogue *catalogue = &g_content_catalogue_globals.catalogues[enumeration_task->controller_index];
@@ -1006,7 +1006,7 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
         if (can_enumerate)
         {
             catalogue->m_enumeration_metadata_complete.set(0);
-            s_content_catalogue_enumeration_task task;
+            s_content_data_metadata_retrieval_task task;
             long controller_index = catalogue->m_controller_index;
             task.state = 0;
             memset(task.data, 0, sizeof(task.data));
@@ -1108,7 +1108,7 @@ extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *c
     bool check_personal = true;
     long unique_ids[50];
     long count;
-    levels_map_datum level;
+    s_level_datum level;
     e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type((e_game_content_type)content_type);
     if (file_type == _saved_game_file_type_map) {
         bool found = false;

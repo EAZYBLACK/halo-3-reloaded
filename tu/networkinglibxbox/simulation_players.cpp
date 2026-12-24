@@ -123,7 +123,7 @@ void simulation_player_collection_clear(s_player_collection *collection)
 {
     memset(collection, 0, sizeof(*collection));
     for (long player_index = 0; player_index < 16; player_index++) {
-        s_player_entry *player = &collection->players[player_index];
+        s_player_collection_player *player = &collection->players[player_index];
         player->left_game = false;
         player->left_game_time = -1;
         player->controller_index = -1;
@@ -138,7 +138,7 @@ void simulation_player_collection_build(s_player_collection *collection)
     while (it.next()) {
         int absolute_index = (unsigned short)it.get_index();
         player_datum *player = it.get_datum();
-        s_player_entry *entry = &collection->players[absolute_index];
+        s_player_collection_player *entry = &collection->players[absolute_index];
         collection->valid_mask |= 1 << absolute_index;
         entry->identifier = player->player_identifier;
         if (player->flags & 2) {
@@ -176,7 +176,7 @@ unsigned long simulation_player_collection_get_in_game_mask(const s_player_colle
 // @address 0x427068 ?simulation_player_collection_apply_update@@YAXPAUs_player_collection@@PBUsimulation_player_update@@@Z
 void simulation_player_collection_apply_update(s_player_collection *collection, const simulation_player_update *update)
 {
-    s_player_entry *player = &collection->players[update->player_index];
+    s_player_collection_player *player = &collection->players[update->player_index];
     switch (update->update_type) {
     case 0:
         player->left_game = true;
@@ -186,7 +186,7 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
         player->controller_index = -1;
         break;
     case 1: {
-        s_player_entry *swap_player = &collection->players[update->swap_player_index];
+        s_player_collection_player *swap_player = &collection->players[update->swap_player_index];
         bool player1_valid = (collection->valid_mask & (1 << update->player_index)) != 0;
         bool player2_valid = (collection->valid_mask & (1 << update->swap_player_index)) != 0;
         bool player1_left_game = player->left_game;
@@ -341,7 +341,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
         (update->machine_user_index >= 0 && update->machine_user_index < 4 && update->machine_controller_index >= 0 && update->machine_controller_index < 4))
         valid = true;
     if (valid && !update->player_left_game) {
-        s_players_globals *machine_globals = tls_players_globals();
+        players_global_data *machine_globals = tls_players_globals();
         unsigned long machine_valid_mask = machine_globals->machine_valid_mask;
         s_machine_identifier machine_identifiers[16];
         memcpy(machine_identifiers, machine_globals->machine_identifiers, sizeof(machine_identifiers));
@@ -467,7 +467,7 @@ void c_simulation_world::distributed_authority_dispatch_player_actions(unsigned 
             s_machine_identifier view_machine_identifier;
             memcpy(&view_machine_identifier, &view->m_machine_identifier, sizeof(view_machine_identifier));
             if (memcmp(&view_machine_identifier, &machine_identifier, sizeof(machine_identifier)) != 0) {
-                c_replication_control_view *control = &((s_simulation_distributed_view *)view->m_distributed_view)->control;
+                c_replication_control_view *control = &((c_simulation_distributed_view *)view->m_distributed_view)->control;
                 if (control != 0) {
                     control->send_motion(control_index, &motion);
                 }

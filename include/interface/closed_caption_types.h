@@ -5,7 +5,7 @@
 
 // March closed_caption_add_caption stores the caption name and creation time at
 // the start of each entry. Five 12-byte entries follow the font and justification.
-struct s_closed_caption_entry
+struct s_caption_entry
 {
     short flags;
     short vertical_position;
@@ -18,11 +18,11 @@ struct s_closed_caption_globals
     unsigned long flags;
     long font;
     long justification;
-    s_closed_caption_entry entries[5];
+    s_caption_entry entries[5];
 };
 
-typedef char closed_caption_entry_size[(sizeof(s_closed_caption_entry) == 12) ? 1 : -1];
-typedef char closed_caption_entry_time_offset[(offsetof(s_closed_caption_entry, entry_time_milliseconds) == 8) ? 1 : -1];
+typedef char closed_caption_entry_size[(sizeof(s_caption_entry) == 12) ? 1 : -1];
+typedef char closed_caption_entry_time_offset[(offsetof(s_caption_entry, entry_time_milliseconds) == 8) ? 1 : -1];
 typedef char closed_caption_globals_size[(sizeof(s_closed_caption_globals) == 72) ? 1 : -1];
 typedef char closed_caption_globals_entries_offset[(offsetof(s_closed_caption_globals, entries) == 12) ? 1 : -1];
 

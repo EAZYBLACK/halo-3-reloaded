@@ -7,7 +7,7 @@ struct s_game_engine_event_data;
 struct s_sound_tracker;
 enum e_sound_event_stop_reason;
 
-struct s_game_engine_multiplayer_sound_globals
+struct s_queued_multiplayer_sound
 {
     long sound_index;
     long sound_datum_index;
@@ -25,12 +25,12 @@ struct s_recent_sound_event
 
 struct s_game_engine_multiplayer_sound_queue
 {
-    s_game_engine_multiplayer_sound_globals sound_queue[5];
+    s_queued_multiplayer_sound sound_queue[5];
     s_recent_sound_event saved_events[4];
     long sound_queue_count;
 };
 
-typedef char multiplayer_sound_entry_size[(sizeof(s_game_engine_multiplayer_sound_globals) == 0x10) ? 1 : -1];
+typedef char multiplayer_sound_entry_size[(sizeof(s_queued_multiplayer_sound) == 0x10) ? 1 : -1];
 typedef char recent_sound_event_size[(sizeof(s_recent_sound_event) == 0x18) ? 1 : -1];
 typedef char multiplayer_sound_queue_size[(sizeof(s_game_engine_multiplayer_sound_queue) == 0xb4) ? 1 : -1];
 

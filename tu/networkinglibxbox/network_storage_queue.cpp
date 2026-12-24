@@ -15,7 +15,7 @@ const long k_network_storage_queue_limits[2] = { 1, 1 };
 }
 // @rdata-end
 
-struct s_network_storage_queue_entry {
+struct s_network_storage_queue_member {
     c_network_storage_item_interface *item_instance;
     long online_task_index;
     long buffer_size;
@@ -24,9 +24,9 @@ struct s_network_storage_queue_entry {
 };
 typedef long t_network_storage_queue[16];
 static long g_network_storage_queues[2][16];
-static s_network_storage_queue_entry g_network_storage_queue_items[32];
+static s_network_storage_queue_member g_network_storage_queue_items[32];
 
-static __forceinline char *network_storage_queue_lists(s_network_storage_queue_entry *members)
+static __forceinline char *network_storage_queue_lists(s_network_storage_queue_member *members)
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x41afe8: the queue lists are addressed at -0x80 from the member array base register, not by their own lis/addi
@@ -37,13 +37,13 @@ static __forceinline char *network_storage_queue_lists(s_network_storage_queue_e
 #endif
 }
 
-static __forceinline t_network_storage_queue *network_storage_queue_lists_end(s_network_storage_queue_entry *members)
+static __forceinline t_network_storage_queue *network_storage_queue_lists_end(s_network_storage_queue_member *members)
 {
     char *const &queues = network_storage_queue_lists(members);
     return (t_network_storage_queue *)queues + 2;
 }
 
-static __forceinline s_network_storage_queue_entry *network_storage_queue_get_member(long index);
+static __forceinline s_network_storage_queue_member *network_storage_queue_get_member(long index);
 
 static __forceinline void network_storage_queue_clear_member(
     c_network_storage_item_interface **active, long *item_index, long *buffer_size, s_network_storage_file_header **buffer, long clear_value, long **current);
@@ -51,8 +51,8 @@ static __forceinline void network_storage_queue_clear_member(
 // @address 0x41afe8 ?network_storage_queue_dispose_member@@YAXJW4e_network_storage_queue_task_result@@@Z
 void network_storage_queue_dispose_member(long member_index, e_network_storage_queue_task_result task_result)
 {
-    s_network_storage_queue_entry *members = g_network_storage_queue_items;
-    s_network_storage_queue_entry *entry = &members[member_index];
+    s_network_storage_queue_member *members = g_network_storage_queue_items;
+    s_network_storage_queue_member *entry = &members[member_index];
     if (entry->item_instance != 0) {
         entry->item_instance->notify_task_completed(task_result);
         // match: 0x41afe8: zero-bit rotate preserves 32-bit GPR value
@@ -79,7 +79,7 @@ void network_storage_queue_dispose_member(long member_index, e_network_storage_q
                     *current = -1;
 #ifndef HALO3_64BIT
                     // match: 0x41afe8: zero-bit rotate preserves 32-bit GPR value
-                    members = (s_network_storage_queue_entry *)(size_t)_rotl((unsigned long)(size_t)members, 0);
+                    members = (s_network_storage_queue_member *)(size_t)_rotl((unsigned long)(size_t)members, 0);
 #endif
                 }
                 ++slot_index;
@@ -89,7 +89,7 @@ void network_storage_queue_dispose_member(long member_index, e_network_storage_q
     }
 }
 
-static __forceinline s_network_storage_queue_entry *network_storage_queue_get_member(long index)
+static __forceinline s_network_storage_queue_member *network_storage_queue_get_member(long index)
 {
     return &g_network_storage_queue_items[index];
 }
@@ -111,7 +111,7 @@ void network_storage_queue_clear(void)
 {
     memset(network_storage_queue_lists(g_network_storage_queue_items), -1, sizeof(g_network_storage_queues));
     for (int entry_index = 0; entry_index < 32; entry_index++) {
-        s_network_storage_queue_entry *entry = network_storage_queue_get_member(entry_index);
+        s_network_storage_queue_member *entry = network_storage_queue_get_member(entry_index);
         entry->item_instance = 0;
         entry->online_task_index = -1;
         entry->buffer_size = 0;
@@ -180,7 +180,7 @@ long network_storage_queue_upload_item(c_network_storage_item_interface *item, s
     return member_index;
 }
 
-static __forceinline long *network_storage_queue_get_slots(s_network_storage_queue_entry *members, const long &queue_index)
+static __forceinline long *network_storage_queue_get_slots(s_network_storage_queue_member *members, const long &queue_index)
 {
     const unsigned long &word_offset = queue_index * (sizeof(t_network_storage_queue) / sizeof(long));
     char *const &queues = network_storage_queue_lists(members);
@@ -191,7 +191,7 @@ static __forceinline long *network_storage_queue_get_slots(s_network_storage_que
 void network_storage_queue_update(void)
 {
     const long *limits = k_network_storage_queue_limits;
-    s_network_storage_queue_entry *members = g_network_storage_queue_items;
+    s_network_storage_queue_member *members = g_network_storage_queue_items;
     for (long queue_index = 0; queue_index < 2; ++queue_index) {
         long limit = limits[queue_index];
         long *slots = network_storage_queue_get_slots(members, queue_index);
@@ -203,7 +203,7 @@ void network_storage_queue_update(void)
             for (long scan_index = 0; scan_index < 4; ++scan_index) {
                 long member_index = scan[scan_index];
                 if (member_index != -1) {
-                    s_network_storage_queue_entry *member = network_storage_queue_get_member(member_index);
+                    s_network_storage_queue_member *member = network_storage_queue_get_member(member_index);
                 if (member->online_task_index != -1)
                     ++active_task_count;
                 }
@@ -217,7 +217,7 @@ void network_storage_queue_update(void)
             long member_index = slots[slot_index];
             if (member_index == -1)
                 continue;
-            s_network_storage_queue_entry *entry = network_storage_queue_get_member(member_index);
+            s_network_storage_queue_member *entry = network_storage_queue_get_member(member_index);
             bool postponed = false;
             if (entry->online_task_index != -1)
                 continue;
@@ -277,7 +277,7 @@ void network_storage_queue_update(void)
         // match: 0xa5768: zero-bit rotate preserves 32-bit GPR value
         limits = (const long *)(size_t)_rotl((unsigned long)(size_t)limits, 0);
         // match: 0xa5768: zero-bit rotate preserves 32-bit GPR value
-        members = (s_network_storage_queue_entry *)(size_t)_rotl((unsigned long)(size_t)members, 0);
+        members = (s_network_storage_queue_member *)(size_t)_rotl((unsigned long)(size_t)members, 0);
 #endif
     }
 }

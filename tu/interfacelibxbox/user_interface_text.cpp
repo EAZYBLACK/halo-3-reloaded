@@ -417,7 +417,7 @@ bool online_user_get_gamertag(long controller_index, c_static_wchar_string<16> *
 // @address 0x4aa870 ?parse_mapname_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
 {
-    levels_map_datum level;
+    s_level_datum level;
     memset(&level, 0, sizeof(level));
     e_campaign_id campaign_id;
     e_map_id map_id;
@@ -445,7 +445,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *string)
 {
     long map_id = g_user_interface_globals.map_id.peek();
     float progress = 0.0f;
-    levels_map_datum map;
+    s_level_datum map;
     if (levels_try_and_get_by_map_id(g_level_globals.map_levels,
             map_id, (s_datum *)&map))
         progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.scenario_file), _cache_file_progress_completed);
@@ -596,7 +596,7 @@ void parse_coop_level_name(long user_index, e_utf32 character, c_static_wchar_st
 {
     e_campaign_id campaign_id = _campaign_id_none;
     e_map_id map_id = _map_id_none;
-    levels_map_datum level;
+    s_level_datum level;
     string->m_string[0] = 0;
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
@@ -611,7 +611,7 @@ void parse_coop_level_description(long user_index, e_utf32 character, c_static_w
 {
     e_campaign_id campaign_id = _campaign_id_none;
     e_map_id map_id = _map_id_none;
-    levels_map_datum level;
+    s_level_datum level;
     string->m_string[0] = 0;
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
@@ -911,7 +911,7 @@ extern "C" bool parse_xml_lobby_multiplayer_map(long user_index, wchar_t *output
     {
         e_campaign_id campaign_id;
         e_map_id map_id;
-        levels_map_datum level;
+        s_level_datum level;
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
             && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
             text.set(level.name);
@@ -1006,7 +1006,7 @@ void user_interface_text_fit_single_line(s_user_interface_text_render_data *data
     user_interface_text_set_font(&draw, data->font);
     draw.set_style((e_text_style)data->style);
     draw.set_bounds(&measure_area);
-    c_font_cache cache;
+    c_font_cache_base cache;
     rectangle2d ink;
     if (!draw.compute_wchar_string_bounds(&cache, text, &ink, nullptr) || ink.x1 <= 0)
         return;
@@ -1166,7 +1166,7 @@ extern "C" void user_interface_text_render(const s_user_interface_text_render_da
     const wchar_t *text = rebrand_xbox_live_text(raw_text, rebranded_text, 1024);
     c_rasterizer_draw_string rasterizer_draw;
     c_draw_string &draw = rasterizer_draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     real_rectangle2d bounds = data->bounds_rect;
     real_rectangle2d clip = data->clip_rect;
     float vertical_offset = (float)viewport->y0;
@@ -1264,8 +1264,8 @@ static __forceinline void user_interface_text_short_bounds(const real_rectangle2
     destination->x1 = (short)source->x1;
     destination->y1 = (short)source->y1;
 }
-// @address 0x4aa280 ?compute_bounds_internal@c_user_interface_text@@IAA_NPAVc_font_cache@@JPBTrectangle2d@@M1FPAT3@2@Z
-bool c_user_interface_text::compute_bounds_internal(c_font_cache *cache, long user, const rectangle2d *bounds, float scale,
+// @address 0x4aa280 ?compute_bounds_internal@c_user_interface_text@@IAA_NPAVc_font_cache_base@@JPBTrectangle2d@@M1FPAT3@2@Z
+bool c_user_interface_text::compute_bounds_internal(c_font_cache_base *cache, long user, const rectangle2d *bounds, float scale,
     const rectangle2d *clip, short caret, rectangle2d *text_bounds, rectangle2d *caret_bounds)
 {
     const wchar_t *source = get_string();

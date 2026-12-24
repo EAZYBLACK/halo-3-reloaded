@@ -134,7 +134,7 @@ __forceinline void c_simulation_object_entity_definition::object_entity_variant_
     object_datum *object = simulation_game_generics_get_creation_object(object_index);
     memset(data, 0, sizeof(s_simulation_generic_creation_data));
     object_build_creation_data(object_index, data);
-    s_object_definition *definition = (s_object_definition *)tag_get(0, object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
     if (object->variant_index != -1 && definition->model.index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
         data->variant_name = TAG_BLOCK_GET_ELEMENT(&model->variants, object->variant_index, s_model_variant)->name;

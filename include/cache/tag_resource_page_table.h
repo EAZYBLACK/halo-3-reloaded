@@ -11,24 +11,24 @@
 extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
 extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
 class c_tag_resource_page_table;
-class c_tag_resource_error_receiver;
-class c_tag_resource_controller_page_table_io_listener;
+class c_io_result;
+class c_tag_resource_page_table_io_listener;
 extern "C" bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
-    c_tag_resource_controller_page_table_io_listener *listener, bool include_reading, bool synchronous,
-    c_tag_resource_error_receiver *flag_receiver);
+    c_tag_resource_page_table_io_listener *listener, bool include_reading, bool synchronous,
+    c_io_result *flag_receiver);
 
 class c_allocation_base;
 
-class c_tag_resource_page_allocator;
-class c_tag_resource_cache_published_interface;
+class c_tag_resource_cache_file_location_handler;
+class c_tag_resource_cache_published_location_interface;
 class c_tag_resource_page_datum {
 public:
  long m_handle;
  s_tag_resource_page_datum *m_resource_datum;
- c_tag_resource_page_allocator *m_resource_location_handler;
- c_tag_resource_cache_published_interface *m_published_resource_interface;
- __forceinline c_tag_resource_page_datum(long handle, s_tag_resource_page_datum *page, c_tag_resource_page_allocator *datum_handler,
-     c_tag_resource_cache_published_interface *published_interface) :
+ c_tag_resource_cache_file_location_handler *m_resource_location_handler;
+ c_tag_resource_cache_published_location_interface *m_published_resource_interface;
+ __forceinline c_tag_resource_page_datum(long handle, s_tag_resource_page_datum *page, c_tag_resource_cache_file_location_handler *datum_handler,
+     c_tag_resource_cache_published_location_interface *published_interface) :
   m_handle(handle), m_resource_datum(page), m_resource_location_handler(datum_handler), m_published_resource_interface(published_interface) {}
  __forceinline bool test_flag(long bit) const { return (m_resource_datum->m_flags & (1 << bit)) != 0; }
  __forceinline void set_flag(long bit, bool value) { if (value) m_resource_datum->m_flags |= (1 << bit); else m_resource_datum->m_flags &= ~(1 << bit); }
@@ -47,13 +47,13 @@ public:
  __forceinline void unpin() { --get_reference_count(); }
  __forceinline bool is_pinned() const { return get_reference_count() > 0; }
 };
-class c_tag_resource_controller_page_table_io_listener;
+class c_tag_resource_page_table_io_listener;
 #include "cache/indirect_cache_file_reader_types.h"
 struct s_lruv_cache;
 class c_tag_resource_page_range_allocator;
-class c_tag_resource_page_allocator;
+class c_tag_resource_cache_file_location_handler;
 class c_tag_resource_page_table;
-class c_tag_resource_error_receiver;
+class c_io_result;
 
 class c_tag_resource_page_table_control_interface {
 public:
@@ -97,7 +97,7 @@ public:
     virtual void lock_window() {}
 };
 
-class c_tag_resource_paging_page_filter
+class c_tag_resource_cache_file_prefetch_set
 {
 public:
     virtual bool page_is_necessary(long handle) = 0;
@@ -137,8 +137,8 @@ public:
  c_wrapped_flags m_ready_pages_flags;
  c_wrapped_flags m_pinned_pages_flags;
  c_tag_resource_cache_file_reader *m_cache_file_reader;
- c_tag_resource_page_allocator *m_resource_location_handler;
- c_tag_resource_cache_published_interface *m_published_resource_interface;
+ c_tag_resource_cache_file_location_handler *m_resource_location_handler;
+ c_tag_resource_cache_published_location_interface *m_published_resource_interface;
  c_allocation_base *m_tracking_data_allocator;
  void *m_tracking_allocation_base;
  c_tag_resource_page_table_control_interface m_page_table_control_interface;
@@ -149,15 +149,15 @@ public:
  bool m_include_unreferenced;
 public:
  void initialize_for_new_map(unsigned long maximum_page_count, c_tag_resource_cache_file_reader *reader,
-     c_tag_resource_cache_file_datum_handler *datum_handler, c_tag_resource_page_allocator *page_allocator,
-     c_tag_resource_cache_published_interface *published_interface, c_allocation_base *allocator,
+     c_tag_resource_cache_file_datum_handler *datum_handler, c_tag_resource_cache_file_location_handler *page_allocator,
+     c_tag_resource_cache_published_location_interface *published_interface, c_allocation_base *allocator,
      c_tag_resource_page_range_allocator *range_allocator);
- bool load_required_pages(c_tag_resource_controller_page_table_io_listener *listener, bool include_reading, bool urgent,
-     c_tag_resource_error_receiver *flag_receiver);
- void update_async_requests(c_tag_resource_controller_page_table_io_listener *listener);
- void cancel_async_and_block_until_async_done(c_tag_resource_controller_page_table_io_listener *listener);
+ bool load_required_pages(c_tag_resource_page_table_io_listener *listener, bool include_reading, bool urgent,
+     c_io_result *flag_receiver);
+ void update_async_requests(c_tag_resource_page_table_io_listener *listener);
+ void cancel_async_and_block_until_async_done(c_tag_resource_page_table_io_listener *listener);
  __forceinline void set_page_reservation(long handle, e_tag_resource_page_reservation reservation);
- void demand_page(long page_handle, c_tag_resource_controller_page_table_io_listener *listener);
+ void demand_page(long page_handle, c_tag_resource_page_table_io_listener *listener);
 private:
  bool lruv_is_tag_resource_page_locked(long handle);
  static bool lruv_is_tag_resource_page_locked_thunk(void *context, long handle);
@@ -167,8 +167,8 @@ private:
  friend void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
  bool request_page_async(long page_handle, const s_indirect_cache_file_read_request *request);
  friend bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
-     c_tag_resource_controller_page_table_io_listener *listener, bool include_reading, bool synchronous,
-    c_tag_resource_error_receiver *flag_receiver);
+     c_tag_resource_page_table_io_listener *listener, bool include_reading, bool synchronous,
+    c_io_result *flag_receiver);
 public:
  __forceinline c_tag_resource_page_datum get_resource_page_from_handle(long handle) {
   s_tag_resource_page_datum *pages = (s_tag_resource_page_datum *)m_pages->data;

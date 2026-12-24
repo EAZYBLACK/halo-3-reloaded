@@ -11,7 +11,7 @@
 
 struct s_aim_assist_targeting_result;
 
-struct chud_saved_film_progress
+struct s_saved_film_hud_interface_state
 {
     float duration;
     float marker_position_in_seconds;
@@ -23,7 +23,7 @@ struct chud_saved_film_progress
     float chapter_mark_theta[10];
 };
 
-struct weapon_state
+struct s_chud_definition_weapon_state
 {
     unsigned short weapon_flags;
     unsigned short armed_state;
@@ -48,14 +48,14 @@ struct weapon_state
     float locking_theta;
     real_point3d lock_point;
 };
-typedef char chud_weapon_state_size[(sizeof(weapon_state) == 0x4c) ? 1 : -1];
-typedef char chud_weapon_state_heat_offset[(offsetof(weapon_state, heat) == 0xc) ? 1 : -1];
-typedef char chud_weapon_state_battery_offset[(offsetof(weapon_state, battery) == 0x14) ? 1 : -1];
-typedef char chud_weapon_state_locked_offset[(offsetof(weapon_state, locked) == 0x38) ? 1 : -1];
-typedef char chud_weapon_state_target_offset[(offsetof(weapon_state, lock_point) == 0x40) ? 1 : -1];
-struct definition_info { long weapon_index; long chud_definition_index; weapon_state weapon; };
+typedef char chud_weapon_state_size[(sizeof(s_chud_definition_weapon_state) == 0x4c) ? 1 : -1];
+typedef char chud_weapon_state_heat_offset[(offsetof(s_chud_definition_weapon_state, heat) == 0xc) ? 1 : -1];
+typedef char chud_weapon_state_battery_offset[(offsetof(s_chud_definition_weapon_state, battery) == 0x14) ? 1 : -1];
+typedef char chud_weapon_state_locked_offset[(offsetof(s_chud_definition_weapon_state, locked) == 0x38) ? 1 : -1];
+typedef char chud_weapon_state_target_offset[(offsetof(s_chud_definition_weapon_state, lock_point) == 0x40) ? 1 : -1];
+struct definition_info { long weapon_index; long chud_definition_index; s_chud_definition_weapon_state weapon; };
 
-struct chud_metagame_state
+struct s_campaign_metagame_interface_state
 {
     long active_player_count;
     long active_player_subtotals[4];
@@ -74,13 +74,13 @@ struct chud_metagame_state
     long negative_transient_score;
     bool negative_transient_score_available;
 };
-typedef char chud_metagame_state_size[(sizeof(chud_metagame_state) == 0x5c) ? 1 : -1];
-typedef char chud_metagame_state_active_player_talking_offset[(offsetof(chud_metagame_state, active_player_talking) == 0x14) ? 1 : -1];
-typedef char chud_metagame_state_emblem_info_offset[(offsetof(chud_metagame_state, emblem_info) == 0x18) ? 1 : -1];
-typedef char chud_metagame_state_change_color_offset[(offsetof(chud_metagame_state, change_color) == 0x38) ? 1 : -1];
-typedef char chud_metagame_state_game_timer_offset[(offsetof(chud_metagame_state, game_timer) == 0x40) ? 1 : -1];
-typedef char chud_metagame_state_multikill_available_offset[(offsetof(chud_metagame_state, multikill_available) == 0x50) ? 1 : -1];
-typedef char chud_metagame_state_negative_transient_score_available_offset[(offsetof(chud_metagame_state, negative_transient_score_available) == 0x58) ? 1 : -1];
+typedef char chud_metagame_state_size[(sizeof(s_campaign_metagame_interface_state) == 0x5c) ? 1 : -1];
+typedef char chud_metagame_state_active_player_talking_offset[(offsetof(s_campaign_metagame_interface_state, active_player_talking) == 0x14) ? 1 : -1];
+typedef char chud_metagame_state_emblem_info_offset[(offsetof(s_campaign_metagame_interface_state, emblem_info) == 0x18) ? 1 : -1];
+typedef char chud_metagame_state_change_color_offset[(offsetof(s_campaign_metagame_interface_state, change_color) == 0x38) ? 1 : -1];
+typedef char chud_metagame_state_game_timer_offset[(offsetof(s_campaign_metagame_interface_state, game_timer) == 0x40) ? 1 : -1];
+typedef char chud_metagame_state_multikill_available_offset[(offsetof(s_campaign_metagame_interface_state, multikill_available) == 0x50) ? 1 : -1];
+typedef char chud_metagame_state_negative_transient_score_available_offset[(offsetof(s_campaign_metagame_interface_state, negative_transient_score_available) == 0x58) ? 1 : -1];
 class c_chud_update_user_data;
 struct s_chud_widget_conditions;
 class c_chud_update_user_data {
@@ -118,16 +118,16 @@ public:
  bool fresh_unit;
 
  game_engine_interface_state hud_state;
- chud_metagame_state metagame_state;
- chud_saved_film_progress saved_film_progress;
+ s_campaign_metagame_interface_state metagame_state;
+ s_saved_film_hud_interface_state saved_film_progress;
  union { struct { long latency; long external_types_6e0[3]; }; long network_status[4]; };
 protected:
  void study_autoaim(long unit_index);
  void compute_weapon_update(long weapon_index, long slot, const s_aim_assist_targeting_result *targeting);
 public:
  static bool widget_definition_should_be_impulse(long user_index, s_chud_widget_base *, s_chud_widget_collection *, long object_index, long *count);
- __forceinline weapon_state *find_weapon_state(long index) {
-  weapon_state *result=0;
+ __forceinline s_chud_definition_weapon_state *find_weapon_state(long index) {
+  s_chud_definition_weapon_state *result=0;
   if(index != -1) for(long i=0;i<=4;i++) if(definitions[i].weapon_index == index) { result=&definitions[i].weapon; break; }
   return result;
  }

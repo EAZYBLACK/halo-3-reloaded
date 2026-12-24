@@ -872,12 +872,12 @@ void network_leaderboard_get_results(long user_index)
   s_leaderboard_stat_array stats;
   memset(&stats,0,sizeof(stats));
   for (long i=0;i<results.leaderboard_count;i++) {
-   s_online_stat_query_leaderboard *board=&results.leaderboard_results[i];
+   s_online_stat_query_leaderboard_result *board=&results.leaderboard_results[i];
    if (!network_leaderboard_board_is_valid(board->leaderboard_id)) {
     error=true;
    } else {
     for (long j=0;j<board->player_count;j++) {
-     s_online_stat_query_player *row=&board->player_stats[j];
+     s_online_player_stat_collection *row=&board->player_stats[j];
      long index=network_leaderboard_find_user_by_xuid(row->xuid);
      if (index==-1) {
       error=true;
@@ -885,7 +885,7 @@ void network_leaderboard_get_results(long user_index)
       error=true;
      } else {
       for (long k=0;k<row->stat_count;k++) {
-       s_online_stat_query_stat *column=&row->stats[k];
+       s_online_stat *column=&row->stats[k];
        long statistic=network_leaderboard_find_statistic(column->id,board->leaderboard_id);
        if (statistic==-1) {
         error=true;

@@ -1020,7 +1020,7 @@ static player_control_action player_control_trigger(s_game_input_state *actions,
 // the acceleration of both axes while the stick is pushed past the threshold, whichever way it points. Straight
 // left, right, up and down at full deflection turn exactly as fast, and accelerate exactly as, the original.
 static bool player_control_modern_look_rates(e_controller_index controller_index, bool aircraft,
-    const s_player_control_constants *constants, s_player_control_user_state *state, float yaw_speed, float pitch_speed,
+    const s_game_globals_player_control *constants, s_player_control_user_state *state, float yaw_speed, float pitch_speed,
     float world_seconds_elapsed, float *yaw_rate, float *pitch_rate)
 {
     float yaw, pitch;
@@ -1057,7 +1057,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     float game_seconds_elapsed, s_game_input_state **input_states, s_player_control_input *input)
 {
     s_game_globals *const &game_globals = scenario_get_game_globals();
-    s_player_control_constants *constants = game_globals->player_control.begin();
+    s_game_globals_player_control *constants = game_globals->player_control.begin();
     s_player_control_user_state *state = player_control_get_input_user_state(input_user_index);
     long player_index = -1;
     if (input_user_index != -1)
@@ -1733,7 +1733,7 @@ static __forceinline void interpolate_scalar_inline(float *value, float target, 
 static void player_control_modify_desired_angles_internal(long user_index, float yaw_delta, float pitch_delta, float frame_time)
 {
     s_player_control_user_state *state = (s_player_control_user_state *)&player_control_globals->input_state[user_index];
-    s_player_control_constants *tuning = global_game_globals->player_control.begin();
+    s_game_globals_player_control *tuning = global_game_globals->player_control.begin();
     float lower = -1.492256522f, upper = 1.492256522f;
     s_unit_camera_info camera;
     real_point3d position;
@@ -2060,7 +2060,7 @@ extern "C" void player_control_update_player(
     long player_index, long input_user_index, long controller_index, float world_seconds_elapsed, float game_seconds_elapsed)
 {
     s_game_input_state *input_states = NULL;
-    s_player_control_constants *constants = global_game_globals->player_control.begin();
+    s_game_globals_player_control *constants = global_game_globals->player_control.begin();
     s_player_control_user_state *user = &player_control_globals->input_state[input_user_index];
     s_player_control_input input;
 

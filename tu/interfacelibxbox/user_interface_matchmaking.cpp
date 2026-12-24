@@ -247,7 +247,7 @@ bool user_interface_matchmaking_get_hopper_information(unsigned short id, s_hopp
     if (membership->matchmaking_hopper_list.get_allowed()) {
       const s_network_session_matchmaking_hopper_list *value = membership->matchmaking_hopper_list.get();
       for (long i = 0; i < value->hopper_count; i++) {
-        const s_network_session_matchmaking_hopper_description *entry = &value->hoppers[i];
+        const s_network_session_matchmaking_hopper_for_list *entry = &value->hoppers[i];
         if (entry->identifier == id) {
           utf8_string_to_wchar_string((const utf8 *)value->hoppers[i].name, (wchar_t *)out, 32, 0);
           result = true;

@@ -299,7 +299,7 @@ enum e_game_results_event_type
 namespace {
 static __forceinline void players_get_machines(unsigned long *valid_mask, s_machine_identifier *machines)
 {
-    const s_players_globals *storage = (const s_players_globals *)tls_players_globals();
+    const players_global_data *storage = (const players_global_data *)tls_players_globals();
     *valid_mask = storage->machine_valid_mask;
     memcpy(machines, storage->machine_identifiers, sizeof(storage->machine_identifiers));
 }
@@ -580,12 +580,12 @@ void game_results_statistic_increment(long player_absolute_index, e_game_team te
         int minimum = g_game_results_statistic_definitions[statistic].minimum_value;
         int maximum = g_game_results_statistic_definitions[statistic].maximum_value;
         if (player_absolute_index != NONE && g_current_game_results.players[player_absolute_index].player_exists) {
-            s_game_results_statistic *stat = &g_current_game_results.statistics.player[player_absolute_index].statistics[statistic];
+            s_integer_statistic *stat = &g_current_game_results.statistics.player[player_absolute_index].statistics[statistic];
             int value = stat->value + amount;
             stat->value = MIN(MAX(value, minimum), maximum);
         }
         if (team_index >= 0 && team_index < 16U && g_current_game_results.teams.team[team_index].team_exists) {
-            s_game_results_statistic *stat = &g_current_game_results.statistics.team[team_index].statistics[statistic];
+            s_integer_statistic *stat = &g_current_game_results.statistics.team[team_index].statistics[statistic];
             int value = stat->value + amount;
             stat->value = MIN(MAX(value, minimum), maximum);
         }
@@ -655,7 +655,7 @@ extern "C" void game_results_damage_statistic_increment(long player, long kind, 
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         s_game_results_damage_statistics *stats = &g_current_game_results.statistics.player[player].damage_statistics[damage];
         stats->valid = true;
-        s_game_results_statistic *value = &g_current_game_results.statistics.player[player].damage_statistics[damage].statistics[kind];
+        s_integer_statistic *value = &g_current_game_results.statistics.player[player].damage_statistics[damage].statistics[kind];
         long minimum = g_game_results_damage_statistic_definitions[kind].minimum_value;
         long maximum = g_game_results_damage_statistic_definitions[kind].maximum_value;
         value->value = MIN(MAX(value->value + 1, minimum), maximum);
@@ -815,7 +815,7 @@ long c_game_results::get_host_machine_index() const
 void c_game_results::fixup_player_machine_references(void)
 {
     s_machine_identifier machines[16];
-    const s_players_globals *storage = (const s_players_globals *)tls_players_globals();
+    const players_global_data *storage = (const players_global_data *)tls_players_globals();
     memcpy(machines, storage->machine_identifiers, sizeof(machines));
     unsigned long player_index = 0;
     signed char *machine_index = &this->players[0].machine_index;
@@ -1228,29 +1228,29 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
 
 
 // PC link: unify incremental replication with g_current_game_results (on Xbox both share 0xa33f80).
-static_assert(sizeof(c_game_results) == sizeof(s_game_results_incremental_storage),
-    "c_game_results and s_game_results_incremental_storage size must match");
-static_assert(offsetof(c_game_results, initialized) == offsetof(s_game_results_incremental_storage, initialized),
+static_assert(sizeof(c_game_results) == sizeof(s_game_results),
+    "c_game_results and s_game_results size must match");
+static_assert(offsetof(c_game_results, initialized) == offsetof(s_game_results, initialized),
     "initialized offset must match");
-static_assert(offsetof(c_game_results, finalized) == offsetof(s_game_results_incremental_storage, finalized),
+static_assert(offsetof(c_game_results, finalized) == offsetof(s_game_results, finalized),
     "finalized offset must match");
-static_assert(offsetof(c_game_results, started) == offsetof(s_game_results_incremental_storage, started),
+static_assert(offsetof(c_game_results, started) == offsetof(s_game_results, started),
     "summary_valid offset must match");
-static_assert(offsetof(c_game_results, start_time) == offsetof(s_game_results_incremental_storage, start_time),
+static_assert(offsetof(c_game_results, start_time) == offsetof(s_game_results, start_time),
     "end_reason offset must match");
-static_assert(offsetof(c_game_results, finished) == offsetof(s_game_results_incremental_storage, finished),
+static_assert(offsetof(c_game_results, finished) == offsetof(s_game_results, finished),
     "finish_valid offset must match");
-static_assert(offsetof(c_game_results, finish_time) == offsetof(s_game_results_incremental_storage, finish_time) &&
+static_assert(offsetof(c_game_results, finish_time) == offsetof(s_game_results, finish_time) &&
     offsetof(c_game_results, finish_time) == 0x428,
     "finish_value offset must match 0x428");
-static_assert(offsetof(c_game_results, players) == offsetof(s_game_results_incremental_storage, players) &&
+static_assert(offsetof(c_game_results, players) == offsetof(s_game_results, players) &&
     offsetof(c_game_results, players) == 0x430,
     "players offset must match 0x430");
-static_assert(offsetof(c_game_results, teams) == offsetof(s_game_results_incremental_storage, teams),
+static_assert(offsetof(c_game_results, teams) == offsetof(s_game_results, teams),
     "teams offset must match");
-static_assert(offsetof(c_game_results, statistics) == offsetof(s_game_results_incremental_storage, statistics),
+static_assert(offsetof(c_game_results, statistics) == offsetof(s_game_results, statistics),
     "statistics offset must match");
-static_assert(offsetof(c_game_results, entries) == offsetof(s_game_results_incremental_storage, entries),
+static_assert(offsetof(c_game_results, entries) == offsetof(s_game_results, entries),
     "entries offset must match");
 
 // @address 0x255ed0 ?game_results_set_incremental@@YAXPBUs_game_results_incremental@@@Z
@@ -1303,7 +1303,7 @@ extern "C" void game_results_award_achievements_from_finalized_results(c_game_re
 
 
 // @address 0x255fa8 game_results_statistics_decode
-extern "C" bool game_results_statistics_decode(c_bitstream *packet, s_game_results_statistic *statistics, long count,
+extern "C" bool game_results_statistics_decode(c_bitstream *packet, s_integer_statistic *statistics, long count,
     const s_integer_statistic_definition *definitions, long definition_count)
 {
     bool success = true;
@@ -1339,7 +1339,7 @@ static __forceinline long game_results_read_signed_integer(c_bitstream *packet, 
     return (long)value;
 }
 
-static __forceinline bool &game_results_packet_damage_active(s_game_results_statistic *values)
+static __forceinline bool &game_results_packet_damage_active(s_integer_statistic *values)
 {
     return *(bool *)((char *)values - offsetof(s_game_results_damage_statistics, statistics));
 }
@@ -1358,7 +1358,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
     results->finalized = packet->read_bool("finalized");
     for (long player_index = 0; player_index < 16; ++player_index)
     {
-        s_game_results_packet_player *player = &results->players[player_index];
+        s_game_results_player_data_update *player = &results->players[player_index];
         player->exists = packet->read_bool("exists");
         if (player->exists)
         {
@@ -1376,7 +1376,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
     }
     for (long team_index = 0; team_index < 16; ++team_index)
     {
-        s_game_results_packet_team *team = &results->teams[team_index];
+        s_game_results_team_data_update *team = &results->teams[team_index];
         team->exists = packet->read_bool("exists");
         if (team->exists)
         {
@@ -1395,7 +1395,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
     }
     for (long player_index = 0; player_index < 16; ++player_index)
     {
-        s_game_results_packet_player_statistics *player = &results->player_statistics[player_index];
+        s_game_results_statistics_update *player = &results->player_statistics[player_index];
         player->exists = packet->read_bool("exists");
         if (player->exists)
         {
@@ -1411,7 +1411,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 s_game_results_damage_statistics *damage = &player->damage[damage_index];
-                s_game_results_statistic *values = damage->statistics;
+                s_integer_statistic *values = damage->statistics;
                 bool &active = game_results_packet_damage_active(values);
                 active = packet->read_bool("active");
                 if (active)
@@ -1440,7 +1440,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *packet, s_ga
     }
     for (long machine_index = 0; machine_index < 16; ++machine_index)
     {
-        s_game_results_packet_machine *machine = &results->machines[machine_index];
+        s_game_results_machine_data_update *machine = &results->machines[machine_index];
         machine->valid = packet->read_bool("valid");
         if (machine->valid)
         {
@@ -1610,7 +1610,7 @@ template<typename t_type> static __forceinline const t_type &game_results_max(co
 
 
 static __forceinline void game_results_apply_statistic_update(
-    const s_game_results_statistic *update, long count, s_game_results_statistic *statistics, long statistic_count)
+    const s_integer_statistic *update, long count, s_integer_statistic *statistics, long statistic_count)
 {
     for (long index = 0; index < count; ++index)
     {
@@ -1626,7 +1626,7 @@ static __forceinline e_achievement operator++(e_achievement &achievement, int)
     return result;
 }
 
-static __forceinline void game_results_apply_achievement_update(long player_index, const s_game_results_statistic *update)
+static __forceinline void game_results_apply_achievement_update(long player_index, const s_integer_statistic *update)
 {
     // TU2 still sends the 49 original achievements in a results update (statistics_49; 0x82257768 compares with
     // 0x31). Running to k_number_of_achievements (79 since TU2) read 30 entries past it, into the damage statistics,
@@ -1650,7 +1650,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
     results->finalized = update->finalized;
     for (long index = 0; index < 16; ++index)
     {
-        const s_game_results_packet_player *player_update = &update->players[index];
+        const s_game_results_player_data_update *player_update = &update->players[index];
         s_game_results_player_data *player = &results->players.player[index];
         if (player_update->exists)
         {
@@ -1662,7 +1662,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
     }
     for (long index = 0; index < 16; ++index)
     {
-        const s_game_results_packet_team *team_update = &update->teams[index];
+        const s_game_results_team_data_update *team_update = &update->teams[index];
         s_game_results_team_data *team = &results->teams.team[index];
         if (team_update->exists)
         {
@@ -1675,7 +1675,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
     }
     for (long index = 0; index < 16; ++index)
     {
-        const s_game_results_packet_player_statistics *player_update = &update->player_statistics[index];
+        const s_game_results_statistics_update *player_update = &update->player_statistics[index];
         if (player_update->exists)
         {
             if (player_update->statistics_valid)
@@ -1715,7 +1715,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
     }
     for (long index = 0; index < 16; ++index)
     {
-        const s_game_results_packet_machine *machine_update = &update->machines[index];
+        const s_game_results_machine_data_update *machine_update = &update->machines[index];
         s_entry *machine = &results->machines.machine[index];
         if (machine_update->valid)
             *machine = *(const s_entry *)machine_update->identifier;
@@ -1723,9 +1723,9 @@ void game_results_apply_incremental_update(s_game_results_incremental *results, 
 }
 
 
-static __forceinline void game_results_calculate_statistics_update(const s_game_results_statistic *statistics,
-    const s_game_results_statistic *previous_statistics, long statistic_count, bool *update_valid,
-    s_game_results_statistic *update_statistics, long update_statistic_count)
+static __forceinline void game_results_calculate_statistics_update(const s_integer_statistic *statistics,
+    const s_integer_statistic *previous_statistics, long statistic_count, bool *update_valid,
+    s_integer_statistic *update_statistics, long update_statistic_count)
 {
     for (long statistic_index = 0; statistic_index < statistic_count; ++statistic_index)
     {
@@ -1763,7 +1763,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
 
     for (long player_index = 0; player_index < 16; ++player_index)
     {
-        s_game_results_packet_player *player_update = &incremental_update->players[player_index];
+        s_game_results_player_data_update *player_update = &incremental_update->players[player_index];
         const s_game_results_player_data *player = &game_results->players[player_index];
         const s_game_results_player_data *previous_player = &previous_state->players.player[player_index];
         if (memcmp(player, previous_player, sizeof(s_game_results_player_data)) != 0)
@@ -1785,7 +1785,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
 
     for (long team_index = 0; team_index < 16; ++team_index)
     {
-        s_game_results_packet_team *team_update = &incremental_update->teams[team_index];
+        s_game_results_team_data_update *team_update = &incremental_update->teams[team_index];
         const s_game_results_team_data *team = &game_results->teams.team[team_index];
         const s_game_results_team_data *previous_team = &previous_state->teams.team[team_index];
         if (memcmp(team, previous_team, sizeof(s_game_results_team_data)) != 0)
@@ -1878,7 +1878,7 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
 
     for (long machine_index = 0; machine_index < 16; ++machine_index)
     {
-        s_game_results_packet_machine *machine_update = &incremental_update->machines[machine_index];
+        s_game_results_machine_data_update *machine_update = &incremental_update->machines[machine_index];
         const s_entry *machine = &game_results->entries[machine_index];
         const s_entry *previous_machine = &previous_state->machines.machine[machine_index];
         if (memcmp(machine, previous_machine, sizeof(s_entry)) != 0)

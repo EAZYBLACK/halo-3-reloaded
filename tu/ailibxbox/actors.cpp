@@ -784,7 +784,7 @@ static __forceinline character_voice_properties *actors_character_voice_properti
 }
 static __forceinline void actors_unit_dialogue_set(long unit_index, long dialogue_index, long designator)
 {
-  s_unit_dialogue *dialogue = (s_unit_dialogue *)object_header_block_get(unit_index,
+  s_unit_speech *dialogue = (s_unit_speech *)object_header_block_get(unit_index,
       &((unit_datum *)object_get(unit_index))->unit.speech_storage);
   dialogue->dialogue_index = dialogue_index;
   dialogue->designator = designator;
@@ -827,7 +827,7 @@ void actor_select_character_voice(long character_index, long unit_index)
       actor_datum *actor;
       while ((actor = actor_iterator_next(&iterator)) != 0) {
         if (actor->unit_index != -1 && actor->type == actor_type) {
-          s_unit_dialogue *dialogue = (s_unit_dialogue *)object_header_block_get(actor->unit_index,
+          s_unit_speech *dialogue = (s_unit_speech *)object_header_block_get(actor->unit_index,
               &((unit_datum *)object_get(actor->unit_index))->unit.speech_storage);
           if (dialogue->dialogue_index != -1) {
             for (short index = 0; index < voices->count; index++) {
@@ -3683,7 +3683,7 @@ long actor_new(long character_index)
                 actor->behavior_check_timer[index] = -1;
             for (short index = 0; index < 5; ++index)
             {
-                s_stimulus *stimulus = &actor->behavior_stimulus[index];
+                behavior_stimulus *stimulus = &actor->behavior_stimulus[index];
                 stimulus->type = -1;
             }
             actor->stimulus_flags = 0;
@@ -3925,7 +3925,7 @@ void actor_update(long actor_index)
 }
 
 
-static __forceinline long actors_place_object_new_from_scenario(long type, long index, s_scenario_object *object, s_tag_block *palette,
+static __forceinline long actors_place_object_new_from_scenario(long type, long index, s_scenario_object_datum *object, s_tag_block *palette,
     bool a, bool b)
 {
     return object_new_from_scenario_internal(type, (short)index, object, palette, -1, true, a, false);
@@ -4043,7 +4043,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                     if (((biped_datum *)object_get(unit_index))->unit.actor_index != -1) unit_index = -1;
                 } else {
                     unit_index = actors_place_object_new_from_scenario(
-                        12, starting_location->giant_index, (s_scenario_object *)giant, &scenario->giant_palette, false, false);
+                        12, starting_location->giant_index, (s_scenario_object_datum *)giant, &scenario->giant_palette, false, false);
                 }
             } else if (starting_location->biped_index != -1) {
                 scenario *scenario = global_scenario;
@@ -4259,7 +4259,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                 s_tag_block *equipment = actors_place_equipment_get(character_index);
                 character_equipment_properties *entry = TAG_BLOCK_GET_ELEMENT(equipment, equipment_index, character_equipment_properties);
                 for (short i = 0; i < entry->condition_count; ++i) {
-                    character_equipment_condition *drop = &entry->conditions[i];
+                    character_equipment_usage *drop = &entry->conditions[i];
                     float chance;
                     long difficulty = (short)(actors_place_game_mode(game_globals) == 1 ? game_globals->options.campaign_difficulty : 1);
                     switch (difficulty) {

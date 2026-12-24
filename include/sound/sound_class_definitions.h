@@ -5,7 +5,7 @@
 
 #include "sound/game_sound_definitions.h"
 
-struct sound_class_ducker
+struct s_sound_class_ducker
 {
     real_decibel gain_db;
     float fade_in_time;
@@ -43,7 +43,7 @@ struct sound_class_definition
     float maximum_distance;
     real_decibel gain_lower_bound_db;
     real_decibel gain_upper_bound_db;
-    sound_class_ducker duckers[3];
+    s_sound_class_ducker duckers[3];
     float cortana_gravemind_occlusion_factor;
     float doppler;
     signed char stereo_playback_type;
@@ -68,7 +68,7 @@ typedef char sound_class_silence_offset[(offsetof(sound_class_definition, silenc
 typedef char sound_class_minimum_offset[(offsetof(sound_class_definition, minimum_distance) == 0x3c) ? 1 : -1];
 typedef char sound_class_maximum_offset[(offsetof(sound_class_definition, maximum_distance) == 0x40) ? 1 : -1];
 typedef char sound_class_definition_size[(sizeof(sound_class_definition) == 0x98) ? 1 : -1];
-typedef char sound_class_ducker_size[(sizeof(sound_class_ducker) == 16) ? 1 : -1];
+typedef char sound_class_ducker_size[(sizeof(s_sound_class_ducker) == 16) ? 1 : -1];
 typedef char sound_class_duckers_offset[(offsetof(sound_class_definition, duckers) == 0x4c) ? 1 : -1];
 typedef char sound_class_doppler_offset[(offsetof(sound_class_definition, doppler) == 0x80) ? 1 : -1];
 typedef char sound_class_transmission_offset[(offsetof(sound_class_definition, transmission_multiplier) == 0x88) ? 1 : -1];

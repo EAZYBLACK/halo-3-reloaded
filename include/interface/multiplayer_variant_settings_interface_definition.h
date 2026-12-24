@@ -6,7 +6,7 @@
 
 // March's recursive settings readers name the interface/edit-reference types.
 // Each option holds its category, display strings, flags, and parameter.
-struct s_variant_setting_option
+struct s_game_variant_category_block
 {
     s_tag_reference subcategory_tag;
     s_tag_reference player_trait_template_tag;
@@ -30,8 +30,8 @@ struct s_multiplayer_variant_settings_interface_definition
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char variant_setting_option_size[(sizeof(s_variant_setting_option) == 0x3c) ? 1 : -1];
-typedef char variant_setting_option_value_pair_tag_offset[(offsetof(s_variant_setting_option, value_pair_tag) == 0x2c) ? 1 : -1];
+typedef char variant_setting_option_size[(sizeof(s_game_variant_category_block) == 0x3c) ? 1 : -1];
+typedef char variant_setting_option_value_pair_tag_offset[(offsetof(s_game_variant_category_block, value_pair_tag) == 0x2c) ? 1 : -1];
 typedef char variant_setting_edit_reference_size[(sizeof(s_variant_setting_edit_reference) == 0x14) ? 1 : -1];
 typedef char multiplayer_variant_settings_interface_size[(sizeof(s_multiplayer_variant_settings_interface_definition) == 0x10) ? 1 : -1];
 #endif

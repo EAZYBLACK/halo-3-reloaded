@@ -119,7 +119,7 @@ void player_effect_update()
         !((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out)
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = NONE;
     if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 1) {
-        s_scripted_player_effect *effect = &((s_player_effect_globals *)g_player_effect_globals)->scripted_effect;
+        scripted_player_effect_definition *effect = &((s_player_effect_globals *)g_player_effect_globals)->scripted_effect;
         if (effect->timer > 0)
             --effect->timer;
         else if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 2) {
@@ -300,7 +300,7 @@ extern "C" void player_effect_start_response(long unit_index, long user_index, l
         unit_datum *object = player_effect_object_get_and_verify_type(unit_index);
         bool shielded = object->object.shield_vitality > 0.0f;
         for (long i = 0; i < definition->classes.count(); ++i) {
-            s_damage_response_class *r = &definition->classes[i];
+            s_damage_response_class_definition *r = &definition->classes[i];
             if ((shielded && r->type != 1) || (!shielded && r->type != 0)) {
                 unsigned char apply = (unsigned char)apply_flash;
                 if (!apply && (r->flags & 1)) break;
@@ -678,7 +678,7 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
 {
     const float leftover = player_effect_camera_leftover();
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
-    s_scripted_player_effect *script = &globals->scripted_effect;
+    scripted_player_effect_definition *script = &globals->scripted_effect;
     real_matrix4x3 effect;
     unsigned long scripted_flags = globals->global_flags;
     if (scripted_flags & 1) {
@@ -707,10 +707,10 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
         s_cortana_effect_definition *definition
             = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_chud_cinematic_state->index)].definition;
         if (definition->background_effect_params.count() && definition->background_effect_params.address &&
-            ((s_cortana_effect_postprocessing *)definition->background_effect_params.address)->shake_effect.count) {
+            ((s_cortana_background_effect_params *)definition->background_effect_params.address)->shake_effect.count) {
             real_point2d point; real_point3d offset;
             chud_compute_follower_value_2d(
-                (s_chud_curve_follower_2d *)((s_cortana_effect_postprocessing *)definition->background_effect_params.address)
+                (s_cortana_effect_3d *)((s_cortana_background_effect_params *)definition->background_effect_params.address)
                     ->shake_effect.address,
                 g_chud_cinematic_state->frame, &point, &offset, &offset);
             translation = point.x; rotation = point.y;
@@ -733,7 +733,7 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     g_damage_camera_interpolation[user_index].valid = false;
 #endif
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
-    s_scripted_player_effect *script = &globals->scripted_effect;
+    scripted_player_effect_definition *script = &globals->scripted_effect;
     real_matrix4x3 effect;
     unsigned long scripted_flags = globals->global_flags;
     if (scripted_flags & 1) {
@@ -789,10 +789,10 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
         s_cortana_effect_definition *definition
             = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_chud_cinematic_state->index)].definition;
         if (definition->background_effect_params.count() && definition->background_effect_params.address &&
-            ((s_cortana_effect_postprocessing *)definition->background_effect_params.address)->shake_effect.count) {
+            ((s_cortana_background_effect_params *)definition->background_effect_params.address)->shake_effect.count) {
             real_point2d point; real_point3d offset;
             chud_compute_follower_value_2d(
-                (s_chud_curve_follower_2d *)((s_cortana_effect_postprocessing *)definition->background_effect_params.address)
+                (s_cortana_effect_3d *)((s_cortana_background_effect_params *)definition->background_effect_params.address)
                     ->shake_effect.address,
                 g_chud_cinematic_state->frame, &point, &offset, &offset);
             translation = point.x; rotation = point.y;

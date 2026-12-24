@@ -748,7 +748,7 @@ static __forceinline short gui_screen_scoreboard_frame_count(long bitmap_index)
     const bitmap_group *bitmap = TAG_GET('bitm', const bitmap_group, bitmap_index);
     if (bitmap) {
         if (bitmap->sequences.count)
-            count = (short)((const bitmap_sequence *)bitmap->sequences.address)->sprites.count;
+            count = (short)((const bitmap_group_sequence *)bitmap->sequences.address)->sprites.count;
         else
             count = (short)bitmap->bitmaps.count;
     }

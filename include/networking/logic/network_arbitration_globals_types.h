@@ -10,7 +10,7 @@ struct s_network_arbitration_globals
     bool initialized;
     long index;
     long status;
-    s_online_arbitration_result result;
+    s_arbitration_registration_result result;
 };
 
 typedef char network_arbitration_globals_result_offset[(offsetof(s_network_arbitration_globals, result) == 16) ? 1 : -1];

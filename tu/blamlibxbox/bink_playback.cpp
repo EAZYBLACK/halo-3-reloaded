@@ -171,7 +171,7 @@ typedef t_restricted_allocation_manager<1,
 
 static __forceinline void bink_critical_section_leave(long index)
 {
-    s_critical_section_handle *object = &g_synch_globals.critical_sections[index];
+    c_critical_section_data *object = &g_synch_globals.critical_sections[index];
     _InterlockedDecrement(&object->lock_count.value);
     RtlLeaveCriticalSection(&object->critical_section);
 }
@@ -1213,7 +1213,7 @@ extern "C" void bink_thread_work_function(s_bink_info *bink, unsigned long frame
 }
 #pragma code_seg(pop)
 
-static __forceinline long bink_playback_next_decompression_frame(const s_bink_video_state *frame)
+static __forceinline long bink_playback_next_decompression_frame(const s_bink_video_frame *frame)
 {
     long index = frame->buffers.current_frame + 1;
     if (index >= frame->buffers.count || !frame->texture_memory[index]) index = 0;
@@ -1223,7 +1223,7 @@ static __forceinline long bink_playback_next_decompression_frame(const s_bink_vi
 void bink_try_to_decompress_frame(s_bink_runtime *runtime)
 {
     s_bink_runtime *frame = runtime;
-    s_bink_video_state *video = &runtime->video_frame;
+    s_bink_video_frame *video = &runtime->video_frame;
     _bink_globals *globals = &bink_globals;
     long index = bink_playback_next_decompression_frame(video);
     if (index != -1 && globals->runtime.video_frame.started[index] && !BinkWait(runtime->bink)) {

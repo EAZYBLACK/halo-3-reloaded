@@ -6,7 +6,7 @@
 
 struct s_gpu_constant_table_base
 {
-    s_entry_table *table;
+    c_rasterizer_constant_table_definition *table;
     c_rasterizer_constant_desc *constants;
     unsigned long desc_count;
     unsigned char any_in_place;

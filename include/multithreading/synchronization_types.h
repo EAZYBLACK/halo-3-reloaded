@@ -41,14 +41,14 @@ public:
         _InterlockedIncrement(&lock_count.value);
     }
 };
-struct s_critical_section_handle : c_synchronization_object
+struct c_critical_section_data : c_synchronization_object
 {
     RTL_CRITICAL_SECTION critical_section;
 };
-struct s_mutex_handle : c_synchronization_object
+struct c_synchronization_handle : c_synchronization_object
 {
     void *handle;
-    __forceinline s_mutex_handle() : handle(0) {}
+    __forceinline c_synchronization_handle() : handle(0) {}
 };
 class c_semaphore_handle : public c_synchronization_object
 {
@@ -79,9 +79,9 @@ public:
 struct s_synchronization_globals
 {
     volatile bool initialized;
-    s_critical_section_handle critical_sections[58];
-    s_mutex_handle mutexes[3];
-    s_mutex_handle events[7];
+    c_critical_section_data critical_sections[58];
+    c_synchronization_handle mutexes[3];
+    c_synchronization_handle events[7];
     c_semaphore_handle semaphores[5];
     s_synchronization_globals();
 };
@@ -89,18 +89,18 @@ struct s_synchronization_globals
 extern s_synchronization_globals g_synch_globals;
 
 typedef char synchronization_object_size[(sizeof(c_synchronization_object) == 8) ? 1 : -1];
-typedef char critical_section_handle_size[(sizeof(void *) != 4 || ((sizeof(s_critical_section_handle) == 36) )) ? 1 : -1];
-typedef char mutex_handle_size[(sizeof(void *) != 4 || ((sizeof(s_mutex_handle) == 12) )) ? 1 : -1];
+typedef char critical_section_handle_size[(sizeof(void *) != 4 || ((sizeof(c_critical_section_data) == 36) )) ? 1 : -1];
+typedef char mutex_handle_size[(sizeof(void *) != 4 || ((sizeof(c_synchronization_handle) == 12) )) ? 1 : -1];
 typedef char semaphore_handle_size[(sizeof(void *) != 4 || ((sizeof(c_semaphore_handle) == 48) )) ? 1 : -1];
 typedef char synchronization_globals_size[(sizeof(void *) != 4 || ((sizeof(s_synchronization_globals) == 0x994) )) ? 1 : -1];
 typedef char synchronization_globals_sections_offset[(sizeof(void *) != 4 || ((offsetof(s_synchronization_globals, critical_sections) == 4) )) ? 1 : -1];
 typedef char synchronization_globals_lock_count_55_offset[(sizeof(void *) != 4
     || ((offsetof(s_synchronization_globals, critical_sections)
-    + 55 * sizeof(s_critical_section_handle)
+    + 55 * sizeof(c_critical_section_data)
     + offsetof(c_synchronization_object, lock_count) == 1988) )) ? 1 : -1];
 typedef char synchronization_globals_native_55_offset[(sizeof(void *) != 4
     || ((offsetof(s_synchronization_globals, critical_sections)
-    + 55 * sizeof(s_critical_section_handle)
-    + offsetof(s_critical_section_handle, critical_section) == 1992) )) ? 1 : -1];
+    + 55 * sizeof(c_critical_section_data)
+    + offsetof(c_critical_section_data, critical_section) == 1992) )) ? 1 : -1];
 
 #endif

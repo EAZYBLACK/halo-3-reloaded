@@ -101,7 +101,7 @@ struct s_widget_geometry_vertex
     real_point2d position;
     real_point2d texcoord;
 };
-struct s_widget_geometry_character
+struct s_widget_geometry_quad_simple
 {
     s_widget_geometry_vertex vertices[4];
 };
@@ -116,7 +116,7 @@ struct s_widget_geometry
     union { struct { float x0, x1, y0, y1; }; real_rectangle2d bounds; };
     real_rectangle2d texture_bounds;
     long quad_count;
-    s_widget_geometry_character quads[96];
+    s_widget_geometry_quad_simple quads[96];
 };
 struct s_chud_widget_render_data
 {
@@ -195,14 +195,14 @@ struct s_chud_cortana_effect_basis
 };
 
 class c_chud_cortana_effect;
-struct s_chud_persistent_display_state;
+struct s_chud_shared_persistent_user_data;
 extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *, long);
 void cortana_effect_render_cortana_buffer();
 
 class c_chud_cortana_effect
 {
     friend void chud_cortana_effect_begin_frame(c_chud_cortana_effect *, long);
-    friend void chud_persistent_display_state_reset(s_chud_persistent_display_state *);
+    friend void chud_persistent_display_state_reset(s_chud_shared_persistent_user_data *);
     friend void chud_dispose_from_old_map();
 public:
     void set_constants(float blend, float amount, float fade);

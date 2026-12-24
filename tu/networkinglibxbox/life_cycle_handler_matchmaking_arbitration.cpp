@@ -304,7 +304,7 @@ bool c_life_cycle_state_handler_matchmaking_arbitration::session_membership_matc
                     if (machine_id_valid) {
                         long registrant_index;
                         for (registrant_index = 0; registrant_index < arbitration_result.registrant_count; ++registrant_index) {
-                            const s_online_arbitration_registrant *registrant = &arbitration_result.registrants[registrant_index];
+                            const s_arbitration_registrant *registrant = &arbitration_result.registrants[registrant_index];
                             if (registrant->machine_id == machine_id && registrant->xuid == player->player_data.client.xuid) {
                                 found = true;
                                 break;
@@ -360,11 +360,11 @@ static __forceinline void life_cycle_arbitration_start_match_mark_failed(unsigne
     g_network_session_interface_globals.peer.flags |= 128;
     life_cycle_arbitration_update_set(flags, 11, 1);
 }
-static __forceinline bool life_cycle_arbitration_update_results(long index, s_online_arbitration_result *dest)
+static __forceinline bool life_cycle_arbitration_update_results(long index, s_arbitration_registration_result *dest)
 {
     bool result = false;
     if (index == network_arbitration_globals.index && network_arbitration_globals.status == 2) {
-        memcpy(dest, (char *)&network_arbitration_globals + 16, sizeof(s_online_arbitration_result));
+        memcpy(dest, (char *)&network_arbitration_globals + 16, sizeof(s_arbitration_registration_result));
         result = true;
     }
     return result;

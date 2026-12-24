@@ -18,7 +18,7 @@
 #include "ai/path_types.h"
 
 // Six-byte remembered firing-position entry; actor_flush_position_indices visits four entries.
-struct actor_firing_position_entry {
+struct actor_firing_position_data {
     union { short ticks; struct { unsigned char temporary; char unused; }; };
     firing_position_ref reference;
 };
@@ -40,7 +40,7 @@ struct actor_dialogue_entry {
     long time;
 };
 
-struct s_stimulus {
+struct behavior_stimulus {
     long type;
     short ticks;
     short desire;
@@ -210,7 +210,7 @@ struct actor_datum {
     short behavior_mode;
     short combat_status;
     long combat_status_time;
-    s_stimulus behavior_stimulus[5];
+    behavior_stimulus behavior_stimulus[5];
     unsigned long stimulus_flags;
     bool group_searching;
     bool disallow_retreating;
@@ -366,7 +366,7 @@ struct actor_datum {
         long support_object_index;
         short dynamic_firing_set_support_object_inaccessible_ticks;
         short current_discarded_firing_positions_entry;
-        actor_firing_position_entry firing_positions[4];
+        actor_firing_position_data firing_positions[4];
         union { int current_position_index_value; firing_position_ref current_position_index; };
         c_ai_point3d proxy_point;
         bool proxy_valid;
@@ -565,8 +565,8 @@ typedef actor_datum s_actor_datum;
 
 typedef char actor_datum_off_override_movement_direction_vector[(offsetof(actor_datum, override_movement_direction_vector) == 0x628) ? 1 : -1];
 
-typedef char actor_firing_position_entry_size[(sizeof(actor_firing_position_entry) == 6) ? 1 : -1];
-typedef char actor_datum_off_firing_positions[(offsetof(actor_datum, firing_positions) + offsetof(actor_firing_position_entry, reference) == 0x5ba) ? 1 : -1];
+typedef char actor_firing_position_entry_size[(sizeof(actor_firing_position_data) == 6) ? 1 : -1];
+typedef char actor_datum_off_firing_positions[(offsetof(actor_datum, firing_positions) + offsetof(actor_firing_position_data, reference) == 0x5ba) ? 1 : -1];
 typedef char actor_datum_off_control[((int)&((actor_datum *)0)->aim_type == 0x5e8) ? 1 : -1];
 typedef char actor_datum_control_span[(offsetof(actor_datum, action) - offsetof(actor_datum, aim_type) == 0xa0) ? 1 : -1];
 typedef char actor_datum_off_dialogue_object[((int)&((actor_datum *)0)->current_interest_object_index == 0x454) ? 1 : -1];
@@ -596,7 +596,7 @@ typedef char actor_datum_off_jump_aim[((int)&((actor_datum *)0)->jump_alignment_
 typedef char actor_datum_off_jump_horizontal[((int)&((actor_datum *)0)->jump_target_horizontal_velocity == 0x844) ? 1 : -1];
 typedef char actor_datum_off_jump_vertical[((int)&((actor_datum *)0)->jump_target_vertical_velocity == 0x848) ? 1 : -1];
 
-typedef char actor_datum_size_stim[(sizeof(s_stimulus) == 8) ? 1 : -1];
+typedef char actor_datum_size_stim[(sizeof(behavior_stimulus) == 8) ? 1 : -1];
 typedef char actor_datum_size_position[(sizeof(actor_position_data) == 0x34) ? 1 : -1];
 typedef char actor_datum_size_danger_zone[(sizeof(actor_danger_zone) == 0x58) ? 1 : -1];
 typedef char actor_datum_size_path_point[(sizeof(actor_path_point) == 0x1c) ? 1 : -1];

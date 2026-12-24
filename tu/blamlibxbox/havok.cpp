@@ -340,7 +340,7 @@ unsigned char havok_component_is_active(c_havok_component *component)
 // @address 0x122338 havok_object_needs_physics
 extern "C" bool havok_object_needs_physics(long object_index, long definition_index)
 {
-    s_object_definition *definition = TAG_GET('obje', s_object_definition, definition_index);
+    _object_definition *definition = TAG_GET('obje', _object_definition, definition_index);
     long mask = 1 << definition->type;
     bool result = false;
     if (mask & (1 << 6)) {
@@ -831,7 +831,7 @@ void havok_initialize_for_new_map(void)
     s_data_array *other = TLS_IMPACT_ARRAY_DATA;
     other->valid = 1;
     data_delete_all(other);
-    impacts_globals_type *g = g_impacts_globals;
+    s_impact_globals *g = g_impacts_globals;
     memset(g->sorted_indexes, -1, sizeof(g->sorted_indexes));
     long *p = g_havok_game_state;
     g->highest_score_index = -1;
@@ -1644,7 +1644,7 @@ void havok_initialize(void)
     ::havok_memory_update_initialize();
     TLS_IMPACT_DATA = (s_data_array *)data_new("impacts", 32, 180, 0, (c_allocation_base *)&g_impact_data_allocator);
     TLS_IMPACT_ARRAY_DATA = data_new("impact arrarys", 32, 136, 0, (c_allocation_base *)&g_impact_array_data_allocator);
-    impacts_globals_type *impacts = (impacts_globals_type *)g_impacts_globals_allocator.reserve_memory("impact globals", 0, 140, 0);
+    s_impact_globals *impacts = (s_impact_globals *)g_impacts_globals_allocator.reserve_memory("impact globals", 0, 140, 0);
     impacts->disconnected_from_physics = false;
     g_impacts_globals = impacts;
     void *memory = g_havok_monitor_globals.thread_memory;
@@ -1673,8 +1673,8 @@ void havok_notify_object_changed_region_permutation(long object_index, long unus
     if (!physics_model_component)
         return;
     bool rebuild = false;
-    s_object_definition *definition =
-        TAG_GET('obje', s_object_definition, object->definition_index);
+    _object_definition *definition =
+        TAG_GET('obje', _object_definition, object->definition_index);
     s_model_definition *model =
         TAG_GET('hlmt', s_model_definition, definition->model.index);
     object_datum *region_datum = object_get(object_index);
@@ -1869,10 +1869,10 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
             c_havok_component *component = havok_velocity_component_get(parent->havok_component_index);
             if (parent_index != object_index)
             {
-                const s_object_definition *definition =
-                    TAG_GET('obje', const s_object_definition, object->definition_index);
-                const s_object_definition *parent_definition =
-                    TAG_GET('obje', const s_object_definition, parent->definition_index);
+                const _object_definition *definition =
+                    TAG_GET('obje', const _object_definition, object->definition_index);
+                const _object_definition *parent_definition =
+                    TAG_GET('obje', const _object_definition, parent->definition_index);
                 if (definition->acceleration_scale > 0.001f)
                 {
                     float scale = parent_definition->acceleration_scale / definition->acceleration_scale;

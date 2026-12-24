@@ -43,7 +43,7 @@ struct s_weapon_trigger_definition {
     float charging_time, charged_time, spew_time, lock_time, lock_on_acquire_time;
     float autofire_time, autofire_throw, lock_on_grace_period, charged_drain_rate;
 };
-struct s_barrel_firing_effect {
+struct barrel_firing_effect {
     short shot_count_lower_bound, shot_count_upper_bound;
     struct { long index; } effects[4], damage_effects[4], rider_damage_effects[4];
 };
@@ -55,7 +55,7 @@ struct s_weapon_barrel_definition {
     real_point3d *first_person_offsets;
     unsigned char damage_reporting_type;
     long firing_effect_count;
-    s_barrel_firing_effect *firing_effects;
+    barrel_firing_effect *firing_effects;
     float initial_rate_of_fire, final_rate_of_fire, recovery_time, recovery_fraction;
     float runtime_angle_change_acceleration_rate, runtime_error_acceleration_rate, dual_error_rate, runtime_dual_error_deceleration_rate, runtime_angle_change_deceleration_rate, runtime_error_deceleration_rate;
     float heat_generated_per_round, age_generated_per_round, age_generated_per_round_campaign, initial_angle_change_per_shot, final_angle_change_per_shot;
@@ -101,9 +101,9 @@ struct weapon_datum {
     short state_timer, weapon_disabled_by_reload_timer, ready_for_use_timer, turn_on_timer, alternate_shots_loaded;
     long tracked_object_index, target_time, overheated_effect_index, game_time_last_fired;
     float heat, age, delayed_age, overcharged, desired_power, current_power;
-    s_weapon_barrel barrels[2];
-    s_weapon_trigger triggers[2];
-    s_weapon_magazine magazines[2];
+    weapon_barrel barrels[2];
+    weapon_trigger triggers[2];
+    weapon_magazine magazines[2];
 };
 struct unit_definition { long flags; };
 struct s_aim_assist_targeting_result {
@@ -111,8 +111,8 @@ struct s_aim_assist_targeting_result {
     union { long model_target, model_target_index; };
     float primary_autoaim_level;
 };
-struct s_object_definition { struct { long index; } model; long autoaim_flags; };
-using biped_definition = s_object_definition;
+struct _object_definition { struct { long index; } model; long autoaim_flags; };
+using biped_definition = _object_definition;
 struct s_model_target { long flags; };
 struct s_model_definition { struct { long count; s_model_target *address; } targets; };
 struct action_request {
@@ -137,12 +137,12 @@ struct s_damage_owner { long index; };
 struct World {
     weapon_datum weapon, other;
     weapon_definition def;
-    s_barrel_firing_effect effects;
+    barrel_firing_effect effects;
     unit_datum unit, parent;
     unit_definition unit_def;
     s_model_target target;
     s_model_definition model_def;
-    s_object_definition obj_def;
+    _object_definition obj_def;
     action_request action;
     float distance;
     bool controlled;

@@ -188,7 +188,7 @@ bool parse_xml_lobby_campaign_level(void *context, wchar_t *output, long capacit
     c_static_wchar_string<1024> string;
     e_campaign_id campaign_id;
     e_map_id map_id;
-    levels_map_datum level;
+    s_level_datum level;
 
     if (network_life_cycle_session_get_map(&campaign_id, &map_id) &&
         levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
@@ -220,7 +220,7 @@ bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long cap
 {
     e_map_id map_id;
     e_campaign_id campaign_id;
-    levels_insertion_datum list;
+    s_level_insertion_datum list;
     bool result = false;
 
     if (network_life_cycle_session_get_map(&campaign_id, &map_id))

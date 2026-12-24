@@ -35,7 +35,7 @@ void control_toggle(long object_index)
         return;
     bool toggled = false;
     if ((control->control_flags & 4) == 0 || (control->control_flags & 2) == 0) {
-        s_device_group_datum *group = &((s_device_group_datum *)g_device_groups_data->data)[(unsigned short)group_index];
+        device_group_datum *group = &((device_group_datum *)g_device_groups_data->data)[(unsigned short)group_index];
         float value;
         switch (definition->type) {
         case 0:

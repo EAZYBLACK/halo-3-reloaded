@@ -42,7 +42,7 @@ static __forceinline bool simulation_game_entities_entity_is_local(c_simulation_
 static __forceinline void simulation_game_entities_set_simulation_entity_index(long gamestate_index, long simulation_entity_index)
 {
     long absolute_index = gamestate_index & 0xffff;
-    ((s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data)[absolute_index].entity_index = simulation_entity_index;
+    ((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index].entity_index = simulation_entity_index;
 }
 
 long simulation_entity_create(e_simulation_entity_type entity_type, long object_index, long gamestate_index)
@@ -106,7 +106,7 @@ extern "C" void simulation_entity_delete(long entity_index, long object_index, l
     }
 }
 
-static __forceinline bool simulation_game_entities_has_multiplayer_properties(s_object_definition const *definition)
+static __forceinline bool simulation_game_entities_has_multiplayer_properties(_object_definition const *definition)
 {
     return definition->multiplayer_object.count() > 0;
 }
@@ -114,7 +114,7 @@ static __forceinline bool simulation_game_entities_has_multiplayer_properties(s_
 // @address 0x3eae98 ?simulation_entity_type_from_object_creation@@YA?AW4e_simulation_entity_type@@JJ_N@Z
 enum e_simulation_entity_type simulation_entity_type_from_object_creation(long definition_index, long object_index, bool dynamic)
 {
-    s_object_definition *definition = TAG_GET('obje', s_object_definition, definition_index);
+    _object_definition *definition = TAG_GET('obje', _object_definition, definition_index);
     long result = -1;
     switch (definition->type)
     {

@@ -49,7 +49,7 @@ static __forceinline bool flood_ranged_stimulus_test(long index, long stimulus)
     actor_datum *actor = flood_ranged_actor_get(index);
     return (actor->stimulus_flags & (1 << stimulus)) != 0;
 }
-static __forceinline void flood_ranged_stimulus_remove(actor_datum *actor, s_stimulus *stimulus)
+static __forceinline void flood_ranged_stimulus_remove(actor_datum *actor, behavior_stimulus *stimulus)
 {
     if (stimulus->type != -1)
     {
@@ -63,7 +63,7 @@ static __forceinline bool flood_ranged_stimulus_clear(long index, long stimulus)
     bool result = false;
     for (short i = 0; i < 5; i++)
     {
-        s_stimulus *entry = &actor->behavior_stimulus[i];
+        behavior_stimulus *entry = &actor->behavior_stimulus[i];
         if (entry->type == stimulus)
         {
             flood_ranged_stimulus_remove(actor, entry);

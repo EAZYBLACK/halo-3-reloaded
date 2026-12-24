@@ -53,6 +53,6 @@ bool saved_film_snippet_update_after_simulation_update(const simulation_update *
 
 extern "C" bool g_simulation_authority_enabled;
 
-struct s_simulation_distributed_view;
-extern "C" long network_memory_allocate_simulation_view(c_simulation_view **, s_simulation_distributed_view **);
+struct c_simulation_distributed_view;
+extern "C" long network_memory_allocate_simulation_view(c_simulation_view **, c_simulation_distributed_view **);
 #endif // SIMULATION_SIMULATION_H

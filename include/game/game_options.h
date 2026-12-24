@@ -9,23 +9,23 @@
 #include "game/map_variant.h"
 
 // The armaments each campaign player carries into the next level.
-struct s_persistent_campaign_weapon {
+struct s_campaign_armaments_weapon {
     short damage_reporting_type;
     short rounds_inventory;
     short rounds_loaded;
     short battery;
 };
 
-struct s_persistent_campaign_player {
+struct s_campaign_armaments_player {
     bool valid;
-    s_persistent_campaign_weapon primary_weapon;
-    s_persistent_campaign_weapon backpack_weapon;
-    s_persistent_campaign_weapon secondary_weapon;
+    s_campaign_armaments_weapon primary_weapon;
+    s_campaign_armaments_weapon backpack_weapon;
+    s_campaign_armaments_weapon secondary_weapon;
     unsigned char grenade_counts[4];
 };
 
 struct s_campaign_armaments {
-    s_persistent_campaign_player players[4];
+    s_campaign_armaments_player players[4];
 };
 
 // The hopper a matchmade game was started from (life_cycle_handler_in_match builds it from the session's hopper

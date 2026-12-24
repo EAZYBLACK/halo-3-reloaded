@@ -38,7 +38,7 @@ public:
     void (*setup_function)(c_animation_manager *manager);
     void (*reset_interpolators)(long object_index);
     void (*locate_auxilary_animations)(long object_index);
-    s_mixing_board_component_type component_types[5];
+    c_mixing_board_component_data component_types[5];
     const char *component_names[5][12];
 };
 

@@ -9,7 +9,7 @@
 #include "interface/runtime_text_widget_definition.h"
 
 class c_user_interface_text;
-class c_font_cache;
+class c_font_cache_base;
 struct s_text_widget_definition;
 struct s_text_widget_block;
 extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget *widget);
@@ -46,7 +46,7 @@ public:
     virtual void set_text(const wchar_t *text);
     virtual void set_text_from_string_id(c_gui_screen_widget *gui_screen_widget, long string_id);
     virtual const wchar_t *get_text(void);
-    bool get_text_bounds(c_font_cache *font_cache, rectangle2d *rectangle);
+    bool get_text_bounds(c_font_cache_base *font_cache, rectangle2d *rectangle);
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
         e_controller_index local_controller_index, bool a, bool b, bool c);
     virtual void set_animated_state_baseline(s_animation_transform *baseline);

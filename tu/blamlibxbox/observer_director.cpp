@@ -321,7 +321,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
             {
                 bool check = false;
                 if ((unsigned long)index <= 349)
-                    check = ((((s_players_globals *)tls_players_globals())->disabled_zone_set_switch_trigger_volume_flags[index >> 5] & (1 << (index & 31))) == 0);
+                    check = ((((players_global_data *)tls_players_globals())->disabled_zone_set_switch_trigger_volume_flags[index >> 5] & (1 << (index & 31))) == 0);
                 if (!check)
                     continue;
                 s_scenario_zone_set_switch_trigger_volume *volume = &((s_scenario_zone_set_switch_trigger_volume *)

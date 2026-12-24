@@ -106,7 +106,7 @@ const c_global_material_type k_global_material_type_invalid{NONE};
 struct s_global_material_definition { c_global_material_type parent_material_type; };
 struct tag_ref { long index; };
 struct block { long count; void *address; };
-struct conical_distribution { long yaw_count, pitch_count; float spread,exponent; };
+struct s_projectile_conical_projection_definition { long yaw_count, pitch_count; float spread,exponent; };
 struct s_projectile_material_response_definition {
     c_global_material_type material;
     short response, possible_response, scale_effects_by;
@@ -130,7 +130,7 @@ struct projectile_definition {
     tag_ref impact_effect, object_impact_effect, detonation_sound, detonation_started, flyby_sound;
     tag_ref detonation_effect_ground, detonation_effect_airborne, super_detonation;
 };
-struct s_object_definition { tag_ref model; unsigned long flags; };
+struct _object_definition { tag_ref model; unsigned long flags; };
 struct s_model_definition { block damage_info; };
 struct s_model_damage_info { c_global_material_type shield_material_type; unsigned long flags; };
 struct s_projectile_targeting_data { long object_index,model_target_index; };
@@ -222,7 +222,7 @@ struct Scene {
     projectile_definition definition;
     s_projectile_material_response_definition responses[8];
     s_global_material_definition materials[8];
-    s_object_definition object_def;
+    _object_definition object_def;
     s_model_definition model;
     s_model_damage_info shield;
     Patch patches[16];

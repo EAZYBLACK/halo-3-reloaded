@@ -5,7 +5,7 @@
 #include "game/map_variant_object_properties_types.h"
 
 class c_map_variant;
-struct game_engine_sandbox_editor_action {
+struct s_simulation_queue_sandbox_event_data {
   long type;
   long object_definition_index;
   long map_variant_index;
@@ -18,9 +18,9 @@ struct game_engine_sandbox_editor_action {
   s_variant_multiplayer_object_properties_definition properties;
 };
 
-typedef char sandbox_editor_action_size[(sizeof(game_engine_sandbox_editor_action) == 0x40) ? 1 : -1];
-typedef char sandbox_editor_action_properties_offset[(offsetof(game_engine_sandbox_editor_action, properties) == 0x28) ? 1 : -1];
-typedef char sandbox_editor_action_position_offset[(offsetof(game_engine_sandbox_editor_action, position) == 0x18) ? 1 : -1];
+typedef char sandbox_editor_action_size[(sizeof(s_simulation_queue_sandbox_event_data) == 0x40) ? 1 : -1];
+typedef char sandbox_editor_action_properties_offset[(offsetof(s_simulation_queue_sandbox_event_data, properties) == 0x28) ? 1 : -1];
+typedef char sandbox_editor_action_position_offset[(offsetof(s_simulation_queue_sandbox_event_data, position) == 0x18) ? 1 : -1];
 union real_vector3d;
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -28,7 +28,7 @@ extern "C" void object_set_movable(long object_index, unsigned char enable);
 #else
 extern "C" int object_set_movable(...);
 #endif
-extern "C" void simulation_queue_sandbox_event_insert(game_engine_sandbox_editor_action *action);
+extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *action);
 extern "C" void object_update_soft_ceiling(long object_index, const real_vector3d *position);
 
 // Window manager the sandbox engine reads.

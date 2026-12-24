@@ -46,7 +46,7 @@ c_editor_director::c_editor_director(long user_index) : c_director(user_index)
         camera->set_position(&g_editor_saved_position);
         g_editor_saved_camera_valid = false;
     } else if (global_scenario->players.count != 0 && global_scenario->players.address != 0) {
-        s_scenario_player_starting_location *location = (s_scenario_player_starting_location *)global_scenario->players.address;
+        scenario_player *location = (scenario_player *)global_scenario->players.address;
         vector3d_from_angle(&forward, location->facing);
         camera->set_position(&location->position);
     }

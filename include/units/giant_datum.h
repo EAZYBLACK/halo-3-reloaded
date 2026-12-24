@@ -32,7 +32,7 @@ struct s_giant_scarab_motor_flags
     void set(int bit) { storage |= (1ul << bit); }
 };
 
-struct s_giant_foot
+struct s_giant_foot_data
 {
     long marker;
     real_point3d target_point;
@@ -45,7 +45,7 @@ struct s_giant_foot
     c_enum<e_foot_tracking_state, unsigned char, 0, 4> state;
 };
 
-struct s_buckling_map
+struct s_buckling_workspace
 {
     short width, height;
     real_point3d points[32][32];
@@ -55,9 +55,9 @@ struct s_giant_datum
 {
     object_datum object;
     _unit_datum unit;
-    s_giant_foot foot_data[4];
+    s_giant_foot_data foot_data[4];
     char contact_points[0x55c - 0x538];
-    s_buckling_map buckling_map;
+    s_buckling_workspace buckling_map;
     real_matrix4x3 bottom_center;
     real_point3d maxima;
     real_point3d minima;

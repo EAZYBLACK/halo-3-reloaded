@@ -15,12 +15,12 @@ class c_chud_motion_sensor {
     friend void ::chud_persistent_user_data_initialize(c_chud_persistent_user_data *data, long user_index);
     enum e_blip_type { _blip_none, _blip_self, _blip_friendly, _blip_enemy, _blip_type_neutral };
     e_blip_type object_get_blip_type(long object_index);
-    struct s_tracked_entity { long tracked_object_index; float squared_distance; long ping_timer; };
+    struct s_motion_sensor_tracked_entity { long tracked_object_index; float squared_distance; long ping_timer; };
     struct s_motion_sensor_blip { union { float x; long x_bits; }; union { float y; long y_bits; }; long : 32;
         unsigned char blip_type; unsigned char size; unsigned char shape; };
-    s_tracked_entity m_tracked_entities[20];
-    struct s_motion_sensor_contact { int active; s_motion_sensor_blip blips[16]; };
-    s_motion_sensor_contact m_histories[10];
+    s_motion_sensor_tracked_entity m_tracked_entities[20];
+    struct s_motion_sensor_history { int active; s_motion_sensor_blip blips[16]; };
+    s_motion_sensor_history m_histories[10];
     s_motion_sensor_blip m_custom_blips[20];
     float m_custom_blip_alphas[20];
     unsigned long m_multiplayertracking_flags;

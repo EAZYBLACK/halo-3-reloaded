@@ -227,7 +227,7 @@ extern "C" bool chud_build_text_geometry(chud_navpoints_widget_geometry *geometr
     geometry->quad_count = 0;
     bool result = false;
     c_chud_draw_string draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     rectangle2d bounds;
     bounds.x0 = 0;
     bounds.y0 = 0;
@@ -323,7 +323,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                     navpoint.icon = -1;
                     navpoint.color_type = 0;
                     navpoint.navpoint_text[0] = 0;
-                    s_player_waypoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
+                    s_player_navpoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
                     c_static_wchar_string<4> name;
                     navpoint.flags = (other_player_index == target_player_index) ? 32 : 0;
                     ustrnzcpy_inline(name.get_buffer(), player->configuration.client.appearance.service_tag, 4);

@@ -339,7 +339,7 @@ void c_game_engine_assault_variant::decode(c_bitstream *packet)
     set_respawn(packet->read_integer("assault-respawn", 3));
     unsigned long enemy_bomb_waypoint = packet->read_integer("assault-enemy-bomb-waypoint", 3);
     if (enemy_bomb_waypoint <= 3)
-        m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint)(short)enemy_bomb_waypoint;
+        m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)(short)enemy_bomb_waypoint;
     else
         m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_default;
     set_score_to_win((short)packet->read_integer("assault-score-to-win", 6));

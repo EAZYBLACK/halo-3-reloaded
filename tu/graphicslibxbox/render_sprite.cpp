@@ -206,7 +206,7 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     flags = 0;
 
     const bitmap_group *bitmap = TAG_GET('bitm', const bitmap_group, bitmap_tag_index);
-    const bitmap_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, sequence_index, const bitmap_sequence);
+    const bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, sequence_index, const bitmap_group_sequence);
     const bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, const bitmap_group_sprite);
     // match: 0x47e7d8: value range assumption guides branch lowering
     __assume(VALID_INDEX(sprite->bitmap_index, bitmap->bitmaps.count));

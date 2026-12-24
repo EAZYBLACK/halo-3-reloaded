@@ -8,7 +8,7 @@
 // Collects the instanced geometry a ray cast through a cluster's MOPP shape hits and tests each instance.
 class c_instanced_geometry_ray_hit_collector : public phys_ray_hit_collector {
 public:
-    __forceinline c_instanced_geometry_ray_hit_collector(const s_collision_bsp_test_context *context,
+    __forceinline c_instanced_geometry_ray_hit_collector(const structure_context *context,
         unsigned long flags, unsigned long bsp_flags, const real_point3d *point, const real_vector3d *vector,
         collision_result *result)
     {
@@ -31,7 +31,7 @@ public:
     unsigned long m_bsp_flags;
     const real_point3d *m_point;
     const real_vector3d *m_vector;
-    const s_collision_bsp_test_context *m_context;
+    const structure_context *m_context;
     bool m_hit;
     collision_result *m_collision;
 };

@@ -1644,7 +1644,7 @@ static void game_state_move_solo_save_to_player(const game_player_options *local
     if (solo_player == 0 || memcmp(&solo_player->machine_identifier, &local_player->machine_identifier, sizeof(s_machine_identifier)) == 0)
         return;
     const game_player_options saved_player = *solo_player;
-    s_players_globals *players = tls_players_globals();
+    players_global_data *players = tls_players_globals();
     for (long i = 0; i < 16; i++)
         game_state_replace_machine(&players->machine_identifiers[i], &saved_player.machine_identifier, &local_player->machine_identifier);
     game_state_replace_machine(&players->local_machine_identifier, &saved_player.machine_identifier, &local_player->machine_identifier);

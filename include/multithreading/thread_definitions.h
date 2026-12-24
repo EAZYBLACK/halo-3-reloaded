@@ -1,7 +1,7 @@
 #ifndef MULTITHREADING_THREAD_DEFINITIONS_H
 #define MULTITHREADING_THREAD_DEFINITIONS_H
 
-struct s_thread_default_row {
+struct s_thread_definition {
     const char *name;
     long processor;
     long stack_size;
@@ -10,6 +10,6 @@ struct s_thread_default_row {
     void *parameter;
 };
 
-extern "C" const s_thread_default_row k_thread_default_definitions[];
+extern "C" const s_thread_definition k_thread_default_definitions[];
 
 #endif

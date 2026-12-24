@@ -7,14 +7,14 @@
 #include "game/map_variant.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 
-struct s_hopper_configuration_category
+struct s_game_hopper_custom_category
 {
   unsigned short identifier;
   unsigned short category_image;
   utf8 name[32];
 };
 
-struct s_hopper_team_configuration
+struct s_unranked_teams_hopper_configuration
 {
   long team_count;
   long minimum_team_size;
@@ -37,7 +37,7 @@ struct s_hopper_team_configuration
   } configuration;
 };
 
-struct s_hopper_configuration_table_entry
+struct s_hopper_universal_configuration
 {
   utf8 name[32];
   s_network_http_request_hash game_set_hash;
@@ -115,7 +115,7 @@ struct s_hopper_configuration_table_entry
   long in_match_voice_configuration;
   long post_match_voice_configuration;
   bool restrict_open_channel;
-  s_hopper_team_configuration team_configuration;
+  s_unranked_teams_hopper_configuration team_configuration;
   __forceinline bool is_ffa() const { return hopper_type == 0 || hopper_type == 1; }
   __forceinline bool is_ranked() const { return hopper_type == 1 || hopper_type == 3; }
 };
@@ -124,7 +124,7 @@ struct s_hopper_configuration_table_entry
 // c_hopper_configuration methods, so the table holds configurations, not bare entries.
 class c_hopper_configuration {
 public:
-  s_hopper_configuration_table_entry m_configuration;
+  s_hopper_universal_configuration m_configuration;
   long get_minimum_player_count() const
   {
     int result = 0;
@@ -143,7 +143,7 @@ public:
     return result;
   }
   long get_maximum_player_count() const;
-  __forceinline const s_hopper_configuration_table_entry *get_hopper_configuration() const { return &m_configuration; }
+  __forceinline const s_hopper_universal_configuration *get_hopper_configuration() const { return &m_configuration; }
   __forceinline float get_trueskill_beta_performance_variation() const
   {
       return m_configuration.runtime_beta_performance_variation;
@@ -202,20 +202,20 @@ public:
 };
 typedef char hopper_configuration_wrapper_size[(sizeof(c_hopper_configuration) == 0x260) ? 1 : -1];
 
-struct s_hopper_description
+struct s_game_hopper_description_table_entry
 {
   unsigned short hopper_identifier;
   long type;
   utf8 description[256];
 };
 
-struct s_hopper_description_table { long hopper_description_count; s_hopper_description hopper_descriptions[64]; };
+struct s_game_hopper_description_table { long hopper_description_count; s_game_hopper_description_table_entry hopper_descriptions[64]; };
 
 struct s_hopper_configuration_table
 {
   long count;
   long category_count;
-  s_hopper_configuration_category categories[4];
+  s_game_hopper_custom_category categories[4];
   c_hopper_configuration hopper_configurations[32];
 };
 
@@ -232,7 +232,7 @@ struct s_hopper_http_downloader : c_http_buffer_downloader
 
 };
 
-struct s_hopper_game_entry {
+struct s_game_set_entry {
   long weight;
   long minimum_player_count;
   bool skip_after_veto;
@@ -243,17 +243,17 @@ struct s_hopper_game_entry {
   char map_variant_name[32];
   s_network_http_request_hash map_variant_hash;
 };
-struct s_hopper_game_set { long count; s_hopper_game_entry entries[1]; };
+struct s_game_set { long count; s_game_set_entry entries[1]; };
 
 struct s_hopper_game_set_table
 {
     union
     {
         char data[0x3c0c];
-        s_hopper_game_set decoded;
+        s_game_set decoded;
     };
 };
-typedef char hopper_game_entry_size_check[(sizeof(s_hopper_game_entry) == 120) ? 1 : -1];
+typedef char hopper_game_entry_size_check[(sizeof(s_game_set_entry) == 120) ? 1 : -1];
 typedef char hopper_game_set_table_size_check[(sizeof(s_hopper_game_set_table) == 0x3c0c) ? 1 : -1];
 
 #ifdef HALO3_64BIT
@@ -329,13 +329,13 @@ struct s_hopper_update_globals
     c_map_variant map_variant;
 #endif
     s_hopper_configuration_table configuration;
-    s_hopper_description_table description;
+    s_game_hopper_description_table description;
     s_hopper_game_set_table game_set;
 };
 
-typedef char hopper_description_size_check[(sizeof(s_hopper_description) == 0x108) ? 1 : -1];
-typedef char hopper_description_table_size_check[(sizeof(s_hopper_description_table) == 0x4204) ? 1 : -1];
-typedef char hopper_configuration_entry_size_check[(sizeof(s_hopper_configuration_table_entry) == 0x260) ? 1 : -1];
+typedef char hopper_description_size_check[(sizeof(s_game_hopper_description_table_entry) == 0x108) ? 1 : -1];
+typedef char hopper_description_table_size_check[(sizeof(s_game_hopper_description_table) == 0x4204) ? 1 : -1];
+typedef char hopper_configuration_entry_size_check[(sizeof(s_hopper_universal_configuration) == 0x260) ? 1 : -1];
 typedef char hopper_description_storage_offset_check[
     (sizeof(void *) != 4 || offsetof(s_hopper_update_globals, description) == 0x32978) ? 1 : -1];
 typedef char hopper_game_set_storage_offset_check[

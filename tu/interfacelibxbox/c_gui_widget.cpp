@@ -96,9 +96,9 @@ struct s_gui_skin_definition {
     s_tag_block bitmap_widgets;
 };
 
-class c_font_cache;
+class c_font_cache_base;
 
-class c_font_cache;
+class c_font_cache_base;
 class c_gui_text_widget;
 class c_gui_button_key_widget;
 class c_controller_input_message;
@@ -1564,7 +1564,7 @@ static __forceinline void gui_keyframe_anchor_point(c_gui_widget *widget, short 
 
 // @address 0x4a4148 apply_scale_animation
 extern "C" void apply_scale_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
-    const s_gui_scale_keyframe *start, const s_gui_scale_keyframe *end, const c_function_definition *function)
+    const s_scale_keyframe_block *start, const s_scale_keyframe_block *end, const c_function_definition *function)
 {
     float progress = gui_keyframe_transition_progress(start->transition_type, start->custom_function, function, time);
 
@@ -1583,7 +1583,7 @@ extern "C" void apply_scale_animation(c_gui_widget *widget, s_animation_transfor
 
 // @address 0x4a4018 apply_position_animation
 extern "C" void apply_position_animation(s_animation_transform *transform, float time, bool combine,
-    const real_vector2d *aspect_ratio_scale, const s_gui_position_keyframe *start, const s_gui_position_keyframe *end,
+    const real_vector2d *aspect_ratio_scale, const s_position_keyframe_block *start, const s_position_keyframe_block *end,
     const c_function_definition *function)
 {
     float progress = gui_keyframe_transition_progress(start->transition_type, start->custom_function, function, time);
@@ -1606,7 +1606,7 @@ extern "C" void apply_position_animation(s_animation_transform *transform, float
 static const float k_c_gui_widget_radians_to_degrees = 57.295779513f;
 // @rdata 0x82025034
 static const float k_c_gui_widget_degrees_to_radians = 0.017453292519943295f;
-static __forceinline float c_gui_widget_rotation_progress(const s_gui_rotation_keyframe *start, const c_function_definition *function, float time)
+static __forceinline float c_gui_widget_rotation_progress(const s_rotation_keyframe_block *start, const c_function_definition *function, float time)
 {
     if (start->transition_type == 1) function = start->custom_function;
     float progress = 0.0f;
@@ -1616,7 +1616,7 @@ static __forceinline float c_gui_widget_rotation_progress(const s_gui_rotation_k
 }
 // @address 0x4a4308 apply_rotation_animation
 extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
-    const s_gui_rotation_keyframe *start, const s_gui_rotation_keyframe *end, const c_function_definition *function)
+    const s_rotation_keyframe_block *start, const s_rotation_keyframe_block *end, const c_function_definition *function)
 {
     float progress = c_gui_widget_rotation_progress(start, function, time);
 
@@ -1648,7 +1648,7 @@ extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_trans
 
 // @address 0x4a3e18 apply_color_animation
 extern "C" void apply_color_animation(s_animation_transform *transform, float time, bool combine,
-    const s_gui_color_keyframe *start, const s_gui_color_keyframe *end, const c_function_definition *function)
+    const s_color_keyframe_block *start, const s_color_keyframe_block *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
         function = start->custom_function;
@@ -1728,7 +1728,7 @@ template<> void c_sized_user_interface_text<1024>::update(long user_index)
             valid = valid && user_interface_parse_string(user_index, buffer, 1024);
         if (valid && wcsncmp(m_string, buffer, 1024) != 0) {
             c_user_interface_draw_string draw;
-            c_font_cache cache;
+            c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, buffer, (e_font_id)m_font))
                 m_string.set(buffer);
         }
@@ -1777,7 +1777,7 @@ template<> void c_sized_user_interface_text<256>::update(long user_index)
             valid = valid && user_interface_parse_string(user_index, buffer, 256);
         if (valid && wcsncmp(m_string, buffer, 256) != 0) {
             c_user_interface_draw_string draw;
-            c_font_cache cache;
+            c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, buffer, (e_font_id)m_font))
                 m_string.set(buffer);
         }
@@ -1836,7 +1836,7 @@ template<> void c_sized_user_interface_text<48>::update(long user_index)
             valid = valid && user_interface_parse_string(user_index, buffer, 48);
         if (valid && wcsncmp(m_string, buffer, 48) != 0) {
             c_user_interface_draw_string draw;
-            c_font_cache cache;
+            c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, buffer, (e_font_id)m_font))
                 m_string.set(buffer);
         }
@@ -2186,28 +2186,28 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             switch (component_index)
             {
             case 0:
-                apply_color_animation(transform, progress, combine_states, (const s_gui_color_keyframe *)keyframes[0],
-                    (const s_gui_color_keyframe *)keyframes[1], function);
+                apply_color_animation(transform, progress, combine_states, (const s_color_keyframe_block *)keyframes[0],
+                    (const s_color_keyframe_block *)keyframes[1], function);
                 break;
             case 1:
                 apply_position_animation(transform, progress, combine_states, aspect_ratio_scale,
-                    (const s_gui_position_keyframe *)keyframes[0], (const s_gui_position_keyframe *)keyframes[1], function);
+                    (const s_position_keyframe_block *)keyframes[0], (const s_position_keyframe_block *)keyframes[1], function);
                 break;
             case 2:
-                apply_scale_animation(widget, transform, progress, combine_states, (const s_gui_scale_keyframe *)keyframes[0],
-                    (const s_gui_scale_keyframe *)keyframes[1], function);
+                apply_scale_animation(widget, transform, progress, combine_states, (const s_scale_keyframe_block *)keyframes[0],
+                    (const s_scale_keyframe_block *)keyframes[1], function);
                 break;
             case 3:
                 apply_rotation_animation(widget, transform, progress, combine_states,
-                    (const s_gui_rotation_keyframe *)keyframes[0], (const s_gui_rotation_keyframe *)keyframes[1], function);
+                    (const s_rotation_keyframe_block *)keyframes[0], (const s_rotation_keyframe_block *)keyframes[1], function);
                 break;
             case 4:
-                apply_texture_coordinate_animation(transform, progress, combine_states, (const s_gui_texture_offset_keyframe *)keyframes[0],
-                    (const s_gui_texture_offset_keyframe *)keyframes[1], function);
+                apply_texture_coordinate_animation(transform, progress, combine_states, (const s_texture_coordinate_keyframe_block *)keyframes[0],
+                    (const s_texture_coordinate_keyframe_block *)keyframes[1], function);
                 break;
             case 5:
-                apply_sprite_animation(transform, progress, combine_states, (const s_gui_bitmap_keyframe *)keyframes[0],
-                    (const s_gui_bitmap_keyframe *)keyframes[1], function);
+                apply_sprite_animation(transform, progress, combine_states, (const s_sprite_keyframe_block *)keyframes[0],
+                    (const s_sprite_keyframe_block *)keyframes[1], function);
                 break;
             case 6:
                 transform->font = PIN(keyframes[0]->anchoring, 0, 10);

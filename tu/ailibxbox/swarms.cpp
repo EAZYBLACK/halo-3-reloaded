@@ -390,7 +390,7 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 // 0x527990
 
 // match: 0x541800: __restrict on definition preserves swarm_spawner_new_from_defintion's loads
-extern "C" void swarm_spawner_new_from_defintion(swarms_spawner_definition *__restrict definition, s_swarm_spawner *spawner)
+extern "C" void swarm_spawner_new_from_defintion(swarm_spawner_definition *__restrict definition, s_swarm_spawner *spawner)
 {
     spawner->character_definition_index = definition->reference.character_definition_index;
         spawner->object_index = definition->reference.object_index; spawner->marker = definition->reference.marker_name;
@@ -757,8 +757,8 @@ void swarm_freeze(long swarm_index)
     }
 }
 
-// @address 0x541638 ?swarm_spawner_new@@YAFPAUswarms_spawner_definition@@@Z
-short swarm_spawner_new(swarms_spawner_definition *definition)
+// @address 0x541638 ?swarm_spawner_new@@YAFPAUswarm_spawner_definition@@@Z
+short swarm_spawner_new(swarm_spawner_definition *definition)
 {
     short spawner_index = -1;
     for (short index = 0; index < 5; index = (short)(index + 1))
@@ -899,17 +899,17 @@ static __forceinline s_scenario_object_block *swarms_identifier_scenario_datums(
 
 // Searches the given scenario (unlike c_object_identifier::find_scenario_object_from_scenario, which
 // uses the global one); kept local because this build emits bl for cross-unit calls.
-static __forceinline s_scenario_object *swarms_find_scenario_object_in_scenario(
+static __forceinline s_scenario_object_datum *swarms_find_scenario_object_in_scenario(
     const c_object_identifier *identifier, scenario *scenario, long *scenario_datum_index)
 {
-    s_scenario_object *result = 0;
+    s_scenario_object_datum *result = 0;
     long source = identifier->m_source;
     if (source == 1 || source == 0) {
         if (object_type_definitions[identifier->m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_scenario_object_block *datums = swarms_identifier_scenario_datums(scenario, identifier->m_type, &datum_size);
             for (long index = 0; index < datums->count; index++) {
-                s_scenario_object *scenario_object = (s_scenario_object *)(datums->address + index * datum_size);
+                s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)(datums->address + index * datum_size);
                 if (scenario_object->object_identifier.is_equal(identifier)) {
                     result = scenario_object;
                     if (scenario_datum_index)
@@ -941,7 +941,7 @@ void swarm_spawner_new_swarm(short index)
         if (((1 << object->object.object_identifier.m_type) & 0x40) != 0)
         {
             scenario *scenario = global_scenario;
-            s_scenario_object *scenario_object = swarms_find_scenario_object_in_scenario(&object->object.object_identifier, scenario, 0);
+            s_scenario_object_datum *scenario_object = swarms_find_scenario_object_in_scenario(&object->object.object_identifier, scenario, 0);
             if (scenario_object)
             {
                 short scenario_squad_index = static_cast<s_scenario_scenery *>(scenario_object)->squad_index;

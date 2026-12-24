@@ -38,7 +38,7 @@ struct network_session_interface_properties_cache {
 
 struct network_session_interface_globals {
   s_network_session_interface_peer_properties peer;
-  s_network_session_interface_user_record users[4];
+  s_network_session_interface_user users[4];
   unsigned __int64 game_instance;
   s_network_session_interface_map_load map_load;
   union
@@ -61,7 +61,7 @@ typedef char session_interface_hopper_offset[(offsetof(network_session_interface
 typedef char session_interface_hopper_error_offset[(offsetof(s_network_session_interface_peer_properties, hopper_error) == 0x94) ? 1 : -1];
 typedef char session_interface_map_hopper_offset[(offsetof(s_network_session_interface_peer_properties, map_hopper_identifier) == 0xa8) ? 1 : -1];
 typedef char session_interface_desired_team_offset[(offsetof(network_session_interface_globals, users)
-  + offsetof(s_network_session_interface_user_record, desired_team_index) == 0x21c) ? 1 : -1];
+  + offsetof(s_network_session_interface_user, desired_team_index) == 0x21c) ? 1 : -1];
 typedef char session_interface_sessions_offset[(offsetof(network_session_interface_globals, sessions) == 0x9b8) ? 1 : -1];
 
 #endif

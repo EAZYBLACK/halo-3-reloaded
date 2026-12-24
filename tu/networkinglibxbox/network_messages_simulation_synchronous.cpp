@@ -323,7 +323,7 @@ static __forceinline void network_messages_simulation_synchronous_register_type(
     network_messages_simulation_synchronous_compare_proc compare,
     network_messages_simulation_synchronous_dispose_proc dispose)
 {
-    s_network_message_type_definition *type = &message_collection->m_message_types[type_index];
+    s_message_type *type = &message_collection->m_message_types[type_index];
     type->name = name;
     type->flags = flags;
     type->message_size = minimum_size;

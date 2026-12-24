@@ -383,7 +383,7 @@ const event_datum *effect_get_event(const effect_datum *effect, long event_count
 {
     event_datum *events = ((event_datum *)g_event_data->data);
     event_datum *event = &events[datum_index_to_absolute_index(effect->event_datum_head)];
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     bool linked = (definition->flags >> 1) & 1;
     if (linked) {
         for (int i = 0; i < event_count; i++)
@@ -908,7 +908,7 @@ void effect_delete_internal(long effect_index, bool detach)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (detach)
             effect_detach(effect_index);
         effects_stop_looping_sound(effect);
@@ -920,7 +920,7 @@ void effect_delete_internal(long effect_index, bool detach)
 static __forceinline unsigned long *effect_get_random_seed_address(bool deterministic, const effect_datum *effect)
 {
     if (deterministic) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (_rotl(definition->flags, 23) & 1)
             return tls_random_seed();
     }
@@ -980,7 +980,7 @@ void effect_random_direction3d(const char *name, bool deterministic, const effec
 
 // event_allocate (0x235450)
 // @address 0x246070 event_allocate
-extern "C" long event_allocate(const s_effect_definition *definition)
+extern "C" long event_allocate(const effect_definition *definition)
 {
     bool deterministic = definition->flags.test(_effect_must_be_deterministic_bit);
     long event_count;
@@ -1030,7 +1030,7 @@ void effect_set_event(long effect_index, short event_block_index)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (event_block_index >= 0 && event_block_index < definition->events.count) {
             event_datum *event = datum_get<event_datum>(g_event_data, effect->event_datum_head);
             if (event->event_block_index != event_block_index)
@@ -1050,7 +1050,7 @@ __forceinline s_effect_message::s_effect_message(long effect_index, long event_i
     this->m_effect_datum_index = effect_index;
     m_effect_definition_index = effect->definition_index;
     this->m_event_datum_index = event_index;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, m_effect_definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, m_effect_definition_index);
     m_event_block_index = event->event_block_index;
     m_priority = ((const effect_event_definition *)definition->events.address)[event->event_block_index].priority;
     m_event_counter = event->event_counter;
@@ -1065,7 +1065,7 @@ __forceinline s_effect_message::s_effect_message(long effect_index)
     this->m_effect_datum_index = effect_index;
     m_effect_definition_index = effect->definition_index;
     m_event_datum_index = effect->event_datum_head;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, m_effect_definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, m_effect_definition_index);
     m_priority = definition->priority;
     m_event_block_index = event->event_block_index;
     m_event_counter = event->event_counter;
@@ -1088,7 +1088,7 @@ __forceinline s_effect_message::s_effect_message(long effect_index, long event_i
 static __forceinline bool effect_should_skip_event(const effect_datum *effect, long event_block_index)
 {
     bool skip = false;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     if (event_block_index >= 0 && event_block_index < definition->events.count) {
         const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[event_block_index];
         if (event_definition->skip_fraction > 0.0f &&
@@ -1101,7 +1101,7 @@ static __forceinline bool effect_should_skip_event(const effect_datum *effect, l
 // @address 0x249328 ?effect_get_next_event_index@@YAJPAUeffect_datum@@@Z
 long effect_get_next_event_index(effect_datum *effect)
 {
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     const event_datum *event = datum_get<event_datum>(g_event_data, effect->event_datum_head);
     long loop_start_event_index = definition->loop_start_index;
     long last_event_index = definition->events.count - 1;
@@ -1126,7 +1126,7 @@ long effect_get_next_event_index(effect_datum *effect)
 void effect_start_event(long effect_index, long event_index)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     event_datum *event = datum_get<event_datum>(g_event_data, event_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[event->event_block_index];
     event->flags.toggle(_event_in_duration_bit);
@@ -1183,7 +1183,7 @@ void effect_delete_locations(long effect_index)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         bool deterministic = effect->flags.test(_effect_deterministic_bit);
         for (long location_block_index = 0; location_block_index < definition->locations.count; location_block_index++) {
             long location_index = effect->location_indices[location_block_index];
@@ -1207,7 +1207,7 @@ void effect_delete_locations(long effect_index)
 void process_xsynced_effect(const s_effect_message *message)
 {
     const s_effect_message *location_message = message;
-    const s_effect_render_location_data *location_data = &location_message->m_location_relocated;
+    const s_location_relocated *location_data = &location_message->m_location_relocated;
     effect_location_datum *location = (effect_location_datum *)effect_datum_try_and_get((const s_data_array *)g_effect_location_data,
         location_data->location_index);
     if (location) {
@@ -1236,7 +1236,7 @@ void process_xsynced_effect(const s_effect_message *message)
 // @address 0x2458b0 ?effect_delete_first_person_locations@@YAXPAUeffect_datum@@@Z
 void effect_delete_first_person_locations(effect_datum *effect)
 {
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     bool deterministic = effect->flags.test(_effect_deterministic_bit);
     for (long location_block_index = 0; location_block_index < definition->locations.count; location_block_index++) {
         long *location_index = &effect->location_indices[location_block_index];
@@ -1281,7 +1281,7 @@ long effect_location_find_next_of_type(const effect_datum *effect, long location
 bool event_update_time(long effect_index, long event_index, float delta_time)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     event_datum *event = datum_get<event_datum>(g_event_data, event_index);
     bool finished = event->flags.test(_event_stopped_bit);
     while (delta_time >= 0.0f && !finished) {
@@ -1355,7 +1355,7 @@ static __forceinline bool effects_cluster_visibility_valid(const effect_datum *e
 bool effect_update_visibility(long effect_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     bool culled = true;
     if (effect->flags.test(_effect_weather_bit)) {
         culled = g_effect_render_globals->first_person_hidden == 0;
@@ -1395,7 +1395,7 @@ bool effect_update_time(long effect_index, float delta_time)
             event_index = event->next_datum_index;
         }
         if (all_finished) {
-            const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+            const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
             if (definition->flags.test(_effect_definition_parallel_events_bit) && effect->is_looping())
                 effect_restart_all_events(effect_index);
             else {
@@ -1428,7 +1428,7 @@ void effect_set_location_vector(long effect_index, const real_vector3d *vector)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         for (long location_index = 0; location_index < definition->locations.count; location_index++) {
             const effect_location_definition *location_definition = &((const effect_location_definition *)definition->locations.address)[location_index];
             if (location_definition->marker_name == _string_id_child && effect->location_indices[location_index] != -1) {
@@ -1491,7 +1491,7 @@ bool effect_in_player_range(const s_effect_creation_data *creation_data)
     bool in_range = true;
     if (creation_data->definition_index != -1 && creation_data->collision &&
         cluster_reference_valid(&creation_data->collision->location.cluster_reference) && !inl_cinematic_in_progress()) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, creation_data->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, creation_data->definition_index);
         float minimum_distance = definition->always_play_distance;
         float maximum_distance = definition->never_play_distance;
         if (minimum_distance != 0.0f && maximum_distance != 0.0f) {
@@ -1537,7 +1537,7 @@ void effect_initialize_lightprobe_slot(long effect_index, const s_effect_creatio
 // @address 0x24c488 ?effect_create_lighting_samples@@YAXPAUeffect_datum@@PBUs_effect_creation_data@@@Z
 void effect_create_lighting_samples(effect_datum *effect, const s_effect_creation_data *creation_data)
 {
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     bool lightprobe = (definition->flags >> _effect_definition_lightprobe_bit) & 1;
     bool lightprobe_always = (definition->flags >> _effect_samples_diffuse_texture_bit) & 1;
     if (lightprobe || lightprobe_always) {
@@ -1713,7 +1713,7 @@ void effect_get_part_to_node(const effect_part_definition *part, const real_matr
 bool effect_update_object(long effect_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     if (effect->flags.test(_effect_marked_for_deletion_bit) && effect->flags.test(_effect_pinged_bit)) {
         effect_send_restart_message(effect_index);
         if (effect->lightprobe_slot_index != -1 && !definition->flags.test(_effect_definition_force_use_own_lightprobe_bit))
@@ -1819,13 +1819,13 @@ extern "C" void event_generate_accelerations(effect_datum *effect, long event_in
     if (elapsed_time <= 0.0f)
         return;
     long object_index = effect->object_index;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     const event_datum *event = datum_get<event_datum>(g_event_data, event_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[event->event_block_index];
     if (object_index == -1)
         return;
     const object_datum *object = object_get(object_index);
-    const s_object_definition *object_definition = TAG_GET('obje', const s_object_definition, object->definition_index);
+    const _object_definition *object_definition = TAG_GET('obje', const _object_definition, object->definition_index);
     for (long acceleration_index = 0; acceleration_index < event_definition->accelerations.count; acceleration_index++) {
         const effect_acceleration_definition *acceleration = &(
             (const effect_acceleration_definition *)event_definition->accelerations.address)[acceleration_index];
@@ -1878,7 +1878,7 @@ void effect_get_node_matrix(const effect_datum *effect, short node_index, real_m
         effects_first_person_weapon_get_worldspace_node_matrix(
             effect->first_person_user_index, effect->object_index, effects_real_node_index(node_index), matrix);
     } else {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         unsigned char position_only = (definition->flags >> 4) & 1;
         if (position_only) {
             matrix->scale = 1.0f;
@@ -1920,7 +1920,7 @@ void effect_start(long effect_index)
     c_render_batch batch;
     g_effect_damage_batch = &batch;
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     effect->flags.set(_effect_event_started_bit, false);
     effect->flags.set(_effect_stopping_bit, false);
     if (definition->user_random == 0)
@@ -1961,7 +1961,7 @@ static __forceinline effect_location_datum *effects_next_location_instance(const
 // @address 0x246ba0 effect_get_first_valid_location
 extern "C" const real_matrix4x3 *effect_get_first_valid_location(const effect_datum *effect, real_matrix4x3 *matrix)
 {
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     effect_location_datum *location = 0;
     for (long location_block_index = 0; location_block_index < definition->locations.count; location_block_index++) {
         long location_index = effect->location_indices[location_block_index];
@@ -2193,7 +2193,7 @@ void adopt_old_effect_render_message_queue(void *allocation)
 extern "C" void effect_send_restart_message(long effect_index)
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     s_effect_message message(effect_index, effect->event_datum_head, definition->priority);
     message.type = _effect_message_refresh_particles;
     effects_add_render_message(&message);
@@ -2205,7 +2205,7 @@ extern "C" void effect_send_event_restart_message(long effect_index, long event_
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const event_datum *event = datum_get<event_datum>(g_event_data, event_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     s_effect_message message(effect_index, event_index, ((const effect_event_definition *)definition->events.address)[event->event_block_index].priority);
     message.type = _effect_message_refresh_event_particles;
     unsigned long count = g_effect_render_message_count + 1;
@@ -2220,7 +2220,7 @@ extern "C" void effect_send_event_restart_message(long effect_index, long event_
 void effect_send_sample_lightmap_message(long effect_index)
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     s_effect_message message(effect_index, effect->event_datum_head, definition->priority);
     message.type = _effect_message_sample_lightmap;
     effects_add_render_message(&message);
@@ -2232,7 +2232,7 @@ bool effect_update_attached_sound(long effect_index, real_point3d *point, real_v
     bool result = false;
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     if (effect) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (definition->location != -1) {
             long location_index = effect->location_indices[definition->location];
             effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, 0);
@@ -2277,7 +2277,7 @@ static __forceinline void effects_handle_deleted_localize_location(const effect_
 void effect_handle_deleted_object(long effect_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     if (effect->flags.test(_effect_stopping_bit)) {
         effect->flags.set(_effect_marked_for_deletion_bit, true);
         effect->death_delay = definition->death_delay;
@@ -2426,7 +2426,7 @@ extern "C" long effect_is_reusable(const s_effect_creation_data *creation_data, 
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     if (creation_data->definition_index == effect->definition_index && effect->object_index == creation_data->object_index) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, creation_data->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, creation_data->definition_index);
         real_matrix4x3 matrix;
         const real_matrix4x3 *location = effect_get_first_valid_location(effect, &matrix);
         if (location) {
@@ -2446,7 +2446,7 @@ void effect_destroy(long effect_index, bool delete_messages)
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
         bool deterministic = (effect->flags >> 14) & 1;
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (delete_messages) {
             t_message_queue<s_effect_message, 512> *queue = (t_message_queue<s_effect_message, 512> *)g_effect_message_queue;
             long message_count = queue->message_count.peek();
@@ -2478,7 +2478,7 @@ void effect_destroy(long effect_index, bool delete_messages)
 static __forceinline bool effects_allocate_events(long effect_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    effect->event_datum_head = event_allocate(TAG_GET('effe', const s_effect_definition, effect->definition_index));
+    effect->event_datum_head = event_allocate(TAG_GET('effe', const effect_definition, effect->definition_index));
     return effect->event_datum_head != -1;
 }
 // @address 0x245e00 ?effect_allocate@@YAJPBUs_effect_creation_data@@@Z
@@ -2486,7 +2486,7 @@ long effect_allocate(const s_effect_creation_data *creation_data)
 {
     long effect_index = -1;
     if (creation_data->definition_index != -1) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, creation_data->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, creation_data->definition_index);
         if (((bool)(_rotl(creation_data->flags, 30) & 1)) || !definition->flags.test(_effect_must_be_deterministic_bit)) {
             if (definition->events.count > 0) {
                 bool deterministic = (bool)(_rotl(definition->flags, 23) & 1);
@@ -2948,7 +2948,7 @@ extern "C" void event_request_beam_system(long effect_index, long event_index, c
 void event_create_particle_system(const s_effect_message *message)
 {
     const s_effect_message_particle *parameters = &message->particle;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, message->m_effect_definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, message->m_effect_definition_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[message->m_event_block_index];
     const c_particle_system_definition *system_definition = &(
         (const c_particle_system_definition *)event_definition->particle_systems.address)[parameters->particle_system_block_index];
@@ -2981,7 +2981,7 @@ extern "C" void event_create_contrail_system(const s_effect_message *message)
     const s_effect_message *__restrict source = message;
     unsigned short event_block_index = message->m_event_block_index;
     const s_effect_message_system *parameters = &message->system;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, message->m_effect_definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, message->m_effect_definition_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[(long)event_block_index];
     const effect_part_definition *part = &((const effect_part_definition *)event_definition->parts.address)[parameters->particle_system_block_index];
     long effect_index = message->m_effect_datum_index;
@@ -3008,7 +3008,7 @@ extern "C" void event_create_light_volume_system(const s_effect_message *message
     const s_effect_message *__restrict source = message;
     unsigned short event_block_index = message->m_event_block_index;
     const s_effect_message_system *parameters = &message->system;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, message->m_effect_definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, message->m_effect_definition_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[(long)event_block_index];
     const effect_part_definition *part = &((const effect_part_definition *)event_definition->parts.address)[parameters->particle_system_block_index];
     long effect_index = message->m_effect_datum_index;
@@ -3032,7 +3032,7 @@ void event_create_beam_system(const s_effect_message *message)
     const s_effect_message *__restrict source = message;
     unsigned short event_block_index = message->m_event_block_index;
     const s_effect_message_system *parameters = &message->system;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, message->m_effect_definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, message->m_effect_definition_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[(long)event_block_index];
     const effect_part_definition *part = &((const effect_part_definition *)event_definition->parts.address)[parameters->particle_system_block_index];
     long effect_index = message->m_effect_datum_index;
@@ -3301,7 +3301,7 @@ static __forceinline const long &effects_lens_first_location(const effect_datum 
 extern "C" void effect_generate_lens_flares(long effect_index, long user_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     long event_index = effect->event_datum_head;
     if (event_index != -1)
     {
@@ -3397,7 +3397,7 @@ extern "C" void event_request_beam_system_location(
 void effect_send_relocated_messages(long effect_index, bool local_space)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     if (definition->flags.test(_effect_track_subframe_movements_bit)) {
         s_effect_message message(effect_index, effect->event_datum_head, definition->priority);
         message.type = _effect_message_add_render_location;
@@ -3459,7 +3459,7 @@ bool effect_ping_from_impact(long effect_index, float scale_a, float scale_b, co
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     bool result = false;
     if (effect) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (!effect->flags.test(_effect_marked_for_deletion_bit)) effect->flags.set(_effect_dynamic_loop_bit, true);
         if (velocity) effect->velocity = *velocity;
         if (coordinates) effect->impact_size = *coordinates;
@@ -3512,8 +3512,8 @@ extern "C" e_geometry_sample_result effect_sample_lightprobes(const real_point3d
     unsigned long bsp_flags = ((const s_scenario_zone_set *)scenario_local->zone_sets.address)[global_zone_set_index].bsp_zone_flags;
     if (lightprobe_definition_index != -1)
     {
-        const s_scenario_lightmap_definition *definition =
-            (const s_scenario_lightmap_definition *)global_tag_instances[datum_index_to_absolute_index(lightprobe_definition_index)].definition;
+        const s_scenario_lightmap *definition =
+            (const s_scenario_lightmap *)global_tag_instances[datum_index_to_absolute_index(lightprobe_definition_index)].definition;
         if (definition->airprobes.count > 0)
         {
             const s_tag_block *entries = &definition->airprobes;
@@ -3609,7 +3609,7 @@ extern "C" e_geometry_sample_result effect_sample_lightprobes(const real_point3d
 // @rdata 0x82033e58
 static const float k_effect_lightprobe_sample_height = 0.2f;
 static __forceinline e_geometry_sample_result effect_sample_lighting(const real_point3d *point, const real_vector3d *direction,
-    const s_effect_definition *definition, s_geometry_sample *sample)
+    const effect_definition *definition, s_geometry_sample *sample)
 {
     e_geometry_sample_result result = geometry_sampler_sample(*point, *direction, true, -1,
         definition->flags.test(_effect_definition_lightprobe_bit), true, *sample);
@@ -3622,7 +3622,7 @@ void effect_update_lighting_samples(const effect_datum *effect)
 {
     if (effect->lightprobe_slot_index != -1)
     {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         s_effect_lightprobe *lightprobe = &g_effect_lightprobe_memory[datum_index_to_absolute_index(effect->lightprobe_slot_index)];
         s_geometry_sample *sample = &lightprobe->sample;
         const s_effect_lightprobe_slot *slot =
@@ -3856,7 +3856,7 @@ void event_create_particle_systems(long effect_index, long event_index)
         &((const effect_datum *)::effect_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect_index)];
     const event_datum *event = &((event_datum *)g_event_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(event_index)];
     short first_person_flags = (signed char)effect->first_person_weapon_user_mask | effect->first_person_player_user_mask;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[event->event_block_index];
     bool looping = (bool)((event_definition->flags >> 1) & 1);
     bool low_quality = player_mapping_globals->active_output_user_count > 2 && !inl_cinematic_in_progress() && players_globals->reading_terminal == 0;
@@ -3966,7 +3966,7 @@ extern "C" void effect_update_light_volume_system(c_light_volume_system *system)
 {
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, system->m_effect_index);
     if (effect && effects_update_contrail_visible(effect) && effects_contrail_attachment_valid(effect)) {
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         const effect_event_definition *event = &((const effect_event_definition *)definition->events.address)[system->m_event_block_index];
         const effect_part_definition *part = &((const effect_part_definition *)event->parts.address)[system->m_part_block_index];
         short render_type = part->camera_mode;
@@ -4036,7 +4036,7 @@ void effect_update_beam_system(c_beam_system *system, float delta_time)
             return;
         float scale_a = effect->scale_a;
         long first_person_flags = (signed char)effect->first_person_weapon_user_mask | effect->first_person_player_user_mask;
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         const effect_event_definition *event = &((const effect_event_definition *)definition->events.address)[system->m_event_block_index];
         const effect_part_definition *part = &((const effect_part_definition *)event->parts.address)[system->m_part_block_index];
         short render_type = part->camera_mode;
@@ -4275,7 +4275,7 @@ bool dangerous_effects_near_player()
         effect_index = inl_data_next_index(::effect_data, effect_index))
     {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (!effect->flags.test(_effect_stopping_bit) && definition->danger_radius != 0.0f) {
             player_datum_iterator player_iterator;
             player_iterator.begin(player_data);
@@ -4328,7 +4328,7 @@ static __forceinline long effects_location_new(effect_datum *effect, short locat
 {
     long location_index = -1;
     long minimum_index = -1;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     bool deterministic = definition->flags.test(_effect_must_be_deterministic_bit);
     if (deterministic)
         minimum_index = 0;
@@ -4347,7 +4347,7 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     long default_vector_index = effects_vector_find(_string_id_any, vector_count, vectors);
-    const s_effect_definition *definition = (const s_effect_definition *)global_tag_instances[(unsigned short)(long)effect->definition_index].definition;
+    const effect_definition *definition = (const effect_definition *)global_tag_instances[(unsigned short)(long)effect->definition_index].definition;
     if (!keep_locations)
         effect_delete_locations(effect_index);
     effect_marker_list marker_list;
@@ -4485,7 +4485,7 @@ static __forceinline effect_datum *effects_model_effect_try_and_get(long effect_
 void effects_object_model_state_changed(long object_index)
 {
     object_datum *object = object_get(object_index);
-    const s_object_definition *definition = TAG_GET('obje', const s_object_definition, object->definition_index);
+    const _object_definition *definition = TAG_GET('obje', const _object_definition, object->definition_index);
     if (definition->attachments.count > 0) {
         s_object_datum_attachment *attachments = (s_object_datum_attachment *)((char *)object + object->attachments.offset);
         for (long attachment_index = 0; attachment_index < definition->attachments.count; attachment_index++) {
@@ -4725,7 +4725,7 @@ extern "C" void effect_update_parent_particle(effect_datum *__restrict effect)
             marker_list.count = 7;
             marker_list.effect_vectors = (const s_effect_marker *)vectors;
             object_marker markers[7];
-            const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+            const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
             marker_list.node_index = 0xffff;
             object_marker *marker = markers;
             long i = 0;
@@ -4835,7 +4835,7 @@ void effects_update()
     long index = inl_data_next_index(::effect_data, -1);
     for (; index != -1; index = inl_data_next_index(::effect_data, index)) {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, index);
-        const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+        const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (!definition->flags.test(_effect_must_be_deterministic_bit))
             break;
         unsigned char done = effect_update_object(index);
@@ -4865,7 +4865,7 @@ void effects_update()
 extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *record, float value)
 {
     c_contrail_states states;
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[record->m_event_block_index];
     const effect_part_definition *part = &((const effect_part_definition *)event_definition->parts.address)[record->m_part_block_index];
     long location_index = part->location_index;
@@ -4939,7 +4939,7 @@ static __forceinline void effects_find_reusable_instance(const s_effect_creation
     *out_reuse_mode = 0;
     *out_effect_index = -1;
     if (creation_data->position &&
-        (TAG_GET('effe', const s_effect_definition, creation_data->definition_index))->overlap_threshold > 0.0f)
+        (TAG_GET('effe', const effect_definition, creation_data->definition_index))->overlap_threshold > 0.0f)
     {
         for (long candidate_index = ::data_next_index(effect_data, -1); candidate_index != -1;
             candidate_index = ::data_next_index(effect_data, candidate_index))
@@ -4995,17 +4995,17 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
     if (creation_data->definition_index != -1) {
         bool weapon_aged_out = false;
         object_datum *object = 0;
-        const s_object_definition *object_definition = 0;
+        const _object_definition *object_definition = 0;
         if (creation_data->object_index != -1) {
             // match: 0x106ca0: manual header index keeps the lwz+rlwinm+lwzx flow; object_get CSEs the index load away.
             object =
                 ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(creation_data->object_index)].datum;
             if (object)
-                object_definition = TAG_GET('obje', const s_object_definition, object->definition_index);
+                object_definition = TAG_GET('obje', const _object_definition, object->definition_index);
         }
         if (creation_data->definition_index != -1 &&
             creation_data->object_index != -1 &&
-            (TAG_GET('effe', const s_effect_definition, creation_data->definition_index))
+            (TAG_GET('effe', const effect_definition, creation_data->definition_index))
                 ->flags.test(_effect_definition_ages_weapon_bit) &&
             object &&
             ((1 << object->object_identifier.get_type()) & _object_mask_unit)) {
@@ -5022,7 +5022,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 effect_index = effect_allocate(creation_data);
             if (effect_index != -1) {
                 effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-                const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+                const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
                 effect->breakable_surface_event_index = creation_data->breakable_surface_event_index;
                 effect->conical_distribution_index = 0;
                 effect->input_marker_name = creation_data->input_marker_name;
@@ -5440,7 +5440,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
         break;
     case _effect_message_effect_xsynced_bit:
         {
-            s_effect_definition *definition = TAG_GET('effe', s_effect_definition, message->m_effect_definition_index);
+            effect_definition *definition = TAG_GET('effe', effect_definition, message->m_effect_definition_index);
             definition->flags.m_storage |= 1 << 13;
         }
         break;
@@ -5545,7 +5545,7 @@ void event_generate_parts(long effect_index, long event_index, bool create)
     // match: 0x24a9d0: manual index keeps r9/r10 colors; datum_get renumbers IL and swaps them.
     const effect_datum *effect =
         &((const effect_datum *)::effect_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect_index)];
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     const event_datum *event = &((event_datum *)g_event_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(event_index)];
     const effect_event_definition *event_definition = &((const effect_event_definition *)definition->events.address)[event->event_block_index];
     for (short part_index = 0; part_index < event_definition->parts.count; part_index++)
@@ -5670,7 +5670,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             object_placement_data_new(&placement, part->reference.index, effect->object_index, &effect->damage_owner);
             if (simulation_query_object_placement(&placement))
             {
-                const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
+                const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
                 bool distributed = false;
                 if (effects_part_test_flag(part, 6))
                 {
@@ -5681,8 +5681,8 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
                         signed char variant_index = object->variant_index;
                         if (variant_index != -1)
                         {
-                            const s_object_definition *object_definition =
-                                TAG_GET('obje', const s_object_definition, object->definition_index);
+                            const _object_definition *object_definition =
+                                TAG_GET('obje', const _object_definition, object->definition_index);
                             if (object_definition->model.index != -1)
                             {
                                 const s_model_definition *model =

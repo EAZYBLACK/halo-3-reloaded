@@ -262,7 +262,7 @@ void aim_assist_get_target_position(long object_index, long target_index, union 
     if (target_index != -1 && object_index != -1)
     {
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
-        s_object_definition *definition = (s_object_definition *)tag_get(0x6f626a65, object->definition_index);
+        _object_definition *definition = (_object_definition *)tag_get(0x6f626a65, object->definition_index);
         if (definition->model.index != -1)
         {
             s_model_definition *model = (s_model_definition *)tag_get(0x686c6d74, definition->model.index);
@@ -690,7 +690,7 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *paramet
 {
     float strength = 1.0f;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
-    s_object_definition *definition = (s_object_definition *)tag_get(0x6f626a65, object->definition_index);
+    _object_definition *definition = (_object_definition *)tag_get(0x6f626a65, object->definition_index);
     if (!parameters->melee_only || ((1 << object_get_type(object_index)) & 2) == 0)
     {
         if (definition->model.index != -1)
@@ -698,9 +698,9 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *paramet
             s_model_definition *model = (s_model_definition *)tag_get(0x686c6d74, definition->model.index);
             if ((model->flags & 0x10) != 0)
             {
-                s_player_control_constants *information = (s_player_control_constants *)
+                s_game_globals_player_control *information = (s_game_globals_player_control *)
                     tag_block_get_element_with_size(&((s_game_globals *)global_game_globals)->player_control, 0,
-                        sizeof(s_player_control_constants));
+                        sizeof(s_game_globals_player_control));
                 strength = information->magnetism_inconsequential_target_scale;
             }
         }
@@ -828,7 +828,7 @@ extern "C" bool aim_assist_retrieve_targeting_info(const s_aim_assist_targeting_
         else
         {
             object_datum *object = (object_datum *)object_get_and_verify_type(*object_index, _object_mask_all);
-            s_object_definition *definition = (s_object_definition *)tag_get(0x6f626a65, object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get(0x6f626a65, object->definition_index);
             if (definition->model.index != -1)
             {
                 s_model_definition *model = (s_model_definition *)tag_get(0x686c6d74, definition->model.index);

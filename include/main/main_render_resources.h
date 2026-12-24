@@ -35,7 +35,7 @@ private:
     long m_game_globals_index;
     long m_zone_set_index;
     bool m_print_this_frame;
-    s_objects_hierarchy_list m_objects;
+    c_main_render_object_collector m_objects;
 };
 
 unsigned long _internal_halt_render_thread_and_lock_resources(const char *file, long line);

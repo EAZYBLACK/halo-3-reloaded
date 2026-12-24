@@ -52,7 +52,7 @@ void object_list_gc(void)
     long object_list_index = ::data_next_index(tls_object_list_header_data(), -1);
     while (object_list_index != -1)
     {
-        s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
+        object_list_header_datum *object_list = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index);
         if (object_list->reference_count == 0 && object_list_index != -1)
         {
             long reference_index = object_list->first_reference_index;
@@ -76,7 +76,7 @@ long object_list_new(void)
 {
   long object_list_index = ::datum_new(tls_object_list_header_data());
   if (object_list_index != -1) {
-    s_object_list_header *list = (s_object_list_header *)(tls_object_list_header_data()->data + 12 * (unsigned short)object_list_index);
+    object_list_header_datum *list = (object_list_header_datum *)(tls_object_list_header_data()->data + 12 * (unsigned short)object_list_index);
     list->count = 0;
     list->first_reference_index = -1;
     tls_hs_runtime_globals()->object_lists_need_gc = true;
@@ -115,7 +115,7 @@ void __tls_set_g_contrail_system_allocator(void *object)
 // @address 0x1302d8 object_list_add
 void object_list_add(long object_list_index, long object_index)
 {
-    s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
+    object_list_header_datum *object_list = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index);
     reference_list_add(tls_list_object_reference_data(), &object_list->first_reference_index, object_index, 0, 0);
     object_list->count++;
 }
@@ -158,8 +158,8 @@ unsigned char object_list_remove(unsigned short object_list_index, long object_i
     bool result = false;
     bool found = false;
     s_data_array *array = tls_list_object_reference_data();
-    s_object_list_header *object_list = (s_object_list_header *)&tls_object_list_header_data()->data[(unsigned short)object_list_index
-        * sizeof(s_object_list_header)];
+    object_list_header_datum *object_list = (object_list_header_datum *)&tls_object_list_header_data()->data[(unsigned short)object_list_index
+        * sizeof(object_list_header_datum)];
     long *first_reference = &object_list->first_reference_index;
     long reference_index = *first_reference;
     while (reference_index != -1)
@@ -187,7 +187,7 @@ extern "C" short object_list_count_not_dead(long object_list_index)
     short count = 0;
     if (object_list_index != -1)
     {
-        s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
+        object_list_header_datum *object_list = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index);
         long reference_index = object_list->first_reference_index;
         long object_index = object_list_get_first(object_list_index, &reference_index);
         if (object_index != -1)
@@ -265,7 +265,7 @@ void ai_scripting_ignore(long cluster_index, unsigned char set)
     long reference;
     long current;
     if (cluster_index != -1) {
-        iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), cluster_index)->first_reference_index;
+        iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), cluster_index)->first_reference_index;
         object_index = object_list_get_first(cluster_index, &iterator);
     }
     current = object_index;

@@ -327,7 +327,7 @@ void main_menu_build_game_options(game_options *options)
     game_options_new(options);
     options->game_mode = 3;
     internal_critical_section_enter(22);
-    levels_map_datum map = g_level_globals.default_map;
+    s_level_datum map = g_level_globals.default_map;
     internal_critical_section_leave(22);
     csstrnzcpy(options->scenario_path, map.scenario_file, sizeof(options->scenario_path));
     // tmp/probe: HALO3_PROBE_MAP=<campaign map file> (010_jungle) launches that campaign level (map id 3000 + its
@@ -366,7 +366,7 @@ void main_menu_build_game_options(game_options *options)
                 const long insertion_point = atol(probe_insertion);
                 if (insertion_point >= 0 && insertion_point < 4) {
                     options->campaign_insertion_point = (short)insertion_point;
-                    levels_insertion_datum insertion;
+                    s_level_insertion_datum insertion;
                     if (levels_try_and_get_campaign_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_count &&
                         insertion.zone_sets[insertion_point] != 0xff)
                         options->initial_zone_set_index = insertion.zone_sets[insertion_point];
@@ -580,7 +580,7 @@ extern "C" void scenario_switch_to_null_zone_set(void)
                 sizeof(manager->m_last_game_prefetch_state.m_name));
     }
     game_globals_storage *game = tls_game_globals();
-    s_scenario_bits_state state;
+    s_scenario_zone_change state;
     state.previous[0] = game->active_designer_zone_mask;
     state.previous[1] = game->active_cinematic_zone_mask;
     state.current[0] = 0;
@@ -710,7 +710,7 @@ bool main_game_start(const game_options *options)
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 1832));
     bool success = false;
     game_initialize_for_new_map(options);
-    s_scenario_bits_state state;
+    s_scenario_zone_change state;
     state.previous[0] = 0;
     state.previous[1] = 0;
     state.current[0] = 0;
@@ -843,7 +843,7 @@ void main_game_reset_map(bool reset_random_seed)
         zone_set_bsp_mask = 0;
     unsigned long active_designer_zone_mask = game_globals->active_designer_zone_mask;
     unsigned long active_cinematic_zone_mask = game_globals->active_cinematic_zone_mask;
-    s_scenario_bits_state state;
+    s_scenario_zone_change state;
     state.previous[0] = active_designer_zone_mask;
     state.previous[1] = active_cinematic_zone_mask;
     if (zone_set_index != -1)

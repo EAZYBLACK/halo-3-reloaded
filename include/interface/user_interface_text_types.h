@@ -2,7 +2,7 @@
 #define INTERFACE_USER_INTERFACE_TEXT_TYPES_H
 #include "math/real_math_types.h"
 #include <string.h>
-class c_font_cache;
+class c_font_cache_base;
 struct s_user_interface_text_render_data;
 // Shared text layout for bounds and widget rendering, with rotation origin, rotation,
 // scroll/layout origin, and scale.
@@ -46,7 +46,7 @@ public:
     virtual const wchar_t *get_string() = 0;
     virtual void update(long user_index) = 0;
     __forceinline bool compute_text_bounds(
-        c_font_cache *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip, rectangle2d *caret_bounds)
+        c_font_cache_base *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip, rectangle2d *caret_bounds)
     {
         rectangle2d text_bounds;
         long length = wcslen(get_string());
@@ -54,7 +54,7 @@ public:
     }
     static void render(s_user_interface_text_render_data *, const rectangle2d *);
 protected:
-    bool compute_bounds_internal(c_font_cache *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip,
+    bool compute_bounds_internal(c_font_cache_base *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip,
         short caret, rectangle2d *text_bounds, rectangle2d *caret_bounds);
 public:
     bool has_overflowed() const { return (m_flags & 8) != 0; }

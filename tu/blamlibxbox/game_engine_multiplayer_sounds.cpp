@@ -88,7 +88,7 @@ extern "C" void remove_stale_sounds()
     long count = g_game_engine_multiplayer_sound_queue.sound_queue_count;
     while (index < count)
     {
-        s_game_engine_multiplayer_sound_globals *entry = &g_game_engine_multiplayer_sound_queue.sound_queue[index];
+        s_queued_multiplayer_sound *entry = &g_game_engine_multiplayer_sound_queue.sound_queue[index];
         if (!entry->playing && game_time_get() - entry->queued_tick + entry->queued_sound_delay_ticks >= (long)((float)game_tick_rate() * 5.0f + 0.5f))
         {
             game_engine_delete_queued_multiplayer_sound(index);

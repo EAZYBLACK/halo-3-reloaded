@@ -43,16 +43,16 @@ struct s_player_predicted_aim_assist {
 constexpr float k_predicted_aim_assist_minimum_autoaim_level=0;
 constexpr float k_predicted_aim_assist_lead_vector_minimum_magnitude=.01f;
 constexpr float k_predicted_aim_assist_lead_vector_maximum_magnitude=15;
-struct s_simulation_weapon_fire_impact_target { long encoding_type,entity_index,gamestate_index; };
-struct s_simulation_weapon_fire_projectile {
+struct s_simulation_projectile_fire_predicted_impact_target { long encoding_type,entity_index,gamestate_index; };
+struct s_simulation_projectile_fire_predicted_data {
     long projectile_id,target_index,impact_node_index,conical_random_seed;
     bool impact_valid,conical_valid;
     real_vector3d impact_position;
 };
 struct s_simulation_weapon_fire_event_data {
     long unit_inventory_index,weapon_definition_index,barrel_index,impact_target_count,projectile_count;
-    s_simulation_weapon_fire_impact_target impact_targets[1];
-    s_simulation_weapon_fire_projectile projectiles[1];
+    s_simulation_projectile_fire_predicted_impact_target impact_targets[1];
+    s_simulation_projectile_fire_predicted_data projectiles[1];
     s_player_predicted_aim_assist predicted_aim_assist;
     real_vector3d aiming_vector;
     long aim_assist,tracked_model_target_index,tracked_entity_index,tracked_gamestate_index;

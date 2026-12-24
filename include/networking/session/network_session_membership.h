@@ -57,7 +57,7 @@ struct s_network_session_shared_membership
 
 // One local peer's view of a peer: March get_peer_needs_reestablishment / get_observer_channel_index /
 // get_membership_update_number read +0 / +4 / +8 of a 12-byte entry per peer.
-struct s_peer_channel
+struct s_local_session_peer
 {
     bool peer_needs_reestablishment;
     long observer_channel_index;
@@ -288,7 +288,7 @@ public:  // access not attested for the fields; units still read and write sever
     long m_host_transition_peer_index;                     // March host_transition_peer_index
     long m_local_peer_index;                               // March local_peer_index
     long m_local_membership_update_number;                 // March local_membership_update_number
-    s_peer_channel m_local_peer_state[16];
+    s_local_session_peer m_local_peer_state[16];
     s_player_add_queue_entry m_player_add_queue[4];
     long m_add_queue_first_used_slot;                         // March flush_all_local_state clears both
     long m_add_queue_first_free_slot;

@@ -364,7 +364,7 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
         if (object->component_index != -1) {
             c_havok_component *component = &(
                 (c_havok_component *)g_havok_component_data->data)[datum_index_to_absolute_index(object->component_index)];
-            s_object_definition *definition = (s_object_definition *)tag_get(NONE, object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get(NONE, object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get(NONE, definition->model.index);
             s_physics_model_definition *physics = (s_physics_model_definition *)tag_get(NONE, model->physics_model_index);
             long count = character_physics_phantom_count(component);

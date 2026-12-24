@@ -4,7 +4,7 @@
 #include "cseries/cseries.h"
 #include "memory/basic_buffer.h"
 
-struct s_cache_file_tag_resource_page_key
+struct s_rollover_file_location
 {
     unsigned long file;
     unsigned long file_offset;
@@ -34,12 +34,12 @@ public:
 };
 struct s_cache_file_tag_resource_relocation
 {
-    s_cache_file_tag_resource_page_key rollover_location;
+    s_rollover_file_location rollover_location;
     c_basic_buffer<void> page_buffer;
 };
-struct s_cache_file_tag_resource_relocation_list
+struct c_cache_file_resource_rollover_table
 {
-    __forceinline s_cache_file_tag_resource_relocation_list() : count(0) {}
+    __forceinline c_cache_file_resource_rollover_table() : count(0) {}
     __forceinline s_cache_file_tag_resource_relocation *begin() { return entries; }
     __forceinline s_cache_file_tag_resource_relocation *end() { return entries + count; }
     __forceinline void reset_cursor() { cursor = 0; }
@@ -54,9 +54,9 @@ struct s_cache_file_tag_resource_relocation_list
 };
 
 #if defined(_M_PPC) || defined(_M_PPCBE) || defined(_XBOX)
-STATIC_ASSERT(sizeof(s_cache_file_tag_resource_page_key) == 0x10, resource_relocation_key_size);
+STATIC_ASSERT(sizeof(s_rollover_file_location) == 0x10, resource_relocation_key_size);
 STATIC_ASSERT_ABI32(sizeof(s_cache_file_tag_resource_relocation) == 0x18, resource_relocation_size);
-STATIC_ASSERT_ABI32(sizeof(s_cache_file_tag_resource_relocation_list) == 0x60010, resource_relocation_list_size);
+STATIC_ASSERT_ABI32(sizeof(c_cache_file_resource_rollover_table) == 0x60010, resource_relocation_list_size);
 #endif
 
 #endif // CACHE_CACHE_FILE_TAG_RESOURCE_RELOCATION_H

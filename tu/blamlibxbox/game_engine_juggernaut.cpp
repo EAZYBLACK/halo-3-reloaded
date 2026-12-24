@@ -71,13 +71,13 @@ public:
 };
 
 namespace {
-static __forceinline s_juggernaut_spawn_state *get_juggernaut_spawn_state()
+static __forceinline s_juggernaut_globals *get_juggernaut_spawn_state()
 {
     return &tls_game_engine_globals()->juggernaut();
 }
 static __forceinline bool juggernaut_exists()
 {
-    s_juggernaut_spawn_state *juggernaut = get_juggernaut_spawn_state();
+    s_juggernaut_globals *juggernaut = get_juggernaut_spawn_state();
     return juggernaut->juggernaut_player_index != -1 && juggernaut->juggernaut_delay_ticks == 0;
 }
 static __forceinline void game_engine_player_about_to_spawn(long player_index)
@@ -122,7 +122,7 @@ static __forceinline long juggernaut_determinism_version()
 }
 static __forceinline void juggernaut_update_active_player_index()
 {
-    s_juggernaut_spawn_state *juggernaut = &tls_game_engine_globals()->juggernaut();
+    s_juggernaut_globals *juggernaut = &tls_game_engine_globals()->juggernaut();
     juggernaut->juggernaut_player_index_at_game_update_start = juggernaut->juggernaut_delay_ticks > 0 ? -1 : juggernaut->juggernaut_player_index;
 }
 }
@@ -185,14 +185,14 @@ bool c_juggernaut_engine::initialize_for_new_map() const
 {
     juggernaut_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_juggernaut, (const void **)&g_juggernaut_variant);
 
-    s_juggernaut_spawn_state *juggernaut = get_juggernaut_spawn_state();
+    s_juggernaut_globals *juggernaut = get_juggernaut_spawn_state();
     if (juggernaut)
     {
         juggernaut->juggernaut_delay_seconds = 0;
         juggernaut->juggernaut_visited_zone = 0;
         juggernaut->juggernaut_delay_ticks = 0;
         juggernaut->juggernaut_player_index = -1;
-        new (juggernaut) s_juggernaut_spawn_state;
+        new (juggernaut) s_juggernaut_globals;
         juggernaut->kills.set_all(0);
     }
     if (juggernaut_determinism_version() > 1)
@@ -384,7 +384,7 @@ void c_juggernaut_engine::get_hud_interface_state(long player_index, game_engine
 }
 
 
-static __forceinline void juggernaut_set_player(s_juggernaut_spawn_state *juggernaut, long player_index)
+static __forceinline void juggernaut_set_player(s_juggernaut_globals *juggernaut, long player_index)
 {
     if (juggernaut->juggernaut_player_index != player_index)
     {
@@ -521,7 +521,7 @@ void c_juggernaut_engine::update() const
 // @address 0x303888 ?promote_to_simulation_authority@c_juggernaut_engine@@UBAXXZ
 void c_juggernaut_engine::promote_to_simulation_authority() const
 {
-    s_juggernaut_spawn_state *juggernaut = get_juggernaut_spawn_state();
+    s_juggernaut_globals *juggernaut = get_juggernaut_spawn_state();
     if (juggernaut->juggernaut_player_index != -1)
     {
         bool juggernaut_left_game = true;

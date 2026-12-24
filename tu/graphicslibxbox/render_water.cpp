@@ -101,7 +101,7 @@ long g_water_interaction_event_count = 0;
 real_vector4d g_water_composite_shading_constants;
 
 __declspec(thread) s_water_interaction_data *g_water_interaction_data_address;
-__declspec(thread) s_water_interaction_event *g_water_interaction_events;
+__declspec(thread) s_new_interaction_event *g_water_interaction_events;
 
 #pragma bitfield_order(push)
 #pragma bitfield_order(lsb_to_msb)
@@ -162,7 +162,7 @@ struct s_water_float2
     s_water_float2 &operator=(const s_water_float2 &other);
 };
 
-struct s_water_ripple_vertex
+struct s_ripple_particle
 {
     s_water_float2 position;              // pos_flow
     s_water_float2 flow;
@@ -374,7 +374,7 @@ static __forceinline void water_interaction_events_dispose(void)
 {
     if (g_water_interaction_events) {
         for (unsigned int event_index = 0; event_index < 128; ++event_index) {
-            s_water_interaction_event *event = &g_water_interaction_events[event_index];
+            s_new_interaction_event *event = &g_water_interaction_events[event_index];
             event->water_ripple_definition_index = -1;
         }
     }
@@ -471,7 +471,7 @@ void c_water_renderer::game_interation_event_add(long type, const real_point3d *
     const real_vector3d *direction, const real_vector3d *velocity)
 {
     if ((unsigned long)g_water_interaction_event_count < 128) {
-        s_water_interaction_event *event = &g_water_interaction_events[g_water_interaction_event_count];
+        s_new_interaction_event *event = &g_water_interaction_events[g_water_interaction_event_count];
         ++g_water_interaction_event_count;
         event->water_ripple_definition_index = type;
         event->position = *position;
@@ -666,8 +666,8 @@ void *t_restricted_allocation_manager<
 // Keep events a skipped render frame left unread when the next publish overwrites its mirror.
 static void water_interaction_events_pre_overwrite(void *mirror_allocation)
 {
-    s_water_interaction_event *primary = g_water_interaction_events;
-    const s_water_interaction_event *mirror = static_cast<const s_water_interaction_event *>(mirror_allocation);
+    s_new_interaction_event *primary = g_water_interaction_events;
+    const s_new_interaction_event *mirror = static_cast<const s_new_interaction_event *>(mirror_allocation);
     if (!primary || !mirror || primary == mirror)
         return;
 
@@ -685,7 +685,7 @@ static void water_interaction_events_pre_overwrite(void *mirror_allocation)
 // Drain primary after copying so interpolated publishes cannot replay the same events.
 static void water_interaction_events_post_copy(void *mirror_allocation)
 {
-    s_water_interaction_event *primary = g_water_interaction_events;
+    s_new_interaction_event *primary = g_water_interaction_events;
     if (!primary || primary == mirror_allocation)
         return;
 
@@ -1446,23 +1446,23 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
 // @address 0x461800 ?initialize@c_water_renderer@@SAXXZ
 void c_water_renderer::initialize()
 {
-    g_water_interaction_events = (s_water_interaction_event *)
+    g_water_interaction_events = (s_new_interaction_event *)
         g_water_interaction_events_allocator.reserve_memory("interaction ripples",
-            0, sizeof(s_water_interaction_event) * 128, 0);
+            0, sizeof(s_new_interaction_event) * 128, 0);
     water_interaction_events_dispose();
     bool success = g_water_ripple_globals.vertex_buffer.create((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)28, 2048);
     for (unsigned long buffer_index = 0; buffer_index < 2; ++buffer_index)
         success &= g_water_ripple_event_vertex_buffers[buffer_index].create((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)28, 128);
     if (success)
     {
-        s_water_ripple_vertex *vertices = (s_water_ripple_vertex *)water_vertex_buffer_write_lock(&g_water_ripple_globals.vertex_buffer);
+        s_ripple_particle *vertices = (s_ripple_particle *)water_vertex_buffer_write_lock(&g_water_ripple_globals.vertex_buffer);
         for (unsigned long vertex_index = 0; vertex_index < 2048; ++vertex_index)
             vertices[vertex_index].life = -1.0f;
         water_vertex_buffer_unlock(&g_water_ripple_globals.vertex_buffer);
         g_water_interaction_event_count = 0;
         for (unsigned long buffer_index = 0; buffer_index < 2; ++buffer_index)
         {
-            s_water_ripple_vertex *buffer_vertices = (s_water_ripple_vertex *)
+            s_ripple_particle *buffer_vertices = (s_ripple_particle *)
                 water_ripple_buffer_write_lock(&g_water_ripple_event_vertex_buffers[buffer_index]);
             for (unsigned long vertex_index = 0; vertex_index < 128; ++vertex_index)
                 buffer_vertices[vertex_index].life = -1.0f;
@@ -1595,12 +1595,12 @@ extern "C" void water_renderer_ripple_add(unsigned long event_count)
     unsigned long ripple_count = 0;
     bool next_buffer_index = !WATER_RIPPLE_BUFFER_INDEX;
     g_water_ripple_event_counts[next_buffer_index] = event_count;
-    s_water_ripple_vertex *ripples = (s_water_ripple_vertex *)
+    s_ripple_particle *ripples = (s_ripple_particle *)
         c_rasterizer_vertex_buffer_factory_interface::write_lock(&g_water_ripple_event_vertex_buffers[next_buffer_index]);
     for (unsigned long event_index = 0; event_index < event_count; ++event_index)
     {
-        s_water_ripple_vertex *ripple = &ripples[event_index];
-        s_water_interaction_event *event = &g_water_interaction_events[event_index];
+        s_ripple_particle *ripple = &ripples[event_index];
+        s_new_interaction_event *event = &g_water_interaction_events[event_index];
         // match: 0x461c20: tag_get changes constant-base register allocation.
         const s_water_ripple_definition *definition =
             (const s_water_ripple_definition *)global_tag_instances[datum_index_to_absolute_index(event->water_ripple_definition_index)].definition;

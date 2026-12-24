@@ -78,7 +78,7 @@ void calculate_influence_boundary_geometry(s_multiplayer_object_boundary_geometr
             }
         }
 
-        const s_object_definition *boundary_definition = TAG_GET('obje', const s_object_definition, definition_index);
+        const _object_definition *boundary_definition = TAG_GET('obje', const _object_definition, definition_index);
         const s_multiplayer_object_properties_definition *geometry_definition
             = (const s_multiplayer_object_properties_definition *)boundary_definition->multiplayer_object.address;
         local.initialize_from_object_definition_and_scenario_placement(definition_index, geometry_definition, 0);

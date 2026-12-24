@@ -3,7 +3,7 @@
 
 #include "memory/data_types.h"
 
-struct s_lruv_block
+struct s_lruv_cache_block
 {
     unsigned short identifier;
     unsigned short flags;

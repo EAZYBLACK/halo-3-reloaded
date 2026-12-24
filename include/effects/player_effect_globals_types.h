@@ -23,7 +23,7 @@ struct player_effect_datum {
     float camera_shake_scale;                                   // 156
     float camera_impulse_scale;                                 // 160
 };
-struct s_scripted_player_effect
+struct scripted_player_effect_definition
 {
     float max_translation[3];
     float max_rotation[3];
@@ -35,7 +35,7 @@ struct s_player_effect_globals {
     long screen_fade_start_time;
     short screen_fade_ticks;
     bool screen_fading_out;
-    s_scripted_player_effect scripted_effect;
+    scripted_player_effect_definition scripted_effect;
     unsigned long global_flags;
     long reference_time;
     float render_time_available;

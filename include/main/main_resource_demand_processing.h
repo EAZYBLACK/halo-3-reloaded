@@ -4,8 +4,8 @@
 struct s_tag_resource_paging_controller;
 class c_wrapped_flags;
 class c_tag_resource_page_table_control_interface;
-class c_tag_resource_controller_page_table_io_listener;
+class c_tag_resource_page_table_io_listener;
 extern "C" void tag_resource_cache_controller_demand_resource_list(s_tag_resource_paging_controller *controller, const c_wrapped_flags *flags,
-    c_tag_resource_page_table_control_interface *control_interface, c_tag_resource_controller_page_table_io_listener *listener, bool *active);
+    c_tag_resource_page_table_control_interface *control_interface, c_tag_resource_page_table_io_listener *listener, bool *active);
 
 #endif // MAIN_MAIN_RESOURCE_DEMAND_PROCESSING_H

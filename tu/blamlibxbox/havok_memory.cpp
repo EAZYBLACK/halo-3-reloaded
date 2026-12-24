@@ -333,7 +333,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
     if (g_havok_memory_globals.initialized)
     {
         {
-            s_havok_2nd_pool_memory_usage *out = &usage->second_overflow;
+            s_2nd_overflow_pool_memory_usage *out = &usage->second_overflow;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool);
             if (memory)
             {
@@ -353,7 +353,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
                 memset(out, 0, sizeof(*out));
         }
         {
-            s_havok_pool_memory_usage *out = &usage->overflow;
+            s_startup_pool_memory_usage *out = &usage->overflow;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool);
             if (memory)
             {
@@ -374,7 +374,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
                 memset(out, 0, sizeof(*out));
         }
         {
-            s_havok_runtime_memory_usage *out = &usage->runtime;
+            s_runtime_pool_memory_usage *out = &usage->runtime;
             phys_memory *memory = g_havok_memory_globals.runtime_pool;
             c_runtime_pool *runtime_memory = static_cast<c_runtime_pool *>(memory);
             out->pool_size = k_runtime_pool_size;
@@ -388,7 +388,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
             memset(out->records, 0, sizeof(out->records));
         }
         {
-            s_havok_pool_memory_usage *out = &usage->startup;
+            s_startup_pool_memory_usage *out = &usage->startup;
             c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.startup_pool);
             out->pool_size = k_startup_pool_size;
             int count = memory->m_current_allocation_count;

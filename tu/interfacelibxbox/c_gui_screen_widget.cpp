@@ -793,7 +793,7 @@ void c_gui_screen_widget::post_initialize()
         }
         // match: 0x49c830: the script type is read sign-extended; hs.h stores it unsigned.
         window_manager->m_script_thread_index = hs_runtime_script_begin(script_index,
-            (e_hs_script_type)(short)((s_hs_script_definition *)global_scenario->hs_scripts.address)[script_index].script_type,
+            (e_hs_script_type)(short)((hs_script *)global_scenario->hs_scripts.address)[script_index].script_type,
             _hs_thread_type_script);
     }
     this->c_gui_widget::post_initialize();

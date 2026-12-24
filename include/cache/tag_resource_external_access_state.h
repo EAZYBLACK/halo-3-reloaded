@@ -43,35 +43,35 @@ struct tag_resource_external_access_key_list {
     long count;
 };
 struct s_hash_entry { int value, key0, key1, key2; };
-struct s_tag_resource_cache_group_hash_table {
+struct c_tag_index_hash_table {
     int total_count;
     s_hash_entry entries[2048];
     short hash_entry_count[2048];
     short original_hash_entry[2048];
 };
 struct s_tag_resource_cache_external_access_pair { long count; void *elements; };
-struct s_tag_resource_cache_external_access_allocation_slot { unsigned short predicted_atom_count; short first_predicted_atom_index; unsigned short predicted_resource_count; short first_predicted_resource_index; };
-struct s_tag_resource_cache_external_access_group { short identifier; unsigned short predicted_resource_count; long first_prediction_index; };
+struct s_tag_resource_prediction_molecule { unsigned short predicted_atom_count; short first_predicted_atom_index; unsigned short predicted_resource_count; short first_predicted_resource_index; };
+struct s_tag_resource_prediction_atom { short identifier; unsigned short predicted_resource_count; long first_prediction_index; };
 template <typename t_type, long k_maximum_count>
 struct t_tag_resource_cache_external_access_list {
     t_type elements[k_maximum_count];
     long count;
 };
-class c_tag_resource_cache_external_access_iterator;
+class c_tag_resource_prediction_atom_generator;
 struct c_tag_resource_cache_precompiled_predictor {
     s_tag_resource_cache_external_access_hash_table molecule_index_table;
     union { s_tag_resource_cache_external_access_pair precomputed_prediction_pairs[4]; c_tag_resource_cache_prediction_table precomputed_prediction_table; };
 };
 struct c_tag_resource_cache_dynamic_predictor : c_tag_resource_cache_precompiled_predictor {
-    s_tag_resource_cache_group_hash_table tag_to_atom_table;
-    c_tag_resource_cache_external_access_iterator *tag_atom_generator;
+    c_tag_index_hash_table tag_to_atom_table;
+    c_tag_resource_prediction_atom_generator *tag_atom_generator;
     unsigned short prediction_atom_salt_generator;
     tag_resource_external_access_key_list prediction_quanta;
-    s_tag_resource_cache_external_access_group prediction_atoms[0x9000];
+    s_tag_resource_prediction_atom prediction_atoms[0x9000];
     long group_count;
     t_tag_resource_cache_external_access_list<long, 0x9000> prediction_molecule_atoms;
     struct s_slot_list {
-        s_tag_resource_cache_external_access_allocation_slot slots[0x2000];
+        s_tag_resource_prediction_molecule slots[0x2000];
         long count;
     } prediction_molecules;
     unsigned char ever_ran_out_of_quanta;

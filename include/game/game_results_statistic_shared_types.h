@@ -3,7 +3,7 @@
 
 // One statistic as a halfword: the value in the high 15 bits, its flag in bit 0.
 // The packet encoder reads the whole halfword (packed) and splits it itself.
-struct s_game_results_statistic
+struct s_integer_statistic
 {
     union
     {

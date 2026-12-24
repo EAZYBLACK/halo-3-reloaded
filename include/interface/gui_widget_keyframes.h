@@ -10,7 +10,7 @@ class c_function_definition;
 // Keyframe blocks of the widget animation components. Each block starts with
 // its time; transition_type 1 selects custom_function over the component's
 // own function.
-struct s_gui_color_keyframe
+struct s_color_keyframe_block
 {
     long time;
     real_argb_color color;
@@ -18,7 +18,7 @@ struct s_gui_color_keyframe
     TAG_POINTER(const c_function_definition) custom_function;
 };
 
-struct s_gui_position_keyframe
+struct s_position_keyframe_block
 {
     long time;
     real_point3d position;
@@ -26,7 +26,7 @@ struct s_gui_position_keyframe
     TAG_POINTER(const c_function_definition) custom_function;
 };
 
-struct s_gui_scale_keyframe
+struct s_scale_keyframe_block
 {
     long time;
     short anchoring;
@@ -36,7 +36,7 @@ struct s_gui_scale_keyframe
     TAG_POINTER(const c_function_definition) custom_function;
 };
 
-struct s_gui_rotation_keyframe
+struct s_rotation_keyframe_block
 {
     long time;
     short anchoring;
@@ -46,7 +46,7 @@ struct s_gui_rotation_keyframe
     TAG_POINTER(const c_function_definition) custom_function;
 };
 
-struct s_gui_texture_offset_keyframe
+struct s_texture_coordinate_keyframe_block
 {
     long time;
     real_point2d offset;
@@ -54,7 +54,7 @@ struct s_gui_texture_offset_keyframe
     TAG_POINTER(const c_function_definition) custom_function;
 };
 
-struct s_gui_bitmap_keyframe
+struct s_sprite_keyframe_block
 {
     long time;
     short sequence_index;
@@ -63,9 +63,9 @@ struct s_gui_bitmap_keyframe
     TAG_POINTER(const c_function_definition) custom_function;
 };
 
-typedef char gui_texture_offset_keyframe_size[(sizeof(s_gui_texture_offset_keyframe) == 0x14) ? 1 : -1];
-typedef char gui_texture_offset_keyframe_function_offset[(offsetof(s_gui_texture_offset_keyframe, custom_function) == 0x10) ? 1 : -1];
-typedef char gui_bitmap_keyframe_size[(sizeof(s_gui_bitmap_keyframe) == 0x10) ? 1 : -1];
-typedef char gui_bitmap_keyframe_function_offset[(offsetof(s_gui_bitmap_keyframe, custom_function) == 0xc) ? 1 : -1];
+typedef char gui_texture_offset_keyframe_size[(sizeof(s_texture_coordinate_keyframe_block) == 0x14) ? 1 : -1];
+typedef char gui_texture_offset_keyframe_function_offset[(offsetof(s_texture_coordinate_keyframe_block, custom_function) == 0x10) ? 1 : -1];
+typedef char gui_bitmap_keyframe_size[(sizeof(s_sprite_keyframe_block) == 0x10) ? 1 : -1];
+typedef char gui_bitmap_keyframe_function_offset[(offsetof(s_sprite_keyframe_block, custom_function) == 0xc) ? 1 : -1];
 
 #endif // INTERFACE_GUI_WIDGET_KEYFRAMES_H

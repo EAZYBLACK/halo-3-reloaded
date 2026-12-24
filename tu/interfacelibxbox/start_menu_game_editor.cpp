@@ -89,14 +89,14 @@
 struct s_start_menu_game_editor_save_request
 {
     int mode;
-    s_start_menu_game_editor_saved_settings setup;
-    unsigned char remaining_settings[0xfa40 - sizeof(s_start_menu_game_editor_saved_settings)];
+    s_mapeditor_settings setup;
+    unsigned char remaining_settings[0xfa40 - sizeof(s_mapeditor_settings)];
 };
 
 struct s_start_menu_game_editor_preferences
 {
     char header[0xe538];
-    s_start_menu_game_editor_saved_settings saved_setup;
+    s_mapeditor_settings saved_setup;
 };
 
 struct s_start_menu_game_editor_saved_context
@@ -629,7 +629,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                 if (controller && (short)controller->m_user_index != -1) {
                     int player_index = player_mapping_get_player_for_user((short)controller->m_user_index);
                     if (player_index != -1) {
-                        game_engine_sandbox_editor_action action;
+                        s_simulation_queue_sandbox_event_data action;
                         action.properties.placement_flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
                         action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
@@ -821,7 +821,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                                 if (sandbox->m_edit_mode == c_game_engine_sandbox_variant::_sandbox_edit_mode_leader_only)
                                     break;
                             }
-                            game_engine_sandbox_editor_action action;
+                            s_simulation_queue_sandbox_event_data action;
                             action.properties.placement_flags.set_unsafe(12);
                             action.properties.game_engine_flags.clear();
                             action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
@@ -879,7 +879,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                     long player_index = player_mapping_get_player_for_user(user_index);
                     if (player_index != -1)
                     {
-                        game_engine_sandbox_editor_action action;
+                        s_simulation_queue_sandbox_event_data action;
                         action.properties.placement_flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
                         action.properties.boundary_shape = _multiplayer_object_boundary_shape_unused;
@@ -953,7 +953,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     struct { wchar_t title[1024]; wchar_t description[1024]; } text;
     s_start_menu_game_editor_save_request request;
     s_start_menu_game_editor_saved_context context;
-    levels_map_datum level;
+    s_level_datum level;
     e_map_id map_id;
 
     if (screen->m_operation != 0)
@@ -968,7 +968,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     const c_map_variant *variant = start_menu_game_editor_game_variant();
     const s_start_menu_game_editor_preferences *preferences =
         (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
-    const s_start_menu_game_editor_saved_settings *source = &preferences->saved_setup;
+    const s_mapeditor_settings *source = &preferences->saved_setup;
     if (source->setup_type == 0)
     {
         memset(&request, 0, sizeof(request));
@@ -997,15 +997,15 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     short user_index = g_controller_globals.controllers[controller_index].m_user_index;
     context.index = user_index;
 #ifdef HALO3_64BIT
-    // context mirrors s_saved_game_files_context's 32-bit layout (index, first, second, third, difficulty); with
+    // context mirrors s_saved_game_file_text_parser_input's 32-bit layout (index, first, second, third, difficulty); with
     // 8-byte string pointers its handle and campaign_id would form campaign_map_name. Build the real one.
-    s_saved_game_files_context parse_context = {};
+    s_saved_game_file_text_parser_input parse_context = {};
     parse_context.user_index = context.index;
     parse_context.map_variant_name = context.name;
     parse_context.campaign_difficulty = context.handle;
     saved_game_files_register_text_parsers(&parse_context);
 #else
-    saved_game_files_register_text_parsers((const s_saved_game_files_context *)&context);
+    saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&context);
 #endif
     bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, 0x70000, name, 256);
     if (found)
@@ -1214,7 +1214,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                             (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
                         request.mode = 3;
                         memcpy(&request.setup, &preferences->saved_setup, sizeof(request.setup));
-                        s_start_menu_game_editor_saved_settings *setup = &request.setup;
+                        s_mapeditor_settings *setup = &request.setup;
                         content_catalogue_content_item_get_game_file_path(catalogue, screen->m_content_item.peek(), setup->file.path, 256);
                         setup->file.valid = true;
                         setup->file.location = 1;

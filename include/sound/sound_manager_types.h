@@ -21,7 +21,7 @@ struct s_sound_listener
 };
 
 // Transmission queries use a compact listener, distinct from manager records.
-struct s_game_sound_transmission_listener
+struct s_sound_transmission_listener
 {
     long listener_index;
     real_point3d position;

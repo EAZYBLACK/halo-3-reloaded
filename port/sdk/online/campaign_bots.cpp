@@ -831,7 +831,7 @@ static void bot_brain_reset(s_bot_brain &brain, long user_index, long unit_index
 
 static bool bot_player_is_bot(const player_datum *player)
 {
-    s_players_globals *globals = players_globals;
+    players_global_data *globals = players_globals;
     return globals && player->machine_index == globals->local_machine_index && port_campaign_bot_user(player->machine_user_index);
 }
 

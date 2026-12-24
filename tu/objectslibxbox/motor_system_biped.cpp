@@ -263,7 +263,7 @@ extern "C" float biped_get_player_specific_scale(long unit_index)
     c_motor_program_state *unit_flags = (c_motor_program_state *)((char *)unit + unit->unit.motor_offset);
     if (unit->unit.player_index != -1) {
         float ramp = 0.0f;
-        s_player_control_constants *globals = (s_player_control_constants *)global_game_globals->player_control.address;
+        s_game_globals_player_control *globals = (s_game_globals_player_control *)global_game_globals->player_control.address;
         player_datum *player = datum_get<player_datum>(player_data, unit->unit.player_index);
         long delay_ticks = game_seconds_to_ticks_round(globals->sprint_ticks_seconds);
         long elapsed_ticks = player->sprint_timer - (long)((float)player->sprint_decay_timer * globals->sprint_decay_rate + 0.5f);

@@ -4,7 +4,7 @@
 #include "tag_files/tag_types.h"
 #include <stddef.h>
 
-struct squads_area_zone_set_entry {
+struct s_area_reference {
     short type;
     short flags;
     short character_flags;
@@ -12,9 +12,9 @@ struct squads_area_zone_set_entry {
     short area_index;
 };
 
-typedef char task_area_entry_size[(sizeof(squads_area_zone_set_entry) == 0xa) ? 1 : -1];
-typedef char task_area_zone_offset[(offsetof(squads_area_zone_set_entry, zone_index) == 0x6) ? 1 : -1];
-typedef char task_area_index_offset[(offsetof(squads_area_zone_set_entry, area_index) == 0x8) ? 1 : -1];
+typedef char task_area_entry_size[(sizeof(s_area_reference) == 0xa) ? 1 : -1];
+typedef char task_area_zone_offset[(offsetof(s_area_reference, zone_index) == 0x6) ? 1 : -1];
+typedef char task_area_index_offset[(offsetof(s_area_reference, area_index) == 0x8) ? 1 : -1];
 
 // Scenario objective/tag task layouts shared by objectives.cpp and actors.cpp.
 struct s_task

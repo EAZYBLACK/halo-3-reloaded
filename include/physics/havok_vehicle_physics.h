@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
 
-struct s_havok_vehicle_anti_gravity_point_definition
+struct s_anti_gravity_point_definition
 {
     long marker_name;
     unsigned long flags;
@@ -91,7 +91,7 @@ struct s_havok_vehicle_physics_definition
     float crouch_transition_time;
 };
 
-struct s_havok_vehicle_anti_gravity_point
+struct s_anti_gravity_vehicle_physics_point_datum
 {
     real_matrix4x3 matrix;
     real_point3d marker_position;
@@ -156,20 +156,20 @@ struct s_havok_vehicle_physics_instance
     unsigned char cache_invalid;
     long anti_gravity_points_on_slip_surface_count;
     long friction_points_on_slip_surface_count;
-    s_havok_vehicle_anti_gravity_point anti_gravity_points[16];
+    s_anti_gravity_vehicle_physics_point_datum anti_gravity_points[16];
     s_friction_vehicle_physics_point_datum friction_points[16];
 };
 
 typedef char havok_vehicle_anti_gravity_point_definition_size[
-    (sizeof(s_havok_vehicle_anti_gravity_point_definition) == 0x4c) ? 1 : -1];
+    (sizeof(s_anti_gravity_point_definition) == 0x4c) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_point_region_offset[
-    (offsetof(s_havok_vehicle_anti_gravity_point_definition, damage_source_region_index) == 0x32) ? 1 : -1];
+    (offsetof(s_anti_gravity_point_definition, damage_source_region_index) == 0x32) ? 1 : -1];
 typedef char havok_vehicle_friction_point_definition_size[
     (sizeof(s_havok_vehicle_friction_point_definition) == 0x4c) ? 1 : -1];
 typedef char havok_vehicle_physics_definition_size[
     (sizeof(s_havok_vehicle_physics_definition) == 0x70) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_point_size[
-    (sizeof(s_havok_vehicle_anti_gravity_point) == 0xac) ? 1 : -1];
+    (sizeof(s_anti_gravity_vehicle_physics_point_datum) == 0xac) ? 1 : -1];
 typedef char havok_vehicle_friction_point_size[
     (sizeof(s_friction_vehicle_physics_point_datum) == 0xec) ? 1 : -1];
 typedef char havok_vehicle_physics_instance_size[
@@ -197,9 +197,9 @@ typedef char havok_vehicle_friction_surface_material_offset[
 typedef char havok_vehicle_friction_reserved_tail_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, padc8) == 0xc8) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_local_physics_object_offset[
-    (offsetof(s_havok_vehicle_anti_gravity_point, local_physics_object_index) == 0x80) ? 1 : -1];
+    (offsetof(s_anti_gravity_vehicle_physics_point_datum, local_physics_object_index) == 0x80) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_node_position_offset[
-    (offsetof(s_havok_vehicle_anti_gravity_point, local_offset) == 0x88) ? 1 : -1];
+    (offsetof(s_anti_gravity_vehicle_physics_point_datum, local_offset) == 0x88) ? 1 : -1];
 typedef char havok_vehicle_friction_contact_velocity_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, contact_velocity) == 0x74) ? 1 : -1];
 typedef char havok_vehicle_physics_previous_active_count_offset[

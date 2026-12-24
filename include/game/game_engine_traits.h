@@ -13,9 +13,9 @@ struct s_game_engine_base_variant_definition;
 extern "C" void game_engine_base_variant_set(
     c_game_engine_base_variant *variant, const s_game_engine_base_variant_definition *definition, e_game_engine_type engine_type);
 
-struct s_game_engine_zone_variant_definition;
+struct s_game_engine_sandbox_variant_definition;
 struct s_game_engine_zone_variant;
-extern "C" void game_engine_zone_variant_set(const s_game_engine_zone_variant_definition *definition, s_game_engine_zone_variant *variant);
+extern "C" void game_engine_zone_variant_set(const s_game_engine_sandbox_variant_definition *definition, s_game_engine_zone_variant *variant);
 
 struct s_juggernaut_variant_storage;
 struct s_game_engine_juggernaut_variant_definition;

@@ -84,7 +84,7 @@ void creature_set_actively_controlled(long object_index, bool enable)
 bool creature_new(long object_index, object_placement_data *placement, bool *out_of_memory)
 {
   creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, NONE);
-  creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+  _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
   bool success = true;
   creature->creature.team = -1;
   creature->creature.bank = 0.0f;
@@ -146,7 +146,7 @@ extern "C" void creature_cause_attached_damage(long creature_index)
 {
     bool infectable = false;
     creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
-    creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+    _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     creature_datum *parent = (creature_datum *)object_get_and_verify_type(creature->object.parent_object_index, NONE);
     long damage_effect_index = definition->impact_damage.index;
     if (parent->object.shield_vitality > 0.0f && definition->impact_shield_damage.index != -1)
@@ -200,7 +200,7 @@ void creature_damage_aftermath_compute(long creature_index, long damage_flags, c
   creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   if (TEST_BIT(damage_flags, 0))
   {
-    const creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+    const _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     float lower = definition->destroy_after_death_time_lower;
     float upper = definition->destroy_after_death_time_upper;
     if ((lower > upper ? lower : upper) > 0.0f)
@@ -373,7 +373,7 @@ bool creature_try_to_impact(long creature_index)
   }
   if (impact_object_index != -1)
   {
-    creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+    _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     long damage_effect = definition->impact_damage.index;
     creature_datum *unit = (creature_datum *)object_get_and_verify_type(impact_object_index, NONE);
     bool destroy = false;

@@ -372,10 +372,10 @@ void lights_update(void)
 void light_build_intermediate_geometry(const real_point3d *position, const real_point3d *target_position, const real_vector3d *forward,
     const real_vector3d *up, float scale, long gel_index, light_geometry *geometry)
 {
-    s_light_intermediate_geometry *intermediate = 0;
+    light_intermediate_geometry *intermediate = 0;
     if (lights_type_is_spherical((short)geometry->type))
     {
-        s_light_intermediate_geometry *sphere = &geometry->intermediate;
+        light_intermediate_geometry *sphere = &geometry->intermediate;
         sphere->sphere.diffuse_radius = geometry->frustum_near_width * scale;
         sphere->sphere.specular_radius = geometry->frustum_height_scale * scale;
         sphere->sphere.maximum_radius = sphere->sphere.diffuse_radius > sphere->sphere.specular_radius ? sphere->sphere.diffuse_radius : sphere->sphere.specular_radius;
@@ -575,7 +575,7 @@ static __forceinline float lights_negate_and_power(real_vector3d *direction, con
 }
 
 // @address 0x2ce970 apply_cinematic_sh_lighting
-void apply_cinematic_sh_lighting(s_light_sh_data *light, long definition_index, const real_matrix4x3 *matrix)
+void apply_cinematic_sh_lighting(s_sh_light_state *light, long definition_index, const real_matrix4x3 *matrix)
 {
     s_cinematic_lighting_definition *definition = (s_cinematic_lighting_definition *)tag_get(0, definition_index);
     light->definition_index = definition_index;
@@ -1473,7 +1473,7 @@ void cinematic_light_object_internal(long object_index, long marker_name, long l
     if (definition->sh_light_count > 0 || definition->scale != 1.0f) {
         long entry_index = lights_find_cinematic_object_entry(cinematic, object_index, true);
         if (entry_index != -1)
-            apply_cinematic_sh_lighting((s_light_sh_data *)&cinematic->object_entries[entry_index], lighting_index, matrix);
+            apply_cinematic_sh_lighting((s_sh_light_state *)&cinematic->object_entries[entry_index], lighting_index, matrix);
     }
     real_point3d origin;
     object_marker marker;

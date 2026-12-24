@@ -13,7 +13,7 @@ enum e_terminal_state
     k_terminal_state_count
 };
 
-struct s_terminal_datum : device_datum
+struct _terminal_datum : _device_datum
 {
     union { short flags; c_flags_no_init<long, short, 4> screen_flags; };
     c_enum<e_terminal_state, short, 0, k_terminal_state_count> state;
@@ -56,16 +56,16 @@ struct s_terminal_definition : s_device_definition
     s_tag_reference page_sound;
     s_tag_reference exit_sound;
     s_tag_reference reading_sound;
-    s_terminal_difficulty_definition displays[4];
+    terminal_difficulty_setting displays[4];
 };
 typedef char terminal_definition_number_offset[(offsetof(s_terminal_definition, terminal_number) == 0x198) ? 1 : -1];
 typedef char terminal_definition_displays_offset[(offsetof(s_terminal_definition, displays) == 0x1f0) ? 1 : -1];
 typedef char terminal_action_string_offset[(offsetof(s_terminal_definition, action_string) == 0x194) ? 1 : -1];
 typedef char terminal_exposure_offset[(offsetof(s_terminal_definition, exposure) == 0x19c) ? 1 : -1];
 typedef char terminal_activation_sound_offset[(offsetof(s_terminal_definition, activation_sound) + offsetof(s_tag_reference, index) == 0x1ac) ? 1 : -1];
-typedef char terminal_screen_state_offset[(offsetof(s_terminal_datum, screen_state) == 0x22e) ? 1 : -1];
-typedef char terminal_hidden_object_offset[(offsetof(s_terminal_datum, reader_unit_index) == 0x234) ? 1 : -1];
-typedef char terminal_final_screen_offset[(offsetof(s_terminal_datum, can_exit) == 0x29c) ? 1 : -1];
+typedef char terminal_screen_state_offset[(offsetof(_terminal_datum, screen_state) == 0x22e) ? 1 : -1];
+typedef char terminal_hidden_object_offset[(offsetof(_terminal_datum, reader_unit_index) == 0x234) ? 1 : -1];
+typedef char terminal_final_screen_offset[(offsetof(_terminal_datum, can_exit) == 0x29c) ? 1 : -1];
 
 // Functions defined in tu/objectslibxbox/device_terminals.cpp that other units call.
 

@@ -19,9 +19,9 @@ s_scenario_soft_ceiling *scenario_soft_ceiling_from_name(long name);
 
 struct collision_feature_list;
 union real_point3d;
-struct s_soft_ceiling_triangle;
+struct s_structure_soft_ceiling_triangle;
 
-extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_soft_ceiling_triangle *shape, const real_point3d *point,
+extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
     float tolerance, float *distance);
 extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *point, float height, float radius);
 extern "C" void scenario_soft_ceilings_get_features(collision_feature_list *list, const real_point3d *point, float radius, float height,

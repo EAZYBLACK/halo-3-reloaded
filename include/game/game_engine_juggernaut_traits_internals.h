@@ -7,7 +7,7 @@
 class c_game_engine_vip_variant;
 
 // VIP settings extend the base variant definition with scoring, selection and player traits.
-struct s_game_engine_vip_settings_definition
+struct s_game_engine_vip_variant_definition
 {
     s_game_engine_base_variant_definition base;
     unsigned long flags;
@@ -31,7 +31,7 @@ struct s_game_engine_vip_settings_definition
 
 extern "C" {
 void game_engine_vip_variant_set_from_definition(
-    c_game_engine_vip_variant *variant, const s_game_engine_vip_settings_definition *definition);
+    c_game_engine_vip_variant *variant, const s_game_engine_vip_variant_definition *definition);
 }
 
 #endif

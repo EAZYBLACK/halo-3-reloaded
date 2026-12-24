@@ -7,13 +7,13 @@
 #include "cache/tag_resource_cache_file_datum_handler.h"
 #include "tag_files/tag_types.h"
 
-struct cache_file_tag_group;
+struct s_cache_file_tag_group;
 struct global_tag_index;
 
 // The runtime manager's tag index. The initialize_for_new_map API uses this type.
 struct tag_header {
     long group_count;
-    TAG_POINTER(cache_file_tag_group) groups;
+    TAG_POINTER(s_cache_file_tag_group) groups;
     long instance_count;
     TAG_POINTER(const cache_file_tag_instance) instances;
     long count;
@@ -79,8 +79,8 @@ struct s_cache_file_tag_resource_runtime_cache_storage
 #if defined(_XBOX) && !defined(__clang__)
     __forceinline void initialize_for_new_map(long resource_count, long maximum_page_count,
         c_tag_resource_runtime_listener *runtime_listener, c_tag_resource_cache_file_reader *file_reader,
-        c_tag_resource_cache_file_datum_handler *datum_handler, c_cache_file_tag_resource_runtime_window_allocator_storage *page_allocator,
-        c_tag_resource_runtime_active_set *first_interface, c_tag_resource_paging_page_filter *second_interface,
+        c_tag_resource_cache_file_datum_handler *datum_handler, c_cache_file_tag_resource_location_handler *page_allocator,
+        c_tag_resource_runtime_active_set *first_interface, c_tag_resource_cache_file_prefetch_set *second_interface,
         c_allocation_base *allocator, c_tag_resource_page_range_allocator *range_allocator);
 #else
     void initialize_for_new_map(long resource_count, long maximum_page_count,
@@ -91,7 +91,7 @@ struct s_cache_file_tag_resource_runtime_cache_storage
 };
 struct s_cache_file_tag_resource_runtime_shared_file_arrays
 {
-    __forceinline void initialize(c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> files,
+    __forceinline void initialize(c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> files,
         c_wrapped_array<const long> pages, c_wrapped_array<const long> requests)
     {
         m_files = files;
@@ -99,14 +99,14 @@ struct s_cache_file_tag_resource_runtime_shared_file_arrays
         m_requests = requests;
     }
 
-    c_wrapped_array<const s_cache_file_tag_resource_cursor_source_slot> m_files;
+    c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> m_files;
     c_wrapped_array<const long> m_pages;
     c_wrapped_array<const long> m_requests;
 };
 class c_cache_file_tag_resource_runtime_manager_storage :
     public c_tag_resource_runtime_listener,
     public c_tag_resource_runtime_active_set,
-    public c_tag_resource_paging_page_filter,
+    public c_tag_resource_cache_file_prefetch_set,
     public c_tag_resource_page_range_allocator,
     public c_tag_resource_cache_file_reader,
     public c_indirect_cache_file_location_atlas,
@@ -118,9 +118,9 @@ public:
     c_cache_file_tag_resource_runtime_manager_storage();
 
     __forceinline void initialize_for_new_map(tag_header *header, long game_mode, long cache_file_resource_gestalt_index,
-        c_wrapped_array<const s_cache_file_tag_resource_vtable *> resource_vtables, s_cache_file_tag_resource_codec_resolver *codec_resolver);
+        c_wrapped_array<const s_cache_file_tag_resource_vtable *> resource_vtables, c_cache_file_decompressor_registry *codec_resolver);
     template <typename t_layout_table_owner>
-    __forceinline void initialize_layout_table(const t_layout_table_owner *owner, s_cache_file_tag_resource_codec_resolver *codec_resolver);
+    __forceinline void initialize_layout_table(const t_layout_table_owner *owner, c_cache_file_decompressor_registry *codec_resolver);
     __forceinline void initialize_external_access();
     __forceinline void bind_file_slots();
     __forceinline c_indirect_cache_file_location_atlas *get_location_atlas()
@@ -175,7 +175,7 @@ public:
 
     tag_header *m_header;
     long m_cache_file_resource_gestalt_index;
-    s_cache_file_tag_resource_zone_state m_zone_state;
+    s_cache_file_resource_runtime_active_zone_state m_zone_state;
     s_cache_file_tag_resource_zone_names m_zone_names;
     bool m_state_valid;
     bool m_required_resource_state_changed;
@@ -203,7 +203,7 @@ public:
     c_wrapped_array<s_cache_file_resource_runtime_data_new> m_resource_runtime_data;
     c_cache_file_tag_resource_runtime_buffer m_interop_buffer;
     c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handler m_datum_handler;
-    c_cache_file_tag_resource_runtime_window_allocator_storage m_window_allocator;
+    c_cache_file_tag_resource_location_handler m_window_allocator;
     c_cache_file_tag_resource_runtime_buffer m_buffer;
     union {
         struct {
@@ -226,12 +226,12 @@ public:
     s_cache_file_tag_resource_runtime_shared_file_arrays m_shared_files;
     s_data_array *m_runtime_locations;
     s_data_array *m_pending_locations;
-    s_cache_file_resource_element_set m_element_set;
+    c_cache_file_resource_uber_location_table m_element_set;
     long m_previous_game_mode;
-    s_cache_file_tag_resource_named_value m_first_cursor;
-    s_cache_file_tag_resource_named_value m_second_cursor;
-    s_cache_file_tag_resource_relocation_list m_relocations;
-    s_cache_file_tag_resource_page_state m_page_storage;
+    s_cache_file_resource_prefetch_map_state m_first_cursor;
+    s_cache_file_resource_prefetch_map_state m_second_cursor;
+    c_cache_file_resource_rollover_table m_relocations;
+    c_cache_file_tag_resource_codec_service m_page_storage;
     s_cache_file_tag_resource_page_request m_page_cursor;
     c_cache_file_resource_optional_cache_backend m_optional_cache_backend;
     long m_game_mode;

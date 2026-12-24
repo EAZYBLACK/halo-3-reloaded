@@ -6,7 +6,7 @@
 #include <stddef.h>
 
 // The 0x40-byte widget dispatch table used by objects.cpp and main.cpp.
-struct s_widget_type
+struct widget_type_definition
 {
     unsigned long group_tag;
     long flags;
@@ -26,9 +26,9 @@ struct s_widget_type
     void (*render_unattached)(long);
 };
 
-typedef char widget_type_size[(sizeof(void *) != 4 || sizeof(s_widget_type) == 0x40) ? 1 : -1];
-typedef char widget_type_update_offset[(sizeof(void *) != 4 || offsetof(s_widget_type, update) == 0x24) ? 1 : -1];
+typedef char widget_type_size[(sizeof(void *) != 4 || sizeof(widget_type_definition) == 0x40) ? 1 : -1];
+typedef char widget_type_update_offset[(sizeof(void *) != 4 || offsetof(widget_type_definition, update) == 0x24) ? 1 : -1];
 
-extern "C" s_widget_type g_widget_types[];
+extern "C" widget_type_definition g_widget_types[];
 
 #endif // OBJECTS_WIDGETS_WIDGET_TYPE_H

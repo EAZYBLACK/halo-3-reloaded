@@ -4,7 +4,7 @@
 #include "tag_files/tag_types.h"
 #include "cseries/language_types.h"
 
-struct s_game_engine_simulation_sound_permutation {
+struct s_multiplayer_event_sound_response_definition {
     unsigned short flags;
     s_tag_reference sounds[k_language_count];
     float probability;
@@ -32,7 +32,7 @@ struct s_multiplayer_event_response_definition {
     s_tag_reference sounds[k_language_count];
     unsigned char probability[4];
     long sound_permutation_count;
-    TAG_POINTER(s_game_engine_simulation_sound_permutation) sound_permutations;
+    TAG_POINTER(s_multiplayer_event_sound_response_definition) sound_permutations;
     TAG_POINTER(void) sound_permutation_definition;
 };
 

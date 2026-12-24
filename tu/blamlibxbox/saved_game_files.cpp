@@ -1048,7 +1048,7 @@ static __forceinline e_saved_game_file_category saved_game_files_file_type_categ
 bool saved_game_files_get_default_film_save_name(long controller_index, unsigned long type, const wchar_t *first_string, const wchar_t *second_string,
     long campaign_difficulty, long unused, wchar_t *output)
 {
-    s_saved_game_files_context context;
+    s_saved_game_file_text_parser_input context;
     context.map_variant_name = first_string;
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
@@ -1085,7 +1085,7 @@ bool saved_game_files_get_default_film_save_name(long controller_index, unsigned
 bool saved_game_files_get_default_film_save_description(long controller_index, unsigned long type, const wchar_t *first_string, const wchar_t *second_string,
     long campaign_difficulty, wchar_t *output, long output_capacity)
 {
-    s_saved_game_files_context context;
+    s_saved_game_file_text_parser_input context;
     context.map_variant_name = first_string;
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
@@ -1405,7 +1405,7 @@ void saved_game_item_metadata_decode(s_saved_game_item_metadata_packed *metadata
 }
 
 // @address 0x1fa0e8 ui_saved_game_item_metadata_get_metadata_text
-extern "C" bool ui_saved_game_item_metadata_get_metadata_text(const s_gui_selected_items_block *metadata, long string_id, c_static_wchar_string<1024> *string)
+extern "C" bool ui_saved_game_item_metadata_get_metadata_text(const s_ui_saved_game_item_metadata *metadata, long string_id, c_static_wchar_string<1024> *string)
 {
     return get_saved_game_metadata_text(metadata->unique_id, metadata->display_name, metadata->description, metadata->author,
         metadata->file_type, metadata->author_is_online, metadata->author_id, metadata->size_in_bytes,
@@ -1526,7 +1526,7 @@ extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference 
 
 // 0x1eada8
 // @address 0x1fb270 saved_game_files_register_text_parsers
-void saved_game_files_register_text_parsers(const s_saved_game_files_context *context)
+void saved_game_files_register_text_parsers(const s_saved_game_file_text_parser_input *context)
 {
     g_saved_game_files_globals.saved_game_file_text_parse_data = *context;
     g_parse_manager.register_parser(&g_saved_game_files_globals.parsers[0], 'save');
@@ -1553,7 +1553,7 @@ void saved_game_files_unregister_text_parsers(void)
 // @address 0x1fb368 saved_game_files_parse_map_variant_name
 bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, long capacity)
 {
-    const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
+    const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(context);
     if (files_context->map_variant_name) {
         ustrnzcpy(output, files_context->map_variant_name, capacity);
         return true;
@@ -1566,7 +1566,7 @@ bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, lon
 // @address 0x1fb3c0 saved_game_files_parse_game_variant_name
 bool saved_game_files_parse_game_variant_name(void *context, wchar_t *output, long capacity)
 {
-    const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
+    const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(context);
     if (files_context->game_variant_name) {
         ustrnzcpy(output, files_context->game_variant_name, capacity);
         return true;
@@ -1579,7 +1579,7 @@ bool saved_game_files_parse_game_variant_name(void *context, wchar_t *output, lo
 // @address 0x1fb418 saved_game_files_parse_campaign_map_name
 bool saved_game_files_parse_campaign_map_name(void *context, wchar_t *output, long capacity)
 {
-    const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
+    const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(context);
     if (files_context->campaign_map_name) {
         ustrnzcpy(output, files_context->campaign_map_name, capacity);
         return true;
@@ -1592,7 +1592,7 @@ bool saved_game_files_parse_campaign_map_name(void *context, wchar_t *output, lo
 // @address 0x1fb470 saved_game_files_parse_difficulty_string
 bool saved_game_files_parse_difficulty_string(void *context, wchar_t *output, long capacity)
 {
-    const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
+    const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(context);
     long string_id;
     switch (files_context->campaign_difficulty) {
     case 0:

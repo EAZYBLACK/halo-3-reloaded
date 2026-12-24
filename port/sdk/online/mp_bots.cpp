@@ -1724,7 +1724,7 @@ static bool bot_object_walk_through(long object_index)
             return k.through;
     }
     bool through = false;
-    const s_object_definition *odef = (const s_object_definition *)tag_get('obje', obj->definition_index);
+    const _object_definition *odef = (const _object_definition *)tag_get('obje', obj->definition_index);
     const s_model_definition *mdef = (odef && odef->model.index != NONE) ?
         (const s_model_definition *)tag_get('hlmt', odef->model.index) : 0;
     const s_physics_model_definition *phmo = (mdef && mdef->physics_model_index != NONE) ?
@@ -3845,8 +3845,8 @@ static void nav_seed_probe(void)
 {
     // 1. Seed from all player starting locations in the scenario.
     if (global_scenario->players.address && global_scenario->players.count > 0) {
-        const s_scenario_player_starting_location *locs =
-            (const s_scenario_player_starting_location *)global_scenario->players.address;
+        const scenario_player *locs =
+            (const scenario_player *)global_scenario->players.address;
         long n = global_scenario->players.count;
         for (long i = 0; i < n && g_nav.count < 150; i++)
             nav_try_add_point(locs[i].position, 0, 2.0f, true);
@@ -5310,7 +5310,7 @@ static int obj_side_of(int abs, const player_datum *pl)
     if (ge && ge->game_engine_index == _game_engine_juggernaut && g_juggernaut_variant &&
         g_juggernaut_variant->get_allied_against_juggernaut())
     {
-        const s_juggernaut_spawn_state &js = ge->juggernaut();
+        const s_juggernaut_globals &js = ge->juggernaut();
         if (js.juggernaut_player_index != NONE)
             return (js.juggernaut_delay_ticks <= 0 && (js.juggernaut_player_index & 0xFFFF) == abs) ? 100 : 101;
     }
@@ -6285,7 +6285,7 @@ static void obj_choose_vip(int abs, long my_handle, const real_point3d &my_pos, 
 static void obj_choose_juggernaut(int abs, long now_tick, s_bot_task *t)
 {
     s_game_engine_globals *ge = game_engine_globals;
-    s_juggernaut_spawn_state &js = ge->juggernaut();
+    s_juggernaut_globals &js = ge->juggernaut();
     if (js.juggernaut_player_index == NONE || js.juggernaut_delay_ticks > 0)
         return;
     int jug = (int)(js.juggernaut_player_index & 0xFFFF);

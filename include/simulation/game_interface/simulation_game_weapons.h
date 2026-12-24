@@ -194,13 +194,13 @@ public:
 };
 
 
-struct s_simulation_weapon_fire_impact_target
+struct s_simulation_projectile_fire_predicted_impact_target
 {
     long encoding_type;
     long entity_index;
     long gamestate_index;
 };
-struct s_simulation_weapon_fire_projectile
+struct s_simulation_projectile_fire_predicted_data
 {
     long projectile_id;
     bool impact_valid;
@@ -217,9 +217,9 @@ struct s_simulation_weapon_fire_event_data
     long barrel_index;
     bool barrel_should_recover;
     long predicted_impact_target_count;
-    s_simulation_weapon_fire_impact_target predicted_impact_targets[16];
+    s_simulation_projectile_fire_predicted_impact_target predicted_impact_targets[16];
     long predicted_projectile_fire_data_count;
-    s_simulation_weapon_fire_projectile predicted_projectile_fire_data[16];
+    s_simulation_projectile_fire_predicted_data predicted_projectile_fire_data[16];
     real_vector3d aiming_vector;
     s_player_predicted_aim_assist predicted_aim_assist;
     s_aim_assist_targeting_result reconstructed_aim_assist;
@@ -237,7 +237,7 @@ struct s_simulation_weapon_creation_data
     unsigned short simulation_weapon_identifier;
 };
 
-struct s_simulation_weapon_update_state
+struct s_simulation_weapon_state_data
 {
     s_simulation_item_state_data item_state;
     unsigned char multiplayer_flags;
@@ -256,9 +256,9 @@ struct s_simulation_weapon_effect_event_data
 };
 
 
-typedef char simulation_weapon_layout_1[(sizeof(s_simulation_weapon_update_state) == 0xb8) ? 1 : -1];
-typedef char simulation_weapon_layout_2[(offsetof(s_simulation_weapon_update_state, multiplayer_weapon_identifier) == 0xac) ? 1 : -1];
-typedef char simulation_weapon_layout_3[(offsetof(s_simulation_weapon_update_state, age) == 0xb4) ? 1 : -1];
+typedef char simulation_weapon_layout_1[(sizeof(s_simulation_weapon_state_data) == 0xb8) ? 1 : -1];
+typedef char simulation_weapon_layout_2[(offsetof(s_simulation_weapon_state_data, multiplayer_weapon_identifier) == 0xac) ? 1 : -1];
+typedef char simulation_weapon_layout_3[(offsetof(s_simulation_weapon_state_data, age) == 0xb4) ? 1 : -1];
 typedef char simulation_weapon_layout_4[(sizeof(s_simulation_weapon_fire_event_data) == 0x33c) ? 1 : -1];
 typedef char simulation_weapon_layout_5[(offsetof(s_simulation_weapon_fire_event_data, predicted_projectile_fire_data) == 0xd8) ? 1 : -1];
 typedef char simulation_weapon_layout_6[(offsetof(s_simulation_weapon_fire_event_data, reconstructed_aim_assist) == 0x304) ? 1 : -1];

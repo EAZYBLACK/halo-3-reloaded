@@ -6,7 +6,7 @@
 #include "game/players_global_data.h"
 #include "interface/chud/chud_manager.h"
 
-struct s_players_globals;
+struct players_global_data;
 struct s_player_control_globals;
 struct s_camera_fx_globals;
 

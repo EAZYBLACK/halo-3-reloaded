@@ -1956,7 +1956,7 @@ void c_chud_persistent_global_data::update()
         c_player_in_game_iterator iterator;
         iterator.begin();
         if (iterator.next()) {
-            s_player_waypoint_data *waypoint = c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data;
+            s_player_navpoint_data *waypoint = c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data;
             do {
                 player_navpoint_data_update(waypoint);
                 waypoint++;
@@ -1973,7 +1973,7 @@ static __forceinline long game_engine_seconds_to_ticks_round(float seconds)
     return (long)tick_count;
 }
 // @address 0x13ccc8 player_navpoint_data_update
-extern "C" void player_navpoint_data_update(s_player_waypoint_data *waypoint)
+extern "C" void player_navpoint_data_update(s_player_navpoint_data *waypoint)
 {
     if (waypoint->current_navpoint_action_timer != 0) {
         waypoint->current_navpoint_action_timer--;
@@ -2126,7 +2126,7 @@ static void game_engine_apply_map_fixups(const game_options *options)
         identifier.m_origin_bsp_index = -1;
         identifier.m_type = _object_type_vehicle;
         identifier.m_source = 1;
-        s_scenario_object *scenario_object = identifier.find_scenario_object_from_scenario(global_scenario, 0);
+        s_scenario_object_datum *scenario_object = identifier.find_scenario_object_from_scenario(global_scenario, 0);
         if (scenario_object)
             scenario_object->name_index = -1;
     }
@@ -3177,7 +3177,7 @@ static __forceinline signed char game_engine_navpoint_action_ticks(void)
     return (signed char)game_engine_seconds_to_ticks_round(0.5f);
 }
 // @address 0x4a8e88 player_navpoint_data_set_action
-extern "C" s_player_waypoint_data *player_navpoint_data_set_action(s_player_waypoint_data *waypoint, signed char action)
+extern "C" s_player_navpoint_data *player_navpoint_data_set_action(s_player_navpoint_data *waypoint, signed char action)
 {
     if (action == 0)
     {
@@ -3215,7 +3215,7 @@ extern "C" void game_engine_set_player_waypoint_action(unsigned short player_ind
 {
     bool replay = false;
     long index = player_index;
-    s_player_waypoint_data *waypoint = &game_engine_globals->player_navpoint_data[index];
+    s_player_navpoint_data *waypoint = &game_engine_globals->player_navpoint_data[index];
     if (game_globals->options.game_simulation == 4)
         replay = true;
     if (!replay)
@@ -3573,7 +3573,7 @@ extern "C" void game_engine_interface_update(float param)
 void update_player_waypoint_data(long player_index)
 {
     long index = player_index & 0xffff;
-    s_player_waypoint_data *waypoint = &game_engine_globals->player_navpoint_data[index];
+    s_player_navpoint_data *waypoint = &game_engine_globals->player_navpoint_data[index];
     if (!thread_state_test()) {
         long previous_action = waypoint->current_navpoint_action;
         player_navpoint_data_update(waypoint);
@@ -3699,7 +3699,7 @@ void game_engine_garbage_collect_for_round_switch(void)
         iterator.begin(g_device_groups_data);
         while ((iterator.m_datum = data_iterator_next(&iterator.m_iterator)) != 0)
         {
-            s_device_group_datum *device_group = (s_device_group_datum *)iterator.m_datum;
+            device_group_datum *device_group = (device_group_datum *)iterator.m_datum;
             device_group_set_actual_value(iterator.m_iterator.index, device_group->initial_value);
             device_group->flags &= 0xfffd;
         }
@@ -3949,8 +3949,8 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
                         create_object &= object.properties.game_engine_flags.test(static_cast<e_scenario_game_engine>(scenario_engine));
                         if (game_get_grenade_type_index_from_item_defintion(definition_index) != -1)
                             create_object &= game_engine_has_grenades_enabled();
-                        const s_object_definition *definition =
-                            static_cast<const s_object_definition *>(tag_get('obje', definition_index));
+                        const _object_definition *definition =
+                            static_cast<const _object_definition *>(tag_get('obje', definition_index));
                         switch (definition->type) {
                         case _object_type_vehicle:
                             definition_index = game_engine_remap_vehicle_definition_index(definition_index);
@@ -4014,7 +4014,7 @@ void game_engine_initialize_for_new_round(void)
                 long player_index = iterator.get_index();
                 player_datum *player = (player_datum *)(player_data->data + (unsigned short)player_index * (long)sizeof(player_datum));
                 long absolute_index = (unsigned short)player_index;
-                s_player_waypoint_data *waypoint = &game_engine_globals->player_navpoint_data[absolute_index];
+                s_player_navpoint_data *waypoint = &game_engine_globals->player_navpoint_data[absolute_index];
                 player->respawn_penalty = 0;
                 player = (player_datum *)(player_data->data + (unsigned short)player_index * (long)sizeof(player_datum));
                 player->respawn_timer = 0;

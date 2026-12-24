@@ -16,11 +16,11 @@ public:
 };
 struct group { short identifier; short member_count; long first_member; real_point3d world_position; };
 
-struct object_recycling_group_entry { unsigned long score; long index; real_rectangle3d bounding_box; };
+struct s_recycling_entry { unsigned long score; long index; real_rectangle3d bounding_box; };
 
-struct s_recycling_workspace { bool membership_updated; long count; object_recycling_group_entry groups[128]; };
+struct s_recycling_workspace { bool membership_updated; long count; s_recycling_entry groups[128]; };
 
-struct object_recycling_method {
+struct s_recycling_filter_functions {
     const char *name;
     long tolerance_flags_mask;
     long working_memory_set;
@@ -34,7 +34,7 @@ extern "C" long g_recycling_critical_memory_threshold;
 extern "C" long g_recycling_tolerance_memory_threshold;
 extern "C" long g_recycling_target_memory_threshold;
 extern "C" const float k_recycling_group_split_threshold;
-extern "C" object_recycling_method g_object_recycling_methods[10];
+extern "C" s_recycling_filter_functions g_object_recycling_methods[10];
 extern float k_recycling_min_group_distance_squared;
 
 // Functions defined in tu/objectslibxbox/object_recycling.cpp.

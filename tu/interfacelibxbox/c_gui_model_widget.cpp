@@ -48,7 +48,7 @@
 #include "interface/gui_animation_transform.h"
 #include "interface/gui_widget_types.h"
 #include "interface/gui_widget.h"
-class c_font_cache;
+class c_font_cache_base;
 struct s_widget_animation_definition;
 class c_gui_button_key_widget;
 class c_gui_model_widget;

@@ -31,7 +31,7 @@ union real_vector3d;
 union real_rectangle3d;
 struct s_model_damage_info;
 struct s_model_definition;
-struct s_object_definition;
+struct _object_definition;
 #include <string.h>
 #include <ppcintrinsics.h>
 
@@ -118,7 +118,7 @@ struct s_game_engine_globals;
 namespace {
 static __forceinline void simulation_gamestate_entity_set_object_index(long entity_index, long object_index) {
     long absolute_index = entity_index & 0xffff;
-    s_simulation_gamestate_entity_datum *datum = &((s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data)[absolute_index];
+    s_simulation_gamestate_entity *datum = &((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index];
     datum->object_index = object_index;
 }
 }
@@ -206,14 +206,14 @@ void c_simulation_damage_section_response_event_definition::write_description_to
 void c_simulation_damage_section_response_event_definition::event_payload_encode(
     long payload_size, const void *payload, c_bitstream *packet, bool use_encoding)
 {
-    const s_simulation_damage_section_response_event_data *event_data = (const s_simulation_damage_section_response_event_data *)payload;
+    const s_simulation_damage_section_response_data *event_data = (const s_simulation_damage_section_response_data *)payload;
     packet->write_integer("damage-section-index", event_data->damage_section_index, 4);
     packet->write_integer("response-index", event_data->response_index, 4);
     packet->write_integer("damage-section-response-type", event_data->response_type, 1);
 }
 // @address 0x443720 ?event_payload_decode@c_simulation_damage_section_response_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 bool c_simulation_damage_section_response_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool use_encoding) {
-    s_simulation_damage_section_response_event_data *event_data = (s_simulation_damage_section_response_event_data *)payload;
+    s_simulation_damage_section_response_data *event_data = (s_simulation_damage_section_response_data *)payload;
     event_data->damage_section_index = packet->read_integer("damage-section-index", 4);
     event_data->response_index = packet->read_integer("response-index", 4);
     event_data->response_type = packet->read_integer("damage-section-response-type", 1);
@@ -680,14 +680,14 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
     long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
     bool result = false;
-    const s_simulation_damage_section_response_event_data *data = (const s_simulation_damage_section_response_event_data *)payload;
+    const s_simulation_damage_section_response_data *data = (const s_simulation_damage_section_response_data *)payload;
     long object_index = -1;
     if (gamestate_indices[0] != -1)
         object_index = simulation_gamestate_entity_get_object_index(gamestate_indices[0]);
     if (object_index != -1)
     {
         object_datum *object = object_get(object_index);
-        s_object_definition *object_definition = TAG_GET('obje', s_object_definition, object->definition_index);
+        _object_definition *object_definition = TAG_GET('obje', _object_definition, object->definition_index);
         if (object_definition->model.index != -1)
         {
             long damage_section_count = 0;

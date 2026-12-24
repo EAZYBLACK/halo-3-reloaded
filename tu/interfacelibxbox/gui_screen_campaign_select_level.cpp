@@ -69,7 +69,7 @@ typedef char campaign_select_level_campaign_offset[
 typedef char campaign_select_level_map_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_campaign_select_level, m_map_id) == 0x1a90) )) ? 1 : -1];
 
 #include "interface/gui_campaign_insertion_datasource.h"
-// @address 0x54240 ??_7c_gui_campaign_insertion_datasource@@6B@
+// @address 0x54240 ??_7c_gui_insertion_point_data@@6B@
 
 // @address 0x4dbd18 ?create_bitmap_widget@c_gui_screen_campaign_select_level@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget * c_gui_screen_campaign_select_level::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
@@ -93,14 +93,14 @@ c_gui_bitmap_widget * c_gui_screen_campaign_select_level::create_bitmap_widget(c
     return 0;
 }
 
-// @address 0x4db7f8 ?get_current_item_count_internal@c_gui_campaign_insertion_datasource@@MAAJXZ
-long c_gui_campaign_insertion_datasource::get_current_item_count_internal()
+// @address 0x4db7f8 ?get_current_item_count_internal@c_gui_insertion_point_data@@MAAJXZ
+long c_gui_insertion_point_data::get_current_item_count_internal()
 {
     return m_insertion_point_count;
 }
 
-// @address 0x4db808 ?initialize@c_gui_campaign_insertion_datasource@@UAA_NJ@Z
-bool c_gui_campaign_insertion_datasource::initialize(long name)
+// @address 0x4db808 ?initialize@c_gui_insertion_point_data@@UAA_NJ@Z
+bool c_gui_insertion_point_data::initialize(long name)
 {
     m_name = name;
     m_insertion_point_count = 0;
@@ -130,11 +130,11 @@ static __forceinline bool gui_screen_campaign_select_level_insertion_unlocked(
     return unlocked;
 }
 
-// @address 0x4db828 ?set_campaign_level_id@c_gui_campaign_insertion_datasource@@QAAFJJ@Z
-short c_gui_campaign_insertion_datasource::set_campaign_level_id(long campaign_id, long map_id)
+// @address 0x4db828 ?set_campaign_level_id@c_gui_insertion_point_data@@QAAFJJ@Z
+short c_gui_insertion_point_data::set_campaign_level_id(long campaign_id, long map_id)
 {
     short unlocked_count = 0;
-    levels_insertion_datum insertion;
+    s_level_insertion_datum insertion;
     if (levels_try_and_get_campaign_insertion(map_id, &insertion))
     {
         long level_index = (short)levels_get_campaign_level_index(campaign_id, map_id);
@@ -173,16 +173,16 @@ short c_gui_campaign_insertion_datasource::set_campaign_level_id(long campaign_i
 }
 
 
-// @address 0x4dba78 ?get_column_names@c_gui_campaign_insertion_datasource@@UAAXQAJPAJ@Z
-void c_gui_campaign_insertion_datasource::get_column_names(long *const value_name, long *count)
+// @address 0x4dba78 ?get_column_names@c_gui_insertion_point_data@@UAAXQAJPAJ@Z
+void c_gui_insertion_point_data::get_column_names(long *const value_name, long *count)
 {
     *count = 0;
     *value_name = _campaign_select_level_string_insertion_point;
     *count = *count + 1;
 }
 
-// @address 0x4dbaa0 ?get_text_value@c_gui_campaign_insertion_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_campaign_insertion_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+// @address 0x4dbaa0 ?get_text_value@c_gui_insertion_point_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
+bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_insertion_point_count)
@@ -280,8 +280,8 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
             }
         }
     }
-    void *level_memory = user_interface_malloc_tracked(sizeof(c_gui_campaign_insertion_datasource), 0, 0);
-    c_gui_campaign_insertion_datasource *level_datasource = new (level_memory) c_gui_campaign_insertion_datasource(m_core_definition.string_list_index);
+    void *level_memory = user_interface_malloc_tracked(sizeof(c_gui_insertion_point_data), 0, 0);
+    c_gui_insertion_point_data *level_datasource = new (level_memory) c_gui_insertion_point_data(m_core_definition.string_list_index);
     if (level_datasource != 0)
     {
         if (level_datasource->initialize(_campaign_select_level_string_insertion_point))
@@ -291,7 +291,7 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
         }
         else
         {
-            level_datasource->~c_gui_campaign_insertion_datasource();
+            level_datasource->~c_gui_insertion_point_data();
             ::user_interface_free((void const *)(level_datasource));
         }
     }
@@ -413,10 +413,10 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
                 break;
             }
         }
-        c_gui_campaign_insertion_datasource *insertions = 0;
+        c_gui_insertion_point_data *insertions = 0;
         for (long i = 0; i < this->m_datasource_count; ++i) {
             if (this->m_datasource[i]->m_name == _campaign_select_level_string_insertion_point) {
-                insertions = (c_gui_campaign_insertion_datasource *)this->m_datasource[i];
+                insertions = (c_gui_insertion_point_data *)this->m_datasource[i];
                 break;
             }
         }

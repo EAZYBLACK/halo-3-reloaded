@@ -137,7 +137,7 @@ template<> const char *c_static_string<256>::append(const char *source)
 
 
 // @address 0x1b0b50 font_block_until_load_completes
-extern "C" void font_block_until_load_completes(s_font_cache_file *file)
+extern "C" void font_block_until_load_completes(s_font_loading_state *file)
 {
     if (file->started.peek() != 0 && file->finished.peek() == 0)
     {
@@ -148,7 +148,7 @@ extern "C" void font_block_until_load_completes(s_font_cache_file *file)
 
 
 // @address 0x1b0a50 font_load
-extern "C" void font_load(s_font_cache_file *file, long font_index, const char *name, bool block)
+extern "C" void font_load(s_font_loading_state *file, long font_index, const char *name, bool block)
 {
     e_async_priority priority = (block ? _async_priority_blocking_generic : _async_priority_important_non_blocking);
     strncpy(file->debug_filename, name, sizeof(file->debug_filename));
@@ -216,7 +216,7 @@ static __forceinline bool font_group_above_and_at_most(long value, long minimum,
     return value > minimum ? value <= maximum : false;
 }
 // @address 0x203228 font_package_file_header_validate
-extern "C" bool font_package_file_header_validate(const s_font_package_header *package)
+extern "C" bool font_package_file_header_validate(const s_font_package_file_header *package)
 {
     long count = package->font_count;
     bool valid = true;
@@ -224,20 +224,20 @@ extern "C" bool font_package_file_header_validate(const s_font_package_header *p
     valid &= font_group_above_and_at_most(count, 1, 16);
     unsigned long offset = package->header_data_offset;
     long data_end = offset + package->header_data_size;
-    valid &= offset >= sizeof(s_font_package_header);
+    valid &= offset >= sizeof(s_font_package_file_header);
     valid &= data_end <= package->package_table_offset;
     long character_count = package->package_table_count;
     valid &= font_group_above_and_at_most(character_count, 0, 65536);
     valid &= package->package_table_offset >= data_end;
     for (long index = 0; valid && index < count; ++index)
     {
-        const s_font_package_entry *entry = &package->fonts[index];
+        const s_font_package_font *entry = &package->fonts[index];
         valid &= entry->header_size >= sizeof(s_font_header);
         valid &= entry->header_offset >= (long)offset && entry->header_offset + entry->header_size <= data_end;
         valid &= entry->first_character >= 0 && entry->first_character + entry->character_count <= character_count;
         for (long previous = 0; previous < index; ++previous)
         {
-            const s_font_package_entry *other = &package->fonts[previous];
+            const s_font_package_font *other = &package->fonts[previous];
             valid &= other->header_offset + other->header_size <= entry->header_offset;
             valid &= other->first_character + other->character_count - 1 <= entry->first_character;
         }
@@ -307,13 +307,13 @@ static const long k_font_package_header_swap_codes[] =
 // @address 0x76608c g_font_package_entry_swap_definition
 static font_cache_swap_definition g_font_package_entry_swap_definition =
 {
-    { (void *)"s_font_package_entry", 8, (void *)k_font_package_entry_swap_codes },
+    { (void *)"s_font_package_font", 8, (void *)k_font_package_entry_swap_codes },
     0x62797377, 0
 };
 // @address 0x7660a0 g_font_package_header_swap_definition
 static font_cache_swap_definition g_font_package_header_swap_definition =
 {
-    { (void *)"s_font_package_file_header", sizeof(s_font_package_header), (void *)k_font_package_header_swap_codes },
+    { (void *)"s_font_package_file_header", sizeof(s_font_package_file_header), (void *)k_font_package_header_swap_codes },
     0x62797377, 0
 };
 #endif
@@ -339,8 +339,8 @@ static __forceinline s_font_byte_swap_storage *font_group_get_swap_storage()
         { { (void *)"s_font_header", sizeof(s_font_header), (void *)k_font_header_swap_codes }, 'bysw', 0 },
         { 0 },
         { { (void *)"s_kerning_pair", sizeof(s_kerning_pair), (void *)k_kerning_pair_swap_codes }, 'bysw', 0 },
-        { { (void *)"s_font_package_entry", 8, (void *)k_font_package_entry_swap_codes }, 'bysw', 0 },
-        { { (void *)"s_font_package_file_header", sizeof(s_font_package_header), (void *)k_font_package_header_swap_codes }, 'bysw', 0 }
+        { { (void *)"s_font_package_font", 8, (void *)k_font_package_entry_swap_codes }, 'bysw', 0 },
+        { { (void *)"s_font_package_file_header", sizeof(s_font_package_file_header), (void *)k_font_package_header_swap_codes }, 'bysw', 0 }
     };
     return &storage;
 #else
@@ -366,7 +366,7 @@ static __forceinline font_cache_swap_definition *font_group_entry_swap_definitio
 // @address 0x1b0bc8 font_load_callback
 extern "C" e_async_completion font_load_callback(s_async_task *task)
 {
-    s_font_cache_file *file = task->font_loading_task.loading_state;
+    s_font_loading_state *file = task->font_loading_task.loading_state;
     bool finished = false;
     if (!file->open)
     {
@@ -385,7 +385,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
         bool success = false;
         if (file_read(&file->reference, sizeof(font_globals->header_storage), false, font_globals->header_storage))
         {
-            s_font_package_header &package = font_globals->package_header;
+            s_font_package_file_header &package = font_globals->package_header;
 #if !defined(_XBOX) || defined(__clang__)
             element_type_t *type = &font_group_get_swap_storage()->package_header.type;
             byte_swap_element(type, (char *)&package, type->definition, 0, 0);
@@ -399,7 +399,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
                 for (long index = 0; index < package.font_count && !invalid; ++index)
                 {
                     unsigned long offset = package.fonts[index].header_offset;
-                    if (offset >= sizeof(s_font_package_header) &&
+                    if (offset >= sizeof(s_font_package_file_header) &&
                         offset + sizeof(s_font_header) <= package.header_data_offset + package.header_data_size)
                     {
                         s_font_header *header = (s_font_header *)(font_globals->header_storage + offset);

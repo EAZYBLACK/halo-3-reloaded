@@ -11,7 +11,7 @@
 
 // Member order and member
 // sizes and trailing results replicator: simulation_view.cpp's distributed view.
-struct s_simulation_distributed_view
+struct c_simulation_distributed_view
 {
     // Element header of the distributed_views data array, written by datum_new_at_index.
     s_datum_header m_header;
@@ -23,8 +23,8 @@ struct s_simulation_distributed_view
     long m_telemetry_alignment;
     c_game_results_replicator game_results;
 };
-typedef char simulation_distributed_view_control_offset[(sizeof(void *) != 4 || offsetof(s_simulation_distributed_view, control) == 0x4118) ? 1 : -1];
+typedef char simulation_distributed_view_control_offset[(sizeof(void *) != 4 || offsetof(c_simulation_distributed_view, control) == 0x4118) ? 1 : -1];
 typedef char simulation_distributed_view_telemetry_offset[(sizeof(void *) != 4
-    || offsetof(s_simulation_distributed_view, telemetry_provider) == 0x5438) ? 1 : -1];
-typedef char simulation_distributed_view_results_offset[(sizeof(void *) != 4 || offsetof(s_simulation_distributed_view, game_results) == 0x54e0) ? 1 : -1];
+    || offsetof(c_simulation_distributed_view, telemetry_provider) == 0x5438) ? 1 : -1];
+typedef char simulation_distributed_view_results_offset[(sizeof(void *) != 4 || offsetof(c_simulation_distributed_view, game_results) == 0x54e0) ? 1 : -1];
 #endif

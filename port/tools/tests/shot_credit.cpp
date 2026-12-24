@@ -25,11 +25,11 @@ template<class T> struct c_data_iterator {
     T *get_datum() { return roster+i; }
 };
 enum { _game_engine_infection=1, _game_engine_juggernaut };
-struct s_juggernaut_spawn_state { int juggernaut_player_index, juggernaut_delay_ticks; };
+struct s_juggernaut_globals { int juggernaut_player_index, juggernaut_delay_ticks; };
 struct s_game_engine_globals {
     unsigned short next_shot_identifier;
     int game_engine_index;
-    s_juggernaut_spawn_state juggernaut() { return {NONE,0}; }
+    s_juggernaut_globals juggernaut() { return {NONE,0}; }
 };
 struct game_engine_infection_state { int zombies; };
 struct game_engine_infection_engine_globals : s_game_engine_globals {

@@ -606,8 +606,8 @@ static void sv_begin(long now_tick)
     if (global_scenario && global_scenario->players.address &&
         global_scenario->players.count > 0)
     {
-        const s_scenario_player_starting_location *locs =
-            (const s_scenario_player_starting_location *)global_scenario->players.address;
+        const scenario_player *locs =
+            (const scenario_player *)global_scenario->players.address;
         for (long i = 0; i < global_scenario->players.count; i++)
             sv_add_seed(locs[i].position, 0);
     }

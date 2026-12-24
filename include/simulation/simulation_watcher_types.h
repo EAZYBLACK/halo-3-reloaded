@@ -88,7 +88,7 @@ private:
   bool setup_view(long machine_index, const s_network_session_peer *session_peer, long observer_channel_index);
   void apply_machines_to_players();
   simulation_player_update *player_update_allocate(long *player_update_count, long maximum_player_update_count, simulation_player_update *player_updates) const;
-  bool player_update_must_leave_game(long player_index, const s_player_entry *player, c_static_flags<16> peer_valid_flags,
+  bool player_update_must_leave_game(long player_index, const s_player_collection_player *player, c_static_flags<16> peer_valid_flags,
       const s_machine_identifier *network_machine_identifiers, c_static_flags<16> network_player_valid_flags,
       const s_network_session_player *network_players) const;
 public:

@@ -60,7 +60,7 @@ public:
 
     long find_object_index() const;
     bool is_equal(const c_object_identifier *other) const;
-    struct s_scenario_object *find_scenario_object_from_scenario(struct scenario *scenario, long *out_index) const;
+    struct s_scenario_object_datum *find_scenario_object_from_scenario(struct scenario *scenario, long *out_index) const;
 };
 
 struct s_damage_owner {
@@ -88,7 +88,7 @@ struct real_matrix4x3;
 struct real_orientation;
 union real_point3d;
 union real_vector3d;
-struct s_scenario_object;
+struct s_scenario_object_datum;
 template<long k_bit_count> class c_static_flags;
 
 bool object_type_update(long object_index);
@@ -98,7 +98,7 @@ void object_type_fix_transform_from_physics(long object_index, real_matrix4x3 *t
 void object_type_delete(long object_index);
 void object_type_adjust_placement(object_placement_data *placement);
 bool object_type_new(long object_index, object_placement_data *placement, bool *out_of_objects);
-void object_type_place(long object_index,const s_scenario_object *scenario_object);
+void object_type_place(long object_index,const s_scenario_object_datum *scenario_object);
 void object_type_unplace(long object_index);
 void object_type_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask, long node_count,
     real_orientation *node_orientations);

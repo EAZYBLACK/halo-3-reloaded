@@ -4,7 +4,7 @@
 #include "math/real_math_types.h"
 
 // What the marker over a team mate shows: where they died, when they return and what they are doing.
-struct s_player_waypoint_data
+struct s_player_navpoint_data
 {
     bool last_living_location_valid;
     real_point3d last_living_location;
@@ -15,6 +15,6 @@ struct s_player_waypoint_data
     signed char next_navpoint_action;
 };
 
-typedef char player_waypoint_data_size[(sizeof(s_player_waypoint_data) == 0x18) ? 1 : -1];
+typedef char player_waypoint_data_size[(sizeof(s_player_navpoint_data) == 0x18) ? 1 : -1];
 
 #endif // GAME_PLAYER_WAYPOINT_DATA_H

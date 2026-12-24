@@ -12,7 +12,7 @@
 
 struct s_font_character;
 
-// c_font_cache owns a c_font_cache_scope_lock and defines the six
+// c_font_cache_base owns a c_font_cache_scope_lock and defines the six
 // virtual character operations while retaining that lock after the vfptr.
 class c_font_cache_scope_lock {
 public:
@@ -32,13 +32,13 @@ private:
     s_font_cache_thread_state m_state;
 };
 
-class c_font_cache
+class c_font_cache_base
 {
 public:
-    c_font_cache();
+    c_font_cache_base();
     // match: 0x4a8d70: inline cleanup across the caller's inline_depth(0) region.
     // match: 0x4a9f00: retain inline vtable reset and scope-lock cleanup here too.
-    __forceinline ~c_font_cache() {}
+    __forceinline ~c_font_cache_base() {}
     virtual long character_data_get_hardware_block_index(e_character_data_index character_data_index);
     virtual void character_data_set_hardware_block_index(e_character_data_index character_data_index, long hardware_block_index);
     virtual void character_data_touch(e_character_data_index character_data_index);

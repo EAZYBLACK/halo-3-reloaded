@@ -44,7 +44,7 @@ struct s_text_widget_block;
 struct s_bitmap_widget_block;
 struct s_list_item_widget_block;
 struct s_runtime_text_widget_definition;
-class c_font_cache;
+class c_font_cache_base;
 class c_gui_text_widget;
 class c_gui_button_key_widget;
 template<long k_maximum_count> class c_static_wchar_string;

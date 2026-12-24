@@ -167,7 +167,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
             mode = _entry_point_static_per_vertex_color;
         } else {
             bool fast = false;
-            if (!render_mesh_game_paused() && !((s_players_globals *)tls_players_globals())->reading_terminal)
+            if (!render_mesh_game_paused() && !((players_global_data *)tls_players_globals())->reading_terminal)
                 fast = ((g_player_render_tuning.throttle_flags >> 1) & 1) != 0;
             if (!fast)
                 mode = k_mesh_part_type_entry_points[kind];

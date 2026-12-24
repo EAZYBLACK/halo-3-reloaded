@@ -17,7 +17,7 @@ extern "C" void font_idle(void);
 extern "C" void font_cache_initialize_channels(void);
 extern "C" void font_cache_reset_channels(void);
 
-struct s_font_cache_channel;
+struct s_font_package_cache_entry;
 
 extern "C" void font_reload(void);
 void tracking_data_initialize(void);
@@ -27,7 +27,7 @@ extern "C" void character_cache_delete_block_proc(void *client_data, long charac
 extern "C" void font_cache_flush(void);
 extern "C" unsigned long font_cache_compute_hash(void *character_key);
 extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key);
-extern "C" void font_package_do_work(unsigned char flag, s_font_cache_channel *channel);
+extern "C" void font_package_do_work(unsigned char flag, s_font_package_cache_entry *channel);
 extern "C" void font_cache_handle_exit(void);
 extern "C" unsigned char font_cache_is_page_valid(void *data);
 void font_cache_idle();
@@ -38,7 +38,7 @@ struct s_font_cache_globals;
 
 extern s_font_cache_globals g_internal_font_cache_globals;
 
-class c_font_cache;
+class c_font_cache_base;
 class c_synchronized_long;
 template<typename, typename, long> class c_flags;
 enum e_character_data_index;
@@ -47,8 +47,8 @@ struct s_font_cache_character_metrics;
 struct s_font_cache_channel_block;
 struct font_cache_swap_definition;
 
-e_character_data_index character_data_allocate(c_font_cache *, e_font_index, s_font_cache_character_metrics *, long, const void *);
-void character_data_detach(c_font_cache *font_cache, e_character_data_index character_data_index);
+e_character_data_index character_data_allocate(c_font_cache_base *, e_font_index, s_font_cache_character_metrics *, long, const void *);
+void character_data_detach(c_font_cache_base *font_cache, e_character_data_index character_data_index);
 extern "C" long font_cache_try_and_get_character(void *, long, long, c_flags<long, unsigned long, 2>, void *, void *, void *);
 extern c_synchronized_long g_font_cache_initialized;
 extern s_font_cache_channel_block g_font_cache_channels;

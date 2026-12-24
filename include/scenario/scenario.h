@@ -35,8 +35,8 @@ short scenario_object_name_index_from_string(scenario *scenario, const char *nam
 bool scenario_game_states_match(const s_scenario_game_state *a, const s_scenario_game_state *b);
 void scenario_tags_fixup();
 
-struct s_scenario_bits_change;
-struct s_scenario_bits_state;
+struct s_scenario_zone_activation;
+struct s_scenario_zone_change;
 struct scenario_bsp_state_out;
 
 extern "C" bool scenario_zone_set_is_active(long zone_set_index);
@@ -50,8 +50,8 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *out);
 extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, long scene_index, long shot_index, long entry_index);
 extern "C" bool flock_create_from_key(long key);
 extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, unsigned long old_structure_bsp_mask, unsigned long new_structure_bsp_mask,
-    long touched_structure_bsp_mask, s_scenario_bits_state *state, long touched_cinematic_zone_mask, bool);
-extern "C" void scenario_modify_active_zones(const s_scenario_bits_change *changes);
+    long touched_structure_bsp_mask, s_scenario_zone_change *state, long touched_cinematic_zone_mask, bool);
+extern "C" void scenario_modify_active_zones(const s_scenario_zone_activation *changes);
 extern "C" bool scenario_switch_zone_set_internal(long zone_set_index, bool unknown);
 extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_state *p0);
 extern "C" unsigned char scenario_activate_initial_zone_set(long zone_set_index);

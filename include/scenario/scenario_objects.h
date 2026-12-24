@@ -22,7 +22,7 @@ struct s_scenario_object_node_orientations
     c_typed_tag_block<short> orientations;
 };
 
-struct s_scenario_object
+struct s_scenario_object_datum
 {
     short palette_index;
     short name_index;
@@ -47,14 +47,14 @@ struct s_scenario_object
 
 struct s_scenario_object_permutation
 {
-    s_scenario_object object;
+    s_scenario_object_datum object;
     long model_variant;
     unsigned long active_colors;
     unsigned long colors[4];
 };
 
 // pathfinding_object_get_object_ref_index reads object_references of each type that pathfinding tracks.
-struct s_scenario_scenery : s_scenario_object
+struct s_scenario_scenery : s_scenario_object_datum
 {
     long model_variant;
     unsigned long active_colors;
@@ -66,7 +66,7 @@ struct s_scenario_scenery : s_scenario_object
     short squad_index;
 };
 
-struct s_scenario_crate : s_scenario_object
+struct s_scenario_crate : s_scenario_object_datum
 {
     long model_variant;
     unsigned long active_colors;
@@ -77,7 +77,7 @@ struct s_scenario_crate : s_scenario_object
 };
 
 // device_machines.cpp reads the machine flags at +0x5c and the pathfinding policy at +0x6c.
-struct s_scenario_machine : s_scenario_object
+struct s_scenario_machine : s_scenario_object_datum
 {
     short power_group;
     short position_group_index;
@@ -87,7 +87,7 @@ struct s_scenario_machine : s_scenario_object
     short pathfinding_policy;
 };
 
-struct s_scenario_biped : s_scenario_object
+struct s_scenario_biped : s_scenario_object_datum
 {
     long variant_id;
     unsigned long active_colors;
@@ -95,7 +95,7 @@ struct s_scenario_biped : s_scenario_object
     s_scenario_unit_datum unit;
 };
 
-struct s_scenario_giant : s_scenario_object
+struct s_scenario_giant : s_scenario_object_datum
 {
     long variant_id;
     unsigned long active_colors;
@@ -113,17 +113,17 @@ typedef char scenario_giant_variant_id_layout[(offsetof(s_scenario_giant, varian
 typedef char scenario_machine_device_flags_layout[(offsetof(s_scenario_machine, device_flags) == 0x58) ? 1 : -1];
 typedef char scenario_machine_position_group_index_layout[(offsetof(s_scenario_machine, position_group_index) == 0x56) ? 1 : -1];
 typedef char scenario_machine_power_group_layout[(offsetof(s_scenario_machine, power_group) == 0x54) ? 1 : -1];
-typedef char scenario_object_manual_bsp_flags_layout[(offsetof(s_scenario_object, manual_bsp_flags) == 0x32) ? 1 : -1];
-typedef char scenario_object_transform_flags_layout[(offsetof(s_scenario_object, transform_flags) == 0x30) ? 1 : -1];
+typedef char scenario_object_manual_bsp_flags_layout[(offsetof(s_scenario_object_datum, manual_bsp_flags) == 0x32) ? 1 : -1];
+typedef char scenario_object_transform_flags_layout[(offsetof(s_scenario_object_datum, transform_flags) == 0x30) ? 1 : -1];
 typedef char scenario_scenery_lightmapping_policy_layout[(offsetof(s_scenario_scenery, lightmapping_policy) == 0x6e) ? 1 : -1];
 typedef char scenario_scenery_model_variant_layout[(offsetof(s_scenario_scenery, model_variant) == 0x54) ? 1 : -1];
 typedef char scenario_scenery_pathfinding_policy_layout[(offsetof(s_scenario_scenery, pathfinding_policy) == 0x6c) ? 1 : -1];
 
-typedef char scenario_object_identifier_offset[(offsetof(s_scenario_object, object_identifier) == 0x38) ? 1 : -1];
-typedef char scenario_object_editor_folder_offset[(offsetof(s_scenario_object, editor_folder) == 0x42) ? 1 : -1];
-typedef char scenario_object_node_orientations_offset[(offsetof(s_scenario_object, node_orientations) == 0x24) ? 1 : -1];
-typedef char scenario_object_lit_airprobe_name_offset[(offsetof(s_scenario_object, lit_airprobe_name) == 0x34) ? 1 : -1];
-typedef char scenario_object_can_connect_to_bsp_flags_offset[(offsetof(s_scenario_object, can_connect_to_bsp_flags) == 0x50) ? 1 : -1];
+typedef char scenario_object_identifier_offset[(offsetof(s_scenario_object_datum, object_identifier) == 0x38) ? 1 : -1];
+typedef char scenario_object_editor_folder_offset[(offsetof(s_scenario_object_datum, editor_folder) == 0x42) ? 1 : -1];
+typedef char scenario_object_node_orientations_offset[(offsetof(s_scenario_object_datum, node_orientations) == 0x24) ? 1 : -1];
+typedef char scenario_object_lit_airprobe_name_offset[(offsetof(s_scenario_object_datum, lit_airprobe_name) == 0x34) ? 1 : -1];
+typedef char scenario_object_can_connect_to_bsp_flags_offset[(offsetof(s_scenario_object_datum, can_connect_to_bsp_flags) == 0x50) ? 1 : -1];
 typedef char scenario_scenery_object_references_offset[(offsetof(s_scenario_scenery, object_references) == 0x70) ? 1 : -1];
 typedef char scenario_crate_object_references_offset[(offsetof(s_scenario_crate, object_references) == 0x70) ? 1 : -1];
 typedef char scenario_machine_machine_offset[(offsetof(s_scenario_machine, machine) == 0x60) ? 1 : -1];

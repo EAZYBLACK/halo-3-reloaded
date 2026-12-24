@@ -243,13 +243,13 @@ void c_simulation_watcher::setup_connection()
 namespace {
 static __forceinline void watcher_players_get_machines(unsigned long *machine_valid_mask, s_machine_identifier *machine_identifiers)
 {
-    s_players_globals *globals = tls_players_globals();
+    players_global_data *globals = tls_players_globals();
     *machine_valid_mask = globals->machine_valid_mask;
     memcpy(machine_identifiers, globals->machine_identifiers, sizeof(globals->machine_identifiers));
 }
 static __forceinline bool watcher_players_get_local_machine(s_machine_identifier *machine_identifier)
 {
-    s_players_globals *globals = tls_players_globals();
+    players_global_data *globals = tls_players_globals();
     if (globals->local_machine_exists)
         *machine_identifier = globals->local_machine_identifier;
     return globals->local_machine_exists;
@@ -513,7 +513,7 @@ bool c_simulation_watcher::get_player_is_in_game(long index, const s_player_iden
 {
   bool result = false;
   if (m_players.valid_mask & (1 << index)) {
-    const s_player_entry *slot = &m_players.players[index];
+    const s_player_collection_player *slot = &m_players.players[index];
     if (memcmp(identifier->data, slot->identifier.data, sizeof(*identifier)) == 0 && slot->left_game == 0)
       result = true;
   }
@@ -551,7 +551,7 @@ void c_simulation_watcher::player_update_find_swap_location(struct s_player_coll
     *remove_existing_player = (collection->valid_mask & (1 << add_player_index)) != 0;
     for (long player_index = 0; player_index < 16; ++player_index) {
         if (collection->valid_mask & (1 << player_index)) {
-            const s_player_entry *player = &collection->players[player_index];
+            const s_player_collection_player *player = &collection->players[player_index];
             if (player->left_game && memcmp(&player->identifier, add_player_identifier, sizeof(player->identifier)) == 0)
                 matching_player_absolute_index = player_index;
         }
@@ -569,7 +569,7 @@ void c_simulation_watcher::player_update_find_swap_location(struct s_player_coll
                 *remove_existing_player = false;
                 break;
             } else {
-                const s_player_entry *player = &collection->players[player_index];
+                const s_player_collection_player *player = &collection->players[player_index];
                 if (player->left_game && player->left_game_time < swap_player_left_game_time) {
                     *swap_player_index = player_index;
                     swap_player_left_game_time = player->left_game_time;
@@ -789,7 +789,7 @@ void c_simulation_watcher::apply_machines_to_players()
 {
     for (long player_index = 0; player_index < 16; player_index++)
     {
-        s_player_entry *player = &m_players.players[player_index];
+        s_player_collection_player *player = &m_players.players[player_index];
         if ((m_players.valid_mask & (1 << player_index)) && !player->left_game)
         {
             bool player_machine_exists = false;
@@ -994,7 +994,7 @@ static __forceinline void simulation_player_update_generate_swap(
     player_update->player_index = player_index;
     if (TEST_BIT(players->valid_mask, player_index))
     {
-        const s_player_entry *collection_player = &players->players[player_index];
+        const s_player_collection_player *collection_player = &players->players[player_index];
         player_update->player_identifier = collection_player->identifier;
     }
     else
@@ -1004,7 +1004,7 @@ static __forceinline void simulation_player_update_generate_swap(
     player_update->swap_player_index = swap_player_index;
     if (TEST_BIT(players->valid_mask, swap_player_index))
     {
-        const s_player_entry *swap_player = &players->players[swap_player_index];
+        const s_player_collection_player *swap_player = &players->players[swap_player_index];
         player_update->swap_player_identifier = swap_player->identifier;
     }
     else
@@ -1017,7 +1017,7 @@ static __forceinline void simulation_player_update_generate_swap(
 static __forceinline void simulation_player_update_generate_remove(simulation_player_update *player_update,
     s_player_collection *players, long player_index)
 {
-    const s_player_entry *collection_player = &players->players[player_index];
+    const s_player_collection_player *collection_player = &players->players[player_index];
     player_update->update_type = 2;
     player_update->player_index = player_index;
     player_update->player_identifier = collection_player->identifier;
@@ -1044,7 +1044,7 @@ static __forceinline void simulation_player_update_generate_configuration(simula
     s_player_collection *players, long player_index, const s_player_identifier *player_identifier,
     const s_player_configuration *player_data)
 {
-    const s_player_entry *collection_player = &players->players[player_index];
+    const s_player_collection_player *collection_player = &players->players[player_index];
     player_update->update_type = 4;
     player_update->player_index = player_index;
     player_update->player_identifier = *player_identifier;
@@ -1059,7 +1059,7 @@ __forceinline simulation_player_update *c_simulation_watcher::player_update_allo
     return &player_updates[*player_update_count - 1];
 }
 
-__forceinline bool c_simulation_watcher::player_update_must_leave_game(long player_index, const s_player_entry *player,
+__forceinline bool c_simulation_watcher::player_update_must_leave_game(long player_index, const s_player_collection_player *player,
     c_static_flags<16> peer_valid_flags, const s_machine_identifier *network_machine_identifiers,
     c_static_flags<16> network_player_valid_flags, const s_network_session_player *network_players) const
 {
@@ -1099,7 +1099,7 @@ void c_simulation_watcher::generate_player_updates(
             }
             for (long player_index = 0; player_index < 16; player_index++)
             {
-                const s_player_entry *collection_player = &m_players.players[player_index];
+                const s_player_collection_player *collection_player = &m_players.players[player_index];
                 if (TEST_BIT(m_players.valid_mask, player_index) && !collection_player->left_game)
                 {
                     if (player_update_must_leave_game(player_index, collection_player, membership->get_peer_valid_flags(),
@@ -1117,7 +1117,7 @@ void c_simulation_watcher::generate_player_updates(
                 if (membership->is_player_valid(player_index))
                 {
                     const s_network_session_player *network_player = membership->get_player(player_index);
-                    const s_player_entry *collection_player = &m_players.players[player_index];
+                    const s_player_collection_player *collection_player = &m_players.players[player_index];
                     if (!TEST_BIT(m_players.valid_mask, player_index) || collection_player->left_game)
                     {
                         bool add_player = true;
@@ -1132,7 +1132,7 @@ void c_simulation_watcher::generate_player_updates(
                             {
                                 if (TEST_BIT(m_players.valid_mask, test_player_index))
                                 {
-                                    const s_player_entry *test_player = &m_players.players[test_player_index];
+                                    const s_player_collection_player *test_player = &m_players.players[test_player_index];
                                     if (!test_player->left_game &&
                                         memcmp(&test_player->machine_identifier, machine_identifier,
                                             sizeof(test_player->machine_identifier)) == 0 &&

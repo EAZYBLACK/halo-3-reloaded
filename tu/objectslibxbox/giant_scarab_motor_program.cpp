@@ -125,9 +125,9 @@ extern "C" bool giant_handle_buckling_desire(long object_index, s_animation_cont
         else if (giant->motor_flags.test(2))
             anim->index = 1;
         s_giant_datum *giant2 = giant_scarab_motor_get(object_index);
-        TAG_POINTER(s_giant_variant) *const &anims_addr =
+        TAG_POINTER(giant_buckle_parameters) *const &anims_addr =
             &TAG_GET('gint', s_giant_definition, giant2->object.definition_index)->variants;
-        s_giant_variant *entry = &(*anims_addr)[giant2->buckling_type];
+        giant_buckle_parameters *entry = &(*anims_addr)[giant2->buckling_type];
         if (entry)
         {
             (control_data)->set_defaults();
@@ -332,11 +332,11 @@ static __forceinline short giant_scarab_game_difficulty_level_get()
     return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
 }
 
-static __forceinline s_giant_variant *giant_scarab_get_variant(long object_index)
+static __forceinline giant_buckle_parameters *giant_scarab_get_variant(long object_index)
 {
     s_giant_datum *giant = giant_scarab_motor_get(object_index);
     s_giant_definition *definition = TAG_GET('gint', s_giant_definition, giant->object.definition_index);
-    TAG_POINTER(s_giant_variant) *const &animations = &definition->variants;
+    TAG_POINTER(giant_buckle_parameters) *const &animations = &definition->variants;
     return &(*animations)[giant->buckling_type];
 }
 
@@ -355,7 +355,7 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
         result = true;
     }
 
-    s_giant_variant *variant = giant_scarab_get_variant(object_index);
+    giant_buckle_parameters *variant = giant_scarab_get_variant(object_index);
     if (variant)
     {
         c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
@@ -566,8 +566,8 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
         if (!channel_ready || !channel->playing())
         {
             s_giant_definition *scarab_definition = TAG_GET('gint', s_giant_definition, giant2->object.definition_index);
-            TAG_POINTER(s_giant_variant) *const &animations = &scarab_definition->variants;
-            s_giant_variant *entry = &(*animations)[giant2->buckling_type];
+            TAG_POINTER(giant_buckle_parameters) *const &animations = &scarab_definition->variants;
+            giant_buckle_parameters *entry = &(*animations)[giant2->buckling_type];
             if (entry != 0)
             {
                 long impulse = entry->descending_overlay_animation;

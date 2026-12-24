@@ -517,7 +517,7 @@ extern "C" unsigned char http_buffer_downloader_does_cache_entry_need_to_be_upda
                         entry_index < network_blf_payload_long(manifest->m_manifest->entry_count);
                         entry_index++)
                     {
-                        if (key_string.is_equal(manifest->m_manifest->entries[entry_index].key.value))
+                        if (key_string.is_equal(manifest->m_manifest->entries[entry_index].cache_key.value))
                         {
                             expiration_time = manifest->m_manifest_entry_last_download_time[entry_index];
                             break;
@@ -552,7 +552,7 @@ static __forceinline void network_http_buffer_downloader_touch_manifest(c_networ
         c_static_string<80> key_string(key->value);
         for (long index = 0; index < network_blf_payload_long(manifest->m_manifest->entry_count); ++index)
         {
-            if (key_string.is_equal(manifest->m_manifest->entries[index].key.value))
+            if (key_string.is_equal(manifest->m_manifest->entries[index].cache_key.value))
             {
                 manifest->m_manifest_entry_last_download_time[index] = GetTickCount();
                 break;

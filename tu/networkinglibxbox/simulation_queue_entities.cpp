@@ -145,7 +145,7 @@ static __forceinline long simulation_queue_entity_creation_gamestate_create_at_i
     }
     if (index != -1)
     {
-        s_simulation_gamestate_entity_datum *datum = datum_get<s_simulation_gamestate_entity_datum>(
+        s_simulation_gamestate_entity *datum = datum_get<s_simulation_gamestate_entity>(
             tls_simulation_gamestate_entity_data(), index);
         datum->object_index = -1;
         datum->entity_index = -1;

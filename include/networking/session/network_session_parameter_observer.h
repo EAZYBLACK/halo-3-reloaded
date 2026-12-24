@@ -395,7 +395,7 @@ private:
         observer->voice_active = false;
     }
 
-    struct s_owner_slot
+    struct s_observer_owner
     {
         c_network_observer_owner *owner;
         long session_index;
@@ -406,7 +406,7 @@ public:
     c_network_message_handler *m_message_handler;
     c_network_message_type_collection *m_message_types;
     const s_observer_configuration *m_configuration;
-    s_owner_slot m_owners[4];
+    s_observer_owner m_owners[4];
     s_channel_observer m_channel_observers[32];
     bool m_quality_statistics_are_set;
     s_network_quality_statistics m_quality_statistics;

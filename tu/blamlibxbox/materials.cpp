@@ -43,7 +43,7 @@ c_global_material_type global_material_resolve_underwater_material_proxy(c_globa
     c_global_material_type result = material;
     if (definition) {
         for (long proxy_index = 0; proxy_index < definition->underwater_proxies.count; ++proxy_index) {
-            s_underwater_material_proxy *proxy = TAG_BLOCK_GET_ELEMENT(&definition->underwater_proxies, proxy_index, s_underwater_material_proxy);
+            s_global_material_underwater_proxy *proxy = TAG_BLOCK_GET_ELEMENT(&definition->underwater_proxies, proxy_index, s_global_material_underwater_proxy);
             if (global_material_is_type(underwater_material, proxy->underwater_material_type)) {
                 result = proxy->proxy_material_type;
                 break;

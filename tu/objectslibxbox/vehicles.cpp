@@ -125,7 +125,7 @@ struct s_s_vehicle_animation_context
 {
     vehicle_datum *object;
     const cache_file_tag_instance *tag_instances;
-    const s_object_definition *definition;
+    const _object_definition *definition;
 };
 
 
@@ -138,7 +138,7 @@ static __forceinline vehicle_datum *vehicles_get(long object_index)
 // Returns whether the vehicle is tilted beyond the flip threshold.
 bool vehicle_is_flipped(long object_index)
 {
-    float threshold = (float)cos((double)(1.5707964f - ((s_player_control_constants *)global_game_globals->player_control.address)->vehicle_flip_angle));
+    float threshold = (float)cos((double)(1.5707964f - ((s_game_globals_player_control *)global_game_globals->player_control.address)->vehicle_flip_angle));
     real_vector3d up;
     ::object_get_orientation(object_index, 0, &up);
     return up.k < threshold;
@@ -222,7 +222,7 @@ void vehicle_impulse_process_animation(
     vehicle_datum *object = vehicles_get(object_index);
     char *attachments = (char *)object + object->object.animation.offset;
     c_animation_manager *manager = (c_animation_manager *)attachments;
-    s_object_definition *definition = (s_object_definition *)tag_get(0, object->object.definition_index);
+    _object_definition *definition = (_object_definition *)tag_get(0, object->object.definition_index);
     s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
     const render_model_definition *effect = (const render_model_definition *)tag_get(0, model->render_model_index);
 
@@ -715,7 +715,7 @@ static __forceinline s_s_vehicle_animation_context vehicles_get_animation_contex
     s_s_vehicle_animation_context context;
     context.object = vehicles_get(object_index);
     context.tag_instances = global_tag_instances;
-    context.definition = (const s_object_definition *)context.tag_instances[datum_index_to_absolute_index(context.object->object.definition_index)].definition;
+    context.definition = (const _object_definition *)context.tag_instances[datum_index_to_absolute_index(context.object->object.definition_index)].definition;
     return context;
 }
 

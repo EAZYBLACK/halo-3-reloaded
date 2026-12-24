@@ -4,7 +4,7 @@
 #include "effects/beam_gpu_types.h"
 
 template<>
-s_entry_table *s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table();
+c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table();
 template<>
 void s_gpu_global_shader<c_beam_gpu::s_render_vertex_shader_constant_list>::initialize(c_rasterizer_constant_table_ref table_ref);
 
@@ -18,5 +18,5 @@ __forceinline void s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader
 }
 
 // The shader argument is the shader cache.
-extern "C" s_entry_table *light_volume_gpu_get_render_constant_table(const void *shader);
+extern "C" c_rasterizer_constant_table_definition *light_volume_gpu_get_render_constant_table(const void *shader);
 #endif

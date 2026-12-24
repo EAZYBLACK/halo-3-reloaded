@@ -631,7 +631,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.campaign_insertion_point = *insertion_point;
                 memcpy(&options.campaign_armaments, map->campaign_players, sizeof(options.campaign_armaments));
                 options.campaign_metagame_enabled = scoring != 0;
-                levels_insertion_datum insertion;
+                s_level_insertion_datum insertion;
                 if (levels_try_and_get_campaign_insertion(options.map_id, &insertion) && options.campaign_insertion_point >= 0 &&
                     options.campaign_insertion_point < insertion.insertion_count)
                 {

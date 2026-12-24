@@ -34,7 +34,7 @@ struct s_tag_persistent_identifier
     unsigned long parts[4];
 };
 // The resource-type flags are read at +0x10 by 0x1afda8.
-struct s_cache_file_tag_resource_type_definition
+struct s_cache_file_tag_resource_definition
 {
     s_tag_persistent_identifier identifier;
     unsigned long flags;
@@ -42,7 +42,7 @@ struct s_cache_file_tag_resource_type_definition
     short optional_alignment_bits;
     string_id name;
 };
-struct s_cache_file_runtime_location { long root_address_fixup; };
+struct s_cache_file_resource_memory_layout { long root_address_fixup; };
 struct s_cache_file_runtime_block { long count; TAG_POINTER(void) elements; };
 struct s_cache_file_runtime_interop_block
 {
@@ -61,7 +61,7 @@ struct s_cache_file_tag_resource_data
     long optional_control_offset_offset;
     unsigned short flags;
     short location_index;
-    s_cache_file_runtime_location memory_layout;
+    s_cache_file_resource_memory_layout memory_layout;
     s_cache_file_runtime_block fixups;
     TAG_POINTER(void) fixups_definition;
     s_cache_file_runtime_interop_block interop_locations;
@@ -74,13 +74,13 @@ struct s_cache_file_resource_shared_file
     unsigned short flags;
     long io_offset;
 };
-struct s_cache_file_tag_resource_cursor_source_slot;
+struct s_cache_file_resource_streaming_sublocation_table;
 struct s_cache_file_resource_layout_table
 {
     c_typed_tag_block<s_tag_persistent_identifier> codec_definitions;
     c_typed_tag_block<s_cache_file_resource_shared_file> shared_files;
     c_typed_tag_block<long> file_locations;
-    c_typed_tag_block<s_cache_file_tag_resource_cursor_source_slot> streaming_sublocation_tables;
+    c_typed_tag_block<s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables;
     c_typed_tag_block<long> default_locations;
 };
 // the 'play' tag
@@ -190,13 +190,13 @@ STATIC_ASSERT(sizeof(s_cache_file_resource_gestalt) == 0x214, resource_gestalt_s
 STATIC_ASSERT(sizeof(s_cache_file_tag_parentage) == 0x2c, resource_dependency_size);
 STATIC_ASSERT(offsetof(s_cache_file_tag_parentage, child_indices) == 0x20, resource_dependency_children_offset);
 
-STATIC_ASSERT(sizeof(s_cache_file_tag_resource_type_definition) == 0x1c, resource_type_definition_size);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, flags) == 0x10, resource_type_flags_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, pageable_alignment_bits) == 0x14,
+STATIC_ASSERT(sizeof(s_cache_file_tag_resource_definition) == 0x1c, resource_type_definition_size);
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_definition, flags) == 0x10, resource_type_flags_offset);
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_definition, pageable_alignment_bits) == 0x14,
     resource_type_pageable_alignment_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, optional_alignment_bits) == 0x16,
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_definition, optional_alignment_bits) == 0x16,
     resource_type_optional_alignment_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, name) == 0x18, resource_type_name_offset);
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_definition, name) == 0x18, resource_type_name_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, optional_control_offset_offset) == 0x1c, resource_secondary_fixup_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, global_resource_usage) == 0x164, resource_global_usage_offset);
 

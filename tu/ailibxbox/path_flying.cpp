@@ -72,7 +72,7 @@ void flight_evaluation_cache_add_area(flight_evaluation_cache *cache,short zone_
    if(area_index>=0 && area_index<flight_zone->areas.count) {
     area_definition *flight_area=&((area_definition *)flight_zone->areas.address)[area_index]; c_static_flags_no_init<64> visited; visited.clear();
     for(short reference_index=0;reference_index<flight_area->flight_hints.count;reference_index++) {
-     s_flight_area_reference *reference=&((s_flight_area_reference *)flight_area->flight_hints.address)[reference_index];
+     flight_hint_reference *reference=&((flight_hint_reference *)flight_area->flight_hints.address)[reference_index];
      if(!visited.test(reference->flight_hint_index)) {
       bool already_cached=false; visited.set(reference->flight_hint_index,true);
       for (short point_index = 0; point_index < cache->point_count; point_index++)
@@ -125,7 +125,7 @@ bool flight_test_points(const real_point3d *start,const real_point3d *end,long f
     result=false;
     if(collision.type==4 && ((1<<object_get_type(collision.object_index))&128))
     {
-     s_machine_datum *object=(s_machine_datum *)object_get_and_verify_type(collision.object_index, NONE);
+     _machine_datum *object=(_machine_datum *)object_get_and_verify_type(collision.object_index, NONE);
      s_machine_definition *definition=(s_machine_definition *)tag_get('mach',object->definition);
      if(definition->type==0 && object->power>0.0f && !(object->machine_flags.test(_machine_flag_0)))
      {
@@ -141,7 +141,7 @@ bool flight_test_points(const real_point3d *start,const real_point3d *end,long f
 
 short test_cache_entry_internal(const real_point3d *point,long first_ignore_object_index,short entry_index,flight_evaluation_cache *cache)
 {
- s_flight_evaluation_entry *entry=&cache->evaluations[entry_index];
+ flight_hint_evaluation *entry=&cache->evaluations[entry_index];
  short state=entry->evaluation;
  if(state==0)
  {
@@ -201,7 +201,7 @@ bool firing_position_path_3d_available(const real_point3d *point,long unit_index
      c_static_flags_no_init<64> tested; tested.clear();
      for(;i<area->flight_hints.count;i=(short)(i+1))
      {
-       s_flight_area_reference *flight=&((s_flight_area_reference *)area->flight_hints.address)[i];
+       flight_hint_reference *flight=&((flight_hint_reference *)area->flight_hints.address)[i];
        if(!tested.test(flight->flight_hint_index))
        {
         tested.set(flight->flight_hint_index,true);
@@ -260,7 +260,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
         hints_visited.clear();
         for (short i = 0; i < area->flight_hints.count; i++)
         {
-          s_flight_area_reference *flight_ref = &((s_flight_area_reference *)area->flight_hints.address)[i];
+          flight_hint_reference *flight_ref = &((flight_hint_reference *)area->flight_hints.address)[i];
           long hint_index = flight_ref->flight_hint_index;
           s_flight_hints *flight_hints = (global_scenario)->ai_user_hints.count > 0 ? ((s_flight_hints *)global_scenario->ai_user_hints.address) : 0;
           if (flight_hints && !hints_visited.test(flight_ref->flight_hint_index) && hint_index >= 0 && hint_index < flight_hints->count)
@@ -276,7 +276,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
             float nearest_distance = path_flying_maximum_distance;
             for (short j = i; j < area->flight_hints.count; j++)
             {
-              s_flight_area_reference *temp_flight_ref = &((s_flight_area_reference *)area->flight_hints.address)[j];
+              flight_hint_reference *temp_flight_ref = &((flight_hint_reference *)area->flight_hints.address)[j];
               if (temp_flight_ref->flight_hint_index != hint_index)
                 break;
               last_point_index = temp_flight_ref->point_index;
@@ -295,7 +295,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
             {
               for (short k = 0; k < cache->point_count; k++)
               {
-                s_flight_evaluation_entry *entry = &cache->evaluations[k];
+                flight_hint_evaluation *entry = &cache->evaluations[k];
                 if (entry->flight_hint_index == hint_index)
                 {
                   cache_index = k;
@@ -325,7 +325,7 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
                   }
                   if (cache_entry_index >= 0 && cache_entry_index < cache->point_count)
                   {
-                    s_flight_evaluation_entry *entry = &cache->evaluations[cache_entry_index];
+                    flight_hint_evaluation *entry = &cache->evaluations[cache_entry_index];
                     if (entry->evaluation != 2)
                     {
                       short current_point_index = point_index;

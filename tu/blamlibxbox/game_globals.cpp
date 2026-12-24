@@ -32,8 +32,8 @@ float game_difficulty_get_value_by_difficulty(short value_type, short difficulty
     return result;
 }
 
-static __forceinline s_grenade_definition *grenade_block_get_element(long count,
-    s_grenade_definition *grenades, long index)
+static __forceinline s_game_globals_grenade *grenade_block_get_element(long count,
+    s_game_globals_grenade *grenades, long index)
 {
     return count ? &grenades[index] : 0;
 }
@@ -43,7 +43,7 @@ long game_get_grenade_type_index_from_item_defintion(long item_definition_index)
     long grenade_type_index = -1;
     s_game_globals *globals = global_game_globals;
     for (long index = 0; index < globals->grenades.s_tag_block::count; index++) {
-        if (grenade_block_get_element(globals->grenades.s_tag_block::count, (s_grenade_definition *)globals->grenades.address, index)
+        if (grenade_block_get_element(globals->grenades.s_tag_block::count, (s_game_globals_grenade *)globals->grenades.address, index)
                 ->item.index == item_definition_index)
         {
             grenade_type_index = index;

@@ -135,7 +135,7 @@ union real_rectangle3d;
 
 
 class c_bitstream;
-struct s_simulation_unit_weapon_state {
+struct s_simulation_unit_weapon_state_data {
     long weapon_definition_index;
     short multiplayer_weapon_identifier;
     short simulation_weapon_identifier;
@@ -149,7 +149,7 @@ struct s_simulation_unit_state_data : s_simulation_object_state_data {
     short parent_seat_index;
     real_vector3d desired_aiming_vector;
     s_unit_weapon_set desired_weapon_set;
-    s_simulation_unit_weapon_state weapons[4];
+    s_simulation_unit_weapon_state_data weapons[4];
     unsigned char grenade_counts[4];
     bool active_camo_active;
     float active_camo_maximum;
@@ -537,7 +537,7 @@ void c_simulation_unit_entity_definition::build_object_creation_data(long object
         const player_datum *player = player_get(unit->unit.player_index);
         unit_creation->appearance = player->configuration.client.appearance;
     } else {
-        const s_object_definition *model = (const s_object_definition *)tag_get('obje', unit->object.definition_index);
+        const _object_definition *model = (const _object_definition *)tag_get('obje', unit->object.definition_index);
         if (unit->object.variant_index != -1 && model->model.index != -1) {
             const s_model_definition *render_model = (const s_model_definition *)tag_get('hlmt', model->model.index);
             const s_model_variant *variant = &((s_model_variant *)render_model->variants.address)[unit->object.variant_index];
@@ -1702,7 +1702,7 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
             helper.finish_component();
             for (long weapon_index = 0; weapon_index < 4; weapon_index++) {
                 if (helper.write_component_header(18 + weapon_index, "weapon-type-exists")) {
-                    const s_simulation_unit_weapon_state *weapon = &state->weapons[weapon_index];
+                    const s_simulation_unit_weapon_state_data *weapon = &state->weapons[weapon_index];
                     simulation_write_definition_index("weapon-definition-index", packet, weapon->weapon_definition_index);
                     packet->write_integer("multiplayer-weapon-identifier", weapon->multiplayer_weapon_identifier + 1, 4);
                     packet->write_integer("simulation-weapon-identifier", weapon->simulation_weapon_identifier, 12);
@@ -1710,7 +1710,7 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                 }
                 helper.finish_component();
                 if (helper.write_component_header(22 + weapon_index, "weapon-state-exists")) {
-                    const s_simulation_unit_weapon_state *weapon = &state->weapons[weapon_index];
+                    const s_simulation_unit_weapon_state_data *weapon = &state->weapons[weapon_index];
                     packet->write_integer("rounds-loaded", weapon->rounds_loaded, 8);
                     packet->write_integer("rounds-inventory", weapon->rounds_inventory, 11);
                     simulation_game_units_write_quantized_real(packet, "age", weapon->age, k_simulation_game_units_quantize_minimum,
@@ -1830,7 +1830,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             valid = false;
     }
     for (long weapon_index = 0; weapon_index < 4; weapon_index++) {
-        s_simulation_unit_weapon_state *weapon = &state->weapons[weapon_index];
+        s_simulation_unit_weapon_state_data *weapon = &state->weapons[weapon_index];
         if (packet->read_bool("weapon-type-exists")) {
             weapon->weapon_definition_index = simulation_read_definition_index("weapon-definition-index", packet);
             weapon->multiplayer_weapon_identifier = (short)(packet->read_integer("multiplayer-weapon-identifier", 4) - 1);
@@ -2129,7 +2129,7 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
                 age = weapon_object->age;
                 if (weapon_definition->magazines.count() > 0)
                 {
-                    s_weapon_magazine *magazine = &weapon_object->magazines[0];
+                    weapon_magazine *magazine = &weapon_object->magazines[0];
                     rounds_inventory = magazine->rounds_loaded;
                     rounds_total = magazine->rounds_inventory;
                 }
@@ -2621,7 +2621,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
     }
     for (unsigned long weapon_index = 0; weapon_index < 4; weapon_index++)
     {
-        const s_simulation_unit_weapon_state *weapon = &state->weapons[weapon_index];
+        const s_simulation_unit_weapon_state_data *weapon = &state->weapons[weapon_index];
         if (TEST_BIT(update_mask, weapon_index + 18))
         {
             if (weapon->weapon_definition_index == -1 || tag_try_and_get_unsafe('weap', weapon->weapon_definition_index) != 0)

@@ -100,7 +100,7 @@ struct s_leaf_system_datum {
 
 
 
-struct leaf_system_new_leaf_definition
+struct s_leaf_type
 {
     unsigned short sprite_index;
     float frequency;
@@ -287,8 +287,8 @@ void leaf_system_sample_lighting(long leaf_system_index)
         long render_state_index = object_get_cached_render_state(datum->object_index);
         if (render_state_index != -1)
         {
-            s_visibility_cached_object_render_state *state =
-                datum_get<s_visibility_cached_object_render_state>((s_data_array *)g_cached_object_render_states, render_state_index);
+            object_render_state *state =
+                datum_get<object_render_state>((s_data_array *)g_cached_object_render_states, render_state_index);
             datum->lighting_sample.i = state->render_info.lightprobe_sample.light_probe_r[0] * 0.282095f;
             datum->lighting_sample.j = state->render_info.lightprobe_sample.light_probe_g[0] * 0.282095f;
             datum->lighting_sample.k = state->render_info.lightprobe_sample.light_probe_b[0] * 0.282095f;
@@ -414,7 +414,7 @@ long leaf_system_new(long definition_index, long object_index, real_matrix4x3 *m
             memset(datum->leaves, 0, sizeof(datum->leaves));
             for (long index = 0; index < definition->leaf_types.count; ++index)
             {
-                leaf_system_new_leaf_definition *leaf = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, index, leaf_system_new_leaf_definition);
+                s_leaf_type *leaf = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, index, s_leaf_type);
                 datum->total_leaf_frequency += leaf->frequency;
             }
             if (object_index != -1)
@@ -526,7 +526,7 @@ void leaf_system_emit(long leaf_system_index, float delta)
                 float weight = leaf_system_random_fraction() * datum->total_leaf_frequency;
                 for (long type_index = 0; type_index < definition->leaf_types.count; ++type_index)
                 {
-                    leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, type_index, leaf_system_new_leaf_definition);
+                    s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, type_index, s_leaf_type);
                     if (weight < type->frequency)
                     {
                         leaf->type = (unsigned char)type_index;
@@ -540,7 +540,7 @@ void leaf_system_emit(long leaf_system_index, float delta)
                     leaf_system_random_direction3d(&velocity);
                     if (leaf->type < definition->leaf_types.count)
                     {
-                        leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, leaf_system_new_leaf_definition);
+                        s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, s_leaf_type);
                         if (type->mass > 0.0f)
                             velocity.k -= type->mass;
                     }
@@ -638,7 +638,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                 if (leaf->type < definition->leaf_types.count)
                 {
                     const float k_drag_scale = 5.0f;
-                    leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, leaf_system_new_leaf_definition);
+                    s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, s_leaf_type);
                     velocity.i = velocity.i * (1.0f - type->horizontal_drag) + k_drag_scale * wind.i * type->horizontal_drag / delta;
                     velocity.j = velocity.j * (1.0f - type->horizontal_drag) + k_drag_scale * wind.j * type->horizontal_drag / delta;
                     velocity.k = velocity.k * (1.0f - type->vertical_drag) + k_drag_scale * wind.k * type->vertical_drag / delta;
@@ -832,7 +832,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                     long bitmap_index = 0;
                     if (leaf->type < definition->leaf_types.count)
                     {
-                        leaf_system_new_leaf_definition *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, leaf_system_new_leaf_definition);
+                        s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->type, s_leaf_type);
                         sprite_index = type->sprite_index;
                         if (type->geometry_scale.lower != 0.0f && type->geometry_scale.upper != 0.0f)
                             scale = type->geometry_scale.lower + leaf_system_seeded_real_random(&seed) * (type->geometry_scale.upper - type->geometry_scale.lower);
@@ -844,7 +844,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                         {
                             if (bitmap->sequences.count > 0)
                             {
-                                bitmap_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, 0, bitmap_sequence);
+                                bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, 0, bitmap_group_sequence);
                                 if (VALID_INDEX(sprite_index, sequence->sprites.count))
                                 {
                                     bitmap_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_sprite);

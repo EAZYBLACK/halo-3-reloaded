@@ -48,7 +48,7 @@ struct s_cache_files_windows_cached_map {
     long level;
 };
 
-struct s_cache_files_windows_pending_load {
+struct s_cache_file_copy_globals {
     s_cache_file_header header;
     c_synchronized_long copy_bytes_transferred;
     long copy_start_time;
@@ -74,12 +74,12 @@ struct s_cache_files_windows_pending_load {
     long checksum;
 };
 
-typedef char pending_load_copy_state_offset_check[(offsetof(s_cache_files_windows_pending_load, copy_state) == 0x3020) ? 1 : -1];
-typedef char pending_load_copy_abort_signal_offset_check[(sizeof(void *) != 4 || ((offsetof(s_cache_files_windows_pending_load, copy_abort_signal) == 0x3034))) ? 1 : -1];
-STATIC_ASSERT(offsetof(s_cache_files_windows_pending_load, source_file_size) == 0x3014, pending_load_bytes_total_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_files_windows_pending_load, buffer) == 0x303c, pending_load_copy_buffer_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_files_windows_pending_load, m_cached_maps) == 0x3148, pending_load_cached_maps_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_files_windows_pending_load, checksum) == 0x3350, pending_load_checksum_offset);
-STATIC_ASSERT_ABI32(sizeof(s_cache_files_windows_pending_load) == 0x3358, pending_load_size);
+typedef char pending_load_copy_state_offset_check[(offsetof(s_cache_file_copy_globals, copy_state) == 0x3020) ? 1 : -1];
+typedef char pending_load_copy_abort_signal_offset_check[(sizeof(void *) != 4 || ((offsetof(s_cache_file_copy_globals, copy_abort_signal) == 0x3034))) ? 1 : -1];
+STATIC_ASSERT(offsetof(s_cache_file_copy_globals, source_file_size) == 0x3014, pending_load_bytes_total_offset);
+STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, buffer) == 0x303c, pending_load_copy_buffer_offset);
+STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, m_cached_maps) == 0x3148, pending_load_cached_maps_offset);
+STATIC_ASSERT_ABI32(offsetof(s_cache_file_copy_globals, checksum) == 0x3350, pending_load_checksum_offset);
+STATIC_ASSERT_ABI32(sizeof(s_cache_file_copy_globals) == 0x3358, pending_load_size);
 
 #endif

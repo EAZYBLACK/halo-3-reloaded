@@ -77,7 +77,7 @@ void collision_model_fixup(long index)
         for (int region_index = 0; region_index < definition->regions.count; region_index = region_index + 1) {
             s_collision_model_region *region = &((s_collision_model_region *)definition->regions.address)[region_index];
             for (int permutation_index = 0; permutation_index < region->permutations.count; permutation_index = permutation_index + 1) {
-                s_collision_model_permutation *permutation = &((s_collision_model_permutation *)region->permutations.address)[permutation_index];
+                collision_model_permutation *permutation = &((collision_model_permutation *)region->permutations.address)[permutation_index];
 #ifdef HALO3_64BIT
                 unpack_collision_bsp_physics_block_64(&permutation->physics);
 #endif

@@ -48,7 +48,7 @@ struct ai_information_packet;
 
 // The creature motor block (creature_datum::creature.motor_state): the motor program state, then the ground program's own
 // fields.
-struct s_creature_ground_motor_state
+struct c_creature_ground_state
 {
   c_motor_program_state program_state;
   bool allow_movement_animation;                   // creature_ground_update sets it when the animation may pick the movement state
@@ -62,9 +62,9 @@ static __forceinline creature_datum *creature_ground_motor_program_get(long obje
   return OBJECT_GET(object_index, creature_datum, _object_mask_creature);
 }
 
-static __forceinline s_creature_ground_motor_state *creature_ground_motor_program_motor_state(creature_datum *creature)
+static __forceinline c_creature_ground_state *creature_ground_motor_program_motor_state(creature_datum *creature)
 {
-  return (s_creature_ground_motor_state *)object_header_block_get(creature, &creature->creature.motor_state);
+  return (c_creature_ground_state *)object_header_block_get(creature, &creature->creature.motor_state);
 }
 
 static __forceinline bool creature_ground_motor_program_airborne(const creature_datum *creature)
@@ -281,7 +281,7 @@ static __forceinline void creature_ground_motor_program_set_airborne(unsigned sh
 bool creature_ground_activate(long object_index)
 {
   creature_datum *creature = creature_ground_motor_program_get(object_index);
-  s_creature_ground_motor_state *motor_state = creature_ground_motor_program_motor_state(creature);
+  c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
   creature_ground_motor_program_set_airborne(creature->creature.flags);
   creature->creature.physics.set_mode(c_character_physics_component::_mode_ground);
   motor_task_set_mode_and_state(object_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
@@ -292,7 +292,7 @@ bool creature_ground_activate(long object_index)
 }
 
 // @address 0x2b664 k_creature_ground_airborne_delay
-static __forceinline float creature_ground_motor_program_airborne_duration(const creature_definition *definition)
+static __forceinline float creature_ground_motor_program_airborne_duration(const _creature_definition *definition)
 {
   bool longer_duration = (definition->physics.flags >> 3) & 1;
 #if defined(_XBOX) && !defined(__clang__)
@@ -315,8 +315,8 @@ static __forceinline float creature_ground_motor_program_dot(const real_vector3d
 void creature_update_turning(long object_index)
 {
   creature_datum *creature = creature_ground_motor_program_get(object_index);
-  creature_definition *definition =
-      TAG_GET('crea', creature_definition, creature->object.definition_index);
+  _creature_definition *definition =
+      TAG_GET('crea', _creature_definition, creature->object.definition_index);
   if (!motor_animation_resource_busy(object_index, _motor_resource_base))
   {
     float velocity = definition->turning_velocity_maximum;
@@ -379,9 +379,9 @@ e_motor_program creature_ground_move(long object_index, c_motor_request *request
   bool moved = motor_system_creature_move(object_index, &output);
   if (creature->object.havok_component_index != -1)
   {
-    s_creature_ground_motor_state *motor_state = creature_ground_motor_program_motor_state(creature);
-    creature_definition *definition =
-        TAG_GET('crea', creature_definition, creature->object.definition_index);
+    c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
+    _creature_definition *definition =
+        TAG_GET('crea', _creature_definition, creature->object.definition_index);
     bool jumping = creature_move_update_jumping(object_index);
     if (moved)
     {
@@ -423,7 +423,7 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
 {
   creature_datum *creature = creature_ground_motor_program_get(object_index);
   c_animation_manager *animation = (c_animation_manager *)object_header_block_get(creature, &creature->object.animation);
-  s_creature_ground_motor_state *motor_state = creature_ground_motor_program_motor_state(creature);
+  c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
   bool result = false;
   animation_control->mode_desired = 226;
   animation_control->state_desired = 226;

@@ -80,14 +80,14 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
 
     // 2. Inspect both outer equipment and any spawned equipment/object (types[2] spawner).
     const s_equipment_definition *inner_ed = 0;
-    const s_object_definition *spawn_od = 0;
+    const _object_definition *spawn_od = 0;
     const s_equipment_spawner_definition *sp = 0;
     unsigned long spawn_group = 0;
     if (ed->equipment_types[2].count > 0 && ed->equipment_types[2].address) {
         sp = (const s_equipment_spawner_definition *)ed->equipment_types[2].address;
         if (sp->spawned_object.index != NONE) {
             spawn_group = sp->spawned_object.group_tag;
-            spawn_od = (const s_object_definition *)tag_get(0, sp->spawned_object.index);
+            spawn_od = (const _object_definition *)tag_get(0, sp->spawned_object.index);
             if (spawn_group == 'eqip')
                 inner_ed = (const s_equipment_definition *)spawn_od;
             if (sp->spawn_area_radius > 0.5f && sp->spawn_area_radius < 30.0f)
@@ -104,11 +104,11 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
     }
 
     const s_equipment_definition *chk = inner_ed ? inner_ed : ed;
-    const s_equipment_proximity_mine_definition *mine_def = 0;
+    const s_equipment_type_proximity_mine *mine_def = 0;
     if (ed->equipment_types[3].count > 0 && ed->equipment_types[3].address)
-        mine_def = (const s_equipment_proximity_mine_definition *)ed->equipment_types[3].address;
+        mine_def = (const s_equipment_type_proximity_mine *)ed->equipment_types[3].address;
     else if (chk->equipment_types[3].count > 0 && chk->equipment_types[3].address)
-        mine_def = (const s_equipment_proximity_mine_definition *)chk->equipment_types[3].address;
+        mine_def = (const s_equipment_type_proximity_mine *)chk->equipment_types[3].address;
 
     if (ed->equipment_types[8].count > 0 || chk->equipment_types[8].count > 0) {
         info.kind = _bot_equip_regenerator;

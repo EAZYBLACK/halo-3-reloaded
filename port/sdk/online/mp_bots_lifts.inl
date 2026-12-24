@@ -303,7 +303,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                     continue;
             }
         }
-        const s_object_definition *odef = (const s_object_definition *)tag_get('obje', obj->definition_index);
+        const _object_definition *odef = (const _object_definition *)tag_get('obje', obj->definition_index);
         if (!odef || odef->model.index == NONE)
             continue;
         const s_model_definition *mdef = (const s_model_definition *)tag_get('hlmt', odef->model.index);

@@ -9,7 +9,7 @@
 struct actor_position_data;
 struct actor_starting_location_definition;
 union real_point3d;
-struct swarms_spawner_definition;
+struct swarm_spawner_definition;
 
 void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *allocator);
 void swarms_dispose_from_old_map();
@@ -22,7 +22,7 @@ long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data 
 bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *position, actor_position_data *out);
 void swarm_handle_creature_death(long creature_index, long damage_owner, short damage_type);
 void swarm_freeze(long swarm_index);
-short swarm_spawner_new(swarms_spawner_definition *definition);
+short swarm_spawner_new(swarm_spawner_definition *definition);
 long swarm_create_creature(long swarm_index, long character_index, long definition_index,
     actor_starting_location_definition *starting_location, bool exact_position, bool nondeterministic);
 void swarm_spawner_new_swarm(short index);

@@ -63,7 +63,7 @@ bool sound_effect_update_origin_sound_output_properties(long sound_index, long p
 c_smart_data_array<s_sound_effect_datum> g_sound_effect_data;
 
 // @address 0x20b140 sound_effect_new
-long sound_effect_new(const sound_effect_manager_definition *definition)
+long sound_effect_new(const s_sound_effect_definition *definition)
 {
     long effect_index = -1;
     if (definition->components.count != 0 && (effect_index = ::datum_new(g_sound_effect_data)) != -1)
@@ -96,7 +96,7 @@ static __forceinline const s_platform_sound_playback_definition *sound_effect_ma
     return result;
 }
 // @address 0x20b220 sound_playback_has_sound_effect_components
-bool sound_playback_has_sound_effect_components(long sound_index, long playback_index, const sound_effect_manager_definition **out_definition)
+bool sound_playback_has_sound_effect_components(long sound_index, long playback_index, const s_sound_effect_definition **out_definition)
 {
     bool result = false;
     const s_platform_sound_playback_definition *platform = game_sound_get_platform_playback_definition(sound_index, playback_index);
@@ -107,7 +107,7 @@ bool sound_playback_has_sound_effect_components(long sound_index, long playback_
     else if (playback_index == -1 && default_platform && default_platform->effects.count())
         selected = default_platform;
     if (selected) {
-        const sound_effect_manager_definition *effect = platform->effects.count() > 0 ? (sound_effect_manager_definition *)platform->effects.address : 0;
+        const s_sound_effect_definition *effect = platform->effects.count() > 0 ? (s_sound_effect_definition *)platform->effects.address : 0;
         if (effect) {
             result = effect->components.count > 0;
             *out_definition = effect;
@@ -329,7 +329,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
 long sound_effect_manager_create_impulse(long sound_index, s_sound_impulse_definition *impulse)
 {
     long playback_index = (impulse->valid_flags & 0x100) ? impulse->playback_designator : -1;
-    const sound_effect_manager_definition *effect_definition = 0;
+    const s_sound_effect_definition *effect_definition = 0;
     long effect_index = -1;
     long result;
     if (sound_playback_has_sound_effect_components(sound_index, playback_index, &effect_definition))
@@ -376,7 +376,7 @@ static __forceinline void sound_effect_manager_set_scale_manual_internal(long ef
 long sound_effect_manager_create_manual(long playback_index, float scale)
 {
     long effect_index = -1;
-    const sound_effect_manager_definition *definition = 0;
+    const s_sound_effect_definition *definition = 0;
     if (sound_playback_has_sound_effect_components(-1, playback_index, &definition))
     {
         effect_index = sound_effect_new(definition);
@@ -466,7 +466,7 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
     }
     // match: 0x20a8f8: value range assumption guides branch lowering
     __assume((unsigned long)effect_refresh_state < 3);
-    const sound_effect_manager_definition *definition = sound_effect->sound_effect_definition;
+    const s_sound_effect_definition *definition = sound_effect->sound_effect_definition;
     for (long component_index = 0; component_index < definition->components.count; ++component_index)
     {
         const sound_effect_manager_component *component = &definition->components.data[component_index];

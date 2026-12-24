@@ -7,15 +7,15 @@
 
 class c_tag_resource_cache_new;
 
-class c_tag_resource_error_receiver
+class c_io_result
 {
 public:
-    __forceinline c_tag_resource_error_receiver()
+    __forceinline c_io_result()
         : m_reserved(false), m_page_failed(false), m_read_failed(false), m_hash_failed(false), finished(false)
     {
     }
 
-    __forceinline ~c_tag_resource_error_receiver() {}
+    __forceinline ~c_io_result() {}
 
     virtual void report_page_failure();
     virtual void report_read_failure();
@@ -32,7 +32,7 @@ private:
 public:
     bool finished;
 };
-class c_tag_resource_controller_page_table_io_listener
+class c_tag_resource_page_table_io_listener
 {
 public:
     c_tag_resource_cache_new *m_resource_cache;
@@ -47,7 +47,7 @@ struct s_tag_resource_paging_partition
 // match: 0x2c2d08: noalias preserves caller live registers.
 extern "C" __declspec(noalias) s_tag_resource_paging_partition tag_resource_partition_priorities(unsigned __int64 *first, unsigned __int64 *last);
 class c_tag_resource_page_table_control_interface;
-class c_tag_resource_paging_page_filter;
+class c_tag_resource_cache_file_prefetch_set;
 class c_tag_resource_cache_controller;
 
 extern "C" void tag_resource_paging_controller_reset(c_tag_resource_cache_controller *controller,
@@ -58,9 +58,9 @@ extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_tab
 extern "C" void tag_resource_page_table_get_necessary_resource_space(c_tag_resource_page_table *table,
     unsigned long *out_necessary_size,
     unsigned long *out_reading_size);
-extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_table *table, c_tag_resource_paging_page_filter *filter);
+extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_table *table, c_tag_resource_cache_file_prefetch_set *filter);
 extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page_table *table);
-extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_controller_page_table_io_listener *listener);
+extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_page_table_io_listener *listener);
 
 class c_tag_resource_page_datum;
 struct s_tag_resource_page_hash_pair;
@@ -76,7 +76,7 @@ extern "C" void tag_resource_paging_fiber_dispose(s_tag_resource_paging_fiber *c
 extern "C" int tag_resource_cache_paging_decoder_get_byte(tag_resource_cache_paging_decoder_state *state);
 extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_table *table,
     long handle,
-    c_tag_resource_controller_page_table_io_listener *listener);
+    c_tag_resource_page_table_io_listener *listener);
 extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_resource_cache_paging_decoder_state *state);
 extern "C" void tag_resource_cache_paging_decoder_decode_huffman_output(tag_resource_cache_paging_decoder_state *state);
 extern "C" void __stdcall tag_resource_cache_paging_decoder_handle_fiber(void *decoder_state);
@@ -86,9 +86,9 @@ extern "C" void tag_resource_cache_paging_decoder_decode_stream(tag_resource_cac
 template<typename> class c_basic_buffer;
 class c_tag_resource_page_datum;
 
-extern "C" void tag_resource_page_handle_pending_flags(c_tag_resource_error_receiver *pending_flag_receiver, c_tag_resource_page_datum page_datum);
+extern "C" void tag_resource_page_handle_pending_flags(c_io_result *pending_flag_receiver, c_tag_resource_page_datum page_datum);
 extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *table, long handle, c_basic_buffer<void> buffer, bool verify,
-    c_tag_resource_controller_page_table_io_listener *listener);
+    c_tag_resource_page_table_io_listener *listener);
 extern c_tag_resource_paging_secondary_task g_tag_resource_paging_secondary_context;
 extern "C" void *tag_resource_paging_get_task_context(void);
 extern "C" void *tag_resource_paging_get_secondary_context(void);

@@ -25,7 +25,7 @@ struct s_effect_render_location {
     c_flags_no_init<long, short, 1> flags;
     char data[52];
 };
-struct s_effect_render_location_data {
+struct s_location_relocated {
     long location_index;
     char data[52];
 };

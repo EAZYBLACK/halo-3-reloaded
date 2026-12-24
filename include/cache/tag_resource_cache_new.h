@@ -31,15 +31,15 @@ struct s_tag_resource_cache_external_access_wrapped_flags : public c_wrapped_fla
 };
 
 
-struct s_tag_resource_cache_external_access_slot {
+struct s_page_resource_reference_range {
     short identifier;
     unsigned short first_resource_handle_index;
     unsigned short used_resource_handle_count;
     unsigned short resource_handle_count;
 };
-typedef char external_access_slot_resource_handle_count_offset[(offsetof(s_tag_resource_cache_external_access_slot, resource_handle_count) == 6) ? 1 : -1];
-struct s_tag_resource_cache_external_access_slot_owner {
-    __forceinline s_tag_resource_cache_external_access_slot_owner() : flags(0) {}
+typedef char external_access_slot_resource_handle_count_offset[(offsetof(s_page_resource_reference_range, resource_handle_count) == 6) ? 1 : -1];
+struct c_tag_resource_inverse_page_table {
+    __forceinline c_tag_resource_inverse_page_table() : flags(0) {}
     __forceinline void dispose_from_old_map()
     {
         tag_resource_cache_external_access_data_make_invalid(page_resource_references);
@@ -63,7 +63,7 @@ class c_tag_resource_cache_new;
 #include "cache/tag_resource_cache_external_access_dependencies.h"
 
 class c_tag_resource_control_datum;
-struct s_tag_resource_control_datum_data;
+struct s_tag_resource_control_datum;
 class c_tag_resource_page_table_control_interface;
 class c_tag_resource_runtime_active_set;
 class c_tag_resource_cache_controller;
@@ -90,7 +90,7 @@ public:
     void prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *old_map);
     c_allocation_base *m_tracking_data_allocator;
     void *m_tracking_allocation_base;
-    union { s_data_array *m_resources; c_smart_data_array<s_tag_resource_control_datum_data> m_resource_control_data; };
+    union { s_data_array *m_resources; c_smart_data_array<s_tag_resource_control_datum> m_resource_control_data; };
     s_tag_resource_cache_external_access_wrapped_flags m_optional_resources;
     s_tag_resource_cache_external_access_wrapped_flags m_usable_resources;
     s_tag_resource_cache_external_access_wrapped_flags m_potentially_active_resources;
@@ -151,7 +151,7 @@ class c_tag_resource_cache_new {
     void publish_necessary_resources(bool a, bool b);
     friend void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
-        c_tag_resource_error_receiver *flag_receiver);
+        c_io_result *flag_receiver);
     friend void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force);
     friend void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long size);
@@ -169,14 +169,14 @@ public:
     __forceinline void enable_optional_resources(bool enable) { m_enable_optional_resources = enable; }
     bool resource_is_locked_externally(long resource_handle);
     c_tag_resource_cache_new *m_published_interface_owner;
-    c_tag_resource_controller_page_table_io_listener m_page_table_io_listener;
+    c_tag_resource_page_table_io_listener m_page_table_io_listener;
     c_tag_resource_page_table m_cache_page_table;
     c_tag_resource_cache_controller m_cache_controller;
     c_tag_resource_address_cache m_cache_address_cache;
-    s_tag_resource_cache_external_access_slot_owner m_cache_inverse_page_table;
+    c_tag_resource_inverse_page_table m_cache_inverse_page_table;
     c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
     class c_tag_resource_cache_new_loaded_query *m_zone_set_resource_set;
-    class c_tag_resource_paging_page_filter *m_zone_set_prefetch_set;
+    class c_tag_resource_cache_file_prefetch_set *m_zone_set_prefetch_set;
     __declspec(align(32)) c_tag_resource_cache_thread_lock_lock_freeish m_access_cache_thread_lock;
     __declspec(align(32)) bool m_load_optional_resources_in_idle;
     bool m_flush_optional_pages_on_load;

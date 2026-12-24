@@ -2158,7 +2158,7 @@ extern "C" short ai_play_line_on_object(long object_index, long dialogue_id)
     if (dialogue_id != -1) {
         long playback_label = 0;
         float out_time = playing_time;
-        s_ai_mission_dialogue_variant *variant = (s_ai_mission_dialogue_variant *)ai_mission_dialogue_try_and_get_variant(dialogue_id,
+        mission_dialogue_variant *variant = (mission_dialogue_variant *)ai_mission_dialogue_try_and_get_variant(dialogue_id,
             0,
             &playback_label);
         if (variant != NULL) {

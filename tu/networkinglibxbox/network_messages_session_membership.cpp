@@ -591,7 +591,7 @@ static __forceinline void session_membership_register_type(c_network_message_typ
     long minimum_size, long maximum_size, session_membership_encode_proc encode, session_membership_decode_proc decode,
     session_membership_compare_proc compare, session_membership_dispose_proc dispose)
 {
-    s_network_message_type_definition *type = &c->m_message_types[id];
+    s_message_type *type = &c->m_message_types[id];
     type->name = name;
     type->flags = flags;
     type->message_size = minimum_size;

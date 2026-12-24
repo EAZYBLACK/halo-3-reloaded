@@ -223,7 +223,7 @@ bool c_simulation_device_entity_definition::entity_update_decode(
 unsigned long c_simulation_device_entity_definition::handle_object_update(long object_index, unsigned long update_mask, long state_data_size, void *state_data)
 {
     s_simulation_device_state_data *state = (s_simulation_device_state_data *)state_data;
-    device_datum *device = (device_datum *)object_get_and_verify_type(object_index, NONE);
+    _device_datum *device = (_device_datum *)object_get_and_verify_type(object_index, NONE);
     unsigned long updated_mask = 0;
     unsigned long object_update_mask = update_mask & 0x3fff;
     updated_mask |= c_simulation_object_entity_definition::object_handle_update(object_index, object_update_mask, (s_simulation_object_state_data *)state);
@@ -232,7 +232,7 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long o
         updated_mask |= 0x4000;
     }
     if ((update_mask & 0x8000) != 0 && device->position_group_index != -1) {
-        s_device_group_datum *group = datum_get<s_device_group_datum>(tls_device_groups_data(), device->position_group_index);
+        device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->position_group_index);
         if (state->position_group != group->desired_value) {
             state->position_group = group->desired_value;
             updated_mask |= 0x8000;
@@ -243,7 +243,7 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long o
         updated_mask |= 0x10000;
     }
     if ((update_mask & 0x20000) != 0 && device->power_group_index != -1) {
-        s_device_group_datum *group = datum_get<s_device_group_datum>(tls_device_groups_data(), device->power_group_index);
+        device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->power_group_index);
         if (state->power_group != group->desired_value) {
             state->power_group = group->desired_value;
             updated_mask |= 0x20000;
@@ -303,7 +303,7 @@ const real k_gear_speed_epsilon = 0.0001f; // machine_update's devices_position_
 // it in about ten updates). An error larger than half a second of the gear's motion (a gear the host stopped or set,
 // a long stall) is not jitter: snapped, as retail. A gear that does not turn, any other device, a forced update
 // (creation) and a game that is not a predicted client (film playback) apply the update as retail does.
-bool gear_predicted_position(long object_index, const device_datum *device, real position, real *corrected)
+bool gear_predicted_position(long object_index, const _device_datum *device, real position, real *corrected)
 {
     if (!game_simulation::game_is_predicted() || object_header_get(object_index)->object_type != _object_type_machine)
         return false;
@@ -339,7 +339,7 @@ void c_simulation_device_entity_definition::apply_device_position_update(long ob
     float position, bool position_group_changed, float position_group_position, bool power_changed, float power, bool power_group_changed,
     float power_group_power)
 {
-    device_datum *device = (device_datum *)object_get_and_verify_type(object_index, NONE);
+    _device_datum *device = (_device_datum *)object_get_and_verify_type(object_index, NONE);
     if (force || position_changed)
     {
         if (!(position < k_device_position_minimum || position > k_device_position_maximum))
@@ -355,7 +355,7 @@ void c_simulation_device_entity_definition::apply_device_position_update(long ob
             device->position_velocity = 0.0f;
             device_set_animation_changed(object_index);
             if (device->position_group_index != -1)
-                datum_get<s_device_group_datum>(tls_device_groups_data(), device->position_group_index)->desired_value = position;
+                datum_get<device_group_datum>(tls_device_groups_data(), device->position_group_index)->desired_value = position;
         }
     }
     if (force || position_group_changed)
@@ -378,7 +378,7 @@ void c_simulation_device_entity_definition::apply_device_position_update(long ob
             device->power_velocity = 0.0f;
             device_set_animation_changed(object_index);
             if (device->power_group_index != -1)
-                datum_get<s_device_group_datum>(tls_device_groups_data(), device->power_group_index)->desired_value = power;
+                datum_get<device_group_datum>(tls_device_groups_data(), device->power_group_index)->desired_value = power;
         }
     }
     if (force || power_group_changed)

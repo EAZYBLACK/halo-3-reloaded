@@ -66,7 +66,7 @@
 struct s_hopper_information;
 
 
-class c_font_cache;
+class c_font_cache_base;
 template <long k_maximum_count> class c_static_wchar_string;
 #include "saved_games/content_catalogue_types.h"
 #include "interface/gui_screen_pregame_selection_dependencies.h"
@@ -138,7 +138,7 @@ __forceinline c_gui_hopper_subitem_selectable_item_datasource::c_gui_hopper_subi
 }
 
 // @address 0x1f9e68 saved_game_item_metadata_set
-extern "C" void saved_game_item_metadata_set(s_saved_game_item_metadata *compact, const s_gui_selected_items_block *record)
+extern "C" void saved_game_item_metadata_set(s_saved_game_item_metadata *compact, const s_ui_saved_game_item_metadata *record)
 {
     memset(compact, 0, sizeof(*compact));
     compact->unique_id = record->unique_id;
@@ -909,8 +909,8 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
     screen->m_autosave_queue_metadata_file_type = -1;
     if (item->get_file_path((char *)item_path, 0x100)) {
         file_reference_create_from_path(&source_file, (const char *)item_path, false);
-        item->get_metadata((s_gui_selected_items_block *)item_metadata);
-        saved_game_item_metadata_set((s_saved_game_item_metadata *)compact_metadata, (const s_gui_selected_items_block *)item_metadata);
+        item->get_metadata((s_ui_saved_game_item_metadata *)item_metadata);
+        saved_game_item_metadata_set((s_saved_game_item_metadata *)compact_metadata, (const s_ui_saved_game_item_metadata *)item_metadata);
         memset(&desc, 0, sizeof(desc));
         desc.task.state = 0;
         desc.task.controller_index = transfer_controller;
@@ -1346,7 +1346,7 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
                 if (data) {
                     const c_gui_selected_item *item = data->get_gui_selected_item((list)->get_focused_element_handle());
                     if (item) {
-                        s_gui_selected_items_block metadata;
+                        s_ui_saved_game_item_metadata metadata;
                         s_saved_game_item_metadata dialog_compact;
                         s_saved_game_item_metadata file_compact;
                         switch (item->get_location()) {

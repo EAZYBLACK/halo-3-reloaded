@@ -8,7 +8,7 @@
 #include "cseries/cseries_types.h"
 #include "tag_files/tag_types.h"
 
-struct sound_effect_manager_definition;
+struct s_sound_effect_definition;
 struct s_platform_sound_override_mixbin_definition;
 struct s_sound_filter_definition;
 struct s_sound_pitch_lfo_definition;
@@ -24,7 +24,7 @@ struct s_platform_sound_playback_definition
     c_typed_tag_block<s_sound_filter_definition> filters;
     c_typed_tag_block<s_sound_pitch_lfo_definition> pitch_lfos;
     c_typed_tag_block<s_sound_filter_lfo_definition> filter_lfos;
-    c_typed_tag_block<sound_effect_manager_definition> effects;
+    c_typed_tag_block<s_sound_effect_definition> effects;
 };
 
 struct sound_effect_collection_entry

@@ -6,7 +6,7 @@
 #include "tag_files/tag_types.h"
 #include "cache/cache_file_tag_resource_element_types.h"
 
-struct s_cache_file_resource_handle_pair
+struct s_cache_file_resource_sections_location
 {
     short pageable_file_location_index;
     short optional_file_location_index;
@@ -26,19 +26,19 @@ struct s_cache_file_resource_shared_page
     long total_memory_size;
     c_typed_tag_block<s_cache_file_span> stream_locations;
 };
-struct s_cache_file_resource_fixed_array
+struct c_cache_file_resource_file_location_table
 {
     c_wrapped_array<s_cache_file_resource_shared_page> shared_pages;
     long count;
-    s_cache_file_tag_resource_element *elements;
+    s_cache_file_resource_file_location *elements;
     long m_handle_count;
-    s_cache_file_resource_handle_pair *handles;
+    s_cache_file_resource_sections_location *handles;
 
     unsigned char find_direct(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
     unsigned char find_with_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
     bool find_span(long list_index, unsigned long offset, long unused, unsigned long *result);
 };
-STATIC_ASSERT_ABI32(sizeof(s_cache_file_resource_fixed_array) == 0x18, cache_file_resource_fixed_array_size);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_resource_fixed_array, elements) == 0xc, cache_file_resource_elements_offset);
+STATIC_ASSERT_ABI32(sizeof(c_cache_file_resource_file_location_table) == 0x18, cache_file_resource_fixed_array_size);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_file_location_table, elements) == 0xc, cache_file_resource_elements_offset);
 
 #endif

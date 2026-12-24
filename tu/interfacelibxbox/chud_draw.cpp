@@ -115,7 +115,7 @@ struct s_widget_geometry;
 struct s_chud_aux_animation_data;
 class c_chud_navpoint_manager;
 struct s_chud_globals_definition;
-class c_font_cache;
+class c_font_cache_base;
 struct s_font_header;
 struct D3DPixelShader;
 struct D3DVertexShader;
@@ -199,7 +199,7 @@ struct s_chud_draw_widget_data
     s_chud_text_widget *widget_base;
 };
 
-struct s_widget_geometry_quad_fancy_vertex
+struct s_widget_geometry_vertex_fancy
 {
     real_point3d position;
     unsigned long color;
@@ -208,7 +208,7 @@ struct s_widget_geometry_quad_fancy_vertex
 
 struct s_widget_geometry_quad_fancy
 {
-    s_widget_geometry_quad_fancy_vertex corners[4];
+    s_widget_geometry_vertex_fancy corners[4];
 };
 
 struct s_chud_loading_screen
@@ -243,13 +243,13 @@ struct s_chud_loading_vertex
 // @address 0x1972f0 ??$chud_apply_widget_animation_definition_template@Treal_vector4d@@Us_chud_keyframe_texture@@@@YAXPAUs_chud_animation@@MMMPATreal_vector4d@@@Z
 // @address 0x199248 ??0c_chud_draw_string@@QAA@XZ
 // @address 0x1992c0 ??0c_draw_string@@QAA@XZ
-// @address 0x199f40 ?predict_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@@Z
-// @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
-// @address 0x19b380 ?draw_character@c_chud_draw_string@@EAAXPAVc_font_cache@@Uutf32@@KKMMMMMM@Z
+// @address 0x199f40 ?predict_character@c_chud_draw_string@@UAA_NPAVc_font_cache_base@@W4e_font_id@@Uutf32@@@Z
+// @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache_base@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
+// @address 0x19b380 ?draw_character@c_chud_draw_string@@EAAXPAVc_font_cache_base@@Uutf32@@KKMMMMMM@Z
 // @address 0x481d00 ??1c_chud_draw_string@@UAA@XZ
-// @address 0x2a1960 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBD@Z
-// @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBUutf32@@@Z
-// @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PB_W@Z
+// @address 0x2a1960 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PBD@Z
+// @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PBUutf32@@@Z
+// @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PB_W@Z
 // @address 0x19b578 ?chud_widget_geometry_add_character@@YAXPAUs_widget_geometry@@PBTreal_rectangle2d@@1M@Z
 // @address 0x19b670 render_camera_view_to_screen
 // @address 0x19b7f0 ?inverse_transform@c_curved_hud_test@@QAAXPATreal_point2d@@PAM1@Z
@@ -385,10 +385,10 @@ template void chud_apply_widget_animation_definition_template<real_vector4d, s_c
 // @address 0x1994b0 ?font_get_header@@YAPBUs_font_header@@J@Z
 
 // @address 0x1996c8 ?set_bounds@c_draw_string@@QAAXPBTrectangle2d@@@Z
-// @address 0x199838 ?precache_wchar_string_for_font@c_draw_string@@QAA_NPAVc_font_cache@@PB_WW4e_font_id@@@Z
-// @address 0x19a178 ?compute_wchar_string_bounds@c_draw_string@@QAA_NPAVc_font_cache@@PB_WPATrectangle2d@@2@Z
+// @address 0x199838 ?precache_wchar_string_for_font@c_draw_string@@QAA_NPAVc_font_cache_base@@PB_WW4e_font_id@@@Z
+// @address 0x19a178 ?compute_wchar_string_bounds@c_draw_string@@QAA_NPAVc_font_cache_base@@PB_WPATrectangle2d@@2@Z
 
-// @address 0x199788 ??0c_font_cache@@QAA@XZ
+// @address 0x199788 ??0c_font_cache_base@@QAA@XZ
 c_chud_draw_string::c_chud_draw_string() :
     m_geometry(0),
     m_scale(1.0f)
@@ -402,7 +402,7 @@ void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_
     if (geometry->quad_count < 96)
     {
         const float uv_scale = 0.001953125f;
-        s_widget_geometry_character *character = &geometry->quads[geometry->quad_count];
+        s_widget_geometry_quad_simple *character = &geometry->quads[geometry->quad_count];
         geometry->quad_count++;
 
         float half_width = 0.5f * (bounds->x1 - bounds->x0);
@@ -426,7 +426,7 @@ void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_
 extern "C" float chud_get_string_width(long, const wchar_t *string)
 {
     c_chud_draw_string draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     rectangle2d bounds;
     float width = 0.0f;
     bounds.x1 = 1000;
@@ -799,8 +799,8 @@ bool chud_bitmap_widget_compute_bitmap_info(long group_index, long sequence_inde
 
         if (sequence_index < group->sequences.count)
         {
-            bitmap_sequence *sequence = (bitmap_sequence *)tag_block_get_element_with_size(
-                &group->sequences, sequence_index, sizeof(bitmap_sequence));
+            bitmap_group_sequence *sequence = (bitmap_group_sequence *)tag_block_get_element_with_size(
+                &group->sequences, sequence_index, sizeof(bitmap_group_sequence));
             bitmap_index = MIN(MAX(sequence->first_bitmap_index, 0), group->bitmaps.count - 1);
             if (sequence->sprites.count > 0)
             {
@@ -1144,7 +1144,7 @@ else negative = false;
     }
     else
     {
-        s_chud_persistent_display_state *persistent = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
+        s_chud_shared_persistent_user_data *persistent = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
         switch (widget->input_string)
         {
         case _string_id_chud_variant_name: string->set(persistent->scoreboard_variant_name); break;
@@ -1580,7 +1580,7 @@ static __forceinline void chud_draw_blip_shape_get_bounds(s_chud_globals_definit
     if (chud_globals != 0 && table->blip_texture_reference.index != -1)
     {
         bitmap_group *definition = (bitmap_group *)tag_get('blip', table->blip_texture_reference.index);
-        bitmap_sequence *blip_shape = (bitmap_sequence *)tag_block_get_element_with_size(&definition->sequences, shape, sizeof(bitmap_sequence));
+        bitmap_group_sequence *blip_shape = (bitmap_group_sequence *)tag_block_get_element_with_size(&definition->sequences, shape, sizeof(bitmap_group_sequence));
         bitmap_sprite *shape_bounds = (bitmap_sprite *)tag_block_get_element_with_size(&blip_shape->sprites, 0, sizeof(bitmap_sprite));
         *bounds = shape_bounds->bounds;
     }
@@ -1602,7 +1602,7 @@ static __forceinline unsigned long chud_draw_blip_skin_color(s_chud_globals_defi
 // @address 0x19bca0 ?history_build_geometry@c_chud_motion_sensor@@AAAJJMPAUs_widget_geometry_quad_fancy@@J@Z
 long c_chud_motion_sensor::history_build_geometry(long history_index, float fraction, s_widget_geometry_quad_fancy *quad, long)
 {
-    s_motion_sensor_contact *history = &m_histories[history_index];
+    s_motion_sensor_history *history = &m_histories[history_index];
     long drawn = 0;
     const s_chud_curvature_info *view_scale = g_chud_draw_globals.current_curvature_info;
     const float blip_scale = view_scale->sensor_radius;
@@ -1762,7 +1762,7 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
         // match: 0x4b39e0: unreachable hint omits dead branch check
         default: __assume(0);
         }
-        s_chud_widget_animation_entry *reference = &static_cast<s_chud_widget_animation_entry *>(draw->widget_base->base.animations.address)[animation_index];
+        s_chud_widget_animation_block *reference = &static_cast<s_chud_widget_animation_block *>(draw->widget_base->base.animations.address)[animation_index];
         if (reference->animation.index != NONE)
         {
             s_chud_aux_animation_data aux;
@@ -1865,7 +1865,7 @@ void port_hud_queue_character(s_widget_geometry *geometry, long font, unsigned l
 
 static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *geometry, float screen_scale)
 {
-    s_widget_geometry_character quads[96];
+    s_widget_geometry_quad_simple quads[96];
     D3DTexture *textures[96];
     for (long i = 0; i < geometry->quad_count; ++i) {
         quads[i] = geometry->quads[i];
@@ -1886,7 +1886,7 @@ static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *
             textures[i] = port_hd_place_glyph(font, character, screen_scale, screen_scale, false, &position, &texels, &uv);
         if (!textures[i]) {
             // Atlas rollover, an unavailable device or an unsupported output size.
-            c_font_cache cache;
+            c_font_cache_base cache;
             long index;
             utf32 code = { character };
             if (!hardware_cache_load_character(&cache, (e_font_id)font, code, true, 0, &index)) {
@@ -2121,7 +2121,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
         {
             emblem_info *emblem = 0;
             draw_geometry = false;
-            s_chud_persistent_display_state *user = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
+            s_chud_shared_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
             if (widget->flags & (1 << 6)) emblem = &user->emblems[0];
             if (widget->flags & (1 << 7)) emblem = &user->emblems[1];
             if (widget->flags & (1 << 8)) emblem = &user->emblems[2];
@@ -2421,7 +2421,7 @@ static __forceinline unsigned long chud_draw_damage_skin_color(const s_chud_glob
 // @address 0x4b4460 chud_render_data_fetch_color_output
 extern "C" void chud_render_data_fetch_color_output(long user_index, short output_index, s_chud_widget_render_data *widget, real_vector4d *output)
 {
-    s_chud_persistent_display_state *user = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
+    s_chud_shared_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
     short index = output_index;
     s_chud_globals_definition *table = chud_globals;
     s_chud_draw_globals *draw_globals = &g_chud_draw_globals;
@@ -2572,7 +2572,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         break;
     case _chud_draw_anchor_tracked_object:
     {
-        s_chud_persistent_display_state *update = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
+        s_chud_shared_persistent_user_data *update = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
         if (update->lockable_target_available != 0 && chud_compute_anchor_basis_from_tracker(&update->lockable_target_tracker, basis, true))
         {
             anchor_point = basis->position;
@@ -3545,7 +3545,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         break;
     case _chud_draw_anchor_tracked_object:
     {
-        s_chud_persistent_display_state *update = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
+        s_chud_shared_persistent_user_data *update = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
         if (update->lockable_target_available != 0 && chud_compute_anchor_basis_from_tracker(&update->lockable_target_tracker, basis, true))
         {
             anchor_point = basis->position;
@@ -3729,7 +3729,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
 }
 typedef s_chud_medal_message s_chud_medal;
 
-typedef s_chud_text_entry s_chud_state_text;
+typedef s_state_message s_chud_state_text;
 
 static __forceinline void chud_draw_expand_pixel32(unsigned long pixel, real_vector4d *color)
 {
@@ -3770,7 +3770,7 @@ void c_chud_messaging_manager::draw(long user_index)
     message_geometry.texture_handle = NONE;
     for (long message_index = 0; message_index < 5; message_index++)
     {
-        s_chud_message *message = &m_messages[message_index];
+        s_normal_message *message = &m_messages[message_index];
         if (message->valid && message->precached &&
             chud_build_text_geometry((chud_navpoints_widget_geometry *)&message_geometry, message->text, 6, true, message->flash + 1.0f, 0))
         {

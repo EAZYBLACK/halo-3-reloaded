@@ -223,7 +223,7 @@ bool c_simulation_map_variant_group_entity_definition::create_game_entity(
 {
     long entity_data = *(const long *)creation_data;
     s_game_engine_globals *globals = tls_game_engine_globals();
-    s_simulation_gamestate_entity_datum *data_block = (s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data;
+    s_simulation_gamestate_entity *data_block = (s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data;
     data_block[datum_index_to_absolute_index(handle)].object_index = entity_data;
     globals->runtime_map_variant.m_gamestate_indices[entity_data] = handle;
     if (update_mask != 0) {

@@ -3,7 +3,7 @@
 
 #include "memory/data_types.h"
 
-struct s_impact_array {
+struct s_impact_array_datum {
     unsigned short identifier;
     short impact_count;
     long impact_indexes[32];

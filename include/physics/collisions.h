@@ -9,7 +9,7 @@ struct collision_feature_list;
 struct collision_result;
 union real_point3d;
 union real_vector3d;
-struct s_collision_bsp_test_context;
+struct structure_context;
 struct s_collision_test_flags;
 enum e_collision_result_type;
 
@@ -19,7 +19,7 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
     long second_ignore_object_index, e_collision_result_type *result_type);
 unsigned short collision_compute_cull_flags(s_collision_test_flags flags);
 
-bool instanced_geometry_test_vector_internal(const s_collision_bsp_test_context *context, long instance_index, unsigned long flags, unsigned long bsp_flags,
+bool instanced_geometry_test_vector_internal(const structure_context *context, long instance_index, unsigned long flags, unsigned long bsp_flags,
     const real_point3d *point, const real_vector3d *vector, collision_result *result);
 unsigned short collision_compute_object_cull_flags(long object_index);
 bool collision_find_good_projectile_point(const real_point3d *known_point, const real_point3d *desired_point,
@@ -29,7 +29,7 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
     long first_ignore_object_index, long second_ignore_object_index, collision_feature_list *features);
 extern "C" bool collision_test_instanced_geometry_instance(long structure_bsp_index, long instance_index, unsigned long flags,
     const real_point3d *point, const real_vector3d *vector, collision_result *result);
-bool instanced_geometry_test_point(const s_collision_bsp_test_context *context, long instance_index, unsigned long flags, const real_point3d *point);
+bool instanced_geometry_test_point(const structure_context *context, long instance_index, unsigned long flags, const real_point3d *point);
 bool collision_get_unobstructed_point(unsigned __int64 test_flags, const real_point3d *center, float radius,
     long first_ignore_object_index, long second_ignore_object_index, real_point3d *new_center, float *new_radius);
 extern "C" bool object_test_point_internal(long object_index, bool pretested, s_collision_test_flags flags, const real_point3d *point,

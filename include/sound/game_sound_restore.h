@@ -8,7 +8,7 @@ struct game_sound_restore_iterator
     unsigned long : 32;
     unsigned long : 32;
 };
-struct game_sound_restore_state
+struct s_looping_sound_music_state
 {
     long definition_index;
     unsigned long refresh_state;
@@ -17,6 +17,6 @@ struct game_sound_restore_state
     bool alternate;
 };
 
-extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *, game_sound_restore_state *);
+extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *, s_looping_sound_music_state *);
 
 #endif

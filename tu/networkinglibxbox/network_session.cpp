@@ -975,7 +975,7 @@ void c_network_session::reset_local_host_state(bool becoming_host) {
         (*(c_network_session_parameters *)m_session_parameters).transition_state(becoming_host);
 }
 void c_network_session::handoff_remove_peer_from_consideration(long peer_index) {
-    s_network_session_state_host_handoff *state_data = &m_local_state_data.host_handoff;
+    s_local_state_data_host_handoff *state_data = &m_local_state_data.host_handoff;
     state_data->handoff_eligible_peer_mask &= ~(1 << peer_index);
     if (state_data->handoff_peer_index == peer_index) {
         state_data->handoff_transition_sent = false;
@@ -1597,7 +1597,7 @@ bool c_network_session::create_session_for_remote_join(c_flags<e_session_creatio
         m_session_membership.reset_membership();
         (*(c_network_session_parameters *)m_session_parameters).clear();
         time_set(-(long)network_time_get());
-        s_network_session_state_peer_creating state;
+        s_local_state_data_peer_creating state;
         unsigned int state_size = sizeof(state);
         memset(&state, 0, state_size);
         state.transport_platform = (e_transport_platform)transport_platform;
@@ -1636,7 +1636,7 @@ bool c_network_session::handle_leave_internal(long peer_index)
         result = true;
     } else if (state == 9) {
         unsigned long peer_mask = 1 << peer_index;
-        s_network_session_state_host_reestablish *state_data = &m_local_state_data.host_reestablish;
+        s_local_state_data_host_reestablish *state_data = &m_local_state_data.host_reestablish;
         if ((state_data->reestablish_leaving_peer_flags & peer_mask) == 0)
             state_data->reestablish_leaving_peer_flags |= peer_mask;
         result = true;
@@ -2080,7 +2080,7 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
 // @address 0x3e7268 ?check_to_send_host_reestablish@c_network_session@@AAAXXZ
 void c_network_session::check_to_send_host_reestablish(void)
 {
-    s_network_session_state_host_reestablish *local_state = &m_local_state_data.host_reestablish;
+    s_local_state_data_host_reestablish *local_state = &m_local_state_data.host_reestablish;
     bool send_to_all = false;
     int last_time;
     int now;

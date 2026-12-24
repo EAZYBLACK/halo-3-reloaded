@@ -132,7 +132,7 @@ class c_game_results;
 #include <new>
 #include "interface/gui_screens/campaign/gui_screen_campaign_options.h"
 
-class c_font_cache;
+class c_font_cache_base;
 
 class c_player_select_actions_datasource : public c_gui_ordered_data {
 public:
@@ -1592,7 +1592,7 @@ static __forceinline short gui_player_select_screen_widget_bitmap_frame_count(lo
     if (bitmap)
     {
         if (bitmap->sequences.count)
-            count = (short)((const bitmap_sequence *)bitmap->sequences.address)->sprites.count;
+            count = (short)((const bitmap_group_sequence *)bitmap->sequences.address)->sprites.count;
         else
             count = (short)bitmap->bitmaps.count;
     }

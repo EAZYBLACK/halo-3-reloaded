@@ -655,8 +655,8 @@ extern "C" bool throw_move_to_hand(long unit_index, long projectile_definition_i
     weapon_actions_grenade_damage_owner_set(&owner, unit_index, weapon_actions_grenade_player_index(unit), unit->unit.team);
     object_placement_data_new(&placement, projectile_definition_index, unit_index, &owner);
     placement.flags |= 4;
-    const s_object_definition *definition =
-        (const s_object_definition *)tag_get('obje', projectile_definition_index);
+    const _object_definition *definition =
+        (const _object_definition *)tag_get('obje', projectile_definition_index);
     const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
     object_marker hand_marker;
     internal_object_get_markers_by_string_id(unit_index, 225, &hand_marker, 1, false);
@@ -814,10 +814,10 @@ static __forceinline bool weapon_actions_actor_get_grenade_override(long actor_i
     return result;
 }
 
-static __forceinline s_grenade_definition *weapon_actions_grenade_definition_get(long grenade_type)
+static __forceinline s_game_globals_grenade *weapon_actions_grenade_definition_get(long grenade_type)
 {
     return ((s_game_globals *)global_game_globals)->grenades.count()
-        ? &((s_grenade_definition *)((s_game_globals *)global_game_globals)->grenades.address)[grenade_type]
+        ? &((s_game_globals_grenade *)((s_game_globals *)global_game_globals)->grenades.address)[grenade_type]
         : 0;
 }
 
@@ -1398,16 +1398,16 @@ static __forceinline long weapon_actions_grenade_inventory_get_weapon(long unit_
     return weapon_actions_grenade_inventory_get_weapon(unit, slot);
 }
 
-static __forceinline s_grenade_definition *weapon_actions_grenade_info_get(long grenade_type)
+static __forceinline s_game_globals_grenade *weapon_actions_grenade_info_get(long grenade_type)
 {
     const s_tag_block &block = ((const s_game_globals *)global_game_globals)->grenades;
-    return block.count ? &((s_grenade_definition *)block.address)[grenade_type] : 0;
+    return block.count ? &((s_game_globals_grenade *)block.address)[grenade_type] : 0;
 }
 
 // @address 0x396390 ?unit_action_throw_grenade_submit@@YA_NJPBUaction_request@@@Z
 bool unit_action_throw_grenade_submit(long unit_index, const action_request *request)
 {
-    s_grenade_definition *grenades = 0;
+    s_game_globals_grenade *grenades = 0;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_weapon_action_block *block = weapon_actions_header_block_get(unit);
     long weapon_index = weapon_actions_grenade_inventory_get_weapon(

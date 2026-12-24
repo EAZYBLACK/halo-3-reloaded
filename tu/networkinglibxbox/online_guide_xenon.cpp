@@ -492,9 +492,9 @@ extern "C" void online_guide_handle_custom_action_pressed(void)
     }
 }
 
-// @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_compose_text@@@Z
+// @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_custom_message_text@@@Z
 void online_guide_show_file_share_recommendation(e_controller_index controller_index, unsigned __int64 xuid, long value, const char *name,
-    const s_service_record_identity *identity, const s_compose_text *texts)
+    const s_service_record_identity *identity, const s_custom_message_text *texts)
 {
     if (!g_online_guide_globals.compose.busy())
     {
@@ -784,7 +784,7 @@ extern "C" void online_guide_update_service_record(void)
         long state = g_online_service_record_manager.state;
         if (state == 2)
         {
-            s_service_record_buffer *session_data = 0;
+            c_online_service_record *session_data = 0;
             if (g_online_service_record_manager.xuid == g_online_guide_globals.xuid &&
                 network_http_buffer_downloader_get_public_status(
                     g_online_service_record_manager.downloader.m_internal_status) == 2)

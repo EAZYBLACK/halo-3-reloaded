@@ -18,7 +18,7 @@
 
 // @address 0x8e64d8 g_network_time_globals
 extern "C" {
-s_network_time_override g_network_time_globals;
+s_network_time_globals g_network_time_globals;
 }
 
 void c_simulation_view::synchronous_catchup_complete()

@@ -3,14 +3,14 @@
 
 #include <stddef.h>
 
-struct s_damage_model_material;
+struct s_model_material;
 struct s_model_damage_info;
 union real_vector3d;
 
 struct s_damage_response_data {
     union {
-        const s_damage_model_material *section_ref;
-        const s_damage_model_material *material;
+        const s_model_material *section_ref;
+        const s_model_material *material;
     };
     const s_model_damage_info *damage_info;
     short body_part;

@@ -189,7 +189,7 @@ struct network_globals_online_initialization_view
     s_voice_interface_globals voice;
     __declspec(align(8)) s_online_url_name_globals url;
     s_transport_qos_globals qos;
-    s_bandwidth_globals bandwidth;
+    s_network_bandwidth_globals bandwidth;
     s_network_search_globals searches;
     s_online_lsp_globals lsp;
     s_network_broadcast_search_globals broadcast;
@@ -211,7 +211,7 @@ typedef char network_globals_online_broadcast_offset[(offsetof(network_globals_o
 struct network_globals_online_initialization_view
 {
     s_transport_globals &transport;
-    s_bandwidth_globals &bandwidth;
+    s_network_bandwidth_globals &bandwidth;
     s_network_broadcast_search_globals &broadcast;
 };
 #endif
@@ -695,7 +695,7 @@ static __forceinline void network_globals_register_message(c_network_message_typ
     void (*encode)(c_bitstream *, long, const void *), bool (*decode)(c_bitstream *, long, void *),
     bool (*compare)(long, void *, void *), void (*dispose)(long, void *))
 {
-    s_network_message_type_definition *definition = &collection->m_message_types[index];
+    s_message_type *definition = &collection->m_message_types[index];
     definition->name = name;
     definition->flags = flags;
     definition->message_size = minimum_size;
@@ -810,7 +810,7 @@ static __forceinline void network_globals_register_observer(c_network_message_ha
 }
 static __forceinline bool network_globals_initialize_bandwidth(c_network_observer *observer)
 {
-    s_bandwidth_globals &storage = network_globals_online_storage().bandwidth;
+    s_network_bandwidth_globals &storage = network_globals_online_storage().bandwidth;
     storage.observer = observer;
     storage.configuration = &g_network_configuration.bandwidth;
     storage.online_network_environment = false;

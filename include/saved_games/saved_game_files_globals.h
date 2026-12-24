@@ -11,7 +11,7 @@
 struct s_saved_game_files_globals
 {
     long flags;
-    s_saved_game_files_context saved_game_file_text_parse_data;
+    s_saved_game_file_text_parser_input saved_game_file_text_parse_data;
     c_magic_string_game_tag_parser parsers[4];
 };
 

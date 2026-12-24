@@ -19,13 +19,13 @@ extern s_simple_font_globals g_simple_font_globals;
 
 extern "C" int rasterizer_text_cache_initialize(void);
 
-class c_font_cache;
+class c_font_cache_base;
 struct s_rasterizer_text_bitmap_slot;
 
 extern "C" void rasterizer_text_cache_flush(void);
 extern "C" void rasterizer_text_cache_dispose(void);
 extern "C" void reset_hardware_character_array(void);
-extern "C" int rasterizer_text_find_entry(c_font_cache *font_cache, unsigned long key);
+extern "C" int rasterizer_text_find_entry(c_font_cache_base *font_cache, unsigned long key);
 extern "C" void rasterizer_text_initialize_bitmap_slot(struct s_rasterizer_text_bitmap_slot *slot);
 extern "C" bool simple_font_begin_rendering(float scale, bool shadow_enabled);
 extern "C" void simple_font_render_text(simple_font::s_font_data *font, long x, long y, long column_limit, long flags,
@@ -33,7 +33,7 @@ extern "C" void simple_font_render_text(simple_font::s_font_data *font, long x, 
 
 struct s_font_character;
 
-extern "C" long hardware_cache_add_character( c_font_cache *font_cache, e_font_id font, utf32 character,
+extern "C" long hardware_cache_add_character( c_font_cache_base *font_cache, e_font_id font, utf32 character,
     unsigned long key, long data_index, const s_font_character *font_character);
 
 class c_rasterizer_texture_ref;
@@ -54,21 +54,21 @@ public:
     {
         memset(m_characters, 0, sizeof(m_characters));
     }
-    virtual bool draw(c_font_cache *font_cache, const char *string)
+    virtual bool draw(c_font_cache_base *font_cache, const char *string)
     {
         return c_draw_string::draw(font_cache, string);
     }
-    virtual bool draw(c_font_cache *font_cache, const wchar_t *string)
+    virtual bool draw(c_font_cache_base *font_cache, const wchar_t *string)
     {
         return c_draw_string::draw(font_cache, string);
     }
-    virtual bool draw(c_font_cache *font_cache, const utf32 *string);
-    virtual bool predict_character(c_font_cache *font_cache, e_font_id font, utf32 character);
-    virtual bool precache_character(c_font_cache *font_cache, e_font_id font, utf32 character, const s_font_character **out_character);
+    virtual bool draw(c_font_cache_base *font_cache, const utf32 *string);
+    virtual bool predict_character(c_font_cache_base *font_cache, e_font_id font, utf32 character);
+    virtual bool precache_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, const s_font_character **out_character);
     void flush();
 
 private:
-    virtual void draw_character(c_font_cache *font_cache, e_font_id font, utf32 character, unsigned long color, unsigned long shadow_color,
+    virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color, unsigned long shadow_color,
         float x, float y, float tx, float ty, float width, float height);
 
     unsigned long m_color;

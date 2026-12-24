@@ -283,8 +283,8 @@ extern "C" void particle_build_common_effect_vectors(c_tag_index owner_index, lo
         InterlockedPushEntrySList(&g_effect_pending_pool.pending, node);
     }
 }
-// @address 0x2c9490 ?spawn_sound@c_particle@@ABAXPBUs_particle_collision_entry@@PBVc_particle_collision_event@@@Z
-void c_particle::spawn_sound(const s_particle_collision_entry *entry, const c_particle_collision_event *) const
+// @address 0x2c9490 ?spawn_sound@c_particle@@ABAXPBUs_particle_attachment@@PBVc_particle_collision_event@@@Z
+void c_particle::spawn_sound(const s_particle_attachment *entry, const c_particle_collision_event *) const
 {
     struct {
         s_sound_location sound;
@@ -342,7 +342,7 @@ static __forceinline c_global_material_type particle_material_from_index(short i
 }
 
 // @address 0x2c9590 particle_spawn_material_effect
-extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_collision_entry *source,
+extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_attachment *source,
     s_particle_impact_effect *impact, long sweetener_size)
 {
     s_location location;
@@ -375,7 +375,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
     const c_particle_emitter *emitter = &((c_particle_emitter *)emitters->data)[(particle->m_emitter_index & 0xffffUL)];
     const c_particle_location *location = &((c_particle_location *)locations->data)[(emitter->m_location_index & 0xffffUL)];
     const c_particle_system *part = &((c_particle_system *)particles->data)[(location->m_parent_system_index & 0xffffUL)];
-    const s_effect_definition *tag = (const s_effect_definition *)
+    const effect_definition *tag = (const effect_definition *)
         global_tag_instances[datum_index_to_absolute_index(part->m_definition_index)].definition;
     const c_particle_system_definition *group = &((const s_particle_movement_effect_event *)tag->events.address)[part->m_event_block_index]
         .particle_systems[part->m_particle_system_definition_index];
@@ -387,7 +387,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
         def = 0;
     float zero = 0.0f;
     for (long count = 0; (unsigned)count < def->count; count++) {
-        const s_particle_collision_entry *entry = &def->entries[count];
+        const s_particle_attachment *entry = &def->entries[count];
         if (type == (long)entry->type) {
             long owner = entry->reference.index;
             if (owner != -1) {
@@ -396,7 +396,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                     if (group_tag != 0x666f6f74) {
                         particle->spawn_sound(entry, collision_event);
                     } else {
-                        particle_spawn_material_effect((c_particle *)particle, (s_particle_collision_entry *)entry,
+                        particle_spawn_material_effect((c_particle *)particle, (s_particle_attachment *)entry,
                             (s_particle_impact_effect *)collision_event, !(bool)((def->flags >> 4) & 1) ? -1 : 0);
                     }
                 } else {

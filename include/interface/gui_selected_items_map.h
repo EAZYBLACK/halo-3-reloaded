@@ -12,7 +12,7 @@
 
 #include "interface/gui_screens/scoreboard/gui_screen_scoreboard.h"
 
-struct s_gui_selected_items_map_category_entry
+struct s_map_category
 {
     long type;
     long id;
@@ -39,11 +39,11 @@ public:
     c_static_wchar_string<256> m_recent_item_description;
     c_static_wchar_string<48> m_file_share_name;
     c_static_wchar_string<256> m_file_share_description;
-    s_gui_selected_items_map_category_entry m_maps[50];
+    s_map_category m_maps[50];
     long m_map_count;
 };
 
-typedef char gui_map_category_entry_size[(sizeof(s_gui_selected_items_map_category_entry) == 0x26c) ? 1 : -1];
+typedef char gui_map_category_entry_size[(sizeof(s_map_category) == 0x26c) ? 1 : -1];
 typedef char gui_map_category_items_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_map_category_datasource, m_maps) == 0x5cc))) ? 1 : -1];
 typedef char gui_map_category_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_map_category_datasource, m_map_count) == 0x7ee4))) ? 1 : -1];
 
@@ -53,7 +53,7 @@ class c_gui_map_selected_item : public c_gui_simple_selected_item
 {
 public:
     c_gui_map_selected_item();
-    c_gui_map_selected_item(const s_gui_selected_items_block *metadata, e_gui_selected_item_location location,
+    c_gui_map_selected_item(const s_ui_saved_game_item_metadata *metadata, e_gui_selected_item_location location,
         long controller_index, const s_file_reference *file, long sort_order, long, unsigned char enabled, unsigned char corrupt);
     virtual bool get_file_path(char *buffer, long size) const;
     __forceinline long get_special_item_type() const { return m_special_item_type; }

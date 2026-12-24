@@ -15,13 +15,13 @@
 struct firing_position_definition;
 
 // Combat tests and evaluation state for selecting an actor's firing position.
-struct actor_firing_position_combat_test {
+struct firing_position_attack_vector {
  short type;
  real_point3d origin;
  real_vector3d vector;
  long object_index;
 };
-struct actor_firing_position_influence {
+struct firing_position_influence_point {
  bool reject;
  bool attract;
  float radius;
@@ -75,11 +75,11 @@ struct firing_position_evaluation_context {
  float directional_weight;
  char pad68[8];
  long influence_point_count;
- actor_firing_position_influence influence_point[32];
+ firing_position_influence_point influence_point[32];
  short attack_vector_count;
  short friend_attack_vector_count;
  short dangerous_enemy_attack_vector_count;
- actor_firing_position_combat_test attack_vectors[32];
+ firing_position_attack_vector attack_vectors[32];
  bool has_gun_offset_stand;
  real_vector3d gun_offset_stand;
  real_point3d center_of_mass;
@@ -139,7 +139,7 @@ typedef char firing_position_evaluation_context_size_must_be_0x1724[(sizeof(firi
 typedef char firing_position_size_must_be_0x88[(sizeof(void *) != 4 || ((sizeof(firing_position) == 0x88) )) ? 1 : -1];
 typedef char firing_context_flee_mode_offset[((offsetof(firing_position_evaluation_context, use_last_visible_target_position)) == 0x53) ? 1 : -1];
 typedef char firing_context_influence_point_offset[((offsetof(firing_position_evaluation_context, influence_point)) == 0x74) ? 1 : -1];
-typedef char firing_influence_size[(sizeof(actor_firing_position_influence) == 20) ? 1 : -1];
+typedef char firing_influence_size[(sizeof(firing_position_influence_point) == 20) ? 1 : -1];
 
 
 // Functions defined in tu/ailibxbox/actor_firing_position.cpp.
@@ -204,9 +204,9 @@ extern short global_temporary_sort_firing_position_count;
 
 // Member boundaries around implicit alignment gaps.
 typedef char actor_firing_position_combat_test_origin_layout[
-    (offsetof(actor_firing_position_combat_test, origin) == 4) ? 1 : -1];
+    (offsetof(firing_position_attack_vector, origin) == 4) ? 1 : -1];
 typedef char actor_firing_position_influence_radius_layout[
-    (offsetof(actor_firing_position_influence, radius) == 4) ? 1 : -1];
+    (offsetof(firing_position_influence_point, radius) == 4) ? 1 : -1];
 typedef char firing_position_evaluation_context_mode_data_layout[
     (offsetof(firing_position_evaluation_context, panic) == 4 &&
      offsetof(firing_position_evaluation_context, panic_minimum_distance) == 8) ? 1 : -1];

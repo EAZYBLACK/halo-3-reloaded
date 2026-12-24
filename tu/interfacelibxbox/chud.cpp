@@ -247,7 +247,7 @@ struct s_chud_curve_2d
 #endif
 };
 
-struct s_chud_curve_follower_2d {
+struct s_cortana_effect_3d {
     long flags;
     real_point3d source_mix;
     real_point2d effect_default;
@@ -255,7 +255,7 @@ struct s_chud_curve_follower_2d {
     real_point3d dest_mix;
 };
 
-struct s_chud_strip_point
+struct s_cortana_tentacle_point
 {
     real_point2d position;
     real_vector2d tangent;
@@ -283,7 +283,7 @@ struct s_chud_cinematic_curve_set
 
 struct s_chud_cinematic_strip
 {
-    s_chud_strip_point points[32];
+    s_cortana_tentacle_point points[32];
     long point_count;
 };
 
@@ -482,11 +482,11 @@ long chud_compute_unit_backpack_weapon_index(long unit_index)
     return backpack_weapon;
 }
 
-typedef char chud_saved_film_recording_start_theta_offset[(offsetof(chud_saved_film_progress, recording_start_theta) == 0x14) ? 1 : -1];
-typedef char chud_saved_film_recording_offset[(offsetof(chud_saved_film_progress, recording) == 0x18) ? 1 : -1];
+typedef char chud_saved_film_recording_start_theta_offset[(offsetof(s_saved_film_hud_interface_state, recording_start_theta) == 0x14) ? 1 : -1];
+typedef char chud_saved_film_recording_offset[(offsetof(s_saved_film_hud_interface_state, recording) == 0x18) ? 1 : -1];
 
 // @address 0x140d98 chud_update_progress_timer
-extern "C" void chud_update_progress_timer(chud_saved_film_progress *timer)
+extern "C" void chud_update_progress_timer(s_saved_film_hud_interface_state *timer)
 {
     long state = saved_film_snippet_globals.current_state;
     if (state == _saved_film_snippet_state_recording ||
@@ -582,7 +582,7 @@ struct s_chud_widget_conditions
         return !required || (required & flags) != 0;
     }
 
-    bool matches(const state *candidate, const weapon_state *weapon) const
+    bool matches(const state *candidate, const s_chud_definition_weapon_state *weapon) const
     {
         if (!candidate)
             return true;
@@ -605,7 +605,7 @@ static const state *chud_first_widget_state(const c_typed_tag_block<state> &stat
 }
 
 static bool chud_widget_active(long user_index, s_chud_widget_base *widget, s_chud_widget_collection *collection,
-    const weapon_state *weapon, const s_chud_widget_conditions &conditions)
+    const s_chud_definition_weapon_state *weapon, const s_chud_widget_conditions &conditions)
 {
     return conditions.matches(chud_first_widget_state(collection->states), weapon) &&
         conditions.matches(chud_first_widget_state(widget->state_data), weapon) &&
@@ -617,12 +617,12 @@ static bool chud_widget_active(long user_index, s_chud_widget_base *widget, s_ch
 bool c_chud_update_user_data::widget_definition_should_be_active(
     s_chud_widget_base *widget, s_chud_widget_collection *collection, long index)
 {
-    const weapon_state *weapon = find_weapon_state(index);
+    const s_chud_definition_weapon_state *weapon = find_weapon_state(index);
     return (weapon || index == -1) && chud_widget_active(user_index, widget, collection, weapon, s_chud_widget_conditions(*this));
 }
 
 static bool chud_widget_flashing(s_chud_widget_base *widget, s_chud_widget_collection *collection,
-    const weapon_state *weapon, long flashing)
+    const s_chud_definition_weapon_state *weapon, long flashing)
 {
     const state *states[] = { chud_first_widget_state(collection->states), chud_first_widget_state(widget->state_data) };
     for (long i = 0; i < NUMBEROF(states); ++i) {
@@ -657,7 +657,7 @@ __forceinline void c_chud_impulse_manager::picked_up_grenade(long grenade_index)
 {
     s_game_globals *globals = global_game_globals;
     for (long index = 0; index < globals->grenades.count(); ++index) {
-        s_grenade_definition *element = globals->grenades.count() ? &globals->grenades[index] : 0;
+        s_game_globals_grenade *element = globals->grenades.count() ? &globals->grenades[index] : 0;
         if (element && element->item.index == grenade_index) {
             ++grenade_pickups[index];
             break;
@@ -1119,9 +1119,9 @@ static __forceinline void chud_unattached_looping_sound_stop(long sound_index)
     game_looping_sound_datum *sound = &((game_looping_sound_datum *)game_looping_sound_data->data)[(unsigned short)sound_index];
     sound->flags.set(1, true);
 }
-static __forceinline chud_sound_reference *chud_sound_block_get_element(s_tag_block *block, long index)
+static __forceinline chud_sound_element_definition *chud_sound_block_get_element(s_tag_block *block, long index)
 {
-    return &((chud_sound_reference *)block->address)[index];
+    return &((chud_sound_element_definition *)block->address)[index];
 }
 // @address 0x489988 ?chud_play_sound@@YAXJJPAUs_tag_block@@PAJPAG@Z
 void chud_play_sound(long unused, long mask, s_tag_block *block, long *sounds, unsigned short *flags)
@@ -1132,7 +1132,7 @@ void chud_play_sound(long unused, long mask, s_tag_block *block, long *sounds, u
 #endif
     for (short i = 0; i < block->count && i < 8; i++)
     {
-        chud_sound_reference *reference = chud_sound_block_get_element(block, i);
+        chud_sound_element_definition *reference = chud_sound_block_get_element(block, i);
         if ((reference->type_flags & mask) != 0)
         {
             switch (reference->sound.group_tag)
@@ -1520,11 +1520,11 @@ extern "C" void chud_compute_follower_value_3d(s_chud_curve_follower *follower, 
 
 
 // 0x4e43e8
-typedef char s_chud_curve_follower_2d_size[(sizeof(s_chud_curve_follower_2d) == 0x30) ? 1 : -1];
-typedef char s_chud_curve_follower_2d_dest_mix_offset[(offsetof(s_chud_curve_follower_2d, dest_mix) == 0x24) ? 1 : -1];
+typedef char s_chud_curve_follower_2d_size[(sizeof(s_cortana_effect_3d) == 0x30) ? 1 : -1];
+typedef char s_chud_curve_follower_2d_dest_mix_offset[(offsetof(s_cortana_effect_3d, dest_mix) == 0x24) ? 1 : -1];
 
 // @address 0x4fdff8 chud_compute_follower_value_2d
-extern "C" void chud_compute_follower_value_2d(s_chud_curve_follower_2d *follower, unsigned long frame, real_point2d *position,
+extern "C" void chud_compute_follower_value_2d(s_cortana_effect_3d *follower, unsigned long frame, real_point2d *position,
     real_point3d *offset, real_point3d *secondary)
 {
     *position = follower->effect_default;
@@ -1542,7 +1542,7 @@ extern "C" void chud_compute_follower_value_2d(s_chud_curve_follower_2d *followe
         *secondary = follower->dest_mix;
 }
 
-struct s_chud_persistent_display_state;
+struct s_chud_shared_persistent_user_data;
 
 
 static __forceinline void chud_strip_set_point2d(real_point2d *point, float x, float y)
@@ -1552,13 +1552,13 @@ static __forceinline void chud_strip_set_point2d(real_point2d *point, float x, f
 }
 
 
-static __forceinline void chud_strip_add_quad(s_widget_geometry *geometry, const s_chud_strip_point *points, long index, float u0,
+static __forceinline void chud_strip_add_quad(s_widget_geometry *geometry, const s_cortana_tentacle_point *points, long index, float u0,
     float u1, float side)
 {
-    const s_chud_strip_point *a = &points[index];
-    const s_chud_strip_point *b = &points[index + 1];
+    const s_cortana_tentacle_point *a = &points[index];
+    const s_cortana_tentacle_point *b = &points[index + 1];
     long quad_index = geometry->quad_count++;
-    s_widget_geometry_character *quad = &geometry->quads[quad_index];
+    s_widget_geometry_quad_simple *quad = &geometry->quads[quad_index];
     quad->vertices[0].position = a->position;
     chud_strip_set_point2d(&quad->vertices[0].texcoord, u0, 1.0f);
     float a_width = a->width;
@@ -1572,7 +1572,7 @@ static __forceinline void chud_strip_add_quad(s_widget_geometry *geometry, const
 }
 
 // @address 0x49f0e0 cortana_effect_build_tentacle_geometry
-extern "C" void cortana_effect_build_tentacle_geometry(const s_chud_strip_point *points, s_widget_geometry *geometry)
+extern "C" void cortana_effect_build_tentacle_geometry(const s_cortana_tentacle_point *points, s_widget_geometry *geometry)
 {
     geometry->quad_count = 0;
     for (long i = 0; i < 31; i++)
@@ -1621,7 +1621,7 @@ long c_chud_update_user_data::compute_desired_widget_state(
     chud_find_widget_collection_and_definition(collection_tag_index, collection_index, widget_index, &collection, &widget);
     if (collection && widget)
     {
-        const weapon_state *weapon = find_weapon_state(object_index);
+        const s_chud_definition_weapon_state *weapon = find_weapon_state(object_index);
         if (!weapon && object_index != -1)
             return 0;
         if (widget_definition_type_is_impulse(widget, collection, object_index))
@@ -1645,7 +1645,7 @@ long c_chud_update_user_data::compute_desired_widget_state(
 }
 
 // @address 0x140b60 chud_get_saved_film_progress
-extern "C" void chud_get_saved_film_progress(chud_saved_film_progress *progress)
+extern "C" void chud_get_saved_film_progress(s_saved_film_hud_interface_state *progress)
 {
     long length = saved_film_history_globals.estimated_length_in_ticks;
     // match: 0x140b60: plain peek() load swaps two registers at +0x61/+0x6d; the tick is read as a volatile long
@@ -1798,12 +1798,12 @@ extern "C" float cortana_effect_get_fov_scale(void)
             (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
         if (definition->background_effect_params.s_tag_block::count != 0)
         {
-            s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
+            s_cortana_background_effect_params *reference = (s_cortana_background_effect_params *)definition->background_effect_params.address;
             if (reference != 0 && reference->fov_effect.count != 0)
             {
                 real_point2d position;
                 real_point3d scratch;
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->fov_effect.address, cinematic->ticks, &position,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->fov_effect.address, cinematic->ticks, &position,
                     &scratch, &scratch);
                 result = position.x;
             }
@@ -1824,12 +1824,12 @@ extern "C" float chud_get_cinematic_fade(void)
             (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
         if (definition->background_effect_params.s_tag_block::count != 0)
         {
-            s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
+            s_cortana_background_effect_params *reference = (s_cortana_background_effect_params *)definition->background_effect_params.address;
             if (reference != 0 && reference->chud_alpha_effect.count != 0)
             {
                 real_point2d position;
                 real_point3d scratch;
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->chud_alpha_effect.address, cinematic->ticks, &position,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->chud_alpha_effect.address, cinematic->ticks, &position,
                     &scratch, &scratch);
                 result = position.x;
             }
@@ -1839,14 +1839,14 @@ extern "C" float chud_get_cinematic_fade(void)
 }
 
 // @address 0x49ee38 cortana_effect_build_tentacle
-extern "C" void cortana_effect_build_tentacle(long strip_index, s_chud_strip_point *points)
+extern "C" void cortana_effect_build_tentacle(long strip_index, s_cortana_tentacle_point *points)
 {
     float center_scale;
     float width_scale;
     float phase = chud_strip_scales(strip_index, &center_scale, &width_scale);
     for (long i = 0; i < 32; i++)
     {
-        s_chud_strip_point *point = &points[i];
+        s_cortana_tentacle_point *point = &points[i];
         float t = (float)i / 31.0f;
         float center = g_chud_cinematic_strip_tuning.center_start +
             (g_chud_cinematic_strip_tuning.center_end - g_chud_cinematic_strip_tuning.center_start) * t * center_scale;
@@ -1896,7 +1896,7 @@ extern "C" void cortana_effect_render_tentacles(void)
             {
                 real_point2d position;
                 real_point3d scratch;
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->channels[2].address, cinematic->ticks, &position,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[2].address, cinematic->ticks, &position,
                     &scratch, &scratch);
                 if (position.y > 0.0f && chud_globals != 0 && chud_globals->flood_texture.index != -1 &&
                     chud_globals->cinematic_strip_resource.index != -1)
@@ -1928,7 +1928,7 @@ static __forceinline rectangle2d *chud_set_rectangle2d(rectangle2d *rectangle, s
     return rectangle;
 }
 
-struct s_chud_persistent_display_state;
+struct s_chud_shared_persistent_user_data;
 
 // @address 0x145400 ?update@c_chud_cortana_effect@@QAAXJ@Z
 void c_chud_cortana_effect::update(long user_index)
@@ -2020,7 +2020,7 @@ static __forceinline void chud_impulse_manager_reset(c_chud_impulse_manager *man
 }
 
 
-static __forceinline void chud_persistent_display_state_reset(s_chud_persistent_display_state *data)
+static __forceinline void chud_persistent_display_state_reset(s_chud_shared_persistent_user_data *data)
 {
     memset(data, 0, sizeof(*data));
     data->cortana_effect.m_desired_power = 0.0f;
@@ -2110,7 +2110,7 @@ void chud_dispose_from_old_map(void)
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         g_chud_widget_data[user_index]->valid = false;
-        s_chud_persistent_display_state *user_data = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
+        s_chud_shared_persistent_user_data *user_data = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
         user_data->cortana_effect.m_desired_power = 0.0f;
         user_data->cortana_effect.m_current_power = 0.0f;
         user_data->cortana_effect.m_sounds[0] = -1;
@@ -2150,7 +2150,7 @@ __forceinline c_chud_impulse_manager *c_chud_impulse_manager::get(long user_inde
 extern "C" void chud_set_campaign_objective(const wchar_t *text, float seconds)
 {
     for (long user_index = inl_players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
-        s_chud_persistent_display_state *update = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
+        s_chud_shared_persistent_user_data *update = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
         if (text != 0) {
             update->campaign_objective_timer = game_seconds_to_ticks_round(seconds);
             nl_3193::ustrnzcpy(update->campaign_objective_text, text, 256);
@@ -2191,7 +2191,7 @@ void chud_motion_sensor_invalidate(long user_index)
 void chud_set_player_training_text(long player_index, wchar_t *text)
 {
     if (player_index >= 0 && player_index < 4) {
-        s_chud_persistent_display_state *persistent_data;
+        s_chud_shared_persistent_user_data *persistent_data;
         persistent_data = &c_chud_manager::x_persistent_user_data[player_index].m_shared_data;
         if (text != 0) {
             persistent_data->player_training_available = true;
@@ -2206,12 +2206,12 @@ typedef char chud_persistent_motion_sensor_offset[(offsetof(c_chud_persistent_us
 typedef char chud_persistent_messaging_offset[(offsetof(c_chud_persistent_user_data, m_messaging_manager) == 0x1fb0) ? 1 : -1];
 typedef char chud_update_hud_state_offset[(offsetof(c_chud_update_user_data, hud_state) == 0x484) ? 1 : -1];
 typedef char chud_runtime_widget_size[(sizeof(s_chud_runtime_widget_datum) == 0x18) ? 1 : -1];
-typedef char chud_persistent_display_size[(sizeof(s_chud_persistent_display_state) == 0x72c) ? 1 : -1];
+typedef char chud_persistent_display_size[(sizeof(s_chud_shared_persistent_user_data) == 0x72c) ? 1 : -1];
 typedef char chud_persistent_user_size[(sizeof(c_chud_persistent_user_data) == 0x2880) ? 1 : -1];
 typedef char chud_persistent_display_offset[(offsetof(c_chud_persistent_user_data, m_shared_data) == 0xf08) ? 1 : -1];
-typedef char chud_display_tracker_offset[(offsetof(s_chud_persistent_display_state, lockable_target_tracker) == 0x524) ? 1 : -1];
-typedef char chud_display_constants_offset[(offsetof(s_chud_persistent_display_state, saved_film_data) == 0x6e8) ? 1 : -1];
-typedef char chud_display_resolution_offset[(offsetof(s_chud_persistent_display_state, resolution) == 0x728) ? 1 : -1];
+typedef char chud_display_tracker_offset[(offsetof(s_chud_shared_persistent_user_data, lockable_target_tracker) == 0x524) ? 1 : -1];
+typedef char chud_display_constants_offset[(offsetof(s_chud_shared_persistent_user_data, saved_film_data) == 0x6e8) ? 1 : -1];
+typedef char chud_display_resolution_offset[(offsetof(s_chud_shared_persistent_user_data, resolution) == 0x728) ? 1 : -1];
 
 /* ---- 0x12cdf0: per-user chud update -------------------------------------------- */
 static __forceinline unsigned __int64 user_interface_get_player_hash_bits(e_controller_index controller_index, long bit_count)
@@ -2284,7 +2284,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
     while (widget_index != NONE)
     {
         s_chud_runtime_widget_datum *widget = chud_widget_datum_get(user_index, widget_index);
-        chud_persistent_weapon_entry *definition_entry = &chud_persistent_user_data_get(user_index)->m_persistent_definitions[widget->runtime_hud_num];
+        s_persistent_chud_definition_data *definition_entry = &chud_persistent_user_data_get(user_index)->m_persistent_definitions[widget->runtime_hud_num];
         long anchor = 3;
         bool hidden = false;
         long desired_state = 0;
@@ -2389,7 +2389,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
         info_index = update_data.get_next_definition_info_index(info_index))
     {
         definition_info *info = update_data.get_definition_info(info_index);
-        const weapon_state *weapon = update_data.find_weapon_state(info->weapon_index);
+        const s_chud_definition_weapon_state *weapon = update_data.find_weapon_state(info->weapon_index);
         if (!weapon && info->weapon_index != -1)
             continue;
         long active_definition_index = get_active_chud_definition_index(info->chud_definition_index, info->weapon_index);
@@ -2433,7 +2433,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
                             }
                         }
 
-                        chud_persistent_weapon_entry *definition_entry = &chud_persistent_user_data_get(user_index)->m_persistent_definitions[active_definition_index];
+                        s_persistent_chud_definition_data *definition_entry = &chud_persistent_user_data_get(user_index)->m_persistent_definitions[active_definition_index];
                         s_chud_widget_collection *widget_collection;
                         s_chud_widget_base *widget_definition;
                         bool text;
@@ -2495,7 +2495,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
         }
     }
 
-    s_chud_persistent_display_state *display_state = &chud_persistent_user_data_get(m_user_index)->m_shared_data;
+    s_chud_shared_persistent_user_data *display_state = &chud_persistent_user_data_get(m_user_index)->m_shared_data;
     long head = -1;
     long tail = -1;
     long anchor7_head = -1;
@@ -2543,7 +2543,7 @@ void c_chud_persistent_user_data::reset()
     m_flags[0] = false;
     m_flags[1] = false;
     m_flags[2] = false;
-    s_chud_persistent_display_state *update_data = &m_shared_data;
+    s_chud_shared_persistent_user_data *update_data = &m_shared_data;
     chud_persistent_display_state_reset(update_data);
     update_data->first_person_theta = ((s_controllers *)g_director_globals)->slots[m_user_index].perspective == 0 ? 1.0f : 0.0f;
     update_data->firebomb_before_spike = false;
@@ -2621,7 +2621,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 {
     long unit_index = update_data->unit_index;
     bool hud_changed = false;
-    s_chud_persistent_display_state *display = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
+    s_chud_shared_persistent_user_data *display = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
 
     if (m_active_unit_index != unit_index)
     {
@@ -2757,7 +2757,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
         display->scoreboard_scores_max_width = (long)maximum((float)display->scoreboard_scores_max_width, width);
     }
 
-    chud_metagame_state *color_data = &update_data->metagame_state;
+    s_campaign_metagame_interface_state *color_data = &update_data->metagame_state;
     for (long color_index = 0; color_index < 4; color_index++)
     {
         display->player_count = color_data->active_player_count;
@@ -2817,7 +2817,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
         definition_info *definition = &update_data->definitions[weapon_slots[slot_index]];
         if (definition->weapon_index != -1)
         {
-            weapon_state *weapon = &definition->weapon;
+            s_chud_definition_weapon_state *weapon = &definition->weapon;
             if (weapon->locked || weapon->locking)
             {
                 weapon_zoomed = true;
@@ -2896,7 +2896,7 @@ unsigned long c_chud_update_user_data::get_sound_flags()
             8195))->unit.current_weapon_index);
         if (weapon_index != -1)
         {
-            weapon_state *weapon = &definitions[weapon_is_support_weapon(weapon_index) ? 3 : 0].weapon;
+            s_chud_definition_weapon_state *weapon = &definitions[weapon_is_support_weapon(weapon_index) ? 3 : 0].weapon;
             if (weapon->locking)
                 flags |= 0x100;
             else
@@ -2988,7 +2988,7 @@ static __forceinline void chud_metagame_post_debug_medal(long medal_value)
 }
 
 // @address 0x140580 campaign_metagame_get_hud_interface_state
-extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_metagame_state *state)
+extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_campaign_metagame_interface_state *state)
 {
     long player_index = player_index_from_user_index_render(user_index);
     const s_campaign_metagame_definition *definition = chud_campaign_metagame_definition_get();
@@ -3140,7 +3140,7 @@ static __forceinline long chud11_persistent_user_data_get_widget_anchor_type(s_c
 void c_chud_persistent_user_data::update_widget_external_inputs(long user_index, s_chud_runtime_widget_datum *widget,
     c_chud_update_user_data *update_data)
 {
-    chud_persistent_weapon_entry *entry = &c_chud_manager::x_persistent_user_data[user_index].m_persistent_definitions[widget->runtime_hud_num];
+    s_persistent_chud_definition_data *entry = &c_chud_manager::x_persistent_user_data[user_index].m_persistent_definitions[widget->runtime_hud_num];
     s_chud_definition *definition = (s_chud_definition *)tag_get(1667785844, entry->chud_definition_index);
     s_chud_widget_collection *collection = &definition->widget_collections[widget->collection_index];
     s_chud_widget_base *widget_entry = chud11_widget_definition_collection_get_widget(collection, widget->definition_index);
@@ -3171,7 +3171,7 @@ void c_chud_persistent_user_data::update_widget_external_inputs(long user_index,
 float c_chud_update_user_data::evaluate_external_input(long input_type, long weapon_index, long state_index, float value)
 {
     float result = 1.0f;
-    weapon_state *weapon = find_weapon_state(weapon_index);
+    s_chud_definition_weapon_state *weapon = find_weapon_state(weapon_index);
     switch (input_type)
     {
     case _chud_external_input_zero:
@@ -3543,7 +3543,7 @@ extern "C" void cortana_effect_set_constants(void)
 
     if (definition->background_effect_params.s_tag_block::count != 0)
     {
-        s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
+        s_cortana_background_effect_params *reference = (s_cortana_background_effect_params *)definition->background_effect_params.address;
         if (reference != 0)
         {
             if (reference->hsv_effect.count != 0)
@@ -3576,14 +3576,14 @@ extern "C" void cortana_effect_set_constants(void)
         if (reference != 0)
         {
             if (reference->channels[0].count != 0)
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->channels[0].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[0].address, (g_chud_cinematic_state)->ticks,
                     &constants[5].point.xy, &constants[3].point, &constants[4].point);
             if (reference->channels[1].count != 0)
                 chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[1].address, (g_chud_cinematic_state)->ticks,
                     &constants[8].point, &constants[6].point, &constants[7].point);
             if (reference->channels[2].count != 0)
             {
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->channels[2].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[2].address, (g_chud_cinematic_state)->ticks,
                     &position, &constants[9].point, &constants[10].point);
                 cortana_build_hsv_constants(position.x, position.y, constants[11].vector.n);
                 enabled = 1;
@@ -3678,7 +3678,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     real_rgb_color offset = { 0.0f, 0.0f, 0.0f };
     if (definition->background_effect_params.s_tag_block::count)
     {
-        s_cortana_effect_postprocessing *reference = (s_cortana_effect_postprocessing *)definition->background_effect_params.address;
+        s_cortana_background_effect_params *reference = (s_cortana_background_effect_params *)definition->background_effect_params.address;
         if (reference)
         {
             if (reference->hsv_effect.count)
@@ -3715,7 +3715,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
 void c_chud_update_user_data::compute_weapon_update(long weapon_index, long slot, const s_aim_assist_targeting_result *targeting)
 {
     unit_datum *weapon = (unit_datum *)object_get_and_verify_type(weapon_index, 8195);
-    weapon_state *update = &definitions[slot].weapon;
+    s_chud_definition_weapon_state *update = &definitions[slot].weapon;
     weapon_interface_state interface_state;
     weapon_build_weapon_interface_state(weapon_index, &interface_state);
     definitions[slot].chud_definition_index =
@@ -3872,7 +3872,7 @@ void c_chud_cortana_effect::render_debug(long user_index)
             m_pixel_bounds[4].lower, m_pixel_bounds[4].upper,
             m_pixel_bounds[5].lower, m_pixel_bounds[5].upper);
         c_rasterizer_draw_string draw_string;
-        c_font_cache font_cache;
+        c_font_cache_base font_cache;
         draw_string.set_bounds(&bounds);
         draw_string.c_draw_string::draw(&font_cache, text);
     }
@@ -4249,7 +4249,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         chud_definition_set(&update_data->definitions[8], row->interface_references[1].index);
     }
     chud_definition_set(&update_data->definitions[9], row->interface_references[3].index);
-    chud_saved_film_progress *saved_film_progress = &update_data->saved_film_progress;
+    s_saved_film_hud_interface_state *saved_film_progress = &update_data->saved_film_progress;
     memset(saved_film_progress, 0, sizeof(*saved_film_progress));
     chud_get_saved_film_progress(saved_film_progress);
     chud_update_progress_timer(saved_film_progress);
@@ -4654,7 +4654,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
     if (skin->entry_count < 1)
         return false;
 
-    s_chud_persistent_display_state *persistent_user_data =
+    s_chud_shared_persistent_user_data *persistent_user_data =
         &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
     const c_player_view *view = c_player_view::get_current();
     const render_camera *rasterizer_camera = view->get_rasterizer_camera();

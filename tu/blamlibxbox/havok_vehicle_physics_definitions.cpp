@@ -20,8 +20,8 @@ static void unpack_havok_vehicle_physics_shapes_64(s_tag_block *block)
     if (block->count <= 0 || tag_block_is_unpacked_64(block))
         return;
 
-    s_havok_vehicle_physics_shapes *dst = (s_havok_vehicle_physics_shapes *)havok_unpack_alloc_64(
-        (size_t)block->count * sizeof(s_havok_vehicle_physics_shapes));
+    s_vehicle_phantom_shape_definition *dst = (s_vehicle_phantom_shape_definition *)havok_unpack_alloc_64(
+        (size_t)block->count * sizeof(s_vehicle_phantom_shape_definition));
     const char *src_base = (const char *)block->address;
     for (long i = 0; i < block->count; i++)
     {
@@ -61,8 +61,8 @@ bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_defini
 {
     bool result = false;
     if (definition->shapes.count != 0) {
-        s_havok_vehicle_physics_shapes *shapes = (s_havok_vehicle_physics_shapes *)tag_block_get_element_with_size(
-            &definition->shapes, 0, sizeof(s_havok_vehicle_physics_shapes));
+        s_vehicle_phantom_shape_definition *shapes = (s_vehicle_phantom_shape_definition *)tag_block_get_element_with_size(
+            &definition->shapes, 0, sizeof(s_vehicle_phantom_shape_definition));
         if ((shapes->flags & 1) != 0) {
             *aabb = shapes->phantom_aabb;
             result = true;
@@ -78,8 +78,8 @@ void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *
 #ifdef HALO3_64BIT
         unpack_havok_vehicle_physics_shapes_64(&definition->shapes);
 #endif
-        s_havok_vehicle_physics_shapes *shapes = (s_havok_vehicle_physics_shapes *)tag_block_get_element_with_size(
-            &definition->shapes, 0, sizeof(s_havok_vehicle_physics_shapes));
+        s_vehicle_phantom_shape_definition *shapes = (s_vehicle_phantom_shape_definition *)tag_block_get_element_with_size(
+            &definition->shapes, 0, sizeof(s_vehicle_phantom_shape_definition));
 
         for (long shape_index = 0; shape_index < shapes->multisphere_count; shape_index++)
         {

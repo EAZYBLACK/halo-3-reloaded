@@ -91,7 +91,7 @@ static __forceinline bool object_name_traversable(long name_index)
     if (list->scenario_object_to_object_index_type_start_index[7] != -1) {
       long object_index = list->scenario_object_to_object_index[list->scenario_object_to_object_index_type_start_index[7] + name_index];
       if (object_index != -1) {
-        s_machine_datum *object = (s_machine_datum *)object_get_and_verify_type(object_index, NONE);
+        _machine_datum *object = (_machine_datum *)object_get_and_verify_type(object_index, NONE);
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0xe05e0: the float loads through the constant-pool base register the function already holds
         if (((1 << object->object_type) & 0x80) && object->position <= (&k_real_zero_storage)[553])

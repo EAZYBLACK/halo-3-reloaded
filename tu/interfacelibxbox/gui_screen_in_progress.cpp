@@ -20,7 +20,7 @@
 #include "game/player_configuration.h"
 #include "game/multiplayer_game_hopper.h"
 
-class c_font_cache;
+class c_font_cache_base;
 class c_gui_widget;
 struct s_player_appearance;
 struct s_player_configuration;

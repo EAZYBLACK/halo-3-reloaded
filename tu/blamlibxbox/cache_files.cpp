@@ -105,9 +105,9 @@ typedef char cache_files_size_security_globals[(sizeof(void *) != 4 || (sizeof(s
 typedef char cache_files_offset_hashes[(sizeof(void *) != 4 || (offsetof(s_cache_file_security_globals, hashes) == 0x301c)) ? 1 : -1];
 #endif
 
-static __forceinline const cache_file_tag_group *tag_instance_get_group(const cache_file_tag_instance *instance)
+static __forceinline const s_cache_file_tag_group *tag_instance_get_group(const cache_file_tag_instance *instance)
 {
-    const cache_file_tag_group *group = &g_cache_file_globals.tags_header->groups[instance->group_index];
+    const s_cache_file_tag_group *group = &g_cache_file_globals.tags_header->groups[instance->group_index];
     return group;
 }
 static __forceinline const cache_file_tag_instance *tag_instance_try_and_get(long tag_index)
@@ -136,7 +136,7 @@ void *tag_try_and_get_unsafe(unsigned long group_tag, long tag_index)
     void *result = 0;
     if (instance)
     {
-        const cache_file_tag_group *group = tag_instance_get_group(instance);
+        const s_cache_file_tag_group *group = tag_instance_get_group(instance);
         if (group->group_tags[0] == group_tag || group->group_tags[1] == group_tag || group->group_tags[2] == group_tag)
             result = instance->definition;
     }
@@ -209,7 +209,7 @@ long tag_iterator_next(tag_iterator *__restrict iterator)
             if (iterator->group_tag == 0xffffffff)
                 group_matches = true;
             else {
-                const cache_file_tag_group *group = tag_instance_get_group(instance);
+                const s_cache_file_tag_group *group = tag_instance_get_group(instance);
                 group_matches = iterator->group_tag == group->group_tags[0] ||
                     iterator->group_tag == group->group_tags[1] ||
                     iterator->group_tag == group->group_tags[2];
@@ -243,11 +243,11 @@ extern "C" bool cache_file_try_and_get_memory_region(s_memory_region_information
 
 static __forceinline long cache_files_find_group(const s_cache_file_tags_header *header, unsigned long group_tag)
 {
-    const cache_file_tag_group *base = header->groups;
+    const s_cache_file_tag_group *base = header->groups;
     long count = header->group_count;
     while (count)
     {
-        const cache_file_tag_group *group = base + (count >> 1);
+        const s_cache_file_tag_group *group = base + (count >> 1);
         long difference = group_tag - group->group_tags[0];
         if (!difference)
             return group - header->groups;
@@ -270,7 +270,7 @@ static __forceinline unsigned long cache_files_parent_group(unsigned long group_
         long index = cache_files_find_group(header, group_tag);
         if (index != -1)
         {
-            const cache_file_tag_group *group = &header->groups[index];
+            const s_cache_file_tag_group *group = &header->groups[index];
             if (group)
                 parent_group = group->group_tags[1];
         }
@@ -841,13 +841,13 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
     memcpy(&classes[16], &classes[42], sizeof(sound_class_definition));
     classes[16].minimum_distance = 3.0f;
     classes[16].maximum_distance = 15.0f;
-    const s_player_representation *representations = game_globals->player_representation.begin();
+    const s_game_globals_player_representation *representations = game_globals->player_representation.begin();
     for (long representation_index = 2; representation_index <= 3; representation_index++)
     {
         long unit_index = representations[representation_index].third_person_unit.index;
         if (unit_index == -1)
             continue;
-        s_object_definition *unit = (s_object_definition *)tag_get('obje', unit_index);
+        _object_definition *unit = (_object_definition *)tag_get('obje', unit_index);
         if (unit->melee_sound.index == -1)
             continue;
         s_cache_file_sound_definition *melee_sound = (s_cache_file_sound_definition *)tag_get('snd!', unit->melee_sound.index);

@@ -76,7 +76,7 @@ struct s_gui_scoreboard_player_row {
 };
 
 #pragma pack(push, 4)
-class c_font_cache;
+class c_font_cache_base;
 class c_gui_screen_scoreboard;
 class c_gui_screen_scoreboard : public c_gui_screen_widget
 {

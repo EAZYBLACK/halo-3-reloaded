@@ -10,7 +10,7 @@ struct s_kerning_pair
     signed char offset;
 };
 
-struct s_font_package_entry
+struct s_font_package_font
 {
     long header_offset;
     long header_size;
@@ -18,11 +18,11 @@ struct s_font_package_entry
     short character_count;
 };
 
-struct s_font_package_header
+struct s_font_package_file_header
 {
     unsigned long version;
     long font_count;
-    s_font_package_entry fonts[16];
+    s_font_package_font fonts[16];
     long font_mapping[16];
     unsigned long header_data_offset;
     long header_data_size;
@@ -30,7 +30,7 @@ struct s_font_package_header
     long package_table_count;
 };
 
-typedef s_font_package_header s_font_package;
+typedef s_font_package_file_header s_font_package;
 
 struct s_font_globals {
     signed char initialized;
@@ -40,12 +40,12 @@ struct s_font_globals {
     long language;
     long failure_retry_count;
     c_synchronized_long async_error;
-    s_font_cache_file package_loading_state;
-    s_font_package_header *package_file_header;
+    s_font_loading_state package_loading_state;
+    s_font_package_file_header *package_file_header;
     union
     {
         char header_storage[0x8000];
-        s_font_package_header package_header;
+        s_font_package_file_header package_header;
     };
 };
 

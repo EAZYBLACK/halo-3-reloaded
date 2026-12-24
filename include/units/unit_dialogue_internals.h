@@ -73,7 +73,7 @@ struct unit_dialogue_speech_item
     }
 };
 
-struct unit_dialogue_vocalization_record
+struct s_vocalization_record
 {
     short identifier;
     short vocalization;
@@ -98,8 +98,8 @@ struct unit_dialogue_vocalization_record
     long variant_designator;
     long next;
 };
-typedef char dialogue_vocalization_record_size[(sizeof(unit_dialogue_vocalization_record) == 0x5c) ? 1 : -1];
-typedef char dialogue_vocalization_record_deletion_offset[(offsetof(unit_dialogue_vocalization_record, remove) == 0x50) ? 1 : -1];
+typedef char dialogue_vocalization_record_size[(sizeof(s_vocalization_record) == 0x5c) ? 1 : -1];
+typedef char dialogue_vocalization_record_deletion_offset[(offsetof(s_vocalization_record, remove) == 0x50) ? 1 : -1];
 
 struct unit_dialogue_update_state
 {

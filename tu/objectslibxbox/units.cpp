@@ -1893,7 +1893,7 @@ void unit_record_damage(long unit_index, float damage, short damage_type, bool k
     bool found = false;
     unsigned long time = game_time_get();
     for (long i = 0; i < 4; i++) {
-        s_unit_damage_record *record = &unit->unit.attackers[i];
+        unit_attacker *record = &unit->unit.attackers[i];
         if ((player_index != NONE && record->damage_owner_player_index == player_index) ||
             (object_index != NONE && record->damage_owner_object_index == object_index)) {
             float damage_amount = damage;
@@ -2255,7 +2255,7 @@ void unit_drop_grenades(long unit_index)
     unit_datum *unit = unit_get(unit_index);
     for (long grenade_index = 0; grenade_index < 4; grenade_index++)
     {
-        s_grenade_definition *definition = ((s_game_globals *)global_game_globals)->grenades.count()
+        s_game_globals_grenade *definition = ((s_game_globals *)global_game_globals)->grenades.count()
             ? &((s_game_globals *)global_game_globals)->grenades[grenade_index]
             : 0;
         if (definition)
@@ -2356,7 +2356,7 @@ extern "C" void unit_melee_effects(long unit_index, long definition_index, long 
         long sound_index = units_melee_get_material(material)->sound_sweetener_melee[sweetener_size].index;
         if (target_index != NONE)
         {
-            s_object_definition *target_definition = (s_object_definition *)tag_get(0, unit_get(target_index)->object.definition_index);
+            _object_definition *target_definition = (_object_definition *)tag_get(0, unit_get(target_index)->object.definition_index);
             if (target_definition->melee_sound.index != NONE)
                 sound_index = target_definition->melee_sound.index;
         }
@@ -2532,7 +2532,7 @@ static __forceinline void units_weapon_set_magazine_rounds(long weapon_index, sh
     s_weapon_magazine_definition *magazine = &definition->magazines[0];
     short loaded = units_min(units_max(rounds_loaded, 0), magazine->rounds_loaded_maximum);
     short inventory = units_min(units_max(rounds_inventory, 0), magazine->rounds_inventory_maximum);
-    s_weapon_magazine *magazine_state = &weapon->magazines[0];
+    weapon_magazine *magazine_state = &weapon->magazines[0];
     magazine_state->rounds_loaded_delayed = loaded;
     magazine_state->rounds_inventory_delayed = inventory;
     if (!weapon->predicted)
@@ -3465,7 +3465,7 @@ void unit_dialogue_set_variant(long object_index, unsigned char alternate)
     if (tag == -1)
         return;
     u_unit_dialogue_state *target = units_get_dialogue_state(unit_get(object_index));
-    dialogue_definition *val_def = (dialogue_definition *)tag_get(0, tag);
+    s_dialogue_definition *val_def = (s_dialogue_definition *)tag_get(0, tag);
     long value = val_def->mission_dialogue_designator;
     target->live.tag = tag;
     target->live.value = value;
@@ -3957,8 +3957,8 @@ void unit_handle_deleted_object(long unit_index, long object_index)
         unit->unit.predicted_vehicle_seat_index = NONE;
     }
     unit_datum *dialogue_unit = unit_get(unit_index);
-    s_unit_dialogue *dialogue =
-        (s_unit_dialogue *)object_header_block_get(dialogue_unit, &dialogue_unit->unit.speech_storage);
+    s_unit_speech *dialogue =
+        (s_unit_speech *)object_header_block_get(dialogue_unit, &dialogue_unit->unit.speech_storage);
     if (dialogue->current.priority > 0)
     {
         if (dialogue->current.ai.listener_object_index == object_index)
@@ -4299,7 +4299,7 @@ bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
     bool result = false;
     if (grenade_index != NONE)
     {
-        s_grenade_definition *definition = ((s_game_globals *)global_game_globals)->grenades.count()
+        s_game_globals_grenade *definition = ((s_game_globals *)global_game_globals)->grenades.count()
             ? &((s_game_globals *)global_game_globals)->grenades[grenade_index]
             : 0;
         if (unit->unit.grenade_counts[grenade_index] < definition->maximum_count)
@@ -4673,7 +4673,7 @@ static __forceinline bool units_object_damage_flags_test(const unit_datum *objec
 
 static __forceinline void machine_try_to_open_with_damage(long machine_index)
 {
-    s_machine_datum *machine = (s_machine_datum *)unit_get(machine_index);
+    _machine_datum *machine = (_machine_datum *)unit_get(machine_index);
     if (((machine->machine_flags.m_storage >> _machine_flag_5) & 1))
         device_set_actual_position(machine_index, 1.0f);
 }
@@ -4721,12 +4721,12 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         long actor_index = unit->unit.actor_index;
         if (actor_index != NONE && datum_get<actor_datum>(actor_data, actor_index)->type == 2) {
             s_game_globals *globals = (s_game_globals *)global_game_globals;
-            s_grenade_definition *grenade;
+            s_game_globals_grenade *grenade;
             if (globals->grenades.count() != 0)
                 grenade = &globals->grenades[1];
             else
                 grenade = 0;
-            s_item_definition *item = (s_item_definition *)tag_get(0, grenade->item.index);
+            _item_definition *item = (_item_definition *)tag_get(0, grenade->item.index);
             s_damage_owner owner;
             units_object_get_damage_owner(unit_index, &owner);
             if (item->detonation_damage_effect.index != NONE) {
@@ -5277,7 +5277,7 @@ void unit_add_starting_profile_equipment(long p0, short p1, bool p2, bool p3)
     {
         if (p1 != NONE)
         {
-            s_scenario_starting_profile *profile = (s_scenario_starting_profile *)global_scenario->starting_profiles.address + p1;
+            scenario_starting_profile *profile = (scenario_starting_profile *)global_scenario->starting_profiles.address + p1;
             unit_datum *unit = unit_get(p0);
             if (p2)
             {
@@ -5291,7 +5291,7 @@ void unit_add_starting_profile_equipment(long p0, short p1, bool p2, bool p3)
             }
             for (long i = 0; i < 2; i++)
             {
-                s_scenario_starting_profile_weapon *weapon = &profile->weapons[i];
+                starting_weapon_info *weapon = &profile->weapons[i];
                 if (weapon->weapon.index != NONE)
                 {
                     object_placement_data placement;
@@ -5889,7 +5889,7 @@ static __forceinline void units_weapon_update_zoom_sound(long unit_index, unit_d
         s_game_globals *globals = (s_game_globals *)global_game_globals;
         if (representation < globals->player_representation.count())
         {
-            s_player_representation *player_representation = &globals->player_representation[representation];
+            s_game_globals_player_representation *player_representation = &globals->player_representation[representation];
             s_player_information_definition *information = (s_player_information_definition *)globals->player_information.address;
             if (unit->unit.zoom_level == NONE)
                 sound_index = player_representation->binoculars_zoom_out_sound.index;

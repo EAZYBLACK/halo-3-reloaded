@@ -303,7 +303,7 @@ extern "C" void atmosphere_query_sky_sun_parameters(long index, real_linear_rgb_
     if (sky_object_index == NONE)
         return;
 
-    const s_object_definition *object = TAG_GET('scen', const s_object_definition, sky_object_index);
+    const _object_definition *object = TAG_GET('scen', const _object_definition, sky_object_index);
     if (object->model.index == NONE)
         return;
 

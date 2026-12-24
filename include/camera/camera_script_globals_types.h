@@ -58,7 +58,7 @@ struct s_camera_script_globals {
   real_vector3d forward;
   real_vector3d up;
   long object_index;
-  struct s_animation_state {
+  struct s_scripted_camera_animation {
     long start_tick;
     long graph_index;
     long animation_name;
@@ -92,7 +92,7 @@ struct s_camera_script_globals {
     union { real_vector3d velocity; real_point3d cinematic_offset; };
   };
   union {
-    s_animation_state animation;
+    s_scripted_camera_animation animation;
     s_camera_scripting_pan pan;
     s_camera_track camera_track;
     long cinematic_flag_index;
@@ -109,7 +109,7 @@ typedef char camera_script_globals_texture_offset[(offsetof(s_camera_script_glob
 typedef char camera_script_globals_time_offset[(offsetof(s_camera_script_globals, camera_track.cinematic_time) == 0x60) ? 1 : -1];
 typedef char camera_script_globals_cinematic_offset[(offsetof(s_camera_script_globals, camera_track.cinematic_offset) == 0xac) ? 1 : -1];
 
-typedef char camera_animation_animation_playback_speed_offset[(offsetof(s_camera_script_globals::s_animation_state, animation_playback_speed) == 0x10) ? 1 : -1];
+typedef char camera_animation_animation_playback_speed_offset[(offsetof(s_camera_script_globals::s_scripted_camera_animation, animation_playback_speed) == 0x10) ? 1 : -1];
 typedef char camera_track_flag_offset[(offsetof(s_camera_script_globals::s_camera_track, cutscene_flag_index) == 0x10) ? 1 : -1];
 typedef char camera_track_target_offset[(offsetof(s_camera_script_globals::s_camera_track, target_name) == 0x18) ? 1 : -1];
 typedef char camera_track_total_ticks_offset[(offsetof(s_camera_script_globals::s_camera_track, total_ticks) == 0x20) ? 1 : -1];

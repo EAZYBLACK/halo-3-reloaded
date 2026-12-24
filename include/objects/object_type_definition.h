@@ -5,7 +5,7 @@
 #include "objects/object_types.h"
 
 struct object_placement_data;
-struct s_scenario_object;
+struct s_scenario_object_datum;
 struct s_game_cluster_bit_vectors;
 struct real_matrix4x3;
 union real_point3d;
@@ -53,7 +53,7 @@ struct object_type_definition
     void (*dispose_from_old_structure_bsp)(unsigned long deactivating_structure_bsp_mask);
     void (*datum_adjust_placement)(object_placement_data *placement);
     bool (*datum_new)(long object_index, object_placement_data *placement, bool *out_of_objects);
-    void (*datum_place)(long object_index, const s_scenario_object *scenario_object);
+    void (*datum_place)(long object_index, const s_scenario_object_datum *scenario_object);
     void (*datum_unplace)(long object_index);
     void (*datum_create_children)(long object_index);
     void (*datum_delete)(long object_index);

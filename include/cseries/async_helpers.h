@@ -20,7 +20,7 @@ struct s_blam_zlib_memory;
 struct z_stream_s;
 class c_http_client;
 class c_online_files_active_transfer_tracker;
-struct s_font_cache_file;
+struct s_font_loading_state;
 class c_synchronized_long;
 
 // delete_file_callback and async_delete_file:
@@ -34,7 +34,7 @@ struct s_delete_file_task
 
 struct s_font_loading_task
 {
-    s_font_cache_file *loading_state;
+    s_font_loading_state *loading_state;
 };
 
 struct s_work_item_transfer_task {

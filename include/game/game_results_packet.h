@@ -7,13 +7,13 @@
 #include <stddef.h>
 
 // Elements of s_game_results_incremental_update (game/game_results_incremental_update.h).
-struct s_game_results_packet_player
+struct s_game_results_player_data_update
 {
     bool exists;
     bool has_definition;
     s_game_results_player_data definition;
 };
-struct s_game_results_packet_team
+struct s_game_results_team_data_update
 {
     bool exists;
     bool has_identifier;
@@ -28,28 +28,28 @@ struct s_game_results_packet_team
         };
     };
 };
-struct s_game_results_packet_player_statistics
+struct s_game_results_statistics_update
 {
     bool exists;
     bool statistics_valid;
-    s_game_results_statistic statistics[51];
+    s_integer_statistic statistics[51];
     bool statistics_58_valid;
-    s_game_results_statistic statistics_58[58];
+    s_integer_statistic statistics_58[58];
     bool statistics_49_valid;
-    s_game_results_statistic statistics_49[49];
+    s_integer_statistic statistics_49[49];
     s_game_results_damage_statistics damage[61];
 };
 struct s_game_results_packet_player_vs_player_statistics
 {
     bool valid;
-    s_game_results_statistic statistics[2];
+    s_integer_statistic statistics[2];
 };
 struct s_game_results_packet_team_statistics
 {
     bool valid;
-    s_game_results_statistic statistics[51];
+    s_integer_statistic statistics[51];
 };
-struct s_game_results_packet_machine
+struct s_game_results_machine_data_update
 {
     bool valid;
     char pad1;
@@ -63,20 +63,20 @@ struct s_game_results_packet_machine
     unsigned char bandwidth_estimate[10];
 };
 
-typedef char game_results_packet_player_size[(sizeof(s_game_results_packet_player) == 0x138) ? 1 : -1];
-typedef char game_results_packet_player_definition_offset[(offsetof(s_game_results_packet_player, definition) == 8) ? 1 : -1];
-typedef char game_results_packet_team_size[(sizeof(s_game_results_packet_team) == 6) ? 1 : -1];
+typedef char game_results_packet_player_size[(sizeof(s_game_results_player_data_update) == 0x138) ? 1 : -1];
+typedef char game_results_packet_player_definition_offset[(offsetof(s_game_results_player_data_update, definition) == 8) ? 1 : -1];
+typedef char game_results_packet_team_size[(sizeof(s_game_results_team_data_update) == 6) ? 1 : -1];
 typedef char game_results_packet_player_statistics_58_offset[
-    (offsetof(s_game_results_packet_player_statistics, statistics_58) == 0x6a) ? 1 : -1];
+    (offsetof(s_game_results_statistics_update, statistics_58) == 0x6a) ? 1 : -1];
 typedef char game_results_packet_player_statistics_49_offset[
-    (offsetof(s_game_results_packet_player_statistics, statistics_49) == 0xe0) ? 1 : -1];
-typedef char game_results_packet_player_statistics_size[(sizeof(s_game_results_packet_player_statistics) == 0x41e) ? 1 : -1];
+    (offsetof(s_game_results_statistics_update, statistics_49) == 0xe0) ? 1 : -1];
+typedef char game_results_packet_player_statistics_size[(sizeof(s_game_results_statistics_update) == 0x41e) ? 1 : -1];
 typedef char game_results_packet_player_vs_player_statistics_size[
     (sizeof(s_game_results_packet_player_vs_player_statistics) == 6) ? 1 : -1];
 typedef char game_results_packet_team_statistics_size[(sizeof(s_game_results_packet_team_statistics) == 0x68) ? 1 : -1];
-typedef char game_results_packet_machine_size[(sizeof(s_game_results_packet_machine) == 0x18) ? 1 : -1];
+typedef char game_results_packet_machine_size[(sizeof(s_game_results_machine_data_update) == 0x18) ? 1 : -1];
 typedef char game_results_packet_machine_bandwidth_estimate_offset[
-    (offsetof(s_game_results_packet_machine, bandwidth_estimate) == 0xe) ? 1 : -1];
+    (offsetof(s_game_results_machine_data_update, bandwidth_estimate) == 0xe) ? 1 : -1];
 
 class c_bitstream;
 struct s_game_results_incremental_update;

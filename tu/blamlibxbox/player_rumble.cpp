@@ -92,7 +92,7 @@ void rumble_initialize_for_new_map(void)
     do {
         int entry_index = 0;
         do {
-            s_rumble_entry *entry = &rumble_globals->players[player_index].entries[entry_index];
+            player_rumble_impulse *entry = &rumble_globals->players[player_index].entries[entry_index];
             entry->damage_response_index = -1;
             entry->class_index = -1;
             entry->rumble_scale = initial_value;
@@ -131,7 +131,7 @@ void rumble_clear_all_now(void)
     s_rumble_globals *rumble_globals;
     int player_index;
     int entry_index;
-    s_rumble_entry *entries;
+    player_rumble_impulse *entries;
     float *cursor;
     float intensity;
     rumble_globals = g_rumble_globals;
@@ -178,7 +178,7 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
         if (datum->entries[i].class_index < 0
             || datum->entries[i].class_index >= definition->classes.count())
             continue;
-        s_damage_response_class *element = &definition->classes[datum->entries[i].class_index];
+        s_damage_response_class_definition *element = &definition->classes[datum->entries[i].class_index];
         s_damage_response_rumble_frequency *tracks = element->rumble;
         float *accumulator = &position.x;
         for (long j = 0; j < 2; j++) {
@@ -212,10 +212,10 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
         float add_x = 0.0f;
         float add_y = 0.0f;
         if (definition->background_effect_params.count() != 0) {
-            s_cortana_effect_postprocessing *effect = definition->background_effect_params.begin();
+            s_cortana_background_effect_params *effect = definition->background_effect_params.begin();
             if (effect != 0 && effect->rumble.count != 0) {
                 real_point3d offset;
-                chud_compute_follower_value_2d((s_chud_curve_follower_2d *)effect->rumble.address, cinematic->ticks, &position, &offset, &offset);
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)effect->rumble.address, cinematic->ticks, &position, &offset, &offset);
                 add_x = position.x;
                 add_y = position.y;
             }

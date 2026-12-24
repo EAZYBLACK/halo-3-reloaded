@@ -87,16 +87,16 @@ static __forceinline unit_datum *dialogue_unit_get(long index)
 {
     return (unit_datum *)object_get_and_verify_type(index, NONE);
 }
-static __forceinline s_unit_dialogue *unit_dialogue_state_get(unit_datum *unit)
+static __forceinline s_unit_speech *unit_dialogue_state_get(unit_datum *unit)
 {
-    return (s_unit_dialogue *)object_header_block_get(unit, &unit->unit.speech_storage);
+    return (s_unit_speech *)object_header_block_get(unit, &unit->unit.speech_storage);
 }
 static __forceinline void vocalization_record_delete(long index)
 {
     s_ai_dialogue_queue_entry *record = vocalization_record_get(index);
     if (record->speaker_unit_index != -1) {
         unit_datum *unit = dialogue_unit_get(record->speaker_unit_index);
-        s_unit_dialogue *dialogue = unit_dialogue_state_get(unit);
+        s_unit_speech *dialogue = unit_dialogue_state_get(unit);
         if (dialogue->current.vocalization_record_index == index)
             dialogue->current.vocalization_record_index = -1;
     }
@@ -140,7 +140,7 @@ float ai_dialogue_queue_unit_vocalization_weight(long unit_index, short vocaliza
     ai_dialogue_definitions *definitions = dialogue_queue_globals_get();
     if (definitions) {
         unit_datum *unit = dialogue_unit_get(unit_index);
-        s_unit_dialogue *dialogue = unit_dialogue_state_get(unit);
+        s_unit_speech *dialogue = unit_dialogue_state_get(unit);
         team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
         long record_index = team->first;
         long now = dialogue_queue_time_get();
@@ -538,7 +538,7 @@ static __forceinline long ai_dialogue_queue_variant_get(long unit_index)
     long dialogue_index = unit_dialogue_state_get(unit)->dialogue_index;
     long result = 0;
     if (dialogue_index != -1)
-        result = ((dialogue_definition *)tag_get('udlg', dialogue_index))->mission_dialogue_designator;
+        result = ((s_dialogue_definition *)tag_get('udlg', dialogue_index))->mission_dialogue_designator;
     return result;
 }
 static __forceinline short ai_dialogue_queue_duration(short speech, short delay)

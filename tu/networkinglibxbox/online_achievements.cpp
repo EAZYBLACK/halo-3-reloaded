@@ -63,7 +63,7 @@ public:
  virtual const char *get_context_string() const;
  virtual void complete();
  e_controller_index controller_index;
- s_controller_achievements achievements;
+ s_launch_and_dlc_achievement_bit_vector achievements;
  XUSER_ACHIEVEMENT *achievement_buffer;
 };
 typedef char achievement_details_size[(sizeof(void *) != 4 || ((sizeof(XACHIEVEMENT_DETAILS) == 36))) ? 1 : -1];
@@ -314,7 +314,7 @@ static __forceinline bool achievement_game_suppressed()
   result = cinematic_globals->in_progress;
  return result;
 }
-static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_controller_achievements *bits)
+static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_launch_and_dlc_achievement_bit_vector *bits)
 {
  task->controller_index = (e_controller_index)controller;
  task->achievements.flags[0] = bits->flags[0];

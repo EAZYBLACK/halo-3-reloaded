@@ -51,7 +51,7 @@ struct s_cluster_working_portals
     s_cluster_working_portals();
 };
 
-struct s_working_portal_polygon
+struct s_portal_hull
 {
     real_rectangle2d bounds;
     short point_count;
@@ -64,7 +64,7 @@ struct s_transformed_portal
     unsigned char facing;
     short cluster_indices[2];
     float nearest_z;
-    s_working_portal_polygon hull;
+    s_portal_hull hull;
 };
 
 struct s_transformed_portal_stack
@@ -130,7 +130,7 @@ struct s_working_portal
     s_cluster_reference cluster_reference;
     short created_volume_index;
     unsigned char do_not_traverse;
-    s_working_portal_polygon hull;
+    s_portal_hull hull;
     float nearest_z;
     long killed_by_index;
 };
@@ -237,13 +237,13 @@ static __forceinline long vpt_bit_count(unsigned long bits)
     return (bits >> 16) + (bits & 0xFFFF);
 }
 
-static __forceinline s_scenario_bsp_pvs *vpt_pvs_bsp_get(s_cluster_reference cluster_reference)
+static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_pvs_bsp_get(s_cluster_reference cluster_reference)
 {
     scenario *current_scenario = global_scenario;
     s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)current_scenario->zone_sets.address)[global_zone_set_index];
     long bsp_slot = vpt_bit_count(((1 << cluster_reference.bsp_index) - 1) & zone_set->bsp_zone_flags);
     s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->pvs_index];
-    return &((s_scenario_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
+    return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
 }
 
 // @address 0x165140 vpt_pvs_get_visible_clusters
@@ -455,14 +455,14 @@ void build_working_portal_stack_merge_working_portals(s_cluster_working_portals 
     }
 }
 
-static __forceinline s_scenario_bsp_pvs *vpt_neighbor_pvs_get(s_cluster_reference reference)
+static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_neighbor_pvs_get(s_cluster_reference reference)
 {
  scenario *current = global_scenario;
  
  s_scenario_zone_set *zone = &((s_scenario_zone_set *)current->zone_sets.address)[global_zone_set_index];
  long slot = vpt_bit_count((1i64 << reference.bsp_index) - 1 & zone->bsp_zone_flags);
  s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current->zone_set_pvs.address)[zone->pvs_index];
- return &((s_scenario_bsp_pvs *)visibility->structure_bsp_pvs.address)[slot];
+ return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[slot];
 }
 // @address 0x2c65a8 ?build_working_portal_stack_add_working_portal_to_region@@YA_NPAUs_cluster_working_portals@@PAUs_working_portal_stack@@QAY0BAA@FPBUvisibility_projection@@JPAUs_visibility_region@@JUs_cluster_reference@@@Z
 bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_portals *table,
@@ -738,7 +738,7 @@ static __forceinline bool vpt_portal_is_active(s_portal_reference portal_referen
     return (g_active_portal_bitvectors[portal_reference.bsp_index * 16 + (portal_index >> 5)] & (1 << (portal_index & 31))) != 0;
 }
 
-static __forceinline bool vpt_polygon_clip(const s_working_portal_polygon *a, const s_working_portal_polygon *b, s_working_portal_polygon *out)
+static __forceinline bool vpt_polygon_clip(const s_portal_hull *a, const s_portal_hull *b, s_portal_hull *out)
 {
     out->point_count = convex_hull2d_intersect_new(a->point_count, a->points, b->point_count, b->points, 128, out->points, 0.0001f);
     if (out->point_count == -1)
@@ -755,12 +755,12 @@ static __forceinline structure_bsp *vpt_scenario_structure_bsp_get(scenario *cur
         ((scenario_structure_bsp_reference *)current_scenario->structure_bsp_references.address)[index].structure_bsp.index);
 }
 
-static __forceinline s_scenario_bsp_pvs *vpt_zone_set_pvs_bsp_get(scenario *current_scenario, s_cluster_reference reference)
+static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_zone_set_pvs_bsp_get(scenario *current_scenario, s_cluster_reference reference)
 {
     s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)current_scenario->zone_sets.address)[global_zone_set_index];
     long bsp_slot = vpt_bit_count((1i64 << reference.bsp_index) - 1 & zone_set->bsp_zone_flags);
     s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->pvs_index];
-    return &((s_scenario_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
+    return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
 }
 
 // @address 0x2c5a50 ?build_working_portal_stack_traverse_portals@@YA_NFPAUs_working_portal_stack@@PAUs_cluster_working_portals@@PAU?$s_static_index_queue@F$0BAA@@@PAUs_transformed_portal_cache@@PBUvisibility_projection@@@Z
@@ -781,7 +781,7 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
         {
             s_cluster_reference cluster_reference = working_portal->cluster_reference;
             structure_bsp *bsp = vpt_scenario_structure_bsp_get(current_scenario, cluster_reference.bsp_index);
-            s_scenario_bsp_pvs *pvs_bsp = vpt_zone_set_pvs_bsp_get(current_scenario, cluster_reference);
+            s_scenario_zone_set_structure_bsp_pvs *pvs_bsp = vpt_zone_set_pvs_bsp_get(current_scenario, cluster_reference);
             structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
             for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
             {
@@ -1016,7 +1016,7 @@ typedef char visibility_region_clusters_offset[(offsetof(s_visibility_region, cl
 typedef char visibility_region_cluster_indices_offset[(offsetof(s_visibility_region, cluster_indices) == 0x1a34) ? 1 : -1];
 typedef char visibility_region_volumes_offset[(offsetof(s_visibility_region, volumes) == 0x1c40) ? 1 : -1];
 typedef char transformed_portal_size[(sizeof(s_transformed_portal) == 0x28) ? 1 : -1];
-typedef char transformed_portal_points_offset[(offsetof(s_transformed_portal, polygon) + offsetof(s_working_portal_polygon, points) == 0x24) ? 1 : -1];
+typedef char transformed_portal_points_offset[(offsetof(s_transformed_portal, polygon) + offsetof(s_portal_hull, points) == 0x24) ? 1 : -1];
 typedef char structure_bsp_portal_flags_offset[(offsetof(cluster_portal, flags) == 0x18) ? 1 : -1];
 typedef char visibility_cluster_size[(sizeof(visibility_cluster) == 26) ? 1 : -1];
 #endif

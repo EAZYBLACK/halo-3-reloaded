@@ -884,7 +884,7 @@ static __forceinline const real_matrix4x3 *observer_camera_effect_get_weapon_mat
 
 #if !defined(_XBOX) || defined(__clang__)
 static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_matrix,
-    const s_director_slot &slot, bool paused, real_matrix4x3 *effect)
+    const s_director_info &slot, bool paused, real_matrix4x3 *effect)
 {
     s_observer_weapon_camera &camera = g_observer_weapon_cameras[user_index];
     if (slot.perspective != 0 || paused || !port_d3d_frame_interpolation() ||
@@ -939,7 +939,7 @@ void observer_apply_camera_effect(long user_index)
     memcpy(&effect_matrix, global_identity4x3, sizeof(effect_matrix));
     s_observer *observer = (s_observer *)observer_get(user_index);
     if (user_index != -1) {
-        const s_director_slot &slot = tls_director_globals()->slots[user_index];
+        const s_director_info &slot = tls_director_globals()->slots[user_index];
         const real_matrix4x3 *weapon_matrix =
             slot.perspective == 0 ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
         if (weapon_matrix)
@@ -1819,7 +1819,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long defin
             scenario *current_scenario = global_scenario;
             s_tag_block *palette = (s_tag_block *)((char *)current_scenario +
                 object_type_definitions[object_type]->palette_tag_block_offset);
-            const s_scenario_object *scenario_object = scenario_object_try_and_get(current_scenario, object_type, scenario_index);
+            const s_scenario_object_datum *scenario_object = scenario_object_try_and_get(current_scenario, object_type, scenario_index);
             object_placement_data_new_from_scenario_object(object_type, scenario_index, scenario_object, palette, true, false, &placement);
         } else {
             object_placement_data_new(&placement, definition_index, -1, 0);
@@ -1838,7 +1838,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long defin
             placement.up = *global_up3d;
         }
         bool has_multiplayer_properties =
-            TAG_GET('obje', const s_object_definition, definition_index)
+            TAG_GET('obje', const _object_definition, definition_index)
                 ->multiplayer_object.count() > 0;
         if (has_multiplayer_properties)
             placement.multiplayer_placement_data.team_designator = _multiplayer_team_designator_none;

@@ -22,13 +22,13 @@ void update_channel_for_looping_sound(short channel_index, real_decibel gain, co
 void update_channel_for_impulse_sound(short channel_index, real_decibel gain, const s_sound_output_parameters *output);
 
 struct audibility_table;
-struct s_game_sound_transmission_listener;
+struct s_sound_transmission_listener;
 struct s_game_sound_obstruction_parameters;
 extern "C" {
 void platform_sound_get_status(void *incoming);
 void actor_perception_initialize_audibility_table(audibility_table *table, long scenario_index, long zone_set_index);
 void game_sound_calculate_obstruction(
-    audibility_table *table, s_game_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters);
+    audibility_table *table, s_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters);
 }
 
 #endif // INCLUDE_SOUND_SOUND_MANAGER_RUNTIME_H

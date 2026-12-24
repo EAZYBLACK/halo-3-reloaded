@@ -778,8 +778,8 @@ static __forceinline const s_render_method_shader_definition *particle_render_me
     return (const s_render_method_shader_definition *)tag_get('rmdf', index);
 }
 }
-// @address 0x4770d0 ?initialize_constant_table@?$s_gpu_global_vertex_shader@Us_render_vertex_shader_constant_list@c_particle_emitter_gpu@@@@AAAPAUs_entry_table@@XZ
-template<> inline s_entry_table *s_gpu_global_vertex_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
+// @address 0x4770d0 ?initialize_constant_table@?$s_gpu_global_vertex_shader@Us_render_vertex_shader_constant_list@c_particle_emitter_gpu@@@@AAAPAUc_rasterizer_constant_table_definition@@XZ
+template<> inline c_rasterizer_constant_table_definition *s_gpu_global_vertex_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list>::initialize_constant_table()
 {
     const s_render_method_shader_definition *render_method = particle_render_method_get(shader_reference->index);
     s_rasterizer_global_vertex_shader_definition *vertex_shader = (s_rasterizer_global_vertex_shader_definition *)tag_get('glvs',
@@ -794,7 +794,7 @@ template<> inline s_entry_table *s_gpu_global_vertex_shader<c_particle_emitter_g
    key (if any) and its required flag; any_required accumulates the flags.
    The template family differs in the slot count and the two per-slot tables. */
 void particle_block_bind_render_slot_set(
-    s_gpu_global_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list> *slot_set, s_entry_table *table)
+    s_gpu_global_shader<c_particle_emitter_gpu::s_render_vertex_shader_constant_list> *slot_set, c_rasterizer_constant_table_definition *table)
 {
   slot_set->table = table;
   const int *key = c_particle_emitter_gpu::s_render_vertex_shader_constant_list::x_keys;
@@ -839,7 +839,7 @@ void __tls_set_g_dynamic_firing_set_allocator(void *object)
 __forceinline c_particle_system *system_get(long index) {return &*((c_particle_system *)((s_data_array *)g_particle_system_data_array)->data + (index&0xffff));}
 __forceinline c_particle_system_definition *get_system_definition(c_particle_system *s)
 {
-    const s_effect_definition *e = TAG_GET('effe', const s_effect_definition, s->m_definition_index);
+    const effect_definition *e = TAG_GET('effe', const effect_definition, s->m_definition_index);
     return &((s_particle_movement_effect_event *)e->events.address)[s->m_event_block_index].particle_systems[s->m_particle_system_definition_index];
 }
 __forceinline c_particle_emitter *emitter_get(long index) {return &*((c_particle_emitter *)((s_data_array *)g_particle_emitter_data)->data + (index&0xffff));}
@@ -1206,7 +1206,7 @@ void c_particle_emitter_gpu::set_shader_state<c_particle_emitter_gpu::s_update_v
 {
     real_vector4d dest[27];
     c_particle_system *system = system_get(m_system_index);
-    const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_definition_index);
+    const effect_definition *effect = TAG_GET('effe', const effect_definition, system->m_definition_index);
     s_particle_movement_effect_event *event = &((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index];
     c_particle_system_definition *system_def = &event->particle_systems[system->m_particle_system_definition_index];
     const c_particle_emitter_definition *emitter_def = system_def->get_emitter(m_definition_index);

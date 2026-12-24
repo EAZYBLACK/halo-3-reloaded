@@ -69,7 +69,7 @@ extern "C" s_player_slot g_network_session_interface_local_users[];
 
 // User records start at +0xb0 in the interface globals (the peer header overlaps
 // the first record). This is distinct from the peer-based s_player_slot above.
-struct s_network_session_interface_user_record
+struct s_network_session_interface_user
 {
     long user_state;
     unsigned char player_identifier[8];
@@ -83,7 +83,7 @@ struct s_network_session_interface_user_record
     long user_update_timestamp[3];
     long user_remove_timestamp[3];
 };
-typedef char session_interface_user_size[(sizeof(s_network_session_interface_user_record) == 0x188) ? 1 : -1];
-typedef char session_interface_user_player_data_offset[(offsetof(s_network_session_interface_user_record, player_data) == 0x10) ? 1 : -1];
-typedef char session_interface_user_override_hopper_directory_offset[(offsetof(s_network_session_interface_user_record, override_hopper_directory) == 0x124) ? 1 : -1];
+typedef char session_interface_user_size[(sizeof(s_network_session_interface_user) == 0x188) ? 1 : -1];
+typedef char session_interface_user_player_data_offset[(offsetof(s_network_session_interface_user, player_data) == 0x10) ? 1 : -1];
+typedef char session_interface_user_override_hopper_directory_offset[(offsetof(s_network_session_interface_user, override_hopper_directory) == 0x124) ? 1 : -1];
 #endif // NETWORKING_SESSION_NETWORK_SESSION_INTERFACE_TYPES_H

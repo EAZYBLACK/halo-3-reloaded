@@ -41,7 +41,7 @@ struct s_damage_effect_definition
     float emp_radius;
     float aoe_spike_radius;
     float aoe_spike_damage_bump;
-    c_typed_tag_block<s_damage_effect_player_response> player_responses;
+    c_typed_tag_block<s_damage_effect_player_response_definition> player_responses;
     s_tag_reference damage_response;
     float temporary_duration;
     short temporary_transition;

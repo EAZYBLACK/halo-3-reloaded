@@ -470,7 +470,7 @@ extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int tar
         int sound_index = 0;
         if (0 < shot->dialogue_count) {
             do {
-                hs_cinematic_dialogue *sound = &shot->dialogue[sound_index];
+                s_scene_shot_dialogue *sound = &shot->dialogue[sound_index];
                 int sound_frame = sound->frame;
                 if (sound_frame >= first_frame && sound_frame < end_frame)
                     scripted_sound_predict(sound->dialogue.index);
@@ -548,15 +548,15 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
         long scene_object_index = -1;
         for (long i = 0; i < scene->objects.count; i++)
         {
-            s_cinematic_scene_object *scene_object = (s_cinematic_scene_object *)tag_block_get_element_with_size(
-                &scene->objects, i, sizeof(s_cinematic_scene_object));
+            s_scene_object *scene_object = (s_scene_object *)tag_block_get_element_with_size(
+                &scene->objects, i, sizeof(s_scene_object));
             if (strcmp(scene_object->name, name) == 0)
                 scene_object_index = i;
         }
         if (scene_object_index != -1)
         {
-            s_cinematic_scene_object *scene_object = (s_cinematic_scene_object *)tag_block_get_element_with_size(
-                &scene->objects, scene_object_index, sizeof(s_cinematic_scene_object));
+            s_scene_object *scene_object = (s_scene_object *)tag_block_get_element_with_size(
+                &scene->objects, scene_object_index, sizeof(s_scene_object));
             long object_definition_index = scene_object->tag_type.index;
             s_tag_block *attachments = &scene_object->attachments;
             long object_index = cinematic_object_create(name, scene_object->variant_name, object_definition_index,
@@ -565,9 +565,9 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
             {
                 for (long i = 0; i < attachments->count; i++)
                 {
-                    s_cinematic_scene_object_attachment *attachment =
-                        (s_cinematic_scene_object_attachment *)tag_block_get_element_with_size(
-                            attachments, i, sizeof(s_cinematic_scene_object_attachment));
+                    s_scene_object_attachment *attachment =
+                        (s_scene_object_attachment *)tag_block_get_element_with_size(
+                            attachments, i, sizeof(s_scene_object_attachment));
                     long child_object_index = cinematic_object_create(attachment->attachment_name, 0,
                         attachment->attachment_type.index, _scene_object_type_unit);
                     if (child_object_index != -1)
@@ -604,7 +604,7 @@ extern "C" long cinematic_object_try_and_get_by_index(long handle)
     if (scene_index != -1) {
         s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', scene_index);
         if (handle >= 0 && handle < list->objects.count) {
-            s_cinematic_scene_object *entry = &((s_cinematic_scene_object *)list->objects.address)[handle];
+            s_scene_object *entry = &((s_scene_object *)list->objects.address)[handle];
             if ((entry->flags & 1) != 0) {
                 short name_index = scenario_object_name_index_from_string((scenario *)global_scenario, entry->name);
                 if (name_index >= 0 && name_index < 0x800)
@@ -815,7 +815,7 @@ extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && cinematics_structure_active(cinematic_index) &&
         scene_object_index >= 0 && scene_object_index < scene->objects.count) {
-        s_cinematic_scene_object *entry = &((s_cinematic_scene_object *)scene->objects.address)[scene_object_index];
+        s_scene_object *entry = &((s_scene_object *)scene->objects.address)[scene_object_index];
         if (entry != 0) {
             cinematic_object_create_from_cinematic_scene(entry->name);
             long object_index = cinematic_object_get(entry->name);
@@ -1303,7 +1303,7 @@ extern "C" bool cinematic_can_be_skipped(void)
             simulation_active = true;
         }
         if (simulation_active) {
-            s_players_globals *input = players_globals;
+            players_global_data *input = players_globals;
             if (input->local_machine_index != -1 && (input->machine_valid_mask & ~(1u << input->local_machine_index)) != 0) {
                 other_users = true;
             }
@@ -1402,7 +1402,7 @@ extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
     long time = game_time_globals->time;
     for (long group_index = 0; group_index < scene->group_count; ++group_index) {
         s_cinematics_group_source *source = &scene->groups[group_index];
-        s_cinematics_new_group *group = &new_globals->clip[group_index];
+        s_cinematic_clip_global *group = &new_globals->clip[group_index];
         group->start = source->start;
         group->end = source->end;
         group->frame0 = source->frame0 + time;
@@ -1461,7 +1461,7 @@ extern "C" void cinematic_update(void)
             cinematic_globals->letter_box_amount = fraction;
         }
         for (long index = 0; index < 4; ++index) {
-            s_cinematic_title *title = &cinematic_globals->titles[index];
+            s_cinematic_title_datum *title = &cinematic_globals->titles[index];
             if (title->title_index >= 0 && title->title_index < scenario->cutscene_chapter_titles.count) {
                 title->title_timer = (short)(title->title_timer + 1);
                 s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_chapter_titles.address)[title->title_index];
@@ -1543,11 +1543,11 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     long found_index = -1;
     for (long index = 0; index < 5; index++)
     {
-        s_chud_message *cursor = &data->m_messages[index];
+        s_normal_message *cursor = &data->m_messages[index];
         if (cursor->valid != 0 && cursor->precached == 0)
         {
             c_chud_draw_string draw;
-            c_font_cache cache;
+            c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, cursor->text, _full_screen_hud_message_font))
                 found_index = index;
         }
@@ -1556,11 +1556,11 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     {
         for (long index = 0; index < 5; index++)
         {
-            s_chud_message *entry = &data->m_messages[index];
+            s_normal_message *entry = &data->m_messages[index];
             if (entry->valid != 0 && entry->precached != 0)
                 entry->desired_line_index += 1.0f;
         }
-        s_chud_message *selected = &data->m_messages[found_index];
+        s_normal_message *selected = &data->m_messages[found_index];
         selected->precached = 1;
         selected->precached_time = game_time_globals->time;
     }
@@ -1569,7 +1569,7 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     float whole = (float)(cinematic_render_layout_value(user_index) + 2);
     for (long index = 0; index < 5; index++)
     {
-        s_chud_message *entry = &data->m_messages[index];
+        s_normal_message *entry = &data->m_messages[index];
         if (entry->valid != 0 && entry->precached != 0)
         {
             float current = entry->current_line_index;
@@ -1661,7 +1661,7 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
     if (weapons.count() == 0) {
         const scenario *scenario_definition = global_scenario;
         if (scenario_definition->starting_profiles.count > 0) {
-            const s_scenario_starting_profile *profile = (const s_scenario_starting_profile *)scenario_definition->starting_profiles.address;
+            const scenario_starting_profile *profile = (const scenario_starting_profile *)scenario_definition->starting_profiles.address;
             if (profile->weapons[0].weapon.index != -1)
                 weapons.push_back(profile->weapons[0].weapon.index);
             if (profile->weapons[1].weapon.index != -1)
@@ -1779,7 +1779,7 @@ static inline long cinematics_subtitle_top(unsigned short value)
     return (short)_rotl(value, 0);
 }
 
-static __forceinline float cinematics_subtitle_alpha(const s_cinematic_subtitle *subtitle)
+static __forceinline float cinematics_subtitle_alpha(const s_subtitle *subtitle)
 {
     float alpha = 1.0f;
     if (subtitle->current_duration <= k_cinematics_subtitle_fade_time)
@@ -1799,12 +1799,12 @@ void subtitle_render()
         {
             c_rasterizer_draw_string draw_storage;
             c_draw_string &draw = draw_storage;
-            c_font_cache cache;
+            c_font_cache_base cache;
             draw.m_font_id = _subtitle_font;
             draw.m_styled_font_header = font_get_header(_subtitle_font);
             draw.m_justification = _text_justification_center;
             draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
-            const s_cinematic_subtitle *subtitle = &cinematic_globals->subtitle;
+            const s_subtitle *subtitle = &cinematic_globals->subtitle;
             rectangle2d title_safe_bounds;
             if (rasterizer_get_is_widescreen()->fIsWideScreen)
                 c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&title_safe_bounds);
@@ -1991,7 +1991,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
         {
             for (long title_index = 0; title_index < 4; title_index++)
             {
-                const s_cinematic_title *title = &cinematic_globals->titles[title_index];
+                const s_cinematic_title_datum *title = &cinematic_globals->titles[title_index];
                 if (title->title_index != -1)
                 {
                     long string_list_index = cinematics_title_scenario_get()->chapter_title_text.index;
@@ -2002,7 +2002,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
                         c_rasterizer_draw_string draw_storage;
                         c_draw_string &draw = draw_storage;
                         c_static_wchar_string<256> text;
-                        c_font_cache cache;
+                        c_font_cache_base cache;
                         string_list_get_normal_string(string_list_index, definition->name, &text);
                         draw.set_font((e_font_id)definition->font);
                         if (draw.precache_wchar_string_for_font(&cache, text.get_string(), draw.m_font_id))

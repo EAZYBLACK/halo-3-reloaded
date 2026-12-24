@@ -5,7 +5,7 @@
 
 // behavior.cpp owns the 20-byte posture records. actor_get_posture searches the
 // name at +4; unit_update_aiming reads peek_type at +8 from the same table.
-struct behavior_posture_info
+struct s_posture_info
 {
     long posture;
     long posture_name;
@@ -22,12 +22,12 @@ struct behavior_posture_info
     };
 };
 
-typedef char behavior_posture_info_size[(sizeof(behavior_posture_info) == 0x14) ? 1 : -1];
-typedef char behavior_posture_info_posture_name_offset[(offsetof(behavior_posture_info, posture_name) == 4) ? 1 : -1];
-typedef char behavior_posture_info_category_offset[(offsetof(behavior_posture_info, category) == 8) ? 1 : -1];
-typedef char behavior_posture_info_debilitated_value_offset[(offsetof(behavior_posture_info, debilitated_value) == 0x10) ? 1 : -1];
-typedef char behavior_posture_info_use_posture_physics_offset[(offsetof(behavior_posture_info, use_posture_physics) == 0xe) ? 1 : -1];
+typedef char behavior_posture_info_size[(sizeof(s_posture_info) == 0x14) ? 1 : -1];
+typedef char behavior_posture_info_posture_name_offset[(offsetof(s_posture_info, posture_name) == 4) ? 1 : -1];
+typedef char behavior_posture_info_category_offset[(offsetof(s_posture_info, category) == 8) ? 1 : -1];
+typedef char behavior_posture_info_debilitated_value_offset[(offsetof(s_posture_info, debilitated_value) == 0x10) ? 1 : -1];
+typedef char behavior_posture_info_use_posture_physics_offset[(offsetof(s_posture_info, use_posture_physics) == 0xe) ? 1 : -1];
 
-extern "C" behavior_posture_info k_behavior_posture_info[];
+extern "C" s_posture_info k_behavior_posture_info[];
 
 #endif // AI_BEHAVIOR_POSTURE_INFO_TYPES_H

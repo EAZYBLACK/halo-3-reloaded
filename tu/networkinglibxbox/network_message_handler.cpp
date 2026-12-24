@@ -354,7 +354,7 @@ struct simulation_update;
 struct s_game_results_incremental;
 struct s_game_results_incremental_update;
 
-struct s_simulation_distributed_view;
+struct c_simulation_distributed_view;
 
 static __forceinline const void *network_message_offset_pointer(const void *message_storage, long offset)
 {
@@ -917,7 +917,7 @@ void c_network_message_handler::handle_channel_message(
         long update_number = message->update_number;
         if (establishment_identifier != view->m_establishment_identifier)
             return;
-        c_game_results_replicator *replicator = &((s_simulation_distributed_view *)view->m_distributed_view)->game_results;
+        c_game_results_replicator *replicator = &((c_simulation_distributed_view *)view->m_distributed_view)->game_results;
         if (!replicator->m_receiving_updates)
             return;
         if (update_number != 0 && update_number != replicator->m_update_number)

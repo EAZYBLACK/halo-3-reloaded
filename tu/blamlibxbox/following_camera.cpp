@@ -183,7 +183,7 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
     matrix4x3_inverse_transform_vector(&matrix, acceleration, &local_acceleration);
     float max_change = settings->maximum_displacement_velocity * seconds;
     for (long i = 0; i < 3; ++i) {
-        const s_unit_camera_acceleration_axis *axis = &settings->velocity_displacements[i];
+        const s_unit_camera_acceleration_displacement_function *axis = &settings->velocity_displacements[i];
         float aligned_scale = axis->camera_scale_axial;
         float unaligned_scale = axis->camera_scale_perpendicular;
         float value = local_acceleration.n[i];

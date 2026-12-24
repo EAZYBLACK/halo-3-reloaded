@@ -201,9 +201,9 @@ bool render_object_is_first_person(long player_index, long object_index)
 
 // @address 0xee560 ?object_get_function_value_simple@@YAMJJJ@Z
 
-static __forceinline s_visibility_cached_object_render_state *render_objects_static_lighting_cached_get(long index)
+static __forceinline object_render_state *render_objects_static_lighting_cached_get(long index)
 {
-    return &((s_visibility_cached_object_render_state
+    return &((object_render_state
         *)g_cached_object_render_states->data)[datum_index_to_absolute_index(index)];
 }
 
@@ -228,7 +228,7 @@ long object_get_cached_render_state(long object_index)
             long cached_index = *(long *)(render_data + index_offset);
             bool newly_allocated = false;
 
-            if (cached_index != -1 && ((s_visibility_cached_object_render_state
+            if (cached_index != -1 && ((object_render_state
                 *)cached_states->data)[datum_index_to_absolute_index(cached_index)].object_index == object_index)
             {
                 result = cached_index;
@@ -249,7 +249,7 @@ long object_get_cached_render_state(long object_index)
                         next_index = ::data_next_index(states, -1);
                     while (next_index != -1 && remaining-- > 0)
                     {
-                        s_visibility_cached_object_render_state *entry = &((s_visibility_cached_object_render_state
+                        object_render_state *entry = &((object_render_state
                             *)states->data)[datum_index_to_absolute_index(next_index)];
                         if (entry->object_index == -1)
                         {
@@ -282,7 +282,7 @@ long object_get_cached_render_state(long object_index)
                     {
                         do
                         {
-                            s_visibility_cached_object_render_state *entry = &((s_visibility_cached_object_render_state
+                            object_render_state *entry = &((object_render_state
                                 *)g_cached_object_render_states->data)[datum_index_to_absolute_index(next_index)];
                             long candidate = c_render_globals::get_frame_index() - entry->update_frame;
                             candidate = (long)((double)candidate >= 0.0 ? (double)candidate : 1000.0);
@@ -301,7 +301,7 @@ long object_get_cached_render_state(long object_index)
                     if (result == -1)
                         break;
                     {
-                        s_visibility_cached_object_render_state *evicted = &((s_visibility_cached_object_render_state
+                        object_render_state *evicted = &((object_render_state
                             *)g_cached_object_render_states->data)[datum_index_to_absolute_index(result)];
                         long old_object_index = evicted->object_index;
                         if (old_object_index != -1)
@@ -321,7 +321,7 @@ long object_get_cached_render_state(long object_index)
                     break;
             }
 
-            s_visibility_cached_object_render_state *state = &((s_visibility_cached_object_render_state
+            object_render_state *state = &((object_render_state
                 *)g_cached_object_render_states->data)[datum_index_to_absolute_index(result)];
             if (newly_allocated)
             {
@@ -466,12 +466,12 @@ void render_object_update_change_colors(long object_index, bool force)
         object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, 0xffffffff);
         if (object)
         {
-            s_object_definition *definition = (s_object_definition
+            _object_definition *definition = (_object_definition
                 *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
             long render_state_index = ((long *)g_object_render_data)[datum_index_to_absolute_index(object_index)];
             if (render_state_index != -1 && (force || (definition->runtime_flags & 1)))
             {
-                s_visibility_cached_object_render_state *state = &((s_visibility_cached_object_render_state
+                object_render_state *state = &((object_render_state
                     *)g_cached_object_render_states->data)[datum_index_to_absolute_index(render_state_index)];
                 state->render_info.change_color_count = 0;
                 for (long i = 0; i < 4; ++i)
@@ -519,7 +519,7 @@ extern "C" const render_lighting *object_get_cached_render_lighting(long object_
         long state_index = object_get_cached_render_state(object_index);
         if (state_index != -1)
         {
-            s_visibility_cached_object_render_state *state = render_objects_static_lighting_cached_get(state_index);
+            object_render_state *state = render_objects_static_lighting_cached_get(state_index);
             if (state->valid_lighting)
                 lighting = &state->render_info.lighting;
         }
@@ -590,7 +590,7 @@ void render_objects_reset_render_state(long unused)
     for (long index = ::data_next_index(g_cached_object_render_states, -1); index != -1;
         index = inl_data_next_index(g_cached_object_render_states, index))
     {
-        s_visibility_cached_object_render_state *state = &((s_visibility_cached_object_render_state
+        object_render_state *state = &((object_render_state
             *)g_cached_object_render_states->data)[datum_index_to_absolute_index(index)];
         state->object_index = -1;
     }
@@ -920,8 +920,8 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
                 *)scenario_view->sky_references.address)[sky_index].sky_reference.index;
             if (object_tag_index != -1)
             {
-                const s_object_definition *object_definition =
-                    (const s_object_definition
+                const _object_definition *object_definition =
+                    (const _object_definition
                         *)global_tag_instances[datum_index_to_absolute_index(object_tag_index)].definition;
                 long model_index = object_definition->model.index;
                 if (model_index != -1)
@@ -1124,7 +1124,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     render_lighting *result = 0;
     if (cached_index != -1)
     {
-        s_visibility_cached_object_render_state *parent_state = render_objects_static_lighting_cached_get(cached_index);
+        object_render_state *parent_state = render_objects_static_lighting_cached_get(cached_index);
         if (ultimate_parent_index == object_index)
         {
             object_refresh_lighting(cached_index, object_index, value);
@@ -1135,7 +1135,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
             long object_cached_index = object_get_cached_render_state(object_index);
             if (object_cached_index != -1)
             {
-                s_visibility_cached_object_render_state *object_state =
+                object_render_state *object_state =
                     render_objects_static_lighting_cached_get(object_cached_index);
                 object_state->render_info.lighting = parent_state->render_info.lighting;
                 result = &object_state->render_info.lighting;
@@ -1177,8 +1177,8 @@ static __forceinline void *render_objects_static_lighting_fade_tag_get(long inde
 }
 static __forceinline long render_objects_static_lighting_render_model_get(const object_datum *object)
 {
-    const s_object_definition *definition =
-        (const s_object_definition *)render_objects_static_lighting_fade_tag_get(object->definition_index);
+    const _object_definition *definition =
+        (const _object_definition *)render_objects_static_lighting_fade_tag_get(object->definition_index);
     return definition->model.index;
 }
 static __forceinline bool render_objects_static_lighting_fade_cinematic()
@@ -1224,7 +1224,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
     long model_index = render_objects_static_lighting_render_model_get(object);
     if (model_index == -1)
         return;
-    s_model_fade_parameters parameters = ((s_model_definition
+    s_model_level_of_detail parameters = ((s_model_definition
         *)render_objects_static_lighting_fade_tag_get(model_index))->level_of_detail;
     long parent_index = inl_object_get_ultimate_parent(object_index);
     if (parent_index != object_index) {
@@ -1366,7 +1366,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
                 if (cached_index != -1)
                 {
                     float brightness = PIN(
-                        datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_index)
+                        datum_get<object_render_state>(g_cached_object_render_states, cached_index)
                             ->render_info.lightprobe_sample.dominant_light_contrast,
                         k_render_objects_static_lighting_alpha_minimum, 8.0f);
                     fade[2] = (unsigned char)(((brightness - k_render_objects_static_lighting_alpha_minimum) *
@@ -1560,8 +1560,8 @@ extern "C" long visibility_collection_object_add_to_items(long object_index, uns
             bool visible = true;
             bool model_flag1 = false;
             bool model_flag2 = false;
-            s_object_definition *definition =
-                (s_object_definition
+            _object_definition *definition =
+                (_object_definition
                     *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
             if (definition->model.index != -1)
             {
@@ -1657,7 +1657,7 @@ extern "C" long visibility_collection_add_root_object(long object_index, const r
     long hierarchy_index = render_objects_static_lighting_allocate_visible_hierarchy();
     if (hierarchy_index != -1)
     {
-        s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
+        s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
         if (render_objects_static_lighting_object_mark(object_index))
             render_objects_static_lighting_object_mark_set_data(object_index, hierarchy_index);
 
@@ -1733,8 +1733,8 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
 {
     object_datum *object = object_get(object_index);
     s_object_header *header = render_objects_static_lighting_sample_header(object_index);
-    const s_object_definition *definition =
-        (const s_object_definition
+    const _object_definition *definition =
+        (const _object_definition
             *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
     long model_index = definition->model.index;
     bool sky_only = render_objects_static_lighting_sample_model_flag(model_index, 8, global_tag_instances);
@@ -1777,8 +1777,8 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         {
             if (!(header->flags & 16))
             {
-                const s_scenario_lightmap_definition *lightmap =
-                    (const s_scenario_lightmap_definition
+                const s_scenario_lightmap *lightmap =
+                    (const s_scenario_lightmap
                         *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
                 probe = &((const s_lightmap_scenery_probe
                     *)lightmap->scenery_light_probes.address)[lighting->stock_probe_index].probe;
@@ -1788,8 +1788,8 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         }
         else if (object_type == 7)
         {
-            const s_scenario_lightmap_definition *lightmap =
-                (const s_scenario_lightmap_definition
+            const s_scenario_lightmap *lightmap =
+                (const s_scenario_lightmap
                     *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
             const s_lightmap_machine_probe *machine = &((const s_lightmap_machine_probe
                 *)lightmap->device_probes.address)[lighting->stock_probe_index];
@@ -1899,20 +1899,20 @@ static __forceinline float render_objects_static_lighting_refresh_distance3d(con
 // @address 0x465a78 object_refresh_lighting
 extern "C" void object_refresh_lighting(long cached_index, long object_index, float value)
 {
-    s_visibility_cached_object_render_state *state =
-        (s_visibility_cached_object_render_state *)render_objects_static_lighting_cached_get(cached_index);
+    object_render_state *state =
+        (object_render_state *)render_objects_static_lighting_cached_get(cached_index);
     long frames_since_sample = c_render_globals::get_frame_index() - state->refresh_frame_index;
     object_datum *object = object_get(object_index);
     float radius = object->bounding_radius;
     bool is_sky = false;
     if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type)
         & 64)
-        && (((s_scenery_object *)object)->flags & 4))
+        && (((_scenery_datum *)object)->flags & 4))
         is_sky = true;
     if (is_sky)
     {
-        const s_object_definition *definition =
-            (const s_object_definition
+        const _object_definition *definition =
+            (const _object_definition
                 *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
         const s_model_definition *model =
             (const s_model_definition

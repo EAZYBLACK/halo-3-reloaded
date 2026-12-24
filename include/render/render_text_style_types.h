@@ -3,7 +3,7 @@
 
 #include "math/real_math_types.h"
 
-struct s_render_text_style
+struct s_render_fullscreen_text_context
 {
     const char *string;
     const real_rgb_color *color;

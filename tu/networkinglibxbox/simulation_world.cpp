@@ -176,7 +176,7 @@ long c_simulation_world::update_queue_get_available_updates() const
 
 
 namespace {
-static __forceinline long simulation_world_find_machine(const s_players_globals *table,
+static __forceinline long simulation_world_find_machine(const players_global_data *table,
     const s_machine_identifier *identifier)
 {
     unsigned __int64 address = ((const s_simulation_world_machine_address *)identifier)->value;
@@ -2434,7 +2434,7 @@ void c_simulation_world::apply_simulation_queue(const c_simulation_queue *simula
 
 static __forceinline bool simulation_world_distributed_join_initiate(c_simulation_view *view)
 {
-    s_simulation_distributed_view *distributed_view = view->m_distributed_view;
+    c_simulation_distributed_view *distributed_view = view->m_distributed_view;
     distributed_view->entities.m_replication_start_time = network_time_get();
     distributed_view->entities.m_replicating = true;
     return true;

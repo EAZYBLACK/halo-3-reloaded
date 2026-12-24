@@ -282,8 +282,8 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
             }
         } else if (absolute_index == -1) {
             struct scenario *scenario = ((struct scenario *)global_scenario);
-            s_scenario_starting_profile *profile = scenario->starting_profiles.count > 0
-                ? (s_scenario_starting_profile *)scenario->starting_profiles.address : 0;
+            scenario_starting_profile *profile = scenario->starting_profiles.count > 0
+                ? (scenario_starting_profile *)scenario->starting_profiles.address : 0;
             if (profile) {
                 long weapon = profile->weapons[weapon_set].weapon.index;
                 for (long index = 0; index < weapon_selections->weapon_selection_count; index++) {
@@ -445,7 +445,7 @@ void game_engine_award_medal(
     if (!ok) return;
     int found = -1;
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
-        s_game_results_statistic *cell = &g_current_game_results.statistics.player[player_absolute_index].medals[medal];
+        s_integer_statistic *cell = &g_current_game_results.statistics.player[player_absolute_index].medals[medal];
         int lo = g_game_results_medal_statistic_definitions[medal].minimum_value;
         int hi = g_game_results_medal_statistic_definitions[medal].maximum_value;
         int value = cell->value + 1;

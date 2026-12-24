@@ -1227,7 +1227,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
     const s_observer_result *camera = observer_try_and_get_camera(found_user);
     if (camera != 0) {
         c_rasterizer_draw_string draw_string;
-        c_font_cache font_cache;
+        c_font_cache_base font_cache;
         real_euler_angles2d angles;
         const s_observer_result *debug_camera = camera;
         euler_angles2d_from_vector3d(&angles, &debug_camera->forward);

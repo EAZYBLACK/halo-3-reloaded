@@ -8,7 +8,7 @@
 
 struct s_crate_definition
 {
-    s_object_definition object;
+    _object_definition object;
     unsigned short crate_flags;
     short tight_bounds_to_collision_region;
     s_tag_block campaign_metagame_bucket;

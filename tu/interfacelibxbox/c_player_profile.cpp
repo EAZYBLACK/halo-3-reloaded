@@ -459,8 +459,8 @@ char c_player_profile_interface::get_model_customization_selection(e_player_mode
         s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[part];
         if (m_appearance.model_area_selections[model][part] >= 0 &&
             m_appearance.model_area_selections[model][part] < selection->permutations.count()) {
-            s_multiplayer_customized_model_permutation *entry = &(
-                (s_multiplayer_customized_model_permutation *)selection->permutations.address)[m_appearance.model_area_selections[model][part]];
+            s_multiplayer_customized_model_selection *entry = &(
+                (s_multiplayer_customized_model_selection *)selection->permutations.address)[m_appearance.model_area_selections[model][part]];
             bool allowed = true;
             if (entry->flags & 1) {
                 if (!get_unlockable_unlocked(entry->unlocked_by_achievement, model, part, m_appearance.model_area_selections[model][part]))

@@ -15,9 +15,9 @@ struct real_matrix4x3;
 
 void combine_projection_and_view_matrix(const real_matrix4x3 *view, const float (*const projection)[4], float *const out);
 
-struct s_render_text_style;
+struct s_render_fullscreen_text_context;
 
-extern "C" void render_fullscreen_text(const s_render_text_style *style, bool simple);
+extern "C" void render_fullscreen_text(const s_render_fullscreen_text_context *style, bool simple);
 extern "C" void render_initialize_loading_screen(void);
 extern "C" void render_setup_tiling_constants(long user_index, float near_distance, float far_distance);
 extern "C" bool render_is_load_recently_complete(void);

@@ -237,7 +237,7 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
         const s_variant_setting_edit_reference *group = &((const s_variant_setting_edit_reference *)node->game_engine_setting_blocks.address)[i];
         int j;
         for (j = 0; j < group->options.count; j++) {
-            const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
+            const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->options.address)[j];
             if (entry->value_pair_tag.index != -1) {
                 int *definition = (int *)tag_get(0, entry->value_pair_tag.index);
                 if (*definition == key) {
@@ -248,7 +248,7 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
         }
         if (!result) {
             for (j = 0; j < group->options.count; j++) {
-                const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
+                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->options.address)[j];
                 if (entry->subcategory_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
                         (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->subcategory_tag.index), key);
@@ -259,7 +259,7 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
         }
         if (!result) {
             for (j = 0; j < group->options.count; j++) {
-                const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
+                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->options.address)[j];
                 if (entry->player_trait_template_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
                         (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->player_trait_template_tag.index), key);
@@ -290,7 +290,7 @@ const s_variant_setting_edit_reference *variant_setting_edit_reference_try_and_g
         {
             for (long option_index = 0; option_index < edit_reference->options.count && !result; option_index++)
             {
-                const s_variant_setting_option *option = &((const s_variant_setting_option *)edit_reference->options.address)[option_index];
+                const s_game_variant_category_block *option = &((const s_game_variant_category_block *)edit_reference->options.address)[option_index];
                 if (option->subcategory_tag.index != -1)
                 {
                     result = variant_setting_edit_reference_try_and_get_by_setting_recursive(

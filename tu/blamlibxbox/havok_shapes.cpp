@@ -155,7 +155,7 @@ c_global_material_type c_collision_surface_shape::get_global_material_type(void)
     c_global_material_type result = k_global_material_type_default;
     if (m_model_definition_index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', m_model_definition_index);
-        s_damage_model_material *material = &((s_damage_model_material *)model->materials.address)[m_material_index];
+        s_model_material *material = &((s_model_material *)model->materials.address)[m_material_index];
         result = material->material;
     } else if (m_material_index != -1) {
         structure_bsp *bsp = (structure_bsp *)tag_get('sbsp', (unsigned short)surface_shape_bsp_get(m_structure_bsp_index)->structure_bsp.index);

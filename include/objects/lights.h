@@ -30,12 +30,12 @@ bool light_theoretically_produces_light(long light_index, long player_index, lon
 
 struct real_matrix4x3;
 struct s_cinematic_light_globals;
-struct s_light_sh_data;
+struct s_sh_light_state;
 
 extern "C" long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, long object_index, bool add);
 extern "C" void cinematic_lights_destroy(void);
 extern "C" void cinematic_light_object_off(long object_index);
-extern "C" void apply_cinematic_sh_lighting(s_light_sh_data *light, long definition_index, const real_matrix4x3 *matrix);
+extern "C" void apply_cinematic_sh_lighting(s_sh_light_state *light, long definition_index, const real_matrix4x3 *matrix);
 void lights_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
 void lights_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask);
 extern "C" void cinematic_light_object_internal(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix);

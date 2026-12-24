@@ -31,7 +31,7 @@ typedef char service_record_identity_size[(sizeof(s_service_record_identity) == 
 
 extern "C" void online_service_record_dispose_downloader(void);
 
-struct s_service_record_buffer
+struct c_online_service_record
 {
     const char *buffer;
     long buffer_length;
@@ -46,7 +46,7 @@ public:
     c_http_stored_buffer_downloader<2768> downloader;
     unsigned __int64 xuid;
     __int64 current_service_record_refresh_milliseconds;
-    s_service_record_buffer current_service_record;
+    c_online_service_record current_service_record;
 };
 
 typedef char online_service_record_downloader_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, downloader) == 4))) ? 1 : -1];

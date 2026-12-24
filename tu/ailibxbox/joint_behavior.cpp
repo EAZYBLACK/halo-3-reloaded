@@ -454,7 +454,7 @@ bool joint_decline(invitation_data *invitation)
 
 void joint_reject(long index, short slot_index)
 {
-  joint_member *participant = &datum_get<joint_state_datum>(joint_state_data(), index)->participants[slot_index];
+  participant_entry *participant = &datum_get<joint_state_datum>(joint_state_data(), index)->participants[slot_index];
   if (participant->status == 0) {
     actor_datum *player = datum_get<actor_datum>(tls_actor_data(), participant->actor_index);
     for (short i = 0; i < 4; i++) {
@@ -476,7 +476,7 @@ void choose_participants(long joint_index, short minimum_participants, short max
         float lowest_weight = 3.402823466e+38F;
         short lowest_participant = -1;
         for (short participant = 1; participant < 10; participant++) {
-            joint_member *slot = &joint->participants[participant];
+            participant_entry *slot = &joint->participants[participant];
             if (slot->actor_index != -1 && slot->status == 3 && slot->grade < lowest_weight) {
                 lowest_weight = slot->grade;
                 lowest_participant = participant;

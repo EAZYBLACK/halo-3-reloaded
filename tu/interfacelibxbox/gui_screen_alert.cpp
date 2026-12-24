@@ -72,7 +72,7 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
             if (definition)
             {
                 if (definition->sequences.count != 0)
-                    count = (short)((bitmap_sequence *)definition->sequences.address)->sprites.count;
+                    count = (short)((bitmap_group_sequence *)definition->sequences.address)->sprites.count;
                 else
                     count = (short)definition->bitmaps.count;
             }

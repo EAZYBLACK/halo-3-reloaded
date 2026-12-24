@@ -122,7 +122,7 @@ long object_new(object_placement_data *data);
 
 struct effects_node_attachment;
 struct s_melee_clamp_data;
-struct s_object_acceleration_info;
+struct s_damage_acceleration;
 
 extern "C" void object_rebuild_havok(long object_index);
 long screen_effect_datum_get_attached_object_index(effects_node_attachment *attachment);
@@ -130,7 +130,7 @@ void screen_effect_new(long owner, long object_index, short node_index, const re
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);
 extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index);
-extern "C" void damage_acceleration_apply(const s_object_acceleration_info *info);
+extern "C" void damage_acceleration_apply(const s_damage_acceleration *info);
 extern "C" void objects_flush_tracked_accelerations(void);
 extern "C" void object_attach_to_node_with_type(long parent_index, long child_index, short node_index);
 extern "C" bool object_within_visibility_distance_of_any_camera(long object_index, float inner_radius, float outer_radius, float *fade);
@@ -179,10 +179,10 @@ bool object_get_change_color(long object_index, long change_color_index, real_rg
 void object_set_position_direct(long object_index, const real_point3d *position, const real_vector3d *forward, const real_vector3d *up,
 	const s_location *location, bool unknown);
 
-struct s_objects_hierarchy_list;
+struct c_main_render_object_collector;
 
-extern "C" void objects_hierarchy_list_add_cluster(s_objects_hierarchy_list *list, const s_cluster_reference *cluster);
-extern "C" void objects_hierarchy_list_add_object(s_objects_hierarchy_list *list, long object_index);
+extern "C" void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, const s_cluster_reference *cluster);
+extern "C" void objects_hierarchy_list_add_object(c_main_render_object_collector *list, long object_index);
 
 // Data defined in tu/objectslibxbox/objects.cpp that other units use.
 extern bool object_memory_non_gamestate;

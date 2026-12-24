@@ -10,7 +10,7 @@
 // - There is no get_name returning the definition name, so
 //   it is not declared here (c_gui_widget::get_name is used).
 // - update_render_state takes the milliseconds only, as
-//   c_gui_widget's does (see gui_widget.h); March's took (c_font_cache *, unsigned long).
+//   c_gui_widget's does (see gui_widget.h); March's took (c_font_cache_base *, unsigned long).
 // - offset_horizontal_list_item_indicators constructs its font cache locally.
 // Field names marked "use:" are named from what the code does with them; March has no names for data members.
 
@@ -22,7 +22,7 @@
 class c_gui_data;
 class c_gui_bitmap_widget;
 class c_gui_list_item_widget;
-class c_font_cache;
+class c_font_cache_base;
 class c_controller_input_message;
 struct s_list_widget_block;
 struct s_list_widget_definition;
@@ -88,7 +88,7 @@ public:
     void dispose_submenu(c_gui_list_widget *submenu);
     void get_child_list_item_widget_bounds(real_rectangle2d *bounds);
     c_gui_list_item_widget *try_and_get_child_list_item_widget_by_element_handle(long element_handle);
-    void get_child_list_item_text_bounds(c_font_cache *font_cache, rectangle2d *bounds, bool *all_text_precached);
+    void get_child_list_item_text_bounds(c_font_cache_base *font_cache, rectangle2d *bounds, bool *all_text_precached);
 
     long get_datasource_name() { return m_datasource_name; }
     c_gui_bitmap_widget *get_more_items_preceeding_indicator() { return m_more_items_preceeding_bitmap; }

@@ -79,7 +79,7 @@ protected:
 };
 
 
-class c_font_cache;
+class c_font_cache_base;
 class c_gui_text_widget;
 class c_gui_bitmap_widget;
 class c_gui_group_widget;
@@ -551,7 +551,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             break;
         case _game_browser_column_map:
             {
-                levels_map_datum level;
+                s_level_datum level;
                 long map;
                 if ((status->details.campaign_id != -1 && (map = status->details.map_id, levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level)))
                     || (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10 && (map = status->details.map_id,

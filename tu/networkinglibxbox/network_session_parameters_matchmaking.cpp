@@ -124,7 +124,7 @@ void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *dat
  }
  stream->write_integer("hopper-count",list->hopper_count,6);
  for(long index=0;index<list->hopper_count;index++) {
-  const s_network_session_matchmaking_hopper_description *h=&list->hoppers[index];
+  const s_network_session_matchmaking_hopper_for_list *h=&list->hoppers[index];
   stream->write_integer("hopper-identifier",h->identifier,16);
   stream->write_integer("category-identifier",h->category_identifier,16);
   stream->write_integer("presence-hopper-identifier",h->presence_hopper_identifier,16);
@@ -153,7 +153,7 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, lo
     }
     list->hopper_count = stream->read_integer("hopper_count", 6);
     for (long hopper_index = 0; hopper_index < list->hopper_count; ++hopper_index) {
-        s_network_session_matchmaking_hopper_description *h = &list->hoppers[hopper_index];
+        s_network_session_matchmaking_hopper_for_list *h = &list->hoppers[hopper_index];
         h->identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
         h->category_identifier = (unsigned short)stream->read_integer("category-identifier", 16);
         h->presence_hopper_identifier = (unsigned char)stream->read_integer("presence-hopper-identifier", 16);

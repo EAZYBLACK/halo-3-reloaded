@@ -36,7 +36,7 @@ typedef char object_tag_layout_3[(sizeof(s_object_change_color_function) == 0x28
 typedef char object_tag_layout_4[(sizeof(s_object_change_color_definition) == 0x18) ? 1 : -1];
 typedef char object_tag_layout_5[(offsetof(s_object_change_color_definition, functions) == 0x0c) ? 1 : -1];
 
-struct s_object_definition
+struct _object_definition
 {
     short type;
     union
@@ -72,10 +72,10 @@ struct s_object_definition
     c_typed_tag_block<s_multiplayer_object_properties_definition> multiplayer_object;
 };
 
-typedef char object_definition_flags_offset[(offsetof(s_object_definition, object_flags) == 2) ? 1 : -1];
+typedef char object_definition_flags_offset[(offsetof(_object_definition, object_flags) == 2) ? 1 : -1];
 
-typedef char object_definition_model_offset[(offsetof(s_object_definition, model) == 0x34) ? 1 : -1];
-typedef char object_definition_multiplayer_offset[(offsetof(s_object_definition, multiplayer_object) == 0xec) ? 1 : -1];
-typedef char object_definition_size[(sizeof(s_object_definition) == 0xf8) ? 1 : -1];
+typedef char object_definition_model_offset[(offsetof(_object_definition, model) == 0x34) ? 1 : -1];
+typedef char object_definition_multiplayer_offset[(offsetof(_object_definition, multiplayer_object) == 0xec) ? 1 : -1];
+typedef char object_definition_size[(sizeof(_object_definition) == 0xf8) ? 1 : -1];
 
 #endif // OBJECTS_OBJECT_DEFINITIONS_H

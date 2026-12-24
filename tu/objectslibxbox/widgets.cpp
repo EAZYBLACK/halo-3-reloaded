@@ -36,7 +36,7 @@
 // @address 0x1201f60 g_widget_data
 __declspec(thread) s_data_array *g_widget_data;
 
-static __forceinline s_widget_type *widgets_type_get(short type)
+static __forceinline widget_type_definition *widgets_type_get(short type)
 {
     return &widget_type_table()[type];
 }
@@ -45,7 +45,7 @@ void widgets_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask
 {
     struct s_widgets_dispose_iterator
     {
-        s_widget_datum *datum;
+        widget_datum *datum;
         s_data_iterator iterator;
     };
     struct s_widgets_dispose_query
@@ -53,18 +53,18 @@ void widgets_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask
         long structure_index;
         s_location location;
     };
-    s_widget_datum *datum;
+    widget_datum *datum;
     s_widgets_dispose_iterator iterator;
     iterator.iterator.absolute_index = -1;
     iterator.iterator.index = -1;
     iterator.iterator.data = g_widget_data;
-    datum = (s_widget_datum *)data_iterator_next(&iterator.iterator);
+    datum = (widget_datum *)data_iterator_next(&iterator.iterator);
     iterator.datum = datum;
     while (datum != 0)
     {
         if ((widget_type_table()[datum->type].flags & 4) != 0)
         {
-            s_widget_type *type_definition = widgets_type_get(datum->type);
+            widget_type_definition *type_definition = widgets_type_get(datum->type);
             if (type_definition->get_location != 0)
             {
                 real_point3d position;
@@ -77,7 +77,7 @@ void widgets_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask
                 }
             }
         }
-        datum = (s_widget_datum *)data_iterator_next(&iterator.iterator);
+        datum = (widget_datum *)data_iterator_next(&iterator.iterator);
         iterator.datum = datum;
     }
 }
@@ -96,11 +96,11 @@ void widget_type_new_on_object(long object_index, short type, long definition_in
     object_datum *object = object_get(object_index);
     if (type != -1 && definition_index != -1)
     {
-        s_widget_type *type_definition = widgets_type_get(type);
+        widget_type_definition *type_definition = widgets_type_get(type);
         long widget_index = ::datum_new(g_widget_data);
         if (widget_index != -1)
         {
-            s_widget_datum *widget = datum_get<s_widget_datum>(g_widget_data, widget_index);
+            widget_datum *widget = datum_get<widget_datum>(g_widget_data, widget_index);
             widget->type = type;
             if (type_definition->new_proc)
             {
@@ -136,10 +136,10 @@ void widget_delete_type_datum(long object_index, long datum_index, bool delete_d
         long widget_index = object->first_widget_index;
         if (widget_index != -1)
         {
-            s_widget_datum *widget = datum_get<s_widget_datum>(g_widget_data, widget_index);
+            widget_datum *widget = datum_get<widget_datum>(g_widget_data, widget_index);
             if (widget->type_datum_index == datum_index)
             {
-                s_widget_type *type_definition = widgets_type_get(widget->type);
+                widget_type_definition *type_definition = widgets_type_get(widget->type);
                 long next_widget_index = widget->next_widget;
                 widget->next_widget = -1;
                 object->first_widget_index = next_widget_index;
@@ -154,18 +154,18 @@ void widget_delete_type_datum(long object_index, long datum_index, bool delete_d
             {
                 while (widget_index != -1)
                 {
-                    s_widget_datum *current = datum_get<s_widget_datum>(g_widget_data, widget_index);
+                    widget_datum *current = datum_get<widget_datum>(g_widget_data, widget_index);
                     long next_widget_index = current->next_widget;
                     if (next_widget_index != -1)
                     {
-                        s_widget_datum *next = datum_get<s_widget_datum>(g_widget_data, next_widget_index);
+                        widget_datum *next = datum_get<widget_datum>(g_widget_data, next_widget_index);
                         if (next->type_datum_index == datum_index)
                         {
                             current->next_widget = next->next_widget;
                             next->next_widget = -1;
                             if (delete_datum)
                             {
-                                s_widget_type *next_type_definition = widgets_type_get(next->type);
+                                widget_type_definition *next_type_definition = widgets_type_get(next->type);
                                 if (next->type_datum_index != -1)
                                     next_type_definition->delete_proc(next->type_datum_index);
                                 ::datum_delete(g_widget_data, next_widget_index);
@@ -191,8 +191,8 @@ void widget_submit_transparent(long widget_index)
         long structure_index;
         s_location location;
     };
-    s_widget_datum *datum = datum_get<s_widget_datum>(g_widget_data, widget_index);
-    s_widget_type *type_definition = widgets_type_get(datum->type);
+    widget_datum *datum = datum_get<widget_datum>(g_widget_data, widget_index);
+    widget_type_definition *type_definition = widgets_type_get(datum->type);
     bool transparent = (widget_type_table()[datum->type].flags & 2) != 0 ||
         (type_definition->get_is_transparent != 0 && type_definition->get_is_transparent(datum->type_datum_index) != 0);
     if (transparent && type_definition->render_transparent != 0 && type_definition->get_location != 0)
@@ -211,8 +211,8 @@ void widgets_render_opaque(long object_index, long entry_point)
     long datum_index = object_get(object_index)->first_widget_index;
     while (datum_index != -1)
     {
-        s_widget_datum *datum = datum_get<s_widget_datum>(g_widget_data, datum_index);
-        s_widget_type *type_definition = widgets_type_get(datum->type);
+        widget_datum *datum = datum_get<widget_datum>(g_widget_data, datum_index);
+        widget_type_definition *type_definition = widgets_type_get(datum->type);
         bool skip = (widget_type_table()[datum->type].flags & 2) != 0 ||
             (type_definition->get_is_transparent != 0 && type_definition->get_is_transparent(datum->type_datum_index) != 0);
         if (!skip && type_definition->shader_render_proc != 0)
@@ -337,7 +337,7 @@ static __forceinline short widgets_type_index_from_id(unsigned long id)
 void widgets_new(long object_index)
 {
     object_datum *object = object_get(object_index);
-    s_object_definition *definition = TAG_GET('obje', s_object_definition, object->definition);
+    _object_definition *definition = TAG_GET('obje', _object_definition, object->definition);
     object->first_widget_index = -1;
     for (short i = 0; i < definition->widgets.count; i++)
     {

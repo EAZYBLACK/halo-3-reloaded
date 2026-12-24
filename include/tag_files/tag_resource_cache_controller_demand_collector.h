@@ -8,7 +8,7 @@ struct c_tag_resource_cache_dynamic_predictor;
 struct c_tag_resource_cache_precompiled_predictor;
 
 // The two external-access tables a demand pass reads: the published table and the one being built.
-struct s_tag_resource_cache_external_access_tables
+struct c_fixed_or_dynamic_resource_predictor
 {
     c_tag_resource_cache_precompiled_predictor *fixed_predictor;
     c_tag_resource_cache_dynamic_predictor *dynamic_predictor;
@@ -32,7 +32,7 @@ public:
 class c_tag_resource_cache_controller_demand_collector : public c_tag_resource_demand_collector
 {
 public:
-    __forceinline c_tag_resource_cache_controller_demand_collector(s_tag_resource_cache_external_access_tables *tables)
+    __forceinline c_tag_resource_cache_controller_demand_collector(c_fixed_or_dynamic_resource_predictor *tables)
         : m_actual_predictor(tables), m_prediction_count(0), m_unique_prediction_count(0), m_active_predicted_resource_molecule(-1)
     {
         memset(m_demanded_resources, 0, sizeof(m_demanded_resources));
@@ -48,7 +48,7 @@ public:
     virtual void update_active_slot();
     virtual void demand_required_resource(const s_tag_resource *tag_resource);
 
-    s_tag_resource_cache_external_access_tables *m_actual_predictor;
+    c_fixed_or_dynamic_resource_predictor *m_actual_predictor;
     long m_prediction_count;
     long m_unique_prediction_count;
     unsigned long m_demanded_resources[2048];

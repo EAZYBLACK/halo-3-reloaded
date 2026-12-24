@@ -129,7 +129,7 @@ bool equipment_compute_function_value(long equipment_index, long function_type, 
             s_equipment_definition *definition = (s_equipment_definition *)tag_get(0, equipment->item.object.definition_index);
             if (definition->equipment_types[3].count != 0)
             {
-                s_equipment_proximity_mine_definition *mine = (s_equipment_proximity_mine_definition *)definition->equipment_types[3].address;
+                s_equipment_type_proximity_mine *mine = (s_equipment_type_proximity_mine *)definition->equipment_types[3].address;
                 game_time_globals_definition *game_time = game_time_globals;
                 float elapsed = (float)(double)(game_time->time - equipment->last_use_time) * game_time->tick_length;
                 float remaining = mine->self_destruct_time - elapsed > zero ? mine->self_destruct_time - elapsed : zero;
@@ -291,7 +291,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                         {
                             s_equipment_definition *shield_definition = (s_equipment_definition *)tag_get(0, equipment->item.object.definition_index);
                             ((unit_datum *)object_get_and_verify_type(unit_index, NONE))->object.shield_vitality =
-                                ((s_equipment_super_shield_definition *)shield_definition->equipment_types[0].address)->shield_ceiling_multiplier;
+                                ((s_equipment_type_super_shield *)shield_definition->equipment_types[0].address)->shield_ceiling_multiplier;
                         }
                         result = true;
                         break;
@@ -513,14 +513,14 @@ static __forceinline bool equipment_animation_state_is_idle(long state)
     return result;
 }
 
-static __forceinline const s_equipment_proximity_mine_definition *equipment_get_proximity_mine_definition(long definition_index)
+static __forceinline const s_equipment_type_proximity_mine *equipment_get_proximity_mine_definition(long definition_index)
 {
-    return (const s_equipment_proximity_mine_definition *)((s_equipment_definition *)tag_get(0, definition_index))->equipment_types[3].address;
+    return (const s_equipment_type_proximity_mine *)((s_equipment_definition *)tag_get(0, definition_index))->equipment_types[3].address;
 }
 
-static __forceinline const s_equipment_orbit_definition *equipment_get_orbit_definition(long definition_index)
+static __forceinline const s_equipment_type_motion_tracker_noise *equipment_get_orbit_definition(long definition_index)
 {
-    return (const s_equipment_orbit_definition *)((s_equipment_definition *)tag_get(0, definition_index))->equipment_types[4].address;
+    return (const s_equipment_type_motion_tracker_noise *)((s_equipment_definition *)tag_get(0, definition_index))->equipment_types[4].address;
 }
 
 // @address 0xfaf60 ?equipment_update@@YA_NJ@Z
@@ -587,7 +587,7 @@ bool equipment_update(long equipment_index)
             {
                 if (equipment->last_use_time == -1 || game_is_predicted())
                     break;
-                const s_equipment_proximity_mine_definition *mine = equipment_get_proximity_mine_definition(equipment->item.object.definition_index);
+                const s_equipment_type_proximity_mine *mine = equipment_get_proximity_mine_definition(equipment->item.object.definition_index);
                 float age = game_ticks_to_seconds((float)(game_time_get() - equipment->last_use_time));
                 proximity_armed = mine->self_destruct_time != 0.0f;
                 if (mine->self_destruct_time != 0.0f && age > mine->self_destruct_time)
@@ -662,7 +662,7 @@ bool equipment_update(long equipment_index)
             }
             case 4:
             {
-                const s_equipment_orbit_definition *orbit = equipment_get_orbit_definition(equipment->item.object.definition_index);
+                const s_equipment_type_motion_tracker_noise *orbit = equipment_get_orbit_definition(equipment->item.object.definition_index);
                 real_point3d center;
                 object_get_center_of_mass(equipment_index, &center);
                 c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.add_noisemaker_zone(equipment_index, &center, orbit->radius,
@@ -708,9 +708,9 @@ static const real_decibel k_equipment_zero_gain = { 0.0f };
 // @address 0x3b08c k_real_math_origin3d
 // @address 0x7e6ad0 g_terminal_camera_forward_offset
 extern "C" { float g_terminal_camera_forward_offset = 0.29f; }
-static __forceinline s_terminal_datum *camera_owner_get(long object_index)
+static __forceinline _terminal_datum *camera_owner_get(long object_index)
 {
-    return (s_terminal_datum *)object_get_and_verify_type(object_index, NONE);
+    return (_terminal_datum *)object_get_and_verify_type(object_index, NONE);
 }
 static void camera_owner_clear_flag(short *flags)
 {
@@ -724,7 +724,7 @@ extern "C" void terminal_start(long object_index)
     float pad_e = 0.0f, pad_f = 0.0f, pad_g = 0.0f, pad_h = 0.0f;
     float pad_i = 0.0f, pad_j = 0.0f, pad_k = 0.0f, pad_l = 0.0f;
     float pad_m = 0.0f, pad_n = 0.0f, pad_o = 0.0f, pad_p = 0.0f;
-    s_terminal_datum *object = camera_owner_get(object_index);
+    _terminal_datum *object = camera_owner_get(object_index);
     s_terminal_definition *definition = (s_terminal_definition *)tag_get(0, object->definition_index);
     director_script_camera(true);
     object->can_exit = false;
@@ -772,7 +772,7 @@ extern "C" void terminal_start(long object_index)
     scripted_camera_set_internal(_scenario_camera_type_target_relative, &position, &facing, equipment_default_transition_time, -1, -1);
 
     camera_owner_clear_flag(&object->flags);
-    s_terminal_datum *owner = camera_owner_get(object_index);
+    _terminal_datum *owner = camera_owner_get(object_index);
     owner->screen_state = 1;
     owner->screen_state_timer = 0;
     c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = false;

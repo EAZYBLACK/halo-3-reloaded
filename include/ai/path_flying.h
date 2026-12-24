@@ -3,8 +3,8 @@
 
 // The flying-path areas already evaluated for one firing-position search (ai\path_flying.cpp: March 2007 debug
 // flight_evaluation_cache_new and flight_evaluation_cache_add_area; add_area compares the count at +240 with 30).
-struct s_flight_evaluation_entry { unsigned short structure_index; short flight_hint_index,point_index,evaluation; };
-struct flight_evaluation_cache { s_flight_evaluation_entry evaluations[30]; short point_count; };
+struct flight_hint_evaluation { unsigned short structure_index; short flight_hint_index,point_index,evaluation; };
+struct flight_evaluation_cache { flight_hint_evaluation evaluations[30]; short point_count; };
 
 typedef char flight_evaluation_cache_size_must_be_242[(sizeof(flight_evaluation_cache) == 242) ? 1 : -1];
 

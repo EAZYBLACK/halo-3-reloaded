@@ -1297,7 +1297,7 @@ static __forceinline void simulation_view_initialize_entity_view(
     view->m_view_mask = 1 << view_index;
     for (long entity_index = 0; entity_index < 1024; ++entity_index)
     {
-        s_replication_entity_view_entry *entry = &view->m_entity_data[entity_index];
+        s_replication_entity_view_data *entry = &view->m_entity_data[entity_index];
         entry->entity_index = -1;
         entry->state = _replication_entity_view_state_none;
         entry->update_mask = 0;

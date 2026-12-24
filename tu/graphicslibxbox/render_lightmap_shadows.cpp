@@ -1194,7 +1194,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
         long root_object_count = c_visible_items::get_camera_root_objects_count();
         for (long root_index = 0; root_index < root_object_count; root_index++)
         {
-            s_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[root_index];
+            s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[root_index];
             if (((short)hierarchy->flags & FLAG(1)) != 0 && hierarchy->visibility_object_index_count != 0)
             {
                 long object_index = c_visible_items::m_items.objects.entries[hierarchy->first_visibility_object_index].render_setup.object_index;
@@ -1225,7 +1225,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                     const long &definition_index = object_get(object_index)->definition_index;
                     if (definition_index != -1)
                     {
-                        const s_object_definition *definition = (const s_object_definition *)
+                        const _object_definition *definition = (const _object_definition *)
                             global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
                         if (definition->lightmap_shadow_mode == 3 && definition->model.index != -1)
                         {

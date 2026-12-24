@@ -6,7 +6,7 @@
 
 // Each player slot records the
 // identifier, leave time, machine/user indices and the desired configuration.
-struct s_player_entry
+struct s_player_collection_player
 {
     s_player_identifier identifier;
     bool left_game;
@@ -21,11 +21,11 @@ struct s_player_collection
 {
     unsigned long valid_mask;
     long unused;
-    s_player_entry players[16];
+    s_player_collection_player players[16];
 };
 
-typedef char simulation_player_entry_size[(sizeof(s_player_entry) == 0x130) ? 1 : -1];
-typedef char simulation_player_entry_configuration_offset[(offsetof(s_player_entry, configuration) == 0x20) ? 1 : -1];
+typedef char simulation_player_entry_size[(sizeof(s_player_collection_player) == 0x130) ? 1 : -1];
+typedef char simulation_player_entry_configuration_offset[(offsetof(s_player_collection_player, configuration) == 0x20) ? 1 : -1];
 typedef char simulation_player_collection_size[(sizeof(s_player_collection) == 0x1308) ? 1 : -1];
 typedef char simulation_player_collection_players_offset[(offsetof(s_player_collection, players) == 8) ? 1 : -1];
 

@@ -76,7 +76,7 @@ static __forceinline long network_bandwidth_get_estimated_desired_machine_capaci
 }
 
 static __forceinline unsigned long network_session_host_compute_peer_score(c_network_session *session,
-    const s_bandwidth_host_preference_weights *weights, long peer_index, long valid_peer_mask, long maximum_peer_count,
+    const s_bandwidth_configuration_host_preference_table *weights, long peer_index, long valid_peer_mask, long maximum_peer_count,
     unsigned long ignored_connectivity_mask, unsigned long latency_tier, unsigned long quality_tier, unsigned long *connected_peer_mask,
     bool *all_peers_connected, unsigned char *peer_connection_count)
 {
@@ -128,7 +128,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
 }
 
 // Fold the score key and every peer score into a single total for logging.
-static __forceinline void network_session_host_log_score_key(const s_bandwidth_host_preference_weights *weights, const unsigned long *peer_scores)
+static __forceinline void network_session_host_log_score_key(const s_bandwidth_configuration_host_preference_table *weights, const unsigned long *peer_scores)
 {
     unsigned long score_key[12];
     score_key[0] = weights->connectivity * 15;

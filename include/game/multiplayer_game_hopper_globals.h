@@ -64,7 +64,7 @@ struct s_multiplayer_game_hopper_global_storage : s_multiplayer_game_hopper_glob
   c_game_variant m_game_variant;
   __declspec(align(8)) c_map_variant m_map_variant;
   s_hopper_configuration_table m_configuration;
-  s_hopper_description_table m_description;
+  s_game_hopper_description_table m_description;
   s_hopper_game_set_table m_game_set;
   s_multiplayer_game_hopper_global_storage();
   __forceinline ~s_multiplayer_game_hopper_global_storage() {}

@@ -112,7 +112,7 @@ enum e_network_banhammer_download_state
 };
 
 // ==================== 0x401828 network_banhammer_update_controllers ====================
-struct s_banhammer_file_entry
+struct s_files_user_auto_download_queue_item
 {
     unsigned __int64 share_owner;
     long slot;
@@ -127,7 +127,7 @@ struct s_banhammer_file_entry
 };
 struct s_banhammer_file_chunk
 {
-    s_banhammer_file_entry entries[8];
+    s_files_user_auto_download_queue_item entries[8];
 };
 struct s_banhammer_ban_entry
 {
@@ -158,9 +158,9 @@ struct s_banhammer_message_chunk
     s_banhammer_message messages[32];
 };
 
-typedef char banhammer_file_entry_size[(sizeof(s_banhammer_file_entry) == 0x50) ? 1 : -1];
-typedef char banhammer_file_entry_server_id_offset[(offsetof(s_banhammer_file_entry, server_id) == 0x10) ? 1 : -1];
-typedef char banhammer_file_entry_title_index_offset[(offsetof(s_banhammer_file_entry, title_index) == 0xc) ? 1 : -1];
+typedef char banhammer_file_entry_size[(sizeof(s_files_user_auto_download_queue_item) == 0x50) ? 1 : -1];
+typedef char banhammer_file_entry_server_id_offset[(offsetof(s_files_user_auto_download_queue_item, server_id) == 0x10) ? 1 : -1];
+typedef char banhammer_file_entry_title_index_offset[(offsetof(s_files_user_auto_download_queue_item, title_index) == 0xc) ? 1 : -1];
 typedef char banhammer_ban_chunk_bans_offset[(offsetof(s_banhammer_ban_chunk, bans) == 8) ? 1 : -1];
 typedef char banhammer_ban_upload_size[(sizeof(s_banhammer_ban_upload) == 0x40) ? 1 : -1];
 typedef char banhammer_ban_upload_flags_offset[(offsetof(s_banhammer_ban_upload, player_flags) == 4) ? 1 : -1];
@@ -294,7 +294,7 @@ void network_banhammer_remote_player_caught_cheating(const unsigned __int64 *pla
 {
     for (long cheater_index = 0; cheater_index < 64; cheater_index++)
     {
-        s_network_banhammer_remote_data *cheater = &g_network_banhammer_globals.remote_cheater_cache[cheater_index];
+        s_network_banhammer_remote_cheater_data *cheater = &g_network_banhammer_globals.remote_cheater_cache[cheater_index];
         if (cheater->valid)
         {
             if (memcmp(&cheater->xuid, player_xuid, sizeof(cheater->xuid)) == 0)
@@ -448,7 +448,7 @@ void network_banhammer_report_on_cheaters(void)
         }
     }
     for (long index = 0; index < 64; ++index) {
-        s_network_banhammer_remote_data *data = &g_network_banhammer_globals.remote_cheater_cache[index];
+        s_network_banhammer_remote_cheater_data *data = &g_network_banhammer_globals.remote_cheater_cache[index];
         if (data->valid && !data->reported) {
             s_network_web_event_local_player players[4];
             long count = 0;
@@ -717,7 +717,7 @@ static __forceinline long network_banhammer7_simple_get_data(c_http_blf_simple_d
 // Opaque address view of the time override; avoids changing the accepted
 // canonical time symbol's cross-unit address-taken analysis.
 
-static __forceinline unsigned long network_banhammer7_time_get(const s_network_time_override &globals)
+static __forceinline unsigned long network_banhammer7_time_get(const s_network_time_globals &globals)
 {
     if (globals.time_locked)
         return globals.time_locked_timestamp;
@@ -801,7 +801,7 @@ void network_banhammer_update_controllers()
         const wchar_t *empty_description = L"";
         s_controller *controllers = g_controller_globals.controllers;
         network_session_interface_globals &slots = g_network_session_interface_globals;
-        const s_network_time_override &time_globals = NETWORK_BANHAMMER_TIME_GLOBALS;
+        const s_network_time_globals &time_globals = NETWORK_BANHAMMER_TIME_GLOBALS;
         c_online_file_manager *file_manager = &g_online_file_manager;
         const char *hash_string = "";
         const char *filename = "recent_players.bin";
@@ -971,7 +971,7 @@ void network_banhammer_update_controllers()
                     {
                         for (long index = 0; index < NUMBEROF(file_chunk->entries); index++)
                         {
-                            s_banhammer_file_entry *entry = &file_chunk->entries[index];
+                            s_files_user_auto_download_queue_item *entry = &file_chunk->entries[index];
                             if (entry->server_id != 0
                                 && (entry->title_index == 0 || entry->title_index == 1 || entry->title_index == 2
                                     || entry->title_index == 4))
@@ -1194,7 +1194,7 @@ void network_banhammer_update_machine(void)
      if (stats) {
       c_network_observer *observer=0; network_banhammer_life_cycle_get_observer(&observer);
       if (!observer->m_quality_statistics_are_set) {
-       copy=*stats; s_bandwidth_history *history=&copy.bandwidth_data;
+       copy=*stats; s_network_bandwidth_persistent_data *history=&copy.bandwidth_data;
        if ((unsigned long)history->qos_count>8 || history->measurement_count<0 || history->measurement_count>8) memset(history,0,sizeof(*history));
        observer->m_quality_statistics_are_set=true; observer->m_quality_statistics=copy; ::network_bandwidth_update_estimate();
       }

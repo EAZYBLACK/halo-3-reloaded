@@ -120,7 +120,7 @@ extern "C" {
 
 
 struct actor_stimulus_projectile_definition {
-    s_object_definition object;
+    _object_definition object;
     unsigned long flags;
 };
 
@@ -163,7 +163,7 @@ void actor_stimulus_allegiance_update(long actor_index, long prop_ref_index)
     }
 }
 
-static __forceinline void actor_stimulus_clear(actor_datum *actor, s_stimulus *stimulus)
+static __forceinline void actor_stimulus_clear(actor_datum *actor, behavior_stimulus *stimulus)
 {
     if (stimulus->type != NONE) {
         actor->stimulus_flags &= ~(1 << stimulus->type);
@@ -178,7 +178,7 @@ bool stimulus_register(long actor_index, e_behavior_stimulus stimulus, short tim
     short stimulus_index = NONE;
     bool success = false;
     for (short index = 0; index < 5; index++) {
-        s_stimulus *slot = &actor->behavior_stimulus[index];
+        behavior_stimulus *slot = &actor->behavior_stimulus[index];
         if (slot->type == NONE) {
             stimulus_index = index;
             break;
@@ -196,7 +196,7 @@ bool stimulus_register(long actor_index, e_behavior_stimulus stimulus, short tim
         }
     }
     if (stimulus_index != NONE) {
-        s_stimulus *slot = &actor->behavior_stimulus[stimulus_index];
+        behavior_stimulus *slot = &actor->behavior_stimulus[stimulus_index];
         actor_stimulus_clear(actor, slot);
         slot->type = stimulus;
         slot->desire = priority;
@@ -218,7 +218,7 @@ void actor_stimuli_update(long actor_index)
         }
     }
     for (short index = 0; index < 5; index++) {
-        s_stimulus *stimulus = &actor->behavior_stimulus[index];
+        behavior_stimulus *stimulus = &actor->behavior_stimulus[index];
         if (stimulus->type != NONE) {
             stimulus->ticks--;
             if (stimulus->ticks <= 0) {
