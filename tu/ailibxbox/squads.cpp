@@ -874,7 +874,7 @@ bool starting_location_emitter_is_usable(short squad_index, short member_index, 
         squad *member = &squad_group->squads[member_index];
         if (start_index >= 0 && start_index < member->count) {
             location *start = &member->locations[start_index];
-            if (start->emitter_index != 0xffff) {
+            if (start->emitter_index != NONE) {
                 long emitter_object_index = emitter_index_get_runtime_object_index(start->emitter_index);
                 if (emitter_object_index != -1)
                     usable = emitter_is_usable(emitter_object_index);
@@ -1060,7 +1060,7 @@ void squad_group_update_status(long squad_group_index)
     if (group->original_vitality > 0) group->current_strength_fraction = weighted_status / (float)group->original_vitality;
     else group->current_strength_fraction = 0.0f;
     if ((group->current_in_combat_count == -1 || group->current_in_combat_count == 0) && reserved_count > 0) {
-        if (group->current_count == 65535) group->prebattle_living_count = strength;
+        if (group->current_count == NONE) group->prebattle_living_count = strength;
         else group->prebattle_living_count = group->current_count;
     }
     group->current_count = strength;

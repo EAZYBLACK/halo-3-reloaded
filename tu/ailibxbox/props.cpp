@@ -249,7 +249,7 @@ short prop_get_visibility(long actor_index, long prop_ref_index, bool enemy_prop
   bool enemy = type == 1;
   // NOTE: keep '|| false': without it the 6130 optimizer drops the bool materialization the shipped image has.
   bool blind = actor_is_blind(actor_index) || false;
-  if (u && r->stimulus == 255 && state->vehicle_index == -1) {
+  if (u && r->stimulus == NONE && state->vehicle_index == -1) {
     if ((enemy_prop && u->unit.active_camouflage > 0.05f) || (!enemy_prop && u->unit.active_camouflage > 0.8f)) {
       if (enemy)
         blind = true;

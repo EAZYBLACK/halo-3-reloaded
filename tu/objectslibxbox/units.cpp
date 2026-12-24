@@ -2723,7 +2723,7 @@ bool unit_evict_parent_seat_occupant(long unit_index, bool force, bool immediate
             if (unit->unit.parent_seat_index != NONE)
             {
                 unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
-                if (seat->boarding_seat != 0xffff)
+                if (seat->boarding_seat != NONE)
                 {
                     long occupant_index = unit_seat_get_occupant(unit->object.parent_object_index, seat->boarding_seat);
                     if (occupant_index != NONE && occupant_index != unit_index)
@@ -7273,7 +7273,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             {
                 effect_index = definition->eviction_melee_damage.index;
                 response_effect_index = definition->eviction_melee_response.index;
-                if (seat->boarding_seat != 0xffff)
+                if (seat->boarding_seat != NONE)
                     target_index = unit_seat_get_occupant(unit->object.parent_object_index, seat->boarding_seat);
             }
             else

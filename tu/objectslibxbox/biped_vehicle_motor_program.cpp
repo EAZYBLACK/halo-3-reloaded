@@ -131,7 +131,7 @@ void biped_vehicle_board_end(long object_index)
         unit_datum *parent = OBJECT_GET(parent_object_index, unit_datum, _object_mask_unit);
         unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
         unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
-        if (seat->boarding_seat != 0xffff)
+        if (seat->boarding_seat != NONE)
         {
             bool exit_to_linked_seat = ((seat->flags >> 13) & 1) != 0;
             if (exit_to_linked_seat)
@@ -174,7 +174,7 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *control_d
             unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
             bool linked = ((seat->flags >> 11) & 1) != 0;
-            if (linked && seat->boarding_seat != 0xffff)
+            if (linked && seat->boarding_seat != NONE)
                 control.animation_flags |= 4;
         }
     }

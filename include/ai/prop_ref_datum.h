@@ -13,7 +13,7 @@ struct prop_ref_datum {
     signed char dialogue_event;
     unsigned char dialogue_index;
     unsigned char dialogue_ticks;
-    // prop_get_visibility compares with 255
+    // prop_get_visibility compares with NONE
     signed char stimulus;                // actor_perception stores the signed _prop_stimulus_none (-1)
     unsigned char stimulus_decay_ticks;
     long actor_index;

@@ -733,12 +733,12 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 projection,
                     projection_sign, final_segment, true);
             if (!found && allow_partial &&
-                ((obstacle_list->high_threshold_disc_count > 0 && path->blocking_obstacle_index != 0xffff) || obstacle_list->disc_optional_count > 0))
+                ((obstacle_list->high_threshold_disc_count > 0 && path->blocking_obstacle_index != NONE) || obstacle_list->disc_optional_count > 0))
             {
                 for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                 {
                     obstacle_disc *entry = &obstacle_list->discs[disc_index];
-                    if ((unsigned short)entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & 0x8))
+                    if (entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & 0x8))
                         entry->flags |= 1;
                     else
                         entry->flags &= ~1;
