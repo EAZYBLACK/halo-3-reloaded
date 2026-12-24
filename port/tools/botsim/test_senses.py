@@ -17,11 +17,11 @@ SHARED = {"record_action_spot", "update_live_action_spots", "nav_ensure_built", 
           "plan_scan_fights", "reason_tick", "reason_take_advice", "team_player_tick", "team_strategy",
           "director_broadcast", "director_send", "director_evidence", "director_coach", "director_tick"}
 # A bot's own notes, kept in the same table.
-OWN = {"director_observe", "director_contact", "director_map", "port_bot_ai_generate_action"}
+OWN = {"director_observe", "director_contact", "director_map", "choose"}
 # (Its own body, or a line for the simulation log.)
 SHIELDS = {"obj_update_roster", "update_hazards", "veh_scan", "plan_scan_fights", "team_player_tick", "game_world_log",
            "record_tick", "record_poll", "rec_header", "rec_frame"}
-START = re.compile(r"^(?!typedef|struct|enum|namespace|return|else|if|for|while|switch|do\b)[A-Za-z_][\w:<>,\*&\s\"]*?[\*&\s](\w+)\(")
+START = re.compile(r"^(?!typedef|struct|enum|namespace|return|else|if|for|while|switch|do\b)[A-Za-z_][\w:<>,\*&\s\"]*?[\*&\s:](\w+)\(")
 
 
 def functions():
