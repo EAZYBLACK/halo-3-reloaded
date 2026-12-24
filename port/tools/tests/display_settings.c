@@ -298,6 +298,82 @@ static int check_graphics_quality_settings(void)
     return 0;
 }
 
+// halo3.ini's list and the menus' lists agree, whatever is added to either.
+static int check_every_setting(void)
+{
+    static const int elsewhere[] = { // on another of the game's screens (port_context_settings.h) ...
+        PORT_SETTING_CONTROLLER_AIMING, PORT_SETTING_VIBRATION, PORT_SETTING_GUIDE_SHORTCUT, PORT_SETTING_COOP_4P,
+        PORT_SETTING_BOT_BACKFILL,
+        // ... or set by hand in halo3.ini, by the launcher, or by the game itself
+        PORT_SETTING_RENDERER, PORT_SETTING_AUDIO_BACKEND, PORT_SETTING_LAN_PORT, PORT_SETTING_LAN_PEER,
+        PORT_SETTING_LIVE_SERVER, PORT_SETTING_SHARING_CHOSEN, PORT_SETTING_CUSTOM_BOTS, PORT_SETTING_MAPS_DIR,
+        PORT_SETTING_SHADERS_PACK, PORT_SETTING_SHADERS_PACK_DXIL, PORT_SETTING_USERDATA_DIR,
+    };
+    int rows[PORT_SETTING_COUNT] = { 0 }, count;
+    char kept[PORT_CONFIG_VALUE];
+    const port_settings_category *categories = port_settings_categories(&count);
+    for (int c = 0; c < count; ++c) {
+        for (int r = 0; r < categories[c].row_count; ++r) {
+            const port_setting_descriptor *row = &categories[c].rows[r];
+            CHECK(row->label[0] && row->about[0]);
+            if (row->setting < 0 || row->setting >= PORT_SETTING_COUNT)
+                continue; // (the console's own brightness and subtitles)
+            const config_setting *s = &k_settings[row->setting];
+            int has_default = row->values[0] == 0;
+            CHECK(++rows[row->setting] == 1);
+            for (int i = 0; row->values[i]; ++i) {
+                CHECK(row->names[i] && row->names[i][0]);
+                CHECK(normalize_string(row->setting, row->values[i], kept) && !strcmp(kept, row->values[i]));
+                has_default |= !strcmp(s->fallback, row->values[i]) || !strcmp(s->fallback, "auto");
+            }
+            CHECK(has_default);
+            for (int i = 0; s->kind == k_kind_choice && s->choices[i]; ++i) { // no choice that only the file has
+                int listed = !strcmp(s->choices[i], "auto");
+                for (int v = 0; row->values[v]; ++v)
+                    listed |= !strcmp(s->choices[i], row->values[v]);
+                if (!listed)
+                    fprintf(stderr, "%s = %s is not in the menu\n", s->key, s->choices[i]);
+                CHECK(listed);
+            }
+        }
+    }
+    for (unsigned i = 0; i < sizeof(elsewhere) / sizeof(elsewhere[0]); ++i)
+        ++rows[elsewhere[i]];
+    for (int i = 0; i < PORT_SETTING_COUNT; ++i) {
+        const config_setting *s = &k_settings[i];
+        if (i < PORT_SETTING_BINDING_FIRST && rows[i] != 1)
+            fprintf(stderr, "%s is in %d menu rows\n", s->key, rows[i]);
+        CHECK(i >= PORT_SETTING_BINDING_FIRST || rows[i] == 1);
+        CHECK(s->key && s->key[0]);
+        CHECK(normalize_string(i, s->fallback, kept) && !strcmp(kept, s->fallback));
+        for (int j = 0; j < i; ++j) {
+            CHECK(s->section != k_settings[j].section || strcmp(s->key, k_settings[j].key));
+            CHECK(!s->variable || !s->variable[0] || !k_settings[j].variable || strcmp(s->variable, k_settings[j].variable));
+        }
+    }
+    return 0;
+}
+
+// A setting the renderer cannot do keeps its value and shows what the game does without it.
+static int check_unavailable(void)
+{
+    int count, graphics = 1, aa = -1;
+    const port_settings_category *categories = port_settings_categories(&count);
+    for (int r = 0; r < categories[graphics].row_count; ++r)
+        if (categories[graphics].rows[r].setting == PORT_SETTING_ANTIALIASING)
+            aa = r;
+    port_settings_row row;
+    CHECK(aa >= 0 && port_config_set(PORT_SETTING_ANTIALIASING, "smaa") == 1);
+    port_config_set_unavailable(PORT_SETTING_ANTIALIASING, "Needs another renderer.");
+    CHECK(port_settings_read(graphics, aa, 0, 0, 0, &row) && !row.enabled);
+    CHECK(!strcmp(row.detail, "Off (Original)") && !strcmp(row.hint, "Needs another renderer."));
+    CHECK(!port_settings_change(graphics, aa, 1));
+    port_config_set_unavailable(PORT_SETTING_ANTIALIASING, 0);
+    CHECK(port_settings_read(graphics, aa, 0, 0, 0, &row) && row.enabled && !strcmp(row.detail, "SMAA"));
+    CHECK(port_config_set(PORT_SETTING_ANTIALIASING, "off") == 1);
+    return 0;
+}
+
 static int check_main_menu_scene(void)
 {
     const int display = PORT_DISPLAY_CATEGORY, scene = find_row(PORT_SETTING_MAIN_MENU_SCENE);
@@ -327,6 +403,8 @@ int main(void)
     port_config_init();
     const int display = PORT_DISPLAY_CATEGORY;
     port_settings_prepare(display);
+    CHECK(!check_every_setting());
+    CHECK(!check_unavailable());
     CHECK(!check_main_menu_scene());
     const int light = find_row(PORT_DISPLAY_BRIGHTNESS), subs = find_row(PORT_DISPLAY_SUBTITLES);
     const int resolution = find_row(PORT_SETTING_RESOLUTION), scale = find_row(PORT_SETTING_RES_SCALE);
