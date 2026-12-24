@@ -8306,10 +8306,10 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
             // kills, deaths and assists on the scoreboard.)
             c_game_statborg *sb = game_engine_get_statborg();
             csnzprintf(line, sizeof(line), "botsim K t=%ld p=%ld kills=%ld team=%ld tier=%d pos=%d nodes=%d score=%ld rk=%d rd=%d ra=%d human=%d\n",
-                now_tick, abs_index, game_engine_get_player_kills(it.get_index()),
+                now_tick, abs_index, game_engine_get_player_score(it.get_index()),
                 (long)pl->configuration.host.team_index, g_brains[abs_index].skill_tier,
                 (int)(g_brains[abs_index].positional * 100.0f), g_nav.count,
-                game_engine_get_player_score(it.get_index(), true),
+                game_engine_get_player_score_for_display(it.get_index(), true),
                 sb ? (int)sb->get_player_stat(it.get_index(), _statborg_entry_kills) : -1,
                 sb ? (int)sb->get_player_stat(it.get_index(), _statborg_entry_deaths) : -1,
                 sb ? (int)sb->get_player_stat(it.get_index(), _statborg_entry_assists) : -1,
@@ -8816,7 +8816,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
             self.seat = (signed char)my_unit->unit.parent_seat_index;
         }
         self.team = (unsigned char)me->configuration.host.team_index;
-        self.kills = (short)game_engine_get_player_kills(self_handle);
+        self.kills = (short)game_engine_get_player_score(self_handle);
         rec_put(&self, sizeof(self));
 
         // Everyone else, ten times a second.
@@ -8872,7 +8872,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
                 o.shield = rec_unit_byte(unit->object.shield_vitality);
                 o.body = rec_unit_byte(unit->object.body_vitality);
                 o.weapon_def = rec_weapon(rec_held_weapon(unit, 0));
-                o.kills = (short)game_engine_get_player_kills(it.get_index());
+                o.kills = (short)game_engine_get_player_score(it.get_index());
             }
             s_rec_world world;
             memset(&world, 0, sizeof(world));

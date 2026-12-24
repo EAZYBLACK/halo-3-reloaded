@@ -58,7 +58,7 @@ struct EntityTable { void *data; } entity_table{&stat_entity}, *g_simulation_gam
 bool coop;
 int stat_index;
 long game_engine_globals_get_statborg_gamestate_index() { return stat_index; }
-bool game_is_cooperative() { return coop; }
+bool game_is_playback() { return coop; }
 void simulation_entity_update(long entity,long view,unsigned long mask) {
     assert(entity==12 && view==NONE);
     logbook.requested|=mask; ++logbook.changes;

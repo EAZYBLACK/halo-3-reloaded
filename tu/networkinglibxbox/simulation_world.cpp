@@ -661,7 +661,7 @@ extern "C" int simulation_world_handle_synchronous_update_ack(c_simulation_world
             game_globals_storage *game = tls_game_globals();
             if (game != 0 && game->in_progress != 0 && game->initializing == 0 && game->map_active != 0)
                 game_ready = true;
-            if (game_ready && game_is_cooperative() && !game_is_film_playback_active())
+            if (game_ready && game_is_playback() && !game_is_film_playback_active())
                 saved_film_initialize_timer();
             result = 1;
         }
@@ -851,11 +851,10 @@ void c_simulation_world::simulation_queue_enqueue(s_simulation_queue_element *el
     }
 }
 
-// @address 0x3ef4c0 ?build_player_actions@c_simulation_world@@QAAXPAUsimulation_update@@@Z
-void c_simulation_world::build_player_actions(simulation_update *update)
+// @address 0x3ef4c0 ?transfer_elements@c_simulation_queue@@QAAXPAV1@@Z
+void c_simulation_queue::transfer_elements(c_simulation_queue *source)
 {
-    c_simulation_queue *source = (c_simulation_queue *)update;
-    c_simulation_queue *destination = (c_simulation_queue *)this;
+    c_simulation_queue *destination = this;
     long count = source->queued_count();
     for (long index = 0; index < count; index++) {
         s_simulation_queue_element *element = 0;
@@ -1107,7 +1106,7 @@ void c_simulation_world::claim_authority_gameworld()
         }
         if ((unsigned char)game_engine_running() != 0)
             game_engine_promote_to_simulation_authority();
-        if ((unsigned char)game_engine_running() != 0 && (unsigned char)game_is_cooperative() == 0)
+        if ((unsigned char)game_engine_running() != 0 && (unsigned char)game_is_playback() == 0)
         {
             g_game_results_globals.active = 1;
             g_game_results_globals.finished = 0;
@@ -1351,7 +1350,7 @@ void c_simulation_world::update()
             simulation_world_update_active(this);
         if (m_world_state == _simulation_world_state_handoff)
             simulation_world_update_all_view_establishments(this);
-        unsigned long left_game_mask = simulation_player_left_game(this);
+        unsigned long left_game_mask = simulation_world_get_acknowledged_player_mask(this);
         s_player_identifier identifier;
         for (long player_index = 0; player_index < 16; player_index++) {
             c_simulation_player *player = &m_players[player_index];
@@ -1933,7 +1932,7 @@ static __forceinline void simulation_world_build_machine_update(bool *valid, sim
 static __forceinline void simulation_world_build_move_queue(c_simulation_queue *destination, c_simulation_queue *source)
 {
     if (source->queued_count() > 0)
-        ((c_simulation_world *)destination)->build_player_actions((simulation_update *)source);
+        destination->transfer_elements(source);
 }
 static __forceinline void simulation_world_build_destroy_queue(c_simulation_queue *queue)
 {
@@ -1965,7 +1964,7 @@ void c_simulation_world::build_update(bool simulation_in_progress, struct simula
         else
             update->flags &= ~1;
         if ((unsigned short)update->flags & 1) {
-            simulation_build_player_and_actor_update(this, update_storage);
+            simulation_world_build_player_actions(this, update_storage);
             if (is_authority() && this->m_gamestate_flushed) {
                 update->flags |= 2;
                 this->m_gamestate_flushed = false;
@@ -2200,7 +2199,7 @@ extern "C" void simulation_world_update_active(c_simulation_world *world)
             if (!world->is_playback()
                 && !aborted
                 && layout->m_world_state == _simulation_world_state_active
-                && game_campaign_is_multiplayer())
+                && game_is_cooperative())
             {
                 bool distributed_client = false;
                 if (tls_game_globals()->options.simulation_type == _game_simulation_distributed_client)
@@ -2327,7 +2326,7 @@ extern "C" bool simulation_world_handle_synchronous_update(
         {
             if (world->m_immediate_update)
             {
-                if (simulation_starting_up())
+                if (game_is_in_progress())
                 {
                     do
                     {
@@ -2338,7 +2337,7 @@ extern "C" bool simulation_world_handle_synchronous_update(
                         if (simulation_world_get_available_updates(world, 0, 0) <= 0)
                             break;
                         game_tick();
-                    } while (simulation_starting_up());
+                    } while (game_is_in_progress());
                 }
             }
             accepted = true;

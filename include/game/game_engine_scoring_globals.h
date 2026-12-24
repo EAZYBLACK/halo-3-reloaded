@@ -34,7 +34,7 @@ typedef char game_engine_waypoint_size[(sizeof(s_game_engine_player_waypoint) ==
 
 typedef c_map_variant s_game_engine_map_info;
 
-struct s_game_engine_fade_entry
+struct s_player_waypoint_data
 {
     byte active;
     real_point3d position;
@@ -235,7 +235,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     c_game_statborg statborg;
     union
     {
-        s_game_engine_fade_entry player_fades[16];
+        s_player_waypoint_data player_waypoint_data[16];
         s_game_engine_player_waypoint player_waypoints[16];
     };
     long player_update_time;                /* game_engine_update broadcasts player updates every 3 s */

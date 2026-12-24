@@ -162,7 +162,7 @@ struct prop_prop_ref_iterator { long index; long next_index; };
 
 
 
-// 0x514268 prop_orphan
+// 0x514268 actor_stimulus_acknowledged_danger_zone
 
 
 /* Data arrays live in thread-local storage; the elements start at data. */
@@ -1496,7 +1496,7 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2)
         if (!p2)
         {
             if (allow_orphanhood(pref))
-                actor_stimulus_prop_sighted(actor_index, prop_ref_index, true);
+                prop_orphan(actor_index, prop_ref_index, true);
             else
             {
                 result = false;
@@ -1713,8 +1713,8 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
 }
 
 
-// @address 0x52e0a8 ?prop_orphan@@YAXJJ_N@Z
-void prop_orphan(long actor_index, long prop_ref_index, bool new_prop)
+// @address 0x52e0a8 ?actor_stimulus_acknowledged_danger_zone@@YAXJJ_N@Z
+void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_index, bool new_prop)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = props_prop_ref_get(prop_ref_index);

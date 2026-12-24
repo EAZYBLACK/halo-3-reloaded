@@ -6,9 +6,9 @@
 // @address 0x3b08c k_real_math_origin3d
 
 
-// @address 0xf2100 ?get_pill_offset_for_frame@c_animation_data@@QBAXJPATreal_point3d@@PATreal_vector3d@@@Z
+// @address 0xf2100 ?get_motion_data_for_frame@c_animation_data@@QBAXJPATreal_point3d@@PATreal_vector3d@@@Z
 // match: 0xf2100: __restrict on position_delta lets the first origin word load ahead of the delta store.
-void c_animation_data::get_pill_offset_for_frame(long frame_index,real_point3d *position,real_vector3d *__restrict position_delta) const
+void c_animation_data::get_motion_data_for_frame(long frame_index,real_point3d *position,real_vector3d *__restrict position_delta) const
 {
  int frame_mode;
  const c_animation_data_sizes *frame_sizes;

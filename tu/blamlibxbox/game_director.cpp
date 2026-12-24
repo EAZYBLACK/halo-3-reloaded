@@ -138,7 +138,7 @@ static __forceinline bool game_director_is_predicted()
     return result;
 }
 void player_set_desired_respawn_player(long player_index, long target_index) {
- if(game_director_is_multiplayer() && !game_is_cooperative() && game_director_is_networked()) {
+ if(game_director_is_multiplayer() && !game_is_playback() && game_director_is_networked()) {
   if(game_director_is_predicted()) ::simulation_request_player_respawn_target(player_index, target_index);
   else {
    s_simulation_queue_player_event_data data;
@@ -224,7 +224,7 @@ extern "C" void director_show_scoreboard_screen(c_director *director)
         return;
     e_window_index window_index = (e_window_index)controller_globals().controller_windows[controller_index];
     c_gui_screen_widget *screen = director_get_scoreboard_screen(window_index);
-    if (!screen || game_is_cooperative())
+    if (!screen || game_is_playback())
         return;
     gui_widget_set_alternate_state(screen, true);
     screen->start_animation_at_time((e_animation_state)k_scoreboard_multiplayer_animation, -1, true);
@@ -275,7 +275,7 @@ extern "C" void director_update_scoreboard_screen(c_director *director)
             c_gui_screen_widget *screen2 = director_get_scoreboard_screen((e_window_index)screen2_slot);
             if (screen2) {
                 long animation;
-                if (game_is_cooperative()) {
+                if (game_is_playback()) {
                     gui_widget_set_alternate_state(screen2, 0);
                     animation = k_scoreboard_cooperative_animation;
                 } else {
@@ -303,7 +303,7 @@ extern "C" unsigned char director_update_watched_player(c_director *director)
     {
         long selected_player = director->watched_player_index;
         long local_player = -1;
-        if (!game_is_cooperative())
+        if (!game_is_playback())
         {
             long player = -1;
             if (user_index != -1)
@@ -314,7 +314,7 @@ extern "C" unsigned char director_update_watched_player(c_director *director)
         {
             bool same_team = true;
             s_game_input_state *input_state = &input_abstraction_globals.input_states[controller];
-            if (game_is_cooperative())
+            if (game_is_playback())
                 same_team = false;
             if (input_state->buttons[2].down_frames() == 1)
             {

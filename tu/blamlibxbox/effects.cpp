@@ -4930,7 +4930,7 @@ static __forceinline bool effects_weapon_age_external(long weapon_index)
     const object_datum *weapon = object_get(weapon_index);
     const struct weapon_definition *weapon_definition =
         TAG_GET('weap', const struct weapon_definition, weapon->definition_index);
-    bool depleted = weapon_has_infinite_ammo(weapon_index);
+    bool depleted = weapon_is_depleted(weapon_index);
     float age_per_round;
     if (!game_is_campaign() || (age_per_round = weapon_definition->campaign_age_per_round) <= 0.0f)
         age_per_round = weapon_definition->age_per_round;
@@ -5793,14 +5793,14 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             if (!(node_index != -1 && (location->node_index & 0x8000)))
             {
                 const event_datum *event = datum_get<event_datum>(g_event_data, event_index);
-                ai_swarm_spawn_from_effect(part->definition.index,
+                ai_handle_effect_creation(part->definition.index,
                     (short)(long)((float)game_time_globals->ticks_per_second * event->duration + 0.5f), effect->object_index,
                     effects_real_node_index(node_index), part->minimum_velocity, part->maximum_velocity, &location->matrix);
             }
         }
         break;
     case 'cntl':
-        ai_handle_effect_creation(effect_index, event_index, part, matrix, false);
+        event_request_contrail_system_location(effect_index, event_index, part, matrix, false);
         break;
     case 'ltvl':
         event_request_light_volume_system_location(effect_index, event_index, part, matrix, false);

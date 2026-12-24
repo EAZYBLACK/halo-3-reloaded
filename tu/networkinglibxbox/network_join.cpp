@@ -105,8 +105,8 @@ static __forceinline long game_type_get(void)
   return g_network_join_data.join_result;
 }
 
-// @address 0x9d950 network_join_is_any_join_in_progress
-long network_join_is_any_join_in_progress(void)
+// @address 0x9d950 network_join_get_squad_join_result
+long network_join_get_squad_join_result(void)
 {
   long result = 0;
   c_network_session *session;

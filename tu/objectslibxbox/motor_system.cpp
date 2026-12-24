@@ -13,7 +13,7 @@
 // @address 0x118490 motor_system_initialize_program
 // @address 0xfcde0 ?motor_system_finished@@YA_NJPAVc_motor_task@@PAVc_animation_channel@@@Z
 // @address 0x354418 ?motor_system_update@@YA_NJ@Z
-// @address 0x354570 ?motor_system_interrupted@@YA_NJ@Z
+// @address 0x354570 ?motor_task_update@@YA_NJ@Z
 // @address 0x354688 ?motor_system_object_post_update@@YA_NJ@Z
 #include "motor/action_system.h"
 #include "objects/objects.h"
@@ -155,7 +155,7 @@ void motor_system_animation_event(long object_index, c_motor_task *task, long ev
 }
 
 // 0x33e6a0
-bool motor_system_interrupted(long object_index)
+bool motor_task_update(long object_index)
 {
     bool result = false;
     for (short index = 0; index < 4; index++) {
@@ -209,7 +209,7 @@ bool motor_system_update(long object_index)
     short program_offset = object->motor_program.offset;
     long program = *(long *)((char *)object + program_offset);
     if (program != -1 && g_program_definition[program]) {
-        bool interrupted = motor_system_interrupted(object_index);
+        bool interrupted = motor_task_update(object_index);
         bool updated = action_update(object_index);
         program = *(long *)((char *)object + program_offset);
         bool changed = updated | interrupted;

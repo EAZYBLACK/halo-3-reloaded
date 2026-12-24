@@ -363,8 +363,8 @@ static __forceinline bool unit_dialogue_unit_is_speaking(long unit_index)
     unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.dialogue_reference.offset);
     return entry->current.type > 0;
 }
-// @address 0x368d08 unit_dialogue_test_scream
-extern "C" bool unit_dialogue_test_scream(
+// @address 0x368d08 unit_grunt
+extern "C" bool unit_grunt(
     long unit_index, short scream_type, short vocalization, short speech_type, const unit_dialogue_sound_permutation *permutation)
 {
     bool result;

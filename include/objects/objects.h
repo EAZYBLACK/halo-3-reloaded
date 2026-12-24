@@ -58,7 +58,7 @@ long objects_get_contiguous_free_memory_size(void);
 bool object_start_interpolation(long object_index, float interpolation_time);
 bool object_get_localized_velocities(long object_index, real_vector3d *linear_velocity, real_vector3d *angular_velocity,
 	real_vector3d *early_mover_linear_velocity, real_vector3d *early_mover_angular_velocity);
-void object_reset(long object_index);
+void object_notify_deactivated(long object_index);
 void __tls_set_g_object_globals_allocator(void *value);
 void reset_object_cached_render_state(long object_index);
 void object_delete(long object_index);
@@ -128,7 +128,7 @@ extern "C" void object_rebuild_havok(long object_index);
 long effects_node_attachment_try_and_get_object(effects_node_attachment *attachment);
 void effects_node_attachment_new(long owner, long object_index, short node_index, const real_point3d *point);
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
-extern "C" void object_reset_after_teleport(long object_index);
+extern "C" void object_reset(long object_index);
 extern "C" void object_clamp_melee_velocity(const s_melee_clamp_data *clamp_data, long object_index);
 extern "C" void object_apply_acceleration_info(const s_object_acceleration_info *info);
 extern "C" void objects_flush_tracked_accelerations(void);

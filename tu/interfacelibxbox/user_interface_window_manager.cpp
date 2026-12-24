@@ -1795,7 +1795,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     long screen_name = screen ? screen->m_name : -1;
     c_controller_interface *controller = &g_controller_globals.controllers[event->controller];
     window_manager_update_last_input_time();
-    if (simulation_starting_up() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_pending)
+    if (game_is_in_progress() && window_game_is_ui_shell() && g_user_interface_networking_globals.start_pending)
     {
         if (event->type == 13 && event->component == 1)
         {
@@ -1889,7 +1889,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
             font_state.active = 1;
             g_font_cache_globals = &g_internal_font_cache_globals;
         }
-        success = screen_stacks->m_active_screens && simulation_starting_up();
+        success = screen_stacks->m_active_screens && game_is_in_progress();
         font_cache_unlock(&font_state);
     }
     if (success) {
@@ -2019,7 +2019,7 @@ void c_window_manager::process_unhandled_events(unsigned long current_millisecon
         {
             bool handled = false;
             bool allow = true;
-            if (game_is_scoreboard_blocked(0) != 0 && !(simulation_starting_up() && game_is_cooperative()))
+            if (game_is_scoreboard_blocked(0) != 0 && !(game_is_in_progress() && game_is_playback()))
                 allow = false;
             if (allow)
             {

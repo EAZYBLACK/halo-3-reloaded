@@ -337,7 +337,7 @@ extern "C" void cinematic_start(void)
     cinematics1_game_pvs_enable_scripted_camera_pvs();
     cinematics1_hs_disable_cinematic_lightmap_shadow();
     cinematics1_scripting_game_sound_enable_ambience_details(true);
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         XNotifyDelayUI(0x7fffffff);
     }
     user_interface_set_player_count_mode();
@@ -970,8 +970,8 @@ extern "C" float cinematic_compute_letterbox_coverage(void)
 }
 
 
-// @address 0x45ed28 cinematic_get_letterbox_coverage
-extern "C" void cinematic_get_letterbox_coverage(presentation_parameters *parameters) {
+// @address 0x45ed28 rasterizer_get_presentation_parameters
+extern "C" void rasterizer_get_presentation_parameters(presentation_parameters *parameters) {
  memset(parameters,0,sizeof(*parameters));
  parameters->BackBufferWidth=c_rasterizer::render_globals.width;
  parameters->BackBufferHeight=c_rasterizer::render_globals.height;

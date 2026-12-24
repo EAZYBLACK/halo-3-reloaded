@@ -2715,7 +2715,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
         projectile_cause_impact_damage(projectile_index, &origin, super_detonation, damage_scale, &forward, object_index, 0);
         widgets_new(projectile_index);
         if (definition->ai_radius > 0.0f && ai_globals->enabled)
-            ai_sound_new_at_position(projectile_index, &origin, 3, definition->ai_volume);
+            ai_handle_spatial_effect(projectile_index, &origin, 3, definition->ai_volume);
         }
     }
 }
@@ -2993,7 +2993,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
                     projectile_index, &collision, &new_position, &velocity, unswept_velocity, time_remaining, collision_count, &detonate);
                 collision_object_index = collision.object_index;
                 if (ai_globals->enabled)
-                    ai_sound_new_at_position(projectile_index, &collision.point, 2, definition->impact_ai_volume);
+                    ai_handle_spatial_effect(projectile_index, &collision.point, 2, definition->impact_ai_volume);
                 water_point = collision.point;
         } else {
             if (collision_count == 10)

@@ -24,7 +24,7 @@
 // @address 0x4a0838 ?get_current_item_count_internal@c_camera_list_datasource@@MAAJXZ
 // @address 0x4f6960 ?get_integer_value@c_gui_property_value_datasource@@UAA_NJJPAJ@Z
 // @address 0xbc5a0 ?datum_try_and_get@@YAPAXPBUs_data_array@@J@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0xb7750 ?next@c_player_in_game_iterator@@QAA_NXZ
 // @address 0x1cfd40 ?set@?$c_static_wchar_string@$0EAA@@@QAAXPB_W@Z
 #include <string.h>
@@ -66,7 +66,7 @@ void c_observer_camera_list_screen::update(unsigned long current_milliseconds)
     c_gui_screen_widget::update(current_milliseconds);
     if (m_camera_list_datasource)
         m_camera_list_datasource->populate(player_index);
-    if ((!game_is_cooperative() || player_index == -1)
+    if ((!game_is_playback() || player_index == -1)
         && ((m_user_index != -1 && tls_player_mapping_globals()->unit_indices[m_user_index] != -1) || player_index == -1))
         transition_out_with_transition_type(0, _screen_transition_normal);
 }

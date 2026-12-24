@@ -499,7 +499,7 @@ void user_interface_controller_update_profile_error(e_controller_index controlle
 {
   if (user_interface_controller_is_player_profile_valid(controller_index) &&
       (user_interface_controller_is_unsigned_in_user(controller_get(controller_index)) ||
-       !simulation_starting_up() || tls_game_globals()->options.game_mode != 3)) {
+       !game_is_in_progress() || tls_game_globals()->options.game_mode != 3)) {
     g_user_interface_controller_globals.error_posted[controller_index] = 1;
     g_gui_error_manager.post_error_with_custom_message(0x20014, 0, 0, controller_index, true, true);
   } else {

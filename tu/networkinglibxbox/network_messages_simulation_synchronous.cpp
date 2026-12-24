@@ -283,7 +283,7 @@ bool network_message_synchronous_decode_update(c_bitstream *stream, long message
         game_ready = true;
     if (game_ready || main_game_globals.reset_in_progress != 0)
     {
-        if (!(game_is_cooperative() && game->options.game_mode == 2 && game->active_structure_bsp_mask == 0))
+        if (!(game_is_playback() && game->options.game_mode == 2 && game->active_structure_bsp_mask == 0))
         {
             bool success = simulation_update_decode(stream, &message->update);
             unsigned short key_flags = (unsigned short)stream->read_integer("key-flags", 3);

@@ -588,7 +588,7 @@ void c_oddball_engine::player_killed_player(
         long team = game_engine_has_teams() ? ((player_datum *)tls_player_data()->data)[absolute_index].configuration.host.team_index : -1;
         game_results_statistic_increment(absolute_index, (e_game_team)team, _game_results_statistic_oddball_kills_as_carrier, 1);
         int event = 0;
-        ::game_engine_handle_time_messages(50, absolute_index, killer, victim, (int *)(&event));
+        ::game_engine_award_medal(50, absolute_index, killer, victim, (int *)(&event));
         if (ball_kill_points)
             game_engine_adjust_player_score(killer, ball_kill_points);
     }

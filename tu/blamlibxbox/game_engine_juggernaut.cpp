@@ -458,7 +458,7 @@ void c_juggernaut_engine::update() const
         int *juggernaut_player_index_ptr = &tls_game_engine_globals()->juggernaut().player_index;
         int lone_player_index = *juggernaut_player_index_ptr;
         bool lone_juggernaut_exists = lone_player_index != -1 && tls_game_engine_globals()->juggernaut().state_status == 0;
-        if (lone_juggernaut_exists && simulation_starting_up())
+        if (lone_juggernaut_exists && game_is_in_progress())
         {
             bool lone_juggernaut = true;
             {
@@ -798,13 +798,13 @@ void c_juggernaut_engine::player_killed_player(
                 case k_juggernaut_spree_kills:
                 {
                     long event = 0;
-                    ::game_engine_handle_time_messages(25, killer_absolute_index, killer, victim, (int *)(&event));
+                    ::game_engine_award_medal(25, killer_absolute_index, killer, victim, (int *)(&event));
                     break;
                 }
                 case k_juggernaut_frenzy_kills:
                 {
                     long event = 0;
-                    ::game_engine_handle_time_messages(26, killer_absolute_index, killer, victim, (int *)(&event));
+                    ::game_engine_award_medal(26, killer_absolute_index, killer, victim, (int *)(&event));
                     break;
                 }
                 }
@@ -820,7 +820,7 @@ void c_juggernaut_engine::player_killed_player(
                 game_results_statistic_increment(killer_absolute_index,
             _game_team_none, _game_results_statistic_juggernaut_kills, 1);
                 long event = 0;
-                ::game_engine_handle_time_messages(49, killer_absolute_index, killer, victim, (int *)(&event));
+                ::game_engine_award_medal(49, killer_absolute_index, killer, victim, (int *)(&event));
                 if (juggernaut_game_is_authoritative())
                 {
                     s_game_engine_event_data event_data;

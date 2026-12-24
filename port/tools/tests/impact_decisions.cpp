@@ -173,7 +173,7 @@ void ai_adjust_damage(long,long,s_damage_data *,float *) { assert(false); }
 object_datum *object_try_and_get_and_verify_type(long,int) { assert(false); return nullptr; }
 bool game_engine_running() { assert(false); return false; }
 long damage_unit_get_player_index(long) { assert(false); return -1; }
-float game_engine_spawn_influencers_add_ally_bias(long,long) { assert(false); return 0; }
+float game_engine_get_damage_multiplier(long,long) { assert(false); return 0; }
 bool game_team_is_enemy(int,int) { assert(false); return false; }
 float game_difficulty_get_value_by_difficulty(int,int) { assert(false); return 0; }
 bool edited;

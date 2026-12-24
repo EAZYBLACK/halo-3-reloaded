@@ -434,7 +434,7 @@ void lethal() {
     assert(near(seen.stat_damage,4.5f));
     assert(victim.shield_vitality == 0 && victim.body_vitality == 0);
     s_damage_response_data repeat{};
-    object_kill(0,&shot,&shot.owner_data,&repeat,true,0);
+    object_deplete_body_internal(0,&shot,&shot.owner_data,&repeat,true,0);
     assert(seen.kills == 1 && repeat.flags == 0);
     reset();
     game.options.simulation_type = 4;

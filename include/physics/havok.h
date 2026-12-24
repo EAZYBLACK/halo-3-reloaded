@@ -28,7 +28,7 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
 	const real_vector3d *translational_acceleration, const real_vector3d *angular_acceleration,
 	long *out_accelerated_object_index, real_vector3d *out_translational_velocity, real_vector3d *out_angular_velocity);
 void havok_update(void);
-void havok_entity_post_update(void);
+void impacts_update(void);
 class c_havok_component;
 extern "C" unsigned char havok_component_has_active_entity(c_havok_component *component);
 extern "C" bool havok_object_needs_physics(long object_index, long definition_index);

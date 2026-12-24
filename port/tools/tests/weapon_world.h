@@ -208,7 +208,7 @@ float unit_get_weapon_dual_error_theta(long,long);
 float unit_get_weapon_dual_error_theta(long,long) { return world.paired ? 1.f : 0.f; }
 #endif
 float unit_compute_boost_fraction(long) { return world.boosting ? 1.f : 0.f; }
-bool game_engine_player_has_infinite_ammo(long) { return world.unlimited; }
+bool weapon_has_infinite_ammo(long) { return world.unlimited; }
 auto object_get(long i) { return object_header_get(i)->datum; }
 long game_tick_rate() { return ticks.ticks_per_second; }
 float game_tick_length() { return 1.f / game_tick_rate(); }
@@ -280,7 +280,7 @@ int weapon_get_deterministic_first_person_animation_duration_ticks(long,long,int
 #define __assume(x) assert(x)
 #endif
 bool game_is_multiplayer() { return true; }
-bool game_campaign_is_multiplayer() { return false; }
+bool game_is_cooperative() { return false; }
 bool weapon_update_first_person_emulation(...) { return false; }
 s_damage_owner unknown{NONE};
 auto damage_owner_unknown() { return &unknown; }
@@ -304,7 +304,7 @@ IGNORE(unit_handle_weapon_state_change)
 IGNORE(weapon_barrel_start_ejection_port)
 IGNORE(unit_unzoom)
 IGNORE(unit_active_camouflage_ding)
-IGNORE(game_engine_player_set_fade_state)
+IGNORE(game_engine_set_player_waypoint_action)
 IGNORE(weapons_campaign_player_fired_weapon)
 IGNORE(ai_handle_unit_effect)
 IGNORE(effect_create_on_object)

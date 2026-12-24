@@ -45,7 +45,7 @@
 #include "animations/animation_manager_mixing_board_inline.h"
 #include "game/game_time_types.h"
 // @address 0x3a35d0 ?compute_biped_leap_completion_ratio@@YAMPBVc_biped_leap_state@@PBUreal_matrix4x3@@M@Z
-// @address 0x3a3718 biped_leap_update_flight_orientation
+// @address 0x3a3718 leap_orientation_update
 // @address 0x3a4580 ?leaping_biped_ground_plane_fix_transform_to_physics@@YAXJPAUreal_matrix4x3@@@Z
 // @address 0x3a4680 ?leaping_biped_ground_plane_fix_transform_from_physics@@YAXJPAUreal_matrix4x3@@@Z
 // @address 0x3a4780 ?leaping_preprocess_node_orientations@@YAXJPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@@Z
@@ -230,7 +230,7 @@ static __forceinline float biped_leap_pow(float x, float y)
     return (float)pow(x, y);
 }
 
-extern "C" bool biped_leap_update_flight_orientation(long biped_index)
+extern "C" bool leap_orientation_update(long biped_index)
 {
     biped_datum *biped = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     const cache_file_tag_instance *tag_instances = global_tag_instances;
@@ -673,7 +673,7 @@ bool biped_leap_update(long object_index, s_animation_control_data *control_data
     {
         s_character_physics_update_input_datum input;
         s_character_physics_update_output_datum output;
-        biped_leap_update_flight_orientation(object_index);
+        leap_orientation_update(object_index);
         if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, true, 0.0f, false, true))
         {
             leap_animation_update(object_index, &control);
@@ -761,8 +761,8 @@ static __forceinline void biped_leap_orientation_subtract(const real_vector3d *a
     result->j = a->j - b->j;
     result->k = a->k - b->k;
 }
-// @address 0x39b648 ?leap_orientation_update@@YA_NJPAUs_animation_control_data@@@Z
-bool leap_orientation_update(long object_index, s_animation_control_data *)
+// @address 0x39b648 ?biped_leap_update_turning@@YA_NJPAUs_animation_control_data@@@Z
+bool biped_leap_update_turning(long object_index, s_animation_control_data *)
 {
     biped_datum *biped = biped_leap_orientation_get(object_index);
     biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped->object.definition_index)].definition;

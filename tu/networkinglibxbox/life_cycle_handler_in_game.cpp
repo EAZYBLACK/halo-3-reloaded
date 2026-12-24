@@ -148,9 +148,9 @@ void c_life_cycle_state_handler_in_game::update()
                 host_end = true;
         }
         else {
-            if (simulation_starting_up() && session->is_host()) {
+            if (game_is_in_progress() && session->is_host()) {
                 bool handled = false;
-                bool coop = game_is_cooperative();
+                bool coop = game_is_playback();
                 float elapsed;
                 if ((!coop && life_cycle_in_game_game_finished()) ||
                     (!coop && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->game_finished != 0) ||
@@ -158,7 +158,7 @@ void c_life_cycle_state_handler_in_game::update()
                     params->m_parameters.session_mode.set(_network_session_mode_end_game);
                     handled = true;
                 }
-                else if (!game_is_cooperative() && tls_game_globals()->options.game_mode == 1) {
+                else if (!game_is_playback() && tls_game_globals()->options.game_mode == 1) {
                     bool timeout = false;
                     if (m_time == 0 || life_cycle_in_game_network_time_since(m_time) > 2000)
                         timeout = true;
@@ -206,7 +206,7 @@ void c_life_cycle_state_handler_in_game::update()
                     }
                 }
             }
-            if (simulation_starting_up()) {
+            if (game_is_in_progress()) {
                 const game_globals_storage *game = tls_game_globals();
                 if (game->options.game_instance == (unsigned __int64)m_match_start_time && params->m_parameters.map.get_allowed()) {
                     const s_network_session_parameter_map *map_value = life_cycle_in_game_parameter_get(&params->m_parameters.map);
@@ -251,7 +251,7 @@ void c_life_cycle_state_handler_in_game::update()
             params->m_parameters.game_start_status.set(&status);
     }
     if (host_end) {
-        if (simulation_starting_up() && tls_game_globals()->options.game_mode == 1)
+        if (game_is_in_progress() && tls_game_globals()->options.game_mode == 1)
             main_globals.shutdown_requested = 1;
         if (!session->is_host())
             session->disband_and_reestablish_as_host(false);
@@ -266,13 +266,13 @@ extern "C" bool life_cycle_handle_simulation_abort(c_network_session *session, b
     if (!*error_posted) {
         switch (g_simulation_globals.abort_reason) {
         case 6:
-            if (simulation_starting_up() && game_is_cooperative() && !game_is_film_playback_active())
+            if (game_is_in_progress() && game_is_playback() && !game_is_film_playback_active())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         0x20059, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 7:
-            if (simulation_starting_up() && game_is_cooperative())
+            if (game_is_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         0x2005a, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
@@ -282,7 +282,7 @@ extern "C" bool life_cycle_handle_simulation_abort(c_network_session *session, b
                         0x20033, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 9:
-            if (simulation_starting_up() && game_is_cooperative())
+            if (game_is_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         0x2005b, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);

@@ -434,7 +434,7 @@ static __forceinline bool user_interface_networking_join_is_silent()
 // @address 0x491220 ?user_interface_networking_join_update@@YAXXZ
 void user_interface_networking_join_update(void)
 {
-    long join_result = network_join_is_any_join_in_progress();
+    long join_result = network_join_get_squad_join_result();
     if (join_result == _life_cycle_join_result_in_progress) {
         if (!user_interface_networking_join_is_silent())
             g_user_interface_networking_globals.join_in_progress = true;
@@ -1174,9 +1174,9 @@ void user_interface_networking_start_game_when_ready_update(void)
     }
     long start_state = uinl_start_globals.start_state;
     if (start_state == 1) {
-        if (simulation_starting_up() && globals->options.game_mode != 3)
+        if (game_is_in_progress() && globals->options.game_mode != 3)
             uinl_start_globals.start_state = 2;
-    } else if (start_state == 2 && simulation_starting_up() && globals->options.game_mode == 3) {
+    } else if (start_state == 2 && game_is_in_progress() && globals->options.game_mode == 3) {
         uinl_start_globals.start_state = 0;
         user_interface_leave_squad(1);
     }

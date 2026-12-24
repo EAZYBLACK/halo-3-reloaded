@@ -40,7 +40,7 @@ bool user_interface_interactive_session_is_group(void);
 bool user_interface_remote_squad_contains_local_peer(const s_network_squad_status_data *squad);
 extern "C" bool user_interface_session_is_local_peer_player(long player_index);
 extern "C" __int64 user_interface_session_is_silver_or_gold_live(long player_index);
-extern "C" const s_player_identifier *user_interface_session_is_local_player(long player_index);
+extern "C" const s_player_identifier *user_interface_session_get_player_identifier(long player_index);
 extern "C" unsigned __int64 user_interface_session_player_get_usable_player_xuid(long player_index);
 extern "C" unsigned __int64 user_interface_session_get_player_xuid_if_usable(long player_index);
 extern "C" bool user_interface_interactive_session_is_squad(void);
@@ -71,7 +71,7 @@ bool user_interface_squad_set_map(e_campaign_id campaign_id, e_map_id map_id);
 bool user_interface_squad_start_countdown_timer(e_controller_index controller_index, long countdown_timer, long minimum_timer);
 bool user_interface_squad_stop_countdown_timer(e_controller_index controller_index, long countdown_timer, bool keep_countdown);
 bool user_interface_get_interactive_session(c_network_session **session);
-extern "C" bool user_interface_session_get_usable_player_xuid(c_network_session **session);
+extern "C" bool user_interface_session_try_and_get_session(c_network_session **session);
 long user_interface_session_get_player_index(struct s_player_identifier const * identifier, class c_network_session const * session);
 
 enum e_network_game_start_mode;

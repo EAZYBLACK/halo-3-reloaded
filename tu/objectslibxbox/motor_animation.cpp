@@ -1124,7 +1124,7 @@ void motor_animation_unit_entry_finished(long unit_index, long)
         ::object_set_hidden(unit_index, hidden);
     }
     if (!(bool)(_rotl(parent->unit.unit_flags, 2) & 1))
-        ::unit_correct_dual_wield_state(unit->object.parent_object_index, unit->unit.parent_seat_index, false, false, false);
+        ::unit_seat_try_closing(unit->object.parent_object_index, unit->unit.parent_seat_index, false, false, false);
 }
 
 // match: 0x36c708: the inline clear boundary and alignment cast preserve the 128-byte request storage.
@@ -1291,7 +1291,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
                 }
             }
             if (result && !parent->unit.m_unit_flags.test(_unit_flag_no_dual_wield_update))
-                unit_correct_dual_wield_state(unit->object.parent_object_index, unit->unit.parent_seat_index, false, false, true);
+                unit_seat_try_closing(unit->object.parent_object_index, unit->unit.parent_seat_index, false, false, true);
         }
     }
     if (finished_out != NULL)
@@ -1802,7 +1802,7 @@ void motor_animation_exit_seat_reset_velocity(long object_index, long a, long b,
     if (e != NULL)
         *e = -1;
     if (((1 << object->object.object_type) & 1) != 0)
-        biped_get_camera_velocities(object_index, &velocity, &camera_velocity);
+        biped_get_velocity_from_root_movement(object_index, &velocity, &camera_velocity);
     motor_animation_exit_seat(object_index, a, b, d, e);
     if (c) {
         limit3d(&velocity, 3.0f);

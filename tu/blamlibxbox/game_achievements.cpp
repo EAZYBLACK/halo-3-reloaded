@@ -7,7 +7,7 @@
 #include "shell/shell.h"
 // @address 0x2bbf50 ?game_grant_achievement_to_local_player@@YAXW4e_controller_index@@W4e_achievement@@_N@Z
 // @address 0x2bc098 ?game_conditions_allow_achievement@@YA_NJW4e_achievement@@@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x3bb320 ?gamer_grant_achievement@@YAXW4e_controller_index@@W4e_achievement@@@Z
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x9a698 ?is_guest@c_controller_interface@@QBA_NXZ
@@ -43,7 +43,7 @@ static __forceinline long game_achievements_local_player_index_get(e_controller_
 
 void game_grant_achievement_to_local_player(e_controller_index controller_index, e_achievement achievement, bool force)
 {
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         s_controller *controller = controller_get(controller_index);
         if (((c_controller_interface *)controller)->in_use() && !TEST_BIT16(controller->flags, 2)
             && !((c_controller_interface *)controller)->is_guest()) {
@@ -65,7 +65,7 @@ void game_grant_achievement_to_local_player(e_controller_index controller_index,
 bool game_conditions_allow_achievement(long player_index, e_achievement achievement)
 {
     bool result = false;
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         const game_options *options = &tls_game_globals()->options;
         if (player_index >= 0 && (unsigned long)player_index < 16) {
             bool campaign = options->game_mode == 1;

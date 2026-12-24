@@ -3292,7 +3292,7 @@ extern "C" void chud_draw_widget(long user_index, s_chud_runtime_widget_datum *w
     unsigned char text_widget;
     draw.widget = chud_draw_get_widget_by_index(group, widget->definition_index, text_widget);
     long can_draw = 1;
-    if (game_is_cooperative() && group->scripting_class == 2)
+    if (game_is_playback() && group->scripting_class == 2)
         can_draw = chud_draw_is_coop_vehicle_visible(user_index);
     if ((unsigned char)can_draw)
     {

@@ -7,7 +7,7 @@ class c_network_observer;
 class c_network_session_membership;
 
 #include "networking/session/network_observer_join_queries.h"
-extern "C" bool network_observer_is_peer_joining(void);
+extern "C" bool network_join_is_any_join_in_progress(void);
 extern "C" bool network_owner_entry_is_pending(c_network_session_membership *owner, long index);
 extern "C" long network_observer_initialize_stream_bandwidth(c_network_observer *observer, long observer_index, long client_count,
 	long maximum_bandwidth_bps, long initial_bandwidth_bps, long minimum_bandwidth_bps, const char *unused);

@@ -462,7 +462,7 @@ e_motor_result hoist_task_submit(long object_index, const c_motor_request *motor
         }
     }
     if (result == _motor_result_success)
-        unit_dialogue_test_scream(object_index, 17, -1, 11, 0);
+        unit_grunt(object_index, 17, -1, 11, 0);
     return result;
 }
 
@@ -490,7 +490,7 @@ bool hoist_task_update(long object_index, c_motor_task *task)
                 if (manager->interaction.valid() && biped->unit.actor_index != -1)
                 {
                     ai_handle_interaction_failure(biped->unit.actor_index, &manager->interaction);
-                    unit_dialogue_test_scream(object_index, 20, -1, 11, 0);
+                    unit_grunt(object_index, 20, -1, 11, 0);
                 }
                 result = false;
             }

@@ -142,7 +142,7 @@ void steering_control(long actor_index, long object_index, real_vector3d *input,
 
 
 extern "C" {
-// actor_moving_vehicle_test_destination
+// behavior_cover_navigate_to_cover_point
 // actor_moving_nondirectional_flying_vector_avoidance
 }
 
@@ -249,7 +249,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
         actor->movement_target_valid = false;
         bool next_step_valid;
         real_vector3d next_step_direction;
-        if (actor_moving_has_vehicle_reached_step(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
+        if (actor_moving_vehicle_test_destination(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
         {
             actor->turning_in_place = false;
             actor->holding_position = true;

@@ -133,7 +133,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
         {
             real_point3d future_point;
             point_from_line3d(&origin, &object->object.linear_velocity, props->velocity_lookahead, &future_point);
-            if (actor_moving_has_vehicle_reached_step(actor_index, object_index, &future_point, input_length, false, &desired_flag13,
+            if (actor_moving_vehicle_test_destination(actor_index, object_index, &future_point, input_length, false, &desired_flag13,
                 &desired_flag14, &test_dir))
             {
                 actor->ground_steering.throttle = 0.0f;

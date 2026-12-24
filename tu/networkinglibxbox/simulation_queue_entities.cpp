@@ -164,7 +164,7 @@ void simulation_queue_entity_creation_apply(const s_simulation_queue_element *el
         {
             c_simulation_entity_definition *definition = simulation_get_type_collection()->get_entity_definition(decoded.entity_type);
             bool create_game_entity = true;
-            if (game_is_cooperative())
+            if (game_is_playback())
             {
                 long created_gamestate_index = simulation_queue_entity_creation_gamestate_create_at_index(decoded.gamestate_index);
                 if (created_gamestate_index != decoded.gamestate_index || created_gamestate_index == -1)

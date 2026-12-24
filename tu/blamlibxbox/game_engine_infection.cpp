@@ -64,7 +64,7 @@ enum e_infection_initial_zombie_count_settings {
 // @address 0x2aca78 ?adjust_player_stat@c_game_statborg@@QAAXJW4e_statborg_entry@@FJ_N@Z
 // @address 0x94740 ?data_iterator_next@@YAPAXPAUs_data_iterator@@@Z
 // @address 0x105f10 ?game_engine_get_statborg@@YAPAVc_game_statborg@@XZ
-// @address 0x2175a0 ?game_engine_get_player_kills@@YAJJ@Z
+// @address 0x2175a0 ?game_engine_get_player_score@@YAJJ@Z
 // @address 0x218ea8 ?game_engine_end_round_with_winner@@YAXJ_NW4e_game_engine_end_condition@@@Z
 // @address 0x28cb58 ?game_engine_limited_lives_active@@YA_NXZ
 // @address 0x21a640 ?game_engine_player_is_out_of_lives@@YA_NJ@Z
@@ -287,8 +287,8 @@ void c_infection_engine::stats_reset_for_round_switch() const {
         }
     }
 }
-// @address 0x308730 ?is_multiplayer_object_type_allowed@c_infection_engine@@UBA_NJ@Z
-bool c_infection_engine::is_multiplayer_object_type_allowed(long type) const
+// @address 0x308730 ?is_medal_allowed@c_infection_engine@@UBA_NJ@Z
+bool c_infection_engine::is_medal_allowed(long type) const
 {
     bool result = true;
     if (type == 11 || type == 12)
@@ -577,10 +577,10 @@ long get_winner_player_index(void)
     if (player_count > 0) {
         winner = candidates[0];
         for (long i = 1; i < player_count; i++) {
-            if (game_engine_get_player_kills(candidates[i]) > game_engine_get_player_kills(winner)) {
+            if (game_engine_get_player_score(candidates[i]) > game_engine_get_player_score(winner)) {
                 winner = candidates[i];
                 tied = false;
-            } else if (game_engine_get_player_kills(candidates[i]) == game_engine_get_player_kills(winner)) {
+            } else if (game_engine_get_player_score(candidates[i]) == game_engine_get_player_score(winner)) {
                 c_game_statborg *statborg = game_engine_get_statborg();
                 if (statborg) {
                     long winner_infection_time = statborg->get_player_stat(winner, 8);
@@ -845,13 +845,13 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
                 case 5:
                 {
                     int event_value = 0;
-                    ::game_engine_handle_time_messages(27, killer_absolute_index, killer, victim, (int *)(&event_value));
+                    ::game_engine_award_medal(27, killer_absolute_index, killer, victim, (int *)(&event_value));
                     break;
                 }
                 case k_infection_kill_milestone:
                 {
                     int event_value = 0;
-                    ::game_engine_handle_time_messages(28, killer_absolute_index, killer, victim, (int *)(&event_value));
+                    ::game_engine_award_medal(28, killer_absolute_index, killer, victim, (int *)(&event_value));
                     break;
                 }
                 }
@@ -871,13 +871,13 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
                 case 5:
                 {
                     int event_value = 0;
-                    ::game_engine_handle_time_messages(29, killer_absolute_index, killer, victim, (int *)(&event_value));
+                    ::game_engine_award_medal(29, killer_absolute_index, killer, victim, (int *)(&event_value));
                     break;
                 }
                 case k_infection_kill_milestone:
                 {
                     int event_value = 0;
-                    ::game_engine_handle_time_messages(30, killer_absolute_index, killer, victim, (int *)(&event_value));
+                    ::game_engine_award_medal(30, killer_absolute_index, killer, victim, (int *)(&event_value));
                     break;
                 }
                 }
@@ -890,7 +890,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
         if (victim_not_zombie)
         {
             if (human_count() == 0)
-                game_results_medal_increment(victim);
+                infection_award_last_human_points(victim);
             if ((game_engine_limited_lives_active() && infection_player_get(victim)->lives == 0) || player_is_zombie(killer))
             {
                 statborg->adjust_player_stat(victim, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
@@ -917,7 +917,7 @@ namespace {
 static __forceinline void game_engine_infection_award_last_human_bonus(long player_index)
 {
     if (player_index != -1)
-        game_results_medal_increment(player_index);
+        infection_award_last_human_points(player_index);
 }
 static __forceinline void game_engine_infection_announce_last_human(long player_index)
 {

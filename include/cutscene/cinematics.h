@@ -51,7 +51,7 @@ extern "C" void cinematic_set_paused(unsigned char pause_requested);
 extern "C" long cinematic_object_get_from_scene(long handle);
 extern "C" void cinematic_reset_groups(void);
 extern "C" void cinematic_activate_scene_object(long cinematic_index, long scene_index, long scene_object_index);
-extern "C" void cinematic_get_letterbox_coverage(presentation_parameters *parameters);
+extern "C" void rasterizer_get_presentation_parameters(presentation_parameters *parameters);
 extern "C" void chud_draw_loading_setup_view(void *, const real_vector3d *position, const real_vector3d *focus);
 extern "C" void cinematic_reset_scene_and_show_chud(void);
 extern "C" bool main_loading_get_action(void);

@@ -432,7 +432,7 @@ extern "C" void content_catalogue_close_items_for_scenario()
     case 2: types = all_types; break;
     default: return;
     }
-    bool cooperative = game_is_cooperative();
+    bool cooperative = game_is_playback();
     for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
@@ -566,7 +566,7 @@ extern "C" void content_catalogue_update_active_map_items(bool active)
     e_campaign_id campaign_ids[4];
     long count = 0;
     if (active) {
-        if (simulation_starting_up()) {
+        if (game_is_in_progress()) {
             count = 1;
             game_globals_storage *globals = game_globals;
             e_campaign_id campaign = globals->options.campaign_id;

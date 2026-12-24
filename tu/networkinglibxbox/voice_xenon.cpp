@@ -578,7 +578,7 @@ void voice_interface_set_voice_repeater(void) {
                         }
                     }
                     if (repeater_peer_index == -1 && (!voice_xenon_lifecycle_in_game() ||
-                        (simulation_starting_up() && tls_game_globals()->options.game_mode == 1)))
+                        (game_is_in_progress() && tls_game_globals()->options.game_mode == 1)))
                         repeater_peer_index = local_peer_index;
                     if (!((c_generic_network_session_parameter<e_campaign_difficulty_level> *)
                             &parameters->m_parameters.voice_repeater)->get_allowed()
@@ -685,7 +685,7 @@ static __forceinline unsigned char slot_flag(long index)
 bool voice_player_is_valid_in_game(long player_index)
 {
     bool result = false;
-    if (g_voice_interface_globals.initialized && simulation_starting_up() && g_simulation_globals.world != 0) {
+    if (g_voice_interface_globals.initialized && game_is_in_progress() && g_simulation_globals.world != 0) {
         long index = player_index & 0xffff;
         result = slot_valid(index) && slot_flag(index);
     }
@@ -1061,10 +1061,10 @@ void voice_interface_update_voice_lifecycle(void) {
         g_voice_interface_globals.lifecycle = (e_voice_lifecycle)voice_get_out_of_game_lifecycle();
         break;
     case _life_cycle_state_in_game:
-        g_voice_interface_globals.lifecycle = simulation_starting_up() ? _voice_lifecycle_in_game : _voice_lifecycle_out_of_game;
+        g_voice_interface_globals.lifecycle = game_is_in_progress() ? _voice_lifecycle_in_game : _voice_lifecycle_out_of_game;
         break;
     case _life_cycle_state_in_match:
-        if (simulation_starting_up())
+        if (game_is_in_progress())
             g_voice_interface_globals.lifecycle = (e_voice_lifecycle)voice_get_in_game_lifecycle();
         else
             g_voice_interface_globals.lifecycle = (e_voice_lifecycle)voice_get_out_of_game_lifecycle();
@@ -1166,8 +1166,8 @@ void voice_interface_queue_voice_data_for_sending(
                 if (route.routed_peer_mask) {
                     bool team_only = false;
                     if (simulation_is_pending_start()) team_only = true;
-                    else if (simulation_starting_up()) {
-                        if (game_is_cooperative() || tls_game_globals()->options.game_mode == 1) team_only = true;
+                    else if (game_is_in_progress()) {
+                        if (game_is_playback() || tls_game_globals()->options.game_mode == 1) team_only = true;
                         else if (tls_game_globals()->options.game_mode == 2) {
                             unsigned long recent = voice_observer_is_push_to_talk_active(&g_voice_observer, player_index);
                             if (voice_xenon_observer_has_push_to_talk(player_index) || recent) team_only = true;
@@ -1358,7 +1358,7 @@ extern "C" bool voice_players_can_communicate(long player_index, long other_play
 static __forceinline unsigned __int64 voice_xenon_player_xuid(const s_voice_player_state *player) {
     unsigned __int64 xuid = 0;
     c_network_session *session = 0;
-    if (user_interface_session_get_usable_player_xuid(&session)) {
+    if (user_interface_session_try_and_get_session(&session)) {
         long player_index = ::user_interface_session_get_player_index(
             (const s_player_identifier *)player, session);
         if (player_index != -1) xuid = user_interface_session_player_get_usable_player_xuid(player_index);
@@ -1453,7 +1453,7 @@ extern "C" void voice_get_player_voice_state(long player_index, long * state, lo
     long voice_state = 0;
     long talking_state = 0;
     do {
-    if (g_voice_interface_globals.initialized && simulation_starting_up()) {
+    if (g_voice_interface_globals.initialized && game_is_in_progress()) {
         if (voice_xenon_player_is_valid(player_index) && voice_xenon_player_is_local(player_index)) {
             if (!voice_xenon_lifecycle_in_game()) {
                 voice_state = 2;

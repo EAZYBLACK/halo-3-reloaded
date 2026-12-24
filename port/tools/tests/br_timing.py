@@ -88,7 +88,7 @@ def main():
     with TemporaryDirectory() as tmp, TemporaryDirectory() as air, TemporaryDirectory() as life:
         br_trace.prepare(Path(tmp))
         transfer = {"networkinglibxbox/simulation_world.cpp": (
-            "c_simulation_world::build_player_actions", "simulation_world_build_move_queue")}
+            "c_simulation_queue::transfer_elements", "simulation_world_build_move_queue")}
         (Path(tmp) / "cutoff.inc").write_text("\n".join(source(transfer)), encoding="utf-8")
         fire = weapon_replay.compile_weapon(Path(tmp), next(stages)[1], "br_timing.cpp")
         flight = compile_fixture("br_timing.cpp", Path(air), next(stages)[1], ("-DCHAIN_FLIGHT", "-I", str(HERE)))

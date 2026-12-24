@@ -8,7 +8,7 @@ void c_game_engine::player_damaged_player(long attacker,long object,long victim,
     calls.object=object;
 }
 auto notifications_datum_try_and_get(s_data_array *a,long i) { return datum_try_and_get(a,i); }
-void game_engine_player_set_fade_state(long player,int state) {
+void game_engine_set_player_waypoint_action(long player,int state) {
     assert(player==handle(0) && state==3);
     ++calls.fades;
 }
@@ -59,12 +59,12 @@ struct action_request {
     int type;
     struct { int region,type,has_direction; real_vector3d direction; } ping;
 };
-struct s_game_engine_fade_entry {};
-struct Nav { s_game_engine_fade_entry waypoints[1]; };
+struct s_player_waypoint_data {};
+struct Nav { s_player_waypoint_data waypoints[1]; };
 Nav *chud_navpoint_globals() { std::abort(); }
 struct s_player_information_definition { float stun_penalty_minimum_time, stun_penalty_maximum_time; };
 void *tag_block_get_element_with_size(...) { std::abort(); }
-bool game_campaign_is_multiplayer() { std::abort(); }
+bool game_is_cooperative() { std::abort(); }
 bool unit_secondary_skull_test(...) { std::abort(); }
 bool unit_get_gun_position(...) { std::abort(); }
 bool action_submit(...) { std::abort(); }
@@ -77,7 +77,7 @@ void effect_new_from_object(...) { std::abort(); }
 void vector_from_points3d(...) { std::abort(); }
 void normalize3d(...) { std::abort(); }
 void player_effect_start(...) { std::abort(); }
-void game_engine_fade_set_state(...) { std::abort(); }
+void player_waypoint_set_action(...) { std::abort(); }
 void ai_handle_stun(...) { std::abort(); }
 void unit_apply_emp_stun(...) { std::abort(); }
 void data_mine_insert_sp_actor_death(...) { std::abort(); }

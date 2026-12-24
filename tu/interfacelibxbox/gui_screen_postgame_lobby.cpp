@@ -309,13 +309,13 @@ bool gui_screen_postgame_lobby_get_session_value_text(void *context, wchar_t *bu
  int tr5 = 0;
  c_network_session *session;
  session = 0;
- if ((unsigned char)user_interface_session_get_usable_player_xuid(&session) != 0) {
+ if ((unsigned char)user_interface_session_try_and_get_session(&session) != 0) {
   tr5 = 1;
  }
  if ((unsigned int)(tr5 & 255) != 0) {
   long value = 0;
   session = 0;
-  if ((unsigned char)user_interface_session_get_usable_player_xuid(&session) != 0) {
+  if ((unsigned char)user_interface_session_try_and_get_session(&session) != 0) {
    const c_network_session_membership *membership = session->get_session_membership();
    if (membership != 0) {
     value = membership->get_player_count();
@@ -435,8 +435,8 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
   if (data->get_integer_value(list_item->get_element_handle(), _postgame_lobby_string_player_index, &selected)) {
    long player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
    if (player != -1) {
-    const s_player_identifier *local_id = user_interface_session_is_local_player(player);
-    const s_player_identifier *selected_id = user_interface_session_is_local_player(selected);
+    const s_player_identifier *local_id = user_interface_session_get_player_identifier(player);
+    const s_player_identifier *selected_id = user_interface_session_get_player_identifier(selected);
     if (local_id != 0 && selected_id != 0) {
      c_load_player_select_screen_message *load = (c_load_player_select_screen_message *)user_interface_malloc_tracked(sizeof(c_load_player_select_screen_message), 0, 0);
      if (load) {

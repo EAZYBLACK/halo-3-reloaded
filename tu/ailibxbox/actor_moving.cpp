@@ -770,8 +770,8 @@ extern "C" float actor_moving_compute_path_object_distance(path_state *table, co
 
 // match: 0x51ed28: retain the opaque firing-position call summary; naming this call changes actor_handle_change_internal.
 
-// @address 0xd4d70 ?actor_move_to_firing_position_update_status@@YA_NJUfiring_position_ref@@_N@Z
-bool actor_move_to_firing_position_update_status(long player_index, struct firing_position_ref handle, bool flag)
+// @address 0xd4d70 ?firing_position_valid@@YA_NJUfiring_position_ref@@_N@Z
+bool firing_position_valid(long player_index, struct firing_position_ref handle, bool flag)
 {
     actor_datum *player = datum_get<actor_datum>(actor_data, player_index);
     bool result = false;
@@ -917,8 +917,8 @@ extern "C" void actor_moving_update_nearest_object_distance(long actor_index, pa
     }
 }
 
-// @address 0x54aac8 actor_moving_vehicle_test_destination
-extern "C" bool actor_moving_vehicle_test_destination(long i,long fp,firing_position *f,c_cover_state_data *o,void *path,bool use_path,long owner)
+// @address 0x54aac8 behavior_cover_navigate_to_cover_point
+extern "C" bool behavior_cover_navigate_to_cover_point(long i,long fp,firing_position *f,c_cover_state_data *o,void *path,bool use_path,long owner)
 {
  actor_datum *a=datum_get<actor_datum>(actor_data, i);
  bool success;
@@ -1662,7 +1662,7 @@ void path_finish(long actor_index, bool execute_action)
     actor->path.valid = true;
     actor->path_state = 2;
     if (!actor->search_active &&
-        (orders->type == 3 || ::actor_move_to_firing_position_update_status(actor_index, orders->firing_position, false)))
+        (orders->type == 3 || ::firing_position_valid(actor_index, orders->firing_position, false)))
     {
         float distance = sqrtf(ai_distance_squared3d(
             &((firing_position_definition *)firing_position_ref_get_definition(
@@ -2918,7 +2918,7 @@ bool actor_path_refresh(long actor_index, bool changed, path_state *extra)
             if (!(reference->block & 0x8000) || orders->firing_position_index == FP_REF_CURRENT.value)
             {
                 if (reference->value != FP_REF_CURRENT.value)
-                    firing_position_valid(actor_index, *reference);
+                    actor_move_to_firing_position_update_status(actor_index, *reference);
             }
         }
         break;
@@ -3275,8 +3275,8 @@ static __forceinline object_datum *actor_moving_destination_vehicle_object_get(l
     return (object_datum *)header->object;
 }
 
-// @address 0xc9bc8 actor_moving_has_vehicle_reached_step
-extern "C" bool actor_moving_has_vehicle_reached_step(long actor_index, long vehicle_index, real_point3d *position, float distance,
+// @address 0xc9bc8 actor_moving_vehicle_test_destination
+extern "C" bool actor_moving_vehicle_test_destination(long actor_index, long vehicle_index, real_point3d *position, float distance,
     bool flying, bool *last_step_ref, bool *next_step_valid_ref, real_vector3d *next_step_direction_ref)
 {
     bool result = false;

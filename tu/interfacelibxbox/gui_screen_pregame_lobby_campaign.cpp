@@ -225,7 +225,7 @@ bool parse_xml_lobby_campaign_insertion_point(void *context, wchar_t *output, lo
 
     if (network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
-        short index = (short)network_banhammer_find_cheaters_in_current_session();
+        short index = (short)network_life_cycle_session_get_campaign_insertion_point();
         if (levels_try_and_get_insertion(map_id, &list) && index >= 0 && index < list.insertion_count)
         {
             ustrnzcpy(output, list.names[index], capacity);

@@ -25,7 +25,7 @@ public:
     virtual void assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *influencer_count) const;
     virtual e_multiplayer_team_designator get_player_team_designator(long player_index) const;
     virtual bool team_is_enemy(e_game_team team, e_game_team other_team) const;
-    virtual bool is_multiplayer_object_type_allowed(long type) const;
+    virtual bool is_medal_allowed(long type) const;
     virtual void player_killed_player(long killer, long assistant, long victim, bool betrayal,
         c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const;
     virtual bool test_flag(long flag) const;

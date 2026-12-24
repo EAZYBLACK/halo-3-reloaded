@@ -240,8 +240,8 @@ static __forceinline float animation_channel16_export_weight(const t_short_fixed
 // match: 0x3109b8: restore default depth so depth-0 does not leak into the callers compiled below
 #pragma inline_depth()
 
-// @address 0x3109b8 ?get_motion_data_for_frame@c_animation_channel@@QBA_NMPATreal_point3d@@PATreal_vector3d@@@Z
-bool c_animation_channel::get_motion_data_for_frame(float frame, real_point3d *position, real_vector3d *delta) const
+// @address 0x3109b8 ?get_pill_offset_data_for_frame@c_animation_channel@@QBA_NMPATreal_point3d@@PATreal_vector3d@@@Z
+bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point3d *position, real_vector3d *delta) const
 {
     const c_animation_channel *self = this;
     bool result = false;
@@ -308,7 +308,7 @@ bool c_animation_channel::get_pill_offset_data(real_point3d *position, real_vect
     bool result = false;
     real_vector3d frame_delta;
     valid_channel = valid();
-    if (valid_channel && get_motion_data_for_frame(m_frame_position, position, &frame_delta))
+    if (valid_channel && get_pill_offset_data_for_frame(m_frame_position, position, &frame_delta))
     {
         result = true;
         delta->i = frame_delta.i * 30.0f;
@@ -848,9 +848,9 @@ static __forceinline const c_model_animation *animation_channel17_get_blended_an
         animation = TAG_GET('jmad', const c_model_animation_graph, channel->m_graph_index)->get_animation(channel->m_animation_ids[index]);
     return animation;
 }
-// @address 0xf1bf8 ?get_pill_offset_data_for_frame@c_animation_channel@@ABA_NJPATreal_point3d@@PAM@Z
+// @address 0xf1bf8 ?get_motion_data_for_frame@c_animation_channel@@ABA_NJPATreal_point3d@@PAM@Z
 // match: 0xf1bf8: pointer __restrict qualifier prevents alias reload
-bool c_animation_channel::get_pill_offset_data_for_frame(long frame_index, real_point3d *position, float *__restrict position_delta) const
+bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point3d *position, float *__restrict position_delta) const
 {
     const c_animation_channel *self = this;
     position->x = 0.0f;
@@ -870,7 +870,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(long frame_index, real_
             if (!animation_definitions_try_and_get_data((const c_channel_base *)self, &data))
                 break;
             result = true;
-            data.get_pill_offset_for_frame(frame_index, position, (real_vector3d *)position_delta);
+            data.get_motion_data_for_frame(frame_index, position, (real_vector3d *)position_delta);
         }
         {
             t_short_fixed<13> base_weight;
@@ -899,7 +899,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(long frame_index, real_
                     {
                         real_point3d blended_position;
                         float blended_delta;
-                        blended_data.get_pill_offset_for_frame(blended_frame_index, &blended_position, (real_vector3d *)&blended_delta);
+                        blended_data.get_motion_data_for_frame(blended_frame_index, &blended_position, (real_vector3d *)&blended_delta);
                         float blend_scale = frame_ratio * blend_weight;
                         *position_delta = blended_delta * blend_weight * frame_ratio + *position_delta;
                         animation_channel16_scale_point3d(&blended_position, blend_scale, &blended_position);
@@ -923,7 +923,7 @@ void c_animation_channel::get_motion_data(real_vector3d *vector, float *__restri
         float scale = m_playback_speed * 30.0f;
         real_point3d direction;
         float spin;
-        get_pill_offset_data_for_frame((int)m_frame_position, &direction, &spin);
+        get_motion_data_for_frame((int)m_frame_position, &direction, &spin);
         vector->i = direction.x * scale;
         vector->j = direction.y * scale;
         vector->k = direction.z * scale;
@@ -942,7 +942,7 @@ void c_animation_channel::get_motion_offsets(union real_vector3d * __restrict tr
     {
         real_point3d offset;
         float yaw_offset;
-        this->get_pill_offset_data_for_frame((long)this->m_frame_position, &offset, &yaw_offset);
+        this->get_motion_data_for_frame((long)this->m_frame_position, &offset, &yaw_offset);
         translation->i = offset.x * this->m_playback_speed;
         translation->j = offset.y * this->m_playback_speed;
         translation->k = offset.z * this->m_playback_speed;

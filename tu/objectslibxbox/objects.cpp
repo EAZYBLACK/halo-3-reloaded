@@ -300,10 +300,10 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x337120 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_noncollideable_cluster_reference_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0xf3588 ?cluster_build_object_payload@@YAXJPIAUs_object_cluster_payload@@@Z
 // @address 0x126348 objects_cluster_reference_get_first
-// @address 0x1cbd90 ?object_reset@@YAXJ@Z
+// @address 0x1cbd90 ?object_notify_deactivated@@YAXJ@Z
 // @address 0xac168 ?objects_in_clusters_by_indices@@YAJKKKJPBUs_cluster_reference@@JPAJ@Z
 // @address 0xbdee8 ?object_get_root_object@@YAJJ@Z
-// @address 0xf3150 object_reset_after_teleport
+// @address 0xf3150 object_reset
 // @address 0x330cb8 object_attach_to_marker_with_type
 // @address 0x3304c0 object_find_predicted_object
 // @address 0x330ba8 objects_cluster_reference_get_next
@@ -1416,7 +1416,7 @@ extern "C" void object_rebuild_havok(long object_index)
 // 0x1bbf08
 
 
-void object_reset(long object_index)
+void object_notify_deactivated(long object_index)
 {
     s_object_header *header = object_header_get(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
@@ -3744,7 +3744,7 @@ void object_compute_node_matrices(long object_index)
 }
 
 // 0xe32f8
-extern "C" void object_reset_after_teleport(long object_index)
+extern "C" void object_reset(long object_index)
 {
     object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
     object_set_at_rest(object_index, false);
@@ -4632,7 +4632,7 @@ void object_deactivate(long object_index, bool deactivate_children)
         header->flags &= ~1;
         header->flags &= ~4;
         if (!deactivate_children && havok_object_needs_physics(object_index, object->definition_index))
-            object_reset(object_index);
+            object_notify_deactivated(object_index);
         if ((object->recycling_flags & 4) != 0) {
             object_globals->recyclable_garbage_object_count--;
             object->recycling_flags &= ~4;
@@ -6734,7 +6734,7 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
         }
         if (scream_type == -1)
             return;
-        unit_dialogue_test_scream(user_param, scream_type, -1, 11, 0);
+        unit_grunt(user_param, scream_type, -1, 11, 0);
     }
     else
     {

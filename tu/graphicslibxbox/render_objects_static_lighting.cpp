@@ -2036,8 +2036,8 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                 fraction /= (radius > k_render_objects_static_lighting_refresh_epsilon ? radius : 1.0f);
                 fraction = PIN(fraction, 0.0f, 1.0f);
                 float rate = fraction * k_render_objects_static_lighting_refresh_rate;
-                rate *= (simulation_starting_up() ? game_time_globals->rate_scale : 1.0f)
-                    * (game_is_cooperative() ? g_saved_film_timer_globals.playback_speed : 1.0f);
+                rate *= (game_is_in_progress() ? game_time_globals->rate_scale : 1.0f)
+                    * (game_is_playback() ? g_saved_film_timer_globals.playback_speed : 1.0f);
                 rate = MAX(rate, 0.08f);
                 state->converged = render_objects_interpolate_lightprobe(&lighting->sample,
                     &target->sample, MAX(0.0f, MIN(rate, 1.0f)), 0);

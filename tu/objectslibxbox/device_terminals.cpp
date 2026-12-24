@@ -284,9 +284,9 @@ extern "C" void terminal_mark_completed(long terminal_index)
             c_player_profile_interface *profile = controller->get_player_profile_interface();
             long completed;
             if (legendary)
-                completed = profile->get_unknown_setting_9a();
+                completed = profile->get_terminals_read_on_legendary();
             else
-                completed = profile->get_unknown_setting_98();
+                completed = profile->get_terminals_read();
             long terminal_bit = 1 << (definition->terminal_number - 1);
             if ((terminal_bit & completed) == 0)
             {
@@ -294,9 +294,9 @@ extern "C" void terminal_mark_completed(long terminal_index)
                 if ((new_completed & 0x7f) == 0x7f)
                     game_grant_achievement_to_local_player(controller_index, _achievement_marathon_man, false);
                 if (legendary)
-                    profile->set_unknown_setting_9a((short)new_completed, true);
+                    profile->set_terminals_read_on_legendary((short)new_completed, true);
                 else
-                    profile->set_unknown_setting_98((short)new_completed, true);
+                    profile->set_terminals_read((short)new_completed, true);
             }
         }
     }

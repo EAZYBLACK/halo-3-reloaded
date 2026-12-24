@@ -9,7 +9,7 @@
 struct vip_s_implicit_geometry_shape;
 
 extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit_geometry_shape *shape, const void *color, long object_index);
-void calculate_influence_boundary_geometry(unsigned int object_index, void *area, int unused);
+void multiplayer_object_calculate_boundary_geometry(unsigned int object_index, void *area, int unused);
 extern "C" void vip_select_next_destination_zone(unsigned char send_event);
 void sanity_check_vips();
 bool player_was_vip(long player_index, e_multiplayer_team_designator *team_designator);

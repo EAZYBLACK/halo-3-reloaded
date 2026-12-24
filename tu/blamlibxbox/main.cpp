@@ -2793,13 +2793,13 @@ static __forceinline bool main_save_map_should_write_state()
 {
     if (tls_game_globals()->options.game_mode != 1
         || tls_game_globals()->options.game_playback
-        || game_is_cooperative()
+        || game_is_playback()
         || game_is_predicted()
         || network_squad_session_get_peer_count() > 1)
     {
         return false;
     }
-    if (tls_game_globals()->lost && !game_campaign_is_multiplayer() && (tls_game_globals()->options.primary_skulls & 1u) != 0)
+    if (tls_game_globals()->lost && !game_is_cooperative() && (tls_game_globals()->options.primary_skulls & 1u) != 0)
         return false;
     long players = 0;
     for (long i = 0; i < 16; ++i) {
@@ -2811,7 +2811,7 @@ static __forceinline bool main_save_map_should_write_state()
 // @address 0x1ba0d0 ?main_save_map_and_exit_private@@YAXXZ
 void main_save_map_and_exit_private()
 {
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         saved_film_dispose();
         if (g_main_save_map_enabled != 0 && main_save_map_should_write_state()) {
 #if !defined(_XBOX) || defined(__clang__)
@@ -3042,7 +3042,7 @@ void main_loop_body()
         }
         else
         {
-            if (g_simulation_globals.initialized && simulation_starting_up() && g_simulation_globals.watcher->need_to_generate_updates())
+            if (g_simulation_globals.initialized && game_is_in_progress() && g_simulation_globals.watcher->need_to_generate_updates())
             {
                 struct simulation_update update;
                 update.flags = 0;
@@ -3074,7 +3074,7 @@ void main_loop_body()
         g_main_gamestate_timing_data->flags.set(3, true);
     if (game_time_initialized() && fabs(game_time_get_speed() - 1.0f) >= main_loop_rate_scale_epsilon)
         g_main_gamestate_timing_data->flags.set(7, true);
-    if (game_in_progress() && game_is_cooperative() && !game_is_film_playback_active())
+    if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
         g_main_gamestate_timing_data->flags.set(10, true);
     s_game_tick_time_samples *timing = g_main_gamestate_timing_data;
     float elapsed = timing->maximum;
@@ -3082,10 +3082,10 @@ void main_loop_body()
         timing->flags.set(11, true);
 #if !defined(_XBOX) || defined(__clang__)
     // Above 30 frames a second a film's frames are published like any other game's (flags 2 and 4), paused or not.
-    else if (!port_d3d_frames_between_ticks() && simulation_starting_up() && game_is_cooperative() && elapsed > 0.0f &&
+    else if (!port_d3d_frames_between_ticks() && game_is_in_progress() && game_is_playback() && elapsed > 0.0f &&
         elapsed < 0.025f && !timing->flags.test(8) &&
 #else
-    else if (simulation_starting_up() && game_is_cooperative() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
+    else if (game_is_in_progress() && game_is_playback() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
 #endif
         !timing->flags.test(9) && !timing->flags.test(0))
         timing->flags.clear();

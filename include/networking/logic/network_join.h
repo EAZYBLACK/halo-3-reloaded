@@ -29,7 +29,7 @@ enum e_life_cycle_join_result
 
 // Functions defined in tu/networkinglibxbox/network_join.cpp.
 
-extern "C" long network_join_is_any_join_in_progress(void);
+extern "C" long network_join_get_squad_join_result(void);
 
 bool network_join_is_join_to_squad_in_progress(void);
 void network_join_update();

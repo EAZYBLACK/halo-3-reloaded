@@ -95,7 +95,7 @@ struct squad_datum {
     short next_squad_index;
     signed char team;
     long last_activation_time;                    // (squad_activate)
-    short inactive_ticks;                         // (ai_update_activation)
+    short inactive_ticks;                         // (squads_test_activation)
     long follow_object_index;                     // (calculate_dynamic_areas)
     s_style_flags style;
     long style_index;

@@ -19,7 +19,7 @@
 // @address 0x126420 ?matrix4x3_rotation_from_angles@@YAXPAUreal_matrix4x3@@MMM@Z
 // @address 0x13be38 ?matrix3x3_from_axis_and_angle@@YAPAUreal_matrix3x3@@PAU1@PBTreal_vector3d@@MM@Z
 // @address 0x13c498 ?matrix4x3_rotation_from_axis_and_angle@@YAXPAUreal_matrix4x3@@PBTreal_vector3d@@MM@Z
-// @address 0x1ae160 matrix4x3_rotation_to_angles
+// @address 0x1ae160 quaternion_to_euler_angles
 // @address 0x1fd068 ?matrix3x3_normalize@@YA_NPAUreal_matrix3x3@@@Z
 // @address 0x1fd220 ?matrix4x3_inverse_transform_plane@@YAPAUreal_plane3d@@PBUreal_matrix4x3@@PBU1@PAU1@@Z
 // @address 0x1fd310 ?matrix3x3_inverse@@YAPAUreal_matrix3x3@@PBU1@MPAU1@@Z
@@ -545,7 +545,7 @@ void matrix4x3_transform_points(const real_matrix4x3 *matrix, long point_count,
 
 // quaternion_to_euler_angles: yaw, pitch and roll of a quaternion (roll comes from the asin term, zero for a null quaternion).
 // match: 0x1ae160: keeps the yaw/pitch stores below the quaternion loads; removal hoists the stores above the loads and recolors the chain through fr0/fr13.
-extern "C" void matrix4x3_rotation_to_angles(const real_quaternion *quaternion, real_euler_angles3d *__restrict angles)
+extern "C" void quaternion_to_euler_angles(const real_quaternion *quaternion, real_euler_angles3d *__restrict angles)
 {
     float w2 = quaternion->w * quaternion->w;
     float i2 = quaternion->v.n[0] * quaternion->v.n[0];

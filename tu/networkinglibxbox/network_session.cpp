@@ -1404,7 +1404,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
         if (!result) {
             if (m_session_class == 2 && !silver)
                 result = _network_join_refuse_reason_player_not_online_enabled;
-            else if (!(simulation_starting_up() && game_globals->options.game_mode == 3) && !guest) {
+            else if (!(game_is_in_progress() && game_globals->options.game_mode == 3) && !guest) {
                 char *session = user_interface_game_settings_try_and_get_map_variant();
                 if (session && !((const c_map_variant *)session)->m_built_in)
                     result = 30;
@@ -2606,7 +2606,7 @@ __forceinline void c_network_session::idle()
                                 e_bandwidth_configuration_host_preference host_preference;
                                 if (session_type() == _network_session_type_group)
                                     host_preference = _bandwidth_configuration_host_preference_latency;
-                                else if (simulation_starting_up() && game_globals->options.game_mode == 3)
+                                else if (game_is_in_progress() && game_globals->options.game_mode == 3)
                                     host_preference = _bandwidth_configuration_host_preference_connectivity;
                                 else
                                 {
@@ -2892,7 +2892,7 @@ __forceinline void c_network_session::idle()
                 migration_interval = g_network_configuration.bandwidth.host_migration_interval_group;
                 host_preference = _bandwidth_configuration_host_preference_latency;
             }
-            else if (simulation_starting_up() && game_globals->options.game_mode == 3)
+            else if (game_is_in_progress() && game_globals->options.game_mode == 3)
             {
                 migration_interval = g_network_configuration.bandwidth.host_migration_interval_campaign;
                 host_preference = _bandwidth_configuration_host_preference_connectivity;

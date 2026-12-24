@@ -198,7 +198,7 @@ void c_gui_location_manager::update()
     bool in_session = network_life_cycle_in_session(session);
     do
     {
-        if (simulation_starting_up() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
+        if (game_is_in_progress() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
         {
             bool map_load_pending = false;
             if (g_network_life_cycle_globals.initialized)

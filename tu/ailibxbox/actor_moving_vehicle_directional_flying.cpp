@@ -15,7 +15,7 @@
 #include "ai/actor_moving_vehicle_directional_flying.h"
 
 extern "C" {
-// actor_moving_vehicle_test_destination
+// behavior_cover_navigate_to_cover_point
 // actor_moving_nondirectional_flying_vector_avoidance
 }
 
@@ -56,7 +56,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
 
         bool next_step_valid;
         real_vector3d next_step_direction;
-        if (actor_moving_has_vehicle_reached_step(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
+        if (actor_moving_vehicle_test_destination(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
         {
             result = _movement_result_advance;
             scale_vector3d(&actor->facing_vector, 2.0f, movement);

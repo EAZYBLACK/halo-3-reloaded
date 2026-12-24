@@ -10,7 +10,7 @@ long game_engine_globals_get_statborg_gamestate_index(void);
 long game_engine_globals_get_player_gamestate_index(short player_index);
 void game_engine_promote_to_simulation_authority(void);
 void game_engine_events_update(void);
-void notify_audience_member_of_event(struct s_game_engine_event_data const * event, long * list, long max_count,
+void game_engine_event_build_player_response_list(struct s_game_engine_event_data const * event, long * list, long max_count,
 	struct s_game_engine_event_data const * _sym_p3);
 extern "C" void game_engine_handle_event(const s_game_engine_event_data *event, bool queue);
 bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long state_size, const void *state_data);

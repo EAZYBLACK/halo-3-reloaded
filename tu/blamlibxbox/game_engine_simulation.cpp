@@ -74,11 +74,11 @@ struct s_game_engine_simulation_wchar_string
 };
 
 // @address 0x2b1778 ?game_engine_events_compare@@YAHPBX0@Z
-// @address 0x2b1998 ?notify_audience_member_of_event@@YAXPBUs_game_engine_event_data@@PAJJ0@Z
+// @address 0x2b1998 ?game_engine_event_build_player_response_list@@YAXPBUs_game_engine_event_data@@PAJJ0@Z
 // @address 0x2b1a80 ?audience_member_find_response@@YAPAUs_multiplayer_event_response_definition@@JPBUs_game_engine_event_data@@@Z
 // @address 0x2b1b58 ?find_event_response@@YAPAUs_multiplayer_event_response_definition@@JPBUs_game_engine_event_data@@J@Z
 // @address 0x2b1000 ?game_engine_globals_get_player_gamestate_index@@YAJF@Z
-// @address 0x2b1598 game_engine_event_build_player_response_list
+// @address 0x2b1598 game_engine_event_play
 // @address 0x2b1660 game_engine_handle_event
 // @address 0x2b1808 ?game_engine_events_update@@YAXXZ
 // @address 0x76b578 g_current_language
@@ -273,7 +273,7 @@ void game_engine_promote_to_simulation_authority(void)
         players.begin();
         while (players.next()) {
             long player_index = players.m_iterator.m_iterator.index;
-            game_engine_player_set_fade_state(player_index, 0);
+            game_engine_set_player_waypoint_action(player_index, 0);
             if (players.m_iterator.m_datum->unit_index == -1) {
                 long ticks = game_engine_simulation_ticks_per_second();
                 players.m_iterator.m_datum->respawn_timer = GAME_ENGINE_MAX(ticks, players.m_iterator.m_datum->respawn_seconds * ticks);
@@ -286,7 +286,7 @@ void game_engine_promote_to_simulation_authority(void)
     }
 }
 
-extern "C" void game_engine_event_build_player_response_list(const s_game_engine_event_data *event)
+extern "C" void game_engine_event_play(const s_game_engine_event_data *event)
 {
     long audience = event->audience_player_index;
     if (audience == -1) {
@@ -311,7 +311,7 @@ extern "C" void game_engine_event_build_player_response_list(const s_game_engine
 extern "C" void game_engine_handle_event(const s_game_engine_event_data *event, bool queue)
 {
     if (!queue) {
-        game_engine_event_build_player_response_list(event);
+        game_engine_event_play(event);
         return;
     }
     long time = game_engine_simulation_time_get();
@@ -369,13 +369,13 @@ void game_engine_events_update(void)
     qsort(pending, count, sizeof(s_game_engine_queued_event), game_engine_events_compare);
     for (long i = 0; i < count; ++i) {
         s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->queued_events[pending[i].event.identifier];
-        game_engine_event_build_player_response_list(&event->event);
+        game_engine_event_play(&event->event);
         game_engine_simulation_queued_event_set(&event->flags.m_storage, 1, true);
         game_engine_simulation_queued_event_set(&event->flags.m_storage, 0, false);
     }
 }
 
-void notify_audience_member_of_event(
+void game_engine_event_build_player_response_list(
     struct s_game_engine_event_data const *event, long *list, long max_count, struct s_game_engine_event_data const *_sym_p3)
 {
     long count = 0;

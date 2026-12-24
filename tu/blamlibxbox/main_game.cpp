@@ -86,7 +86,7 @@
 // @address 0x3c73b0 ?network_squad_session_set_coop_game_options@@YA_NW4e_campaign_id@@W4e_map_id@@PBDFPBX@Z
 // @address 0x1eed70 ?players_build_persistent_player_options@@YAXPAUgame_options@@@Z
 // @address 0x1eefc8 ?players_store_persistent_campaign_data_on_game_won@@YAXPAUs_campaign_armaments@@@Z
-// @address 0x90618 ?simulation_starting_up@@YA_NXZ
+// @address 0x90618 ?game_is_in_progress@@YA_NXZ
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
 // @address 0x1dec38 ?map_variant_is_valid@@YA_NPBUs_map_variant_validation@@@Z
 // @address 0x1f3ee8 ?main_game_internal_pregame_load@@YAXXZ
@@ -435,7 +435,7 @@ void main_menu_build_game_options(game_options *options)
 void main_menu_launch(void)
 {
     if (!main_globals.main_menu_disabled) {
-        if (simulation_starting_up() && main_game_options_get()->game_mode == 3) {
+        if (game_is_in_progress() && main_game_options_get()->game_mode == 3) {
             main_game_user_interface_enter_game_shell();
         } else {
             game_options options;

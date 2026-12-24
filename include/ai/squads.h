@@ -47,7 +47,7 @@ void squadless_attach_actor(long actor_index);
 float squad_adoption_distance_to_actor(long squad_index, long actor_index, short area_type);
 void squads_update_dirty_status(void);
 void actor_update_squad_status(long index);
-void squads_test_activation(long ai_index);
+void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index);
 void squad_load_in_squad(long squad_index, long destination_index);
 void squad_update_status(long squad_index);
 void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float falloff);

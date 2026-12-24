@@ -36,7 +36,7 @@ void prop_unacknowledge(long actor_index, long prop_ref_index);
 short prop_get_audibility(long actor_index, long object_index, actor_position_data *position_data, real_point3d *point, s_location *location, short flags);
 bool prop_state_refresh(prop_state *state, long object_index, short refresh_type, actor_position_data *position_data);
 bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2);
-void prop_orphan(long actor_index, long prop_ref_index, bool new_prop);
+void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_index, bool new_prop);
 long prop_ref_get_by_object_index(long actor_index, long object_index, bool create, e_clump_importance importance);
 bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimulus stimulus, short stimulus_decay_ticks,
     long prop_ref_index, long swarm_index, long source_prop_ref_index);

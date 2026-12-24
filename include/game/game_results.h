@@ -38,7 +38,7 @@ class c_bitstream;
 
 extern "C" int game_results_sort_players_by_standing(const void *a, const void *b);
 extern "C" int game_results_sort_players_by_statistics(const void *a, const void *b);
-extern "C" void game_results_medal_increment(long player_index);
+extern "C" void infection_award_last_human_points(long player_index);
 extern "C" bool game_results_decode_packet(c_bitstream *packet, s_game_results_incremental_update *results);
 
 struct s_game_results_player_data;

@@ -457,7 +457,7 @@ static __forceinline void object_deplete_body(long object_index, const s_damage_
 {
     s_destroy_routine_response response;
     memset(&response, 0, sizeof(response));
-    object_kill(object_index, 0, owner, &response, true, reporting_info);
+    object_deplete_body_internal(object_index, 0, owner, &response, true, reporting_info);
 }
 
 static __forceinline s_equipment_datum *equipment_get(long equipment_index)

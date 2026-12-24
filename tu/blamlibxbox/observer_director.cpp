@@ -148,7 +148,7 @@ extern "C" unsigned char observer_director_can_use_first_person(int p0)
             if ((unsigned int)tr31 != 0 && (_rotl(unit->object.damage_flags, 30) & 1) != 0) {
                 tr31 = 0;
             }
-            if ((unsigned int)tr31 != 0 && (unsigned char)game_is_cooperative() != 0) {
+            if ((unsigned int)tr31 != 0 && (unsigned char)game_is_playback() != 0) {
                 return players_is_object_player_local(p0);
             } else {
                 tr3 = tr31;
@@ -298,7 +298,7 @@ static __forceinline const s_observer_result_fields *observer_director_get_camer
 // @address 0x2a5f48 observer_director_update_coop_camera_position
 extern "C" void observer_director_update_coop_camera_position(c_observer_director *director)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
         return;
     if (!g_observer_globals->blocks[director->m_user_index].result_valid)
         return;
@@ -708,7 +708,7 @@ void c_observer_director::update(float dt)
                 bool survival = false;
                 if (tls_game_globals()->options.simulation_type == 4)
                     survival = true;
-                if (survival && game_is_cooperative() && (coop_player->flags & 8) == 0 && game_engine_sandbox_is_active())
+                if (survival && game_is_playback() && (coop_player->flags & 8) == 0 && game_engine_sandbox_is_active())
                     check_coop = false;
             }
         }

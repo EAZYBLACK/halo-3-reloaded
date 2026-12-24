@@ -31,7 +31,7 @@ struct area_definition
     float radius;                              // squads: adoption and dynamic-area falloff
     short first_firing_position;
     short firing_position_count;
-    unsigned long cluster_bits[8];             // ai_update_activation intersects these with the BSP PVS.
+    unsigned long cluster_bits[8];             // squads_test_activation intersects these with the BSP PVS.
     short manual_reference_frame;
     short structure_bsp_index;
     s_tag_block flight_hints;

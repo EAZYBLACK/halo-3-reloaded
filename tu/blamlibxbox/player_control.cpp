@@ -1494,7 +1494,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         actions->get_button(_input_action_left_trigger).lock();
     }
 
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         player_control_action skip = actions->get_button(_input_action_skip_cinematic);
         if (skip.access_valid())

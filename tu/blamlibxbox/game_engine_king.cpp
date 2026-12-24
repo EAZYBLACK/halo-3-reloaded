@@ -743,7 +743,7 @@ void c_king_engine::player_killed_player(
             ++king_globals_get()->player_hill_ticks[absolute_index];
             if (king_globals_get()->player_hill_ticks[absolute_index] == 5) {
                 long event = 0;
-                ::game_engine_handle_time_messages(32, absolute_index, killer, victim, (int *)(&event));
+                ::game_engine_award_medal(32, absolute_index, killer, victim, (int *)(&event));
             }
         } else {
             king_globals_get()->player_hill_ticks[absolute_index] = 0;

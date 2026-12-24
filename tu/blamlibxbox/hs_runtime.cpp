@@ -455,7 +455,7 @@ void hs_thread_main(long thread_index)
     }
     if (thread->stack_offset != 0) {
         while (thread->stack_offset != 0 && thread->sleep_until >= 0 &&
-            (!simulation_starting_up() || thread->sleep_until <= game_time_get()) &&
+            (!game_is_in_progress() || thread->sleep_until <= game_time_get()) &&
             !(thread->flags & 64) && tls_hs_runtime_globals()->initialized) {
             hs_syntax_node *expression = &(
                 (hs_syntax_node *)g_hs_syntax_data->data)[datum_index_to_absolute_index(hs_runtime_main_frame_get(thread)->expression_index)];

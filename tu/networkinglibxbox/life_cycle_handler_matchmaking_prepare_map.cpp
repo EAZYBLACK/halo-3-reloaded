@@ -228,8 +228,8 @@ extern "C" bool port_is_virtual_bot_player_id(const void *player_identifier);
 #endif
 
 // 0x3e9cd0
-// @address 0x402a28 ?request_next_game_and_map@c_life_cycle_state_handler_matchmaking_prepare_map@@AAAXPAUs_replicated_life_cycle_matchmaking_progress_configuring_match@@@Z
-void c_life_cycle_state_handler_matchmaking_prepare_map::request_next_game_and_map(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress)
+// @address 0x402a28 ?update_veto@c_life_cycle_state_handler_matchmaking_prepare_map@@AAAXPAUs_replicated_life_cycle_matchmaking_progress_configuring_match@@@Z
+void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress)
 {
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *group = manager->m_group_session;
@@ -660,8 +660,8 @@ static __forceinline void prepare_map_close_download_session(c_network_session *
     group->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_disbanding);
 }
 
-// @address 0x402dc0 prepare_map_initialize_game_and_map_download
-extern "C" void prepare_map_initialize_game_and_map_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long game_index)
+// @address 0x402dc0 request_next_game_and_map
+extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long game_index)
 {
     c_network_session_parameters *parameters = ((c_network_session *)handler->get_manager()->m_group_session)->get_session_parameters();
     const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
@@ -760,7 +760,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update()
                 update_loading(&progress);
                 break;
             case 1:
-                request_next_game_and_map(&progress);
+                update_veto(&progress);
                 break;
             case 3:
             case 4:
@@ -773,7 +773,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update()
             }
         }
         if (flag_test(_matchmaking_prepare_map_request_next_game_and_map_bit))
-            prepare_map_initialize_game_and_map_download(this, progress.game_map_index);
+            request_next_game_and_map(this, progress.game_map_index);
         if (flag_test(_matchmaking_prepare_map_downloading_bit))
             update_game_and_map_download(&progress);
         prepare_map_update_progress(this, &progress);

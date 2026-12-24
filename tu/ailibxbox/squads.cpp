@@ -832,7 +832,7 @@ void ai_handle_squad_placement(long squad_index)
         }
     }
     ::squad_update_status(squad_index);
-    ai_update_activation();
+    squads_test_activation();
     clumps_update_state();
 }
 
@@ -1707,8 +1707,8 @@ void actor_update_squad_status(long index)
 // @address 0x32e8b8 ?object_set_position_direct@@YAXJPBTreal_point3d@@PBTreal_vector3d@@1PBUs_location@@_N@Z
 // @address 0x526b08 ?ai_reference_frame_transform_point@@YA_NFPBTreal_point3d@@PAT1@@Z
 
-// @address 0x5236a8 ?squads_test_activation@@YAXJ@Z
-void squads_test_activation(long ai_index)
+// @address 0x5236a8 ?ai_scripting_teleport_to_starting_location_if_outside_bsp@@YAXJ@Z
+void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
 {
     unsigned long ai_type = (unsigned long)ai_index >> 29;
     if (ai_type != 1 && ai_type != 2)
@@ -2245,7 +2245,7 @@ void squads_update(void)
     s_squads_update_iterator iterator;
     if (time % activation_interval == 0) {
         squads_update_dirty_status();
-        ai_update_activation();
+        squads_test_activation();
         squad_groups_test_activation(&iterator);
     }
     if (time % group_interval == 10) {

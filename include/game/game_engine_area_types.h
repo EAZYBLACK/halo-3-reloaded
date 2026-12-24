@@ -35,7 +35,7 @@ public:
     __forceinline void calculate_boundary_geometry()
     {
         if (m_object_index != -1)
-            calculate_influence_boundary_geometry(m_object_index, &m_boundary_geometry, 0);
+            multiplayer_object_calculate_boundary_geometry(m_object_index, &m_boundary_geometry, 0);
     }
     __forceinline bool player_inside(long player_index) const
     {

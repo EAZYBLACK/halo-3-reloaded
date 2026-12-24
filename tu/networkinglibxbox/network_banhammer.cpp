@@ -557,15 +557,15 @@ extern "C" bool network_banhammer_test_local_player_xuids(const c_life_cycle_sta
 }
 
 
-// @address 0x3ea168 network_banhammer_find_cheaters_in_session
-extern "C" void network_banhammer_find_cheaters_in_session(void)
+// @address 0x3ea168 network_banhammer_find_cheaters_in_current_session
+extern "C" void network_banhammer_find_cheaters_in_current_session(void)
 {
     c_network_session *session = 0;
     if (network_life_cycle_in_session(&session) && session->established())
     {
         const c_network_session_membership *membership = session->get_session_membership();
         long local_peer_index = membership->local_peer_index();
-        unsigned __int64 game_instance = simulation_starting_up() ? tls_game_globals()->options.game_instance : 0;
+        unsigned __int64 game_instance = game_is_in_progress() ? tls_game_globals()->options.game_instance : 0;
         for (long player_index = membership->get_first_player(); player_index != -1; player_index = membership->get_next_player(player_index))
         {
             const s_network_session_player *player = membership->get_player(player_index);
@@ -612,8 +612,8 @@ extern "C" bool network_banhammer_test_map_signature(const unsigned char *signat
 
 
 // Checks the session parameter getters.
-// @address 0x484900 network_banhammer_find_cheaters_in_current_session
-extern "C" unsigned short network_banhammer_find_cheaters_in_current_session(void)
+// @address 0x484900 network_life_cycle_session_get_campaign_insertion_point
+extern "C" unsigned short network_life_cycle_session_get_campaign_insertion_point(void)
 {
     c_network_session *session = 0;
     unsigned short result = 0;

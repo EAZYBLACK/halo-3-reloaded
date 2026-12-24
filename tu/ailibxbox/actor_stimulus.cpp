@@ -56,7 +56,7 @@
 // @address 0xcf210 ?actor_stimuli_update@@YAXJ@Z
 // @address 0x52d978 ?actor_stimulus_surprise@@YAXJFJPBTreal_vector3d@@@Z
 // @address 0x52dae8 ?actor_stimulus_prop_acknowledged@@YAXJJ_N@Z
-// @address 0x52dc18 ?actor_stimulus_acknowledged_danger_zone@@YAXJJE@Z
+// @address 0x52dc18 ?actor_stimulus_prop_sighted@@YAXJJE@Z
 // @address 0x52de08 ?actor_stimulus_friend_body_sighted@@YAXJJ@Z
 // @address 0xc4e88 ?actor_perception_danger_zone_interesting@@YA_NJJMF@Z
 // @address 0x51ccb0 ?actor_initiate_combat@@YAXJ@Z
@@ -64,7 +64,7 @@
 // @address 0x36b8a0 ?motor_animation_busy@@YA_NJ@Z
 // @address 0xbf7d0 ?prop_state_get@@YAPAUprop_state@@PBUprop_ref_datum@@@Z
 // @address 0xd0fb0 ?prop_find_pathfinding_location@@YAXJJ@Z
-// @address 0x52e0a8 ?prop_orphan@@YAXJJ_N@Z
+// @address 0x52e0a8 ?actor_stimulus_acknowledged_danger_zone@@YAXJJ_N@Z
 // @address 0x52e440 ?actor_stimulus_tracking_or_locking@@YAXJJF@Z
 // @address 0xac7d8 ?game_team_is_enemy@@YA_NW4e_game_team@@0@Z
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
@@ -265,9 +265,9 @@ void actor_stimulus_prop_acknowledged(long actor_index, long prop_ref_index, boo
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     if (new_prop && prop_ref->type == 3)
-        prop_orphan(actor_index, prop_ref_index, new_prop);
-    else if (prop_ref->awareness > 0)
         actor_stimulus_acknowledged_danger_zone(actor_index, prop_ref_index, new_prop);
+    else if (prop_ref->awareness > 0)
+        actor_stimulus_prop_sighted(actor_index, prop_ref_index, new_prop);
     if (prop_ref->type == 1 && new_prop && (prop_ref->flags & 1)) {
         s_mode_entry *perception = actor_perception_properties_get(actor_index);
         if (perception && (prop_ref->distance < perception->surprise_distance || actor->combat_status == 0)) {
@@ -279,7 +279,7 @@ void actor_stimulus_prop_acknowledged(long actor_index, long prop_ref_index, boo
     }
 }
 
-void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_index, unsigned char acknowledged)
+void actor_stimulus_prop_sighted(long actor_index, long prop_ref_index, unsigned char acknowledged)
 {
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -616,8 +616,8 @@ static __forceinline void actor_stimulus_record_awareness(prop_view *view, short
     view->sighting_awareness = awareness;
 }
 
-// @address 0x12fc68 ?actor_stimulus_prop_sighted@@YAXJJ_N@Z
-void actor_stimulus_prop_sighted(long actor_index, long prop_ref_index, bool force)
+// @address 0x12fc68 ?prop_orphan@@YAXJJ_N@Z
+void prop_orphan(long actor_index, long prop_ref_index, bool force)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);

@@ -651,8 +651,8 @@ static __forceinline long list_iterator_next(long *iterator)
     return result;
 }
 
-// @address 0x130360 object_set_damage_taking_internal
-long object_set_damage_taking_internal(long list_index, short count)
+// @address 0x130360 hs_object_list_get_element
+long hs_object_list_get_element(long list_index, short count)
 {
     long iterator;
     long first = -1;
@@ -860,9 +860,9 @@ static __forceinline s_variant_object_datum *damage_variant_object_get(long inde
 }
 
 
-// @address 0x34ec18 ?damage_set_object_list_flag@@YAXJE@Z
+// @address 0x34ec18 ?object_set_damage_taking_internal@@YAXJE@Z
 // 0x338d48: matched with its callee tree (ltcg_component record)
-void damage_set_object_list_flag(long owner, unsigned char flag) {
+void object_set_damage_taking_internal(long owner, unsigned char flag) {
     if (owner == -1) return;
     long iterator = datum_get<s_object_list_header>(g_object_list_header_data, owner)->first_list_reference;
     for (long object_index = object_list_get_first(owner, &iterator); object_index != -1; object_index = object_list_get_next(owner, &iterator)) {
@@ -1008,7 +1008,7 @@ float compute_adjusted_body_damage(long object_index, const damage_definition *d
 }
 
 extern "C" {
-// @address 0x34c268 object_kill
+// @address 0x34c268 object_deplete_body_internal
 
 // @address 0x51a0f8 actor_new_child_from_object
 // @address 0x3468a8 object_activation_regions_update_for_object
@@ -1037,8 +1037,8 @@ static __forceinline void damage_destroy_biped_children(long object_index)
 }
 }
 
-// @address 0x34c268 object_kill
-extern "C" void object_kill(long object_index, const s_damage_data *damage_data, const s_damage_owner *owner, s_damage_response_data *response,
+// @address 0x34c268 object_deplete_body_internal
+extern "C" void object_deplete_body_internal(long object_index, const s_damage_data *damage_data, const s_damage_owner *owner, s_damage_response_data *response,
     bool silent, unsigned char reporting_info)
 {
     s_damage_response_data * response_loc = response;
@@ -1076,7 +1076,7 @@ extern "C" void object_kill(long object_index, const s_damage_data *damage_data,
                 if (child->object_type == 0) {
                     unsigned short seat_index = child->unit.parent_seat_index;
                     if (seat_index != 0xffff && !unit_seat_test_flag(child->parent, seat_index, _unit_seat_boarding_seat_bit))
-                        object_cause_default_damage(child_index, 0, 0, 0, owner, reporting_info);
+                        object_kill_instantly(child_index, 0, 0, 0, owner, reporting_info);
                 }
                 child_index = child->next_object_index;
             }
@@ -1137,7 +1137,7 @@ void object_destroy_internal(long object_index, long owner_player_index, long da
         damage_response.flags |= 1024;
     else
         damage_response.flags &= ~1024UL;
-    object_kill(object_index, 0, &k_damage_owner_unknown, &damage_response, true, argument);
+    object_deplete_body_internal(object_index, 0, &k_damage_owner_unknown, &damage_response, true, argument);
     const s_model_damage_info *info = object_get_damage_info(object_index);
     memset(&damage_response, 0, sizeof(damage_response));
     if (silent)
@@ -1759,7 +1759,7 @@ extern "C" float damage_compute_amount(s_damage_data *data, const s_damage_effec
                     break;
                 }
             }
-            float multiplier = game_engine_spawn_influencers_add_ally_bias(data->owner.player_index, player_index);
+            float multiplier = game_engine_get_damage_multiplier(data->owner.player_index, player_index);
             damage *= multiplier;
             if (multiplier == 0.0f) data->in_range = 0;
         }
@@ -1821,8 +1821,8 @@ void damage_spawn_damage_effect_from_marker_name(
     }
 }
 
-// @address 0x353050 object_cause_default_damage
-extern "C" void object_cause_default_damage(
+// @address 0x353050 object_kill_instantly
+extern "C" void object_kill_instantly(
     long object_index, unsigned char a, unsigned char b, unsigned char c, const s_damage_owner *owner, unsigned char reporting_info)
 {
     if ((unsigned char)((OBJECT_GET(object_index, s_damage_object_datum, ~0u)->damage_flags >> 2) & 1))
@@ -2204,7 +2204,7 @@ void object_cause_fatal_damage_aftermath(long object_index)
     response.node_index = -1;
     response.maximum_body_damage = damage_fatal_maximum_body_damage;
     response.flags |= 64;
-    object_kill(object_index, &damage_data, damage_owner_unknown(),
+    object_deplete_body_internal(object_index, &damage_data, damage_owner_unknown(),
         (s_damage_response_data *)&response, true, 0);
 
     s_damage_aftermath_result_data aftermath;
@@ -2813,7 +2813,7 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
         if (!((damage_data->flags) & (1 << 8)) && vehicle_has_passengers(object_index, false, false, -1, NULL, NULL))
             object->damage_flags |= 0x4000;
         else
-            object_kill(object_index, damage_data, &damage_data->owner_data, (s_damage_response_data *)damage_response_data, true,
+            object_deplete_body_internal(object_index, damage_data, &damage_data->owner_data, (s_damage_response_data *)damage_response_data, true,
                 damage_data->reporting_info);
     }
 
@@ -3123,10 +3123,10 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
     }
     if (TEST_BIT(instantaneous_response->flags, 0)) {
         if (!damage_response_is_predicted() && (!TEST_BIT(section->flags, 2) || !vehicle_has_passengers(object_index, false, false, NONE, 0, 0)))
-            object_kill(object_index, 0, owner, (s_damage_response_data *)response, true, reporting_info);
+            object_deplete_body_internal(object_index, 0, owner, (s_damage_response_data *)response, true, reporting_info);
     } else if (TEST_BIT(instantaneous_response->flags, 16)) {
         if (!game_uses_predicted_simulation() && (game_globals->options.game_mode != 1 || !vehicle_has_passengers(object_index, true, false, NONE, 0, 0)))
-            object_kill(object_index, 0, owner, (s_damage_response_data *)response, true, reporting_info);
+            object_deplete_body_internal(object_index, 0, owner, (s_damage_response_data *)response, true, reporting_info);
     }
     if (TEST_BIT(instantaneous_response->flags, 7)) {
         if (damage_response_is_predicted())
@@ -3139,7 +3139,7 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
             object_datum *child = (object_datum *)OBJECT_GET(child_index, s_damage_object_datum, ~0UL);
             if ((bool)((child->flags >> 26) & 1)) {
                 memset(&child_response, 0, sizeof(child_response));
-                object_kill(child_index, 0, owner, (s_damage_response_data *)&child_response, true, reporting_info);
+                object_deplete_body_internal(child_index, 0, owner, (s_damage_response_data *)&child_response, true, reporting_info);
             }
             child_index = child->next_object_index;
         }
@@ -3994,7 +3994,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
                 if (killed_instantly && !(unsigned char)((object->damage_flags >> 2) & 1))
                 {
                     response.flags |= FLAG(6);
-                    object_kill(damaged_object_index, damage_data, &damage_data->owner_data, (s_damage_response_data *)&response,
+                    object_deplete_body_internal(damaged_object_index, damage_data, &damage_data->owner_data, (s_damage_response_data *)&response,
                         !TEST_BIT(damage_data->flags, 7), damage_data->reporting_info);
                 }
 
@@ -4183,7 +4183,7 @@ static __forceinline void damage_update_kill_instantly(long object_index, unsign
         }
         owner.player_index = player_index;
     }
-    object_cause_default_damage(object_index, TEST_BIT(flags, 7), TEST_BIT(flags, 12), false, &owner, 0);
+    object_kill_instantly(object_index, TEST_BIT(flags, 7), TEST_BIT(flags, 12), false, &owner, 0);
 }
 
 static __forceinline void damage_update_restore_shield(long object_index)
@@ -4268,7 +4268,7 @@ bool object_damage_update(long object_index)
             damage_compute_damage_owner_from_object_index(object_index, &deplete_owner);
             s_damage_response_data response;
             memset(&response, 0, sizeof(response));
-            object_kill(object_index, 0, &deplete_owner, (s_damage_response_data *)&response, true, 0);
+            object_deplete_body_internal(object_index, 0, &deplete_owner, (s_damage_response_data *)&response, true, 0);
             object->m_damage_flags.set(_object_die_from_no_riders_bit, false);
         }
         if (object->m_damage_flags.test(_object_die_act_of_god_bit) || object->m_damage_flags.test(_object_die_act_of_god_silent_bit) ||

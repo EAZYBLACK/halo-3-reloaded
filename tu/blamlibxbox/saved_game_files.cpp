@@ -474,7 +474,7 @@ void saved_game_files_reset_film_state(void)
     if (main_game_reset_in_progress() != 0)
         return;
     saved_film_reset_playback_state();
-    if (((unsigned char)game_is_cooperative()) == 0)
+    if (((unsigned char)game_is_playback()) == 0)
         return;
     if (((unsigned char)game_is_film_playback_active()) != 0) {
         map_digest_size = 0;

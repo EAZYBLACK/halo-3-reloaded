@@ -590,7 +590,7 @@ void unit_scripting_set_current_vitality(long unit_index, float body_vitality, f
             {
                 s_destroy_routine_response response;
                 memset(&response, 0, sizeof(response));
-                object_kill(unit_index, 0, owner, &response, true, 0);
+                object_deplete_body_internal(unit_index, 0, owner, &response, true, 0);
             }
             unit->object.body_vitality = body_fraction;
         }

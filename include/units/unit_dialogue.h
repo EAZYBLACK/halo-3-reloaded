@@ -39,7 +39,7 @@ bool unit_scream(long unit_index, short scream_type, short vocalization, short s
     struct ai_information_packet * _sym_p5);
 void unit_dialogue_update(long unit_index);
 bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, bool violent, float body_damage, float shield_damage);
-extern "C" bool unit_dialogue_test_scream(long unit_index, short scream_type, short vocalization, short speech_type,
+extern "C" bool unit_grunt(long unit_index, short scream_type, short vocalization, short speech_type,
     const unit_dialogue_sound_permutation *permutation);
 
 #endif // UNITS_UNIT_DIALOGUE_H

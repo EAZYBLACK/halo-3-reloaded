@@ -31,7 +31,7 @@ enum e_network_http_request_result;
 enum e_network_http_request_queue_failure_reason;
 // @address 0x7d1930 g_network_storage_cache
 
-// @address 0x90618 ?simulation_starting_up@@YA_NXZ
+// @address 0x90618 ?game_is_in_progress@@YA_NXZ
 
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
 // @address 0x947d0 ?internal_critical_section_leave@@YAXJ@Z
@@ -84,7 +84,7 @@ static __forceinline float network_http_buffer_downloader_random_scale()
 
 void c_http_buffer_downloader::get_data()
 {
-    if (m_url.m_string.m_string[0] != 0 && (simulation_starting_up() || m_internal_status != 0))
+    if (m_url.m_string.m_string[0] != 0 && (game_is_in_progress() || m_internal_status != 0))
     {
         long now = (long)GetTickCount();
         s_network_storage_cache_key key;

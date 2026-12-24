@@ -383,7 +383,7 @@ extern "C" long start_menu_get_game_screen_name(void)
     long name = -1;
     if (game_in_progress())
     {
-        if (game_is_cooperative())
+        if (game_is_playback())
             name = _start_menu_string_start_menu_game_cooperative;
         else
         {
@@ -405,7 +405,7 @@ bool c_start_menu_screen_widget_sidebar_items_datasource::get_string_id_value(lo
 {
     bool result = false;
     if (element_handle != -1 && (value_name == _start_menu_string_screen_name || value_name == _start_menu_string_display_name)) {
-        if ((unsigned char)simulation_starting_up() != 0 && tls_game_globals()->options.game_mode == 3) {
+        if ((unsigned char)game_is_in_progress() != 0 && tls_game_globals()->options.game_mode == 3) {
             switch (element_handle) {
             case _start_menu_sidebar_game:
                 *value = _start_menu_string_start_menu_game_saved_film;
@@ -505,7 +505,7 @@ static __forceinline unsigned __int64 gui_screen_start_menu_get_player_xuid(cons
         result = g_network_session_interface_local_users[index].xuid;
     return result;
 }
-// @address 0xa85c8 ?game_campaign_is_multiplayer@@YA_NXZ
+// @address 0xa85c8 ?game_is_cooperative@@YA_NXZ
 // @address 0x4aeb98 ?initialize@c_start_menu_screen_widget@@UAAXXZ
 void c_start_menu_screen_widget::initialize()
 {
@@ -529,13 +529,13 @@ void c_start_menu_screen_widget::initialize()
             id = g_network_session_interface_local_users[slot].xuid;
         state->m_target_xuid = id;
     }
-    if (game_is_cooperative())
+    if (game_is_playback())
     {
         state->m_saved_film_playback_speed = g_saved_film_timer_globals.playback_speed;
         saved_film_set_playback_game_speed(0.0f);
     }
     if (tls_game_globals()->options.game_mode == 1)
-        state->m_pause_game = !(game_campaign_is_multiplayer() && network_squad_session_get_peer_count() > 1);
+        state->m_pause_game = !(game_is_cooperative() && network_squad_session_get_peer_count() > 1);
 }
 
 // 0x498ef0
@@ -566,7 +566,7 @@ bool c_start_menu_screen_widget::load_start_menu_for_service_record(e_controller
 void c_start_menu_screen_widget::dispose()
 {
     c_gui_screen_widget::dispose();
-    if (game_is_cooperative())
+    if (game_is_playback())
         saved_film_set_playback_game_speed(m_saved_film_playback_speed);
     unsigned char paused;
     if (tls_game_time_globals()->initialized)

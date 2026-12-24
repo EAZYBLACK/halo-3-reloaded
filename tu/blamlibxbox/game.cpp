@@ -166,8 +166,8 @@
 #include "cubemaps/cubemap_sample.h"
 struct s_scenario_light;
 struct simulation_update;
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
-// @address 0xa85c8 ?game_campaign_is_multiplayer@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
+// @address 0xa85c8 ?game_is_cooperative@@YA_NXZ
 // @address 0xbaa88 ?game_difficulty_level_get@@YAFXZ
 // @address 0xd1338 ?game_test_cluster_activation@@YA_NPBUs_cluster_reference@@@Z
 // @address 0xe5960 ?game_clusters_or@@YAXPBUs_game_cluster_bit_vectors@@0PAU1@@Z
@@ -254,7 +254,7 @@ extern "C" {
 // @address 0x1201e80 game_globals
 __declspec(thread) game_globals_storage *game_globals;
 
-bool game_is_cooperative(void)
+bool game_is_playback(void)
 {
     game_globals_storage *globals = game_globals;
     bool active = globals && (globals->initializing || globals->map_active);
@@ -302,7 +302,7 @@ bool game_is_authoritative(void)
     return !game_is_predicted_inline();
 }
 
-bool game_campaign_is_multiplayer(void)
+bool game_is_cooperative(void)
 {
     game_globals_storage *globals = game_globals;
     bool result = false;
@@ -433,7 +433,7 @@ static __forceinline long game_decrement_grief_count(long count)
 // @address 0x129a60 game_update_grief_decay
 extern "C" void game_update_grief_decay(void)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         long now = GetTickCount();
         long betrayal_count = global_preferences_get_betrayal_count();
@@ -1482,7 +1482,7 @@ void game_mark_map_completed_at_difficulty(short campaign_difficulty)
 #if !defined(_XBOX) || defined(__clang__)
     PD_EVENT(PD_PROGRESS, 1, globals->options.map_id, campaign_difficulty, 0);
 #endif
-    if (game_is_cooperative())
+    if (game_is_playback())
         return;
 
     int map = levels_get_campaign_map_index(globals->options.campaign_id, globals->options.map_id);
@@ -1773,7 +1773,7 @@ static __forceinline bool game_coop_allow_respawn_inline()
 static __forceinline bool game_survival_reset_inline()
 {
     bool result = false;
-    if (!game_campaign_is_multiplayer() && game_skull_active_inline(0))
+    if (!game_is_cooperative() && game_skull_active_inline(0))
         result = true;
     return result;
 }
@@ -1794,7 +1794,7 @@ void game_loss_update()
     {
         bool players_dead;
         bool players_alive;
-        if (game_campaign_is_multiplayer() && !game_coop_allow_respawn_inline())
+        if (game_is_cooperative() && !game_coop_allow_respawn_inline())
             players_death_status_calculate((unsigned char *)&players_dead, (unsigned char *)&players_alive);
         else
             players_death_status_calculate((unsigned char *)&players_alive, (unsigned char *)&players_dead);
@@ -1992,7 +1992,7 @@ extern "C" void game_saved_film_start_timer(void)
     game_globals_storage *globals = game_globals;
     if (globals && globals->in_progress && !globals->initializing && globals->map_active)
         saved_film_in_progress = true;
-    if (saved_film_in_progress && game_is_cooperative() && game_is_film_playback_active())
+    if (saved_film_in_progress && game_is_playback() && game_is_film_playback_active())
         saved_film_initialize_timer();
 }
 
@@ -2008,7 +2008,7 @@ static __forceinline bool game_saved_film_in_progress_inline()
 // @address 0x1f2278 game_saved_film_reset_playback_speed
 extern "C" void game_saved_film_reset_playback_speed(void)
 {
-    if (game_saved_film_in_progress_inline() && game_is_cooperative() && game_is_film_playback_active() && saved_film_test_slot_available())
+    if (game_saved_film_in_progress_inline() && game_is_playback() && game_is_film_playback_active() && saved_film_test_slot_available())
     {
         g_saved_film_timer_globals.timer_other = 0;
         saved_film_set_playback_rate(1.0f, 0);
@@ -2049,7 +2049,7 @@ static __forceinline void game_won_unlock_map(c_player_profile_interface *profil
 // @address 0x1c8c98 game_record_campaign_completion
 extern "C" void game_record_campaign_completion(void)
 {
-    if (!game_won_in_progress() || game_is_cooperative())
+    if (!game_won_in_progress() || game_is_playback())
         return;
 
     game_options *options = &game_globals->options;
@@ -2057,7 +2057,7 @@ extern "C" void game_record_campaign_completion(void)
         return;
 
     long map_index = levels_get_campaign_map_index(options->campaign_id, options->map_id);
-    e_campaign_game_mode campaign_game_mode = game_campaign_is_multiplayer() ? _campaign_game_mode_cooperative : _campaign_game_mode_solo;
+    e_campaign_game_mode campaign_game_mode = game_is_cooperative() ? _campaign_game_mode_cooperative : _campaign_game_mode_solo;
     long difficulty = options->campaign_difficulty;
     __int64 time = _time64(0);
     bool first_insertion_point = options->campaign_insertion_point == 0;
@@ -2099,7 +2099,7 @@ extern "C" void game_record_campaign_completion(void)
     if (!game_main_requests().campaign_progress_saved)
     {
         game_main_requests().campaign_progress_saved = true;
-        if (simulation_starting_up())
+        if (game_is_in_progress())
             chud_messaging_special_progress(true);
     }
 }
@@ -2155,7 +2155,7 @@ void game_won(void)
     // A predicted campaign host's win (its script's) reaches its clients.
     simulation_campaign_state_record_global_event(2);
 #endif
-    if (simulation_starting_up())
+    if (game_is_in_progress())
     {
         long game_mode = game_globals->options.game_mode;
         if (game_mode == 1)
@@ -2163,7 +2163,7 @@ void game_won(void)
             game_record_campaign_completion();
             if (campaign_metagame_is_enabled())
                 campaign_metagame_handle_game_won();
-            if (!game_is_cooperative())
+            if (!game_is_playback())
                 game_lsp_submit_campaign_result(&game_globals->options, game_won_metagame_globals_get(), game_won_slot_globals_get());
             main_game_globals.game_won = true;
         }
@@ -2310,7 +2310,7 @@ void game_tick()
             havok_proxies_move();
             objects_move();
             objects_post_update();
-            havok_entity_post_update();
+            impacts_update();
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_ticks);
 #endif
@@ -2337,7 +2337,7 @@ void game_tick()
                 long ticks = --game_globals->finish_ticks;
                 if (!game_globals->finish_immediate && !(game_time_globals->tick_length * (float)ticks > 2.0f))
                 {
-                    if (!game_is_cooperative())
+                    if (!game_is_playback())
                         game_sound_disable_at_game_finish();
                     game_globals->finish_immediate = true;
                 }

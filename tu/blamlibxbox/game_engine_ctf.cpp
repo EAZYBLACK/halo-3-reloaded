@@ -542,7 +542,7 @@ void update_flag_emblem(long weapon_index)
     while ((unsigned char)iterator.next() != 0) {
         if (flag_team == 8 || iterator.get_datum()->configuration.host.team_index == flag_team) {
             int player_index = iterator.get_index();
-            int player_score = game_engine_get_team_score(player_index);
+            int player_score = game_engine_get_player_kills(player_index);
             if (player_score > leading_score) {
                 leading_player = player_index;
                 leading_score = player_score;
@@ -1199,7 +1199,7 @@ void player_score(long player_index, e_game_team team)
             (e_game_team)ctf_player_get(player_index)->configuration.host.team_index,
             _game_results_statistic_ctf_flag_scores, 1);
         int medal_data = 0;
-        ::game_engine_handle_time_messages(51, datum_index_to_absolute_index(player_index), player_index, NONE, (int *)(&medal_data));
+        ::game_engine_award_medal(51, datum_index_to_absolute_index(player_index), player_index, NONE, (int *)(&medal_data));
     }
     s_game_engine_event_data event;
     game_engine_ctf_initialize_event(3, 6, &event);
@@ -1530,7 +1530,7 @@ static __forceinline void game_engine_ctf_area_calculate_boundary_geometry(c_are
 {
     unsigned __int64 wide = (unsigned int)area.m_object_index;
     if ((int)wide != -1)
-        calculate_influence_boundary_geometry((int)wide, &area, 0);
+        multiplayer_object_calculate_boundary_geometry((int)wide, &area, 0);
 }
 
 // @address 0x2fcb40 ?update_areas@?$c_area_set@Vc_area@@$02@@IAAXXZ
@@ -1626,7 +1626,7 @@ void c_ctf_engine::player_killed_player(long killer_player_index, long object_in
                     _game_results_statistic_ctf_flag_carrier_kills, 1);
                 if (get_type() == _game_engine_ctf) {
                     int time_message_data = 0;
-                    ::game_engine_handle_time_messages(52, killer_absolute_index, killer_player_index, victim_index,
+                    ::game_engine_award_medal(52, killer_absolute_index, killer_player_index, victim_index,
                         (int *)(&time_message_data));
                 }
             }
@@ -1634,7 +1634,7 @@ void c_ctf_engine::player_killed_player(long killer_player_index, long object_in
         if (game_engine_get_carried_multiplayer_weapon_index(killer_player_index, 1) != -1) {
             if (get_type() == _game_engine_ctf) {
                 int time_message_data = 0;
-                ::game_engine_handle_time_messages(53, (unsigned short)killer_player_index, killer_player_index,
+                ::game_engine_award_medal(53, (unsigned short)killer_player_index, killer_player_index,
                     victim_index, (int *)(&time_message_data));
             }
         }

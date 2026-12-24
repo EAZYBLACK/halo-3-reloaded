@@ -413,7 +413,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 item->set_enabled(false);
             if (button_name == _film_control_start_recording)
             {
-                bool enabled = simulation_starting_up() && tls_game_globals()->options.game_mode == 2 &&
+                bool enabled = game_is_in_progress() && tls_game_globals()->options.game_mode == 2 &&
                     tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->local_player_count == 1 &&
                     saved_film_get_target_tick() == -1 && saved_film_get_current_tick() != 0 && controller_get_first_signed_in_non_guest() != -1;
                 if (!enabled)
@@ -421,7 +421,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             }
             if (button_name == _film_control_save_primary)
             {
-                bool enabled = simulation_starting_up() && tls_game_globals()->options.game_playback == 1 &&
+                bool enabled = game_is_in_progress() && tls_game_globals()->options.game_playback == 1 &&
                     tls_player_mapping_globals()->local_player_count == 1;
                 if (!enabled)
                     item->set_enabled(false);

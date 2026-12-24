@@ -58,7 +58,7 @@ public:
         m_node_count = (unsigned char)node_count;
         m_frame_count = (short)frame_count;
     }
-    void get_pill_offset_for_frame(long frame_index, real_point3d *position, real_vector3d *position_delta) const;
+    void get_motion_data_for_frame(long frame_index, real_point3d *position, real_vector3d *position_delta) const;
     __forceinline bool contains_pill_offset_data() const { return m_sizes->contains_pill_offset_data(); }
     __forceinline const unsigned char *get_data(long offset, long size) const { return m_data + offset; }
     // March animation_data.h:307 (827f9b78): the two component sizes are real locals.

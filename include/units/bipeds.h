@@ -6,9 +6,7 @@
 struct real_matrix4x3;
 union real_point3d;
 union real_vector3d;
-void biped_get_sight_position(long object_index, long estimate, bool a, const real_point3d *position, const real_vector3d *forward,
-    const real_vector3d *up, const real_vector3d *velocity, real_point3d *sight_position);
-extern "C" void biped_estimate_camera_position(long object_index, short estimate_mode, bool offset_camera,
+extern "C" void biped_get_sight_position(long object_index, short estimate_mode, bool offset_camera,
     const real_point3d *estimated_body_position, const real_vector3d *estimated_up,
     const real_vector3d *desired_facing, const real_vector3d *desired_gun_offset, real_point3d *estimated_position);
 struct s_animation_control_data;
@@ -52,7 +50,7 @@ bool biped_update_melee_turning(long object_index, real_vector3d *aiming_vector)
 void biped_get_autoaim_pill(long biped_index, union real_point3d *position, union real_vector3d *vector, float *radius);
 bool biped_can_trade_weapon_with_player(long player_index, long unit_index);
 extern "C" void biped_start_melee_dash(long biped_index, long target_unit_index, long unknown, bool forced);
-extern "C" int biped_get_camera_velocities(long biped_index, real_vector3d *velocity, real_vector3d *camera_velocity);
+extern "C" int biped_get_velocity_from_root_movement(long biped_index, real_vector3d *velocity, real_vector3d *camera_velocity);
 extern "C" unsigned char biped_get_animation_root_velocity(long unit_index, real_vector3d *velocity);
 extern "C" float biped_get_scale(long object_index);
 extern "C" void biped_update_aiming_channel(long biped_index);

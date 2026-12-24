@@ -526,7 +526,7 @@ void c_assault_engine::player_killed_player(long killer_player_index, long objec
     if (killer_player_index != -1 && victim_player_index != -1 && !betrayal &&
         game_engine_get_carried_multiplayer_weapon_index(victim_player_index, 1) != -1) {
         int time_message_data = 0;
-        ::game_engine_handle_time_messages(47, (unsigned short)killer_player_index, killer_player_index, victim_player_index, (int *)(&time_message_data));
+        ::game_engine_award_medal(47, (unsigned short)killer_player_index, killer_player_index, victim_player_index, (int *)(&time_message_data));
     }
 }
 
@@ -1010,7 +1010,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         game_results_statistic_increment(absolute_player_index,
             (e_game_team)assault_player_get(player_index)->configuration.host.team_index, _game_results_statistic_assault_bomb_arms, 1);
         int time_message_data = 0;
-        ::game_engine_handle_time_messages(46, absolute_player_index, player_index, -1, (int *)(&time_message_data));
+        ::game_engine_award_medal(46, absolute_player_index, player_index, -1, (int *)(&time_message_data));
         {
             real_point3d center; area->get_center(&center);
             assault_shared_globals()->assault_helper_flags |= 1;

@@ -642,7 +642,7 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
                 } while (parent_index != -1);
             }
             object_set_position_direct(root_index, &from, &forward, &up, 0, false);
-            object_reset_after_teleport(root_index);
+            object_reset(root_index);
             actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = 0;
             actor->path.obstacle_object_index = -1;

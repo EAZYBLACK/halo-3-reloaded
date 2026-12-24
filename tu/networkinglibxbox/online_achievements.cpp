@@ -288,7 +288,7 @@ bool gamer_has_achievement(e_controller_index controller_index, e_achievement ac
 
 void gamer_grant_achievement(e_controller_index controller_index, e_achievement achievement)
 {
- if (game_is_cooperative()) return;
+ if (game_is_playback()) return;
  s_controller *controller = controller_get(controller_index);
  if (!((c_controller_interface *)controller)->in_use()) return;
  if (((c_controller_interface *)controller)->is_guest()) return;

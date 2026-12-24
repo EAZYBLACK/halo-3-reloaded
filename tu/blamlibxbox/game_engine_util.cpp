@@ -57,7 +57,7 @@
 // @address 0x2894b0 game_engine_get_active_team_mask
 // @address 0x2603d8 ?build_multiplayer_string@@YAXJPB_WPBUs_game_engine_event_data@@JPA_W@Z
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
-// @address 0x2890a8 ?game_engine_handle_time_messages@@YAXHHJJPAH@Z
+// @address 0x2890a8 ?game_engine_award_medal@@YAXHHJJPAH@Z
 // @address 0x261670 ?player_get_composite_score@@YAJJ@Z
 // @address 0x5a5710 wcschr
 
@@ -371,8 +371,8 @@ static __forceinline int game_engine_util_range_check(int x) { if (x < 1) return
 static __forceinline int game_engine_util_bit_out_of_range(int x) { if (x < 0) return 1; if (x >= 25) return 1; return 0; }
 class c_game_results;
 extern "C" {
-// @address 0x764d18 g_game_engine_time_message_lookup
-s_lookup g_game_engine_time_message_lookup[55] =
+// @address 0x764d18 g_game_engine_medal_events
+s_lookup g_game_engine_medal_events[55] =
 {
     { 0, 0, 23 },
     { 1, 1, 24 },
@@ -433,21 +433,21 @@ s_lookup g_game_engine_time_message_lookup[55] =
 }
 // @address 0x7654b8 ?g_game_results_medal_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 
-void game_engine_handle_time_messages(
-    int time_message_index, int results_absolute_index, long cause_player_datum, long effect_player_datum, int *message_flags)
+void game_engine_award_medal(
+    int medal, int player_absolute_index, long cause_player_index, long effect_player_index, int *kill_flags)
 {
     bool ok = true;
     int engine = ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index;
     if (!game_engine_util_range_check(engine)) {
         c_game_engine *e = game_engines[engine];
-        if (e != 0) ok = e->is_multiplayer_object_type_allowed(time_message_index);
+        if (e != 0) ok = e->is_medal_allowed(medal);
     }
     if (!ok) return;
     int found = -1;
     if (g_game_results_globals.active && !g_game_results_globals.finished) {
-        s_game_results_statistic *cell = &g_current_game_results.statistics.player[results_absolute_index].medals[time_message_index];
-        int lo = g_game_results_medal_statistic_definitions[time_message_index].minimum;
-        int hi = g_game_results_medal_statistic_definitions[time_message_index].maximum;
+        s_game_results_statistic *cell = &g_current_game_results.statistics.player[player_absolute_index].medals[medal];
+        int lo = g_game_results_medal_statistic_definitions[medal].minimum;
+        int hi = g_game_results_medal_statistic_definitions[medal].maximum;
         int value = cell->value + 1;
         value = MIN(MAX(value, lo), hi);
         cell->value = value;
@@ -455,18 +455,18 @@ void game_engine_handle_time_messages(
     {
         unsigned int n = 55;
         int i = 0;
-        s_lookup *p = g_game_engine_time_message_lookup;
+        s_lookup *p = g_game_engine_medal_events;
         do {
-            if (p->key == time_message_index) found = i;
+            if (p->key == medal) found = i;
             n--;
             i++;
             p++;
         } while (n != 0);
     }
     if (found == -1) return;
-    int word = g_game_engine_time_message_lookup[found].value;
-    int bit = g_game_engine_time_message_lookup[found].bit;
-    if (!game_engine_util_bit_out_of_range(bit)) *message_flags |= 1 << bit;
+    int word = g_game_engine_medal_events[found].value;
+    int bit = g_game_engine_medal_events[found].bit;
+    if (!game_engine_util_bit_out_of_range(bit)) *kill_flags |= 1 << bit;
     if (word == -1) return;
     bool mode4 = false;
     if ((unsigned char)tls_game_globals()->options.game_simulation == 4) mode4 = true;
@@ -482,13 +482,13 @@ void game_engine_handle_time_messages(
     d.effect_team_index = -1;
     d.data = mode4;
     d.data_word = -1;
-    if (cause_player_datum != -1) {
-        d.cause_player_index = cause_player_datum;
-        d.cause_team_index = (*datum_get<player_datum>(tls_player_data(), cause_player_datum)).configuration.host.team_index;
+    if (cause_player_index != -1) {
+        d.cause_player_index = cause_player_index;
+        d.cause_team_index = (*datum_get<player_datum>(tls_player_data(), cause_player_index)).configuration.host.team_index;
     }
-    if (effect_player_datum != -1) {
-        d.effect_player_index = effect_player_datum;
-        d.effect_team_index = (*datum_get<player_datum>(tls_player_data(), effect_player_datum)).configuration.host.team_index;
+    if (effect_player_index != -1) {
+        d.effect_player_index = effect_player_index;
+        d.effect_team_index = (*datum_get<player_datum>(tls_player_data(), effect_player_index)).configuration.host.team_index;
     }
     game_engine_send_event(&d);
 }
@@ -557,7 +557,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
     }
   } else if (!game_engine_util_compare_token(L"#cause_team_score", token, token_length) && event && event->cause_team_index != -1) {
     c_static_wchar_string<256> text;
-    game_engine_get_score_string(game_engine_get_team_rounds_won((e_game_team)event->cause_team_index), &text);
+    game_engine_get_score_string(game_engine_get_team_score((e_game_team)event->cause_team_index), &text);
     result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
     if (result < 0)
       result = buffer_size;
@@ -566,7 +566,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
     long best = 0x80000000;
     for (long team = 0; team < 8; team++) {
       if (game_engine_is_team_active((e_game_team)team) && team != event->cause_team_index) {
-        long score = game_engine_get_team_rounds_won((e_game_team)team);
+        long score = game_engine_get_team_score((e_game_team)team);
         best = maximum(best, score);
       }
     }
@@ -577,7 +577,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
   } else if (!game_engine_util_compare_token(L"#local_player_score", token, token_length)) {
     if (player_index != -1) {
       c_static_wchar_string<256> text;
-      game_engine_get_score_string(game_engine_get_player_kills(player_index), &text);
+      game_engine_get_score_string(game_engine_get_player_score(player_index), &text);
       result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
       if (result < 0)
         result = buffer_size;
@@ -587,7 +587,7 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
       if (player->configuration.host.team_index != -1) {
         c_static_wchar_string<256> text;
-        game_engine_get_score_string(game_engine_get_team_rounds_won((e_game_team)player->configuration.host.team_index), &text);
+        game_engine_get_score_string(game_engine_get_team_score((e_game_team)player->configuration.host.team_index), &text);
         result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
         if (result < 0)
           result = buffer_size;

@@ -77,7 +77,7 @@ struct s_data_array;
 
 // @address 0xb0318 ?action_executing@@YA_NJW4e_action@@@Z
 // @address 0xbc5a0 ?datum_try_and_get@@YAPAXPBUs_data_array@@J@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 
 
 static __forceinline bool notifications_game_is_predicted(void)
@@ -302,7 +302,7 @@ extern "C" void game_engine_player_prepare_to_change_team(long player_index, lon
             ? player->respawn_timer : 2 * game_tick_rate();
         if (new_team != player->configuration.host.team && player->unit_index != -1)
         {
-            object_cause_default_damage(player->unit_index, 0, 1, 1, 0, 0);
+            object_kill_instantly(player->unit_index, 0, 1, 1, 0, 0);
             if (player->unit_index != -1)
                 player->respawn_timer = respawn_ticks;
         }
@@ -468,7 +468,7 @@ void game_engine_player_rejoined(long player_index)
 // @address 0x288cb8 game_engine_mark_user_unit_changed
 extern "C" void game_engine_mark_user_unit_changed(long player_index, long object_index)
 {
-    if (!game_is_cooperative() &&
+    if (!game_is_playback() &&
         ((1u << ((s_controllers *)g_director_globals)->slots[player_index].perspective) & 3) &&
         object_index != -1) {
         ((s_game_engine_globals *)game_engine_globals)->user_fade[player_index] = 1.0f;
@@ -956,48 +956,48 @@ extern "C" void game_engine_notify_player_killed(long killer,
         bool ended_streak = victim_stats->values[11] >= 5 || victim_stats->values[18] >= 5 ||
             victim_stats->values[19] >= 5 || victim_stats->values[20] >= 5 || victim_stats->values[21] >= 5;
         killer_streak = streak;
-        if (multiple == 10) ::game_engine_handle_time_messages(10, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 9) ::game_engine_handle_time_messages(9, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 8) ::game_engine_handle_time_messages(8, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 7) ::game_engine_handle_time_messages(7, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 6) ::game_engine_handle_time_messages(6, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 5) ::game_engine_handle_time_messages(5, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 4) ::game_engine_handle_time_messages(4, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 3) ::game_engine_handle_time_messages(3, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 2) ::game_engine_handle_time_messages(2, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (streak == 5) ::game_engine_handle_time_messages(11, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 10) ::game_engine_handle_time_messages(12, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 15) ::game_engine_handle_time_messages(13, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 20) ::game_engine_handle_time_messages(14, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 25) ::game_engine_handle_time_messages(15, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 30) ::game_engine_handle_time_messages(16, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (sniper == 5) ::game_engine_handle_time_messages(17, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (sniper == 10) ::game_engine_handle_time_messages(18, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (shotgun == 5) ::game_engine_handle_time_messages(19, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (shotgun == 10) ::game_engine_handle_time_messages(20, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (sword == 5) ::game_engine_handle_time_messages(23, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (sword == 10) ::game_engine_handle_time_messages(24, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (vehicle == 5) ::game_engine_handle_time_messages(21, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (vehicle == 10) ::game_engine_handle_time_messages(22, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (multiple == 10) ::game_engine_award_medal(10, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 9) ::game_engine_award_medal(9, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 8) ::game_engine_award_medal(8, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 7) ::game_engine_award_medal(7, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 6) ::game_engine_award_medal(6, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 5) ::game_engine_award_medal(5, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 4) ::game_engine_award_medal(4, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 3) ::game_engine_award_medal(3, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (multiple == 2) ::game_engine_award_medal(2, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (streak == 5) ::game_engine_award_medal(11, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (streak == 10) ::game_engine_award_medal(12, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (streak == 15) ::game_engine_award_medal(13, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (streak == 20) ::game_engine_award_medal(14, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (streak == 25) ::game_engine_award_medal(15, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (streak == 30) ::game_engine_award_medal(16, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (sniper == 5) ::game_engine_award_medal(17, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (sniper == 10) ::game_engine_award_medal(18, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (shotgun == 5) ::game_engine_award_medal(19, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (shotgun == 10) ::game_engine_award_medal(20, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (sword == 5) ::game_engine_award_medal(23, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (sword == 10) ::game_engine_award_medal(24, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (vehicle == 5) ::game_engine_award_medal(21, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        else if (vehicle == 10) ::game_engine_award_medal(22, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
         if (team_streak >= 4 && game_engine_has_teams())
         {
             e_game_team team = (e_game_team)victim_player->configuration.host.team;
             if (::game_engine_is_team_active(team) && game_engine_teams_get_number_of_players_alive(team) <= 1)
-                ::game_engine_handle_time_messages(0, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(0, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
         }
         if (damage_flags == 0 || damage_flags == 1)
         {
             switch (damage_type)
             {
             case _damage_reporting_type_sniper_rifle: case _damage_reporting_type_beam_rifle:
-                if (damage_flags == 1) ::game_engine_handle_time_messages(41, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                if (damage_flags == 1) ::game_engine_award_medal(41, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
                 break;
             case _damage_reporting_type_flame_thrower:
             case _damage_reporting_type_firebomb_grenade:
-                ::game_engine_handle_time_messages(44, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(44, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
                 break;
             case _damage_reporting_type_spartan_laser:
-                ::game_engine_handle_time_messages(39, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(39, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
                 break;
             }
         }
@@ -1019,7 +1019,7 @@ extern "C" void game_engine_notify_player_killed(long killer,
                                 .definition;
                         bool action = notifications_kill_unit_is_action(unit_header);
                         if (definition->animation_weapon_class == 0x306 && action && damage_type != 25)
-                        { ::game_engine_handle_time_messages(33,
+                        { ::game_engine_award_medal(33,
                             absolute_killer,
                             killer,
                             victim,
@@ -1029,14 +1029,14 @@ extern "C" void game_engine_notify_player_killed(long killer,
             }
         }
         if (damage_type == 2 || damage_flags == 3)
-            ::game_engine_handle_time_messages(34, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(34, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
         if (damage_class == 4 && damage_flags == 2)
-            ::game_engine_handle_time_messages(40, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(40, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
         player_datum *killer_player = notifications_kill_player_get(killer);
         if (killer_player->unit_index == -1)
         {
             if ((float)killer_player->airborne_ticks * game_tick_length() > k_kill_notification_airborne_time && airborne)
-            { ::game_engine_handle_time_messages(37, absolute_killer, killer, victim, (int *)((int *)&kill_flags)); message = 51; }
+            { ::game_engine_award_medal(37, absolute_killer, killer, victim, (int *)((int *)&kill_flags)); message = 51; }
         }
         else if (game_engine_has_teams())
         {
@@ -1063,7 +1063,7 @@ extern "C" void game_engine_notify_player_killed(long killer,
                                 !game_engine_team_is_enemy((e_game_team)killer_player->configuration.host.team,
                                     (e_game_team)notifications_kill_player_get(datum_index_to_absolute_index(player_index))->configuration.host.team))
                             {
-                                ::game_engine_handle_time_messages(45,
+                                ::game_engine_award_medal(45,
                                     datum_index_to_absolute_index(player_index),
                                     driver->unit.player_index,
                                     killer,
@@ -1084,13 +1084,13 @@ extern "C" void game_engine_notify_player_killed(long killer,
             }
         }
         if (ended_streak)
-            ::game_engine_handle_time_messages(38, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(38, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
         if (damage_class == 3)
         {
             if (kill_flags.test(_game_engine_kill_flag_assassination))
-                ::game_engine_handle_time_messages(42, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(42, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
             else
-                ::game_engine_handle_time_messages(43, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(43, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
         }
     }
     if (!notifications_game_is_predicted() && message != -1)
@@ -1130,7 +1130,7 @@ void game_engine_player_damaged_player(long player_index, long damage_index, lon
     if (notifications_datum_try_and_get(tls_player_data(), damaged_player_index) == 0)
         damaged_player_index = -1;
     else
-        game_engine_player_set_fade_state(damaged_player_index, 3);
+        game_engine_set_player_waypoint_action(damaged_player_index, 3);
     if (game_engine_get() != 0 && damaged_player_index != -1)
     {
         const c_game_engine *engine = current_game_engine();

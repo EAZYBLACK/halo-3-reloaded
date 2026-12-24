@@ -78,8 +78,8 @@ struct s_player_profile_campaign
     unsigned __int64 last_campaign_played_time[2];
     long primary_skulls_found;
     long secondary_skulls_found;
-    short unknown_setting_98;
-    short unknown_setting_9a;
+    short terminals_read;
+    short terminals_read_on_legendary;
     unsigned long campaign_map_unlocked[1];
     unsigned long campaign_map_completion[4];
 };
@@ -293,8 +293,8 @@ class c_player_profile_interface { public:
     }
     const wchar_t *get_desired_service_tag() const { return customization.desired_service_tag; }
     const wchar_t *get_service_tag_validated() const { return customization.service_tag; }
-    short get_unknown_setting_98() const { return campaign.unknown_setting_98; }
-    short get_unknown_setting_9a() const { return campaign.unknown_setting_9a; }
+    short get_terminals_read() const { return campaign.terminals_read; }
+    short get_terminals_read_on_legendary() const { return campaign.terminals_read_on_legendary; }
     bool get_async_io_busy() const { return (flags & 0x100) != 0; }
     bool get_unsafe_to_save() const { return (flags & 0x400) != 0; }
     bool get_title_specific_settings_previously_retrieved() const { return (flags & 0x200) != 0; }
@@ -518,8 +518,8 @@ class c_player_profile_interface { public:
     bool get_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty) const;
     void set_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify);
     void set_unknown_flag_9c(short index, bool enabled, bool dirty);
-    void set_unknown_setting_98(short value, bool dirty);
-    void set_unknown_setting_9a(short value, bool dirty);
+    void set_terminals_read(short value, bool dirty);
+    void set_terminals_read_on_legendary(short value, bool dirty);
     void set_voice_output_setting(e_voice_output_setting value, bool dirty);
     void set_voice_mask(e_voice_mask value, bool dirty);
     void set_hopper_rank(long index, short hopper_identifier, long rank_grade, bool dirty);

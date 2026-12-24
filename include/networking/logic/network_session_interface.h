@@ -60,7 +60,7 @@ extern "C" bool network_session_get_membership(const s_network_session *session,
 	long *player_count, unsigned long *player_valid_mask, const s_network_session_player **players);
 extern "C" long network_life_cycle_session_get_primary_skulls(void);
 extern "C" long network_life_cycle_session_get_global_map_precache_status(void);
-extern "C" long network_life_cycle_session_get_game_variant(void);
+extern "C" long network_life_cycle_session_get_campaign_metagame_scoring(void);
 extern "C" bool network_squad_session_end_game(void);
 extern "C" void network_session_interface_set_controller_desired_team(long controller_index, long desired_team_index);
 extern "C" void network_session_interface_remove_local_user(long user_index);

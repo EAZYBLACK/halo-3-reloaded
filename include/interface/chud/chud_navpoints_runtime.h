@@ -15,7 +15,7 @@ struct chud_navpoints_runtime
     union
     {
         s_game_engine_player_waypoint waypoints[16];
-        s_game_engine_fade_entry player_waypoints[16];
+        s_player_waypoint_data player_waypoints[16];
     };
 };
 typedef char chud_waypoints_offset[(offsetof(chud_navpoints_runtime, waypoints) == 0x150) ? 1 : -1];

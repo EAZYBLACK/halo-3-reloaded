@@ -17,7 +17,7 @@
 // @address 0x2285c0 campaign_metagame_set_profile_progress_bit
 // @address 0x228250 campaign_metagame_set_profile_bit_and_grant_achievement
 // @address 0x75e770 ?hs_function_table@@3PAPBUhs_function_definition@@A
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x495710 ?dirty_or@c_player_profile_interface@@AAAX_N@Z
 // @address 0x197538 ?print@?$c_static_wchar_string@$0BAA@@@QAAPB_WPB_WZZ
@@ -271,7 +271,7 @@ extern "C" void campaign_metagame_grant_map_achievement(long player_index, long 
 
 void campaign_metagame_set_profile_progress_bit(long object_index, short p1)
 {
-    if (game_is_cooperative() || object_index == -1)
+    if (game_is_playback() || object_index == -1)
         return;
 
     s_object_header *header = object_header_get(object_index);
@@ -302,7 +302,7 @@ void campaign_metagame_set_profile_progress_bit(long object_index, short p1)
 
 void campaign_metagame_set_profile_bit_and_grant_achievement(long object_index, short p1)
 {
-    if (game_is_cooperative() || object_index == -1)
+    if (game_is_playback() || object_index == -1)
         return;
 
     s_object_header *header = object_header_get(object_index);
@@ -575,7 +575,7 @@ extern "C" void campaign_metagame_grant_score_achievements(void)
 {
     game_globals_storage *g = tls_game_globals();
     bool enabled = g->options.campaign_metagame_enabled != 0 && !(g_campaing_metagame_globals->flags & 0x10) && !(g_campaing_metagame_globals->flags & 0x20);
-    if (enabled && !game_is_cooperative()) {
+    if (enabled && !game_is_playback()) {
         int amount = 0;
         long value = -1;
         scenario *current_scenario = global_scenario;

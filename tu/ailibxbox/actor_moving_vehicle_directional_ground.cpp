@@ -500,7 +500,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
         real_point3d destination;
         point_from_line3d(&position, &unit->object.linear_velocity, properties->velocity_lookahead, &destination);
         real_vector3d next_direction;
-        if (actor_moving_has_vehicle_reached_step(actor_index, vehicle_index, &destination, distance, false, &last_step, &next_step_valid, &next_direction))
+        if (actor_moving_vehicle_test_destination(actor_index, vehicle_index, &destination, distance, false, &last_step, &next_step_valid, &next_direction))
         {
             result = _movement_result_advance;
         }

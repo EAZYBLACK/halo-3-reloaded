@@ -195,7 +195,7 @@ class c_teleporter_area;
 // @address 0xf29c8 ?object_set_velocities@@YAXJPBTreal_vector3d@@0@Z
 // @address 0xa9e58 ?object_get_origin@@YAPATreal_point3d@@JPAT1@@Z
 // @address 0x261480 ?game_engine_get_game_object_definition_index@@YAJJ@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0xb07f0 ?current_game_engine@@YAPBVc_game_engine@@XZ
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
@@ -536,7 +536,7 @@ void c_sandbox_engine::game_starting(void) const
 
 void c_sandbox_engine::player_added(long player_index) const
 {
-  if (game_is_cooperative())
+  if (game_is_playback())
     return;
   player_hump(-1);
   bool active = false;
@@ -1559,7 +1559,7 @@ void c_sandbox_engine::update(void) const
           s_variant_object_datum variant_object;
           globals->map_info.get_variant_object_datum(object->map_variant_index, &variant_object);
           if (variant_object.properties.boundary_shape.get() != 0) {
-            calculate_influence_boundary_geometry(object_index, &variant_object, 0);
+            multiplayer_object_calculate_boundary_geometry(object_index, &variant_object, 0);
             multiplayer_object_build_boundary_primitive((const vip_s_implicit_geometry_shape *)&variant_object,
                 &global_real_argb_colors[_real_argb_white], object_index);
           }
@@ -2078,7 +2078,7 @@ extern "C" void game_engine_sandbox_spawn_object_for_player(long definition_inde
   }
   if (player_index != -1) {
     long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
-    if (user_index != -1 && !game_is_cooperative()) {
+    if (user_index != -1 && !game_is_playback()) {
       long controller_index = user_interface_controller_get_rumble_enabled(user_index);
       if (controller_index != -1) {
         s_game_input_state *gamepad = &input_abstraction_globals.input_states[controller_index];
@@ -2317,7 +2317,7 @@ void game_engine_sandbox_handle_player_input(const c_game_engine *unused, long p
   c_abstract_button *grab_button = &input_state->buttons[10];
   c_abstract_button *rotate_button = &input_state->buttons[11];
   bool ui_locked = window_manager_is_controller_input_suppressed(window_manager, (e_controller_index)controller_index);
-  bool locked = !game_engine_in_round() | game_is_cooperative() | ui_locked;
+  bool locked = !game_engine_in_round() | game_is_playback() | ui_locked;
 #if !defined(_XBOX) || defined(__clang__)
   const unsigned keyboard_presses = port_input_take_editor_presses(controller_index);
   const bool key_toggle = (keyboard_presses & PORT_XINPUT_DPAD_UP) != 0;

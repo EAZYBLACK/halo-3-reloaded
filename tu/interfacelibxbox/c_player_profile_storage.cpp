@@ -58,8 +58,8 @@ struct s_storage_block_version15
     unsigned char campaign_map_completion[32];
     long primary_skulls_found;
     long secondary_skulls_found;
-    short unknown_setting_98;
-    short unknown_setting_9a;
+    short terminals_read;
+    short terminals_read_on_legendary;
     long last_network_game_hopper_played;
     long last_custom_multiplayer_map_played;
     long last_variant_game_engine;
@@ -489,8 +489,8 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
     }
     block->primary_skulls_found = profile->campaign.primary_skulls_found;
     block->secondary_skulls_found = profile->campaign.secondary_skulls_found;
-    block->unknown_setting_98 = profile->campaign.unknown_setting_98;
-    block->unknown_setting_9a = profile->campaign.unknown_setting_9a;
+    block->terminals_read = profile->campaign.terminals_read;
+    block->terminals_read_on_legendary = profile->campaign.terminals_read_on_legendary;
     block->last_network_game_hopper_played = (unsigned short)profile->last_played.last_network_game_hopper_played;
     profile->get_last_variant_played(&block->last_variant_game_engine, &block->last_variant_played);
     block->last_custom_multiplayer_map_played = profile->last_played.last_custom_multiplayer_map_played;
@@ -671,12 +671,12 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     long secondary_skulls_found = block->secondary_skulls_found;
     profile->dirty_or_from_gamercard(false);
     profile->campaign.secondary_skulls_found = secondary_skulls_found;
-    short unknown_setting_98 = block->unknown_setting_98;
+    short terminals_read = block->terminals_read;
     profile->dirty_or_from_gamercard(false);
-    profile->campaign.unknown_setting_98 = unknown_setting_98;
-    short unknown_setting_9a = block->unknown_setting_9a;
+    profile->campaign.terminals_read = terminals_read;
+    short terminals_read_on_legendary = block->terminals_read_on_legendary;
     profile->dirty_or_from_gamercard(false);
-    profile->campaign.unknown_setting_9a = unknown_setting_9a;
+    profile->campaign.terminals_read_on_legendary = terminals_read_on_legendary;
     unsigned short last_network_game_hopper_played = (unsigned short)block->last_network_game_hopper_played;
     profile->dirty_or_from_gamercard(false);
     profile->last_played.last_network_game_hopper_played = last_network_game_hopper_played;

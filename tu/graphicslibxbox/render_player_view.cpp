@@ -2255,7 +2255,7 @@ static __forceinline c_director *render_player_view_get_director(long user)
 
 static __forceinline bool render_player_view_clear_cooperative_albedo(c_player_view *view)
 {
-    return game_is_cooperative() && game_globals->options.game_mode == 1 &&
+    return game_is_playback() && game_globals->options.game_mode == 1 &&
         render_player_view_get_director(view->view_index)->get_type() == 1 &&
         render_player_view_get_director(view->view_index)->get_camera()->get_type() == 2;
 }

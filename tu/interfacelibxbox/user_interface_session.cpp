@@ -528,7 +528,7 @@ long user_interface_session_get_player_at_local_controller(enum e_controller_ind
 {
   long player_index = -1;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     long local_peer_index;
     long peer_count;
     unsigned long peer_valid_mask;
@@ -601,7 +601,7 @@ extern "C" bool user_interface_session_is_local_peer_player(long player_index)
 {
   bool result = false;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index) &&
         membership->m_local_peer_index == membership->m_current_membership.players[player_index].peer_index)
@@ -615,7 +615,7 @@ extern "C" __int64 user_interface_session_is_silver_or_gold_live(long player_ind
 {
   __int64 result = -1;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index))
       result = membership->m_current_membership.peers[membership->m_current_membership.players[player_index].peer_index].party_nonce;
@@ -665,7 +665,7 @@ bool user_interface_session_is_player_valid(long player_index)
   bool valid = false;
   if (player_index != -1) {
     c_network_session *session = 0;
-    if (user_interface_session_get_usable_player_xuid(&session)) {
+    if (user_interface_session_try_and_get_session(&session)) {
       unsigned long player_valid_mask;
       const s_network_session_player *players;
       if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
@@ -677,15 +677,15 @@ bool user_interface_session_is_player_valid(long player_index)
   return valid;
 }
 
-// @address 0x483578 user_interface_session_is_local_player
-extern "C" const s_player_identifier *user_interface_session_is_local_player(long player_index)
+// @address 0x483578 user_interface_session_get_player_identifier
+extern "C" const s_player_identifier *user_interface_session_get_player_identifier(long player_index)
 {
   user_interface_session_identifier_provider provider = network_session_interface_identifier_provider();
-  if (provider != user_interface_session_is_local_player)
+  if (provider != user_interface_session_get_player_identifier)
     return provider(player_index);
   const s_player_identifier *result = 0;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session) && user_interface_session_is_player_valid(player_index)) {
+  if (user_interface_session_try_and_get_session(&session) && user_interface_session_is_player_valid(player_index)) {
     unsigned long player_valid_mask;
     const s_network_session_player *players;
     if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
@@ -715,7 +715,7 @@ extern "C" unsigned __int64 user_interface_session_player_get_usable_player_xuid
 {
   unsigned __int64 result = 0;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index))
       result = membership->m_current_membership.players[player_index].configuration.client.xuid;
@@ -737,7 +737,7 @@ extern "C" unsigned __int64 user_interface_session_get_player_xuid_if_usable(lon
 {
   unsigned __int64 result = 0;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
     if (user_interface_session_membership_player_is_valid(membership, player_index))
       result = user_interface_session_membership_get_usable_player_xuid(membership, player_index);
@@ -805,7 +805,7 @@ const s_player_configuration *user_interface_session_get_player_data(long sessio
 {
   const s_player_configuration *result = 0;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     unsigned long player_valid_mask;
     const s_network_session_player *players;
     if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
@@ -821,7 +821,7 @@ long user_interface_session_get_controller_index(short player_index)
 {
   long result = -1;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     unsigned int absolute_index = (unsigned short)player_index;
     unsigned long player_valid_mask;
     const s_network_session_player *players;
@@ -962,7 +962,7 @@ long user_interface_session_player_get_player_index(const s_player_identifier *p
 {
   long player_index = -1;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session))
+  if (user_interface_session_try_and_get_session(&session))
     player_index = ::user_interface_session_get_player_index(player_identifier, session);
   return player_index;
 }
@@ -971,7 +971,7 @@ bool user_interface_interactive_session_is_group(void)
 {
   bool result = false;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session))
+  if (user_interface_session_try_and_get_session(&session))
     result = session->session_type() == 2;
   return result;
 }
@@ -981,7 +981,7 @@ extern "C" bool user_interface_interactive_session_is_squad(void)
 {
   bool result = false;
   c_network_session *session = 0;
-  if (user_interface_session_get_usable_player_xuid(&session))
+  if (user_interface_session_try_and_get_session(&session))
     result = session->session_type() == 1;
   return result;
 }
@@ -1212,8 +1212,8 @@ bool user_interface_get_interactive_session(c_network_session **session)
   return result;
 }
 
-// @address 0x484be8 user_interface_session_get_usable_player_xuid
-bool user_interface_session_get_usable_player_xuid(c_network_session **session)
+// @address 0x484be8 user_interface_session_try_and_get_session
+bool user_interface_session_try_and_get_session(c_network_session **session)
 {
   return user_interface_get_interactive_session(session) && (*session)->established();
 }
@@ -1351,7 +1351,7 @@ extern "C" unsigned __int64 user_interface_session_find_player_xuid(const s_play
   c_network_session *session = 0;
   unsigned __int64 result = 0;
   long player_index;
-  if (user_interface_session_get_usable_player_xuid(&session)) {
+  if (user_interface_session_try_and_get_session(&session)) {
     player_index = ::user_interface_session_get_player_index(identifier, session);
     if (player_index != -1)
       result = user_interface_session_get_player_xuid_if_usable(player_index);

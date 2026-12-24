@@ -24,8 +24,8 @@ namespace n5
             auto &p = t.slots[slot];
             const auto *datum = it.get_datum();
             p.team = datum->configuration.host.team;
-            p.score = game_engine_get_player_score(it.get_index(), true);
-            p.pending = game_engine_get_player_score(it.get_index(), false);
+            p.score = game_engine_get_player_score_for_display(it.get_index(), true);
+            p.pending = game_engine_get_player_score_for_display(it.get_index(), false);
             p.respawn = datum->respawn_timer;
             p.death = datum->death_timer;
             p.lives = datum->count;

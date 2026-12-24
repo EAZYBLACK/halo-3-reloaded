@@ -2097,7 +2097,7 @@ void actor_handle_change_internal(long index, bool changed, bool camo)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, index);
   if (!fp_ref_equals(actor->firing_position_reference, FP_REF_NONE)) {
-    if (!::actor_move_to_firing_position_update_status(index, actor->firing_position_reference, false)) {
+    if (!::firing_position_valid(index, actor->firing_position_reference, false)) {
       actor_set_current_firing_position(index, FP_REF_NONE.value);
       actor->search_active = false;
     }
@@ -3083,7 +3083,7 @@ static __forceinline bool actors_actor_vocalize(actor_datum *actor, short vocali
     unit_dialogue_sound_permutation permutation;
     permutation.pitch_range = actor->vocalization_pitch_range;
     permutation.permutation = actor->vocalization_permutation;
-    result = unit_dialogue_test_scream(actor->unit_index, -1, vocalization, speech_type, &permutation);
+    result = unit_grunt(actor->unit_index, -1, vocalization, speech_type, &permutation);
   }
   return result;
 }

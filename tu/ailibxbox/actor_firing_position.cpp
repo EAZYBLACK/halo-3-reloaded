@@ -1256,8 +1256,8 @@ static __forceinline actor_datum *firing_position_valid_actor_get(long actor_ind
 {
     return (actor_datum *)(actor_data->data + (datum_index_to_absolute_index(actor_index)) * 2700);
 }
-// @address 0x52fee8 firing_position_valid
-extern "C" void firing_position_valid(long actor_index, firing_position_ref reference)
+// @address 0x52fee8 actor_move_to_firing_position_update_status
+extern "C" void actor_move_to_firing_position_update_status(long actor_index, firing_position_ref reference)
 {
  actor_datum *actor = firing_position_valid_actor_get(actor_index);
  long squad = actor->squad_index;
@@ -1712,7 +1712,7 @@ extern "C" bool actor_bring_forward_to_firing_position(long actor_index)
       actor_firing_position_relocate_object_get(parent_index)->object.parent_object_index)
    object_index = parent_index;
   object_set_position_direct(object_index, &position->position, 0, 0, 0, false);
-  object_reset_after_teleport(object_index);
+  object_reset(object_index);
   actor_datum *relocated_actor = actor_firing_position_relocate_actor_get(actor_index);
   relocated_actor->path.valid = false;
   relocated_actor->path.obstacle_object_index = -1;

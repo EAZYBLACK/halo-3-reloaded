@@ -69,7 +69,7 @@ extern "C" bool game_time_is_paused(void)
     if (game_time_globals->initialized) {
         // match: 0x2a2f98: preserve the original volatile TLS read in game_time_is_paused.
         bool campaign = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_mode == 1;
-        bool paused = game_is_cooperative() && !game_is_film_playback_active();
+        bool paused = game_is_playback() && !game_is_film_playback_active();
         const bool allowed = campaign && !paused;
         unsigned short flags = game_time_globals->flags;
         result = flag_test(flags, 1);
@@ -411,7 +411,7 @@ extern "C" unsigned char game_time_get_film_ticks_remaining(long *out)
 {
     bool result = false;
     s_saved_film_timer_globals *timers = &g_saved_film_timer_globals;
-    if (game_time_saved_film_in_progress() && game_is_cooperative() && timers->film.get_mode() == 0) {
+    if (game_time_saved_film_in_progress() && game_is_playback() && timers->film.get_mode() == 0) {
         long limit = timers->timer_limit;
         long now = g_saved_film_playback_tick.peek();
         if (timers->timer_limit != -1 && limit >= now) {
@@ -480,7 +480,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
     bool clamped = false;
 
     game_time_update_pause_state();
-    if (game_is_cooperative())
+    if (game_is_playback())
         game_time_globals->rate_scale = g_saved_film_timer_globals.playback_speed;
 
     // match: 0xa8190: preserve the original volatile TLS snapshot read in game_time_update.
@@ -509,7 +509,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
         if (inl_cinematic_in_progress())
             unrestricted_time = true;
 
-        if (game_time_is_networked(&game->options) || game_is_cooperative())
+        if (game_time_is_networked(&game->options) || game_is_playback())
         {
             game_ticks_limit = game_time_simulation_time_get_maximum_available(&match_remote_time);
             long film_ticks = 0;

@@ -452,7 +452,7 @@ void rumble_update(float elapsed_seconds)
 {
     float *scales = 0;
     unsigned char updated[4] = {};
-    if (!g_shell_application_paused && !simulation_is_pending_start() && !game_is_cooperative()) {
+    if (!g_shell_application_paused && !simulation_is_pending_start() && !game_is_playback()) {
         long user = 0; if (user >= 0) for (; user < 4; ++user) {
             player_rumble_datum *datum = player_rumble_get(user);
             rumble_data output = rumble_calculate(datum);

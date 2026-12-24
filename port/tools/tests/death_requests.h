@@ -7,7 +7,7 @@ void export_death_hit(int test,int step,float amount) {
         materials.falling_damage={1,&fallback};
         effect.damage.damage_upper_bound={amount,amount};
         // Case 13 uses the arguments passed by team-change preparation.
-        object_cause_default_damage(0,0,test==13,test==13,nullptr,0);
+        object_kill_instantly(0,0,test==13,test==13,nullptr,0);
         materials.falling_damage={};
     } else {
         fire(amount);

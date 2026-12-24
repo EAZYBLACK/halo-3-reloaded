@@ -1068,7 +1068,7 @@ bool player_find_best_spawn_location(long player_index, real_point3d *location, 
             matrix.position = *location;
             {
                 real_euler_angles3d angles;
-                following_camera_deterministic(&matrix, &angles);
+                matrix4x3_rotation_to_angles(&matrix, &angles);
                 *facing = angles.yaw;
             }
             *pitch = 0.0f;
@@ -1362,7 +1362,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 int player_get_team_index(unsigned int index)
 {
     int result = -1;
-    if (!game_is_cooperative() && game_engine_has_teams() && index != 0xffffffff) {
+    if (!game_is_playback() && game_engine_has_teams() && index != 0xffffffff) {
         player_datum *base = (player_datum *)player_data->data;
         result = base[datum_index_to_absolute_index(index)].configuration.host.team_index;
     }
@@ -2239,8 +2239,8 @@ void players_update_activation(void)
                 bool active = (flags & 1) != 0;
                 bool queue_event = false;
                 if (game_is_distributed()) {
-                    if (!game_is_cooperative()) {
-                        active = simulation_get_machine_bandwidth_events(&p->machine);
+                    if (!game_is_playback()) {
+                        active = simulation_get_machine_active_in_game(&p->machine);
                         queue_event = true;
                     }
                 } else active = true;
@@ -2263,7 +2263,7 @@ void players_update_activation(void)
 // @address 0x1e7b18 players_remap_cooperative_users
 void players_remap_cooperative_users(int value)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
         return;
     if ((unsigned char)value != 0) {
         c_player_with_unit_iterator it;
@@ -2362,7 +2362,7 @@ void players_remap_local_players_from_flags(long flags)
         user_interface_build_local_machine_and_players(&local_machine_identifier, &local_player_count, local_players);
         players_remap_local_players(&local_machine_identifier, local_players);
     }
-    if (game_is_cooperative())
+    if (game_is_playback())
         players_remap_cooperative_users(true);
 }
 
@@ -4154,8 +4154,8 @@ void players_detach_from_map()
 }
 
 
-// @address 0x3976a8 player_reset_equipment_throw
-extern "C" void player_reset_equipment_throw(long p0)
+// @address 0x3976a8 throw_equipment_interrupt
+extern "C" void throw_equipment_interrupt(long p0)
 {
     s_object_header *header = object_header_get(p0);
     unit_datum *datum = (unit_datum *)header->datum;
@@ -4165,8 +4165,8 @@ extern "C" void player_reset_equipment_throw(long p0)
     target[6] = 0;
 }
 
-// @address 0x3975a8 ?player_teleport@@YA_NJJPBTreal_point3d@@@Z
-bool player_teleport(long p0, long p1, union real_point3d const *p2)
+// @address 0x3975a8 ?throw_equipment_update@@YA_NJJPBTreal_point3d@@@Z
+bool throw_equipment_update(long p0, long p1, union real_point3d const *p2)
 {
     bool result = true;
     s_object_header *header = object_header_get(p0);
@@ -4724,7 +4724,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
                         charged = true;
                     if (melee_target_index != NONE) {
                         bool can_lunge = true;
-                        if (weapon_has_infinite_ammo(weapon_index))
+                        if (weapon_is_depleted(weapon_index))
                             can_lunge = false;
                         if (can_lunge) {
                             real_point3d target_position;
@@ -4912,7 +4912,7 @@ void player_leave_game_internal(long player_index)
             unit->object.garbage_time = game_time_get();
     }
     player->dead_unit_index = NONE;
-    simulation_delete_world_player(player_index);
+    simulation_player_left_game(player_index);
     player->machine_index = NONE;
     memset(&player->machine, 0, sizeof(player->machine));
     player->user_index = NONE;
@@ -4984,7 +4984,7 @@ void players_update_before_game(const simulation_update *update)
     players_update_activation();
     g_player_control_globals_deterministic->action_test_flags = update->action_test_flags;
 
-    if (game_is_cooperative()) {
+    if (game_is_playback()) {
         for (long user_index = 0; user_index < 4; user_index++) {
             long player_index = NONE;
             if (user_index != NONE)
@@ -5014,7 +5014,7 @@ void players_update_before_game(const simulation_update *update)
             } else if (game_globals->options.game_mode == 1 && !game_is_predicted() && !TEST_BIT(player_flags, 13)) {
                 if (TEST_BIT(player_flags, 3)) {
                     player_spawn(player_iterator.iterator.index, 0, 0);
-                } else if (game_campaign_is_multiplayer() && game_is_coop_respawn_allowed()) {
+                } else if (game_is_cooperative() && game_is_coop_respawn_allowed()) {
                     player_datum *respawn_player = player_get(player_iterator.iterator.index);
                     if (!respawn_player->coop_respawn_pending) {
                         respawn_player->coop_respawn_pending = 1;
@@ -5031,15 +5031,12 @@ void players_update_before_game(const simulation_update *update)
         if (multiplayer_player_indices_count > 1)
             spawn_index = _random(tls_random_seed(), __FILE__, __FUNCTION__, __LINE__) % multiplayer_player_indices_count;
         if (game_engine_should_spawn_player(multiplayer_player_indices[spawn_index])) {
-            long teleport_object = NONE;
             bool teleport_valid = false;
             real_point3d teleport_point;
             if (current_game_engine() != 0)
                 current_game_engine()->player_about_to_spawn(multiplayer_player_indices[spawn_index]);
             game_engine_assemble_player_traits(multiplayer_player_indices[spawn_index]);
             bool spawned = player_spawn(multiplayer_player_indices[spawn_index], teleport_valid ? &teleport_point : 0, 0);
-            if (spawned && teleport_object != NONE)
-                player_teleport(multiplayer_player_indices[spawn_index], teleport_object, &teleport_point);
             if (spawned && current_game_engine() != 0)
                 current_game_engine()->player_just_spawned(multiplayer_player_indices[spawn_index]);
         } else {
@@ -7074,7 +7071,7 @@ extern "C" bool player_try_to_use_equipment(long unit_index, const action_reques
                 bool predicted = false;
                 if ((unsigned long)((signed char)game_globals->options.game_simulation - 4) <= 1)
                     predicted = true;
-                if (predicted && !game_is_cooperative() && definition_index != NONE) {
+                if (predicted && !game_is_playback() && definition_index != NONE) {
                     long controlling_player_index;
                     if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index)) {
                         s_equipment_event event;
@@ -7330,7 +7327,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
                     }
                 }
             }
-            if (game_globals->options.game_mode == 1 && game_campaign_is_multiplayer())
+            if (game_globals->options.game_mode == 1 && game_is_cooperative())
                 player->flags |= 0x800;
             player->flags &= ~8;
         }

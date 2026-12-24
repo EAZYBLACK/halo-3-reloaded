@@ -73,7 +73,7 @@ public:
     virtual bool team_is_enemy(e_game_team team, e_game_team other_team) const;           // 45
     virtual void score_header_string(c_static_wchar_string<256> *string) const;           // 46
     // Infection rejects multiplayer object types 11 and 12 here.
-    virtual bool is_multiplayer_object_type_allowed(long type) const;                                               // 47
+    virtual bool is_medal_allowed(long type) const;                                               // 47
     virtual void player_damaged_player(long player_index, long damage_index, long damaged_player_index, bool dead) const; // 48
     // c_game_engine is abstract: every engine overrides these three.
     virtual void player_killed_player(long killer, long dead_unit, long victim, bool betrayal,

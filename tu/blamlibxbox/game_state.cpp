@@ -335,7 +335,7 @@ static bool game_state_is_local_saveable_campaign(const game_options *options)
 {
     if (!options || options->game_mode != 1 || options->game_playback)
         return false;
-    if (game_is_cooperative() || game_is_predicted())
+    if (game_is_playback() || game_is_predicted())
         return false;
     if (network_squad_session_get_peer_count() > 1)
         return false;
@@ -500,7 +500,7 @@ void game_state_save()
 
 void game_state_prepare_for_revert()
 {
-    if (!game_campaign_is_multiplayer()
+    if (!game_is_cooperative()
         && (tls_game_globals()->options.primary_skulls & 1u) != 0
         && game_state_should_autosave_checkpoint())
     {
@@ -549,7 +549,7 @@ extern "C" void game_state_write_scratch_file(const char *name)
             // match: 0x1ab8e0: goto keeps mode=200 ahead of the else block; the || form swaps the block order
             goto no_simulation;
     }
-    if (game_is_cooperative())
+    if (game_is_playback())
     {
 no_simulation:
         mode = 200;
@@ -753,7 +753,7 @@ bool game_state_saved_game_matches_session(const game_state_header *header)
     {
         e_campaign_difficulty_level difficulty = user_interface_game_settings_get_campaign_difficulty();
         // match: 0x1ac1b0: preserve the caller's full-register return before its signed-short comparison.
-        int cheater_result = ((int (*)(void))network_banhammer_find_cheaters_in_current_session)();
+        int cheater_result = ((int (*)(void))network_life_cycle_session_get_campaign_insertion_point)();
         int field_result = network_life_cycle_session_get_primary_skulls();
         int precache_result = network_life_cycle_session_get_global_map_precache_status();
         if (campaign_id == header->game_options.campaign_id && map_id == header->game_options.map_id)
@@ -878,7 +878,7 @@ extern "C" unsigned char game_state_load_from_compressed_buffer(s_game_state_com
         bool in_progress = false;
         if (game && game->in_progress && !game->initializing && game->map_active)
             in_progress = true;
-        if (in_progress && game_is_cooperative() && game->options.game_mode == 2)
+        if (in_progress && game_is_playback() && game->options.game_mode == 2)
             saved_film_update_state_checkpoint();
         tls_game_globals()->options.game_playback = (short)saved_state;
         tls_game_globals()->options.record_saved_film = false;
@@ -1417,11 +1417,11 @@ static __forceinline bool game_state_user_is_active(long user)
 extern "C" void game_state_handle_coop_load(void)
 {
     game_globals_storage *game_globals = tls_game_globals();
-    if (game_in_progress() && game_is_cooperative()) {
+    if (game_in_progress() && game_is_playback()) {
         if (game_globals->options.game_mode == 1)
             game_state_save();
         long lock = ::tag_resources_lock_game();
-        if (game_is_cooperative())
+        if (game_is_playback())
             players_remap_cooperative_users(1);
         ::tag_resources_unlock_game(lock);
         memset(&g_saved_film_timer_globals.authored_camera_users, 0, sizeof(g_saved_film_timer_globals.authored_camera_users));
@@ -1770,7 +1770,7 @@ extern "C" void game_state_process_pending_changes()
                 metagame_blocks_change = ((unsigned long)flags >> 3) & 1;
         }
         if (metagame_blocks_change == 0) {
-            if (game_is_cooperative()) {
+            if (game_is_playback()) {
                 c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b9);
                 if (screen != 0)
                     screen->transition_out_with_transition_type(0, _screen_transition_normal);
@@ -1778,7 +1778,7 @@ extern "C" void game_state_process_pending_changes()
                 if (tls_game_globals() != 0 && game_state_is_local_saveable_campaign(&tls_game_globals()->options))
                     game_state_delete_campaign_session_autosave(&tls_game_globals()->options);
                 bool advanced_to_next_level = false;
-                if (simulation_starting_up() && tls_game_globals()->options.game_mode == 1)
+                if (game_is_in_progress() && tls_game_globals()->options.game_mode == 1)
                     advanced_to_next_level = main_game_goto_next_level();
                 if (advanced_to_next_level == false) {
                     bool session_is_established = false;
@@ -1807,7 +1807,7 @@ extern "C" void game_state_process_pending_changes()
                         }
                     }
                     if (!session_is_established || local_peer_is_leader) {
-                        if (!simulation_starting_up() || tls_game_globals()->options.game_mode != 3)
+                        if (!game_is_in_progress() || tls_game_globals()->options.game_mode != 3)
                             simulation_abort_immediate(_simulation_abort_reason_2);
                         if (user_interface_networking_set_pre_game_state() == false)
                             main_menu_launch();

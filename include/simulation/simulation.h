@@ -14,7 +14,7 @@ void simulation_dispose();
 void simulation_initialize_for_new_map(void);
 void simulation_initialize_for_saved_game(long flags);
 void simulation_dispose_from_old_map();
-bool simulation_starting_up(void);
+bool game_is_in_progress(void);
 bool simulation_aborted();
 bool simulation_in_progress(void);
 void simulation_destroy_update(simulation_update *update);
@@ -36,12 +36,12 @@ class c_simulation_world;
 struct s_machine_identifier;
 
 extern "C" bool simulation_is_pending_start(void);
-extern "C" void simulation_build_player_and_actor_update(c_simulation_world *world, simulation_update *update);
+extern "C" void simulation_world_build_player_actions(c_simulation_world *world, simulation_update *update);
 extern "C" char *static_string_append_bounded(char *string, const char *source);
 extern "C" c_bitstream *bitstream_initialize(c_bitstream *bitstream, const unsigned char *data, long data_size);
-extern "C" void simulation_delete_world_player(long player_index);
-extern "C" bool simulation_get_machine_bandwidth_events(const s_machine_identifier *machine);
-extern "C" unsigned long simulation_player_left_game(const c_simulation_world *w);
+extern "C" void simulation_player_left_game(long player_index);
+extern "C" bool simulation_get_machine_active_in_game(const s_machine_identifier *machine);
+extern "C" unsigned long simulation_world_get_acknowledged_player_mask(const c_simulation_world *w);
 extern "C" unsigned char simulation_film_read_updates(long maximum_updates, long *updates_read);
 
 struct s_simulation_connection_statistics;

@@ -1932,7 +1932,7 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
                     destination.z = actor->position.body.z + offset.k;
                     long object_index = teleport_object_get_ultimate_parent(actor->unit_index);
                     object_set_position_direct(object_index, &destination, 0, 0, 0, false);
-                    object_reset_after_teleport(object_index);
+                    object_reset(object_index);
                     actor_datum *path_actor = datum_get<actor_datum>(actor_data, iterator.actor_index);
                     path_actor->path.valid = false;
                     path_actor->path.obstacle_object_index = -1;
@@ -1953,7 +1953,7 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
                             object_get_origin(creature_iterator.creature_index, &origin);
                             teleport_point_from_line3d(&origin, &swarm_offset, 1.0f, &origin);
                             object_set_position_direct(creature_iterator.creature_index, &origin, 0, 0, 0, false);
-                            object_reset_after_teleport(creature_iterator.creature_index);
+                            object_reset(creature_iterator.creature_index);
                         }
                     }
                 }
@@ -2398,8 +2398,8 @@ static __forceinline bool ai_script_squad_test_actor_activation(long squad_index
     return result;
 }
 
-// @address 0x565df0 ai_update_activation
-extern "C" void ai_update_activation()
+// @address 0x565df0 squads_test_activation
+extern "C" void squads_test_activation()
 {
     long ticks = game_seconds_to_ticks_round(1.0f);
     const s_game_cluster_bit_vectors *pvs = ai_script_game_get_cluster_pvs();

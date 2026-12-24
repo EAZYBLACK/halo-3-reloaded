@@ -83,7 +83,7 @@ void c_gui_screen_boot_betrayer::initialize()
     gui_screen_widget_initialize(this);
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(k_boot_betrayer_griefer_tag, this, parse_griefer_name));
     e_controller_index controller = get_any_responding_controller();
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         g_game_grief_globals.player_betrayed[controller] = true;
         g_game_grief_globals.reprieve_time = 0;
     }
@@ -93,10 +93,10 @@ void c_gui_screen_boot_betrayer::initialize()
 // @address 0x4a8650 ?dispose@c_gui_screen_boot_betrayer@@UAAXXZ
 void c_gui_screen_boot_betrayer::dispose()
 {
-    if (!m_player_booted && !game_is_cooperative())
+    if (!m_player_booted && !game_is_playback())
         g_game_grief_globals.reprieve_time = GetTickCount();
     e_controller_index controller = get_any_responding_controller();
-    if (!game_is_cooperative())
+    if (!game_is_playback())
         g_game_grief_globals.player_betrayed[controller] = false;
     c_gui_screen_widget::dispose();
 }
@@ -188,7 +188,7 @@ static __forceinline long gui_screen_boot_betrayer_player_index(player_datum *pl
 }
 static __forceinline void gui_screen_boot_betrayer_record_ejection()
 {
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         long count = global_preferences_get_ejection_count();
         g_game_grief_globals.quit_decay_time = GetTickCount();
         global_preferences_set_ejection_count(count + 1);

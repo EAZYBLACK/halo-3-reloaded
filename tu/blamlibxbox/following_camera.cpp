@@ -64,9 +64,9 @@ static __forceinline float following_camera_arcsine(float value)
     return (float)asin((double)result);
 }
 
-// @address 0x1fcf90 following_camera_deterministic
+// @address 0x1fcf90 matrix4x3_rotation_to_angles
 // match: 0x1fcf90: pointer __restrict qualifier prevents alias reload
-extern "C" void following_camera_deterministic(const real_matrix4x3 * matrix, real_euler_angles3d *__restrict angles)
+extern "C" void matrix4x3_rotation_to_angles(const real_matrix4x3 * matrix, real_euler_angles3d *__restrict angles)
 {
     float pitch = -following_camera_arcsine(matrix->up.i);
     angles->pitch = pitch;
@@ -126,10 +126,10 @@ void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *
                 real_quaternion orientation = track->control_points[first + index].orientation;
                 quaternion_transform_point(&orientation, &axis, &directions[index]);
             }
-            wind_interpolate_vector(forward->n, directions[0].n, directions[1].n, directions[2].n, directions[3].n, (float)first * step, step, time);
+            uniform_cubic_spline_vector3d(forward->n, directions[0].n, directions[1].n, directions[2].n, directions[3].n, (float)first * step, step, time);
         }
         if (position) {
-            wind_interpolate_vector(position->n, track->control_points[first].position.n, track->control_points[first + 1].position.n,
+            uniform_cubic_spline_vector3d(position->n, track->control_points[first].position.n, track->control_points[first + 1].position.n,
                 track->control_points[first + 2].position.n, track->control_points[first + 3].position.n, (float)first *step, step, time);
         }
     } else {
@@ -238,7 +238,7 @@ static __forceinline bool following_camera_unit_desires_tight_camera_track(long 
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
     if (unit != 0)
         tight = unit->unit.m_unit_flags.test(_unit_flag_prefer_tight_camera_track);
-    return tight || game_is_cooperative();
+    return tight || game_is_playback();
 }
 
 
@@ -505,7 +505,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         } while (object_index != -1);
         object_get_center_of_mass(ultimate, &result->parent_position);
         result->flags |= 0x400;
-        if (game_is_cooperative() && tls_game_globals()->options.game_mode == 2 && g_saved_film_timer_globals.playback_speed == 1.0f)
+        if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && g_saved_film_timer_globals.playback_speed == 1.0f)
         {
             if (m_target != -1 && ((1 << object_header_get(m_target)->object_type) & 0x1003) != 0 && !players_is_object_player_local(m_target))
             {

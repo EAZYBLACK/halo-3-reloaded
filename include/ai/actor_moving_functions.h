@@ -32,7 +32,7 @@ float actor_get_max_jump_speed(long actor_index, bool *out_limited);
 bool actor_test_jump(long actor_index, union real_point3d *point, union real_point3d *point2);
 bool actor_special_movement_new(long actor_index, special_movement *special);
 bool actor_move_halt(long actor_index);
-bool actor_move_to_firing_position_update_status(long actor_index, firing_position_ref reference, bool engaged);
+bool firing_position_valid(long actor_index, firing_position_ref reference, bool engaged);
 bool actor_moving_jump(long actor_index, real_point3d *position, bool force);
 void actor_destination_update(long actor_index);
 void actor_move_update(long actor_index);
@@ -83,7 +83,7 @@ extern "C" bool actor_moving_try_and_get_path_direction(
     long actor_index,
     float *distance_squared,
     real_vector3d *direction);
-extern "C" bool actor_moving_vehicle_test_destination(
+extern "C" bool behavior_cover_navigate_to_cover_point(
     long i,
     long fp,
     firing_position *f,
@@ -91,7 +91,7 @@ extern "C" bool actor_moving_vehicle_test_destination(
     void *path,
     bool use_path,
     long owner);
-extern "C" bool actor_moving_has_vehicle_reached_step(
+extern "C" bool actor_moving_vehicle_test_destination(
     long actor_index,
     long vehicle_index,
     real_point3d *position,

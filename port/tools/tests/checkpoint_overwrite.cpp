@@ -52,7 +52,7 @@ int menus, notices, writes, deletes, restores, releases, locks, finishes;
 auto tls_game_globals() { return &game; }
 auto simulation_globals_get() { return &simulation; }
 bool game_state_is_local_saveable_campaign(const game_options *) { return true; }
-bool game_is_cooperative() { return false; }
+bool game_is_playback() { return false; }
 bool game_in_progress() { return true; }
 bool main_save_map_should_write_state() { return true; }
 void game_finish() { ++finishes; }

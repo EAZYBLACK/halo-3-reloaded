@@ -72,7 +72,7 @@ namespace game_simulation {
     bool game_is_predicted() { return game_simulation_get()==4; }
 }
 bool game_is_authoritative() { return !game_simulation::game_is_predicted(); }
-bool game_is_cooperative() { return input.cooperative; }
+bool game_is_playback() { return input.cooperative; }
 bool player_is_on_local_machine(long i) { return i==6 && input.local; }
 Player *player_get(long i) { assert(i==6); return &player; }
 long simulation_game_events_machine_identifier(long i) { return i; }

@@ -387,7 +387,7 @@ static __forceinline long actions_seconds_to_ticks_round(float seconds)
 }
 static __forceinline void actions_player_ejection_finished(long index)
 {
-    if (!game_is_playback()) {
+    if (!game_is_predicted()) {
         player_datum *player=datum_get_typed<player_datum>(player_data,index);
         player->flags |= 0x400;
         player->vehicle_ejection_ticks=(short)actions_seconds_to_ticks_round(2.0f);
@@ -1365,13 +1365,13 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                         if (((1 << vehicle_type) & 0x10b) != 0)
                         {
                             long event = 0;
-                            ::game_engine_handle_time_messages(35, player_absolute_index, player_index, -1, (int *)(&event));
+                            ::game_engine_award_medal(35, player_absolute_index, player_index, -1, (int *)(&event));
                             event_index = 52;
                         }
                         if (((1 << vehicle_type) & 0x94) != 0)
                         {
                             long event = 0;
-                            ::game_engine_handle_time_messages(36, player_absolute_index, player_index, -1, (int *)(&event));
+                            ::game_engine_award_medal(36, player_absolute_index, player_index, -1, (int *)(&event));
                             event_index = 53;
                         }
                         if (event_index != -1 && actions_board_is_authoritative())
@@ -2013,7 +2013,7 @@ bool action_vault_submit(long unit_index, const action_request *request)
         mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
         state->hoist_target = request->hoist.reference;
         if (((1 << unit->object.object_type) & 0x1003) != 0)
-            unit_dialogue_test_scream(unit_index, 17, -1, 11, false);
+            unit_grunt(unit_index, 17, -1, 11, false);
         success = true;
     }
     return success;

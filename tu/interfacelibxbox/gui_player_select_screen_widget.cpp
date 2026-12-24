@@ -59,7 +59,7 @@
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x9afd8 ?is_silver_or_gold_live@c_controller_interface@@QBA_NXZ
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x3d69e8 ?voice_get_mute@@YA_NJJ@Z
 // @address 0x482518 ?user_interface_squad_is_booting_allowed@@YA_NXZ
 // @address 0x483350 ?user_interface_session_is_player_valid@@YA_NJ@Z
@@ -1430,7 +1430,7 @@ extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions
             in_ui_shell && online && silver_or_gold_live && target_silver_or_gold_live && !target_guest);
         datasource->add_action(_player_select_string_gamercard, online && silver_or_gold_live && target_silver_or_gold_live && !target_guest);
         datasource->add_action(_player_select_string_abdicate_leadership,
-            game_is_map_active() && !game_is_cooperative() && squad_leader && squad_player_valid && !target_local);
+            game_is_map_active() && !game_is_playback() && squad_leader && squad_player_valid && !target_local);
         datasource->add_action(_player_select_string_boot_from_squad,
             squad_leader && squad_player_valid && !target_local && user_interface_squad_is_booting_allowed());
         datasource->add_action(_player_select_string_add_friend,
@@ -1679,7 +1679,7 @@ void c_gui_screen_campaign_settings::initialize()
     c_gui_list_widget *list =
         static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_scoring_option));
     c_gui_data *data = list ? list->get_data() : 0;
-    long variant_index = network_life_cycle_session_get_game_variant();
+    long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
     if (list && data && variant_index >= 0 && variant_index < data->get_current_item_count())
         list->set_focused_element_handle(variant_index, false);
 }
@@ -1699,7 +1699,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             if (list)
             {
                 c_gui_data *list_data = list->get_data();
-                long variant_index = network_life_cycle_session_get_game_variant();
+                long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
                 if (variant_index >= 0 && variant_index < list_data->get_current_item_count())
                     list->set_focused_element_handle(variant_index, false);
             }

@@ -11,12 +11,12 @@ enum e_game_simulation_type;
 
 void game_simulation_set(e_game_simulation_type simulation_type);
 
-bool game_is_cooperative(void);
+bool game_is_playback(void);
 bool game_is_distributed(void);
 bool game_is_predicted(void);
 extern "C" void game_options_validate_active_variants(void);
 bool game_is_authoritative(void);
-bool game_campaign_is_multiplayer(void);
+bool game_is_cooperative(void);
 short game_difficulty_level_get(void);
 bool game_test_cluster_activation(const s_cluster_reference *cluster_reference);
 void game_clusters_or(const s_game_cluster_bit_vectors *a, const s_game_cluster_bit_vectors *b, s_game_cluster_bit_vectors *out);

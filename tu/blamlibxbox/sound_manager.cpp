@@ -4228,7 +4228,7 @@ static __forceinline void sound_manager_update_time(s_sound_manager_globals *glo
             }
         }
     }
-    else if (game_in_progress() && game_globals->options.game_mode == 2 && game_is_cooperative())
+    else if (game_in_progress() && game_globals->options.game_mode == 2 && game_is_playback())
     {
         int film_tick = saved_film_get_target_tick();
         bool behind = false;

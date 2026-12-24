@@ -35,7 +35,7 @@ void weapon_age(long weapon_index, float age_delta);
 long weapon_effect_new(long weapon_index, long old_effect_index, long definition_index, float scale_a, float scale_b);
 bool weapon_can_be_stowed(long weapon_index, long unit_index);
 void weapon_stow(long weapon_index, long unit_index);
-bool weapon_has_infinite_ammo(long weapon_index);
+bool weapon_is_depleted(long weapon_index);
 bool weapon_setup_first_person_emulation(long weapon_index, long animation_name);
 long weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon);
 void weapon_set_initial_rounds_from_scenario_weapon(long weapon_index, const s_scenario_weapon *scenario_weapon);

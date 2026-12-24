@@ -62,7 +62,7 @@
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
 // @address 0x232190 ?read_bit_internal@c_bitstream@@AAA_NXZ
 // @address 0x2322b0 ?read_value_internal@c_bitstream@@AAAKJ@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x76b738 ?global_origin3d@@3PBTreal_point3d@@B
 // @address 0x76b744 ?global_forward3d@@3PBTreal_vector3d@@B
 // @address 0x76b74c ?global_up3d@@3PBTreal_vector3d@@B
@@ -196,7 +196,7 @@ long simulation_object_get_replicated_object_from_entity(long entity_index)
 long simulation_object_get_authoritative_entity_internal(long object_index, bool validate)
 {
     long result = -1;
-    if (!game_is_cooperative() && object_index != -1)
+    if (!game_is_playback() && object_index != -1)
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
@@ -220,7 +220,7 @@ long simulation_object_get_authoritative_entity_internal(long object_index, bool
 long simulation_object_get_predictive_entity_internal(long object_index, bool validate)
 {
     long result = -1;
-    if (!game_is_cooperative() && object_index != -1)
+    if (!game_is_playback() && object_index != -1)
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;

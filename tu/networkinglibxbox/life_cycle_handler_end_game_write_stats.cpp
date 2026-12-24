@@ -116,7 +116,7 @@ e_end_game_stats_write_desire c_life_cycle_state_handler_end_game_write_stats::g
         return _stats_write_desire_game_not_active;
     } else if (game_is_campaign()) {
         return _stats_write_desire_campaign;
-    } else if (game_is_cooperative()) {
+    } else if (game_is_playback()) {
         return _stats_write_desire_cooperative;
     } else if (!game_results_get_game_finalized()) {
         return _stats_write_desire_not_finalized;

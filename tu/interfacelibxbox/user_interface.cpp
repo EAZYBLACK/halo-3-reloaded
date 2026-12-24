@@ -204,7 +204,7 @@ void user_interface_update(float elapsed_seconds)
         }
         g_window_manager.update(milliseconds);
         gui_error_manager_update(&g_gui_error_manager, milliseconds);
-        if (g_pregame_setup_manager.get_pending_setup()->mode != -1 && simulation_starting_up() && tls_game_globals()->options.game_mode == 3)
+        if (g_pregame_setup_manager.get_pending_setup()->mode != -1 && game_is_in_progress() && tls_game_globals()->options.game_mode == 3)
         {
             gui_pregame_setup_manager_apply_pending_setup(&g_pregame_setup_manager, g_pregame_setup_manager.get_pending_setup());
             g_pregame_setup_manager.get_pending_setup()->mode = -1;

@@ -1139,7 +1139,7 @@ extern "C" void saved_game_cleanup_storage()
     }
     find_files_end(&find_file_data);
 
-    if (!((unsigned char)game_is_cooperative() != 0 && (unsigned char)saved_film_is_recording() == 0))
+    if (!((unsigned char)game_is_playback() != 0 && (unsigned char)saved_film_is_recording() == 0))
     {
         saved_game_purge_old_files(2);
     }

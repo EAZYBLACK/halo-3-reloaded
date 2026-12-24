@@ -19,7 +19,7 @@ void object_damage_handle_resurrection(long object_index);
 void damage_handle_vehicle_exit(long object_index, long vehicle_index);
 short object_model_targets_destroyed(long object_index, long marker_name);
 long armor_modifier_bsearch_proc(const void *a, const void *b, const void *context);
-void damage_set_object_list_flag(long owner, unsigned char flag);
+void object_set_damage_taking_internal(long owner, unsigned char flag);
 void object_destroy_internal(long object_index, long owner_player_index, long damage_owner_object_index, unsigned char argument, unsigned char silent);
 void damage_data_new(s_damage_data *damage, long definition_index);
 void object_damage_constraints(long object_index, unsigned short broken_constraints, unsigned short loosened_constraints);
@@ -38,7 +38,7 @@ void object_damage_new(long object_index);
 bool object_damage_update(long object_index);
 extern "C" void object_set_cannot_die(unsigned long object_index, bool pinned);
 extern "C" void compute_total_damage(long index);
-extern "C" long object_set_damage_taking_internal(long list_index, short count);
+extern "C" long hs_object_list_get_element(long list_index, short count);
 
 union real_point3d;
 struct s_damage_response_data;
@@ -64,7 +64,7 @@ bool vehicle_has_passengers(long object_index, bool players_only, bool include_p
 // Stored to acceleration-info flags bit 1; no code path tests that bit (only bits 0 and 2 are read).
 void object_submit_acceleration(long object_index, bool ignore_node_index, long node_index, bool unused, bool set_biped_flag,
     const real_point3d *point, const real_vector3d *acceleration);
-void object_cause_default_damage(long, unsigned char, unsigned char, unsigned char, const s_damage_owner *, unsigned char);
+void object_kill_instantly(long, unsigned char, unsigned char, unsigned char, const s_damage_owner *, unsigned char);
 long damage_compute_connected_regions(long object_index, long region_index, long *unattached_regions);
 void damage_update_section_damage(const s_model_damage_info *info, long object_index, const s_damage_owner *owner,
     unsigned char reporting_info, long section_index, float damage, long definition, s_damage_response_data *response);

@@ -59,7 +59,7 @@ void object_get_region_information(datum_index object_index, long *region_count,
 bool object_get_change_color(datum_index object_index, long change_color_index, real_rgb_color *color);
 void object_delete(datum_index object_index);
 void object_detach(datum_index object_index);
-void object_reset(datum_index object_index);
+void object_notify_deactivated(datum_index object_index);
 void object_reconnect_to_physics(datum_index object_index);
 void object_disconnect_from_physics(datum_index object_index);
 void objects_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask);

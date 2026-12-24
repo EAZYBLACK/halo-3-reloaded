@@ -36,7 +36,7 @@ def extract(text):
         "game_engine_in_round", "game_engine_get_round", "game_engine_set_desired_state",
         "game_engine_end_round_internal", "game_engine_check_round_time_limit_seconds",
         "game_engine_20_ticks_to_seconds", "game_engine_get_time_left_in_ticks",
-        "game_engine_update_after_game_update_state", "game_engine_server_respond_to_new_state",
+        "game_engine_update_time", "game_engine_update_after_game_update_state",
     ):
         yield method(name)
     # The local case has no score winner and ends before game finalization.

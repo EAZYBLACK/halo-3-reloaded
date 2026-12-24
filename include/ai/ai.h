@@ -38,12 +38,12 @@ bool ai_test_ballistic_line_of_fire(long actor_index, const real_point3d *origin
 
 struct real_matrix4x3;
 
-void ai_swarm_spawn_from_effect(int p0, short p1, int p2, short p3, float p7, float p8, const real_matrix4x3 *p6);
+void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, float p8, const real_matrix4x3 *p6);
 extern "C" void ai_unit_setup_auto_turret(long object_index, long owner_index);
 extern "C" void ai_break_squad_tasks_around_object(long object_index);
 extern "C" void ai_create_initial_squads();
 extern "C" bool ai_test_short_line_of_sight(long actor_index, long ignore_object_index, const real_point3d *start, const real_point3d *end);
-extern "C" void ai_sound_new_at_position(long object_index, const real_point3d *position, short sound_type, short volume);
+extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *position, short sound_type, short volume);
 
 struct line_of_fire_pill;
 

@@ -54,7 +54,7 @@ union real_euler_angles3d;
 struct real_matrix4x3;
 union real_vector3d;
 
-extern "C" void following_camera_deterministic(const real_matrix4x3 *matrix, real_euler_angles3d *angles);
+extern "C" void matrix4x3_rotation_to_angles(const real_matrix4x3 *matrix, real_euler_angles3d *angles);
 void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *forward, real_vector3d *position, bool alternate);
 
 // The field of view range of c_following_camera::update.

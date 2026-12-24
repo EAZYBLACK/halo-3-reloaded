@@ -20,7 +20,7 @@ FUNCTIONS = {
         "unit_current_weapon_object_get", "weapons_reload_is_distributed", "weapons_reload_is_local",
         "weapons_reload_get_weapon", "weapon_submit_reload_action", "weapons_owner_submit_reload_action",
         "weapons_bcf0_firing_duration", "weapons_bcf0_barrel_is_recovering", "weapon_barrel_is_ready_to_fire",
-        "weapon_get_age", "weapon_has_infinite_ammo", "weapon_trigger_determine_analog_autofire_behavior",
+        "weapon_get_age", "weapon_is_depleted", "weapon_trigger_determine_analog_autofire_behavior",
         "weapon_barrel_set_fire_bit", "weapon_barrel_clear_empty_click_bit",
         "weapon_trigger_can_begin_charging", "weapon_trigger_get_charged_fraction",
         "weapons_trigger_set_state", "weapons_trigger_idle", "weapon_trigger_recover",

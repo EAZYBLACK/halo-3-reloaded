@@ -92,7 +92,7 @@ int main(int argc, char **argv)
     for (int flags; (flags = std::getchar()) != EOF;) {
         flags -= 'A';
         if (flags & 1) {
-            game_engine_update_after_game_update_state();
+            game_engine_update_time();
             game_engine_check_for_round_winner();
             game_engine_update_after_game();
             ++clock_data.time;

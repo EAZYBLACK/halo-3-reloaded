@@ -112,7 +112,7 @@ public:
     bool contains_motion_data() const;
     void get_motion_data(real_vector3d *velocity, float *yaw_rate) const;
     void get_motion_offsets(real_vector3d *velocity, float *yaw_rate) const;
-    bool get_motion_data_for_frame(float frame, real_point3d *position, real_vector3d *delta) const;
+    bool get_pill_offset_data_for_frame(float frame, real_point3d *position, real_vector3d *delta) const;
     bool get_pill_offset_data(real_point3d *position, real_vector3d *delta) const;
 
     void set_frame_position(float frame_position);
@@ -155,7 +155,7 @@ private:
     bool setup_channel(const c_animation_channel_settings *settings);
     void prepare_animation_weights();
     void note_all_future_and_past_events(long direction);
-    bool get_pill_offset_data_for_frame(long frame_index, real_point3d *position, float *position_delta) const;
+    bool get_motion_data_for_frame(long frame_index, real_point3d *position, float *position_delta) const;
     t_short_fixed<13> compute_base_animation_weight() const;
     __forceinline float get_playback_rate() const { float playback_rate = m_playback_speed * get_authored_rate(); return playback_rate; }
     void internal_apply_weighted_node_orientations(

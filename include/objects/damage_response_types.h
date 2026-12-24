@@ -9,7 +9,7 @@ struct s_damage_owner;
 struct s_damage_data;
 union real_vector3d;
 
-// The 0x3c-byte object_kill response, as accessed by damage.cpp.
+// The 0x3c-byte object_deplete_body_internal response, as accessed by damage.cpp.
 struct s_destroy_routine_response
 {
     const s_damage_model_material *material;
@@ -35,7 +35,7 @@ typedef char destroy_routine_response_effect_offset[(sizeof(void *) != 4 || ((of
 typedef char destroy_routine_response_flags_offset[(sizeof(void *) != 4 || ((offsetof(s_destroy_routine_response, flags) == 0x30))) ? 1 : -1];
 typedef char destroy_routine_response_silent_offset[(sizeof(void *) != 4 || ((offsetof(s_destroy_routine_response, silent) == 0x38))) ? 1 : -1];
 
-extern "C" void object_kill(long object_index, const s_damage_data *damage_data, const s_damage_owner *owner,
+extern "C" void object_deplete_body_internal(long object_index, const s_damage_data *damage_data, const s_damage_owner *owner,
     s_destroy_routine_response *response, bool silent, long argument);
 
 #endif // OBJECTS_DAMAGE_RESPONSE_TYPES_H

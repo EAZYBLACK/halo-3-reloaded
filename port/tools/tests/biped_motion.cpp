@@ -104,7 +104,7 @@ static bool biped_update_jumping(long) { return jumped; }
 static bool biped_airborne_game_is_predicted() { return predicted; }
 static void biped_falling_damage(long) { ++damage_checks; }
 static void biped_start_landing(long, float speed) { assert(speed == 7.5f); ++landing_calls; }
-static void biped_get_camera_velocities(long, real_vector3d *, real_vector3d *) {}
+static void biped_get_velocity_from_root_movement(long, real_vector3d *, real_vector3d *) {}
 static bool motor_system_biped_move(long, bool air, bool recent, bool, bool,
                                     s_character_physics_move_output_datum *out)
 {

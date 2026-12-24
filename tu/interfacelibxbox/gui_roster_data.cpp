@@ -762,7 +762,7 @@ static __forceinline bool gui_roster_data_interactive_session_is_squad_1(void)
 {
     bool result = false;
     c_network_session *session = 0;
-    if (user_interface_session_get_usable_player_xuid(&session))
+    if (user_interface_session_try_and_get_session(&session))
         result = session->m_session_type == 1;
     return result;
 }
@@ -843,7 +843,7 @@ void c_gui_squad_roster_data::update()
             c_gui_roster_data::s_player_row *row = add_player_internal(
                 c_gui_roster_data::_player_row_player,
                 player_index,
-                user_interface_session_is_local_player(player_index),
+                user_interface_session_get_player_identifier(player_index),
                 user_interface_session_get_player_data(player_index),
                 controller_index,
                 c_gui_roster_data::get_voice_for_player(m_controller_index, player_index),

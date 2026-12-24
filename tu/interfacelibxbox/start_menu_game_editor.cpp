@@ -491,7 +491,7 @@ void c_start_menu_game_editor::initialize_datasource()
         // TU2 (12070) 0x4c3540: both edit-mode toggles are disabled unless a sandbox game is running
         // and this player may edit (the leader, or anyone when the edit mode is not "leader only").
         bool can_toggle_edit_mode = false;
-        if (simulation_starting_up() && game_engine_sandbox_is_active())
+        if (game_is_in_progress() && game_engine_sandbox_is_active())
         {
             can_toggle_edit_mode = true;
             if (!::network_life_cycle_squad_local_peer_is_leader())
@@ -804,7 +804,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             {
                 // TU2 (12070) 0x4c4790: the toggle now needs a running sandbox game, and when the
                 // sandbox variant's edit mode is "leader only" a non-leader may not toggle it.
-                if (!simulation_starting_up() || !game_engine_sandbox_is_active())
+                if (!game_is_in_progress() || !game_engine_sandbox_is_active())
                     break;
                 c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
                 if (controller)

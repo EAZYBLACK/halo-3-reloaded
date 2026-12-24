@@ -82,7 +82,7 @@
 #include "objects/object_header_access.h"
 // @address 0xa5078 ?user_interface_get_interactive_session@@YA_NPAPAVc_network_session@@@Z
 // @address 0xa9e58 ?object_get_origin@@YAPATreal_point3d@@JPAT1@@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x2bc098 ?game_conditions_allow_achievement@@YA_NJW4e_achievement@@@Z
 // @address 0x219388 ?game_engine_adjust_player_score@@YA_NJJ@Z
 // @address 0x258290 game_results_grant_top_player_achievement
@@ -99,7 +99,7 @@
 // @address 0x257d10 ?fixup_player_machine_references@c_game_results@@QAAXXZ
 // @address 0x257e10 ?game_results_count_damage_statistic@@YAJJW4e_game_results_damage_statistic@@W4e_game_results_damage_breakdown_type@@@Z
 // @address 0x257ea8 ?game_results_get_maximum_rounds_completed@@YAJXZ
-// @address 0x30a438 game_results_medal_increment
+// @address 0x30a438 infection_award_last_human_points
 // @address 0x2bbdf8 game_results_try_and_grant_achievement
 
 // @address 0x765118 ?g_game_results_statistic_definitions@@3PAUs_integer_statistic_definition@@A
@@ -1176,20 +1176,20 @@ void game_results_update_network_statistics(void)
 
 // @address 0x8e6434 g_infection_variant
 
-extern "C" void game_results_medal_increment(long player_index)
+extern "C" void infection_award_last_human_points(long player_index)
 {
     int medal_data[4];
     game_engine_adjust_player_score(player_index, g_infection_variant->m_time_signed_bytes[1]);
     if (player_index != -1) {
         medal_data[0] = 0;
-        ::game_engine_handle_time_messages(0x36, (unsigned short)player_index, (int)player_index, -1, (int *)(medal_data));
+        ::game_engine_award_medal(0x36, (unsigned short)player_index, (int)player_index, -1, (int *)(medal_data));
     }
 }
 
 
 extern "C" void game_results_try_and_grant_achievement(short player_index, e_achievement achievement)
 {
-    if (game_is_cooperative())
+    if (game_is_playback())
         return;
     bool skip = false;
     if (tls_game_globals()->options.game_simulation == 4)
@@ -2103,7 +2103,7 @@ void game_results_update()
                 s_game_results_team_data *result_team_data = &results->teams.team[team];
                 long standing = scores.team_ranks[team_index] / 2;
                 result_team_data->standing = (signed char)standing;
-                long rounds = game_engine_get_team_rounds_won(team);
+                long rounds = game_engine_get_team_score(team);
                 result_team_data->final_score = (short)game_results_clamp_high(game_results_max(rounds, 0L));
             }
             long player_count = scores.player_count;

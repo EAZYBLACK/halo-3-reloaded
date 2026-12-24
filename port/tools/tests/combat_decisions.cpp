@@ -47,7 +47,7 @@ weapon_definition *weapon_definition_get(long) { return &def; }
 auto weapons_can_fire_barrel_get(const weapon_datum *,short) { return &barrel; }
 auto weapons_can_fire_barrel_definition_get(weapon_definition *,short) { return &barrel_def; }
 long weapon_owner_unit_index_get(long) { return 2; }
-bool weapon_has_infinite_ammo(long) { return false; }
+bool weapon_is_depleted(long) { return false; }
 bool weapons_barrel_is_recovering(long,short i) { return recovering[i]; }
 bool weapons_can_fire_unit_is_boosting(long) { return boosting; }
 auto trigger_definition_get(weapon_definition *,int) { return &trigger; }

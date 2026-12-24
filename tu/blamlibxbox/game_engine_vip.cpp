@@ -481,7 +481,7 @@ void c_vip_engine::player_update(long player_index) const
     if (player_is_vip(player_index, &team_designator)) {
         e_multiplayer_team_designator vip_team = team_designator;
         s_game_engine_globals *globals = tls_game_engine_globals();
-        multiplayer_object_calculate_boundary_geometry(&globals->vip().influence_boundaries[vip_team], player_get(player_index)->unit_index);
+        calculate_influence_boundary_geometry(&globals->vip().influence_boundaries[vip_team], player_get(player_index)->unit_index);
         if (vip_game_is_authoritative() && game_engine_in_round()) {
             if (g_game_engine_vip_variant->get_destination_zones_enabled()) {
                 c_destination_zone *zone = globals->vip().destination_zones.find_selected_area();
@@ -497,7 +497,7 @@ void c_vip_engine::player_update(long player_index) const
                         event.cause_team_index = (e_game_team)player_get(player_index)->configuration.host.team_index;
                         game_engine_send_event(&event);
                         if (g_game_engine_vip_variant->get_zone_movement() == 9) {
-                            long rounds_won = game_engine_get_team_rounds_won((e_game_team)event.cause_team_index);
+                            long rounds_won = game_engine_get_team_score((e_game_team)event.cause_team_index);
                             if (rounds_won < game_engine_get_score_to_win_round())
                                 vip_select_next_destination_zone(true);
                         }
@@ -1017,9 +1017,9 @@ extern "C" void multiplayer_object_build_boundary_primitive(const vip_s_implicit
 }
 
 // 0x351ff8
-// @address 0x367ed0 ?calculate_influence_boundary_geometry@@YAXIPAXH@Z
+// @address 0x367ed0 ?multiplayer_object_calculate_boundary_geometry@@YAXIPAXH@Z
 
-void calculate_influence_boundary_geometry(unsigned int object_index, void *area, int unused)
+void multiplayer_object_calculate_boundary_geometry(unsigned int object_index, void *area, int unused)
 {
     s_multiplayer_object_boundary_geometry_data *geometry = (s_multiplayer_object_boundary_geometry_data *)area;
     memset(geometry, 0, sizeof(s_multiplayer_object_boundary_geometry_data));
@@ -1034,7 +1034,7 @@ void calculate_influence_boundary_geometry(unsigned int object_index, void *area
 static __forceinline void game_engine_vip_award_takedown_medal(long player_index, long victim_index)
 {
     int medal_flags = 0;
-    game_engine_handle_time_messages(48, player_index & 0xffff, player_index, victim_index, &medal_flags);
+    game_engine_award_medal(48, player_index & 0xffff, player_index, victim_index, &medal_flags);
 }
 
 static __forceinline void game_engine_vip_adjust_player_results_statistic(

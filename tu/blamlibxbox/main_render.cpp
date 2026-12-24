@@ -1417,7 +1417,7 @@ void main_render()
     if ((unsigned char)render_frame) {
         int render_game = 1;
         if (c_rasterizer::begin_frame()) {
-            if (!simulation_starting_up() || !tls_game_globals()->active_structure_bsp_mask)
+            if (!game_is_in_progress() || !tls_game_globals()->active_structure_bsp_mask)
                 render_game = 0;
             else if (simulation_is_pending_start())
                 render_game = 0;

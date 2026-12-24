@@ -797,7 +797,7 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
 {
     if (game_state_globals.catchup_state == 3)
         return true;
-    if (game_is_cooperative())
+    if (game_is_playback())
         return saved_film_try_and_get_game_state();
     void *buffer = 0;
     unsigned long buffer_size;

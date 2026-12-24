@@ -2493,7 +2493,7 @@ void actor_perception_update(long actor_index)
             break;
         case 4:
             if (prop_ref->awareness == 0) {
-                actor_stimulus_prop_sighted(actor_index, iterator.index, false);
+                prop_orphan(actor_index, iterator.index, false);
                 prop_ref->accumulated_awareness = 0.0f;
             } else {
                 prop_ref->accumulated_awareness += get_awareness_delta(actor_index, iterator.index, prop_ref->maximum_awareness);
@@ -2511,7 +2511,7 @@ void actor_perception_update(long actor_index)
                     object_get_origin(prop_ref->object_index, &origin);
                     if (!orphan_view || !orphan_view->orphan_ticks
                         || distance_squared2d(&origin.xy, &prop_state_get(prop_ref)->position.xy) > 1.0f)
-                        actor_stimulus_prop_sighted(actor_index, iterator.index, false);
+                        prop_orphan(actor_index, iterator.index, false);
                 }
             } else {
                 actor_flush_prop(actor_index, iterator.index);

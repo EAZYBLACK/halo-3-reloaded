@@ -882,8 +882,8 @@ bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
         if (data->get_integer_value(list_item->get_element_handle(), _roster_data_column_player_index, &selected)) {
             e_controller_index controller_index = message->get_controller();
             long player_index = ::user_interface_session_get_player_at_local_controller(controller_index);
-            const s_player_identifier *local_player = user_interface_session_is_local_player(player_index);
-            const s_player_identifier *selected_player = user_interface_session_is_local_player(selected);
+            const s_player_identifier *local_player = user_interface_session_get_player_identifier(player_index);
+            const s_player_identifier *selected_player = user_interface_session_get_player_identifier(selected);
             if (local_player != 0 && selected_player != 0) {
                 c_load_player_select_screen_message *load_message = (c_load_player_select_screen_message *)::user_interface_malloc_tracked(
                     sizeof(c_load_player_select_screen_message), (char const *)(0), 0);

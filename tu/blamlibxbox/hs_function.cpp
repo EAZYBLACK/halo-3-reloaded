@@ -1495,7 +1495,7 @@ extern "C" void object_at_index_evaluate(short function_index, long thread_index
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.long_value = object_set_damage_taking_internal(arguments[0].long_value, (short)arguments[1].short_value);
+        result.long_value = hs_object_list_get_element(arguments[0].long_value, (short)arguments[1].short_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -12123,7 +12123,7 @@ void game_is_cooperative_evaluate(short function_index, long thread_index, bool 
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = game_campaign_is_multiplayer();
+    result.boolean_value = game_is_cooperative();
     hs_return(thread_index, result.long_value);
 }
 
@@ -12144,7 +12144,7 @@ static __forceinline void game_can_use_flashlights_set(bool can_use)
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
     if (globals->can_use_flashlights != can_use) {
         globals->can_use_flashlights = can_use;
-        globals->can_use_flashlights_time = simulation_starting_up() ? game_time_globals->time : 0;
+        globals->can_use_flashlights_time = game_is_in_progress() ? game_time_globals->time : 0;
     }
 }
 }
@@ -12177,7 +12177,7 @@ extern "C" void game_clear_map_completed_evaluate(short function_index, long thr
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         short difficulty = (short)arguments[0].short_value;
-        if (difficulty >= 0 && difficulty < 4 && game_globals->options.game_mode == 1 && !game_is_cooperative()) {
+        if (difficulty >= 0 && difficulty < 4 && game_globals->options.game_mode == 1 && !game_is_playback()) {
             long map = levels_get_campaign_map_index(game_globals->options.campaign_id, game_globals->options.map_id);
             for (long controller_index = 0; controller_index != -1;) {
                 s_controller *controller = &g_controller_globals.controllers[controller_index];
@@ -13956,7 +13956,7 @@ static __forceinline void hs_function_send_script_event(long event)
         if (player_index != -1) {
             long other = globals->player_user_mapping[1];
             long flags = 0;
-            ::game_engine_handle_time_messages(event, (unsigned short)player_index, player_index, other, (int *)(&flags));
+            ::game_engine_award_medal(event, (unsigned short)player_index, player_index, other, (int *)(&flags));
         }
     }
 }
@@ -14973,7 +14973,7 @@ void object_cannot_take_damage_evaluate(short function_index, long thread_index,
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        damage_set_object_list_flag(arguments[0].long_value, 0);
+        object_set_damage_taking_internal(arguments[0].long_value, 0);
         hs_return(thread_index, 0);
     }
 }
@@ -14983,7 +14983,7 @@ void object_can_take_damage_evaluate(short function_index, long thread_index, bo
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        damage_set_object_list_flag(arguments[0].long_value, 1);
+        object_set_damage_taking_internal(arguments[0].long_value, 1);
         hs_return(thread_index, 0);
     }
 }
@@ -16254,7 +16254,7 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp_evaluate(short fu
     hs_function_definition *definition = (hs_function_definition *)hs_function_table[function_index];
     long *arguments = hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments) {
-        squads_test_activation(arguments[0]);
+        ai_scripting_teleport_to_starting_location_if_outside_bsp(arguments[0]);
         hs_return(thread_index, 0);
     }
 }

@@ -156,8 +156,8 @@ void leaping_preprocess_node_orientations(long object_index, const c_static_flag
 void melee_ai_event(long object_index, e_action action, long event);
 void melee_ai_finished(long object_index, e_action action);
 e_motor_result melee_task_submit(long object_index, const c_motor_request *request);
-extern "C" void player_reset_equipment_throw(long p0);
-bool player_teleport(long p0, long p1, const union real_point3d *p2);
+extern "C" void throw_equipment_interrupt(long p0);
+bool throw_equipment_update(long p0, long p1, const union real_point3d *p2);
 extern "C" bool player_try_to_use_equipment(long object_index, const action_request *request);
 e_motor_result posture_animation_task_submit(long object_index, const c_motor_request *request);
 bool posture_exit_finished(long object_index, c_motor_task *task);
@@ -393,7 +393,7 @@ bool unit_action_equipment_pickup_submit_adapter(long object_index, const action
 
 bool player_teleport_update_adapter(long object_index, e_action action)
 {
-    return player_teleport(object_index, action, 0);
+    return throw_equipment_update(object_index, action, 0);
 }
 
 void unit_action_finish_infection_spew_adapter(long object_index, e_action action, long event)
@@ -408,7 +408,7 @@ void unit_action_infection_spew_finished_adapter(long object_index, e_action)
 
 void player_reset_equipment_throw_adapter(long object_index, e_action)
 {
-    player_reset_equipment_throw(object_index);
+    throw_equipment_interrupt(object_index);
 }
 
 void unit_action_reset_player_ticks_adapter(long object_index, e_action)

@@ -145,7 +145,6 @@ public:
     void destroy_world();
     void update();
     void process_input(unsigned long, const player_action *, unsigned long);
-    void build_player_actions(simulation_update *);
     void build_update(bool, simulation_update *, s_simulation_update_metadata *);
     void change_state_internal(e_simulation_world_state);
     void change_state_disconnected();

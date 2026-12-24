@@ -23,7 +23,7 @@ FUNCTIONS = {
     "blamlibxbox/game_engine_team.cpp": ("game_engine_has_teams", "game_engine_team_is_enemy"),
     "blamlibxbox/game_allegiance.cpp": ("game_team_is_enemy", "game_team_is_ally", "game_team_is_friendly"),
     "blamlibxbox/game_engine_spawn_influencer.cpp": (
-        "game_engine_spawn_influencer_multiplayer_get", "game_engine_spawn_influencers_add_ally_bias",
+        "game_engine_spawn_influencer_multiplayer_get", "game_engine_get_damage_multiplier",
     ),
     "objectslibxbox/damage.cpp": (
         "object_get_damage_info", "find_object_damage_info", "object_initialize_vitality",
@@ -35,7 +35,7 @@ FUNCTIONS = {
         "damage_global_get_material", "damage_vehicles_indestructible_variant", "compute_adjusted_body_damage",
         "damage_section_response_is_valid", "damage_update_section_damage",
         "damage_update_get_owner", "damage_update_get_inherited_owner",
-        "object_deplete_shield_internal", "object_kill", "object_set_shield_depleted",
+        "object_deplete_shield_internal", "object_deplete_body_internal", "object_set_shield_depleted",
         "damage_object_get_actual_body_vitality",
         "damage_player_is_immune_to_headshot", "apply_body_damage_to_damage_section",
         "object_damage_body", "object_damage_shield", "object_compute_damage_aftermath",

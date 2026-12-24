@@ -927,7 +927,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
     bool handled = false;
     if (!g_window_manager.get_responding_screen_in_window(gui_screen_sandbox_menu_message_controller(message),
         gui_screen_sandbox_menu_message_window(message)) &&
-        simulation_starting_up() && tls_game_globals()->options.game_mode == 2 && !game_is_cooperative() &&
+        game_is_in_progress() && tls_game_globals()->options.game_mode == 2 && !game_is_playback() &&
         game_engine_in_round() && message->m_event_type == 13 &&
         (message->m_component == 1 || message->m_component == 2))
     {

@@ -495,7 +495,7 @@ extern "C" bool ai_dialogue_trigger_actor_scream(long actor_index, short type)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->unit_index != NONE)
-        unit_dialogue_test_scream(actor->unit_index, type, NONE, 11, 0);
+        unit_grunt(actor->unit_index, type, NONE, 11, 0);
     return false;
 }
 

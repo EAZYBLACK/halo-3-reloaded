@@ -695,7 +695,7 @@ void director_script_camera(bool scripted)
             if (scripted_byte != 0) {
                 ((c_director *)((char *)g_director_globals + director_offset))->set_camera_mode(_camera_mode_scripted, 0.0f, 0);
             } else {
-                director_set_mode(user_index, (e_director_mode)(game_is_cooperative() != 0));
+                director_set_mode(user_index, (e_director_mode)(game_is_playback() != 0));
             }
             director_offset += (long)sizeof(s_director_storage);
             user_index++;
@@ -788,7 +788,7 @@ extern "C" void director_set_watched_player(c_director *director, long player_in
     long user_index = director->m_user_index;
     director->watched_player_index = player_index;
     if (player_index != -1) {
-        if (game_is_cooperative())
+        if (game_is_playback())
             players_set_local_player(user_index, player_index);
         g_director_watched_players[user_index] = director->watched_player_index;
     }
@@ -886,7 +886,7 @@ void director_reset(void)
     for (long user_index = 0; user_index < 4; user_index++) {
         c_director *director = director_get(user_index);
         if (get_director_mode(director) != _director_mode_debug)
-            director_set_mode(user_index, (e_director_mode)(game_is_cooperative() != 0));
+            director_set_mode(user_index, (e_director_mode)(game_is_playback() != 0));
     }
     g_director_globals->transition = 0.0f;
     g_director_globals->transition_remaining = 0.0f;
@@ -903,7 +903,7 @@ void director_reset(void)
 // @address 0x211820 director_set_saved_film_modes
 extern "C" void director_set_saved_film_modes(void)
 {
-    if (game_is_cooperative()) {
+    if (game_is_playback()) {
         director_script_camera(false);
         director_script_camera(*(bool *)g_director_camera_scripted);
         for (long user_index = 0; user_index < 4; user_index++) {
@@ -1153,7 +1153,7 @@ void c_director::update(float dt)
                 new_blend = 0.0f;
             blend = new_blend;
         }
-        if (game_is_cooperative()) {
+        if (game_is_playback()) {
             director_update_scale_vector3d(&command.velocity, director_update_cooperative_scale(), &command.velocity);
         }
         memcpy(&stored_command, &command, sizeof(command));
@@ -1185,7 +1185,7 @@ static __forceinline rectangle2d *director_camera_debug_set_rectangle(rectangle2
 // @address 0x1a0380 director_draw_fade_and_camera_debug
 extern "C" void director_draw_fade_and_camera_debug(void)
 {
-    if (game_is_cooperative()) {
+    if (game_is_playback()) {
         short width;
         short height;
         if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {

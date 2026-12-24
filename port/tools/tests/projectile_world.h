@@ -441,7 +441,7 @@ UNEXPECTED(game_sound_location_set_rotation_from_direction)
 UNEXPECTED(projectiles_translate_attachment_lens_flares)
 UNEXPECTED(effect_set_location_vector)
 UNEXPECTED(actor_handle_projectile_impact)
-UNEXPECTED(ai_sound_new_at_position)
+UNEXPECTED(ai_handle_spatial_effect)
 
 // Keep the PC code compiled but leave its optional traces and entry correction off.
 #define HITREG_TRACE(...) ((void)0)

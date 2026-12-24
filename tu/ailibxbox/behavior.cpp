@@ -9531,7 +9531,7 @@ bool behavior_guard_perform(long actor_index, c_behavior_state *state)
     }
     if (!guard->find_position) {
         if (!fp_ref_equals(actor->firing_position_reference, FP_REF_NONE))
-            guard->find_position = !actor_move_to_firing_position_update_status(actor_index, actor->firing_position_reference, engaged);
+            guard->find_position = !firing_position_valid(actor_index, actor->firing_position_reference, engaged);
         else
             guard->find_position = true;
     }
@@ -9618,7 +9618,7 @@ bool behavior_guard_perform(long actor_index, c_behavior_state *state)
         if (!found) {
             bool update = true;
             if (!fp_ref_equals(guard->current_firing_position, FP_REF_NONE)
-                && actor_move_to_firing_position_update_status(actor_index, guard->current_firing_position, engaged)
+                && firing_position_valid(actor_index, guard->current_firing_position, engaged)
                 && !actor_firing_position_discarded(actor_index, guard->current_firing_position)) {
                 long owner = firing_position_get_owner(guard->current_firing_position);
                 if (owner == NONE || owner == actor_index) {
@@ -9983,7 +9983,7 @@ bool behavior_cover_find_cover_point(long actor_index, c_cover_state_data *cover
             BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index)->uncovering = false;
         }
         else
-            result = actor_moving_vehicle_test_destination(actor_index, selected.value, &position.as_position, cover, path.m_data, found, index[0]);
+            result = behavior_cover_navigate_to_cover_point(actor_index, selected.value, &position.as_position, cover, path.m_data, found, index[0]);
     }
     return result;
 }

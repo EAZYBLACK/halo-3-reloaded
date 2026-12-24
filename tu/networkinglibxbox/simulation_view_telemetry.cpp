@@ -28,7 +28,7 @@
 // @address 0x45d9d8 ?entity_is_active@c_simulation_view_telemetry_provider@@QBA_NJ@Z
 // @address 0x45d8d8 ?calculate_control_relevance@c_simulation_view_telemetry_provider@@QAAXJPBXPAMPAJ@Z
 // @address 0x45d668 ?get_telemetry_for_for_view@c_simulation_view_telemetry_provider@@QAAPBXXZ
-// @address 0x90618 ?simulation_starting_up@@YA_NXZ
+// @address 0x90618 ?game_is_in_progress@@YA_NXZ
 // @address 0xa9e58 ?object_get_origin@@YAPATreal_point3d@@JPAT1@@Z
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 // @address 0xbc5a0 ?datum_try_and_get@@YAPAXPBUs_data_array@@J@Z
@@ -48,7 +48,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   {
     m_telemetry_data.view_inactive = !view->m_active;
     m_telemetry_data.acknowledged_player_mask = view->m_acknowledged_player_mask;
-    if (simulation_starting_up())
+    if (game_is_in_progress())
     {
       for (long user_index = 0; user_index < 4; user_index++)
       {

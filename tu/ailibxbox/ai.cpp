@@ -525,8 +525,8 @@ static __forceinline long u_ai_seconds_to_ticks_round(float seconds) { return (l
 static const float ai_swarm_spawner_minimum_delay = 0.1f;
 // @rdata 0x82022e1c
 static const float ai_swarm_spawner_maximum_delay = 0.5f;
-// @address 0x5142c0 ?ai_swarm_spawn_from_effect@@YAXHFHFMMPBUreal_matrix4x3@@@Z
-void ai_swarm_spawn_from_effect(int p0, short p1, int p2, short p3, float p7, float p8, const real_matrix4x3 *p6)
+// @address 0x5142c0 ?ai_handle_effect_creation@@YAXHFHFMMPBUreal_matrix4x3@@@Z
+void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, float p8, const real_matrix4x3 *p6)
 {
     if (ai_globals->gate) {
         character_general_properties *props = character_definition_general_properties_get(p0);
@@ -1623,8 +1623,8 @@ static __forceinline void ai_effect_message_initialize(s_effect_message *message
     message->event_counter = event->event_counter;
     message->location_index = 0;
 }
-// @address 0x2479b0 ai_handle_effect_creation
-extern "C" void ai_handle_effect_creation(long effect_index, long event_index, const effect_part_definition *part,
+// @address 0x2479b0 event_request_contrail_system_location
+extern "C" void event_request_contrail_system_location(long effect_index, long event_index, const effect_part_definition *part,
     const real_matrix4x3 *matrix)
 {
     const effect_datum *effect = ai_effect_get(effect_index);
@@ -2275,8 +2275,8 @@ static __forceinline float ai_sound_square(const real_vector3d *value)
     return xx + value->k * value->k + value->j * value->j;
 }
 
-// @address 0x10ab00 ai_sound_new_at_position
-extern "C" void ai_sound_new_at_position(long object_index, const real_point3d *position, short sound_type, short volume)
+// @address 0x10ab00 ai_handle_spatial_effect
+extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *position, short sound_type, short volume)
 {
     long time = game_time_globals->time;
     if (volume <= 0)

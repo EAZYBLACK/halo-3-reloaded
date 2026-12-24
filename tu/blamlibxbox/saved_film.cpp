@@ -41,7 +41,7 @@ struct utf8;
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
 // @address 0x9db58 ?get_screen_by_name@c_window_manager@@QAAPAVc_gui_screen_widget@@W4e_window_index@@J@Z
 // @address 0x486018 ?get_alpha_is_internal_beta@@YA_NXZ
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x1be4e0 ?find_files_next@@YA_NPAUs_find_file_data@@PAUs_file_reference@@PAUs_file_last_modification_date@@@Z
 // @address 0x1be480 ?find_files_end@@YAXPAUs_find_file_data@@@Z
 // @address 0x1bd9c0 ?file_rename@@YA_NPAUs_file_reference@@PBD@Z
@@ -634,7 +634,7 @@ long saved_film_get_current_tick(void)
 bool saved_film_try_and_get_timer_elapsed(float *elapsed_seconds)
 {
     bool result = false;
-    if (game_in_progress() && game_is_cooperative() && g_saved_film_timer_globals.timer_active)
+    if (game_in_progress() && game_is_playback() && g_saved_film_timer_globals.timer_active)
     {
         result = true;
         if (elapsed_seconds)
@@ -740,7 +740,7 @@ static __forceinline bool saved_film_get_slot_buffer_index(long *index)
 int saved_film_get_target_tick(void)
 {
     int result = -1;
-    if (game_in_progress() && game_is_cooperative())
+    if (game_in_progress() && game_is_playback())
     {
         result = g_saved_film_timer_globals.timer_target;
         if (saved_film_is_recording() && saved_film_get_save_state())
@@ -870,7 +870,7 @@ extern "C" bool saved_film_can_skip(int mode)
 extern "C" void saved_film_update_playback_speed(long tick)
 {
     game_globals_storage *game = game_globals;
-    if (game_in_progress() && game_is_cooperative() && g_saved_film_timer_globals.film.get_mode() == 0 && g_saved_film_timer_globals.timer_limit != -1)
+    if (game_in_progress() && game_is_playback() && g_saved_film_timer_globals.film.get_mode() == 0 && g_saved_film_timer_globals.timer_limit != -1)
     {
         long limit = g_saved_film_timer_globals.timer_limit;
         if (tick < limit)
@@ -956,7 +956,7 @@ bool saved_film_can_control_playback(void)
 extern "C" unsigned long saved_film_is_update_pending(void)
 {
     unsigned long result = 0;
-    if (game_in_progress() && game_is_cooperative())
+    if (game_in_progress() && game_is_playback())
     {
         if (saved_film_has_pending_seek())
             result = 1;
@@ -1757,7 +1757,7 @@ extern "C" void saved_film_initialize_history_storage(e_map_memory_configuration
 // @address 0x290b00 saved_film_update_state_checkpoint
 extern "C" void saved_film_update_state_checkpoint(void)
 {
-    if (game_in_progress() && game_is_cooperative() && game_globals->options.game_mode == 2)
+    if (game_in_progress() && game_is_playback() && game_globals->options.game_mode == 2)
     {
         bool success = false;
         if (saved_film_get_marker_count(g_saved_film_work_globals.entries) == 0)
@@ -2523,7 +2523,7 @@ extern "C" void saved_film_set_player_remap(bool value)
 {
     if (g_saved_film_timer_globals.player_remap_enabled != value) {
         g_saved_film_timer_globals.player_remap_enabled = value;
-        if (simulation_starting_up() && game_is_cooperative()) {
+        if (game_is_in_progress() && game_is_playback()) {
             s_user_globals *globals = player_mapping_globals;
             for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
                 long player_index = globals->player_indices[input_user_index];
@@ -2535,7 +2535,7 @@ extern "C" void saved_film_set_player_remap(bool value)
                     globals->local_player_count--;
                 }
             }
-            if (game_is_cooperative())
+            if (game_is_playback())
                 players_remap_cooperative_users(1);
         }
     }
@@ -3018,7 +3018,7 @@ static __forceinline bool saved_film_sound_classes_available()
 extern "C" void saved_film_update(void)
 {
     gui_screen_scoreboard_update_coop_message();
-    if (game_in_progress() && game_is_cooperative())
+    if (game_in_progress() && game_is_playback())
     {
         bool paused = false;
         if (g_saved_film_timer_globals.playback_speed <= 0.0f)

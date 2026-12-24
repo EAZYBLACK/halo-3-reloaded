@@ -52,7 +52,7 @@ struct c_player_in_game_iterator {
     int get_index() { return get_absolute_index() + 65536; }
     const player_datum *get_datum() { return &players[get_absolute_index()]; }
 };
-static int game_engine_get_player_score(int index, bool combined) { return (index & 1) + combined; }
+static int game_engine_get_player_score_for_display(int index, bool combined) { return (index & 1) + combined; }
 static long game_engine_get_round() { return 0; }
 static bool game_engine_in_round() { return true; }
 static struct { int game_engine_state, desired_game_engine_state, round_start_time, timer_seconds, state_change_timer; } engine;

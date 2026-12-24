@@ -24,7 +24,7 @@ public:
     void get_progress(s_life_cycle_matchmaking_progress *progress);
     void update_countdown(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);
 private:
-    void request_next_game_and_map(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);
+    void update_veto(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);
     void update_loading(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);
     void update_game_and_map_download(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);
 public:

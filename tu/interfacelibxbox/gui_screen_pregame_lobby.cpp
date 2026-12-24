@@ -769,13 +769,13 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
     } else if (list_name == _pregame_lobby_string_roster) {
         long player_index = -1;
         if (data->get_integer_value(list_item_widget->get_element_handle(), _pregame_lobby_string_player_index, &player_index)) {
-            const s_player_identifier *target_player = user_interface_session_is_local_player(player_index);
+            const s_player_identifier *target_player = user_interface_session_get_player_identifier(player_index);
             if (target_player) {
                 e_controller_index controller_index = message->get_controller();
                 handled = false;
                 long local_player_index = ::user_interface_session_get_player_at_local_controller(controller_index);
                 if (local_player_index != -1) {
-                    const s_player_identifier *source_player = user_interface_session_is_local_player(local_player_index);
+                    const s_player_identifier *source_player = user_interface_session_get_player_identifier(local_player_index);
                     if (source_player) {
                         long screen_name;
                         c_load_player_select_screen_message *load_message = new(0,
@@ -1373,7 +1373,7 @@ void c_gui_screen_campaign_settings::update(unsigned long current_milliseconds)
     c_gui_list_widget *spinner =
         static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_spinner));
     c_gui_data *scoring_data = scoring_list != 0 ? campaign_settings_get_list_data(scoring_list) : 0;
-    long variant_index = network_life_cycle_session_get_game_variant();
+    long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
     if (spinner != 0 && spinner->m_visible)
     {
         scoring_list->set_focused_element_handle(spinner->get_focused_element_handle(), false);

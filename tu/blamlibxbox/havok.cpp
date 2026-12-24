@@ -2259,8 +2259,8 @@ static __forceinline void havok_impact_update_score(c_impact *impact)
         impact->score *= k_impact_managing_effect_score_scale;
 }
 
-// @address 0x122c20 ?havok_entity_post_update@@YAXXZ
-void havok_entity_post_update(void)
+// @address 0x122c20 ?impacts_update@@YAXXZ
+void impacts_update(void)
 {
     impacts_create_orphaned_impacts();
     {

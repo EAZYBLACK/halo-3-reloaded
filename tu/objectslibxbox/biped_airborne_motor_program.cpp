@@ -167,7 +167,7 @@ e_motor_program biped_airborne_move(long biped_index, c_motor_request *motor_req
         float landing_velocity = biped->biped.physics.get_mode_ground()->get_landing_velocity();
         real_vector3d velocity;
         real_vector3d camera_velocity;
-        biped_get_camera_velocities(biped_index, &velocity, &camera_velocity);
+        biped_get_velocity_from_root_movement(biped_index, &velocity, &camera_velocity);
         motor_request->setup_land(_action_none, 0, 0, landing_velocity);
         result = _motor_program_ground;
     }
@@ -231,7 +231,7 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
             biped_falling_danger(object_index);
             if (motor->airborne_ticks < 127)
                 motor->airborne_ticks++;
-            leap_orientation_update(object_index, &control);
+            biped_leap_update_turning(object_index, &control);
             biped_update_melee_aiming(object_index, (long)(ptrdiff_t)&control);
             if (::motor_system_biped_physics_preupdate_moving(object_index, &input,
                     &output, false, true, 0.0f, false, false))

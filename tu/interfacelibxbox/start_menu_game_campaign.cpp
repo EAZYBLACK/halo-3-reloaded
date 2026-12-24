@@ -199,7 +199,7 @@ void c_start_menu_game_campaign::initialize_datasource()
                     else
                     {
                         game_globals_storage *globals = tls_game_globals();
-                        if (globals->options.game_mode == 1 && !game_campaign_is_multiplayer() &&
+                        if (globals->options.game_mode == 1 && !game_is_cooperative() &&
                             (((unsigned int)(globals->options.game_mode == 1 ? globals->options.primary_skulls : 0) & 1u) != 0))
                             item->set_disabled_element(0x29c, 0x11f);
                     }
@@ -214,7 +214,7 @@ void c_start_menu_game_campaign::initialize_datasource()
                         item->set_disabled_element(0x29c, 0x106);
                     if (!network_life_cycle_squad_local_peer_is_leader())
                         item->set_disabled_element(0x29c, 0x30053);
-                    if (network_squad_session_get_session_class() != 2 || game_campaign_is_multiplayer())
+                    if (network_squad_session_get_session_class() != 2 || game_is_cooperative())
                         item->set_disabled_element(0x29c, 0x30053);
                 }
                 break;

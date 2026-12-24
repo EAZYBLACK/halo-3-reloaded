@@ -291,7 +291,7 @@ void network_send(void)
         if (!simulation_globals_get()->aborted) {
             c_simulation_world *session = simulation_globals_get()->world;
             long mode = session->m_world_type;
-            if (mode != 0 && simulation_starting_up() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
+            if (mode != 0 && game_is_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
                 session->m_distributed_world->m_entity_database.process_pending_updates();
         }
 #if defined(_XBOX) && !defined(__clang__)
@@ -549,7 +549,7 @@ extern "C" void network_update(void)
         network_banhammer_update_map_manifest();
         network_banhammer_update_machine();
         network_banhammer_update_controllers();
-        network_banhammer_find_cheaters_in_session();
+        network_banhammer_find_cheaters_in_current_session();
         network_banhammer_report_on_cheaters();
         network_banhammer_update_banned_sessions();
         for (unsigned long session_index = 0; session_index < 8; ++session_index)

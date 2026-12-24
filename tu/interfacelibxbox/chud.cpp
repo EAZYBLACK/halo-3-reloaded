@@ -1051,7 +1051,7 @@ extern "C" void chud_draw_composite(int width, int height)
 // @address 0x4895d0 chud_post_grenade_pickup
 extern "C" void chud_post_grenade_pickup(long user_index, long grenade_index)
 {
-    if (user_index >= 0 && user_index < 4 && !game_is_cooperative()) {
+    if (user_index >= 0 && user_index < 4 && !game_is_playback()) {
         c_chud_impulse_manager::get(user_index)->picked_up_grenade(grenade_index);
     }
 }
@@ -2151,7 +2151,7 @@ extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds)
 // @address 0x4894f8 chud_post_ammo_pickup
 extern "C" void chud_post_ammo_pickup(long user_index, long definition_index, short count)
 {
-    if (user_index >= 0 && user_index < 4 && !game_is_cooperative()) {
+    if (user_index >= 0 && user_index < 4 && !game_is_playback()) {
         chud_ammo_impulses *ammo = &c_chud_manager::x_persistent_user_data[user_index].m_impulse_manager.ammo;
         for (long i = 0; i < 3; ++i) {
             if (i >= ammo->count) {

@@ -64,7 +64,7 @@ static __forceinline void patchy_fog_find_euler_angles(const real_vector3d *forw
     cross_product3d(&matrix.up, &matrix.forward, &matrix.left);
     real_quaternion quaternion;
     matrix3x3_rotation_to_quaternion(&matrix, &quaternion);
-    matrix4x3_rotation_to_angles(&quaternion, result);
+    quaternion_to_euler_angles(&quaternion, result);
 }
 
 // @address 0x46d930 ?get_relative_movement@c_patchy_fog@@AAAXPBTreal_point3d@@PBTreal_vector3d@@1PAT3@PATreal_euler_angles3d@@@Z

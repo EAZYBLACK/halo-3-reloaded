@@ -501,7 +501,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_voice_chat:
-                if (tls_game_globals()->options.game_mode == 2 || game_campaign_is_multiplayer())
+                if (tls_game_globals()->options.game_mode == 2 || game_is_cooperative())
                 {
                     long state;
                     long talking;
@@ -845,7 +845,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
             case 3:
                 break;
             case _player_training_voice_chat:
-                if (tls_game_globals()->options.game_mode == 2 || game_campaign_is_multiplayer())
+                if (tls_game_globals()->options.game_mode == 2 || game_is_cooperative())
                 {
                     long state;
                     long talking;

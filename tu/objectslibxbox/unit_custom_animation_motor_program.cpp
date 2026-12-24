@@ -180,7 +180,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long object_index,
     unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, 0x800);
     unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, 0x1000);
     state->velocity = *zero_vector;
-    biped_get_camera_velocities(object_index, &state->velocity, 0);
+    biped_get_velocity_from_root_movement(object_index, &state->velocity, 0);
     limit3d(&state->velocity, 3.0f);
    }
    if (object_index != -1)

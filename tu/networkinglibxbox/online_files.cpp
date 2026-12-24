@@ -704,7 +704,7 @@ void c_online_file_manager::enqueue_for_transfer(e_queued_work_item_type type, c
 // 0x3b7a18
 extern "C" unsigned char online_files_is_transfer_ready(c_online_file_manager *manager)
 {
-    bool result = manager->m_active && simulation_starting_up() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready() &&
+    bool result = manager->m_active && game_is_in_progress() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready() &&
         manager->m_http_client.get_upstream_quota() > 0;
     return result;
 }
@@ -712,7 +712,7 @@ extern "C" unsigned char online_files_is_transfer_ready(c_online_file_manager *m
 // @address 0x3cd610 ?update@c_online_file_manager@@QAAXXZ
 void c_online_file_manager::update()
 {
-    if (m_active && simulation_starting_up() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready())
+    if (m_active && game_is_in_progress() && tls_game_globals()->options.game_mode == 3 && online_files_is_catalogue_ready())
     {
         switch (m_state)
         {

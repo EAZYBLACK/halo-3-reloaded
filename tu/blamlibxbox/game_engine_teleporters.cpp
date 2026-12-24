@@ -949,7 +949,7 @@ static __forceinline void teleporter_slot_calculate_boundary_geometry(c_teleport
 {
     unsigned __int64 wide = (unsigned int)slot.m_object_index;
     if ((int)wide != -1)
-        calculate_influence_boundary_geometry((int)wide, &slot, 0);
+        multiplayer_object_calculate_boundary_geometry((int)wide, &slot, 0);
 }
 // @address 0x2af6e8 ?update_areas@?$c_area_set@Vc_teleporter_area@@$0CA@@@IAAXXZ
 template<class t_area, long k_area_count>

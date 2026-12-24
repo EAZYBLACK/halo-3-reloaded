@@ -198,7 +198,7 @@ void c_life_cycle_state_handler_in_match::update()
             if (!life_cycle_handle_simulation_abort(session, &m_simulation_aborted, &m_index))
                 leave_group = true;
         }
-        else if (simulation_starting_up())
+        else if (game_is_in_progress())
         {
             game_globals_storage *game_globals = tls_game_globals();
             bool finished = game_globals->game_finished != 0 && game_globals->finish_ticks == 0;

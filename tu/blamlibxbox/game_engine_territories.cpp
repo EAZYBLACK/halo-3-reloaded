@@ -536,7 +536,7 @@ static __forceinline void territories_area_calculate_boundary_geometry(s_territo
 {
     unsigned __int64 wide = (unsigned int)area.m_object_index;
     if ((int)wide != -1)
-        calculate_influence_boundary_geometry((int)wide, &area, 0);
+        multiplayer_object_calculate_boundary_geometry((int)wide, &area, 0);
 }
 
 // @address 0x307e90 ?update_areas@?$c_area_set@Us_territory_data@@$07@@IAAXXZ

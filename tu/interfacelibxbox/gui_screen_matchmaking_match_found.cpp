@@ -664,8 +664,8 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
   if (data->get_integer_value(list_item->get_element_handle(), _pregame_lobby_string_player_index, &selected)) {
    long player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
    if (player != -1) {
-    const s_player_identifier *local_id = user_interface_session_is_local_player(player);
-    const s_player_identifier *selected_id = user_interface_session_is_local_player(selected);
+    const s_player_identifier *local_id = user_interface_session_get_player_identifier(player);
+    const s_player_identifier *selected_id = user_interface_session_get_player_identifier(selected);
     if (local_id != 0 && selected_id != 0) {
      c_load_player_select_screen_message *load = (c_load_player_select_screen_message *)user_interface_malloc_tracked(sizeof(c_load_player_select_screen_message), 0, 0);
      if (load) {

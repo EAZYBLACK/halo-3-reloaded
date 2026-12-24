@@ -780,7 +780,7 @@ unsigned long c_voice_observer::get_player_in_game_mask(long player_index)
     __assume(this == &g_voice_observer);
     unsigned long mask = 0;
     if (m_initialized && voice_observer_lifecycle_in_game()) {
-        if (game_is_cooperative()) {
+        if (game_is_playback()) {
             for (long index = 0; index < 16; ++index) {
                 if (voice_player_is_valid(index))
                     mask |= 1 << index;
@@ -864,7 +864,7 @@ void c_voice_observer::update_voice_repeater_mask()
     // match: 0x4384e0: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
     m_voice_repeater_mask = 0;
-    if (game_is_cooperative()) {
+    if (game_is_playback()) {
         for (long player_index = 0; player_index < 16; ++player_index) {
             if (voice_player_is_local(player_index))
                 m_voice_repeater_mask |= 1 << player_index;
@@ -929,7 +929,7 @@ void c_voice_observer::set_local_listeners_to_incoming_remote_player_voice(long 
 {
     // match: 0x436b80: value range assumption guides branch lowering
     __assume(this == &g_voice_observer);
-    if (m_initialized && voice_observer_lifecycle_in_game() && !game_is_cooperative()) {
+    if (m_initialized && voice_observer_lifecycle_in_game() && !game_is_playback()) {
         unsigned char remote_valid = voice_observer_player_is_valid_in_game(remote_player_index);
         s_remote_player_voice_destination destinations[16] = {0};
         for (long local_player_index = 0; local_player_index < 16; ++local_player_index) {
@@ -1075,7 +1075,7 @@ void c_voice_observer::update()
             voice_observer_update_local_player_in_game_masks(this);
             update_local_player_push_to_talk_masks();
             update_local_player_dead_masks();
-            if (game_is_cooperative())
+            if (game_is_playback())
                 update_local_players_out_of_game_incoming_voice_status();
         } else if (voice_observer_lifecycle_out_of_game()) {
             update_local_players_out_of_game_incoming_voice_status();

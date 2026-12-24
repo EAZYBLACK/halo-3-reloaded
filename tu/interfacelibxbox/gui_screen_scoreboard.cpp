@@ -359,7 +359,7 @@ void c_gui_screen_scoreboard::post_initialize()
   in_progress = true;
  if (in_progress) {
   if (globals->options.game_mode == 2)
-   set_scoreboard_mode((e_scoreboard_mode)(((unsigned char)game_is_cooperative() != 0) + 1));
+   set_scoreboard_mode((e_scoreboard_mode)(((unsigned char)game_is_playback() != 0) + 1));
   else
    set_scoreboard_mode(_scoreboard_mode_session_playing);
  }
@@ -394,7 +394,7 @@ void c_gui_screen_scoreboard::translate_widget_recursive(c_gui_widget *gui_widge
 
 extern "C" bool gui_screen_scoreboard_is_starting_up(long mode) {
  bool campaign = mode == 1 || mode == 2;
- bool starting_up = campaign && simulation_starting_up() && tls_game_globals()->options.game_mode == 2;
+ bool starting_up = campaign && game_is_in_progress() && tls_game_globals()->options.game_mode == 2;
  return starting_up;
 }
 
@@ -483,7 +483,7 @@ bool c_gui_screen_scoreboard::is_scoreboard_displayed(e_controller_index control
 static __forceinline bool gui_screen_scoreboard_coop_message_wanted(void)
 {
     bool result = false;
-    if (game_is_cooperative()) {
+    if (game_is_playback()) {
         long limit = saved_film_get_target_tick();
         if (limit != -1 && saved_film_scoreboard_playback_tick() < limit)
             result = true;
@@ -585,7 +585,7 @@ bool c_gui_screen_scoreboard::select_player_in_scoreboard(e_controller_index con
     bool result = false;
     long local_player_index = ::user_interface_session_get_player_at_local_controller(controller_index);
     if (local_player_index != -1) {
-        const s_player_identifier *source_player = user_interface_session_is_local_player(local_player_index);
+        const s_player_identifier *source_player = user_interface_session_get_player_identifier(local_player_index);
         if (source_player != 0 && player_identifier != 0) {
             long screen_name = players_get_active_user_count() > 1
                 ? _string_id_scoreboard_player_select_splitscreen : _scoreboard_string_scoreboard_player_select;
@@ -625,7 +625,7 @@ bool c_gui_screen_scoreboard::handle_list_item_chosen(const c_controller_input_m
             handled = select_player_in_scoreboard(message->get_controller(), identifier);
         } else {
             if (data->get_integer_value(item->get_element_handle(), _scoreboard_column_session_player_index, &team_index) && team_index != -1) {
-                const s_player_identifier *identifier = user_interface_session_is_local_player(team_index);
+                const s_player_identifier *identifier = user_interface_session_get_player_identifier(team_index);
                 if (identifier != 0) {
                     int controller = message->get_controller();
                     handled = select_player_in_scoreboard((e_controller_index)controller, identifier);
@@ -1252,7 +1252,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
             if (player_data->host.team_index != -1) {
                 bool is_dead = !TEST_BIT(player->flags, 3) &&
                     player->unit_index == -1 &&
-                    simulation_starting_up() &&
+                    game_is_in_progress() &&
                     !scoreboard_game_is_finished() &&
                     !simulation_is_pending_start() &&
                     game_engine_in_round();
@@ -1271,8 +1271,8 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                                 player_index, scoreboard_game_is_finished() && game_engine_get_statborg()->m_finalized);
                         game_engine_get_place_string(compound_rank / 2, &place_string);
                     }
-                    game_engine_get_score_string(game_engine_get_player_score(player_index, true), &score_string);
-                    game_engine_get_score_string(game_engine_get_player_score(player_index, false), &round_score_string);
+                    game_engine_get_score_string(game_engine_get_player_score_for_display(player_index, true), &score_string);
+                    game_engine_get_score_string(game_engine_get_player_score_for_display(player_index, false), &round_score_string);
                 }
                 if (has_teams)
                     active_team_mask |= 1 << player_data->host.team_index;
@@ -1493,8 +1493,8 @@ void c_gui_screen_scoreboard::update_button_key()
                     local_player_index != -1 && session_player_index != -1) {
                     bool same_player = local_player_index == session_player_index;
                     bool local_player = user_interface_session_is_local_peer_player(session_player_index);
-                    const s_player_identifier *source = user_interface_session_is_local_player(local_player_index);
-                    const s_player_identifier *destination = user_interface_session_is_local_player(session_player_index);
+                    const s_player_identifier *source = user_interface_session_get_player_identifier(local_player_index);
+                    const s_player_identifier *destination = user_interface_session_get_player_identifier(session_player_index);
                     if (VALID_INDEX(controller, 4) && source && destination) {
                         if (same_player || guest || local_player)
                             gui_screen_widget_set_display_group(screen, 1, _scoreboard_string_button_key_a_select);

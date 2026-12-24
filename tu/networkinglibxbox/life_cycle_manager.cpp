@@ -1211,7 +1211,7 @@ void c_life_cycle_state_handler::matchmaking_update_required_files_for_hopper()
 extern "C" void life_cycle_manager_handle_game_end_errors(c_life_cycle_state_manager *manager)
 {
     c_network_session *squad = manager->get_active_squad_session();
-    if (life_cycle_manager_states_established(squad) && simulation_starting_up() && tls_game_globals()->options.game_mode == 3) {
+    if (life_cycle_manager_states_established(squad) && game_is_in_progress() && tls_game_globals()->options.game_mode == 3) {
         c_network_session_parameters *parameters = squad->get_session_parameters();
         s_transport_secure_identifier identifier;
         if (managed_session_get_id(squad->managed_session_index(), &identifier)) {

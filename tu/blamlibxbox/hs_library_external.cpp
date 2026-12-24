@@ -369,7 +369,7 @@ extern "C" void hs_object_teleport_to_position(
             else if (hs_library_external_object_test_flag(object, 7))
                 object_set_in_limbo(object_index, false);
         }
-        object_reset_after_teleport(object_index);
+        object_reset(object_index);
         object = (unit_datum *)object_get(object_index);
         if (hs_library_external_object_test_flag(object, 7) && hs_library_external_object_test_flag(object, 27))
         {

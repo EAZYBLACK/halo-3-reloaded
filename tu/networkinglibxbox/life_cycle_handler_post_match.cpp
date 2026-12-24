@@ -338,9 +338,9 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
         if (network_session_interface_test_peer_status_flag(12) != leader_wants_rematch)
             network_session_interface_set_peer_status_flag(12, leader_wants_rematch);
 
-        if (!network_observer_is_peer_joining()) {
+        if (!network_join_is_any_join_in_progress()) {
             if (life_cycle_handler_post_match_flag_test(&m_flags, 3)) {
-                long join_result = network_join_is_any_join_in_progress();
+                long join_result = network_join_get_squad_join_result();
                 if (join_result != 1) {
                     bool join_succeeded = (join_result == 0);
                     if (!join_succeeded) {
@@ -688,7 +688,7 @@ void c_life_cycle_state_handler_post_match::update()
     c_network_session *squad_session = manager->get_active_squad_session();
     matchmaking_update_required_files_for_hopper();
     update_leader_idle_controllers();
-    if (!life_cycle_handler_post_match_flag_test(&m_flags, 0) && simulation_starting_up() && main_game_globals.game_change_in_progress == 0 &&
+    if (!life_cycle_handler_post_match_flag_test(&m_flags, 0) && game_is_in_progress() && main_game_globals.game_change_in_progress == 0 &&
         game_globals->options.game_mode == 3) {
         network_session_interface_set_peer_status_flag(11, true);
         m_flags |= 1;

@@ -189,7 +189,7 @@ long g_mixing_board_component_sizes[5] = { 12, 52, 24, 52, 92 };
 // @address 0xfa1f8 ?biped_compute_function_value@@YA_NJJJPAMPA_N1@Z
 // @address 0x118380 ?biped_calculate_invisible_crouched_uber_melee_z_offset@@YA_NJPAM@Z
 // @address 0x11e320 ?unit_animation_allows_vehicle_ik@@YA_NJ@Z
-// @address 0x11eaa0 biped_get_camera_velocities
+// @address 0x11eaa0 biped_get_velocity_from_root_movement
 // @address 0x16c118 ?unit_animation_eye_tracking_in_progress@@YA_NJ@Z
 // @address 0x35c298 biped_get_scale
 // @address 0x35d140 ?biped_get_current_weapon@@YAJJ@Z
@@ -804,7 +804,7 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
 }
 
 // 0x10ebd8
-extern "C" int biped_get_camera_velocities(long biped_index, real_vector3d *velocity, real_vector3d *camera_velocity)
+extern "C" int biped_get_velocity_from_root_movement(long biped_index, real_vector3d *velocity, real_vector3d *camera_velocity)
 {
     int result = 0;
     float tick_length = game_tick_length();
@@ -815,8 +815,8 @@ extern "C" int biped_get_camera_velocities(long biped_index, real_vector3d *velo
         {
             real_point3d point_a;
             real_point3d point_b;
-            following_camera_deterministic((const real_matrix4x3 *)&biped->biped.camera_a, (real_euler_angles3d *)&point_a);
-            following_camera_deterministic((const real_matrix4x3 *)&biped->biped.camera_b, (real_euler_angles3d *)&point_b);
+            matrix4x3_rotation_to_angles((const real_matrix4x3 *)&biped->biped.camera_a, (real_euler_angles3d *)&point_a);
+            matrix4x3_rotation_to_angles((const real_matrix4x3 *)&biped->biped.camera_b, (real_euler_angles3d *)&point_b);
             float inv_tick_length = 1.0f / tick_length;
             camera_velocity->i = (point_a.x - point_b.x) * inv_tick_length;
             camera_velocity->j = (point_a.y - point_b.y) * inv_tick_length;
@@ -2687,7 +2687,7 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
                 matrix3x3_multiply(&inverse, &axes, &rotation.rotation);
                 rotation.position = *global_origin3d;
                 real_euler_angles3d angles;
-                following_camera_deterministic(&rotation, &angles);   // matrix4x3_rotation_to_angles
+                matrix4x3_rotation_to_angles(&rotation, &angles);   // quaternion_to_euler_angles
                 angles.yaw = 0.0f;
                 angles.roll = PIN(angles.roll, -definition->foot_roll_maximum, definition->foot_roll_maximum);
                 angles.pitch = PIN(angles.pitch, -definition->foot_pitch_maximum, definition->foot_pitch_maximum);
@@ -2951,8 +2951,8 @@ static __forceinline void bipeds_sight_offset_forward(real_point3d *position, co
     position->z = z;
 }
 
-// @address 0xaa710 biped_estimate_camera_position
-extern "C" void biped_estimate_camera_position(long unit_index, short estimate_mode, bool offset_camera,
+// @address 0xaa710 biped_get_sight_position
+extern "C" void biped_get_sight_position(long unit_index, short estimate_mode, bool offset_camera,
     const real_point3d *estimated_body_position, const real_vector3d *estimated_up,
     const real_vector3d *desired_facing, const real_vector3d *desired_gun_offset,
     real_point3d *estimated_position)

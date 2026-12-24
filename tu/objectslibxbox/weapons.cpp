@@ -138,7 +138,7 @@ struct effect_vector_field;
 // @address 0x8298b0 ?g_network_configuration@@3Us_network_configuration@@A
 // @address 0x3672c0 ?weapon_can_be_stowed@@YA_NJJ@Z
 // @address 0x3673e0 ?weapon_stow@@YAXJJ@Z
-// @address 0x3671a8 ?weapon_has_infinite_ammo@@YA_NJ@Z
+// @address 0x3671a8 ?weapon_is_depleted@@YA_NJ@Z
 // @address 0x361dd8 ?weapon_barrel_can_fire_this_tick@@YA_NJFPIA_N00@Z
 // @address 0x35f6d0 ??1c_animation_manager@@QAA@XZ
 // @address 0x360c48 ?weapon_is_zoomable@@YA_NJ@Z
@@ -1134,7 +1134,7 @@ bool weapon_update(long weapon_index)
                     weapon_trigger_begin_charging(weapon_index, trigger_index);
                     SET_BIT(trigger->flags, 0, false);
                 } else if ((trigger_is_down || trigger_is_held) && (trigger->flags & 1) != 0) {
-                    if (weapon_has_infinite_ammo(weapon_index) && trigger_definition->barrel_index != -1)
+                    if (weapon_is_depleted(weapon_index) && trigger_definition->barrel_index != -1)
                         weapon_barrel_set_fire_bit(weapon_index, trigger_definition->barrel_index, true);
                 } else if (!trigger_is_down && !trigger_is_held) {
                     SET_BIT(trigger->flags, 0, true);
@@ -1172,11 +1172,11 @@ bool weapon_update(long weapon_index)
             break;
 
         case 2:
-            if (trigger_definition->charging_age_degeneration > 0.0f && !::game_engine_player_has_infinite_ammo(weapon_index)) {
+            if (trigger_definition->charging_age_degeneration > 0.0f && !::weapon_has_infinite_ammo(weapon_index)) {
                 weapon->age += trigger_definition->charging_age_degeneration / (float)game_tick_rate();
                 // match: 0x10e2f0: written out; PIN() here swaps two adds in the barrel loop.
                 weapon->age = (weapon->age > 0.0f ? weapon->age : 0.0f) < 1.0f ? (weapon->age > 0.0f ? weapon->age : 0.0f) : 1.0f;
-                if (weapon_has_infinite_ammo(weapon_index) && (trigger->flags & 64) == 0) {
+                if (weapon_is_depleted(weapon_index) && (trigger->flags & 64) == 0) {
                     weapon->age = 1.0f;
                     weapon_trigger_release_charge(weapon_index, trigger_index);
                 }
@@ -1679,7 +1679,7 @@ void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_sta
     }
     if (weapon_is_charged_plasma_pistol(weapon_index, false))
         state->charged_plasma_pistol = true;
-    if (::game_engine_player_has_infinite_ammo(weapon_index)) {
+    if (::weapon_has_infinite_ammo(weapon_index)) {
         state->age = weapons_interface_infinite_age;
         state->magazines[0].rounds_inventory = -1;
     }
@@ -1815,7 +1815,7 @@ bool weapon_take_inventory_rounds(long weapon_index, long magazine_index, long r
         long weapon_rounds[4];
         memset(weapon_indices, -1, sizeof(weapon_indices));
         memset(weapon_rounds, 0, sizeof(weapon_rounds));
-        if (!::game_engine_player_has_infinite_ammo(weapon_index)) {
+        if (!::weapon_has_infinite_ammo(weapon_index)) {
             weapon_definition *definition = weapon_definition_get(weapon->definition_index);
             if (magazine_index >= 0 && magazine_index < definition->magazines.s_tag_block::count) {
                 s_weapon_magazine *magazine = &weapon->magazines[magazine_index];
@@ -2018,7 +2018,7 @@ void weapon_age(long weapon_index, float age_delta)
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     bool infinite_ammo;
-    if (::game_engine_player_has_infinite_ammo(weapon_index))
+    if (::weapon_has_infinite_ammo(weapon_index))
         infinite_ammo = true;
     else
         infinite_ammo = false;
@@ -2315,11 +2315,11 @@ bool weapon_is_charged_plasma_pistol(long weapon_index, bool any_state)
 }
 
 
-/* natural 0x351268: the object's value at 0x190, or 0 when game_engine_player_has_infinite_ammo holds for it */
+/* natural 0x351268: the object's value at 0x190, or 0 when weapon_has_infinite_ammo holds for it */
 // @address 0x367140 ?weapon_get_age@@YAMJ@Z
 float weapon_get_age(long object_index)
 {
-    if (!::game_engine_player_has_infinite_ammo(object_index))
+    if (!::weapon_has_infinite_ammo(object_index))
         return weapon_get(object_index)->age;
     return 0.0f;
 }
@@ -2368,7 +2368,7 @@ bool weapon_trigger_can_begin_charging(long weapon_index, short trigger_index)
         if (barrel->state_1 != 0)
             result = false;
     }
-    if (weapon_has_infinite_ammo(weapon_index))
+    if (weapon_is_depleted(weapon_index))
         result = false;
     return result;
 }
@@ -2496,7 +2496,7 @@ void weapon_stow(long weapon_index, long unit_index)
     object_attach_to_marker_with_type(unit_index, marker_name, weapon_index, 40);
 }
 
-bool weapon_has_infinite_ammo(long weapon_index)
+bool weapon_is_depleted(long weapon_index)
 {
     bool result = false;
     weapon_datum *weapon = weapon_get(weapon_index);
@@ -2593,7 +2593,7 @@ void weapon_trigger_determine_analog_autofire_behavior(
         }
     }
     bool useful = true;
-    if (weapon_has_infinite_ammo(weapon_index))
+    if (weapon_is_depleted(weapon_index))
         useful = false;
     if (!useful && *alt)
     {
@@ -2618,7 +2618,7 @@ void weapon_magazine_update_reload(long weapon_index, short magazine_index)
     s_weapon_magazine_definition *magazine_definition = magazine_definition_get(definition, magazine_index);
     if (magazine_definition->flags & 1)
         magazine->rounds_loaded = 0;
-    bool infinite = ::game_engine_player_has_infinite_ammo(weapon_index);
+    bool infinite = ::weapon_has_infinite_ammo(weapon_index);
     short rounds;
     if (infinite)
         rounds = (short)(magazine->rounds_loaded + magazine_definition->rounds_reload);
@@ -2741,7 +2741,7 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
         bool play_sound = true;
         if (((event_data->flags) & (1 << 6)) != 0
             && weapon_is_age_based(weapon_get(weapon_index)->definition_index)
-            && weapon_has_infinite_ammo(weapon_index))
+            && weapon_is_depleted(weapon_index))
             play_sound = false;
         if (!play_sound)
             return;
@@ -3121,14 +3121,14 @@ bool weapon_can_be_fired(long weapon_index)
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     bool result = true;
-    if (weapon_has_infinite_ammo(weapon_index)) {
+    if (weapon_is_depleted(weapon_index)) {
         result = false;
     } else if (definition->magazines.s_tag_block::count > 0) {
         s_weapon_magazine_definition *magazine_definition = magazine_definition_get(definition, 0);
         if (magazine_definition->rounds_loaded_maximum > 0 &&
             weapon->magazines[0].rounds_loaded == 0 &&
             weapon->magazines[0].rounds_inventory == 0 &&
-            !::game_engine_player_has_infinite_ammo(weapon_index))
+            !::weapon_has_infinite_ammo(weapon_index))
             result = false;
     }
     return result;
@@ -3269,7 +3269,7 @@ bool weapon_barrel_check_for_reload(long weapon_index, long barrel_index)
         if ((rounds_loaded < barrel_definition->minimum_rounds && !test_bit(barrel_definition->flags, 2)) ||
             rounds_loaded < barrel_definition->rounds_per_shot || rounds_loaded == 0) {
             long rounds = weapon_get_rounds_inventory(weapon_index, magazine_index_int, false);
-            if ((rounds > 0 || ::game_engine_player_has_infinite_ammo(weapon_index)) &&
+            if ((rounds > 0 || ::weapon_has_infinite_ammo(weapon_index)) &&
                 rounds_loaded < magazine_definition->rounds_loaded_maximum) {
                 if (!test_bit(object->control_flags, 5) && object->item.object.parent_object_index != -1)
                     weapon_submit_reload_action(weapon_index, magazine_index, false);
@@ -3333,7 +3333,7 @@ bool weapon_magazine_start_or_continue_reload(long weapon_index, short magazine_
         weapons_magazine_state_compatible(state->state, (short)target_state) &&
         weapons_weapon_can_start_reload(weapon_index)) {
         long inventory = weapon_get_rounds_inventory(weapon_index, magazine_index, false);
-        if (inventory > 0 || ::game_engine_player_has_infinite_ammo(weapon_index)) {
+        if (inventory > 0 || ::weapon_has_infinite_ammo(weapon_index)) {
             if (state->rounds_loaded < magazine_definition->rounds_loaded_maximum) {
                 weapon_set_state(weapon_index, magazine_index + 5, false);
                 ::weapon_magazine_set_state(weapon_index, magazine_index, (short)target_state);
@@ -3951,7 +3951,7 @@ bool weapon_magazine_update(long weapon_index, long magazine_index)
         if (magazine->fire_id == 0)
             weapon_magazine_update_reload(weapon_index, (short)magazine_index);
         if (magazine->ticks == 0) {
-            bool infinite_ammo = ::game_engine_player_has_infinite_ammo(weapon_index);
+            bool infinite_ammo = ::weapon_has_infinite_ammo(weapon_index);
             long rounds_inventory = weapon_get_rounds_inventory(weapon_index, magazine_index, false);
             bool reloading = false;
             bool finished = false;
@@ -4302,7 +4302,7 @@ bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool ignore_r
         s_weapon_barrel_definition *barrel_definition = weapons_can_fire_barrel_definition_get(definition,barrel_index);
         long owner_index = weapon_owner_unit_index_get(weapon_index);
         long parent_index;
-        if (!((definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && weapon_has_infinite_ammo(weapon_index) && (barrel->flags & 64)) ||
+        if (!((definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && weapon_is_depleted(weapon_index) && (barrel->flags & 64)) ||
               (definition->m_flags.test(_weapon_definition_cannot_fire_if_parent_dead) &&
                (parent_index=weapon->item.object.parent_object_index)!=-1 &&
                bit_test(((object_datum *)object_header_get(parent_index)->datum)->damage_flags,2))) &&
@@ -4439,7 +4439,7 @@ static __forceinline void weapons_unit_interrupt_motor_task(long unit_index, e_a
 }
 static __forceinline void weapons_campaign_player_fired_weapon(long player_index)
 {
-    if (game_is_campaign() && game_campaign_is_multiplayer())
+    if (game_is_campaign() && game_is_cooperative())
     {
         c_player_in_game_iterator iterator;
         iterator.begin();
@@ -4447,7 +4447,7 @@ static __forceinline void weapons_campaign_player_fired_weapon(long player_index
         while (iterator.next())
         {
             if (iterator.get_index() == player_index)
-                game_engine_fade_set_state(&chud_navpoint_globals()->player_waypoints[waypoint_index], 1);
+                player_waypoint_set_action(&chud_navpoint_globals()->player_waypoints[waypoint_index], 1);
             waypoint_index++;
         }
     }
@@ -4504,7 +4504,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
         }
         if ((rounds_loaded >= rounds || bit_test(barrel_definition->flags, 2) || force) &&
             !(definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && !bit_test(barrel_definition->flags, 14) &&
-              weapon_has_infinite_ammo(weapon_index) && !force) &&
+              weapon_is_depleted(weapon_index) && !force) &&
             (rounds_loaded >= barrel_definition->rounds_per_shot || force) &&
             !(definition->m_flags.test(_weapon_definition_cannot_fire_while_boosting) && owner_unit_index != -1 &&
               ((1 << object_get_type(owner_unit_index)) & 2) && weapons_can_fire_unit_is_boosting(owner_unit_index)) &&
@@ -4527,7 +4527,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
     else
     {
         if (!(definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && !bit_test(barrel_definition->flags, 14) &&
-              weapon_has_infinite_ammo(weapon_index) && !force))
+              weapon_is_depleted(weapon_index) && !force))
             fired = true;
     }
     if (fired)
@@ -4634,8 +4634,8 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
             if (projectile_owner->unit.player_index != -1)
             {
                 if (game_is_multiplayer())
-                    game_engine_player_set_fade_state(projectile_owner->unit.player_index, 1);
-                else if (game_campaign_is_multiplayer())
+                    game_engine_set_player_waypoint_action(projectile_owner->unit.player_index, 1);
+                else if (game_is_cooperative())
                     weapons_campaign_player_fired_weapon(projectile_owner->unit.player_index);
             }
         }

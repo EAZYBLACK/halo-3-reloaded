@@ -42,7 +42,7 @@ enum e_transport_platform;
 // @address 0x82c160 ?g_network_join_data@@3Us_networking_join_data@@A
 // @address 0x10eb728 ?g_voice_queue@@3Vc_voice_queue@@A
 // @address 0x136378 network_observer_is_join_in_progress
-// @address 0x1363d0 network_observer_is_peer_joining
+// @address 0x1363d0 network_join_is_any_join_in_progress
 // @address 0x1364c0 ?record_throughput_bandwidth@c_network_observer@@AAAXJJJJ@Z
 // @address 0x3e6250 ?is_peer_joining_this_session@c_network_session@@QBA_NXZ
 // @address 0x453740 ?add_event@c_network_time_statistics@@QAAXJ@Z
@@ -194,7 +194,7 @@ static __forceinline long network_observer_join_number_of_joins_in_queue(void)
 // 0x126490
 bool network_observer_is_join_in_progress(void)
 {
-  bool join_in_progress = network_observer_is_peer_joining();
+  bool join_in_progress = network_join_is_any_join_in_progress();
   if (!join_in_progress)
   {
     e_network_join_queue_mode join_queue_mode = network_observer_join_get_join_queue_mode();
@@ -208,7 +208,7 @@ bool network_observer_is_join_in_progress(void)
 }
 
 // 0x1264e8
-bool network_observer_is_peer_joining(void)
+bool network_join_is_any_join_in_progress(void)
 {
   c_network_session *squad_session = network_observer_life_cycle_get_squad_session();
   c_network_session *group_session = network_observer_life_cycle_get_group_session();

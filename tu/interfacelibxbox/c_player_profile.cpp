@@ -63,8 +63,8 @@
 // @address 0x493ef0 ?set_map_completed_at_difficulty_level@c_player_profile_interface@@QAAXFF_N0@Z
 // @address 0x493ff0 ?get_map_completed_at_difficulty_level@c_player_profile_interface@@QBA_NFF@Z
 // @address 0x494058 ?set_unknown_flag_9c@c_player_profile_interface@@QAAXF_N0@Z
-// @address 0x494110 ?set_unknown_setting_98@c_player_profile_interface@@QAAXF_N@Z
-// @address 0x494178 ?set_unknown_setting_9a@c_player_profile_interface@@QAAXF_N@Z
+// @address 0x494110 ?set_terminals_read@c_player_profile_interface@@QAAXF_N@Z
+// @address 0x494178 ?set_terminals_read_on_legendary@c_player_profile_interface@@QAAXF_N@Z
 // @address 0x4941e0 ?set_controller_crouch_lock_enabled@c_player_profile_interface@@QAAX_N0@Z
 // @address 0x494268 ?set_campaign_difficulty@c_player_profile_interface@@QAAXW4e_campaign_difficulty_level@@_N@Z
 // @address 0x4942d0 ?set_hopper_rank@c_player_profile_interface@@QAAXJFJ_N@Z
@@ -331,17 +331,17 @@ void c_player_profile_interface::set_unknown_flag_9c(short index, bool enabled, 
 }
 
 // 0x47d1a0
-void c_player_profile_interface::set_unknown_setting_98(short value, bool dirty)
+void c_player_profile_interface::set_terminals_read(short value, bool dirty)
 {
-    dirty_or(dirty && value != campaign.unknown_setting_98);
-    campaign.unknown_setting_98 = value;
+    dirty_or(dirty && value != campaign.terminals_read);
+    campaign.terminals_read = value;
 }
 
 // 0x47d208
-void c_player_profile_interface::set_unknown_setting_9a(short value, bool dirty)
+void c_player_profile_interface::set_terminals_read_on_legendary(short value, bool dirty)
 {
-    dirty_or(dirty && value != campaign.unknown_setting_9a);
-    campaign.unknown_setting_9a = value;
+    dirty_or(dirty && value != campaign.terminals_read_on_legendary);
+    campaign.terminals_read_on_legendary = value;
 }
 
 // 0x47d270

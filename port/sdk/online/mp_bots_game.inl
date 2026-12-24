@@ -259,7 +259,7 @@ static void game_world_tick(long now_tick)
             const s_statborg_team &t = stats->teams[o.team];
             g_world_live.side_score[s] = t.round_locked ? (long)t.total : (long)t.total + (long)t.pending;
         } else if (!game_engine_has_teams()) {
-            g_world_live.side_score[s] = game_engine_get_player_score(o.handle, true);
+            g_world_live.side_score[s] = game_engine_get_player_score_for_display(o.handle, true);
         }
     }
     for (int s = 0; s < WORLD_SIDES; s++) {

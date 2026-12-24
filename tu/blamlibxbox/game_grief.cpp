@@ -23,7 +23,7 @@
 game_grief_timers g_game_grief_globals;
 
 // @address 0x90608 GetTickCount
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x129c28 global_preferences_get_ejection_count
 // @address 0x129ba0 ?global_preferences_get_betrayal_count@@YAJXZ
 // @address 0x1af658 global_preferences_set_betrayal_count
@@ -64,7 +64,7 @@ void game_grief_reset_betrayals(void)
 // @address 0x233b70 ?game_grief_record_betrayal@@YAXJ@Z
 void game_grief_record_betrayal(long player_index)
 {
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         long index = tls_player_mapping_globals()->player_input_controller_mapping[datum_index_to_absolute_index(player_index)];
         long count = global_preferences_get_betrayal_count();
         g_game_grief_globals.betrayal_decay_time = GetTickCount();
@@ -81,7 +81,7 @@ void game_grief_record_betrayal(long player_index)
 extern "C" bool game_grief_can_boot_betrayer(long)
 {
     bool result = false;
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         bool betrayal_booting_enabled = true;
         if (current_game_variant()) {
             game_options *current_options = game_grief_options_get();

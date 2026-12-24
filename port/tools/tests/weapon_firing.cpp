@@ -252,11 +252,11 @@ void check_commit() {
     reset();
     w.age = 1;
     def.m_flags.set(_weapon_definition_cannot_fire_at_maximum_age,true);
-    assert(weapon_has_infinite_ammo(gun));
+    assert(weapon_is_depleted(gun));
     step(down);
     assert(world.empty==1 && !world.calls);
     world.unlimited = true;
-    assert(!weapon_has_infinite_ammo(gun) && weapon_get_age(gun)==0);
+    assert(!weapon_is_depleted(gun) && weapon_get_age(gun)==0);
 }
 
 void check_side_effects() {

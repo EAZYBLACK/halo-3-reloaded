@@ -103,8 +103,8 @@ static __forceinline c_game_variant *game_engine_spawn_influencer_multiplayer_ge
     return 0;
 }
 
-// @address 0x21a788 game_engine_spawn_influencers_add_ally_bias
-extern "C" float game_engine_spawn_influencers_add_ally_bias(long a, long b)
+// @address 0x21a788 game_engine_get_damage_multiplier
+extern "C" float game_engine_get_damage_multiplier(long a, long b)
 {
     float result = 1.0f;
     if (current_game_engine_entry() && a != b)
@@ -1561,7 +1561,7 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
                 influencer->weight += multiplayer->boundary_inner_radius;
         }
         s_multiplayer_object_boundary_geometry_data geometry;
-        calculate_influence_boundary_geometry(object_index, &geometry, 0);
+        multiplayer_object_calculate_boundary_geometry(object_index, &geometry, 0);
         switch (multiplayer->boundary_shape)
         {
         case 1:

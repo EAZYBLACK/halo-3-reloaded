@@ -765,7 +765,7 @@ bool c_game_engine::leader_event_enabled() const
     bool result = true;
     if (game_engine_has_teams()) {
         for (long team = 0; team <= 7; team++) {
-            if (game_engine_get_team_rounds_won((e_game_team)team) >= game_engine_get_score_to_win_round()) {
+            if (game_engine_get_team_score((e_game_team)team) >= game_engine_get_score_to_win_round()) {
                 result = false;
                 break;
             }
@@ -774,7 +774,7 @@ bool c_game_engine::leader_event_enabled() const
         c_player_in_game_iterator iterator;
         default_player_iterator_begin(&iterator);
         while (iterator.next()) {
-            if (game_engine_get_player_kills(iterator.get_index()) >= game_engine_get_score_to_win_round()) {
+            if (game_engine_get_player_score(iterator.get_index()) >= game_engine_get_score_to_win_round()) {
                 result = false;
                 break;
             }
@@ -1235,8 +1235,8 @@ long c_game_engine::get_time_left_in_ticks(long user_index, bool a, bool b) cons
     return user_index;
 }
 
-// @address 0x55a910 ?is_multiplayer_object_type_allowed@c_game_engine@@UBA_NJ@Z
-bool c_game_engine::is_multiplayer_object_type_allowed(long type) const
+// @address 0x55a910 ?is_medal_allowed@c_game_engine@@UBA_NJ@Z
+bool c_game_engine::is_medal_allowed(long type) const
 {
     return true;
 }

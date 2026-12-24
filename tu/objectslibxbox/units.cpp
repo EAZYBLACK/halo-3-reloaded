@@ -167,11 +167,11 @@ struct s_game_sound_deterministic_permutation;
 // @address 0xbe458 ?normalize2d@@YAMPATreal_vector2d@@@Z
 // @address 0xb03b8 ?weapon_reloading@@YA_NJJPAF@Z
 // @address 0x360b88 ?weapon_can_be_fired@@YA_NJ@Z
-// @address 0x3671a8 ?weapon_has_infinite_ammo@@YA_NJ@Z
+// @address 0x3671a8 ?weapon_is_depleted@@YA_NJ@Z
 // @address 0xf2a78 ?object_wake@@YAXJ@Z
-// @address 0x3397c0 ?unit_update_active_camouflage@@YA_NJ@Z
+// @address 0x3397c0 ?unit_update_damage@@YA_NJ@Z
 // @address 0x33b840 ?unit_handle_weapon_state_change@@YAXJJJ@Z
-// @address 0x343cf0 unit_update_dual_wield_weapons
+// @address 0x343cf0 unit_correct_dual_wield_state
 // @address 0x361030 ?weapon_can_be_dual_wielded@@YA_NJ@Z
 // @address 0x33b5d0 ?unit_check_ping_thresholds@@YAXJMMPAJ@Z
 // @address 0x33b6e8 ?unit_compute_ping_type@@YAJJ_N00000MM@Z
@@ -210,7 +210,7 @@ struct s_game_sound_deterministic_permutation;
 // @address 0x33c808 ?unit_record_damage@@YAXJMF_NJW4e_game_team@@JE@Z
 // @address 0x33a308 ?unit_has_seat_animation@@YA_NJJF@Z
 // @address 0x343630 ?unit_active_camouflage_ding@@YAXJMM@Z
-// @address 0x343b58 ?unit_correct_dual_wield_state@@YAXJJ_N00@Z
+// @address 0x343b58 ?unit_seat_try_closing@@YAXJJ_N00@Z
 // @address 0x13b9a8 ?unit_get_zoom_magnification@@YAMJF@Z
 // @address 0x33ee58 ?unit_put_away_weapon@@YA_NJF_N@Z
 // @address 0x343eb8 ?data_mine_add_player_death_with_killer_data@@YAXPAVc_datamine@@JPBUs_damage_aftermath_result_data@@@Z
@@ -599,7 +599,7 @@ void unit_get_camera_position(long unit_index, real_point3d *position)
     bool success = true;
     if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 30) & 1) && unit->object.object_type == 0)
     {
-        biped_estimate_camera_position(unit_index, 0, 1, 0, 0, 0, 0, position);
+        biped_get_sight_position(unit_index, 0, 1, 0, 0, 0, 0, position);
     }
     else if (unit->object.parent_object_index == NONE)
     {
@@ -987,10 +987,10 @@ bool unit_update(long unit_index)
     }
     changed |= unit_update_aiming(unit_index);
     changed |= unit_update_seats(unit_index);
-    changed |= unit_update_active_camouflage(unit_index);
+    changed |= unit_update_damage(unit_index);
     unit_dialogue_update(unit_index);
     unit_update_team_index(unit_index);
-    unit_update_active_camouflage_fade(unit_index);
+    unit_update_active_camouflage(unit_index);
     unit_update_vision_mode(unit_index);
     return changed;
 }
@@ -2830,7 +2830,7 @@ void unit_seat_try_opening(long unit_index, long seat_index, bool a, bool b, boo
 
 // 0x32e0e0 natural source
 
-void unit_correct_dual_wield_state(long unit_index, long seat_index, bool a, bool b, bool opening)
+void unit_seat_try_closing(long unit_index, long seat_index, bool a, bool b, bool opening)
 {
     if (unit_index != NONE && seat_index != NONE) {
         unit_datum *unit = unit_get(unit_index);
@@ -2862,7 +2862,7 @@ static __forceinline bool units_has_two_weapons(long unit_index)
     return result;
 }
 
-extern "C" void unit_update_dual_wield_weapons(long unit_index)
+extern "C" void unit_correct_dual_wield_state(long unit_index)
 {
     bool has_two = false;
     unit_datum *unit = unit_get(unit_index);
@@ -2937,7 +2937,7 @@ void data_mine_insert_sp_actor_death(long victim_unit_index, const s_damage_afte
 
 
 // 0x323978 natural source
-bool unit_update_active_camouflage(long unit_index)
+bool unit_update_damage(long unit_index)
 {
     unit_datum *unit = unit_get(unit_index);
     bool changed = false;
@@ -3003,8 +3003,8 @@ bool unit_update_active_camouflage(long unit_index)
 }
 
 // moves the unit's active camouflage toward its target at the regrowth rate, and the second fade toward 0 or 1
-// @address 0x339a10 unit_update_active_camouflage_fade
-extern "C" void unit_update_active_camouflage_fade(long unit_index)
+// @address 0x339a10 unit_update_active_camouflage
+extern "C" void unit_update_active_camouflage(long unit_index)
 {
     bool changed = false;
     unit_datum *unit = unit_get(unit_index);
@@ -3994,7 +3994,7 @@ void unit_inventory_drop_weapon(long unit_index, short inventory_index, e_unit_d
         else
         {
             bool useful = true;
-            if (weapon_has_infinite_ammo(weapon_index))
+            if (weapon_is_depleted(weapon_index))
                 useful = false;
             if (!useful)
             {
@@ -4807,13 +4807,13 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     bool valid_owner = owner_player != NONE && unit_player != NONE;
     if (valid_owner && result->shield_damage + result->body_damage > 0.0001f)
         game_engine_player_damaged_player(owner_player, damage_owner_object, unit_player, (result->flags >> 4) & 1);
-    if (game_globals->options.game_mode == 1 && has_player && game_campaign_is_multiplayer()) {
+    if (game_globals->options.game_mode == 1 && has_player && game_is_cooperative()) {
         c_player_in_game_iterator iterator;
         iterator.begin();
         long waypoint_index = 0;
         while (iterator.next()) {
             if (iterator.get_index() == unit_player)
-                game_engine_fade_set_state((s_game_engine_fade_entry *)&chud_navpoint_globals()->waypoints[waypoint_index], 3);
+                player_waypoint_set_action((s_player_waypoint_data *)&chud_navpoint_globals()->waypoints[waypoint_index], 3);
             waypoint_index++;
         }
     }
@@ -6129,7 +6129,7 @@ bool unit_update_weapons(long unit_index)
                 weapon_owner_update(weapon_index, flags, primary ? unit->unit.primary_trigger : unit->unit.secondary_trigger);
             }
         }
-        unit_update_dual_wield_weapons(unit_index);
+        unit_correct_dual_wield_state(unit_index);
         unit_drop_unused_support_weapons(unit_index);
     }
     return changed;
@@ -6450,7 +6450,7 @@ void unit_estimate_position(long object_index, short estimate_mode, const real_p
     unit_datum *unit = unit_get(object_index);
     if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 30) & 1) && unit->object.object_type == 0)
     {
-        biped_estimate_camera_position(object_index, estimate_mode, vector1 == NULL, body_position, vector1, vector2, vector3,
+        biped_get_sight_position(object_index, estimate_mode, vector1 == NULL, body_position, vector1, vector2, vector3,
             estimated_position);
         return;
     }
@@ -6602,7 +6602,7 @@ void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit)
         s_destroy_routine_response response;
         memset(&response, 0, sizeof(response));
         response.silent = true;
-        object_kill(unit_index, 0, damage_owner_unknown(), &response, true, 0);
+        object_deplete_body_internal(unit_index, 0, damage_owner_unknown(), &response, true, 0);
         unit_delete_all_weapons(unit_index);
         unit_delete_current_equipment(unit_index);
         memset(unit->unit.grenade_counts, 0, sizeof(unit->unit.grenade_counts));
@@ -7006,7 +7006,7 @@ bool unit_fix_position(long unit_index, long p1, real_point3d const *point, real
                 }
             }
             if (reset_on_exit && (header->flags & 1) == 0)
-                object_reset(unit_index);
+                object_notify_deactivated(unit_index);
         }
     }
     else if (point2 != 0)
@@ -7689,7 +7689,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
         bool magazine_is_empty = false;
         bool magazine_has_rounds = false;
         bool infinite_ammo = unit->unit.player_index != NONE && units_pickup_game_is_multiplayer()
-            ? game_engine_player_grants_infinite_ammo(unit->unit.player_index)
+            ? game_engine_player_has_infinite_ammo(unit->unit.player_index)
             : false;
         for (long magazine_index = 0; magazine_index < weapon_definition->magazines.count(); magazine_index++)
         {

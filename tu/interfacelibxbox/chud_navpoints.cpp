@@ -282,7 +282,7 @@ long g_chud_navpoint_companion_search_timer;
 extern "C" void chud_navpoint_manager_submit_player_navpoints(c_chud_navpoint_manager *manager, long user_index, long target_player_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
-    if (tls_game_globals()->options.game_mode == 1 && !game_campaign_is_multiplayer() && manager->campaign_navpoints_enabled) {
+    if (tls_game_globals()->options.game_mode == 1 && !game_is_cooperative() && manager->campaign_navpoints_enabled) {
         long object_index = manager->campaign_object_index;
         if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, 0x1003) || !players_is_object_campaign_companion(object_index))
             manager->campaign_object_index = -1;

@@ -21,7 +21,7 @@ struct s_ai_mission_critical_unit {
 };
 typedef s_ai_mission_critical_unit s_mission_critical;
 
-// Pending sound entry: ai_sound_new_at_position reads 28-byte entries at globals + 0x40.
+// Pending sound entry: ai_handle_spatial_effect reads 28-byte entries at globals + 0x40.
 struct s_ai_sound_slot {
     short type;
     short volume;

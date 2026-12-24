@@ -57,7 +57,7 @@ static __forceinline bool simulation_queue_global_events_is_authority(const game
 }
 void simulation_queue_game_global_event_insert(e_simulation_queue_game_global_event_type event_type)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         const game_globals_storage *options = tls_game_globals();
         if (simulation_queue_global_events_is_distributed(options) && !simulation_queue_global_events_is_authority(options))
@@ -127,7 +127,7 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
             }
             break;
         case 6:
-            if (!game_is_cooperative())
+            if (!game_is_playback())
             {
                 c_simulation_world *world = simulation_get_world();
                 if (!simulation_queue_global_events_world_is_local(world))
@@ -139,7 +139,7 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
             simulation_globals_get()->reset_in_progress = true;
             break;
         case 8:
-            if (tls_game_globals()->options.game_mode == 1 && game_campaign_is_multiplayer())
+            if (tls_game_globals()->options.game_mode == 1 && game_is_cooperative())
                 players_update_for_checkpoint();
             break;
         }
@@ -169,7 +169,7 @@ void simulation_queue_game_global_event_apply_from_host(long event_type)
 // @address 0x3c5ab8 simulation_queue_game_simulation_insert
 void simulation_queue_game_simulation_insert(void)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         const game_globals_storage *options = tls_game_globals();
         if (simulation_queue_global_events_is_distributed(options) && !simulation_queue_global_events_is_authority(options))
@@ -199,7 +199,7 @@ void simulation_queue_game_simulation_insert(void)
 }
 void simulation_queue_player_event_insert(e_simulation_queue_player_event_type type, long player_index, const s_simulation_queue_player_event_data *data)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         if (simulation_queue_global_events_is_distributed(tls_game_globals()) && !simulation_queue_global_events_is_authority(tls_game_globals()))
             return;
@@ -284,7 +284,7 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
 }
 void simulation_queue_player_update_insert(const simulation_player_update *player_update)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         const game_globals_storage *options = tls_game_globals();
         if (simulation_queue_global_events_is_distributed(options) && !simulation_queue_global_events_is_authority(options))
@@ -345,7 +345,7 @@ void simulation_queue_player_update_apply(const s_simulation_queue_element *elem
 }
 void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestate_clear_data *clear_data)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         const game_globals_storage *options = tls_game_globals();
         if (simulation_queue_global_events_is_distributed(options) && !simulation_queue_global_events_is_authority(options))
@@ -404,7 +404,7 @@ void simulation_queue_gamestates_delete_apply(const s_simulation_queue_element *
 
 extern "C" void simulation_queue_editor_action_insert(game_engine_sandbox_editor_action *action)
 {
-    if (!game_is_cooperative())
+    if (!game_is_playback())
     {
         const game_globals_storage *options = tls_game_globals();
         if (simulation_queue_global_events_is_distributed(options) && !simulation_queue_global_events_is_authority(options))
@@ -606,7 +606,7 @@ void simulation_queue_sandbox_event_apply(const s_simulation_queue_element *elem
 // @address 0x3c6be0 ?simulation_queue_gamestates_delete_apply@@YAXPBUs_simulation_queue_element@@@Z
 // @address 0xb2568 ?begin_writing@c_bitstream@@QAAXJJ_N@Z
 // @address 0xb2ba0 ?finish_writing@c_bitstream@@QAAXPAJ@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0xb2960 ?quantize_real@@YAJMMMJ_N0@Z
 // @address 0x231c30 ?reset@c_bitstream@@QAAXJ@Z
 // @address 0x2322b0 ?read_value_internal@c_bitstream@@AAAKJ@Z
@@ -622,7 +622,7 @@ void simulation_queue_sandbox_event_apply(const s_simulation_queue_element *elem
 // @address 0x3d5340 ?send_player_acknowledgements@c_simulation_world@@QAAX_N@Z
 // @address 0x1c8c00 ?game_simulation_set@@YAXW4e_game_simulation_type@@@Z
 // @address 0x1c8f70 ?game_won@@YAXXZ
-// @address 0xa85c8 ?game_campaign_is_multiplayer@@YA_NXZ
+// @address 0xa85c8 ?game_is_cooperative@@YA_NXZ
 // @address 0xb8490 ?players_update_for_checkpoint@@YAXXZ
 // @address 0x3c5c10 ?simulation_queue_player_event_insert@@YAXW4e_simulation_queue_player_event_type@@JPBUs_simulation_queue_player_event_data@@@Z
 // @address 0x231ee0 ?write_bit_internal@c_bitstream@@AAAX_N@Z

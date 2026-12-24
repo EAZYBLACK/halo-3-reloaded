@@ -934,7 +934,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_index, lon
                         sample_frame = 0;
                     real_point3d translation;
                     float yaw;
-                    channel->get_pill_offset_data_for_frame(sample_frame, &translation, &yaw);
+                    channel->get_motion_data_for_frame(sample_frame, &translation, &yaw);
                     real_vector3d transformed;
                     matrix4x3_transform_vector(&world, (const real_vector3d *)&translation, &transformed);
                     real_point3d new_position;
