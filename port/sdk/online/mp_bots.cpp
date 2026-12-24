@@ -2938,6 +2938,7 @@ static unsigned int bot_map_shipped_fill(void)
 }
 
 // Bake mode (HALO3_BOT_NAV_BAKE=1, navbake.py): the survey's map of each level is written out to be shipped.
+static unsigned long bot_sim_seed(void);
 static bool bot_nav_bake_enabled(void)
 {
     static int on = -1;
@@ -2971,7 +2972,7 @@ static float bot_portal_edge_cost(int from_wp, int to_wp, float default_cost);
 
 static void bot_map_memory_save(long current_tick)
 {
-    if (!g_map_memory.active || !bot_map_graph_settled())
+    if (!g_map_memory.active || !bot_map_graph_settled() || bot_sim_seed() != 0)
         return;
     s_bot_map_file_header *header = (s_bot_map_file_header *)g_map_file_buffer;
     s_bot_waypoint *out = (s_bot_waypoint *)(g_map_file_buffer + sizeof(s_bot_map_file_header));
@@ -3143,7 +3144,8 @@ static bool bot_map_memory_begin(long current_tick)
     g_map_memory.active = true;
 
     unsigned int size = 0;
-    unsigned int status = port_storage_data_read(g_map_memory.name, g_map_file_buffer, sizeof(g_map_file_buffer), &size);
+    unsigned int status = bot_sim_seed() != 0 ? 1u
+        : port_storage_data_read(g_map_memory.name, g_map_file_buffer, sizeof(g_map_file_buffer), &size);
     const s_bot_map_file_header *header = (const s_bot_map_file_header *)g_map_file_buffer;
     const s_bot_waypoint *in = (const s_bot_waypoint *)(g_map_file_buffer + sizeof(s_bot_map_file_header));
     // (Sims only, HALO3_BOT_SIM_SURVEY=1: neither this machine's file nor the shipped map, but the level surveyed as it
@@ -5146,10 +5148,12 @@ static void nav_health_log(long now_tick)
     bot_tele_out(line);
 }
 
+extern "C" bool port_is_virtual_bot_player_id(const void *player_identifier);
 static int resolve_bot_skill_tier(long player_abs_index, const s_player_identifier &pid)
 {
     // Baked-in per-bot skill from its persona (0=Casual, 1=Solid, 2=Competitive, 3=Ace).
-    int persona_idx = (int)pid.data[4];
+    // (In an all-bot simulation this machine's own player is played by a bot too, and has none.)
+    int persona_idx = port_is_virtual_bot_player_id(&pid) ? (int)pid.data[4] : -1;
     int tier = (persona_idx >= 0 && persona_idx < k_bot_persona_count)
         ? (int)k_bot_personas[persona_idx].skill_tier
         : (int)((player_abs_index + 1) & 3);
@@ -5268,7 +5272,6 @@ static int bot_radar_node(const real_point3d &dot, float my_z, int level)
 // Everything a task is built on is something the game shows every player on screen (the waypoints over a flag, its
 // carrier, the hill, the VIP): nothing here tells a bot where an unmarked enemy is.
 
-extern "C" bool port_is_virtual_bot_player_id(const void *player_identifier);
 
 #include "mp_bots_pace.inl"
 #include "mp_bots_character.inl"
@@ -6908,6 +6911,32 @@ static bool bot_sim_enabled(void)
     return checked != 0;
 }
 
+// HALO3_BOT_SIM_SEED=<n>, simulations only: the same match again. The game's dice and the bots' both start from n, the
+// bots play on the map that ships with the game and nothing learned is kept. Two runs of one build then go the same
+// way tick by tick ("botsim SUM" lines, repeat.py), so builds that ought to play alike can be told apart. 0 is off.
+static unsigned long bot_sim_seed(void)
+{
+    static unsigned long seed;
+    static bool asked;
+    if (!asked) {
+        asked = true;
+        const char *v = bot_sim_enabled() ? getenv("HALO3_BOT_SIM_SEED") : 0;
+        for (; v && *v >= '0' && *v <= '9'; v++)
+            seed = seed * 10 + (unsigned long)(*v - '0');
+    }
+    return seed;
+}
+
+static unsigned int sum_add(unsigned int sum, const void *data, unsigned int size)
+{
+    const unsigned char *bytes = (const unsigned char *)data;
+    for (unsigned int i = 0; i < size; i++)
+        sum = (sum ^ bytes[i]) * 16777619u;
+    return sum;
+}
+
+static unsigned int g_sim_input_sum = 2166136261u; // everything the bots pressed since the last "botsim SUM" line
+
 // The playtest log. The lines a simulation writes (what each bot is doing once a second, the things it decides, the
 // score), written to a file during a person's own matches with the bots, so what the bots did in a playtest can be
 // looked at afterwards (port/tools/botsim's scripts read it as they read a simulation's log). Only on a machine where
@@ -7925,6 +7954,13 @@ extern "C" bool port_bot_sim_enabled(void)
     return bot_sim_enabled();
 }
 
+// The dice a match starts with: as the game rolled them, or a seeded simulation's own (HALO3_BOT_SIM_SEED).
+extern "C" unsigned long port_bot_sim_match_seed(unsigned long rolled)
+{
+    const unsigned long seed = bot_sim_seed();
+    return seed != 0 ? seed : rolled;
+}
+
 // The simulation director. From the main menu it opens the Custom Games lobby (the same call the menu entry
 // makes); once the lobby has had its bots for a few seconds it starts the countdown (the same call Start Game
 // makes). After a match the game returns to the lobby and the next match starts the same way.
@@ -8202,11 +8238,39 @@ static const float *director_heat(int self)
     return g_director.heat[self & 15];
 }
 
+// A seeded simulation's tick: the bots' dice set at the start of a match, then one line that sums up the state of the
+// match as this tick finds it (the game's dice, every player's body) and what the bots pressed since the last line.
+static void sim_seed_tick(long now_tick, bool first, s_data_array *players)
+{
+    if (first)
+        g_bot_rng = (0x4833B075u ^ (unsigned int)(bot_sim_seed() * 2654435761ul)) | 1u;
+    unsigned int bodies = 2166136261u;
+    for (long i = 0; i < 16; i++) {
+        const player_datum *pl = (const player_datum *)datum_try_and_get_absolute(players, i);
+        const unit_datum *u = (pl && pl->unit_index != NONE)
+            ? (const unit_datum *)object_try_and_get_unsafe_and_verify_type(pl->unit_index, _object_mask_unit) : 0;
+        if (!u)
+            continue;
+        bodies = sum_add(bodies, &i, sizeof(i));
+        bodies = sum_add(bodies, &u->object.position, sizeof(u->object.position));
+        bodies = sum_add(bodies, &u->unit.aiming_vector, sizeof(u->unit.aiming_vector));
+        bodies = sum_add(bodies, &u->object.shield_vitality, sizeof(u->object.shield_vitality));
+        bodies = sum_add(bodies, &u->object.body_vitality, sizeof(u->object.body_vitality));
+    }
+    char line[128];
+    csnzprintf(line, sizeof(line), "botsim SUM t=%ld game=%08lx bodies=%08x input=%08x dice=%08x\n", now_tick,
+        *TLS_RANDOM_SEED, bodies, g_sim_input_sum, g_bot_rng);
+    bot_tele_out(line);
+    g_sim_input_sum = 2166136261u;
+}
+
 static void bots_shared_tick(long now_tick, s_data_array *players)
 {
     if (now_tick == g_shared_tick)
         return;
     bool restarted = (now_tick < g_shared_tick);
+    if (bot_sim_seed() != 0)
+        sim_seed_tick(now_tick, restarted || g_shared_tick < 0, players);
     g_shared_tick = now_tick;
     nav_ensure_built(now_tick);
     places_tick(now_tick);
@@ -9014,7 +9078,7 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
     out->target_player_index = aimed->unit.player_index;
 }
 
-extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *out_player_action)
+static bool bot_play_turn(long player_absolute_index, void *out_player_action)
 {
     if (player_absolute_index < 0 || player_absolute_index >= 16 || !out_player_action)
         return false;
@@ -15949,4 +16013,15 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     }
 
     return true;
+}
+
+// One bot's turn: what it presses this tick (called for each bot by the game that hosts the match).
+extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *out_player_action)
+{
+    const bool acts = bot_play_turn(player_absolute_index, out_player_action);
+    if (acts && bot_sim_seed() != 0) {
+        g_sim_input_sum = sum_add(g_sim_input_sum, &player_absolute_index, sizeof(player_absolute_index));
+        g_sim_input_sum = sum_add(g_sim_input_sum, out_player_action, sizeof(player_action));
+    }
+    return acts;
 }
