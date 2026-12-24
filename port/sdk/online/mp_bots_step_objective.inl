@@ -5,6 +5,7 @@ bool s_bot_now::objective()
     // Thought about again every second or so, and at once when the bot picks up or loses a flag, bomb or ball.
     carried = bot_carried_objective(my_player_index);
     reasoning = !test_journey && !in_vehicle ? reason_mode() : 0;
+    one_mind = reasoning == 2 && !bot_ab_off(player_absolute_index, _bot_ab_choice);
     if (reasoning==2) {
         const int p=player_absolute_index & 15;
         s_strategy_input context={};
@@ -71,6 +72,8 @@ bool s_bot_now::objective()
             if (!carried)
                 director_task((int)player_absolute_index, chosen);
         }
+        if (one_mind && (carried != 0) == brain.task_carrying && keeps_task(chosen))
+            chosen = task;
         if (chosen.kind != task.kind || chosen.key != task.key || chosen.player_abs != task.player_abs) {
             if (reasoning==2) {
                 brain.route_tick=brain.hold_until_tick=brain.regroup_until_tick=0;

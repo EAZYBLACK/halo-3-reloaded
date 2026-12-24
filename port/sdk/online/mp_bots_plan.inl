@@ -582,9 +582,8 @@ static void plan_after_fight(s_bot_brain &brain, const s_plan_ctx &c)
     brain.plan_progress_tick = c.now_tick;
 }
 
-// Keeps the plan up to date, thinks again when it is time, and says where it leads (false: no plan, the bot goes by
-// what it did before plans: the tracker, gunfire, roaming).
-static bool bot_plan_tick(s_bot_brain &brain, const s_plan_ctx &c, real_point3d *out_target, int *out_mode)
+// Is the plan in hand still on, and has it got there? False when this is no time for plans at all.
+static bool plan_keep(s_bot_brain &brain, const s_plan_ctx &c)
 {
     const long now = c.now_tick;
     const int slot = plan_side_slot(c.side);
@@ -746,6 +745,139 @@ static bool bot_plan_tick(s_bot_brain &brain, const s_plan_ctx &c, real_point3d 
             }
         }
     }
+    return true;
+}
+
+// Everything there would be to do, with what it is worth: consider(kind, worth, player, teammate, where, as of, waypoint).
+template <class F>
+static void plan_offers(s_bot_brain &brain, const s_plan_ctx &c, const s_bot_temper &tp, F consider)
+{
+    const long now = c.now_tick;
+    const int slot = plan_side_slot(c.side);
+    // After the one who got away: for ten seconds after losing sight of him, and for as long after that as
+    // someone on the side keeps seeing him.
+    bool hunting_still = (brain.plan_kind == _plan_hunt && brain.recent_target_player_index != NONE &&
+        brain.plan_player == (int)(brain.recent_target_player_index & 0xFFFF) && now - brain.plan_pos_tick <= 300);
+    if (brain.recent_target_player_index != NONE && (now - brain.target_lost_tick <= 300 || hunting_still)) {
+        int e = (int)(brain.recent_target_player_index & 0xFFFF);
+        if (plan_player_alive(e)) {
+            real_point3d pos = brain.last_known_enemy_pos;
+            long pos_tick = brain.target_lost_tick;
+            bool weak = brain.last_known_enemy_weak;
+            if (slot >= 0 && g_plan_seen[slot][e].tick > pos_tick) {
+                pos = g_plan_seen[slot][e].pos;
+                pos_tick = g_plan_seen[slot][e].tick;
+                weak = g_plan_seen[slot][e].weak;
+            }
+            float d = vec_dist(c.my_pos, pos);
+            if (brain.plan_kind == _plan_hunt && brain.plan_player == e)
+                pos = brain.plan_pos; // (keeps the stage it has got to)
+            // (One or two go after a man who got away. The whole side on his heels leaves everyone else of
+            // theirs a free hand, so each one already after him makes it less worth joining in.)
+            float crowd = (slot >= 0 && !bot_ab_off(c.abs, _bot_ab_spread))
+                ? 0.7f * (float)plan_others_on(c.abs, c.side, _plan_hunt, e, pos) : 0.0f;
+            consider(_plan_hunt, 3.0f + 0.8f * tp.bold - 1.2f * bot_char_wary_of(c.abs, e) + (weak ? 1.5f : 0.0f) -
+                (c.cur_shield < 0.4f - 0.1f * tp.bold ? 1.5f : 0.0f) - d * 0.02f - crowd,
+                e, -1, pos, pos_tick, -1);
+        }
+    }
+    // To a teammate's fight.
+    if (slot >= 0) {
+        for (int m = 0; m < 16; m++) {
+            const s_obj_player &mo = g_obj_players[m];
+            if (m == c.abs || !plan_player_alive(m) || mo.side != c.side)
+                continue;
+            int enemy = -1;
+            real_point3d epos;
+            long tick = 0;
+            if (!plan_fight_of(m, now, &enemy, &epos, &tick))
+                continue;
+            if (!plan_player_alive(enemy) || now < tick || now - tick > 150)
+                continue;
+            float d = vec_dist(c.my_pos, epos);
+            if (d > 42.0f || d < 6.0f)
+                continue;
+            // (Someone with no shield left is one more to be rescued, not help.)
+            float s = 2.2f + 0.7f * tp.team - d * 0.03f - (c.cur_shield < 0.35f - 0.12f * tp.bold ? 1.4f : 0.0f) -
+                0.7f * (float)plan_others_on(c.abs, c.side, _plan_support, enemy, epos) - brain.positional * 0.6f;
+            if (g_plan_seen[slot][enemy].weak)
+                s += 0.7f;
+            if (!mo.bot)
+                s += 0.5f; // (a person on the side: worth backing up)
+            else if (now - g_brains[m].last_damage_tick <= 60)
+                s += 0.5f; // (and one taking hits)
+            if (brain.plan_kind == _plan_support && brain.plan_player == enemy)
+                epos = brain.plan_pos;
+            consider(_plan_support, s, enemy, m, epos, tick, -1);
+        }
+        // To where the side last saw an enemy.
+        int seen_e = -1;
+        long seen_tick = 0;
+        for (int e = 0; e < 16; e++) {
+            const s_plan_sighting &s = g_plan_seen[slot][e];
+            if (s.tick != 0 && now >= s.tick && now - s.tick <= 300 && plan_player_alive(e) && s.tick > seen_tick &&
+                vec_dist(c.my_pos, s.pos) > 8.0f && vec_dist(c.my_pos, s.pos) < 70.0f)
+            {
+                seen_tick = s.tick;
+                seen_e = e;
+            }
+        }
+        if (seen_e >= 0) {
+            const real_point3d &sp = g_plan_seen[slot][seen_e].pos;
+            float d = vec_dist(c.my_pos, sp);
+            consider(_plan_push, 1.4f + 0.5f * tp.bold - d * 0.012f - 0.4f * (float)plan_others_on(c.abs, c.side, _plan_push, -1, sp) -
+                brain.positional * 0.5f, -1, -1, brain.plan_kind == _plan_push ? brain.plan_pos : sp, seen_tick, -1);
+        }
+    }
+    // To gunfire.
+    if (c.action_heard) {
+        float d = vec_dist(c.my_pos, c.action_pos);
+        consider(_plan_investigate, 1.5f + 0.45f * tp.bold - 0.25f * tp.patient - d * 0.02f, -1, -1,
+            brain.plan_kind == _plan_investigate ? brain.plan_pos : c.action_pos, now, -1);
+    }
+    // Rotate to contest / time a power weapon, powerup (Overshield / Active Camo), or strong equipment pad!
+    {
+        float pad_score = 0.0f;
+        real_point3d pad_pos = c.my_pos;
+        int pad_node = -1;
+        int pad_idx = bot_control_best_pad(c.abs, c.side, c.my_pos, now, c.primary_def, c.other_def,
+            c.held_value, c.other_value, c.has_equipment, c.game_obj_first, &pad_score, &pad_pos, &pad_node);
+        if (pad_idx >= 0) {
+            consider(_plan_control, pad_score + 0.25f * tp.reach, pad_idx, -1, pad_pos, now, pad_node);
+        }
+    }
+    // Away from a vehicle it cannot hurt.
+    if (brain.big_vehicle != NONE && now - brain.big_tick <= 240 && brain.big_danger >= 2.0f &&
+        now - brain.rush_tick > 30)
+    {
+        consider(_plan_relocate, 3.6f, -1, -1, brain.plan_kind == _plan_relocate ? brain.plan_pos : brain.big_pos, brain.big_tick, -1);
+    }
+}
+
+// Where exactly: off to the side of a teammate's enemy, near where the side saw one, out of a vehicle's sight. False: there is
+// no such place.
+static bool plan_where(const s_bot_brain &brain, const s_plan_ctx &c, const s_bot_temper &tp, int kind, int player, int mate,
+    const real_point3d &pos, int *node)
+{
+    if (kind == _plan_support)
+        *node = plan_pick_flank(c.my_pos, pos, mate >= 0 ? &g_obj_players[mate].pos : 0, 6.0f, 16.0f, c.abs, c.now_tick,
+            c.side, player, tp);
+    else if (kind == _plan_push)
+        *node = plan_pick_flank(c.my_pos, pos, 0, 4.0f, 12.0f, c.abs, c.now_tick, c.side, -1, tp);
+    else if (kind == _plan_relocate) {
+        *node = plan_pick_relocate(c.my_pos, brain.big_pos, c.side, c.abs, c.now_tick);
+        return *node >= 0;
+    }
+    return true;
+}
+
+// Keeps the plan up to date, thinks again when it is time, and says where it leads (false: no plan, the bot goes by
+// what it did before plans: the tracker, gunfire, roaming).
+static bool bot_plan_tick(s_bot_brain &brain, const s_plan_ctx &c, real_point3d *out_target, int *out_mode)
+{
+    const long now = c.now_tick;
+    if (!plan_keep(brain, c))
+        return false;
 
     // ---- Time to think again? ----
     bool think = !c.fighting && !c.retreating &&
@@ -761,7 +893,7 @@ static bool bot_plan_tick(s_bot_brain &brain, const s_plan_ctx &c, real_point3d 
         float best = 1.0f + (c.holding_spot ? 0.6f + 0.7f * (tp.patient > 0.0f ? tp.patient : 0.0f) +
             (brain.settle_recharge ? 1.2f : 0.0f) : 0.0f) + (brain.plan_kind == _plan_none ? 0.3f : 0.0f);
         bool current_still_on = false; // (the plan in hand came up again as an option, and not a hopeless one)
-        auto consider = [&](int kind, float score, int player, int mate, const real_point3d &pos, long pos_tick) {
+        auto consider = [&](int kind, float score, int player, int mate, const real_point3d &pos, long pos_tick, int node) {
             if (!plan_task_allows(c, pos))
                 return;
             if (kind==c.preferred && score>0.f) score+=0.65f;
@@ -782,109 +914,12 @@ static bool bot_plan_tick(s_bot_brain &brain, const s_plan_ctx &c, real_point3d 
                 best_mate = mate;
                 best_pos = pos;
                 best_pos_tick = pos_tick;
+                if (node >= 0)
+                    best_node = node;
             }
         };
 
-        // After the one who got away: for ten seconds after losing sight of him, and for as long after that as
-        // someone on the side keeps seeing him.
-        bool hunting_still = (brain.plan_kind == _plan_hunt && brain.recent_target_player_index != NONE &&
-            brain.plan_player == (int)(brain.recent_target_player_index & 0xFFFF) && now - brain.plan_pos_tick <= 300);
-        if (brain.recent_target_player_index != NONE && (now - brain.target_lost_tick <= 300 || hunting_still)) {
-            int e = (int)(brain.recent_target_player_index & 0xFFFF);
-            if (plan_player_alive(e)) {
-                real_point3d pos = brain.last_known_enemy_pos;
-                long pos_tick = brain.target_lost_tick;
-                bool weak = brain.last_known_enemy_weak;
-                if (slot >= 0 && g_plan_seen[slot][e].tick > pos_tick) {
-                    pos = g_plan_seen[slot][e].pos;
-                    pos_tick = g_plan_seen[slot][e].tick;
-                    weak = g_plan_seen[slot][e].weak;
-                }
-                float d = vec_dist(c.my_pos, pos);
-                if (brain.plan_kind == _plan_hunt && brain.plan_player == e)
-                    pos = brain.plan_pos; // (keeps the stage it has got to)
-                // (One or two go after a man who got away. The whole side on his heels leaves everyone else of
-                // theirs a free hand, so each one already after him makes it less worth joining in.)
-                float crowd = (slot >= 0 && !bot_ab_off(c.abs, _bot_ab_spread))
-                    ? 0.7f * (float)plan_others_on(c.abs, c.side, _plan_hunt, e, pos) : 0.0f;
-                consider(_plan_hunt, 3.0f + 0.8f * tp.bold - 1.2f * bot_char_wary_of(c.abs, e) + (weak ? 1.5f : 0.0f) -
-                    (c.cur_shield < 0.4f - 0.1f * tp.bold ? 1.5f : 0.0f) - d * 0.02f - crowd,
-                    e, -1, pos, pos_tick);
-            }
-        }
-        // To a teammate's fight.
-        if (slot >= 0) {
-            for (int m = 0; m < 16; m++) {
-                const s_obj_player &mo = g_obj_players[m];
-                if (m == c.abs || !plan_player_alive(m) || mo.side != c.side)
-                    continue;
-                int enemy = -1;
-                real_point3d epos;
-                long tick = 0;
-                if (!plan_fight_of(m, now, &enemy, &epos, &tick))
-                    continue;
-                if (!plan_player_alive(enemy) || now < tick || now - tick > 150)
-                    continue;
-                float d = vec_dist(c.my_pos, epos);
-                if (d > 42.0f || d < 6.0f)
-                    continue;
-                // (Someone with no shield left is one more to be rescued, not help.)
-                float s = 2.2f + 0.7f * tp.team - d * 0.03f - (c.cur_shield < 0.35f - 0.12f * tp.bold ? 1.4f : 0.0f) -
-                    0.7f * (float)plan_others_on(c.abs, c.side, _plan_support, enemy, epos) - brain.positional * 0.6f;
-                if (g_plan_seen[slot][enemy].weak)
-                    s += 0.7f;
-                if (!mo.bot)
-                    s += 0.5f; // (a person on the side: worth backing up)
-                else if (now - g_brains[m].last_damage_tick <= 60)
-                    s += 0.5f; // (and one taking hits)
-                if (brain.plan_kind == _plan_support && brain.plan_player == enemy)
-                    epos = brain.plan_pos;
-                consider(_plan_support, s, enemy, m, epos, tick);
-            }
-            // To where the side last saw an enemy.
-            int seen_e = -1;
-            long seen_tick = 0;
-            for (int e = 0; e < 16; e++) {
-                const s_plan_sighting &s = g_plan_seen[slot][e];
-                if (s.tick != 0 && now >= s.tick && now - s.tick <= 300 && plan_player_alive(e) && s.tick > seen_tick &&
-                    vec_dist(c.my_pos, s.pos) > 8.0f && vec_dist(c.my_pos, s.pos) < 70.0f)
-                {
-                    seen_tick = s.tick;
-                    seen_e = e;
-                }
-            }
-            if (seen_e >= 0) {
-                const real_point3d &sp = g_plan_seen[slot][seen_e].pos;
-                float d = vec_dist(c.my_pos, sp);
-                consider(_plan_push, 1.4f + 0.5f * tp.bold - d * 0.012f - 0.4f * (float)plan_others_on(c.abs, c.side, _plan_push, -1, sp) -
-                    brain.positional * 0.5f, -1, -1, brain.plan_kind == _plan_push ? brain.plan_pos : sp, seen_tick);
-            }
-        }
-        // To gunfire.
-        if (c.action_heard) {
-            float d = vec_dist(c.my_pos, c.action_pos);
-            consider(_plan_investigate, 1.5f + 0.45f * tp.bold - 0.25f * tp.patient - d * 0.02f, -1, -1,
-                brain.plan_kind == _plan_investigate ? brain.plan_pos : c.action_pos, now);
-        }
-        // Rotate to contest / time a power weapon, powerup (Overshield / Active Camo), or strong equipment pad!
-        {
-            float pad_score = 0.0f;
-            real_point3d pad_pos = c.my_pos;
-            int pad_node = -1;
-            int pad_idx = bot_control_best_pad(c.abs, c.side, c.my_pos, now, c.primary_def, c.other_def,
-                c.held_value, c.other_value, c.has_equipment, c.game_obj_first, &pad_score, &pad_pos, &pad_node);
-            if (pad_idx >= 0) {
-                consider(_plan_control, pad_score + 0.25f * tp.reach, pad_idx, -1, pad_pos, now);
-                if (best_kind == _plan_control && best_player == pad_idx)
-                    best_node = pad_node;
-            }
-        }
-        // Away from a vehicle it cannot hurt.
-        if (brain.big_vehicle != NONE && now - brain.big_tick <= 240 && brain.big_danger >= 2.0f &&
-            now - brain.rush_tick > 30)
-        {
-            consider(_plan_relocate, 3.6f, -1, -1, brain.plan_kind == _plan_relocate ? brain.plan_pos : brain.big_pos, brain.big_tick);
-        }
+        plan_offers(brain, c, tp, consider);
 
         if (best_kind == _plan_none) {
             // Nothing better to do than nothing much: a plan still on is seen through, not dropped for that.
@@ -895,19 +930,8 @@ static bool bot_plan_tick(s_bot_brain &brain, const s_plan_ctx &c, real_point3d 
         } else {
             bool same = (best_kind == brain.plan_kind && best_player == brain.plan_player);
             if (!same) {
-                // Where exactly: off to the side of a teammate's enemy, near where the side saw one, out of a
-                // vehicle's sight.
-                if (best_kind == _plan_support) {
-                    const real_point3d *mp = (best_mate >= 0) ? &g_obj_players[best_mate].pos : 0;
-                    best_node = plan_pick_flank(c.my_pos, best_pos, mp, 6.0f, 16.0f, c.abs, now,
-                        c.side, best_player, tp);
-                } else if (best_kind == _plan_push) {
-                    best_node = plan_pick_flank(c.my_pos, best_pos, 0, 4.0f, 12.0f, c.abs, now, c.side, -1, tp);
-                } else if (best_kind == _plan_relocate) {
-                    best_node = plan_pick_relocate(c.my_pos, brain.big_pos, c.side, c.abs, now);
-                    if (best_node < 0)
-                        best_kind = _plan_none; // (nowhere to go: stay in cover)
-                }
+                if (!plan_where(brain, c, tp, best_kind, best_player, best_mate, best_pos, &best_node))
+                    best_kind = _plan_none; // (nowhere to go: stay in cover)
                 if (best_kind != _plan_none && brain.plan_kind != _plan_none)
                     plan_end(brain, c, 4);
             }
