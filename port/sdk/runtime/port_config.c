@@ -1447,6 +1447,19 @@ const char *port_config_variable(int setting) { return valid(setting) ? k_settin
 int port_config_live(int setting) { return valid(setting) && k_settings[setting].live; }
 int port_config_locked(int setting) { return valid(setting) && g_config.locked[setting]; }
 
+static const char *g_unavailable[PORT_SETTING_COUNT];
+
+void port_config_set_unavailable(int setting, const char *why)
+{
+    if (valid(setting))
+        __atomic_store_n(&g_unavailable[setting], why, __ATOMIC_RELEASE);
+}
+
+const char *port_config_unavailable(int setting)
+{
+    return valid(setting) ? __atomic_load_n(&g_unavailable[setting], __ATOMIC_ACQUIRE) : 0;
+}
+
 const char *port_config_default(int setting)
 {
     if (!valid(setting))

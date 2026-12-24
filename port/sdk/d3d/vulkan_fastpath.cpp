@@ -43,11 +43,6 @@ s_gpu_fastpath *gpu_fp_from_device(s_gpu_backend *device)
     return reinterpret_cast<s_gpu_fastpath *>(vulkan_gpu_native_backend(device));
 }
 
-bool gpu_fp_device_lost(const s_gpu_fastpath *fp)
-{
-    return fp && __atomic_load_n(&vk_of(fp)->loss_reported, __ATOMIC_ACQUIRE) != 0;
-}
-
 bool gpu_fp_supports_xenos_abi6(s_gpu_fastpath *fp)
 {
     return fp != 0 && vulkan_backend_supports_xenos_abi6(vk_of(fp));
