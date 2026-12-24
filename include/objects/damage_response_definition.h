@@ -24,7 +24,7 @@ struct s_damage_response_class
     short type;
     unsigned short flags;
     s_damage_response_screen_flash_definition screen_flash;
-    s_damage_response_screen_tint_definition motion_blur;
+    s_damage_response_motion_blur_definition motion_blur;
     s_damage_response_directional_flash directional_flash;
     s_damage_response_rumble_frequency rumble[2];
     s_damage_response_camera_impulse_definition camera_impulse;

@@ -10,7 +10,7 @@ struct s_rasterizer_tiling_state;
 
 extern "C" {
 extern __declspec(thread) s_effect_render_globals *g_effect_render_globals;
-extern s_player_tuning g_player_render_tuning;
+extern s_performance_throttles g_player_render_tuning;
 }
 
 #endif

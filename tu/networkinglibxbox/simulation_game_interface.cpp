@@ -622,9 +622,9 @@ bool simulation_game_build_player_prediction(long player_index, struct s_player_
     return result;
 }
 
-static __forceinline mover_state *u_networkinglibxbox_simulation_game_interface_unit_control_get(unit_datum *unit)
+static __forceinline s_action_state *u_networkinglibxbox_simulation_game_interface_unit_control_get(unit_datum *unit)
 {
-    return (mover_state *)((char *)unit + unit->unit.action_offset);
+    return (s_action_state *)((char *)unit + unit->unit.action_offset);
 }
 static __forceinline void u_networkinglibxbox_simulation_game_interface_apply_predicted_object(long object_index, const real_point3d *position,
     const real_vector3d *forward, const real_vector3d *up, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity)

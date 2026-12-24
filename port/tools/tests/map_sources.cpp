@@ -23,13 +23,13 @@ struct s_cache_file_header {
     int creation_date, shared_map_usage, shared_creation_date[3], footer_signature;
     struct { int hashes[4]; } digest;
 };
-struct s_xenon_game_state_file {
+struct s_cached_map_file {
     void *handle, *overlapped_handle;
     s_cache_file_header header;
     char buffer[256];
 };
 struct {
-    s_xenon_game_state_file files[15];
+    s_cached_map_file files[15];
     long active_file_index, pending_file_index, cached_map_file_index, cached_map_level;
 } xenon_game_state_globals;
 struct s_cache_files_windows_cached_map { struct { char m_string[128]; } name; long level; };
@@ -69,7 +69,7 @@ int DeleteFileA(const char *) { ++deletes; return 1; }
 void cached_map_file_get_path(e_map_file_index, char *, unsigned int) {}
 unsigned long cached_map_file_get_size(e_map_file_index) { return 1; }
 const char *cached_map_file_get_directory(e_map_file_index) { return "cache0:"; }
-bool cached_map_file_open(s_xenon_game_state_file *, const char *)
+bool cached_map_file_open(s_cached_map_file *, const char *)
 {
     std::fputs("Tried to open a numbered Xbox map slot\n", stderr);
     std::exit(1);
@@ -80,7 +80,7 @@ s_file_handle cache_files_windows_handle_from_slot(void *slot) { return {slot}; 
 void cache_files_windows_header_construct(s_cache_file_header *) {}
 bool cache_files_windows_read_header(const char *, s_cache_file_header *) { std::exit(1); }
 int CompareFileTime(const FILETIME *, const FILETIME *) { return 0; }
-s_xenon_game_state_file *cached_map_file_get_for_level(long i) { return &xenon_game_state_globals.files[i]; }
+s_cached_map_file *cached_map_file_get_for_level(long i) { return &xenon_game_state_globals.files[i]; }
 void cached_map_file_close(long i) { CHECK(i >= 3 && i < 15); }
 struct s_failed_map { int failure_count; };
 s_failed_map *find_failed_map(const char *) { return nullptr; }

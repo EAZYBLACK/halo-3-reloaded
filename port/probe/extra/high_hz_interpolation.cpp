@@ -641,12 +641,12 @@ void record_first_person(s_tick_record *record)
     }
 }
 
-bool camera_result_valid(const s_player_block *block)
+bool camera_result_valid(const s_observer *block)
 {
     return block->result_valid && block->camera_result.location.cluster_reference.bsp_index != -1;
 }
 
-real_point3d observer_world_focus_point(const s_player_block *block)
+real_point3d observer_world_focus_point(const s_observer *block)
 {
     real_point3d p = block->focus_point;
     if (block->is_relative) {
@@ -1055,7 +1055,7 @@ void blend_first_person(const s_tick_record *previous, float t, s_blend_counts *
 // following_camera_update_acceleration), which it moves every main-loop pass toward a target that changes on ticks
 // (1.5-3 mm a pass in a Banshee or Chopper). That offset is not part of the anchor: it is drawn as it is now, as are
 // the look-driven orbit arm and the camera's collision.
-real_point3d camera_anchor(long user, const s_player_block *block)
+real_point3d camera_anchor(long user, const s_observer *block)
 {
     real_point3d anchor = observer_world_focus_point(block);
     real_vector3d offset;
@@ -1176,14 +1176,14 @@ bool vehicle_pitch_range_turn(long user, const s_tick_record *previous, const s_
 bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *record, bool same_tick, long time, float t)
 {
     bool cinematic_cut = false;
-    s_player_globals *observer = g_observer_globals;
+    s_observer_globals *observer = g_observer_globals;
     for (long user = 0; user < 4; user++) {
         s_camera_record *seen = &record->cameras[user];
         if (observer == 0 || !camera_result_valid(&observer->observers[user])) {
             seen->valid = false;
             continue;
         }
-        s_player_block *block = &observer->observers[user];
+        s_observer *block = &observer->observers[user];
         s_observer_result *result = &block->camera_result;
         const real_point3d anchor = camera_anchor(user, block);
         if (same_tick && seen->valid &&
@@ -1468,7 +1468,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
 // Each user's camera position as published, before record_and_blend_cameras moves it.
 void published_camera_positions(real_point3d positions[4])
 {
-    const s_player_globals *observer = g_observer_globals;
+    const s_observer_globals *observer = g_observer_globals;
     for (long user = 0; user < 4; user++) {
         if (observer != 0)
             positions[user] = observer->observers[user].camera_result.position;
@@ -1480,7 +1480,7 @@ void published_camera_positions(real_point3d positions[4])
 // How far record_and_blend_cameras moved each user's camera this frame (zero: drawn as published).
 void record_camera_offsets(const s_tick_record *record, const real_point3d positions[4])
 {
-    const s_player_globals *observer = g_observer_globals;
+    const s_observer_globals *observer = g_observer_globals;
     for (long user = 0; user < 4; user++) {
         real_vector3d *offset = &g_interpolation.camera_offset[user];
         offset->i = offset->j = offset->k = 0.0f;
@@ -1843,7 +1843,7 @@ void render_interpolation_apply()
     if (globals->trace) {
         // wall ms, game time, leftover, blend factor, user 0's camera as drawn and as published, objects blended (of
         // them moving), first-person weapon slots blended, HUD navpoints and tracked targets blended
-        const s_player_globals *observer = g_observer_globals;
+        const s_observer_globals *observer = g_observer_globals;
         const s_camera_record *published = &record->cameras[0];
         if (observer != 0 && published->valid) {
             const s_observer_result *drawn = &observer->observers[0].camera_result;

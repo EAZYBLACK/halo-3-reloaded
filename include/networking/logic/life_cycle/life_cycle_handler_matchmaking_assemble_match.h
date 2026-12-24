@@ -8,7 +8,7 @@
 #include "networking/logic/logic_matchmaking_composition_data_types.h"
 #include "networking/life_cycle_session_address_state_types.h"
 
-struct s_life_cycle_qos_request;
+struct s_transport_qos_listener_stats;
 
 class c_life_cycle_state_handler_matchmaking_assemble_match : public c_life_cycle_state_handler {
 public:
@@ -36,9 +36,9 @@ private:
     unsigned long m_qos_listener_stats_query_time;
     unsigned long m_last_qos_listener_data_replies_sent;
     // match: 0x3ff8b0: the address state is eight-byte aligned and cleared with doubleword stores.
-    __declspec(align(8)) s_life_cycle_session_address_state m_address_state;
+    __declspec(align(8)) s_qos_listener_data m_address_state;
 };
 
-extern "C" bool life_cycle_initialize_qos_request(const void *description, s_life_cycle_qos_request *request);
+extern "C" bool life_cycle_initialize_qos_request(const void *description, s_transport_qos_listener_stats *request);
 
 #endif // NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_HANDLER_MATCHMAKING_ASSEMBLE_MATCH_H

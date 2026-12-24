@@ -24,10 +24,10 @@ bool squad_set_objective(long squad_index, short objective_index, short task_ind
 void objectives_initialize_for_new_map();
 
 struct s_task;
-struct s_task_group;
+struct c_clump_behavior_state;
 
 extern "C" long task_get_movement(short team, s_task *task);
-extern "C" short task_group_compute_next_state(s_task_group *group, float *a, float *b);
+extern "C" short task_group_compute_next_state(c_clump_behavior_state *group, float *a, float *b);
 extern "C" void objective_handle_death(short objective_index,short task_index,long actor_index);
 extern "C" short ai_scripting_task_status(long ai_index);
 extern "C" bool ai_scripting_set_task(long ai_index,long objective_name,long task_name);

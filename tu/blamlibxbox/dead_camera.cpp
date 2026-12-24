@@ -2,7 +2,7 @@
 // @flags /TP /O2 /Oc
 // @address 0x781494 ?g_observer_default_field_of_view@@3MA
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 #include "math/matrix_math_types.h"
 #include "math/real_math_types.h"
 #include "math/real_math.h"

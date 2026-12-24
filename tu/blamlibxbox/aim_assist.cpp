@@ -101,7 +101,7 @@
 #include "memory/data_typed_access.h"
 #include "objects/object_type_access.h"
 
-__declspec(thread) s_user_globals *player_mapping_globals;
+__declspec(thread) s_player_mapping_globals *player_mapping_globals;
 
 struct s_aim_assist_control_result
 {

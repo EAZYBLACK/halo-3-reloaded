@@ -819,7 +819,7 @@ bool c_gui_screen_saved_film_snippet::handle_list_item_chosen(const c_controller
                 {
                     if (!saved_film_reset_cameras_to_authored())
                     {
-                        s_saved_film_timer_globals *timer = &g_saved_film_timer_globals;
+                        s_saved_film_manager_globals *timer = &g_saved_film_timer_globals;
                         if (!timer->playback_aborted)
                         {
                             timer->playback_aborted = true;

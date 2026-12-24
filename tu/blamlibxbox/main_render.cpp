@@ -517,11 +517,11 @@ extern "C" void main_render_sync_rasterizer_memory(c_rasterizer_xenon_memory *me
 }
 // @address 0x757548 g_game_tuning_players
 // @address 0x160f28 main_render_update_timing_config
-static __forceinline void player_tuning_select_from_tag(long tuning_tag, long player_count, const s_player_tuning **tuning)
+static __forceinline void player_tuning_select_from_tag(long tuning_tag, long player_count, const s_performance_throttles **tuning)
 {
     const s_tag_block *player_tunings = (const s_tag_block *)tag_get('perf', tuning_tag);
     if (player_count <= player_tunings->count)
-        *tuning = &((const s_player_tuning *)player_tunings->address)[player_count - 1];
+        *tuning = &((const s_performance_throttles *)player_tunings->address)[player_count - 1];
 }
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" int __cdecl port_config_splitscreen_full_quality(void);
@@ -543,7 +543,7 @@ extern "C" void main_render_update_timing_config(void)
     } else {
         player_count = 1;
     }
-    const s_player_tuning *tuning = &g_game_tuning_players[player_count - 1];
+    const s_performance_throttles *tuning = &g_game_tuning_players[player_count - 1];
     if (!g_main_render_force_default_tuning) {
         long tuning_tag = global_scenario->game_tuning.index;
         if (tuning_tag != -1) {

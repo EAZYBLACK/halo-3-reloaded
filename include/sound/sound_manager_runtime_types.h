@@ -128,6 +128,6 @@ typedef char sound_channel_output_gains_offset[
     (offsetof(s_platform_sound_source_properties, override_speaker_gain_db) == 0x68) ? 1 : -1];
 
 struct sound_idle_geometry_globals;
-struct s_player_globals;
+struct s_observer_globals;
 struct s_data_array;
 #endif

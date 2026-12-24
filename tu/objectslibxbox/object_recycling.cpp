@@ -178,8 +178,8 @@ extern "C" long object_recycling_get_player_positions(real_point3d *player_posit
 __forceinline long objects_get_free_object_header_count() { return tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated; }
 __forceinline long objects_get_active_garbage_count() { return tls_object_runtime_globals()->active_garbage_object_count; }
 // @address 0x379940 recycling_get_tolerance_flags
-extern "C" c_recycling_pressure_flags recycling_get_tolerance_flags() {
- c_recycling_pressure_flags result;
+extern "C" c_recycling_tolerance_flags recycling_get_tolerance_flags() {
+ c_recycling_tolerance_flags result;
  result.clear();
  long memory=objects_get_contiguous_free_memory_size();
  long headers=objects_get_free_object_header_count();
@@ -192,8 +192,8 @@ extern "C" c_recycling_pressure_flags recycling_get_tolerance_flags() {
 }
 
 // @address 0x379a70 recycling_get_target_flags
-c_recycling_pressure_flags recycling_get_target_flags(c_recycling_pressure_flags tolerance) {
- c_recycling_pressure_flags result;result.clear();
+c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_flags tolerance) {
+ c_recycling_tolerance_flags result;result.clear();
  long memory=objects_get_contiguous_free_memory_size();
  long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated;
  long active_garbage=tls_object_runtime_globals()->active_garbage_object_count;
@@ -879,11 +879,11 @@ void objects_recycling_update(e_recycling_methods method)
             more &= released != 0;
         } while (more);
     } else {
-        c_recycling_pressure_flags tolerance = recycling_get_tolerance_flags();
+        c_recycling_tolerance_flags tolerance = recycling_get_tolerance_flags();
         if (tolerance.value & 15UL) {
             long released = 0;
             if (tolerance.test(0)) objects_compact_memory_pool();
-            c_recycling_pressure_flags pressure = recycling_get_target_flags(tolerance);
+            c_recycling_tolerance_flags pressure = recycling_get_target_flags(tolerance);
             if (pressure.value & 15UL) {
             object_recycling_method *entry = g_object_recycling_methods;
             unsigned long offset = 0;

@@ -13,7 +13,7 @@ struct path_debug_storage;
 struct special_movement;
 
 void path_state_new(const path_input *input, path_state *state, path_error_info *error,
-    path_debug_storage *debug, special_movement *movement, const actor_moving_reserved_hints *reserved_hints);
+    path_debug_storage *debug, special_movement *movement, const s_hint_penalty_cache *reserved_hints);
 
 bool path_state_find(path_state *state);
 

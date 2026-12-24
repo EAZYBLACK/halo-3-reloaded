@@ -45,7 +45,7 @@ extern bool g_chud_text_render_target_dirty;
 struct s_data_array;
 struct s_visibility_globals;
 struct s_cinematic_globals_definition;
-struct s_user_globals;
+struct s_player_mapping_globals;
 struct s_controllers;
 #include "memory/static_arrays.h"
 #include "game/game_globals_storage.h"

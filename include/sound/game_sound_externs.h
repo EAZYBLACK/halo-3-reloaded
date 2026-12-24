@@ -13,7 +13,7 @@
 
 struct s_data_array;
 struct ai_player_state;
-struct s_user_globals;
+struct s_player_mapping_globals;
 struct s_cinematic_globals_definition;
 struct s_controllers;
 #include "game/game_globals_storage.h"

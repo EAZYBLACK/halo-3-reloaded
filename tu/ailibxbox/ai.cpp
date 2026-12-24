@@ -2650,7 +2650,7 @@ void ai_handle_deleted_object(long deleted_object_index)
     }
     if ((type_mask & 0x14c3) != 0) {
         if (object_can_have_reference_frames(deleted_object_index)) {
-            s_attachment_state *sets = (s_attachment_state *)g_ai_reference_frame_data;
+            ai_reference_frame *sets = (ai_reference_frame *)g_ai_reference_frame_data;
             for (short i = 0; i < 150; ++i) {
                 if (sets[i].object_index == deleted_object_index) {
                     sets[i].object_index = -1;

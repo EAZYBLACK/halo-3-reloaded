@@ -8,7 +8,7 @@
 #include "game/materials.h"
 #include <stddef.h>
 
-struct damage_proximity_object;
+struct c_aoe_damage_batchifier;
 struct s_projectile_material_response_definition;
 
 // Damage event data shared by damage, action and weapon code.
@@ -42,7 +42,7 @@ struct s_damage_data
     short shot_id;
     const s_projectile_material_response_definition *material_response;
     unsigned char reporting_info;
-    damage_proximity_object *optional_batchifier;
+    c_aoe_damage_batchifier *optional_batchifier;
     long secret_melee_material_index;
 };
 

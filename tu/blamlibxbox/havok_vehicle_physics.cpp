@@ -423,7 +423,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(instance->vehicle_index, -1);
     c_havok_component *component = havok_vehicle_physics_component_datum_get(object->object.havok_component);
     s_havok_vehicle_physics_definition *physics = instance->physics;
-    s_havok_sphere_test_cache *cache = (s_havok_sphere_test_cache *)object_header_block_get(&object->object, &object->vehicle.vehicle_physics_cache);
+    s_vehicle_physics_cache *cache = (s_vehicle_physics_cache *)object_header_block_get(&object->object, &object->vehicle.vehicle_physics_cache);
     real_vector3d linear_velocity;
     real_vector3d angular_velocity;
     real_vector3d early_mover_linear_velocity;

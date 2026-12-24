@@ -125,7 +125,7 @@ struct s_director_zero_facing { float unused; real_euler_angles2d facing; };
 enum e_director_perspective director_get_perspective(long datum_index, long previous_bit)
 {
   long result = -1;
-  unsigned char mask = (*(s_user_globals **)&player_mapping_globals)->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(datum_index)];
+  unsigned char mask = (*(s_player_mapping_globals **)&player_mapping_globals)->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(datum_index)];
   if (mask) {
     long first_bit = previous_bit == -1 ? 0 : previous_bit + 1;
     for (long bit_index = first_bit; bit_index < 4; bit_index++) {
@@ -501,7 +501,7 @@ extern "C" long director_get_user_unit(int user_index)
   long unit_index = DIRECTOR_NONE;
 
   if (user_index != DIRECTOR_NONE) {
-    unit_index = ((s_user_globals *)*(void **)&player_mapping_globals)->output_user_unit_mapping[user_index];
+    unit_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_unit_mapping[user_index];
   }
   _ReadWriteBarrier();
   do {
@@ -511,7 +511,7 @@ extern "C" long director_get_user_unit(int user_index)
     if (user_index == DIRECTOR_NONE) {
       break;
     }
-    player_index = ((s_user_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
+    player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
     if (player_index == DIRECTOR_NONE) {
       break;
     }
@@ -533,7 +533,7 @@ __forceinline c_dead_camera::c_dead_camera(long user_index)
     m_user_index = (unsigned char)user_index;
     long player_index = -1;
     if (user_index != -1)
-        player_index = ((s_user_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
+        player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
     m_player_index = player_index;
     if (player_index == -1)
         return;
@@ -561,7 +561,7 @@ __forceinline c_static_camera::c_static_camera(long user_index)
 __forceinline c_authored_camera::c_authored_camera(long user_index)
 {
     m_camera = c_first_person_camera(-1);
-    s_player_globals *observer_globals = g_observer_globals;
+    s_observer_globals *observer_globals = g_observer_globals;
     m_position = observer_globals->observers[user_index].camera_result.position;
     m_forward = observer_globals->observers[user_index].camera_result.forward;
     m_last_update_first_person = false;
@@ -665,7 +665,7 @@ void director_set_authored_cameras(void)
     do {
         active = 0;
         if (user_index != -1)
-            active = ((*(s_user_globals **)&player_mapping_globals)->output_user_player_mapping[user_index] + 1) != 0;
+            active = ((*(s_player_mapping_globals **)&player_mapping_globals)->output_user_player_mapping[user_index] + 1) != 0;
         if (active != 0) {
             s_director_storage *directors = g_director_globals->directors;
             camera_mode = directors[user_index].get_director()->get_type();
@@ -1005,7 +1005,7 @@ extern "C" bool director_try_and_get_user_player(long user_index, long *out_play
     c_data_iterator<player_datum> player_iterator;
     s_machine_identifier machine;
     if (user_index != DIRECTOR_NONE)
-        player_index = ((s_user_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
+        player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
     if (players_is_player_local(player_index)) {
         found_index = player_index;
         result = true;
@@ -1090,7 +1090,7 @@ static __forceinline real_vector3d *director_update_scale_vector3d(const real_ve
 }
 static __forceinline void director_update_observer_set_camera(long user_index, s_observer_command *command)
 {
-    s_player_block *observer = &g_observer_globals->observers[user_index];
+    s_observer *observer = &g_observer_globals->observers[user_index];
     observer_validate_camera_command(command);
     observer->pending_command = command;
     bool was_pending = observer->first_command;
@@ -1131,7 +1131,7 @@ void c_director::update(float dt)
     if (watched_player_index == -1) {
         long player_index = -1;
         if (m_user_index != -1)
-            player_index = ((s_user_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[m_user_index];
+            player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[m_user_index];
         director_set_watched_player(this, player_index);
     }
     if ((command.flags & 1) != 0) {
@@ -1215,7 +1215,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         return;
     long found_user = -1;
     long user_index = 0;
-    long *player_indices = (*(s_user_globals **)&player_mapping_globals)->output_user_player_mapping;
+    long *player_indices = (*(s_player_mapping_globals **)&player_mapping_globals)->output_user_player_mapping;
     do {
         if (*player_indices != -1) {
             found_user = user_index;

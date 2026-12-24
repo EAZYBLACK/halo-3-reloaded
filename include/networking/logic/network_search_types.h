@@ -77,7 +77,7 @@ struct s_available_session
     // Alignment before the eight-aligned status payload.
     s_network_squad_status_data status;
 };
-struct s_available_squad_globals
+struct s_network_search_globals
 {
     long search_category;
     long reference_count;
@@ -96,7 +96,7 @@ typedef char network_search_slot_status_offset[(offsetof(s_available_session, st
 typedef char network_search_slot_pending_offset[
     (offsetof(s_available_session, status) + offsetof(s_network_squad_status_data, flags) == 0x3a) ? 1 : -1];
 typedef char network_search_slot_size[(sizeof(s_available_session) == 0x1400) ? 1 : -1];
-typedef char network_search_globals_available_sessions_count_offset[(sizeof(void *) != 4 || offsetof(s_available_squad_globals, available_sessions_count) == 0x14) ? 1 : -1];
+typedef char network_search_globals_available_sessions_count_offset[(sizeof(void *) != 4 || offsetof(s_network_search_globals, available_sessions_count) == 0x14) ? 1 : -1];
 
 typedef char network_search_status_session_type_offset[(offsetof(s_network_squad_status_data, details.session_type) == 0x1c) ? 1 : -1];
 typedef char network_search_status_join_mode_offset[(offsetof(s_network_squad_status_data, details.join_mode) == 0x20) ? 1 : -1];

@@ -266,7 +266,7 @@ public:
     bool m_active_resource_state_changed;
     bool m_active_zone_changed;
     s_cache_file_tag_resource_buffer m_listener_buffer;
-    s_tag_resource_cache_external_access_published_table m_external_access;
+    c_tag_resource_cache_precompiled_predictor m_external_access;
     unsigned long m_required_resource_flags[1024];
     unsigned char m_active_resource_flags[4096];
     unsigned long m_active_tag_flags[625];
@@ -324,7 +324,7 @@ public:
 #pragma pack(pop)
 #endif
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_external_access) == 0x270, runtime_external_access_offset);
-STATIC_ASSERT_ABI32(sizeof(s_tag_resource_cache_external_access_published_table) == 0x28024, runtime_external_access_size);
+STATIC_ASSERT_ABI32(sizeof(c_tag_resource_cache_precompiled_predictor) == 0x28024, runtime_external_access_size);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_required_resource_flags) == 0x28294, runtime_required_flags_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_cache_file_resource_gestalt_index) == 0x28, runtime_manager_gestalt_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_manager, m_resource_cache.m_cache) == 0x2ad00, runtime_manager_cache_offset);

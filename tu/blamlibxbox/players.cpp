@@ -1573,14 +1573,14 @@ bool players_is_object_campaign_companion(long object_index)
 // @address 0x207918 ?__tls_set_g_player_mapping_globals_allocator@@YAXPAX@Z
 void __tls_set_g_player_mapping_globals_allocator(void *address)
 {
-    player_mapping_globals = (s_user_globals *)address;
+    player_mapping_globals = (s_player_mapping_globals *)address;
 }
 
 // players_globals: cleared to its no-user, no-controller state.
 // @address 0x207928 players_reset_mapping_globals
 void players_reset_mapping_globals(void)
 {
-    s_user_globals *player_mapping = player_mapping_globals;
+    s_player_mapping_globals *player_mapping = player_mapping_globals;
     player_mapping->active_input_user_count = 0;
     player_mapping->active_input_controller_count = 0;
     for (long user_index = 0; user_index < 4; user_index++)
@@ -1637,7 +1637,7 @@ void players_set_unit_for_player_views(int index, int value)
 // @address 0x207d98 players_remove_local_player
 void players_remove_local_player(long player_index)
 {
-    s_user_globals *globals = player_mapping_globals;
+    s_player_mapping_globals *globals = player_mapping_globals;
     if (globals->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(player_index)] != 0) {
         long controller_index = -1;
         while (true) {
@@ -1675,22 +1675,22 @@ static __forceinline long &players_controller_array_element(long *array, unsigne
 // @address 0x207cb8 players_set_local_player
 extern "C" void players_set_local_player(long input_user_index, long player_index)
 {
-    unsigned long player_offset = (input_user_index + offsetof(s_user_globals, output_user_player_mapping) / sizeof(long)) * sizeof(long);
-    s_user_globals *mapping = player_mapping_globals;
-    long previous_player_index = players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_user_globals, output_user_player_mapping));
+    unsigned long player_offset = (input_user_index + offsetof(s_player_mapping_globals, output_user_player_mapping) / sizeof(long)) * sizeof(long);
+    s_player_mapping_globals *mapping = player_mapping_globals;
+    long previous_player_index = players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping));
     if (previous_player_index != player_index) {
         if (player_index == NONE) {
             players_set_user_unit(input_user_index, NONE);
             mapping = player_mapping_globals;
             mapping->player_output_user_mapping.player_output_user_mapping[(unsigned short)previous_player_index] &= ~(1 << input_user_index);
-            players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_user_globals, output_user_player_mapping)) = NONE;
+            players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping)) = NONE;
             mapping->active_output_user_count--;
         } else {
             long absolute_player_index = datum_index_to_absolute_index(player_index);
             player_datum *player = &((player_datum *)player_data->data)[absolute_player_index];
             players_set_local_player(input_user_index, NONE);
             mapping = player_mapping_globals;
-            players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_user_globals, output_user_player_mapping)) = player_index;
+            players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping)) = player_index;
             mapping->player_output_user_mapping.player_output_user_mapping[absolute_player_index] |= 1 << input_user_index;
             mapping->active_output_user_count++;
             players_set_user_unit(input_user_index, player->unit_index);
@@ -1757,7 +1757,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   int owner = g_registered_thread_index;
   m_member_index = member_index;
   m_thread_id = owner;
-  player_mapping_globals = (s_user_globals *)address;
+  player_mapping_globals = (s_player_mapping_globals *)address;
   return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
@@ -1788,7 +1788,7 @@ void players_initialize(void)
 {
     player_data = data_new("players", 16, sizeof(player_datum), 0, (c_allocation_base *)&g_player_data_allocator);
     players_globals = (s_players_globals *)g_players_globals_allocator.reserve_memory("players globals", 0, 284, 0);
-    player_mapping_globals = (s_user_globals *)g_player_mapping_globals_allocator.reserve_memory("player mapping globals", 0, sizeof(s_user_globals), 0);
+    player_mapping_globals = (s_player_mapping_globals *)g_player_mapping_globals_allocator.reserve_memory("player mapping globals", 0, sizeof(s_player_mapping_globals), 0);
     players_reset_mapping_globals();
 }
 
@@ -2276,7 +2276,7 @@ void players_remap_cooperative_users(int value)
                 long player_index = it.iterator.index;
                 players_set_input_user(player_index, -1);
                 long absolute_player_index = datum_index_to_absolute_index(player_index);
-                s_user_globals *globals = player_mapping_globals;
+                s_player_mapping_globals *globals = player_mapping_globals;
                 long user_index = globals->player_input_controller_mapping[absolute_player_index];
                 if (user_index != -1) {
                     globals->input_controller_player_mapping[user_index] = -1;
@@ -2286,7 +2286,7 @@ void players_remap_cooperative_users(int value)
                 it.datum = (player_datum *)data_iterator_next(&it.iterator);
             } while (it.datum != 0);
         }
-        s_user_globals *globals = player_mapping_globals;
+        s_player_mapping_globals *globals = player_mapping_globals;
         for (long controller = 0; controller < 4; controller++) {
             long occupant = globals->output_user_player_mapping[controller];
             if (occupant != -1) {
@@ -2590,22 +2590,22 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
 // @address 0x207ac0 players_set_input_controller
 void players_set_input_controller(long player_index, long controller_index)
 {
-    unsigned long controller_offset = ((unsigned short)player_index + offsetof(s_user_globals, player_input_controller_mapping) / sizeof(long)) * sizeof(long);
-    s_user_globals *mapping = player_mapping_globals;
+    unsigned long controller_offset = ((unsigned short)player_index + offsetof(s_player_mapping_globals, player_input_controller_mapping) / sizeof(long)) * sizeof(long);
+    s_player_mapping_globals *mapping = player_mapping_globals;
     long previous_controller = players_controller_array_element(
-        mapping->player_input_controller_mapping, controller_offset - offsetof(s_user_globals, player_input_controller_mapping));
+        mapping->player_input_controller_mapping, controller_offset - offsetof(s_player_mapping_globals, player_input_controller_mapping));
     if (previous_controller != controller_index) {
         if (controller_index == NONE) {
             mapping->input_controller_player_mapping[previous_controller] = NONE;
             players_controller_array_element(mapping->player_input_controller_mapping,
-                controller_offset - offsetof(s_user_globals, player_input_controller_mapping)) = NONE;
+                controller_offset - offsetof(s_player_mapping_globals, player_input_controller_mapping)) = NONE;
             mapping->active_input_controller_count--;
             return;
         }
         players_set_input_controller(player_index, NONE);
         mapping = player_mapping_globals;
         players_controller_array_element(mapping->player_input_controller_mapping,
-            controller_offset - offsetof(s_user_globals, player_input_controller_mapping)) = controller_index;
+            controller_offset - offsetof(s_player_mapping_globals, player_input_controller_mapping)) = controller_index;
         mapping->input_controller_player_mapping[controller_index] = player_index;
         mapping->active_input_controller_count++;
     }
@@ -3235,10 +3235,10 @@ extern "C" void players_set_input_user(long player_index, long input_user_index)
     // match: 0x2079e0: value range assumption guides branch lowering
     long index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index); __assume(index >= 0);
     player_datum *player = player_get(player_index);
-    unsigned long user_offset = (index + offsetof(s_user_globals, player_input_user_mapping) / sizeof(long)) * sizeof(long);
-    s_user_globals *mapping = player_mapping_globals;
+    unsigned long user_offset = (index + offsetof(s_player_mapping_globals, player_input_user_mapping) / sizeof(long)) * sizeof(long);
+    s_player_mapping_globals *mapping = player_mapping_globals;
     long previous_input_user_index = players_controller_array_element(
-        mapping->player_input_user_mapping, user_offset - offsetof(s_user_globals, player_input_user_mapping));
+        mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping));
     if (previous_input_user_index != input_user_index) {
         if (input_user_index == NONE) {
             if (mapping->input_user_unit_mapping[previous_input_user_index] != NONE) {
@@ -3247,14 +3247,14 @@ extern "C" void players_set_input_user(long player_index, long input_user_index)
                 mapping->input_user_unit_mapping[previous_input_user_index] = NONE;
             }
             mapping->input_user_player_mapping[previous_input_user_index] = NONE;
-            players_controller_array_element(mapping->player_input_user_mapping, user_offset - offsetof(s_user_globals, player_input_user_mapping)) = NONE;
+            players_controller_array_element(mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping)) = NONE;
             mapping->active_input_user_count--;
             return;
         }
         players_set_input_user(player_index, NONE);
         mapping = player_mapping_globals;
         players_controller_array_element(
-            mapping->player_input_user_mapping, user_offset - offsetof(s_user_globals, player_input_user_mapping)) = input_user_index;
+            mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping)) = input_user_index;
         mapping->input_user_player_mapping[input_user_index] = player_index;
         mapping->active_input_user_count++;
         players_set_controller_mapping(input_user_index, player->unit_index);
@@ -3452,10 +3452,10 @@ void players_set_local_machine(const s_machine_identifier *machine_identifier)
             while (iterator.next()) {
                 long player_index = iterator.get_index();
                 unsigned long user_offset = (DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index)
-                    + offsetof(s_user_globals, player_input_user_mapping) / sizeof(long)) * sizeof(long);
-                s_user_globals *mapping = player_mapping_globals;
+                    + offsetof(s_player_mapping_globals, player_input_user_mapping) / sizeof(long)) * sizeof(long);
+                s_player_mapping_globals *mapping = player_mapping_globals;
                 long input_user = players_controller_array_element(
-                    mapping->player_input_user_mapping, user_offset - offsetof(s_user_globals, player_input_user_mapping));
+                    mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping));
                 if (input_user != NONE) {
                     if (mapping->input_user_unit_mapping[input_user] != NONE) {
                         player_control_set_user_unit(input_user, NONE);
@@ -3464,7 +3464,7 @@ void players_set_local_machine(const s_machine_identifier *machine_identifier)
                     }
                     mapping->input_user_player_mapping[input_user] = NONE;
                     players_controller_array_element(
-                        mapping->player_input_user_mapping, user_offset - offsetof(s_user_globals, player_input_user_mapping)) = NONE;
+                        mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping)) = NONE;
                     mapping->active_input_user_count--;
                 }
                 long controller_index = mapping->player_input_controller_mapping[datum_index_to_absolute_index(player_index)];
@@ -3511,13 +3511,13 @@ static __forceinline e_controller_index players_remap_next_controller(e_controll
 static __forceinline long players_remap_get_input_user(long player_index)
 {
     unsigned long absolute_player_index = (unsigned short)player_index;
-    s_user_globals *mapping = player_mapping_globals;
+    s_player_mapping_globals *mapping = player_mapping_globals;
     return mapping->player_input_user_mapping[absolute_player_index];
 }
 
 static __forceinline long players_remap_get_input_controller(long player_index)
 {
-    s_user_globals *mapping = player_mapping_globals;
+    s_player_mapping_globals *mapping = player_mapping_globals;
     return mapping->player_input_controller_mapping[(unsigned short)player_index];
 }
 
@@ -3554,7 +3554,7 @@ static __forceinline player_datum *players_remap_try_player(long absolute_index)
 static __forceinline void players_remap_detach_player(long player_index)
 {
     long absolute_player_index = (unsigned short)player_index;
-    s_user_globals *mapping = player_mapping_globals;
+    s_player_mapping_globals *mapping = player_mapping_globals;
     long input_user = mapping->player_input_user_mapping[absolute_player_index];
     if (input_user != NONE)
     {
@@ -3656,7 +3656,7 @@ extern "C" void players_remap_local_players(s_machine_identifier *local_machine_
             }
             {
                 long absolute_player_index = (unsigned short)player_index;
-                s_user_globals *mapping = player_mapping_globals;
+                s_player_mapping_globals *mapping = player_mapping_globals;
                 long input_user = mapping->player_input_user_mapping[absolute_player_index];
                 if (input_user != NONE)
                 {
@@ -4396,7 +4396,7 @@ extern "C" void player_delete(long player_index)
     player_set_unit_index(player_index, NONE);
     players_set_input_user(player_index, NONE);
     long absolute_player_index = datum_index_to_absolute_index(player_index);
-    s_user_globals *mapping = player_mapping_globals;
+    s_player_mapping_globals *mapping = player_mapping_globals;
     long controller_index = mapping->player_input_controller_mapping[absolute_player_index];
     if (controller_index != NONE) {
         mapping->input_controller_player_mapping[controller_index] = NONE;
@@ -4919,7 +4919,7 @@ void player_leave_game_internal(long player_index)
     player->controller_index = NONE;
     players_set_input_user(player_index, NONE);
     long absolute_player_index = datum_index_to_absolute_index(player_index);
-    s_user_globals *mapping = player_mapping_globals;
+    s_player_mapping_globals *mapping = player_mapping_globals;
     long input_user_index = mapping->player_input_controller_mapping[absolute_player_index];
     if (input_user_index != NONE) {
         mapping->input_controller_player_mapping[input_user_index] = NONE;
@@ -7098,7 +7098,7 @@ static __forceinline void players_spawn_stop_screen_effect(long user_index)
     memset(&effect->flash, 0, sizeof(effect->flash));
     effect->screen_flash_time_left = 0;
     effect->flags &= ~1;
-    s_damage_response_screen_tint_definition *values = &effect->tint;
+    s_damage_response_motion_blur_definition *values = &effect->tint;
     memset(values, 0, sizeof(effect->tint));
     effect->motion_blur_time_left = 0;
     effect->flags &= 0xfd;

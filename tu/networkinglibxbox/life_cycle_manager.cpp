@@ -710,14 +710,14 @@ void get_searching_party_values(const s_network_session_matchmaking_composition 
 }
 // @address 0x8e64d8 g_network_time_globals
 // @address 0x3f7388 life_cycle_update_session_qos_address
-extern "C" void life_cycle_update_session_qos_address(c_life_cycle_state_handler *handler, s_life_cycle_session_address_state *state)
+extern "C" void life_cycle_update_session_qos_address(c_life_cycle_state_handler *handler, s_qos_listener_data *state)
 {
     unsigned long last_update = state->update_time;
     unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     if ((long)(now - last_update) >= 1000)
     {
         s_transport_session_description description;
-        s_life_cycle_qos_request address;
+        s_transport_qos_listener_stats address;
         if (::managed_session_get_security_information(handler->get_manager()->get_group_session()->managed_session_index(), false,
                 &description, 0) &&
             life_cycle_initialize_qos_request(&description, &address))

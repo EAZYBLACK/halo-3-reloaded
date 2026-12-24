@@ -266,7 +266,7 @@
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x119cb88 g_controller_globals
 // @address 0x1201f0c g_director_globals
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // @address 0x1201f5c g_chud_scripting_globals
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x1201f1c g_effect_render_globals
@@ -13951,7 +13951,7 @@ namespace {
 static __forceinline void hs_function_send_script_event(long event)
 {
     if (current_game_engine() && game_globals->options.game_mode == 2 && (unsigned long)event <= 57) {
-        s_user_globals *globals = player_mapping_globals;
+        s_player_mapping_globals *globals = player_mapping_globals;
         long player_index = globals->input_user_player_mapping[0];
         if (player_index != -1) {
             long other = globals->input_user_player_mapping[1];
@@ -14723,7 +14723,7 @@ extern "C" {
 s_global_tuning g_game_tuning_globals = {
     1.0f, 1.0f, 0.8f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.5f, 1.0f, 1.0f, 1.0f
 };
-s_player_tuning g_game_tuning_players[4] = {
+s_performance_throttles g_game_tuning_players[4] = {
     { 0, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6, 1.0f, 2, 1.0f, 5, 0.7f },
     { 1, 0.0f, 0.8f, 0.25f, 0.8f, 0.8f, 0.8f, 0.0f, 3, 0.7f, 1, 0.5f, 0, 0.0f },
     { 7, 0.0f, 0.3f, 0.25f, 0.5f, 0.5f, 0.5f, 0.0f, 0, 0.0f, 0, 0.0f, 0, 0.0f },

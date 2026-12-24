@@ -733,7 +733,7 @@ void damage_seat_get_transfer_info(long index, struct s_damage_seat_info * info,
  }
 }
 
-struct damage_proximity_object;
+struct c_aoe_damage_batchifier;
 // @address 0x3532c0 ?object_determine_rider_damage_scale@@YAMPAUs_damage_data@@JJ@Z
 float object_determine_rider_damage_scale(struct s_damage_data * damage, long rider_index, long vehicle_index)
 {
@@ -805,7 +805,7 @@ static __forceinline float damage_proximity_saturate(float value) {
 }
 
 // @address 0x3541e0 damage_proximity_find_nearest
-extern "C" bool damage_proximity_find_nearest(damage_proximity_object *object, const real_point3d *point, real_point3d *nearest_point, float *out_weight) {
+extern "C" bool damage_proximity_find_nearest(c_aoe_damage_batchifier *object, const real_point3d *point, real_point3d *nearest_point, float *out_weight) {
     bool result = false;
     if (object->flush_batch_index >= 0 && object->flush_batch_index < object->batch_count) {
         float nearest_distance = 1000.0f;
@@ -2029,7 +2029,7 @@ extern "C" void damage_handle_area_effect(s_damage_data *damage, long object_ind
         if (exclude_index != object_index)
             normalize3d_with_default(vector_from_points3d(&damage->epicenter, &original_center, &damage->direction), global_up3d);
         damage->aoe_force_direction = damage->direction;
-        damage_proximity_object *proximity = damage->optional_batchifier;
+        c_aoe_damage_batchifier *proximity = damage->optional_batchifier;
         if (proximity != 0) {
             real_point3d origin;
             object_get_origin(object_index, &origin);
@@ -3056,7 +3056,7 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
         simulation_action_object_update(object_index, 512);
     }
     for (long index = 0; index < 2; ++index) {
-        const damage_region_state *state = index ? &instantaneous_response->region_states[1] : &instantaneous_response->region_states[0];
+        const s_region_transition *state = index ? &instantaneous_response->region_states[1] : &instantaneous_response->region_states[0];
         if (state->region != NONE && state->new_state != NONE) {
             if (!response->suppress_damage_effects)
                 object_set_at_rest(object_index, false);

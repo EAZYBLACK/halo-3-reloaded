@@ -54,7 +54,7 @@ struct s_observer_camera_result
 // One float per motion parameter (focus_point[3], focus_offset[3], view_offset[2],
 // focus_distance, field_of_view, forward[3]); the first and last triples
 // are transformed as vectors, and update_result reads them as linear/angular rates.
-struct s_observer_motion_values
+struct s_observer_derivative
 {
     union
     {
@@ -70,7 +70,7 @@ struct s_observer_motion_values
         };
     };
 };
-struct s_player_block
+struct s_observer
 {
     long header_signature;
     s_observer_command *pending_command;
@@ -96,17 +96,17 @@ struct s_player_block
     real_vector3d forward;
     real_vector3d up;
     real_matrix4x3 focus_space;
-    s_observer_motion_values velocities;
-    s_observer_motion_values accelerations;
+    s_observer_derivative velocities;
+    s_observer_derivative accelerations;
     float a[13], coefficients_b[13], coefficients_c[13];
     float coefficients_d[13], coefficients_e[13], coefficients_f[13];
-    s_observer_motion_values displacements;
+    s_observer_derivative displacements;
     long trailer_signature;
 };
-struct s_player_globals
+struct s_observer_globals
 {
     float dtime;
-    s_player_block observers[4];
+    s_observer observers[4];
     bool first_call;
     bool bsp_lightmap_block_requested_for_next_tick;
     bool full_block_requested_for_next_tick;
@@ -118,24 +118,24 @@ typedef char observer_camera_depth_of_field_offset[(offsetof(s_observer_camera_r
 typedef char observer_camera_aspect_ratio_offset[(offsetof(s_observer_camera_result, aspect_ratio) == 0x58) ? 1 : -1];
 typedef char observer_camera_view_offset[(offsetof(s_observer_camera_result, view_value) == 0x5c) ? 1 : -1];
 typedef char observer_camera_size[(sizeof(s_observer_camera_result) == 0x60) ? 1 : -1];
-typedef char observer_player_block_size[(sizeof(void *) != 4 || ((sizeof(s_player_block) == 0x3c8))) ? 1 : -1];
-typedef char observer_player_result_offset[(sizeof(void *) != 4 || ((offsetof(s_player_block, camera_result) == 0x10c))) ? 1 : -1];
+typedef char observer_player_block_size[(sizeof(void *) != 4 || ((sizeof(s_observer) == 0x3c8))) ? 1 : -1];
+typedef char observer_player_result_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) == 0x10c))) ? 1 : -1];
 typedef char observer_player_distance_scale_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_player_block, camera_result) +
+    (sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) +
     offsetof(s_observer_result, field_of_view_scale) == 0x178))) ? 1 : -1];
 typedef char observer_result_location_offset[(offsetof(s_observer_result, location) == 0xc) ? 1 : -1];
 typedef char observer_player_location_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_player_block, camera_result) +
+    (sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) +
     offsetof(s_observer_result, location) == 0x118))) ? 1 : -1];
-typedef char observer_player_command_offset[(sizeof(void *) != 4 || ((offsetof(s_player_block, last_command) == 8))) ? 1 : -1];
-typedef char observer_player_focus_offset[(sizeof(void *) != 4 || ((offsetof(s_player_block, focus_point) == 0x17c))) ? 1 : -1];
-typedef char observer_player_focus_space_offset[(sizeof(void *) != 4 || ((offsetof(s_player_block, focus_space) == 0x1bc))) ? 1 : -1];
-typedef char observer_motion_values_size[(sizeof(s_observer_motion_values) == 13 * sizeof(float)) ? 1 : -1];
-typedef char observer_player_velocity_offset[(sizeof(void *) != 4 || ((offsetof(s_player_block, velocities) == 0x1f0))) ? 1 : -1];
-typedef char observer_player_displacement_offset[(sizeof(void *) != 4 || ((offsetof(s_player_block, displacements) == 0x390))) ? 1 : -1];
-extern __declspec(thread) s_player_globals *g_observer_globals;
+typedef char observer_player_command_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, last_command) == 8))) ? 1 : -1];
+typedef char observer_player_focus_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, focus_point) == 0x17c))) ? 1 : -1];
+typedef char observer_player_focus_space_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, focus_space) == 0x1bc))) ? 1 : -1];
+typedef char observer_motion_values_size[(sizeof(s_observer_derivative) == 13 * sizeof(float)) ? 1 : -1];
+typedef char observer_player_velocity_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, velocities) == 0x1f0))) ? 1 : -1];
+typedef char observer_player_displacement_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, displacements) == 0x390))) ? 1 : -1];
+extern __declspec(thread) s_observer_globals *g_observer_globals;
 
-static __forceinline s_player_globals *observer_get_globals() { return g_observer_globals; }
+static __forceinline s_observer_globals *observer_get_globals() { return g_observer_globals; }
 static __forceinline const s_observer_result *observer_get_camera(long user_index)
 {
     return &g_observer_globals->observers[user_index].camera_result;

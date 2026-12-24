@@ -1112,7 +1112,7 @@ struct c_controller_interface;
 // @address 0x234a48 ?player_training_load_profiles@@YAXXZ
 void player_training_load_profiles(void)
 {
-    s_user_globals *users = player_mapping_globals;
+    s_player_mapping_globals *users = player_mapping_globals;
     for (long user = player_training_first_input_user(); user != -1; user = players_get_next_user_with_player(user)) {
         long player = -1;
         if (user != -1)

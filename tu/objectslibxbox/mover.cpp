@@ -119,14 +119,14 @@ bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_
     bool success = true;
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->task_count * sizeof(c_motor_task)), 2);
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_state), data->allocation_size, data->alignment_bits);
-    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action), sizeof(mover_state), 2);
+    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action), sizeof(s_action_state), 2);
     if (success) {
         c_motor_program_state *program = (c_motor_program_state *)object_header_block_get(mover, &mover->motor_state);
         c_motor_task *tasks = (c_motor_task *)object_header_block_get(mover, &mover->motor_tasks);
         program->initialize();
         for (short i = 0; i < definition->mover_definition_data->task_count; ++i)
             tasks[i].clear();
-        mover_state *state = (mover_state *)object_header_block_get(mover, &mover->action);
+        s_action_state *state = (s_action_state *)object_header_block_get(mover, &mover->action);
         memset(state, 0, sizeof(*state));
         state->throw_object_index = -1;
         state->throw_type_index = -1;

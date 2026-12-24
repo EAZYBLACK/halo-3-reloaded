@@ -9,7 +9,7 @@ struct player_effect_datum {
     real_vector3d direction;
     real_vector3d jitter;
     s_damage_response_screen_flash_definition flash;     // 24
-    s_damage_response_screen_tint_definition tint;       // 56
+    s_damage_response_motion_blur_definition tint;       // 56
     s_damage_response_camera_impulse_definition impulse;  // 76
     s_damage_response_camera_shake_definition shake;     // 100
     short screen_flash_time_left;                                   // 128

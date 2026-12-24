@@ -350,7 +350,7 @@ struct s_saved_film_chunk_header
     struct { unsigned long checksum; long zone_set_index; } metadata;
 };
 
-typedef char saved_film_timer_globals_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_timer_globals) == 0x10258))) ? 1 : -1];
+typedef char saved_film_timer_globals_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_manager_globals) == 0x10258))) ? 1 : -1];
 typedef char saved_film_screenshot_camera_chunk_size[(sizeof(s_saved_film_screenshot_camera_chunk) == 0x170) ? 1 : -1];
 typedef char saved_film_screenshot_header_size[(sizeof(s_saved_film_screenshot_header) == 0x2b8) ? 1 : -1];
 typedef char saved_film_screenshot_chunk_flags_offset[(offsetof(s_saved_film_screenshot_chunk, flags) == 0x10) ? 1 : -1];
@@ -462,7 +462,7 @@ extern "C" {
 // @address 0x97040c g_saved_film_playback_tick
 c_interlocked_long g_saved_film_playback_tick;
 // @address 0x970410 g_saved_film_timer_globals
-s_saved_film_timer_globals g_saved_film_timer_globals;
+s_saved_film_manager_globals g_saved_film_timer_globals;
 }
 
 #ifdef HALO3_64BIT
@@ -2039,7 +2039,7 @@ extern "C" void saved_film_reset_recording_state(void)
 
 static __forceinline long saved_film_first_active_user()
 {
-    s_user_globals *players = player_mapping_globals;
+    s_player_mapping_globals *players = player_mapping_globals;
     long user_index = -1;
     long slot = 0;
     do
@@ -2137,7 +2137,7 @@ extern "C" bool saved_film_reset_cameras_to_authored(void)
 // 0x281700
 extern "C" void saved_film_get_replay_metadata(s_film_replay_metadata *film_replay_metadata)
 {
-    s_user_globals *players = player_mapping_globals;
+    s_player_mapping_globals *players = player_mapping_globals;
     long player_index = -1;
     long slot = 0;
     do
@@ -2524,7 +2524,7 @@ extern "C" void saved_film_set_player_remap(bool value)
     if (g_saved_film_timer_globals.reproduction_mode_enabled != value) {
         g_saved_film_timer_globals.reproduction_mode_enabled = value;
         if (game_is_in_progress() && game_is_playback()) {
-            s_user_globals *globals = player_mapping_globals;
+            s_player_mapping_globals *globals = player_mapping_globals;
             for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
                 long player_index = globals->output_user_player_mapping[input_user_index];
                 if (player_index != -1) {

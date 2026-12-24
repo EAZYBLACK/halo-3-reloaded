@@ -28,7 +28,7 @@ struct s_range_set {
     short first_predicted_resource_index;
 };
 struct s_tag_resource_index_buffer { int *elements; };
-struct s_ranges {
+struct c_tag_resource_cache_prediction_table {
     int index_count;
     union { int *indices; s_tag_resource_index_buffer index_buffer; };
     int range_count;
@@ -58,11 +58,11 @@ struct t_tag_resource_cache_external_access_list {
     long count;
 };
 class c_tag_resource_cache_external_access_iterator;
-struct s_tag_resource_cache_external_access_published_table {
+struct c_tag_resource_cache_precompiled_predictor {
     s_tag_resource_cache_external_access_hash_table molecule_index_table;
-    union { s_tag_resource_cache_external_access_pair precomputed_prediction_pairs[4]; s_ranges precomputed_prediction_table; };
+    union { s_tag_resource_cache_external_access_pair precomputed_prediction_pairs[4]; c_tag_resource_cache_prediction_table precomputed_prediction_table; };
 };
-struct s_tag_resource_cache_external_access_state : s_tag_resource_cache_external_access_published_table {
+struct c_tag_resource_cache_dynamic_predictor : c_tag_resource_cache_precompiled_predictor {
     s_tag_resource_cache_group_hash_table tag_to_atom_table;
     c_tag_resource_cache_external_access_iterator *tag_atom_generator;
     unsigned short prediction_atom_salt_generator;
@@ -85,16 +85,16 @@ struct s_tag_resource_cache_external_access_state : s_tag_resource_cache_externa
 };
 
 typedef char external_access_state_key_list_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, prediction_quanta) == 0x32030))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, prediction_quanta) == 0x32030))) ? 1 : -1];
 typedef char external_access_state_groups_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, prediction_atoms) == 0x42034))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, prediction_atoms) == 0x42034))) ? 1 : -1];
 typedef char external_access_state_slots_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, prediction_molecules) == 0xae03c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, prediction_molecules) == 0xae03c))) ? 1 : -1];
 typedef char external_access_state_flags_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, ever_ran_out_of_quanta) == 0xbe040))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, ever_ran_out_of_quanta) == 0xbe040))) ? 1 : -1];
 
 typedef char external_access_state_overflow_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, ran_out_of_quanta) == 0xbe044))) ? 1 : -1];
-typedef char external_access_state_size[(sizeof(void *) != 4 || ((sizeof(s_tag_resource_cache_external_access_state) == 0xbe048))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, ran_out_of_quanta) == 0xbe044))) ? 1 : -1];
+typedef char external_access_state_size[(sizeof(void *) != 4 || ((sizeof(c_tag_resource_cache_dynamic_predictor) == 0xbe048))) ? 1 : -1];
 
 #endif

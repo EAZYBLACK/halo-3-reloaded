@@ -1493,7 +1493,7 @@ extern "C" void chud_draw_get_normalized_screen_point(long user_index, real_poin
     real_point2d viewport_point;
     real_point3d point;
     point.x = 0.0f;
-    s_player_globals *observer_globals = g_observer_globals;
+    s_observer_globals *observer_globals = g_observer_globals;
     c_player_view *view = c_player_view::get_current();
     point.z = -1.0f;
     // match: 0x4b7c50: without __restrict the window_pixel_bounds halfword loads at 0x34/0x36 swap order and the two subtracts swap operands
@@ -2507,7 +2507,7 @@ extern "C" bool chud_user_zoomed_with_binoculars(long user_index); // chud.cpp
 // left the bottom of the screen uncovered (issue #29). While zoomed with the binoculars it stays where Halo 3 draws
 // it, at the aim point the lowered crosshair would have: tan(half the vertical view) * crosshair_location.y
 // (observer_result_compute_parameters). Reticles and everything else follow the centered aim point.
-static __forceinline float chud_anchor_direction_error(s_player_globals *observer, long user_index, long anchor)
+static __forceinline float chud_anchor_direction_error(s_observer_globals *observer, long user_index, long anchor)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (anchor == _chud_draw_anchor_crosshair && port_config_centered_crosshair() &&
@@ -2582,7 +2582,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
     case _chud_draw_anchor_crosshair:
     case _chud_draw_anchor_reticle:
     {
-        s_player_globals *observer = g_observer_globals;
+        s_observer_globals *observer = g_observer_globals;
         rectangle2d *bounds = &camera->window_pixel_bounds;
         real_point2d viewport_point;
         real_point3d project_point;
@@ -3555,7 +3555,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
     case _chud_draw_anchor_crosshair:
     case _chud_draw_anchor_reticle:
     {
-        s_player_globals *observer = g_observer_globals;
+        s_observer_globals *observer = g_observer_globals;
         rectangle2d *bounds = &camera->window_pixel_bounds;
         real_point2d viewport_point;
         real_point3d project_point;

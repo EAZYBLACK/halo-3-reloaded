@@ -521,12 +521,12 @@ static __forceinline float chud_slot_distance_squared(const real_point3d *a, con
     return chud_slot_magnitude_squared(chud_slot_vector_from_points(a, b, &vector));
 }
 // @address 0x1423e8 chud_find_slot_containing_point
-extern "C" long chud_find_slot_containing_point(s_equipment_slot *slots, const real_point3d *point, bool use_alternate_radius)
+extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius)
 {
     long index;
     for (index = 0; index < 8; index++)
     {
-        const s_equipment_slot *slot = &slots[index];
+        const s_noisemaker_zone *slot = &slots[index];
         if (slot->valid)
         {
             float radius = use_alternate_radius ? slot->flash_radius : slot->radius;
@@ -3366,9 +3366,9 @@ extern "C" void chud_compute_projection_point(c_curved_hud_test *data, float fir
 #pragma float_control(pop)
 
 // @address 0x488c28 chud_post_damage_flash
-extern "C" void chud_post_damage_flash(s_equipment_slot *flashes, long user_index, long flash_index, c_chud_directional_damage *directional_damage)
+extern "C" void chud_post_damage_flash(s_noisemaker_zone *flashes, long user_index, long flash_index, c_chud_directional_damage *directional_damage)
 {
-    s_equipment_slot *flash = &flashes[flash_index];
+    s_noisemaker_zone *flash = &flashes[flash_index];
     union { long ticks; s_damage_flash_elapsed_ticks value; } elapsed;
     elapsed.ticks = game_time_globals->time - flash->start_time;
     s_damage_flash_elapsed_ticks elapsed_ticks = elapsed.value;
@@ -4876,7 +4876,7 @@ void c_chud_directional_damage::update(long user_index, float dt)
             unit_get_head_position(unit_index, &head_position);
             long flash_index = chud_find_slot_containing_point(g_chud_scripting_globals->equipment_slots, &head_position, true);
             if (flash_index != -1)
-                chud_post_damage_flash((s_equipment_slot *)g_chud_scripting_globals, user_index, flash_index, this);
+                chud_post_damage_flash((s_noisemaker_zone *)g_chud_scripting_globals, user_index, flash_index, this);
         }
     }
     for (long index = 0; index < 4; index++)

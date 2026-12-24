@@ -152,7 +152,7 @@ struct moving_prop_ref_iterator
 enum e_deceleration_obstacle_results { _deceleration_obstacle_none };
 union path_refresh_scratch
 {
-    actor_moving_reserved_hints reserved;
+    s_hint_penalty_cache reserved;
     real_point3d point;
 };
 
@@ -524,14 +524,14 @@ static __forceinline float actor_moving_reserve_actor_distance3d(const real_poin
 
 // @address 0xdca18 actor_moving_compute_reserved_hints
 // match: 0xdca18: without it the linked body grows by 4 bytes (872 to 876)
-extern "C" void actor_moving_compute_reserved_hints(long actor_index, actor_moving_reserved_hints *__restrict reserved)
+extern "C" void actor_moving_compute_reserved_hints(long actor_index, s_hint_penalty_cache *__restrict reserved)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     memset(reserved, 0, sizeof(*reserved));
     if (actor->clump_index == -1)
         return;
 
-    actor_moving_reserved_hint hints[25];
+    s_hint_penalty hints[25];
     short hint_count = 0;
     clump_actor_iterator iterator;
     clump_actor_iterator_new(&iterator, datum_get<clump_datum>(clump_data, actor->clump_index));

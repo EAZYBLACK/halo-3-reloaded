@@ -601,7 +601,7 @@ long clump_get_prop_datum(long clump_index, long object_index)
 }
 
 
-extern "C" short clump_timed_entry_is_recent(s_task_group *group, float *state_fractions, float *cumulative_fractions)
+extern "C" short clump_timed_entry_is_recent(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
 {
     if ((float)(TLS_GAME_TIME_GLOBALS->time - group->state_timer) * TLS_GAME_TIME_GLOBALS->tick_length > 30.0f)
         return 0;
@@ -609,7 +609,7 @@ extern "C" short clump_timed_entry_is_recent(s_task_group *group, float *state_f
 }
 
 // 0x557ba8
-extern "C" short clump_group_state_get_search_flag(s_task_group *group, float *state_fractions, float *cumulative_fractions)
+extern "C" short clump_group_state_get_search_flag(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
 {
     short result = -1;
     if (cumulative_fractions[3] == 0.0f)
@@ -623,7 +623,7 @@ bool group_state_searching_override(float *state_fractions, float *cumulative_fr
 }
 
 // 0x557bf8
-extern "C" short group_state_attacking_next_state(s_task_group *group, float *state_fractions, float *cumulative_fractions)
+extern "C" short group_state_attacking_next_state(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
 {
     short result = -1;
     if (cumulative_fractions[3] == 0.0f)
@@ -1308,7 +1308,7 @@ void clump_perception_update(long index)
     actor_iterator.next_actor_index = clump->first_actor_index;
     while ((actor = clump_actor_iterator_next(&actor_iterator)) != 0)
     {
-        s_mode_entry *properties = actor_perception_properties_get((int)actor_iterator.actor_index);
+        character_perception_properties *properties = actor_perception_properties_get((int)actor_iterator.actor_index);
         if (properties && properties->maximum_vision_distance > max_distance)
             max_distance = properties->maximum_vision_distance;
     }
@@ -1578,7 +1578,7 @@ extern "C" void clump_delete_stale_props(long clump_index)
 }
 namespace {
 
-static __forceinline void clump_group_state_new(s_task_group *group) { group->current_state=0; group->flags=0; group->state_timer=TLS_GAME_TIME_GLOBALS->time; }
+static __forceinline void clump_group_state_new(c_clump_behavior_state *group) { group->current_state=0; group->flags=0; group->state_timer=TLS_GAME_TIME_GLOBALS->time; }
 
 
 static __forceinline real_point3d *clump_new_set_point(real_point3d *point, float x, float y, float z) { point->x=x; point->y=y;
@@ -1768,7 +1768,7 @@ static __forceinline float clump_berserk_distance(const actor_datum *actor, cons
 namespace {
 
 static __forceinline clump_datum *clump_bs_get(long index) { return datum_get<clump_datum>(clump_data, index); }
-static __forceinline void clump_bs_group_set_state(s_task_group *group, short state)
+static __forceinline void clump_bs_group_set_state(c_clump_behavior_state *group, short state)
 {
     group->current_state = state;
     group->state_timer = TLS_GAME_TIME_GLOBALS->time;
@@ -1818,7 +1818,7 @@ void clump_update_behavior_state(long index)
         }
     }
     if (!(clump->group.flags & 1) && totals[7] > 0.0f && !all_flagged) clump->group.flags |= 1;
-    s_task_group *group = &clump->group;
+    c_clump_behavior_state *group = &clump->group;
     short state = task_group_compute_next_state(group, counts, totals);
     if (state != -1 && state != group->current_state) {
         clump_bs_group_set_state(group,state);

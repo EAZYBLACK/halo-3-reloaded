@@ -17,14 +17,14 @@ void chud_motion_sensor_invalidate(long user_index);
 void chud_draw_screen(long user_index);
 
 union real_point3d;
-struct s_equipment_slot;
+struct s_noisemaker_zone;
 struct s_chud_curvature_info;
 typedef s_chud_curvature_info chud_table_entry;
 union real_euler_angles2d;
 union real_vector3d;
 
 extern "C" long chud_get_user_skin_index(long id);
-extern "C" long chud_find_slot_containing_point(s_equipment_slot *slots, const real_point3d *point, bool use_alternate_radius);
+extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius);
 extern "C" chud_table_entry *chud_get_layout_entry(long id, long flag_index);
 extern "C" float chud_get_scoreboard_fade(long user_index);
 extern "C" long chud_get_layout_index(long user_index);

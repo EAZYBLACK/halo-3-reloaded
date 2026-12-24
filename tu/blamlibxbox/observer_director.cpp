@@ -1,5 +1,5 @@
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // blamlibxbox/observer_director.obj: from the records 0x201558 0x201588 0x293350 0x293aa0 0x293b10 0x2940a8 0x2940f0 0x2941d0 0x2942f8 0x294460 0x294af0 0x294e40 0x295040
 // @flags /TP /O2 /Oc
 #include "game/game.h"

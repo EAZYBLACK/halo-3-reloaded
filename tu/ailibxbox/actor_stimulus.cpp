@@ -269,7 +269,7 @@ void actor_stimulus_prop_acknowledged(long actor_index, long prop_ref_index, boo
     else if (prop_ref->line_of_sight > 0)
         actor_stimulus_prop_sighted(actor_index, prop_ref_index, new_prop);
     if (prop_ref->type == 1 && new_prop && (prop_ref->flags & 1)) {
-        s_mode_entry *perception = actor_perception_properties_get(actor_index);
+        character_perception_properties *perception = actor_perception_properties_get(actor_index);
         if (perception && (prop_ref->distance < perception->surprise_distance || actor->combat_status == 0)) {
             prop_state *state = prop_state_get(prop_ref);
             real_vector3d direction;
@@ -384,7 +384,7 @@ static __forceinline long actor_stimulus_tracking_seconds_to_ticks_round(float s
 
 void actor_stimulus_tracking_or_locking(long actor_index, long object_index, short flags)
 {
-    s_mode_entry *perception = actor_perception_properties_get(actor_index);
+    character_perception_properties *perception = actor_perception_properties_get(actor_index);
     bool allow_tracking = !perception || !((unsigned long)perception->flags & 4);
     if ((!perception || !((unsigned long)perception->flags & 2)) && object_index != NONE && (flags & 8)
         && ((1 << object_get_type(object_index)) & 32)) {

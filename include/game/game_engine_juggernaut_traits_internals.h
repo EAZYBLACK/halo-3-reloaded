@@ -30,7 +30,7 @@ struct s_game_engine_vip_settings_definition
 };
 
 extern "C" {
-void game_engine_territories_variant_set_from_definition(
+void game_engine_vip_variant_set_from_definition(
     c_game_engine_vip_variant *variant, const s_game_engine_vip_settings_definition *definition);
 }
 

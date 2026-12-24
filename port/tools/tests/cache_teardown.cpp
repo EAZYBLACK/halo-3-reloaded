@@ -11,12 +11,12 @@ struct c_synchronized_long {
     long peek() const { return value; }
     void set(long v) { value = v; }
 };
-struct s_xenon_game_state_file {
+struct s_cached_map_file {
     long header, bulk_read_handle;
     void *handle, *overlapped_handle;
 };
 static struct {
-    s_xenon_game_state_file files[k_number_of_map_files];
+    s_cached_map_file files[k_number_of_map_files];
     long active_file_index, pending_file_index, cached_map_file_index, cached_map_level;
 } xenon_game_state_globals;
 static auto &file = xenon_game_state_globals.files[4];

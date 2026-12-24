@@ -98,7 +98,7 @@ struct s_geometry_sample;
 #include "game/game_time_types.h"
 struct s_controllers;
 struct s_visibility_globals;
-struct s_user_globals;
+struct s_player_mapping_globals;
 union real_vector3d;
 struct fpw_first_person;
 

@@ -37,7 +37,7 @@ public:
 };
 
 // @address 0x14b600 game_sound_transmission_get_cluster_count
-extern "C" long game_sound_transmission_get_cluster_count(const game_sound_transmission_map *map)
+extern "C" long game_sound_transmission_get_cluster_count(const c_game_audibility *map)
 {
     unsigned long scratch;
     unsigned long *p = &scratch;
@@ -49,7 +49,7 @@ extern "C" long game_sound_transmission_get_cluster_count(const game_sound_trans
     return map->valid->room_count;
 }
 
-static __forceinline long game_sound_transmission_index_get(const game_sound_transmission_map *map, s_cluster_reference cluster)
+static __forceinline long game_sound_transmission_index_get(const c_game_audibility *map, s_cluster_reference cluster)
 {
     long result = -1;
     if (map->valid) result = (short)map->bsps[cluster.bsp_index].cluster_map[cluster.cluster_index];
@@ -58,7 +58,7 @@ static __forceinline long game_sound_transmission_index_get(const game_sound_tra
 
 
 // @address 0x20c470 compute_sound_portal_propagation
-extern "C" void compute_sound_portal_propagation(const game_sound_transmission_map *map, const float *values, const real_point3d *point,
+extern "C" void compute_sound_portal_propagation(const c_game_audibility *map, const float *values, const real_point3d *point,
     s_cluster_reference cluster, const real_point3d *point2, s_cluster_reference cluster2, float *output)
 {
     float closest_distance;
@@ -102,7 +102,7 @@ static __forceinline bool game_sound_transmission_location_valid(const s_locatio
 
 // @address 0x20bfb8 game_sound_transmission_compute_source
 extern "C" void game_sound_transmission_compute_source(
-    const game_sound_transmission_map *map, const float *values, const s_game_sound_transmission_listener *listener, s_game_sound_transmission_source *source)
+    const c_game_audibility *map, const float *values, const s_game_sound_transmission_listener *listener, s_game_sound_transmission_source *source)
 {
     if (!game_sound_transmission_locations_equal(&listener->location, &source->location))
     {
@@ -215,7 +215,7 @@ extern "C" void game_sound_transmission_compute_source(
 
 
 static __forceinline void game_sound_transmission_cluster_door_set(
-    const game_sound_transmission_map *map, s_cluster_reference cluster, c_game_sound_transmission_flags *doors)
+    const c_game_audibility *map, s_cluster_reference cluster, c_game_sound_transmission_flags *doors)
 {
     const scenario_zone_set_audibility *data = map->valid;
     long cluster_index = game_sound_transmission_index_get(map, cluster);
@@ -227,7 +227,7 @@ static __forceinline void game_sound_transmission_cluster_door_set(
 }
 
 static __forceinline bool game_sound_transmission_door_get(
-    const game_sound_transmission_map *map, long door_index, long *out_bsp_index, long *out_machine_index)
+    const c_game_audibility *map, long door_index, long *out_bsp_index, long *out_machine_index)
 {
     const scenario_zone_set_audibility *data = map->valid;
     *out_bsp_index = -1;
@@ -247,7 +247,7 @@ static __forceinline bool game_sound_transmission_door_get(
 }
 
 static __forceinline void game_sound_transmission_door_portal_pas(
-    const game_sound_transmission_map *map, long door_index, c_game_sound_transmission_flags *pas0, c_game_sound_transmission_flags *pas1)
+    const c_game_audibility *map, long door_index, c_game_sound_transmission_flags *pas0, c_game_sound_transmission_flags *pas1)
 {
     const scenario_zone_set_audibility *data = map->valid;
     if (data)
@@ -271,7 +271,7 @@ static __forceinline float game_sound_transmission_door_occlusion(long bsp_index
 
 // @address 0x20bb20 game_sound_transmission_update_sources
 extern "C" void game_sound_transmission_update_sources(
-    const game_sound_transmission_map *map, const s_game_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters)
+    const c_game_audibility *map, const s_game_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters)
 {
     if (map->valid && game_sound_transmission_location_valid(&listener->location))
     {
@@ -281,7 +281,7 @@ extern "C" void game_sound_transmission_update_sources(
 
         c_game_sound_transmission_flags door_set;
         game_sound_transmission_cluster_door_set(map, listener->location.cluster_reference, &door_set);
-        const game_sound_transmission_map *const *table = &map;
+        const c_game_audibility *const *table = &map;
         for (long door_index = 0; door_index < door_set.count(); door_index++)
         {
             if (door_set.test(door_index))

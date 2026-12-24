@@ -35,7 +35,7 @@ struct clump_datum {
     short importance_threshold_freeze_ticks;
     union { short fought_flags_signed; unsigned short fought_flags; }; // clump_new and clump_update_behavior_state reset this counter.
     union {
-        s_task_group group;
+        c_clump_behavior_state group;
         struct {
             short behavior_current_state;
             short state_flags;

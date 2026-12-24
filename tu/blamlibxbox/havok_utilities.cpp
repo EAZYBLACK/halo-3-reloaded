@@ -104,7 +104,7 @@ const float k_real_min = -FLT_MAX;
 #include "physics/havok_vehicle_physics_internals.h"
 #include "physics/havok_vehicle_physics.h"
 struct s_havok_sphere_query : s_friction_vehicle_physics_point_datum {};
-struct s_havok_sphere_test_cache {
+struct s_vehicle_physics_cache {
     real_point3d center;
     real_plane3d plane;
     c_global_material_type material_type;
@@ -1440,13 +1440,13 @@ static __forceinline phys_simple_shape_volume *havok_utilities_get_simple_shape_
 // @address 0x26c2a0 havok_calculate_features_in_simple_shape_phantom
 extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_index, float radius,
     const s_havok_sphere_query *queries, s_havok_sphere_test *tests,
-    long count, s_havok_sphere_test_cache *cache, bool replay)
+    long count, s_vehicle_physics_cache *cache, bool replay)
 {
     phys_simple_shape_volume *phantom = havok_utilities_get_simple_shape_phantom(havok_component_get(component_index));
     havok_utilities_initialize_sphere_tests(count, tests);
     if (replay) {
         for (long i = 0; i < count; i++) {
-            const s_havok_sphere_test_cache *entry = &cache[i];
+            const s_vehicle_physics_cache *entry = &cache[i];
             const s_havok_sphere_query *query = &queries[i];
             s_havok_sphere_test *test = &tests[i];
             bool valid = entry->hit;
@@ -1536,7 +1536,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
         if (cache) {
             for (long i = 0; i < count; i++) {
                 const s_havok_sphere_query *query = &queries[i];
-                s_havok_sphere_test_cache *entry = &cache[i];
+                s_vehicle_physics_cache *entry = &cache[i];
                 const s_havok_sphere_test &test = tests[i];
                 entry->hit = test.hit_found;
                 entry->center = query->marker_position;

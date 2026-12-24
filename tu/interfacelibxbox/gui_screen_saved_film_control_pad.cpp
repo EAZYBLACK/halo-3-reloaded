@@ -48,8 +48,8 @@
 // @address 0x8e4a18 g_saved_film_playback
 // @address 0x97040c g_saved_film_playback_tick
 
-typedef char saved_film_control_pad_film_offset[(offsetof(s_saved_film_timer_globals, film) == 0x40) ? 1 : -1];
-typedef char saved_film_control_pad_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_timer_globals, playback_speed) == 0x101fc))) ? 1 : -1];
+typedef char saved_film_control_pad_film_offset[(offsetof(s_saved_film_manager_globals, film) == 0x40) ? 1 : -1];
+typedef char saved_film_control_pad_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_manager_globals, playback_speed) == 0x101fc))) ? 1 : -1];
 
 static __forceinline c_gui_data *saved_film_control_pad_find_data(c_gui_screen_widget *screen, long name)
 {

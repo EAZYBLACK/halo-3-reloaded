@@ -8,7 +8,7 @@
 #include "cseries/cseries_wrapped.h"
 // @address 0x27c358 ?validate@c_game_engine_vip_variant@@UAAXXZ
 // @address 0x27c3b0 ?set@c_game_engine_vip_variant@@QAAXPBV1@@Z
-// @address 0x27c658 game_engine_territories_variant_set_from_definition
+// @address 0x27c658 game_engine_vip_variant_set_from_definition
 // @address 0x27cf70 ?validate@c_game_engine_juggernaut_variant@@UAAXXZ
 // @address 0x27cfc8 ?set@c_game_engine_juggernaut_variant@@QAAXPBV1@@Z
 // @address 0x27d478 ?encode@c_game_engine_juggernaut_variant@@UBAXPAVc_bitstream@@@Z
@@ -120,7 +120,7 @@ void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *source)
 }
 
 extern "C" {
-void game_engine_territories_variant_set_from_definition(
+void game_engine_vip_variant_set_from_definition(
     c_game_engine_vip_variant *settings, const s_game_engine_vip_settings_definition *definition)
 {
     short signed_score_limit;

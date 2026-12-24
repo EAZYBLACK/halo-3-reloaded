@@ -28,7 +28,7 @@ struct chud_script_flags
 
 struct chud_scripting_globals_tls
 {
-    s_equipment_slot equipment_slots[8];
+    s_noisemaker_zone equipment_slots[8];
     long user_index;
     chud_script_flags scripting;
     bool show_compass;

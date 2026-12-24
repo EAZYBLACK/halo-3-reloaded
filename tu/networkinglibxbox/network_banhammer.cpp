@@ -1238,7 +1238,7 @@ void network_banhammer_update_machine(void)
 // @address 0xfec k_banhammer_map_manifest_path
 const char k_banhammer_map_manifest_path[] = "rsa_manifest.bin";
 
-static __forceinline void network_banhammer_apply_map_manifest(const s_files_machine_banhammer_messages *manifest, long retry_count)
+static __forceinline void network_banhammer_apply_map_manifest(const s_map_file_manifest *manifest, long retry_count)
 {
     if ((unsigned long)network_blf_payload_long(manifest->count) <= 128)
     {
@@ -1258,8 +1258,8 @@ static __forceinline void network_banhammer_apply_map_manifest(const s_files_mac
 // @address 0x3ea928 network_banhammer_get_map_manifest
 // Guessed name. TU2 no longer inlines this, and it polls the downloader once more before reading it.
 static long network_banhammer_get_map_manifest(
-    c_http_blf_simple_downloader<s_files_machine_banhammer_messages> *downloader,
-    const s_files_machine_banhammer_messages **out_data)
+    c_http_blf_simple_downloader<s_map_file_manifest> *downloader,
+    const s_map_file_manifest **out_data)
 {
     downloader->buffer_downloader()->get_data();
     long size = 0;
@@ -1268,7 +1268,7 @@ static long network_banhammer_get_map_manifest(
     if (result == 2 && data != 0)
     {
         if (downloader->m_last_attempt_index != downloader->get_retry_count())
-            downloader->m_last_chunk_data = (const s_files_machine_banhammer_messages *)network_blf_find_chunk_in_file(data, size,
+            downloader->m_last_chunk_data = (const s_map_file_manifest *)network_blf_find_chunk_in_file(data, size,
                 0x6d61706d, 1, _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length);
     }
     else
@@ -1296,7 +1296,7 @@ extern "C" void network_banhammer_update_map_manifest()
     if (!network_life_cycle_can_download_files())
         return;
     {
-        const s_files_machine_banhammer_messages *manifest;
+        const s_map_file_manifest *manifest;
         long status = network_banhammer_get_map_manifest(&g_network_banhammer_globals.map_file_manifest_downloader, &manifest);
         if (status == 2 && manifest)
         {

@@ -17,10 +17,10 @@ struct s_film_replay_metadata
     };
 };
 
-struct s_saved_film_timer_globals
+struct s_saved_film_manager_globals
 {
-    __forceinline s_saved_film_timer_globals() {}
-    ~s_saved_film_timer_globals() {}
+    __forceinline s_saved_film_manager_globals() {}
+    ~s_saved_film_manager_globals() {}
 
     union {
         unsigned char has_saved_film_name;
@@ -54,15 +54,15 @@ struct s_saved_film_timer_globals
     bool initialized;
 };
 
-typedef char saved_film_globals_playback_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_timer_globals, playback_speed) == 0x101fc))) ? 1 : -1];
-typedef char saved_film_globals_film_offset[(offsetof(s_saved_film_timer_globals, film) == 0x40) ? 1 : -1];
-typedef char saved_film_globals_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_timer_globals) == 0x10258))) ? 1 : -1];
+typedef char saved_film_globals_playback_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_manager_globals, playback_speed) == 0x101fc))) ? 1 : -1];
+typedef char saved_film_globals_film_offset[(offsetof(s_saved_film_manager_globals, film) == 0x40) ? 1 : -1];
+typedef char saved_film_globals_size[(sizeof(void *) != 4 || ((sizeof(s_saved_film_manager_globals) == 0x10258))) ? 1 : -1];
 
-typedef char saved_film_globals_flags_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_timer_globals, authored_camera_users) == 0x1021c))) ? 1 : -1];
-typedef char saved_film_globals_reset_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_timer_globals, screen_saver_enabled) == 0x10253))) ? 1 : -1];
+typedef char saved_film_globals_flags_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_manager_globals, authored_camera_users) == 0x1021c))) ? 1 : -1];
+typedef char saved_film_globals_reset_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_manager_globals, screen_saver_enabled) == 0x10253))) ? 1 : -1];
 typedef char saved_film_replay_metadata_size[(sizeof(s_film_replay_metadata) == 0x24) ? 1 : -1];
 
-extern "C" s_saved_film_timer_globals g_saved_film_timer_globals;
+extern "C" s_saved_film_manager_globals g_saved_film_timer_globals;
 
 
 #endif

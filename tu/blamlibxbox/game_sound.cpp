@@ -150,7 +150,7 @@
 #include "objects/scenery.h"
 #include "sound/sound_scenery.h"
 struct game_looping_sound_datum;
-struct impact_sound_flags {
+struct game_looping_sound_flags {
     unsigned short m_storage;
     void clear() { m_storage = 0; }
     __forceinline void set(int bit, bool value) { if (value) m_storage |= 1 << bit; else m_storage &= ~(1 << bit); }
@@ -168,7 +168,7 @@ struct s_looping_sound_attachment_record {
     unsigned short identifier;
     c_enum<e_game_looping_sound_state, char, 0, 4> state;
     c_enum<e_game_looping_sound_type, char, 0, 5> type;
-    impact_sound_flags flags;
+    game_looping_sound_flags flags;
     short attachment_index;
     float scale;
     long definition_index, playback_designator;
@@ -1979,7 +1979,7 @@ static __forceinline const real_quaternion *game_sound_new_3d_identity_quaternio
 
 static __forceinline long game_sound_new_3d_players_first_active_user()
 {
-    s_user_globals *players = tls_player_mapping_globals();
+    s_player_mapping_globals *players = tls_player_mapping_globals();
     long result = -1;
     long user_index = 0;
     do {

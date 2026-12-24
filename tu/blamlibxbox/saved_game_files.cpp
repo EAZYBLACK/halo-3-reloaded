@@ -296,7 +296,7 @@ static __forceinline void autosave_queue_dispose()
 {
 }
 
-static __forceinline s_saved_film_timer_globals &saved_films_get_globals()
+static __forceinline s_saved_film_manager_globals &saved_films_get_globals()
 {
     return g_saved_film_timer_globals;
 }

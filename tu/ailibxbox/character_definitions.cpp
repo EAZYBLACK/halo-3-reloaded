@@ -565,18 +565,18 @@ s_character_charge_entry *character_definition_charge_entry_get(long player_inde
 }
 
 // @address 0xbfc00 actor_perception_properties_get
-s_mode_entry *actor_perception_properties_get(int actor_index)
+character_perception_properties *actor_perception_properties_get(int actor_index)
 {
   int definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   int mode = actor_get_perception_mode(actor_index);
-  s_mode_entry *result = 0;
+  character_perception_properties *result = 0;
   if (definition_index != -1) {
     do {
       character_definition *definition = TAG_GET('char', character_definition, definition_index);
       if (mode < definition->perception_properties.count)
-        return &((s_mode_entry *)definition->perception_properties.address)[mode];
+        return &((character_perception_properties *)definition->perception_properties.address)[mode];
       if (definition->perception_properties.count > 0) {
-        result = (s_mode_entry *)definition->perception_properties.address;
+        result = (character_perception_properties *)definition->perception_properties.address;
         break;
       }
       definition_index = definition->parent_reference.index;

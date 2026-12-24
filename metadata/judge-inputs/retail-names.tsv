@@ -511,7 +511,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0xd20b0	1468	caller	1/2	0x82309438	1392	?actor_assess_danger@@YA_NJMPA_N000PAM@Z	actor_assess_danger	ailibxbox 360cache_release	behavior.obj	
 0xd2760	1096	caller	2/3	0x8236d9d0	996	?smash_obstacle_get_impulse@@YAFJPAVc_behavior_state@@@Z	smash_obstacle_get_impulse	ailibxbox 360cache_release	behavior_misc.obj	
 0xd2ff0	112	loose	-	0x823113f0	112	?berserk_wander_get_impulse@@YAFJPAVc_behavior_state@@@Z	berserk_wander_get_impulse	ailibxbox 360cache_release	behavior.obj	
-0xd3060	596	caller	1/3	0x82309f78	724	?dive_get_impulse@@YAFJPAVc_behavior_state@@@Z	dive_get_impulse	CIL library: CIL module		
+0xd3060	596	caller	1/3	0x82309f78	724	?impulse_evasion_get_impulse@@YAFJPAVc_behavior_state@@@Z	impulse_evasion_get_impulse	CIL library: CIL module		
 0xd32b8	228	loose	-	0x822f10c8	228	?character_definition_evasion_multi_properties_get@@YAPAUcharacter_evasion_properties@@J@Z	character_definition_evasion_multi_properties_get	ailibxbox 360cache_release	character_definitions.obj	
 0xd33a0	220	calls+sim	1/1	0x8230a250	224	?behavior_avoid_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z	behavior_avoid_get_desire	ailibxbox 360cache_release	behavior.obj	
 0xd3480	532	pairing	-	0x8231d410	528	?danger_cover_get_impulse@@YAFJPAVc_behavior_state@@@Z	danger_cover_get_impulse	ailibxbox 360cache_release	behavior.obj	
@@ -10129,7 +10129,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x553660	20	exact	-	0x82319598	20	?postcombat_flush_structure_indices@@YAXJPAVc_behavior_state@@@Z	postcombat_flush_structure_indices	ailibxbox 360cache_release	behavior.obj	
 0x553678	60	loose	-	0x823195b0	60	?behavior_postpostcombat_activate@@YA_NJPAVc_behavior_state@@@Z	behavior_postpostcombat_activate	ailibxbox 360cache_release	behavior.obj	
 0x5536b8	160	pairing	-	0x823195f0	168	?presearch_uncover_get_impulse@@YAFJPAVc_behavior_state@@@Z	presearch_uncover_get_impulse	ailibxbox 360cache_release	behavior.obj	
-0x553758	572	caller	1/2	0x823119c0	636	?impulse_grenade_get_impulse@@YAFJPAVc_behavior_state@@@Z	impulse_grenade_get_impulse	ailibxbox 360cache_release	behavior.obj	
+0x553758	572	caller	1/2	0x823119c0	636	?impulse_grenade_uncover_get_impulse@@YAFJPAVc_behavior_state@@@Z	impulse_grenade_uncover_get_impulse	ailibxbox 360cache_release	behavior.obj	
 0x553998	836	caller	2/2	0x82319a28	836	?behavior_presearch_activate@@YAJJPAVc_behavior_state@@@Z	behavior_presearch_activate	ailibxbox 360cache_release	behavior.obj	
 0x553ce0	596	loose	-	0x82319d70	596	?behavior_presearch_next@@YAFJPAVc_behavior_state@@0@Z	behavior_presearch_next	ailibxbox 360cache_release	behavior.obj	
 0x553f38	504	caller	-	0x82319fc8	504	?behavior_presearch_decide@@YAFJFPAVc_behavior_state@@PAUjoint_state_datum@@@Z	behavior_presearch_decide	CIL library: CIL module		
@@ -10138,7 +10138,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x5542d8	364	calls+sim	1/1	0x8231a6b8	320	?leader_dead_retreat_get_impulse@@YAFJPAVc_behavior_state@@@Z	leader_dead_retreat_get_impulse	ailibxbox 360cache_release	behavior.obj	
 0x554448	228	loose	2/2	0x8231a7f8	228	?peer_dead_retreat_get_impulse@@YAFJPAVc_behavior_state@@@Z	peer_dead_retreat_get_impulse	ailibxbox 360cache_release	behavior.obj	
 0x554530	156	loose	-	0x8231a8e0	156	?impulse_nowhere_to_run_ambush_get_impulse@@YAFJPAVc_behavior_state@@@Z	impulse_nowhere_to_run_ambush_get_impulse	ailibxbox 360cache_release	behavior.obj	
-0x5545d0	644	caller	1/1	0x82319698	532	?impulse_grenade_uncover_get_impulse@@YAFJPAVc_behavior_state@@@Z	impulse_grenade_uncover_get_impulse	ailibxbox 360cache_release	behavior.obj	
+0x5545d0	644	caller	1/1	0x82319698	532	?retreat_grenade_get_impulse@@YAFJPAVc_behavior_state@@@Z	retreat_grenade_get_impulse	ailibxbox 360cache_release	behavior.obj	
 0x554858	72	loose	-	0x8231abd8	72	?behavior_retreat_next@@YAFJPAVc_behavior_state@@0@Z	behavior_retreat_next	ailibxbox 360cache_release	behavior.obj	
 0x5548a0	172	loose	-	0x8231ac20	172	?behavior_retreat_activate@@YA_NJPAVc_behavior_state@@@Z	behavior_retreat_activate	ailibxbox 360cache_release	behavior.obj	
 0x554950	40	gap+shape	-	0x8231acd0	40	?behavior_retreat_deactivate@@YAXJPAVc_behavior_state@@@Z	behavior_retreat_deactivate	ailibxbox 360cache_release	behavior.obj	

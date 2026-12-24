@@ -471,7 +471,7 @@ void c_gui_content_item_datasource::update_enumeration()
     }
     for (long index = 0; index < m_content_item_count / 2; index++)
     {
-        s_gui_content_file_share_item item = m_items[index];
+        s_saved_game_item_enumeration_data item = m_items[index];
         long last_index = m_content_item_count - index - 1;
         m_items[index] = m_items[last_index];
         m_items[last_index] = item;

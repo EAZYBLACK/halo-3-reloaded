@@ -250,7 +250,7 @@ __forceinline bool c_chud_motion_sensor::get_sensor_origin(real_point3d *origin)
 {
     long unit_index = -1;
     if (m_user_index != -1)
-        unit_index = ((s_user_globals *)tls_player_mapping_globals())->output_user_unit_mapping[m_user_index];
+        unit_index = ((s_player_mapping_globals *)tls_player_mapping_globals())->output_user_unit_mapping[m_user_index];
     bool result = false;
     if (unit_index != -1)
     {
@@ -548,7 +548,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     real_point3d blip_position;
     long unit_index = -1;
     if (m_user_index != -1)
-        unit_index = ((s_user_globals *)tls_player_mapping_globals())->output_user_unit_mapping[m_user_index];
+        unit_index = ((s_player_mapping_globals *)tls_player_mapping_globals())->output_user_unit_mapping[m_user_index];
     bool have_position = false;
     if (unit_index != -1)
     {
@@ -609,14 +609,14 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             contact->active = contact->active + 1;
         }
     }
-    s_equipment_slot *slots = g_chud_scripting_globals->equipment_slots;
+    s_noisemaker_zone *slots = g_chud_scripting_globals->equipment_slots;
     long sphere_index = chud_find_slot_containing_point(slots, &head_position, false);
     if (sphere_index != -1)
     {
         int point_count = slots[sphere_index].blip_count;
         for (long point_index = 0; point_index < point_count; point_index++)
         {
-            equipment_compute_orbit_point((s_equipment_slot *)slots, sphere_index, point_index, &blip_position);
+            equipment_compute_orbit_point((s_noisemaker_zone *)slots, sphere_index, point_index, &blip_position);
             long active = contact->active;
             if (active < 16 &&
                 entity_create_blip(-1, &contact->blips[active], &head_position, &blip_position.xy, sin_forward, cos_forward))

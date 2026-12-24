@@ -17,36 +17,36 @@ extern "C" void tag_resource_cache_new_update_zones(c_tag_resource_cache_new *ca
 extern "C" void tag_resource_cache_new_update(c_tag_resource_cache_new *cache);
 
 struct s_tag_resource_cache_group_hash_table;
-struct s_ranges;
+struct c_tag_resource_cache_prediction_table;
 struct s_tag_resource_cache_external_access_bit_iterator;
 struct s_tag_resource_cache_external_access_bit_source;
-struct s_tag_resource_cache_external_access_state;
+struct c_tag_resource_cache_dynamic_predictor;
 class c_tag_resource_cache_controller;
 typedef c_tag_resource_cache_new tag_resource_external_access_set_object;
-typedef s_tag_resource_cache_external_access_state tag_resource_external_access_table;
+typedef c_tag_resource_cache_dynamic_predictor tag_resource_external_access_table;
 
 extern "C" void tag_resource_cache_track_element(tag_resource_external_access_set_object *o, int idx, int n);
 extern "C" unsigned char tag_resource_cache_find_next_mismatch(s_tag_resource_cache_external_access_bit_iterator *iterator,
     s_tag_resource_cache_external_access_bit_source *source,
     long *bit_index);
-extern "C" long tag_resource_cache_get_or_add_slot(s_tag_resource_cache_external_access_state *state, long first, long second, long third);
+extern "C" long tag_resource_cache_get_or_add_slot(c_tag_resource_cache_dynamic_predictor *state, long first, long second, long third);
 extern "C" bool tag_resource_cache_find_group_handle(s_tag_resource_cache_group_hash_table *table, int key, int *output);
 extern "C" void tag_resource_cache_find_or_add_key(tag_resource_external_access_table *table, long index, unsigned short *counter, long value, long flag);
 extern "C" long tag_resource_cache_new_group_entry(s_tag_resource_cache_group_hash_table *table, long key, long key1, long key2);
-extern "C" long tag_resource_cache_find_or_add_value(s_tag_resource_cache_external_access_state *state, long index, unsigned short *count_ptr, long value);
-extern "C" void tag_resource_cache_find_duplicate_slot(s_tag_resource_cache_external_access_state *state, long index);
-extern "C" long tag_resource_cache_find_duplicate_group(s_tag_resource_cache_external_access_state *state, long index);
+extern "C" long tag_resource_cache_find_or_add_value(c_tag_resource_cache_dynamic_predictor *state, long index, unsigned short *count_ptr, long value);
+extern "C" void tag_resource_cache_find_duplicate_slot(c_tag_resource_cache_dynamic_predictor *state, long index);
+extern "C" long tag_resource_cache_find_duplicate_group(c_tag_resource_cache_dynamic_predictor *state, long index);
 extern "C" void tag_resource_cache_new_update_pages(c_tag_resource_cache_new *cache, bool force);
-extern "C" void tag_resource_cache_get_or_add_group(s_tag_resource_cache_external_access_state *state, long slot_index, long key);
+extern "C" void tag_resource_cache_get_or_add_group(c_tag_resource_cache_dynamic_predictor *state, long slot_index, long key);
 struct s_bit_vector;
 
 #ifdef HALO3_64BIT
-extern "C" unsigned char tag_resource_cache_set_bits_from_set(s_ranges *ranges, long index, s_bit_vector first, s_bit_vector second);
+extern "C" unsigned char tag_resource_cache_set_bits_from_set(c_tag_resource_cache_prediction_table *ranges, long index, s_bit_vector first, s_bit_vector second);
 #else
-extern "C" unsigned char tag_resource_cache_set_bits_from_set(s_ranges *ranges, long index, __int64 first, __int64 second);
+extern "C" unsigned char tag_resource_cache_set_bits_from_set(c_tag_resource_cache_prediction_table *ranges, long index, __int64 first, __int64 second);
 #endif
 
-extern "C" void tag_resource_cache_set_bits_from_range(s_ranges *object, int index, s_bit_vector storage);
+extern "C" void tag_resource_cache_set_bits_from_range(c_tag_resource_cache_prediction_table *object, int index, s_bit_vector storage);
 struct s_tag_resource_cache_external_access_hash_table;
 class c_tag_resource_runtime_listener;
 class c_tag_resource_cache_file_reader;

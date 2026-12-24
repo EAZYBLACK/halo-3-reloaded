@@ -49,8 +49,8 @@ extern unsigned long g_main_render_gpu_fence;
 
 extern long g_main_render_lag_counter;
 
-struct s_user_globals;
-struct s_player_globals;
+struct s_player_mapping_globals;
+struct s_observer_globals;
 struct s_cinematic_globals_definition;
 struct s_main_time_globals;
 struct s_main_render_loading_globals;

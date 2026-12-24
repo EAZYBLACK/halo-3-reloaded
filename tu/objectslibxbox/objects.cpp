@@ -6407,7 +6407,7 @@ void object_apply_acceleration(long object_index, long unknown, const real_point
 // @address 0x117550 ?objects_move@@YAXXZ
 void objects_move()
 {
-    s_owner_table *early_movers = g_object_early_movers_globals;
+    s_object_early_movers_globals *early_movers = g_object_early_movers_globals;
     const long *owners = early_movers->object_indexes;
     long owner_count = early_movers->object_index_count;
     object_globals->garbage_collection_cannot_run = true;
@@ -6436,7 +6436,7 @@ void objects_move()
 // @address 0xe5e78 ?objects_update@@YAXXZ
 void objects_update()
 {
-    s_owner_table *early_movers = g_object_early_movers_globals;
+    s_object_early_movers_globals *early_movers = g_object_early_movers_globals;
     const long *owners = early_movers->object_indexes;
     long owner_count = early_movers->object_index_count;
     object_globals->garbage_collection_cannot_run = true;
@@ -6749,7 +6749,7 @@ static __forceinline bool objects_user_has_player(long user_index)
         result = player_mapping_globals->output_user_player_mapping[user_index] != -1;
     return result;
 }
-static __forceinline float objects_observer_distance_squared(const object_datum *object, const s_player_block *observer)
+static __forceinline float objects_observer_distance_squared(const object_datum *object, const s_observer *observer)
 {
     real_vector3d delta;
     delta.j = 0.0f;
@@ -6773,7 +6773,7 @@ extern "C" bool object_compute_animation_blend(long object_index, float inner_ra
     {
         if (objects_user_has_player(user_index))
         {
-            const s_player_block *observer = &observer_get_globals()->observers[user_index];
+            const s_observer *observer = &observer_get_globals()->observers[user_index];
             float distance_squared = objects_observer_distance_squared(object, observer);
             if (distance_squared < closest_distance_squared)
                 closest_distance_squared = distance_squared;
@@ -7342,7 +7342,7 @@ static __forceinline void objects_new_early_mover(long object_index)
     object_datum *object = object_get(object_index);
     const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
     if ((bool)((definition->flags >> 6) & 1)) {
-        s_owner_table *globals = g_object_early_movers_globals;
+        s_object_early_movers_globals *globals = g_object_early_movers_globals;
         long owner_count = globals->object_index_count;
         if (owner_count < 32) {
             object->physics_flags |= 1;

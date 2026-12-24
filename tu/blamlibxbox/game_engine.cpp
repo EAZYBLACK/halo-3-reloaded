@@ -213,7 +213,7 @@ struct game_engine_interface_state;
 
 enum { _weapon_multiplayer_inventory_flag = 7 };
 
-struct s_player_waypoint_timers { s_equipment_slot timers[8]; };
+struct s_player_waypoint_timers { s_noisemaker_zone timers[8]; };
 
 /* ---- c_game_statborg (game_engine_globals + 0xfea8; same layout as game_engine_scoring.cpp) ----- */
 // @address 0x2ac180 ?stats_reset_for_round_switch@c_game_statborg@@QAAXXZ

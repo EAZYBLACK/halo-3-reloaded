@@ -67,7 +67,7 @@ def declarations():
     # Reuse the actual field aliases and enum values. The stand-ins use native pointers.
     content = block("include/game/player_traits.h", "enum e_damage_resistance", "enum e_recharging_grenades")
     content += block("include/objects/object_types.h", "struct s_damage_owner {", "typedef char obj_types_size_object_id")
-    content += block("include/objects/damage_data.h", "struct damage_proximity_object", "typedef char damage_data_size")
+    content += block("include/objects/damage_data.h", "struct c_aoe_damage_batchifier", "typedef char damage_data_size")
     content += block("include/objects/damage_aftermath_types.h", "struct s_damage_aftermath_result_data", "#endif")
     content += block("include/models/model_damage_info.h", "struct s_damage_object_section_state {",
                      "typedef char instantaneous_damage_response_size")

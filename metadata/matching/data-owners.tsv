@@ -6225,7 +6225,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x83201ecc	-	0	0	g_player_effect_globals	0	blamlibxbox 360cache_release:player_effects.obj
 0x83201ed0	-	0	0	g_main_gamestate_timing_data	0	blamlibxbox 360cache_release:main.obj
 0x83201ed4	-	0	0	?player_training_globals@@3PAUs_player_training_globals@@A	0	blamlibxbox 360cache_release:player_training.obj
-0x83201ed8	-	0	0	?player_mapping_globals@@3PAUs_user_globals@@A	0	blamlibxbox 360cache_release:aim_assist.obj
+0x83201ed8	-	0	0	?player_mapping_globals@@3PAUs_player_mapping_globals@@A	0	blamlibxbox 360cache_release:aim_assist.obj
 0x83201edc	-	0	0	?x_persistent_user_data@c_chud_manager@@2PAVc_chud_persistent_user_data@@A	0	interfacelibxbox 360cache_release:chud.obj
 0x83201ee0	-	0	0	?camera_fx_globals@@3PAUs_camera_fx_globals@@A	0	graphicslibxbox 360cache_release:camera_fx_settings.obj
 0x83201ee4	-	0	0	?g_physics_constants@@3PAUs_physics_constants@@A	0	blamlibxbox 360cache_release:physics_constants.obj
@@ -6349,7 +6349,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x832020c0	-	0	0	g_cinematic_light_globals	0	blamlibxbox 360cache_release:cinematics.obj
 0x832020c4	-	0	0	g_hs_thread_non_deterministic_data	0	blamlibxbox 360cache_release:hs_runtime.obj
 0x832020c8	-	0	0	g_object_render_data	0	objectslibxbox 360cache_release:objects.obj
-0x832020cc	-	0	0	?g_observer_globals@@3PAUs_player_globals@@A	0	blamlibxbox 360cache_release:observer.obj
+0x832020cc	-	0	0	?g_observer_globals@@3PAUs_observer_globals@@A	0	blamlibxbox 360cache_release:observer.obj
 0x832020d0	-	0	0	g_game_sound_deterministic_multiplayer_globals	0	blamlibxbox 360cache_release:game_sound_deterministic.obj
 0x832020d4	-	0	0	g_first_person_weapon_orientation_data	0	interfacelibxbox 360cache_release:first_person_weapons.obj
 0x832020d8	-	0	0	g_first_person_weapon_data	0	blamlibxbox 360cache_release:effects.obj

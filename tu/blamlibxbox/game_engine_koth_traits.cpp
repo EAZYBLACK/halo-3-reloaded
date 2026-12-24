@@ -4,8 +4,8 @@
 #include "memory/bitstream.h"
 #include "game/player_traits.h"
 #include "game/game_engine_group.h"
-// @address 0x27aad0 game_engine_king_variant_copy
-// @address 0x27acc0 game_engine_king_variant_set_from_definition
+// @address 0x27aad0 game_engine_infection_variant_copy
+// @address 0x27acc0 game_engine_infection_variant_set_from_definition
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
 // @address 0x2d1a88 ?game_engine_settings_player_traits_get_by_name@@YAPBUs_game_engine_player_traits@@J@Z
@@ -28,36 +28,36 @@
 
 #include "game/game_engine_king_settings_types.h"
 
-extern "C" void game_engine_king_variant_copy(s_king_variant_copy_storage *target, const s_king_variant_copy_storage *source)
+extern "C" void game_engine_infection_variant_copy(s_infection_variant_storage *target, const s_infection_variant_storage *source)
 {
     ((c_game_engine_base_variant *)target)->set((const c_game_engine_base_variant *)source);
     target->base.m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
-    if (source->hill_flags & 1)
-        target->hill_flags |= 1;
+    if (source->flags & 1)
+        target->flags |= 1;
     else
-        target->hill_flags &= ~1;
-    int team_scoring = source->team_scoring;
-    if ((unsigned int)team_scoring <= 2)
-        target->team_scoring = team_scoring;
+        target->flags &= ~1;
+    int safe_havens = source->safe_havens;
+    if ((unsigned int)safe_havens <= 2)
+        target->safe_havens = safe_havens;
     else
-        target->team_scoring = 0;
-    int moving_hill = source->moving_hill;
-    if ((unsigned int)moving_hill <= 3)
-        target->moving_hill = moving_hill;
+        target->safe_havens = 0;
+    int next_zombie = source->next_zombie;
+    if ((unsigned int)next_zombie <= 3)
+        target->next_zombie = next_zombie;
     else
-        target->moving_hill = 0;
-    int moving_hill_order = source->moving_hill_order;
-    if ((unsigned int)moving_hill_order > 16)
-        moving_hill_order = 2;
-    target->moving_hill_order = moving_hill_order;
-    short score = source->score_to_win;
+        target->next_zombie = 0;
+    int initial_zombie_count = source->initial_zombie_count;
+    if ((unsigned int)initial_zombie_count > 16)
+        initial_zombie_count = 2;
+    target->initial_zombie_count = initial_zombie_count;
+    short score = source->safe_haven_movement_time;
     if (score < 0 || score > 120)
         score = 30;
-    target->score_to_win = score;
-    signed char inside = source->points[0];
-    if (inside < -10 || inside > 10)
-        inside = 1;
-    target->points[0] = inside;
+    target->safe_haven_movement_time = score;
+    signed char zombie_kill_points = source->points[0];
+    if (zombie_kill_points < -10 || zombie_kill_points > 10)
+        zombie_kill_points = 1;
+    target->points[0] = zombie_kill_points;
     if (source->points[1] >= -10 && source->points[1] <= 10)
         target->points[1] = source->points[1];
     else
@@ -84,61 +84,61 @@ extern "C" void game_engine_king_variant_copy(s_king_variant_copy_storage *targe
     target->traits[3].set(&source->traits[3], true);
 }
 
-void game_engine_king_variant_set_from_definition(s_king_variant_copy_storage *target, const s_king_variant_copy_definition *source)
+void game_engine_infection_variant_set_from_definition(s_infection_variant_storage *target, const s_game_engine_infection_variant_definition *source)
 {
     game_engine_base_variant_set(&target->base, &source->base, _game_engine_infection);
     target->base.m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
     if (source->flags & 1)
-        target->hill_flags |= 1;
+        target->flags |= 1;
     else
-        target->hill_flags &= ~1;
-    int mode = source->mode;
-    if (mode >= 0 && mode <= 2)
-        target->team_scoring = mode;
+        target->flags &= ~1;
+    int safe_havens = source->safe_havens_settings;
+    if (safe_havens >= 0 && safe_havens <= 2)
+        target->safe_havens = safe_havens;
     else
-        target->team_scoring = 0;
-    int type = source->type;
-    if (type >= 0 && type <= 3)
-        target->moving_hill = type;
+        target->safe_havens = 0;
+    int next_zombie = source->next_zombie_settings;
+    if (next_zombie >= 0 && next_zombie <= 3)
+        target->next_zombie = next_zombie;
     else
-        target->moving_hill = 0;
-    int count = source->count;
-    if (count >= 0 && count <= 16)
-        target->moving_hill_order = count;
+        target->next_zombie = 0;
+    int initial_zombie_count = source->initial_zombie_count;
+    if (initial_zombie_count >= 0 && initial_zombie_count <= 16)
+        target->initial_zombie_count = initial_zombie_count;
     else
-        target->moving_hill_order = 2;
-    short time = source->time;
+        target->initial_zombie_count = 2;
+    short time = source->safe_haven_movement_time;
     if (time < 0 || time > 120)
         time = 30;
-    target->score_to_win = time;
-    signed char value = source->values[0];
+    target->safe_haven_movement_time = time;
+    signed char value = source->points[0];
     if (value < -10 || value > 10)
         value = 1;
     target->points[0] = value;
-    if (source->values[1] >= -10 && source->values[1] <= 10)
-        target->points[1] = source->values[1];
+    if (source->points[1] >= -10 && source->points[1] <= 10)
+        target->points[1] = source->points[1];
     else
         target->points[1] = 0;
-    if (source->values[2] >= -10 && source->values[2] <= 10)
-        target->points[2] = source->values[2];
+    if (source->points[2] >= -10 && source->points[2] <= 10)
+        target->points[2] = source->points[2];
     else
         target->points[2] = 0;
-    if (source->values[3] >= -10 && source->values[3] <= 10)
-        target->points[3] = source->values[3];
+    if (source->points[3] >= -10 && source->points[3] <= 10)
+        target->points[3] = source->points[3];
     else
         target->points[3] = -1;
-    if (source->values[4] >= -10 && source->values[4] <= 10)
-        target->points[4] = source->values[4];
+    if (source->points[4] >= -10 && source->points[4] <= 10)
+        target->points[4] = source->points[4];
     else
         target->points[4] = -1;
-    if (source->values[5] >= -10 && source->values[5] <= 10)
-        target->points[5] = source->values[5];
+    if (source->points[5] >= -10 && source->points[5] <= 10)
+        target->points[5] = source->points[5];
     else
         target->points[5] = 0;
-    target->traits[0].set(game_engine_settings_player_traits_get_by_name(source->references[0]), true);
-    target->traits[1].set(game_engine_settings_player_traits_get_by_name(source->references[1]), true);
-    target->traits[2].set(game_engine_settings_player_traits_get_by_name(source->references[2]), true);
-    target->traits[3].set(game_engine_settings_player_traits_get_by_name(source->references[3]), true);
+    target->traits[0].set(game_engine_settings_player_traits_get_by_name(source->traits[0]), true);
+    target->traits[1].set(game_engine_settings_player_traits_get_by_name(source->traits[1]), true);
+    target->traits[2].set(game_engine_settings_player_traits_get_by_name(source->traits[2]), true);
+    target->traits[3].set(game_engine_settings_player_traits_get_by_name(source->traits[3]), true);
 }
 
 void c_game_engine_king_variant::encode(c_bitstream *packet) const

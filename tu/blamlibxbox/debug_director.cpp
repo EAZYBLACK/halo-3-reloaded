@@ -3,7 +3,7 @@
 // @flags /TP /O2 /J /Oc
 // @address 0x2a4dd8 ?should_draw_hud@c_debug_director@@UBA_NXZ
 // @address 0x764650 k_debug_director_camera_modes
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 #include "math/matrix_math_types.h"
 #include "memory/tls_globals.h"
 #include "memory/data_types.h"

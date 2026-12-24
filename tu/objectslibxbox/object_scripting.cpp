@@ -76,7 +76,7 @@ void object_scripting_clear_all_function_variables(long object_index)
 
 void __tls_set_g_object_early_movers_globals_allocator(void *allocation)
 {
-    g_object_early_movers_globals = (s_owner_table *)allocation;
+    g_object_early_movers_globals = (s_object_early_movers_globals *)allocation;
 }
 
 void object_early_movers_dispose(void)

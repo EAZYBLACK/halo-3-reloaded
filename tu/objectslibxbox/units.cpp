@@ -3969,7 +3969,7 @@ void unit_handle_deleted_object(long unit_index, long object_index)
             dialogue->current.ai.extra0 = NONE;
     }
     unit_datum *action_unit = unit_get(unit_index);
-    mover_state *action = (mover_state *)object_header_block_get(action_unit, &action_unit->unit.action);
+    s_action_state *action = (s_action_state *)object_header_block_get(action_unit, &action_unit->unit.action);
     if (action->throw_object_index == object_index)
     {
         action->throw_object_index = NONE;

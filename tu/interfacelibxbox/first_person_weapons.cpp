@@ -1744,7 +1744,7 @@ static __forceinline void first_person_weapons_matrix4x3_translation(real_matrix
 }
 static __forceinline void first_person_weapons_compute_view_offset_matrix(long user_index, real_matrix4x3 *view_matrix)
 {
-    const s_player_block *observer = &g_observer_globals->observers[user_index];
+    const s_observer *observer = &g_observer_globals->observers[user_index];
     float tangent = tan(0.5f * observer->camera_result.vertical_field_of_view);
     float yaw = atan(0.0f);
     float pitch = atan(tangent * observer->view_offset.vertical);

@@ -102,12 +102,12 @@ extern "C" bool actor_moving_vehicle_test_destination(
     real_vector3d *next_step_direction_ref);
 extern "C" bool actor_moving_is_reserved_hint_less(long a, long b, const void *context);
 
-struct actor_moving_reserved_hints;
+struct s_hint_penalty_cache;
 class c_hint_ref;
 struct path_input;
 
 // match: 0xdca18: pointer __restrict qualifier prevents alias reload
-extern "C" void actor_moving_compute_reserved_hints(long actor_index, actor_moving_reserved_hints *__restrict reserved);
+extern "C" void actor_moving_compute_reserved_hints(long actor_index, s_hint_penalty_cache *__restrict reserved);
 void actor_path_input_new(long actor_index, path_input *input);
 bool actor_moving_jump(
     long actor_index,

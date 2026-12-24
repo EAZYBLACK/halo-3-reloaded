@@ -343,7 +343,7 @@ bool unit_action_land_submit(long unit_index, const action_request *request)
 void unit_action_melee_player_interrupt(long unit_index, e_action action)
 {
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     state->player_melee_state = -1;
 }
 
@@ -635,7 +635,7 @@ bool unit_action_ai_impulse_submit(long object_index, const action_request *sour
 extern "C" void unit_action_clear_target(long unit_index, long action)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     if ((1 << object_header_get(unit_index)->object_type) & 0x1003)
     {
         if (unit->unit.actor_index != -1 && !state->interaction_target.object_interaction)
@@ -655,7 +655,7 @@ extern "C" void unit_action_reset_target(long unit_index, long action)
 extern "C" void unit_action_infection_spew_finished(unsigned int object_index)
 {
     unit_datum *datum = (unit_datum *)object_header_get(object_index)->datum;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     if (state->infection_spew_spawner_index != -1) {
         swarm_spawner_end((short)state->infection_spew_spawner_index);
         state->infection_spew_spawner_index = -1;
@@ -667,7 +667,7 @@ extern "C" void unit_action_finish_infection_spew(long unit_index, long action, 
 {
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
     if (flags & 1) {
-        mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+        s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
         swarm_spawner_spawn_creature((short)state->infection_spew_spawner_index);
     }
 }
@@ -726,7 +726,7 @@ bool action_surge_submit(long unit_index, const action_request *request)
         if (request->surge.phase_destination_valid)
         {
             unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-            mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+            s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
             state->surge.phase_destination_valid = true;
             state->surge.phase_destination = request->surge.phase_destination;
         }
@@ -754,7 +754,7 @@ void action_surge_finished(long unit_index, e_action action)
     real_point3d point;
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
     datum->object.shield_vitality = 0.0f;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     if (((1 << object_header_get(unit_index)->object_type) & 0x1003) != 0)
     {
         if (datum->unit.actor_index != -1)
@@ -881,7 +881,7 @@ bool unit_action_deploy_turret_submit(long unit_index, const action_request *req
     if (motor_system_submit(unit_index, &motor) == _motor_persistent)
     {
         unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-        mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+        s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
         state->turret.deployed = 0;
         success = true;
     }
@@ -911,7 +911,7 @@ bool unit_action_deploy_turret_update(long unit_index, e_action action)
 void unit_action_deploy_turret_finished(long unit_index, e_action action)
 {
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     if (!state->turret.deployed)
         deploy_turret(unit_index);
 }
@@ -926,7 +926,7 @@ bool unit_action_flurry_submit(long unit_index, const action_request *request)
 
 // 0x37c958
 // @address 0x392878 launch_emit_animation
-extern "C" bool launch_emit_animation(long unit_index, mover_state *state)
+extern "C" bool launch_emit_animation(long unit_index, s_action_state *state)
 {
     bool success = false;
     c_motor_request request;
@@ -954,7 +954,7 @@ extern "C" bool launch_emit_animation(long unit_index, mover_state *state)
 extern "C" bool unit_action_emit_ai_submit(long index, const action_request *request)
 {
     unit_datum *datum = (unit_datum *)object_header_get(index)->datum;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     state->emit_ai.squad_index = request->emit_ai.squad_index;
     state->emit_ai.fire_team_index = request->emit_ai.fire_team_index;
     short location_index = request->emit_ai.starting_location_index;
@@ -991,7 +991,7 @@ bool unit_action_emit_ai_update(long unit_index, e_action action)
 {
     bool result = true;
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     if (state->emit_ai.emit_ai_ticks > 0 && --state->emit_ai.emit_ai_ticks <= 0)
     {
         bool suppress_squad = (datum->object.damage_flags >> 2) & 1;
@@ -1008,7 +1008,7 @@ bool unit_action_emit_ai_update(long unit_index, e_action action)
 void unit_action_emit_ai_finished(long unit_index, e_action action)
 {
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     launch_emit_animation(unit_index, state);
 }
 
@@ -1037,7 +1037,7 @@ bool unit_action_resurrect_submit(long index, const action_request *request)
 void unit_action_morph_finished(long unit_index, e_action action)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     if (state->morph.morph_character_definition_index != -1) {
         long actor_index = -1;
         if (!state->morph.morph_hostile)
@@ -2010,7 +2010,7 @@ bool action_vault_submit(long unit_index, const action_request *request)
     if (motor_system_submit(unit_index, &motor_request) != 0)
     {
         unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-        mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+        s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
         state->hoist_target = request->hoist.target;
         if (((1 << unit->object.object_type) & 0x1003) != 0)
             unit_grunt(unit_index, 17, -1, 11, false);
@@ -2030,7 +2030,7 @@ bool action_hoist_submit(long unit_index, const action_request *request)
     if (motor_system_submit(unit_index, &motor_request) != 0)
     {
         unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-        mover_state *state = (mover_state *)((char *)unit + unit->unit.action.offset);
+        s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action.offset);
         state->hoist_target = request->hoist.target;
         success = true;
     }
@@ -2217,7 +2217,7 @@ bool action_phase_submit(long unit_index, const action_request *request)
 bool unit_action_morph_submit(long unit_index, const action_request *request)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     bool success = false;
 
     state->morph.morph_character_definition_index = request->morph.character_definition_index;
@@ -2379,7 +2379,7 @@ bool unit_action_infection_spew_submit(long unit_index,const action_request *req
     spawner.values[7]=actions_infection_lifetime_max;
     short spawner_index=swarm_spawner_new(&spawner);
     if(spawner_index!=-1) {
-     mover_state *state=(mover_state *)((char *)unit+unit->unit.action_offset);
+     s_action_state *state=(s_action_state *)((char *)unit+unit->unit.action_offset);
      state->infection_spew_spawner_index=spawner_index;
      c_motor_request motor_request;
      motor_request.setup_animation(52,602,602,actions_infection_blend,0,false);
@@ -2448,7 +2448,7 @@ bool unit_action_smash_update(long unit_index, e_action action)
 {
     mover_datum *unit = actions_smash_object_get(unit_index);
     struct unit_definition *unit_definition = actions_smash_tag_get(unit->object.definition_index);
-    mover_state *state = (mover_state *)((char *)unit + unit->action.offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->action.offset);
     state->smash_object_ticks--;
     if (state->smash_object_ticks != 0 || state->smash_object_index == -1)
         return true;
@@ -2556,7 +2556,7 @@ bool unit_action_smash_submit(long unit_index, const action_request *request)
     bool valid = true;
     short melee_type = request->melee_ai.melee_direction;
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     switch (melee_type)
     {
     case 0:
@@ -2622,7 +2622,7 @@ bool unit_action_berserk_submit(long unit_index, const action_request *request)
 {
     bool stow_weapon = false;
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     state->berserk.stow_weapon = request->bytes.a;
     action_interrupt(unit_index, _action_hard_ping);
 
@@ -2647,7 +2647,7 @@ bool unit_action_berserk_submit(long unit_index, const action_request *request)
 void unit_action_berserk_event(long unit_index, e_action action, long event_flags)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
     if (state->berserk.stow_weapon && (event_flags & 1))
         unit_action_weapon_stow_immediate(unit_index, false);
 }
@@ -2659,7 +2659,7 @@ void unit_action_berserk_interrupt(long unit_index, e_action action)
     c_motor_task *task = motor_task_find_by_action(unit_index, _action_berserk);
     if (task)
     {
-        mover_state *state = (mover_state *)((char *)unit + unit->unit.action_offset);
+        s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
         if (state->berserk.stow_weapon)
         {
             c_animation_channel *channel = motor_animation_task_get_channel(unit_index, task);
@@ -2929,7 +2929,7 @@ void deploy_turret(long unit_index)
 {
     biped_datum *unit = (biped_datum *)object_header_get(unit_index)->datum;
     unit_datum *datum = (unit_datum *)unit;
-    mover_state *state = (mover_state *)((char *)datum + datum->unit.action_offset);
+    s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
     long weapon_index = NONE;
     if (unit->unit.current_weapon_index != NONE)
         weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_index];

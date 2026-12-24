@@ -26,7 +26,7 @@ enum e_file_share_item_string_id
     _file_share_item_string_image_index = 0x10327,
 };
 
-struct s_gui_content_file_share_item
+struct s_saved_game_item_enumeration_data
 {
     s_file_reference file_reference;
     long state;
@@ -34,10 +34,10 @@ struct s_gui_content_file_share_item
     s_file_last_modification_date modification_date;
 };
 typedef char file_share_metadata_author_id_offset[(offsetof(s_saved_game_item_metadata, author_id) == 0xc0) ? 1 : -1];
-typedef char file_share_content_metadata_offset[(sizeof(void *) != 4 || ((offsetof(s_gui_content_file_share_item, metadata) == 0x118) )) ? 1 : -1];
+typedef char file_share_content_metadata_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_item_enumeration_data, metadata) == 0x118) )) ? 1 : -1];
 typedef char file_share_content_modification_date_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_gui_content_file_share_item, modification_date) == 0x210))) ? 1 : -1];
-typedef char file_share_content_item_size[(sizeof(void *) != 4 || ((sizeof(s_gui_content_file_share_item) == 0x218) )) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_saved_game_item_enumeration_data, modification_date) == 0x210))) ? 1 : -1];
+typedef char file_share_content_item_size[(sizeof(void *) != 4 || ((sizeof(s_saved_game_item_enumeration_data) == 0x218) )) ? 1 : -1];
 
 
 class c_gui_content_item_datasource : public c_gui_ordered_data
@@ -53,7 +53,7 @@ public:
 
     e_controller_index m_controller;
     e_saved_game_file_type m_file_type;
-    s_gui_content_file_share_item m_items[151];
+    s_saved_game_item_enumeration_data m_items[151];
     long m_content_item_count;
     bool m_enumeration_complete;
     __forceinline const s_saved_game_item_metadata *get_metadata(long element_handle) const

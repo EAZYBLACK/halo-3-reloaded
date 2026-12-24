@@ -154,13 +154,13 @@ bool equipment_compute_function_value(long equipment_index, long function_type, 
     return handled;
 }
 
-int equipment_find_slot(s_equipment_slot *slots, long identifier)
+int equipment_find_slot(s_noisemaker_zone *slots, long identifier)
 {
     long free_index = -1;
     long index;
     for (index = 0; index < 8; index++)
     {
-        s_equipment_slot *slot = &slots[index];
+        s_noisemaker_zone *slot = &slots[index];
         if (!slot->valid && free_index == -1)
             free_index = index;
         if (slot->datum_index == identifier)
@@ -173,9 +173,9 @@ int equipment_find_slot(s_equipment_slot *slots, long identifier)
 
 
 // @address 0x4889e8 equipment_compute_orbit_point
-extern "C" void equipment_compute_orbit_point(s_equipment_slot *slots, long index, long sub_index, real_point3d *point)
+extern "C" void equipment_compute_orbit_point(s_noisemaker_zone *slots, long index, long sub_index, real_point3d *point)
 {
-    s_equipment_slot *slot = &slots[index];
+    s_noisemaker_zone *slot = &slots[index];
     unsigned long seed = ((sub_index << 12) ^ sub_index) << 4 ^ slot->datum_index ^ slot->start_time;
     float time = (float)(game_time_get() - slot->start_time) * 0.05f / (float)game_time_globals->ticks_per_second;
     float angle_offset = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
@@ -650,7 +650,7 @@ bool equipment_update(long equipment_index)
                 long slot_index = equipment_find_slot(g_chud_scripting_globals->equipment_slots, equipment_index);
                 if (slot_index != -1)
                 {
-                    s_equipment_slot *slot = &g_chud_scripting_globals->equipment_slots[slot_index];
+                    s_noisemaker_zone *slot = &g_chud_scripting_globals->equipment_slots[slot_index];
                     if (!slot->valid)
                     {
                         slot->start_time = time;

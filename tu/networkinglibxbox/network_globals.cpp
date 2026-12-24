@@ -190,7 +190,7 @@ struct network_globals_online_initialization_view
     __declspec(align(8)) s_online_url_name_globals url;
     s_transport_qos_globals qos;
     s_bandwidth_globals bandwidth;
-    s_available_squad_globals searches;
+    s_network_search_globals searches;
     s_online_lsp_globals lsp;
     s_network_broadcast_search_globals broadcast;
 };

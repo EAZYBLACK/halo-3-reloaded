@@ -5,9 +5,9 @@
 #include "cseries/cseries.h"
 #include "saved_games/game_state_xenon_globals.h"
 
-struct s_xenon_game_state_file
+struct s_cached_map_file
 {
-    s_xenon_game_state_file()
+    s_cached_map_file()
     {
         header.source_path[0] = false;
         header.build[0] = 0;
@@ -40,7 +40,7 @@ struct s_xenon_game_state_globals_base
 struct s_xenon_game_state_globals : s_xenon_game_state_globals_base
 {
     s_xenon_game_state_globals();
-    s_xenon_game_state_file files[15];
+    s_cached_map_file files[15];
     long active_file_index;
     long pending_file_index;
     long cached_map_file_index;
@@ -48,8 +48,8 @@ struct s_xenon_game_state_globals : s_xenon_game_state_globals_base
     s_failed_map failed_maps[8];
 };
 
-typedef char xenon_game_state_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_xenon_game_state_file) == 0x3010))) ? 1 : -1];
-typedef char xenon_game_state_file_header_offset_check[(offsetof(s_xenon_game_state_file, header) == 8) ? 1 : -1];
-typedef char xenon_game_state_file_io_index_offset_check[(offsetof(s_xenon_game_state_file, bulk_read_handle) == 0x3008) ? 1 : -1];
+typedef char xenon_game_state_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_cached_map_file) == 0x3010))) ? 1 : -1];
+typedef char xenon_game_state_file_header_offset_check[(offsetof(s_cached_map_file, header) == 8) ? 1 : -1];
+typedef char xenon_game_state_file_io_index_offset_check[(offsetof(s_cached_map_file, bulk_read_handle) == 0x3008) ? 1 : -1];
 
 #endif

@@ -122,7 +122,7 @@ struct turn_info {
 };
 
 // Steering history of a nondirectional ground vehicle or a giant (actor_datum + 0x85c).
-struct ground_steering_state {
+struct hovering_turn_info {
     float last_yaw_angle;
     float last_throttle_scale;
     float current_yaw_angle;
@@ -476,7 +476,7 @@ struct actor_datum {
             real_vector3d flying_turn_last_throttle;
         };
         turn_info turn;                   // directional ground vehicles (March debug_warthog_turn_info)
-        ground_steering_state hovering_turn;            // nondirectional ground vehicles and the giant scarab
+        hovering_turn_info hovering_turn;            // nondirectional ground vehicles and the giant scarab
     };
     short glance_priority;
     short glance_timer;

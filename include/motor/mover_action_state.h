@@ -7,7 +7,7 @@
 #include <stddef.h>
 
 // The mover's action block (mover_datum::action): 108 bytes, cleared by mover_new.
-struct mover_state
+struct s_action_state
 {
     char header_bytes[12];
     long throw_object_index;
@@ -56,18 +56,18 @@ struct mover_state
     long last_player_melee_resolved_time;
 };
 
-typedef char mover_prediction_active_offset[(offsetof(mover_state, prediction_active) == 64) ? 1 : -1];
+typedef char mover_prediction_active_offset[(offsetof(s_action_state, prediction_active) == 64) ? 1 : -1];
 
 // Layout checks for the action-specific views of the shared unions.
-typedef char mover_action_size[(sizeof(mover_state) == 0x6c) ? 1 : -1];
-typedef char mover_smash_target_offset[(offsetof(mover_state, smash_object_index) == 0x18) ? 1 : -1];
-typedef char mover_smash_object_ticks_offset[(offsetof(mover_state, smash_object_ticks) == 0x1c) ? 1 : -1];
-typedef char mover_surge_flag_offset[(offsetof(mover_state, surge.phase_destination_valid) == 0x2c) ? 1 : -1];
-typedef char mover_surge_phase_destination_offset[(offsetof(mover_state, surge.phase_destination) == 0x30) ? 1 : -1];
-typedef char mover_emit_emit_ai_ticks_offset[(offsetof(mover_state, emit_ai.emit_ai_ticks) == 0x48) ? 1 : -1];
-typedef char mover_emit_flags_offset[(offsetof(mover_state, turret.deployed) == 0x52) ? 1 : -1];
-typedef char mover_berserk_offset[(offsetof(mover_state, berserk.stow_weapon) == 0x50) ? 1 : -1];
-typedef char mover_morph_offset[(offsetof(mover_state, morph.morph_character_definition_index) == 0x54) ? 1 : -1];
-typedef char mover_hoist_offset[(offsetof(mover_state, hoist_target) == 0x5c) ? 1 : -1];
+typedef char mover_action_size[(sizeof(s_action_state) == 0x6c) ? 1 : -1];
+typedef char mover_smash_target_offset[(offsetof(s_action_state, smash_object_index) == 0x18) ? 1 : -1];
+typedef char mover_smash_object_ticks_offset[(offsetof(s_action_state, smash_object_ticks) == 0x1c) ? 1 : -1];
+typedef char mover_surge_flag_offset[(offsetof(s_action_state, surge.phase_destination_valid) == 0x2c) ? 1 : -1];
+typedef char mover_surge_phase_destination_offset[(offsetof(s_action_state, surge.phase_destination) == 0x30) ? 1 : -1];
+typedef char mover_emit_emit_ai_ticks_offset[(offsetof(s_action_state, emit_ai.emit_ai_ticks) == 0x48) ? 1 : -1];
+typedef char mover_emit_flags_offset[(offsetof(s_action_state, turret.deployed) == 0x52) ? 1 : -1];
+typedef char mover_berserk_offset[(offsetof(s_action_state, berserk.stow_weapon) == 0x50) ? 1 : -1];
+typedef char mover_morph_offset[(offsetof(s_action_state, morph.morph_character_definition_index) == 0x54) ? 1 : -1];
+typedef char mover_hoist_offset[(offsetof(s_action_state, hoist_target) == 0x5c) ? 1 : -1];
 
 #endif // MOTOR_MOVER_ACTION_STATE_H

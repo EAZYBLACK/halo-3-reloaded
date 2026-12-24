@@ -48,7 +48,7 @@ private:
     union
     {
         long session_address_words[9];
-        s_life_cycle_session_address_state session_address_state;
+        s_qos_listener_data session_address_state;
     };
 };
 

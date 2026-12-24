@@ -55,7 +55,7 @@ extern "C" void port_matchmaking_note_disband(const char *where, int line);
 
 
 // @address 0x3ec088 life_cycle_initialize_qos_request
-extern "C" bool life_cycle_initialize_qos_request(const void *description, s_life_cycle_qos_request *request)
+extern "C" bool life_cycle_initialize_qos_request(const void *description, s_transport_qos_listener_stats *request)
 {
     bool result = false;
     memset(request, 0, sizeof(*request));
@@ -281,7 +281,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
     if (network_time_since(m_qos_listener_stats_query_time) / 1000 >= 1)
     {
         s_transport_session_description description;
-        s_life_cycle_qos_request stats;
+        s_transport_qos_listener_stats stats;
         int managed_session_index = group->managed_session_index();
         if (::managed_session_get_security_information(
                 managed_session_index, false, &description, 0) &&

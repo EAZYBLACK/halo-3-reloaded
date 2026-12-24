@@ -5,7 +5,7 @@
 
 #include "game/players_global_data.h"
 
-struct s_equipment_slot;
+struct s_noisemaker_zone;
 struct chud_scripting_globals_tls;
 struct s_players_globals;
 struct s_player_control_globals;

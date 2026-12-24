@@ -605,7 +605,7 @@ float c_impact::get_closest_observer_distance_squared(const real_point3d *point,
         float origin_x = point->x;
         float origin_y = point->y;
         float origin_z = point->z;
-        s_player_globals *observers = observer_get_globals();
+        s_observer_globals *observers = observer_get_globals();
         real_vector3d vector;
         vector.j = 0.0f;
         float scale = get_impact_state_score_scale(state);

@@ -174,7 +174,7 @@
 // @address 0x1202040 g_actor_firing_position_hash
 __declspec(thread) s_hash_table *g_actor_firing_position_hash;
 // @address 0x120200c g_ai_reference_frame_data
-__declspec(thread) s_attachment_state *g_ai_reference_frame_data;
+__declspec(thread) ai_reference_frame *g_ai_reference_frame_data;
 // @address 0x1201e5c actor_data
 __declspec(thread) s_data_array *actor_data;
 // @flags /TP /O2 /J /Oc
@@ -2380,15 +2380,15 @@ void actor_input_update(long actor_index)
 }
 
 /* ---- 0x4fd620 actors_initialize ---- */
-struct s_attachment_state;
+struct ai_reference_frame;
 
 // @address 0x517460 ?actors_initialize@@YAXXZ
 void actors_initialize(void)
 {
   actors3_hash_table *hash;
   actor_data = (s_data_array *)data_new("actor", 0x100, 0xa8c, 0, (c_allocation_base *)&g_actor_data_allocator);
-  g_ai_reference_frame_data = (s_attachment_state *)g_ai_reference_frame_data_allocator.reserve_memory("ai_reference_frame", 0, 0x4b0, 0);
-  memset(g_ai_reference_frame_data, 0, sizeof(s_attachment_state) * 150);
+  g_ai_reference_frame_data = (ai_reference_frame *)g_ai_reference_frame_data_allocator.reserve_memory("ai_reference_frame", 0, 0x4b0, 0);
+  memset(g_ai_reference_frame_data, 0, sizeof(ai_reference_frame) * 150);
   hash = (actors3_hash_table *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
       &__tls_set_g_actor_firing_position_hash_allocator> *)(void *)&g_actor_firing_position_hash_allocator)
              ->allocate(offsetof(s_hash_table, buckets) + 0x400 * sizeof(s_hash_table_bucket *) + 0x100 * (4 + sizeof(s_hash_table_bucket)),
@@ -4092,7 +4092,7 @@ long actor_place(long character_index, short squad_index, short fire_team_index,
                     if (attachment >= 0 && attachment < global_scenario->object_reference_frames.count) {
                         s_scenario_object_reference_frame *attached = TAG_BLOCK_GET_ELEMENT(
                             &global_scenario->object_reference_frames, attachment, s_scenario_object_reference_frame);
-                        s_attachment_state *attachment_state = &g_ai_reference_frame_data[attachment];
+                        ai_reference_frame *attachment_state = &g_ai_reference_frame_data[attachment];
                         long early_mover = attachment_state->object_index;
                         if (early_mover != -1 && attached->node_index != -1 && object_early_mover_is_owner(early_mover, true)) {
                             biped_datum *unit = (biped_datum *)object_get(unit_index);

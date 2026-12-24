@@ -5,10 +5,10 @@
 #include "cache/restricted_memory_regions.h"
 #include "math/real_math_types.h"
 
-class c_recycling_pressure_flags
+class c_recycling_tolerance_flags
 {
 public:
-    __forceinline c_recycling_pressure_flags() { clear(); }
+    __forceinline c_recycling_tolerance_flags() { clear(); }
     __forceinline void clear() { value = 0; }
     __forceinline void set(long bit, bool enabled) { if (enabled) value |= 1 << bit; else value &= ~(1 << bit); }
     __forceinline bool test(long bit) const { return ((unsigned long)value >> bit) & 1; }
@@ -39,7 +39,7 @@ extern float k_recycling_min_group_distance_squared;
 
 // Functions defined in tu/objectslibxbox/object_recycling.cpp.
 
-extern "C" c_recycling_pressure_flags recycling_get_target_flags(c_recycling_pressure_flags tolerance);
+extern "C" c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_flags tolerance);
 void object_recycling_group_remove_object(long index);
 void object_recycling_reset_volume_list();
 extern "C" void object_recycling_system_add_volume(long value, long context, long length);

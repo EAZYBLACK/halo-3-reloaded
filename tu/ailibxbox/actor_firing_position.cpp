@@ -2317,7 +2317,7 @@ firing_position_ref actor_select_firing_position_internal(long actor_index, firi
         if (use_area_path) {
             path_input input;
             special_movement special;
-            actor_moving_reserved_hints hints;
+            s_hint_penalty_cache hints;
             actor_path_input_new(actor_index, &input);
             actor_firing_position_select_path_input_set_search_bounds(&input, context->maximum_search_range);
             if (context->attractor_valid && context->evaluate_danger) {

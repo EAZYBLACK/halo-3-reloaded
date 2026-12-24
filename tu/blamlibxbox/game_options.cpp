@@ -708,7 +708,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     {
         auto &infection = game_options_blf_mode<c_game_engine_infection_variant>(variant);
         game_options_blf_swap(infection.m_safe_haven_movement_time);
-        game_options_blf_swap_traits(infection.m_traits);
+        game_options_blf_swap_traits(infection.m_zombie_traits);
         game_options_blf_swap_traits(infection.m_first_zombie_traits);
         game_options_blf_swap_traits(infection.m_safe_haven_defender_traits);
         game_options_blf_swap_traits(infection.m_last_human_traits);

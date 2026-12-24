@@ -48,12 +48,12 @@ struct path_debug_storage;
 #include "ai/path_result.h"
 
 
-// @address 0xdd410 ?path_state_new@@YAXPBUpath_input@@PAUpath_state@@PAUpath_error_info@@PAUpath_debug_storage@@PAUspecial_movement@@PBUactor_moving_reserved_hints@@@Z
+// @address 0xdd410 ?path_state_new@@YAXPBUpath_input@@PAUpath_state@@PAUpath_error_info@@PAUpath_debug_storage@@PAUspecial_movement@@PBUs_hint_penalty_cache@@@Z
 #include "ai/ai_hint_jump.h"
 #include "ai/path_obstacles.h"
 
 void path_state_new(struct path_input const *input, struct path_state *state, struct path_error_info *error,
-    struct path_debug_storage *debug, struct special_movement *movement, struct actor_moving_reserved_hints const *cache)
+    struct path_debug_storage *debug, struct special_movement *movement, struct s_hint_penalty_cache const *cache)
 {
  state->destination_valid=false; state->closest_node_index=-1; state->node_count=0; state->heap_count=0;
  if(error) state->error=*error;
@@ -410,7 +410,7 @@ bool path_state_traverse(path_state *state)
             {
                 for (short index = 0; index < 4; index++)
                 {
-                    const actor_moving_reserved_hint *entry = &state->cache.penalties[index];
+                    const s_hint_penalty *entry = &state->cache.penalties[index];
                     if (entry->structure_bsp_index == link->structure_bsp_index && entry->hint_index == link->index)
                     {
                         if (entry->usage_count > 0)

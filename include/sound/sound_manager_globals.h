@@ -10,7 +10,7 @@
 #include "sound/sound_xaudio_xenon_mix_master_globals.h"
 
 struct s_data_array;
-struct s_user_globals;
+struct s_player_mapping_globals;
 #include "game/game_globals_storage.h"
 #include "game/game_time_types.h"
 union real_vector3d;

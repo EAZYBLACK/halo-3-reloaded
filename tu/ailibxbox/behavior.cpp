@@ -1215,8 +1215,8 @@ extern "C" short self_preservation_get_impulse(long actor_index, c_behavior_stat
     }
     return result;
 }
-// @address 0xd3ad8 behavior_update_grenade_throw
-extern "C" short behavior_update_grenade_throw(long actor_index, c_behavior_state *state)
+// @address 0xd3ad8 ?impulse_grenade_get_impulse@@YAFJPAVc_behavior_state@@@Z
+short impulse_grenade_get_impulse(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->target_prop_index != NONE && !actor->berserk) {
@@ -4249,8 +4249,8 @@ short presearch_uncover_get_impulse(long actor_index, c_behavior_state *state)
     return result;
 }
 
-// @address 0x553758 ?impulse_grenade_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short impulse_grenade_get_impulse(long actor_index, c_behavior_state *state)
+// @address 0x553758 ?impulse_grenade_uncover_get_impulse@@YAFJPAVc_behavior_state@@@Z
+short impulse_grenade_uncover_get_impulse(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->target_prop_index != NONE && !motor_animation_busy(actor->unit_index)) {
@@ -4682,8 +4682,8 @@ short behavior_postsearch_next(long actor_index, c_behavior_state *state, c_beha
     return result;
 }
 
-// @address 0x5545d0 ?impulse_grenade_uncover_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short impulse_grenade_uncover_get_impulse(long actor_index, c_behavior_state *state)
+// @address 0x5545d0 ?retreat_grenade_get_impulse@@YAFJPAVc_behavior_state@@@Z
+short retreat_grenade_get_impulse(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->retreat_target_prop_index_unsigned != NONE) {
@@ -10475,8 +10475,8 @@ bool actor_action_try_to_dive(long actor_index, short type, float velocity, real
     return result;
 }
 
-// @address 0x5452f0 behavior_evasion_get_impulse
-extern "C" short behavior_evasion_get_impulse(long actor_index, c_behavior_state *state)
+// @address 0x5452f0 ?dive_get_impulse@@YAFJPAVc_behavior_state@@@Z
+short dive_get_impulse(long actor_index, c_behavior_state *state)
 {
     short result = NONE;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
@@ -12106,8 +12106,8 @@ bool behavior_leap_on_cover_activate(long actor_index, class c_behavior_state *s
     return result;
 }
 
-// @address 0xd3060 ?dive_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short dive_get_impulse(long obj, class c_behavior_state *B)
+// @address 0xd3060 ?impulse_evasion_get_impulse@@YAFJPAVc_behavior_state@@@Z
+short impulse_evasion_get_impulse(long obj, class c_behavior_state *B)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, obj);
     character_evasion_properties *evasion = character_definition_evasion_multi_properties_get(obj);
@@ -16676,7 +16676,7 @@ Joint_primitive_behavior surprise_behavior = Joint_primitive_behavior(29, 0x3ff0
     behavior_surprise_flush_object, 0, 0, 0, 0);
 
 // @address 0x7e4928 ?grenade_impulse@@3VBehavior_impulse@@A
-Behavior_impulse grenade_impulse = Behavior_impulse(30, 0x3ff007fe, behavior_update_grenade_throw);
+Behavior_impulse grenade_impulse = Behavior_impulse(30, 0x3ff007fe, impulse_grenade_get_impulse);
 
 // @address 0x7e4900 ?anti_vehicle_grenade_impulse@@3VBehavior_impulse@@A
 Behavior_impulse anti_vehicle_grenade_impulse = Behavior_impulse(31, 0x3ff007f0,
@@ -16736,7 +16736,7 @@ Primitive_behavior suppress_behavior = Primitive_behavior(49, 0x3ff01ff8, behavi
     behavior_suppress_clear_non_deterministic_behavior_state);
 
 // @address 0x7e4f44 ?grenade_uncover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse grenade_uncover_impulse = Behavior_impulse(50, 0x3ff007f0, impulse_grenade_get_impulse);
+Behavior_impulse grenade_uncover_impulse = Behavior_impulse(50, 0x3ff007f0, impulse_grenade_uncover_get_impulse);
 
 // @address 0x7e5920 ?leap_on_cover_behavior@@3VPrimitive_behavior@@A
 Primitive_behavior leap_on_cover_behavior = Primitive_behavior(51, 0x3ff01ff8,
@@ -16835,10 +16835,10 @@ Primitive_behavior avoid_behavior = Primitive_behavior(69, 0x37f007fe, behavior_
     behavior_avoid_next, behavior_avoid_activate, 0, -1, behavior_avoid_perform, behavior_avoid_control);
 
 // @address 0x7e4950 ?evasion_impulse@@3VBehavior_impulse@@A
-Behavior_impulse evasion_impulse = Behavior_impulse(70, 0x37f00780, dive_get_impulse);
+Behavior_impulse evasion_impulse = Behavior_impulse(70, 0x37f00780, impulse_evasion_get_impulse);
 
 // @address 0x7e42f8 ?dive_impulse@@3VBehavior_impulse@@A
-Behavior_impulse dive_impulse = Behavior_impulse(71, 0x37f007fe, behavior_evasion_get_impulse);
+Behavior_impulse dive_impulse = Behavior_impulse(71, 0x37f007fe, dive_get_impulse);
 
 // @address 0x7e5324 ?danger_cover_impulse@@3VBehavior_impulse@@A
 Behavior_impulse danger_cover_impulse = Behavior_impulse(72, 0x17f007e0, danger_cover_get_impulse);
@@ -16889,7 +16889,7 @@ Mutex_group retreat_behavior = Mutex_group(82, 0x3ff01ffc, behavior_retreat_get_
     behavior_retreat_children, 0, retreat_flush_prop);
 
 // @address 0x7e500c ?retreat_grenade_impulse@@3VBehavior_impulse@@A
-Behavior_impulse retreat_grenade_impulse = Behavior_impulse(83, -1, impulse_grenade_uncover_get_impulse);
+Behavior_impulse retreat_grenade_impulse = Behavior_impulse(83, -1, retreat_grenade_get_impulse);
 
 // @address 0x7e4a60 ?flee_behavior@@3VPrimitive_behavior@@A
 Primitive_behavior flee_behavior = Primitive_behavior(84, 0x3ff00fff, behavior_flee_get_desire,

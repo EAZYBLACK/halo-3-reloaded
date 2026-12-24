@@ -25,7 +25,7 @@ typedef char model_widget_render_tint_offset[(offsetof(s_gui_model_widget_render
 // Runtime camera settings copied from the tag element: field of view, distance range and step,
 // height range and step, rotation step. The tag's two function blocks are resolved to
 // pointers at runtime; the rest of each 12-byte block slot is never read.
-struct s_runtime_model_widget_element
+struct s_model_widget_camera_settings_block
 {
     long name;
     float camera_fov_degrees;
@@ -48,7 +48,7 @@ struct s_runtime_model_widget_element
 // It holds the two resolved camera elements.
 struct s_runtime_model_widget_definition : s_runtime_core_widget_definition
 {
-    s_runtime_model_widget_element elements[2];
+    s_model_widget_camera_settings_block elements[2];
 };
 
 // Model widget state based on c_gui_widget.
@@ -64,8 +64,8 @@ public:
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
         e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation);
     void add_definition_fields(const s_model_widget_definition *definition, bool require_nonzero_bounds);
-    s_runtime_model_widget_element *get_current_model_element();
-    __forceinline s_runtime_model_widget_element *find_model_element(long key);
+    s_model_widget_camera_settings_block *get_current_model_element();
+    __forceinline s_model_widget_camera_settings_block *find_model_element(long key);
     void reset_player_appearance();
     void set_player_appearance(const s_player_appearance *appearance, long appearance_index);
     bool handle_camera_input(float angle_delta, float position_delta);
@@ -81,7 +81,7 @@ public:
 
 typedef char runtime_model_widget_definition_size[(sizeof(void *) != 4 || sizeof(s_runtime_model_widget_definition) == 0xac) ? 1 : -1];
 
-typedef char runtime_model_widget_element_size[(sizeof(void *) != 4 || ((sizeof(s_runtime_model_widget_element) == 0x3c) )) ? 1 : -1];
+typedef char runtime_model_widget_element_size[(sizeof(void *) != 4 || ((sizeof(s_model_widget_camera_settings_block) == 0x3c) )) ? 1 : -1];
 typedef char model_widget_elements_offset[(sizeof(void *) != 4
     || ((offsetof(c_gui_model_widget, m_definition) + offsetof(s_runtime_model_widget_definition, elements) == 0xfc) )) ? 1 : -1];
 typedef char model_widget_appearance_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_model_widget, m_player_appearance) == 0x174) )) ? 1 : -1];

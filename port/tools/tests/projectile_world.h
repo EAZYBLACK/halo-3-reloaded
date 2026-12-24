@@ -184,12 +184,12 @@ struct collision_result {
 };
 using translate_collision_result=collision_result;
 using detonate_collision_result=collision_result;
-struct damage_proximity_object { float radius; };
+struct c_aoe_damage_batchifier { float radius; };
 struct s_damage_data {
     long definition_index;
     long flags,shot_id,area_of_effect_spike_object,damage_creating_object_index,damage_identifier;
     bool area_of_effect_spike,area_of_effect_emp;
-    damage_proximity_object *optional_batchifier;
+    c_aoe_damage_batchifier *optional_batchifier;
     real_vector3d aoe_force_direction,area_of_effect_forward;
     float area_of_effect_intensity,area_of_effect_distance;
     unsigned char reporting_info;

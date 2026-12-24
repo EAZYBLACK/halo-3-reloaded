@@ -20,6 +20,6 @@ struct s_data_array;
 #include "game/game_time_types.h"
 #include "game/game_globals_storage.h"
 struct s_cinematic_globals_definition;
-struct s_user_globals;
+struct s_player_mapping_globals;
 
 #endif // GAME_PLAYER_TRAINING_EXTERNS_H

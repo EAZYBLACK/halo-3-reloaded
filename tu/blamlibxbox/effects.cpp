@@ -4631,7 +4631,7 @@ extern "C" void effect_damage_batch_flush(c_render_batch *batch)
             damage.owner = entry->owner;
             damage.location = entry->location;
             damage.epicenter = entry->position;
-            damage.optional_batchifier = (damage_proximity_object *)batch;
+            damage.optional_batchifier = (c_aoe_damage_batchifier *)batch;
             damage.origin = entry->position;
             damage.reporting_info = entry->damage_reporting_info;
             damage.direction = global_identity4x3->up;

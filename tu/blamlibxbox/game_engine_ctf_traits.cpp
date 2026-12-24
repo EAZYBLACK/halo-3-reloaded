@@ -22,7 +22,7 @@
 
 #include "game/game_engine_traits.h"
 
-#include "game/game_engine_infection_variant_copy.h"
+#include "game/game_engine_ctf_variant_copy.h"
 
 extern "C" {
 void game_engine_oddball_variant_set_from_definition(
@@ -292,9 +292,9 @@ void c_game_engine_ctf_variant::initialize()
     m_miscellaneous_options.set_teams_enabled(true);
     m_flags.clear();
     m_flags.set(_flag_at_home_to_score_bit, false);
-    m_home_flag_waypoint = (e_ctf_option_a)(1);
-    m_game_type = (e_ctf_option_b)(0);
-    m_respawn = (e_ctf_option_c)(0);
+    m_home_flag_waypoint = _home_flag_waypoint_when_not_carried_by_enemy;
+    m_game_type = _game_type_multi_flag;
+    m_respawn = _respawn_normal;
     m_score_to_win = 5;
     m_sudden_death_time = 0;
     m_flag_reset_time = 30;
@@ -306,8 +306,8 @@ void c_game_engine_ctf_variant::initialize()
 void c_game_engine_ctf_variant::validate()
 {
     c_game_engine_ctf_variant validated;
-    game_engine_infection_variant_copy(&validated, this);
-    game_engine_infection_variant_copy(this, &validated);
+    game_engine_ctf_variant_copy(&validated, this);
+    game_engine_ctf_variant_copy(this, &validated);
 }
 
 void c_game_engine_ctf_variant::encode(c_bitstream *packet) const
@@ -345,29 +345,29 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
     unsigned long option_a = packet->read_integer("ctf-home-flag-waypoint", 2);
     if (option_a <= 3)
     {
-        m_home_flag_waypoint = (e_ctf_option_a)((signed char)option_a);
+        m_home_flag_waypoint = (e_ctf_home_flag_waypoint_settings)((signed char)option_a);
     }
     else
     {
-        m_home_flag_waypoint = (e_ctf_option_a)(1);
+        m_home_flag_waypoint = _home_flag_waypoint_when_not_carried_by_enemy;
     }
     unsigned long option_b = packet->read_integer("ctf-game-type", 2);
     if (option_b <= 2)
     {
-        m_game_type = (e_ctf_option_b)((signed char)option_b);
+        m_game_type = (e_ctf_game_type_settings)((signed char)option_b);
     }
     else
     {
-        m_game_type = (e_ctf_option_b)(0);
+        m_game_type = _game_type_multi_flag;
     }
     unsigned long option_c = packet->read_integer("ctf-respawn", 2);
     if (option_c <= 3)
     {
-        m_respawn = (e_ctf_option_c)((signed char)option_c);
+        m_respawn = (e_ctf_respawn_settings)((signed char)option_c);
     }
     else
     {
-        m_respawn = (e_ctf_option_c)(0);
+        m_respawn = _respawn_normal;
     }
     short option_f = (short)packet->read_integer("ctf-score-to-win", 6);
     if (option_f < 0 || option_f > 50)

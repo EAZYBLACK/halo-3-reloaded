@@ -5,7 +5,7 @@
 // @address 0x970410 g_saved_film_timer_globals
 // @address 0x8295e0 g_simulation_globals
 // @address 0x1201f0c g_director_globals
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // @address 0x97040c g_saved_film_playback_tick
 #include "saved_games/saved_film_work_types.h"
 #include "memory/tls_globals.h"

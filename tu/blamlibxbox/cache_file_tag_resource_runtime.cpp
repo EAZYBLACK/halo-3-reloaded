@@ -322,7 +322,7 @@ struct s_cache_file_tag_resource_page_visitor : public s_cache_file_tag_resource
 // 0x1b1c80: load a play-list entry's map file: bind its page table, mark its element range and allocate its slot handle
 struct s_cache_file_tag_resource_external_access_flush_view
 {
-    s_tag_resource_cache_external_access_state state;
+    c_tag_resource_cache_dynamic_predictor state;
     unsigned long last_flush_time;
 };
 // 0x1b2fc8: when the active handle is set and the flag is clear, ask the slot's source (or the
@@ -3244,7 +3244,7 @@ extern "C" void tag_resource_initialize_map_definitions(c_cache_file_tag_resourc
     char *tag_data = NULL;
     if (cache_file_tag_resource_active_game_state_file_valid())
     {
-        s_xenon_game_state_file *file = &xenon_game_state_globals.files[xenon_game_state_globals.active_file_index];
+        s_cached_map_file *file = &xenon_game_state_globals.files[xenon_game_state_globals.active_file_index];
         if (file->header.valid_shared_resource_usage)
             tag_data = (char *)file->header.trailing_fields;
     }

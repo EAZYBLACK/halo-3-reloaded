@@ -40,10 +40,10 @@ extern "C" void clump_delete_stale_props(long clump_index);
 void clump_update_behavior_state(long index);
 void clump_absorb_memory(long destination_index, long source_index);
 
-struct s_task_group;
-extern "C" short clump_timed_entry_is_recent(s_task_group *group, float *state_fractions, float *cumulative_fractions);
-extern "C" short clump_group_state_get_search_flag(s_task_group *group, float *state_fractions, float *cumulative_fractions);
-extern "C" short group_state_attacking_next_state(s_task_group *group, float *state_fractions, float *cumulative_fractions);
+struct c_clump_behavior_state;
+extern "C" short clump_timed_entry_is_recent(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions);
+extern "C" short clump_group_state_get_search_flag(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions);
+extern "C" short group_state_attacking_next_state(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions);
 bool group_state_searching_override(float *state_fractions, float *cumulative_fractions);
 bool group_state_attacking_override(float *state_fractions, float *cumulative_fractions);
 

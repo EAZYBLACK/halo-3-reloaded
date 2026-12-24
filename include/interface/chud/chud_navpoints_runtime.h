@@ -6,7 +6,7 @@
 // The waypoint view overlaps the scripting view's final consumables byte.
 struct chud_navpoints_runtime
 {
-    s_equipment_slot equipment_slots[8];
+    s_noisemaker_zone equipment_slots[8];
     long user_index;
     chud_script_flags scripting;
     bool show_compass;

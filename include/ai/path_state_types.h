@@ -50,7 +50,7 @@ struct path_state
     path_heap_entry heap[2049];
     unsigned short hash_table[8192];
     special_movement movement;
-    actor_moving_reserved_hints cache;
+    s_hint_penalty_cache cache;
     flight_evaluation_cache flight_cache;
 };
 

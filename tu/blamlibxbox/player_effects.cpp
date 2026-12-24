@@ -323,7 +323,7 @@ extern "C" void player_effect_start_response(long unit_index, long user_index, l
 // @address 0x24f930 player_effect_update_screen_tint
 extern "C" void player_effect_update_screen_tint(long user_index, player_effect_datum *effect, const void *tint, float scale)
 {
-    const s_damage_response_screen_tint_definition *definition = (const s_damage_response_screen_tint_definition *)tint;
+    const s_damage_response_motion_blur_definition *definition = (const s_damage_response_motion_blur_definition *)tint;
     bool apply = true;
     if (effect->tint.priority > definition->priority &&
         player_effect_ticks_to_seconds((float)effect->motion_blur_time_left) > definition->duration)
@@ -388,7 +388,7 @@ void player_effect_get_screen_tint_multiplier(long user_index, real_rgb_color *m
     if (user_index != NONE) {
         player_effect_datum *effect = player_effect_get(user_index);
         // match: 0x24f5e0: pointer __restrict qualifier prevents alias reload
-        s_damage_response_screen_tint_definition * __restrict tint = &effect->tint;
+        s_damage_response_motion_blur_definition * __restrict tint = &effect->tint;
         if (effect->motion_blur_time_left > 0 || (effect->flags & 2)) {
             float scale = 1.0f;
             if (tint->duration > 0.0f)

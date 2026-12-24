@@ -67,7 +67,7 @@ extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
     char clean_path[256];
     clean_path[0] = 0;
     bool success = false;
-    s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
 
     cache_files_windows_get_canonical_map_path(path, clean_path);
     // TU2: an external map's content package is mounted before the map is opened
@@ -105,7 +105,7 @@ extern "C" char *game_state_xenon_try_and_get_data(const char *path)
     long file_index = game_state_xenon_find_file_by_path(path);
     if (game_state_xenon_is_file_valid(file_index))
     {
-        s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
+        s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
         if (file->header.valid_shared_resource_usage)
             result = (char *)file->header.trailing_fields;
     }
@@ -155,7 +155,7 @@ bool game_state_read_from_file(long file_index)
 #if !defined(_XBOX) || defined(__clang__)
     c_synchronized_long done(0);
     c_synchronized_long bytes_read(0);
-    s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
     if (async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
             _async_priority_blocking_below_sound, &bytes_read, &done) == -1)
         return false;
@@ -164,7 +164,7 @@ bool game_state_read_from_file(long file_index)
     c_synchronized_long done(0);
     c_synchronized_long bytes_read(0);
     char file_name[256];
-    s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
 
     cached_map_file_get_path((e_map_file_index)file_index, file_name, sizeof(file_name));
     async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
@@ -258,7 +258,7 @@ long game_state_xenon_find_file_by_path(const char *path)
 extern "C" long game_state_xenon_write_file(long file_index, long category, long priority, unsigned char *result, void *done)
 {
     s_async_task task;
-    s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
+    s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
 
     memset(file->buffer, 0, sizeof(file->buffer));
     task.write_file.handle = file->handle;

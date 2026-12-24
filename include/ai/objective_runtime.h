@@ -54,7 +54,7 @@ struct s_task_record
     short lifetime_count;
     long position_time;
     real_point3d mean_position;
-    s_task_group group;
+    c_clump_behavior_state group;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

@@ -37,7 +37,7 @@ long players_first_active_user(void);
 // need this copy.
 static __forceinline long inl_players_first_active_user(void)
 {
-    s_user_globals *players = player_mapping_globals;
+    s_player_mapping_globals *players = player_mapping_globals;
     long result = -1;
     long user_index = 0;
     do {

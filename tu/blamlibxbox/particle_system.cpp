@@ -93,7 +93,7 @@
 // @address 0x8e6404 g_effect_budget_limits
 // @address 0x85843c g_player_render_tuning
 // @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 
 typedef char particle_system_player_zoom_offset[
     (offsetof(s_player_control_state, action) + offsetof(control, zoom) == 0x2a) ? 1 : -1];
@@ -111,7 +111,7 @@ __declspec(thread) s_data_array *g_particle_emitter_gpu_proxy_data;
 // Port-only definitions: shipped bytes at 0x828368d0 are 0x38 zeros and at 0x82042918 "particle_emitter"
 // (console build binds the tags absolute).
 extern "C" {
-s_player_tuning g_player_render_tuning = {};
+s_performance_throttles g_player_render_tuning = {};
 char k_particle_emitter_array_name[] = "particle_emitter";
 }
 #endif
@@ -300,7 +300,7 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
         float x = location->matrix.position.x;
         float y = location->matrix.position.y;
         float z = location->matrix.position.z;
-        const s_player_globals *observers = g_observer_globals;
+        const s_observer_globals *observers = g_observer_globals;
         do {
             const real_point3d *camera = &observers->observers[user].camera_result.position;
             float dx = x - camera->x;

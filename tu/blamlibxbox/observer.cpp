@@ -77,18 +77,17 @@
 #include "objects/object_definitions.h"
 
 // @address 0x120207c g_observer_gamestate_globals
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // Thread-local observer gamestate pointer owned by this unit.
 extern "C" {
 __declspec(thread) void *g_observer_gamestate_globals;
 }
-__declspec(thread) s_player_globals *g_observer_globals;
+__declspec(thread) s_observer_globals *g_observer_globals;
 struct s_observer_gamestate_globals {
     unsigned long active_structure_bsp_mask;
     s_cluster_reference cluster_references[4];
 };
 
-struct s_observer : s_player_block {};
 
 struct collision_line_test_result {
     long type;
@@ -129,14 +128,14 @@ namespace {
 }
 
 namespace {
-static __forceinline s_player_globals *observer_globals_get()
+static __forceinline s_observer_globals *observer_globals_get()
 {
-    s_player_globals *globals = g_observer_globals;
+    s_observer_globals *globals = g_observer_globals;
     return globals;
 }
-static __forceinline s_player_block *observer_get(long user_index)
+static __forceinline s_observer *observer_get(long user_index)
 {
-    s_player_globals *globals = observer_globals_get();
+    s_observer_globals *globals = observer_globals_get();
     return &globals->observers[user_index];
 }
 static __forceinline __int64 main_time_get_input_collection_time()
@@ -176,7 +175,7 @@ static __forceinline long restricted_region_add_observer_member(const char *name
 {
     long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
-    g_observer_globals = (s_player_globals *)address;
+    g_observer_globals = (s_observer_globals *)address;
     return member_index;
 }
 static __forceinline long restricted_region_add_observer_gamestate_member(const char *name, const char *type,
@@ -198,7 +197,7 @@ const s_observer_result *observer_try_and_get_camera(long user_index)
         bool player_valid = players_user_is_active(user_index);
         if (player_valid) {
             if (g_active_structure_bsp_mask != 0) {
-                s_player_block *block = &g_observer_globals->observers[user_index];
+                s_observer *block = &g_observer_globals->observers[user_index];
                 if (block->camera_result.location.cluster_reference.bsp_index != -1)
                     result = &block->camera_result;
             }
@@ -284,7 +283,7 @@ void observer_post_global_update_list()
 {
     c_critical_section_scope lock(49);
     for (long user_index = 0; user_index < 4; ++user_index) {
-        s_player_block *observer = observer_get(user_index);
+        s_observer *observer = observer_get(user_index);
         global_observer_update_list[user_index].valid = false;
         if (observer) {
             global_observer_update_list[user_index].is_relative = observer->is_relative;
@@ -303,7 +302,7 @@ void observer_adopt_global_update_list()
     c_critical_section_scope lock(49);
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (global_observer_update_list[user_index].valid) {
-            s_player_block *observer = observer_get(user_index);
+            s_observer *observer = observer_get(user_index);
             if (observer && observer->is_relative == global_observer_update_list[user_index].is_relative) {
                 observer->forward = global_observer_update_list[user_index].forward;
                 observer->up = global_observer_update_list[user_index].up;
@@ -322,7 +321,7 @@ void __tls_set_g_sound_class_data_allocator(void *allocator)
 // @address 0x213178 __tls_set_g_observer_globals_allocator
 void __tls_set_g_observer_globals_allocator(void *address)
 {
-    g_observer_globals = (s_player_globals *)address;
+    g_observer_globals = (s_observer_globals *)address;
 }
 
 // 0x202c80
@@ -360,8 +359,8 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 // 0x202cf8
 void observer_initialize()
 {
-    g_observer_globals = (s_player_globals *)g_observer_globals_allocator.reserve_memory("observer globals", 0,
-        sizeof(s_player_globals), 0);
+    g_observer_globals = (s_observer_globals *)g_observer_globals_allocator.reserve_memory("observer globals", 0,
+        sizeof(s_observer_globals), 0);
     g_observer_gamestate_globals = g_observer_gamestate_globals_allocator.reserve_memory("observer gamestate globals", 0, 12, 0);
     observer_clear_global_update_list();
 }
@@ -376,7 +375,7 @@ void observer_initialize_before_saved_game(long game_state)
         for (long user_index = 0; user_index < 4; ++user_index) {
             cluster_reference_invalidate(&gamestate->cluster_references[user_index]);
             if (players_user_is_active(user_index)) {
-                s_player_block *observer = observer_get(user_index);
+                s_observer *observer = observer_get(user_index);
                 s_location location;
                 scenario_location_from_point(&location, &observer->camera_result.position);
                 gamestate->cluster_references[user_index] = location.cluster_reference;
@@ -396,7 +395,7 @@ static __forceinline bool game_is_networked()
 }
 static __forceinline void observer_block_for_one_frame()
 {
-    s_player_globals *globals = observer_globals_get();
+    s_observer_globals *globals = observer_globals_get();
     globals->full_block_requested_for_next_tick = true;
 }
 }
@@ -412,7 +411,7 @@ void observer_initialize_for_new_structure_bsp(unsigned long structure_bsp_index
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
-            s_player_block *observer = observer_get(user_index);
+            s_observer *observer = observer_get(user_index);
             scenario_location_from_point(&observer->camera_result.location, &observer->camera_result.position);
         }
     }
@@ -938,7 +937,7 @@ void observer_apply_camera_effect(long user_index)
 {
     real_matrix4x3 effect_matrix;
     memcpy(&effect_matrix, global_identity4x3, sizeof(effect_matrix));
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer *observer = (s_observer *)observer_get(user_index);
     if (user_index != -1) {
         const s_director_slot &slot = tls_director_globals()->slots[user_index];
         const real_matrix4x3 *weapon_matrix =
@@ -1218,7 +1217,7 @@ static __forceinline float observer_pin_world(float value)
 // @address 0x215088 observer_update_camera_position
 extern "C" void observer_update_camera_position(long user_index, const real_point3d *point, float distance, const real_vector3d *vector)
 {
-    s_player_block *observer = observer_get(user_index);
+    s_observer *observer = observer_get(user_index);
     real_point3d *position = &observer->camera_result.position;
     observer->camera_result.position.x = point->x - vector->i * distance;
     observer->camera_result.position.y = point->y - vector->j * distance;
@@ -1252,9 +1251,9 @@ extern "C" void observer_update_camera_position(long user_index, const real_poin
 // @address 0x213e50 ?observer_update_polynomial@@YAXJ@Z
 void observer_update_polynomial(long user_index)
 {
-    s_player_globals *globals = observer_globals_get();
-    s_player_block *block = observer_get(user_index);
-    s_player_block *observer = (s_player_block *)block;
+    s_observer_globals *globals = observer_globals_get();
+    s_observer *block = observer_get(user_index);
+    s_observer *observer = (s_observer *)block;
     float *accelerations = observer->accelerations.all;
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
@@ -1324,8 +1323,8 @@ static const float k_observer_acceleration_limits[6] = { 1500.0f, 1500.0f, 1500.
 // @address 0x214098 ?observer_update_accelerations@@YAXJ@Z
 void observer_update_accelerations(long user_index)
 {
-    s_player_globals *globals = (s_player_globals *)observer_globals_get();
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer_globals *globals = (s_observer_globals *)observer_globals_get();
+    s_observer *observer = (s_observer *)observer_get(user_index);
     float *accelerations = observer->accelerations.all;
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
@@ -1380,8 +1379,8 @@ static __forceinline short observer_parameter_count(short parameter)
 // @address 0x214248 ?observer_update_velocities@@YAXJ@Z
 void observer_update_velocities(long user_index)
 {
-    s_player_globals *globals = (s_player_globals *)observer_globals_get();
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer_globals *globals = (s_observer_globals *)observer_globals_get();
+    s_observer *observer = (s_observer *)observer_get(user_index);
     float inverse_dtime = (float)(1.0 / globals->dtime);
     float *velocities = observer->velocities.all;
     float *displacements = observer->displacements.all;
@@ -1535,8 +1534,8 @@ static __forceinline float observer_normalize_up_vector(real_vector3d *vector)
 // @address 0x214458 observer_update_interpolation
 extern "C" void observer_update_interpolation(long user_index)
 {
-    s_player_globals *globals = observer_globals_get();
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer_globals *globals = observer_globals_get();
+    s_observer *observer = (s_observer *)observer_get(user_index);
     float deltas[13];
     float *positions = observer->focus_point.n;
     float *delta = deltas;
@@ -1624,7 +1623,7 @@ static __forceinline void observer_validate_axes(real_vector3d *forward, real_ve
 // @address 0x214bc0 observer_update_result
 extern "C" void observer_update_result(long user_index, float *effect)
 {
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer *observer = (s_observer *)observer_get(user_index);
     real_point3d focus_position = observer->focus_point;
     float focus_distance = PIN(observer->focus_distance, 0.0f, k_observer_focus_distance_maximum);
     observer_validate_axes(&observer->forward, &observer->up);
@@ -1684,14 +1683,14 @@ extern "C" void observer_update_result(long user_index, float *effect)
 namespace {
 static __forceinline bool observer_result_valid(long user_index)
 {
-    return ((s_player_block *)observer_get(user_index))->result_valid;
+    return ((s_observer *)observer_get(user_index))->result_valid;
 }
 }
 
 // @address 0x2136f0 observer_update_collision
 extern "C" void observer_update_collision(long user_index, float *effect, float elapsed)
 {
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer *observer = (s_observer *)observer_get(user_index);
     if (observer_result_valid(user_index) && !TEST_BIT(observer->last_command.flags, 4)) {
         float radius = observer_compute_collision_radius(observer->result.horizontal_field_of_view,
             observer->result.vertical_field_of_view);
@@ -1704,7 +1703,7 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
         forward.k = focus_position.z - observer->result.position.z;
         float focus_distance = normalize3d(&forward);
         const s_observer_command *command = observer->pending_command;
-        s_player_block *current = (s_player_block *)observer_get(user_index);
+        s_observer *current = (s_observer *)observer_get(user_index);
         long first_ignore_object_index = NONE;
         long second_ignore_object_index = NONE;
         if (TEST_BIT(command->flags, 6)) {
@@ -1748,16 +1747,16 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
 // @address 0x13bc50 ?observer_update@@YAXM@Z
 void observer_update(float elapsed)
 {
-    s_player_globals *globals = observer_globals_get();
+    s_observer_globals *globals = observer_globals_get();
     globals->dtime = elapsed;
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
-            s_player_globals *update_globals = observer_globals_get();
-            s_player_globals *block = update_globals;
+            s_observer_globals *update_globals = observer_globals_get();
+            s_observer_globals *block = update_globals;
             block->observers[user_index].updated_for_frame = true;
             observer_update_command(user_index);
             if (globals->dtime != 0.0f) {
-                s_player_block *observer = &block->observers[user_index];
+                s_observer *observer = &block->observers[user_index];
                 float *timer = observer->last_command.parameter_timers;
                 if ((observer->pending_command->flags & 0x80) == 0) {
                     observer_compute_motion_delta(observer->focus_point.n, observer->last_command.focus_position.n, observer->displacements.all);
@@ -1879,8 +1878,8 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
 typedef char observer_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
 typedef char observer_focus_point_offset[(offsetof(s_observer, focus_point) == 380) ? 1 : -1];
 typedef char observer_saved_matrix_offset[(offsetof(s_observer, matrix) == 444) ? 1 : -1];
-typedef char observer_clear_result_offset[(offsetof(s_player_block, result) == 0x10c) ? 1 : -1];
-typedef char observer_parameter_times_offset[(offsetof(s_player_block, previous) + offsetof(s_observer_command, parameter_timers)
+typedef char observer_clear_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
+typedef char observer_parameter_times_offset[(offsetof(s_observer, previous) + offsetof(s_observer_command, parameter_timers)
     == 0xc8) ? 1 : -1];
 #endif
 

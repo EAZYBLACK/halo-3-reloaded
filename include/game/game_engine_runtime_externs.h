@@ -39,7 +39,7 @@ extern "C" void simulation_action_object_latch_update(long object_index, long x)
 extern "C" void game_engine_apply_map_variant_quotas(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant);
 
 struct s_game_engine_globals;
-struct s_user_globals;
+struct s_player_mapping_globals;
 struct s_life_cycle_globals;
 #include "interface/hud_waypoint_globals.h"
 struct s_local_game_engine_globals;

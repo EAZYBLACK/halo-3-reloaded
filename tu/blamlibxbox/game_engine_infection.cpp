@@ -409,7 +409,7 @@ void c_infection_engine::apply_game_engine_traits_for_player(long player_index, 
         bool in_boundary = selected_area != 0 &&
             player_in_multiplayer_object_boundary(player_index, (const s_multiplayer_object_boundary_geometry_data *)selected_area);
         if (player_is_zombie(player_index)) {
-            player_traits->set(&g_infection_variant->m_traits, false);
+            player_traits->set(&g_infection_variant->m_zombie_traits, false);
             if (previously_zombie)
                 player_traits->set(&g_infection_variant->m_first_zombie_traits, false);
         } else {
@@ -456,7 +456,7 @@ void c_infection_engine::player_update(long player_index) const
             inside = false;
         const c_game_engine_infection_variant *variant = (const c_game_engine_infection_variant *)g_infection_variant;
         if (variant->m_safe_havens != 0 && inside && !was_inside && !player_is_zombie(player_index))
-            game_engine_adjust_player_score(player_index, variant->m_limit_signed_bytes[0]);
+            game_engine_adjust_player_score(player_index, variant->m_safe_haven_arrival_points);
         if (was_inside != inside) {
             if (inside)
                 (&((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection)->haven_players |= 1 << absolute_index;
@@ -818,14 +818,14 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
         c_game_statborg *statborg = game_engine_get_statborg();
         if (killer == victim)
         {
-            game_engine_adjust_player_score(killer, infection_kill_variant()->m_limit_signed_bytes[1]);
+            game_engine_adjust_player_score(killer, infection_kill_variant()->m_suicide_points);
         }
         else if (player_is_zombie(killer) && killer != -1
                  && (globals->infection.zombie_team_flags.bits & (1 << infection_player_get(killer)->configuration.host.team_index)) != 0)
         {
             if (player_is_zombie(victim))
             {
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_time_signed_bytes[0]);
+                game_engine_adjust_player_score(killer, infection_kill_variant()->m_betrayal_points);
             }
             else
             {
@@ -835,7 +835,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
                 event.effect_player_index = victim;
                 game_engine_send_event((s_game_engine_event_data *)&event);
                 player_set_zombie_status(victim, true, false);
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_points_signed_bytes[1]);
+                game_engine_adjust_player_score(killer, infection_kill_variant()->m_infection_points);
                 statborg->adjust_player_stat(killer, _statborg_entry_infection_infections, 1, -1, false);
                 game_results_statistic_increment(killer_absolute_index, _infection_team_none, _game_results_statistic_infection_infections, 1);
                 infection_kill_tracking()->infection_kills[killer_absolute_index]++;
@@ -861,7 +861,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
         {
             if (player_is_zombie(victim))
             {
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_points_signed_bytes[0]);
+                game_engine_adjust_player_score(killer, infection_kill_variant()->m_zombie_kill_points);
                 game_results_statistic_increment(killer_absolute_index, _infection_team_none, _game_results_statistic_infection_zombie_kills, 1);
                 game_engine_get_statborg()->adjust_player_stat(killer, _statborg_entry_infection_zombie_kills, 1, -1, false);
                 infection_kill_tracking()->zombie_kills[killer_absolute_index]++;
@@ -884,7 +884,7 @@ void c_infection_engine::player_killed_player(long killer, long assistant, long 
             }
             else
             {
-                game_engine_adjust_player_score(killer, infection_kill_variant()->m_time_signed_bytes[0]);
+                game_engine_adjust_player_score(killer, infection_kill_variant()->m_betrayal_points);
             }
         }
         if (victim_not_zombie)

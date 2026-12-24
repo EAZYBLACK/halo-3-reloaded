@@ -23,7 +23,7 @@
 // @address 0x2543d0 ?game_engine_variant_is_valid@@YA_NPBVc_game_variant@@@Z
 // @address 0x254460 ?game_engine_variant_describe_invalidity@@YAXPBVc_game_variant@@@Z
 // @address 0x254530 ?game_engine_variant_validate@@YA_NPAVc_game_variant@@@Z
-// @address 0x27a350 ?set@c_game_engine_infection_variant@@QAAXPBUs_game_engine_infection_variant_definition@@@Z
+// @address 0x27a350 ?set@c_game_engine_ctf_variant@@QAAXPBUs_game_engine_ctf_variant_definition@@@Z
 // @address 0x27bd40 ?set@c_game_engine_territories_variant@@QAAXPBUs_game_engine_territories_variant_definition@@@Z
 
 #include "game/game_engine_string_types.h"
@@ -33,6 +33,7 @@ struct s_tag_defined_variant_entry { long name_index; long description_index; };
 #include "main/main_game.h"
 
 #include "saved_games/saved_game_files_operations.h"
+#include "game/game_engine_ctf_variant.h"
 #include "game/game_engine_infection_variant.h"
 #include "game/game_engine_definition_setters.h"
 #include "game/game_engine_variant_display.h"
@@ -321,7 +322,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             if (index >= 0 && index < settings->ctf.count) {
                 const void *definition = (const char *)settings->ctf.address + index * 80;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 1);
-                ((c_game_engine_infection_variant *)storage)->set((const s_game_engine_infection_variant_definition *)definition);
+                ((c_game_engine_ctf_variant *)storage)->set((const s_game_engine_ctf_variant_definition *)definition);
                 result = true;
             }
             break;
@@ -338,7 +339,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             if (index >= 0 && index < settings->infection_definitions.count) {
                 const void *definition = (const char *)settings->infection_definitions.address + index * 92;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 10);
-                game_engine_king_variant_set_from_definition(storage, definition);
+                game_engine_infection_variant_set_from_definition(storage, definition);
                 result = true;
             }
             break;
@@ -373,7 +374,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             if (index >= 0 && index < settings->vip_definitions.count) {
                 const void *definition = (const char *)settings->vip_definitions.address + index * 92;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 6);
-                game_engine_territories_variant_set_from_definition(
+                game_engine_vip_variant_set_from_definition(
                     (c_game_engine_vip_variant *)storage, (const s_game_engine_vip_settings_definition *)definition);
                 result = true;
             }
@@ -383,7 +384,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
                 const void *definition = (const char *)settings->juggernaut_definitions.address + index * 84;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 7);
                 game_engine_juggernaut_variant_set_from_definition(
-                    (s_assault_unit_variant *)storage, (const s_assault_unit_definition *)definition);
+                    (s_juggernaut_variant_storage *)storage, (const s_game_engine_juggernaut_variant_definition *)definition);
 #ifdef HALO3_64BIT
                 game_engine_variant_move_preset_fields<c_game_engine_juggernaut_variant>(storage);
 #endif

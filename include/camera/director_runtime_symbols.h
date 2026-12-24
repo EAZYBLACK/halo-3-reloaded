@@ -9,12 +9,12 @@ bool players_is_player_local(long player_index);
 }
 
 
-struct s_player_globals;
+struct s_observer_globals;
 extern "C" {
 extern const real_vector3d k_director_zero_vector;
 
 }
-extern __declspec(thread) s_player_globals *g_observer_globals;
+extern __declspec(thread) s_observer_globals *g_observer_globals;
 
 #include "cache/restricted_memory_regions.h"
 #include "camera/director.h"

@@ -52,7 +52,7 @@ struct s_cluster_reference;
 
 struct object_region_information;
 
-struct s_user_globals;
+struct s_player_mapping_globals;
 
 // @address 0x85843c g_player_render_tuning
 static void *visibility_render_objects_reset_memory_get(long handle);

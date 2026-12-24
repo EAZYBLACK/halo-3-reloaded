@@ -59,7 +59,7 @@ bool object_refresh_reference_frames(long object_index)
         for (short index = 0; index < globals->object_reference_frames.count; index++) {
             s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
             if (attachment->identifier.is_equal(&object->identifier)) {
-                s_attachment_state *state = &g_ai_reference_frame_data[index];
+                ai_reference_frame *state = &g_ai_reference_frame_data[index];
                 state->object_index = object_index;
                 if (set_flag)
                     state->runtime_flags |= 1;
@@ -78,7 +78,7 @@ void ai_refresh_reference_frames(void)
     long count = find_pathfinding_objects(global_scenario, 0, objects, 4000, true);
 
     short index = 0;
-    s_attachment_state *frames = g_ai_reference_frame_data;
+    ai_reference_frame *frames = g_ai_reference_frame_data;
     do {
         frames[index].object_index = -1;
         frames[index].runtime_flags = 0;
@@ -124,7 +124,7 @@ bool ai_reference_frame_transform_point(short index, const real_point3d *point, 
     scenario *globals = global_scenario;
 
     if (index >= 0 && index < globals->object_reference_frames.count) {
-        s_attachment_state *reference_frame = &g_ai_reference_frame_data[index];
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
         s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
@@ -233,8 +233,8 @@ bool ai_reference_frames_are_incompatible(short a, short b)
 {
     bool result = false;
     if (a != b) {
-        s_attachment_state *state_a = a != -1 ? &g_ai_reference_frame_data[a] : 0;
-        s_attachment_state *state_b = b != -1 ? &g_ai_reference_frame_data[b] : 0;
+        ai_reference_frame *state_a = a != -1 ? &g_ai_reference_frame_data[a] : 0;
+        ai_reference_frame *state_b = b != -1 ? &g_ai_reference_frame_data[b] : 0;
         if (state_a && (state_a->runtime_flags & 1))
             result = true;
         else if (state_b && (state_b->runtime_flags & 1))
@@ -250,7 +250,7 @@ bool ai_reference_frame_transform_vector(short index, const real_vector3d *vecto
     scenario *globals = global_scenario;
 
     if (index >= 0 && index < globals->object_reference_frames.count) {
-        s_attachment_state *reference_frame = &g_ai_reference_frame_data[index];
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
         s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
@@ -282,7 +282,7 @@ bool ai_reference_frame_inverse_transform_vector(short index, const real_vector3
     scenario *globals = global_scenario;
 
     if (index >= 0 && index < globals->object_reference_frames.count) {
-        s_attachment_state *reference_frame = &g_ai_reference_frame_data[index];
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
         s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
@@ -339,7 +339,7 @@ bool ai_reference_frame_inverse_transform_point(short index, const real_point3d 
     scenario *globals = global_scenario;
 
     if (index >= 0 && index < globals->object_reference_frames.count) {
-        s_attachment_state *reference_frame = &g_ai_reference_frame_data[index];
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
         s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->object_reference_frames.address)[index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;

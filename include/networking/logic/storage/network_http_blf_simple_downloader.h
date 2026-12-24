@@ -13,7 +13,7 @@ struct s_http_blf_simple_downloader_storage
 };
 
 struct s_files_user_recent_players;
-struct s_files_machine_banhammer_messages;
+struct s_map_file_manifest;
 struct s_files_user_banhammer_messages;
 struct s_online_file_manifest;
 struct s_dynamic_matchmaking_hopper_statistics;
@@ -21,7 +21,7 @@ template<> struct s_http_blf_simple_downloader_storage<s_files_user_recent_playe
 {
     typedef c_http_stored_buffer_downloader<6049> type;
 };
-template<> struct s_http_blf_simple_downloader_storage<s_files_machine_banhammer_messages>
+template<> struct s_http_blf_simple_downloader_storage<s_map_file_manifest>
 {
     typedef c_http_stored_buffer_downloader<34977> type;
 };

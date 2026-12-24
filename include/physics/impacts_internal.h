@@ -2,7 +2,7 @@
 #define PHYSICS_IMPACTS_INTERNAL_H
 #include "physics/impact.h"
 #include "game/player_mapping_globals.h"
-struct s_user_globals;
+struct s_player_mapping_globals;
 
 extern "C" long impact_new_from_contact(const c_impact::s_contact_description *description, c_impact::e_states state);
 

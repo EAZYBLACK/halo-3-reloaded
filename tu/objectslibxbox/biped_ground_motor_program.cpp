@@ -393,7 +393,7 @@ bool transient_posture_task_update(long index, c_motor_task *task)
         biped_ground_program_state *state = (biped_ground_program_state *)biped_ground_block_get(index, &biped->unit.motor_offset);
         if (state->flags & 1)
         {
-            mover_state *manager = (mover_state *)biped_ground_block_get(index, &biped->unit.action_offset);
+            s_action_state *manager = (s_action_state *)biped_ground_block_get(index, &biped->unit.action_offset);
             if (manager->interaction_target.valid() && biped->unit.actor_index != -1)
                 ai_handle_interaction_failure(biped->unit.actor_index, &manager->interaction_target);
             result = false;
@@ -486,7 +486,7 @@ bool hoist_task_update(long object_index, c_motor_task *task)
                 velocity.k = 0.0f;
             if (biped_ground_magnitude_squared3d(&velocity) > 0.1f * 0.1f)
             {
-                mover_state *manager = (mover_state *)biped_ground_block_get(object_index, &biped->unit.action_offset);
+                s_action_state *manager = (s_action_state *)biped_ground_block_get(object_index, &biped->unit.action_offset);
                 if (manager->interaction_target.valid() && biped->unit.actor_index != -1)
                 {
                     ai_handle_interaction_failure(biped->unit.actor_index, &manager->interaction_target);
@@ -729,7 +729,7 @@ bool biped_ground_update_moving(long object_index, s_animation_control_data *ani
             break;
         case 6:
         {
-            mover_state *animation = (mover_state *)((char *)biped + biped->unit.action_offset);
+            s_action_state *animation = (s_action_state *)((char *)biped + biped->unit.action_offset);
             if (animation->player_melee_state != -1 && (signed char)animation->target_storage[2] <= (signed char)animation->target_storage[3])
                 enter = false;
             else if (biped_ground_is_running_invisible_crouched_uber_melee(object_index))

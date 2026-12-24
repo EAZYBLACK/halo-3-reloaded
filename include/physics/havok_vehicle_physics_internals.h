@@ -9,7 +9,7 @@
 #include "physics/impact_contact.h"
 
 struct s_havok_sphere_query;
-struct s_havok_sphere_test_cache;
+struct s_vehicle_physics_cache;
 struct s_contact_constraint_reference;
 
 struct s_havok_sphere_test

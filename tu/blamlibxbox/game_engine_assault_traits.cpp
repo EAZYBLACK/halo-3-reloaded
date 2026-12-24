@@ -19,7 +19,7 @@
 // @address 0x27de78 ?encode@c_game_engine_assault_variant@@UBAXPAVc_bitstream@@@Z
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
 
-struct s_assault_unit_definition
+struct s_game_engine_juggernaut_variant_definition
 {
     s_game_engine_base_variant_definition base;
     unsigned long flags;
@@ -38,7 +38,7 @@ struct s_assault_unit_definition
     long juggernaut_traits;
 };
 
-struct s_assault_unit_variant : c_game_engine_base_variant
+struct s_juggernaut_variant_storage : c_game_engine_base_variant
 {
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
     short m_score_to_win;
@@ -199,7 +199,7 @@ void c_game_engine_assault_variant::encode(c_bitstream *packet) const
 
 
 // @address 0x27d210 game_engine_juggernaut_variant_set_from_definition
-extern "C" void game_engine_juggernaut_variant_set_from_definition(s_assault_unit_variant *variant, const s_assault_unit_definition *definition)
+extern "C" void game_engine_juggernaut_variant_set_from_definition(s_juggernaut_variant_storage *variant, const s_game_engine_juggernaut_variant_definition *definition)
 {
     game_engine_base_variant_set((c_game_engine_base_variant *)variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_juggernaut);
     variant->m_miscellaneous_options.m_flags.m_storage &= ~1;

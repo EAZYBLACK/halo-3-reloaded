@@ -59,7 +59,7 @@ class phys_ref_object;
 struct scenario;
 #include "game/materials.h"
 extern "C" {
-struct s_attachment_state;
+struct ai_reference_frame;
 }
 
 
@@ -559,7 +559,7 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
 // @address 0x517450 ?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z
 void __tls_set_g_ai_reference_frame_data_allocator(void *allocator)
 {
-    g_ai_reference_frame_data = (s_attachment_state *)allocator;
+    g_ai_reference_frame_data = (ai_reference_frame *)allocator;
 }
 
 // @address 0x51f730 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z@@UAAXPAX@Z

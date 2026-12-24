@@ -16,7 +16,7 @@ struct s_mover
     long bsps[8];
 };
 
-struct s_owner_table
+struct s_object_early_movers_globals
 {
     s_mover meta[32];
     long object_indexes[32];
@@ -24,6 +24,6 @@ struct s_owner_table
     bool map_initialized;
 };
 
-extern "C" __declspec(thread) s_owner_table *g_object_early_movers_globals;
+extern "C" __declspec(thread) s_object_early_movers_globals *g_object_early_movers_globals;
 
 #endif

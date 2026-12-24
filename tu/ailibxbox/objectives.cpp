@@ -301,7 +301,7 @@ void task_update_group_state(short objective_index, short task_index)
     }
     if (!(record->group.flags & 1) && cumulative_fractions[7] > 0.0f && !all_actors_changed)
         record->group.flags |= 1;
-    s_task_group *group = &record->group;
+    c_clump_behavior_state *group = &record->group;
     short new_state = task_group_compute_next_state(group, state_fractions, cumulative_fractions);
     if (new_state != NONE && (new_state >= group->current_state || record->current_count <= 0 || group->current_state != 1))
     {
@@ -492,7 +492,7 @@ s_group_state_definition k_task_group_state_definitions[] =
 
 // 0xaa420
 // @address 0xba200 task_group_compute_next_state
-extern "C" short task_group_compute_next_state(s_task_group *group, float *a, float *b)
+extern "C" short task_group_compute_next_state(c_clump_behavior_state *group, float *a, float *b)
 {
     short new_state = NONE;
     for (long state = 3; state > group->current_state; state--) {
@@ -2676,7 +2676,7 @@ void task_record_new(short objective_index, short task_index)
 {
  s_task_record *tasks_data=g_tasks_records;
  s_task_record *record = &tasks_data[(short)(((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index].first_task + task_index)];
- s_task_group *rfS0 = &record->group;
+ c_clump_behavior_state *rfS0 = &record->group;
  s_task *task=objective_get_task(objective_index,task_index);
  record->leader=NONE;
  record->lowest_rank=NONE;

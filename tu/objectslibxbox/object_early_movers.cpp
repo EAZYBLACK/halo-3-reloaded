@@ -94,12 +94,12 @@ public:
 
 // @address 0x1201f08 g_object_early_movers_globals
 extern "C" {
-__declspec(thread) s_owner_table *g_object_early_movers_globals;
+__declspec(thread) s_object_early_movers_globals *g_object_early_movers_globals;
 }
 
-static __forceinline s_owner_table *object_early_movers_globals()
+static __forceinline s_object_early_movers_globals *object_early_movers_globals()
 {
-    return (s_owner_table *)g_object_early_movers_globals;
+    return (s_object_early_movers_globals *)g_object_early_movers_globals;
 }
 
 
@@ -117,7 +117,7 @@ long object_early_mover_local_space_index(long object_index)
     bool second = TEST_BIT(root->physics_flags, 2);
     if (first || second) {
         int owner = root->local_physics_object_index;
-        s_owner_table *table = object_early_movers_globals();
+        s_object_early_movers_globals *table = object_early_movers_globals();
         for (int i = 0; i < table->object_index_count; i++) {
             if (table->object_indexes[i] == owner) {
                 result = i;
@@ -137,7 +137,7 @@ static __forceinline real_vector3d *object_early_mover_add_vectors3d(const real_
     result->k = a->k + b->k;
     return result;
 }
-static __forceinline bool attachment_owner_flag(const s_owner_table *globals, long index)
+static __forceinline bool attachment_owner_flag(const s_object_early_movers_globals *globals, long index)
 {
     bool flag = (TAG_GET(0, s_object_definition, object_get(globals->object_indexes[index])->definition_index)->flags >> 7) & 1;
     return flag;
@@ -153,7 +153,7 @@ bool object_get_early_mover_local_space_velocity(long object_index, const real_p
   if (attached) {
     long index = object_early_mover_local_space_index(object_index);
     if (index != -1) {
-      s_owner_table *globals = object_early_movers_globals();
+      s_object_early_movers_globals *globals = object_early_movers_globals();
       s_mover *attachment = &globals->meta[index];
       if ((!check_owner || attachment_owner_flag(globals, index)) && attachment->valid_frame_transform) {
         const real_vector3d *axis = primary ? &attachment->angular_velocity : &attachment->angular_velocity2;
@@ -194,7 +194,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_object_early_movers_globals = (s_owner_table *)address;
+  g_object_early_movers_globals = (s_object_early_movers_globals *)address;
   return restricted_region_get_base_address(3) + restricted_region_get_member_offset(3, member_index);
 }
 
@@ -207,15 +207,15 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 void object_early_movers_initialize(void)
 {
-    g_object_early_movers_globals = (s_owner_table *)g_object_early_movers_globals_allocator.reserve_memory("object early movers", 0, sizeof(s_owner_table), 0);
-    memset(object_early_movers_globals(), 0, sizeof(s_owner_table));
+    g_object_early_movers_globals = (s_object_early_movers_globals *)g_object_early_movers_globals_allocator.reserve_memory("object early movers", 0, sizeof(s_object_early_movers_globals), 0);
+    memset(object_early_movers_globals(), 0, sizeof(s_object_early_movers_globals));
 }
 
 // @address 0x344af8 ?object_early_movers_initialize_for_new_map@@YAXXZ
 void object_early_movers_initialize_for_new_map(void)
 {
-    s_owner_table *globals = object_early_movers_globals();
-    memset(globals, 0, sizeof(s_owner_table));
+    s_object_early_movers_globals *globals = object_early_movers_globals();
+    memset(globals, 0, sizeof(s_object_early_movers_globals));
     globals->map_initialized = true;
 }
 
@@ -363,7 +363,7 @@ extern "C" bool object_early_mover_is_owner(long object_index, bool check_defini
 {
     bool result = false;
     if (object_index != -1) {
-        s_owner_table *table = object_early_movers_globals();
+        s_object_early_movers_globals *table = object_early_movers_globals();
         for (long i = 0; i < table->object_index_count; i++) {
             if (table->object_indexes[i] == object_index) {
                 if (check_definition) {
@@ -402,7 +402,7 @@ void object_in_early_mover_join(long source_index, long object_index)
 void object_in_early_mover_detach(long object_index)
 {
     object_datum *object = object_get(object_index);
-    s_owner_table *globals = object_early_movers_globals();
+    s_object_early_movers_globals *globals = object_early_movers_globals();
     long attachment = -1;
     for (long i = 0; i < globals->object_index_count; i++) {
         if (globals->object_indexes[i] == object->parent_object_index) {
@@ -667,7 +667,7 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
     s_object_early_mover_obb obb;
     long object_count = objects_in_sphere(0, 5231, &early_mover->location, &early_mover->bounding_center,
                                           early_mover->bounding_radius, object_indices, 1024);
-    s_owner_table *globals = object_early_movers_globals();
+    s_object_early_movers_globals *globals = object_early_movers_globals();
     for (long i = 0; i < globals->object_index_count; i++) {
         if (globals->object_indexes[i] == early_mover_object_index) {
             obb_valid = object_early_mover_get_obb(i, &obb);
@@ -726,7 +726,7 @@ void object_early_mover_delete(long object_index)
     s_object_definition *definition = TAG_GET(0, s_object_definition, object->definition_index);
     if (flag16_test(&definition->flags, 6)) {
         bool found = false;
-        s_owner_table *globals = object_early_movers_globals();
+        s_object_early_movers_globals *globals = object_early_movers_globals();
         long object_count = globals->object_index_count;
         for (long i = 0; i < object_count; i++) {
             if (globals->object_indexes[i] == object_index) {

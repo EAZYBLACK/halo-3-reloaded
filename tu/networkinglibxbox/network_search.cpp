@@ -30,11 +30,11 @@
 #endif
 // @address 0x82be1c g_network_search_globals
 #if defined(_XBOX) && !defined(__clang__)
-static s_available_squad_globals g_network_search_globals;
+static s_network_search_globals g_network_search_globals;
 #else
 // The port links the search globals by name (networking/logic/network_search_globals.h, C linkage): the game
 // browser units read the squads this unit finds.
-s_available_squad_globals g_network_search_globals;
+s_network_search_globals g_network_search_globals;
 #endif
 typedef s_available_session session;
 
@@ -53,7 +53,7 @@ struct s_search_globals
     __declspec(align(8)) s_online_url_name_globals url;
     __declspec(align(8)) s_transport_qos_globals qos; // TU2: url grew to 0x94; qos stays 8-aligned (0x10ed618)
     s_bandwidth_globals bandwidth;
-    s_available_squad_globals squads;
+    s_network_search_globals squads;
     s_online_lsp_globals lsp;
     s_network_broadcast_search_globals search;
 };
@@ -159,9 +159,9 @@ extern "C" bool network_search_begin(long controller)
 {
   bool result = false;
 #if defined(__clang__)
-  s_available_squad_globals &g = g_network_search_globals;
+  s_network_search_globals &g = g_network_search_globals;
 #else
-  s_available_squad_globals &g = network_search_globals.squads;
+  s_network_search_globals &g = network_search_globals.squads;
 #endif
   if (!g.available_sessions)
     g.available_sessions = (session *)((c_allocation_base *)g.allocator)->allocate(sizeof(session) * g.maximum_sessions, "session_array");
@@ -199,7 +199,7 @@ static __forceinline void network_search_recruiting_search_end()
 
 void network_search_end()
 {
-  s_available_squad_globals &g = g_network_search_globals;
+  s_network_search_globals &g = g_network_search_globals;
   switch (g.search_category)
   {
   case 0: network_broadcast_search_end(); break;

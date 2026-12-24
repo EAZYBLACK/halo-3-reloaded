@@ -4,14 +4,14 @@
 #include <string.h>
 
 struct s_tag_resource;
-struct s_tag_resource_cache_external_access_state;
-struct s_tag_resource_cache_external_access_published_table;
+struct c_tag_resource_cache_dynamic_predictor;
+struct c_tag_resource_cache_precompiled_predictor;
 
 // The two external-access tables a demand pass reads: the published table and the one being built.
 struct s_tag_resource_cache_external_access_tables
 {
-    s_tag_resource_cache_external_access_published_table *fixed_predictor;
-    s_tag_resource_cache_external_access_state *dynamic_predictor;
+    c_tag_resource_cache_precompiled_predictor *fixed_predictor;
+    c_tag_resource_cache_dynamic_predictor *dynamic_predictor;
 };
 
 // The interface a demand pass hands to each demand callback.

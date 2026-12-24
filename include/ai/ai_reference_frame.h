@@ -4,7 +4,7 @@
 #include <math.h>
 
 // Reference-frame storage: 150 eight-byte entries, allocated by actors.cpp.
-struct s_attachment_state
+struct ai_reference_frame
 {
     long object_index;
     union
@@ -15,7 +15,7 @@ struct s_attachment_state
 };
 
 extern "C" {
-extern __declspec(thread) s_attachment_state *g_ai_reference_frame_data;
+extern __declspec(thread) ai_reference_frame *g_ai_reference_frame_data;
 }
 
 // Functions defined in tu/ailibxbox/ai_reference_frame.cpp that other units call.

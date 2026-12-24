@@ -123,7 +123,7 @@
 
 // The game's own motion tracker test and radar jammer fields (see the motion tracker section below).
 bool object_velocity_exceeds_threshold(long object_index);
-extern "C" long chud_find_slot_containing_point(s_equipment_slot *slots, const real_point3d *point, bool use_alternate_radius);
+extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius);
 extern "C" {
 extern __declspec(thread) chud_scripting_globals_tls *g_chud_scripting_globals;
 }
@@ -3371,7 +3371,7 @@ static bool bot_trainer_enabled(void)
 // The unit of the player at this machine, or NONE.
 static long bot_trainer_unit(void)
 {
-    s_user_globals *users = player_mapping_globals;
+    s_player_mapping_globals *users = player_mapping_globals;
     if (!users)
         return NONE;
     for (int u = 0; u < 4; u++) {

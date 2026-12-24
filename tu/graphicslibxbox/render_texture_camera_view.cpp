@@ -292,7 +292,7 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
     lights->render_target0 = surface_a;
     lights->user_index = user_index;
     lights->depth_stencil = surface_c;
-    const s_player_tuning &settings = g_player_render_tuning;
+    const s_performance_throttles &settings = g_player_render_tuning;
     render_lights_iterate_lights(
         lights, lights->user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
         void *))render_lights_render_light);

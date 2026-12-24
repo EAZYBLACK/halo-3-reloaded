@@ -226,7 +226,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *position,
     if (visibility_type == 0 || visibility_type == 1)
     {
         actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
-        s_mode_entry *properties = (s_mode_entry *)actor_perception_properties_get(actor_index);
+        character_perception_properties *properties = (character_perception_properties *)actor_perception_properties_get(actor_index);
         if (properties)
         {
             float maximum_distance = properties->maximum_vision_distance;
@@ -710,7 +710,7 @@ short actor_audibility_at_point(long actor_index, actor_position_data *position,
 {
     actor_datum *actor =
         datum_get_typed<actor_datum>(actor_data, actor_index);
-    s_mode_entry *properties = (s_mode_entry *)actor_perception_properties_get(actor_index);
+    character_perception_properties *properties = (character_perception_properties *)actor_perception_properties_get(actor_index);
     actor_position_data *actor_position = (actor_position_data *)position;
     short result = 0;
     if (properties != 0 && sound_type != 0 && (unsigned char)actor_position->location.cluster_reference.bsp_index != 255 &&
@@ -759,7 +759,7 @@ short actor_audibility_at_point(long actor_index, actor_position_data *position,
 // @address 0x12fa68 ?actor_get_vision_distances@@YAXJMMMPAM0@Z
 void actor_get_vision_distances(long actor_index, float distance, float scale, float angle, float *peripheral_out, float *central_out)
 {
-    s_mode_entry *properties = (s_mode_entry *)actor_perception_properties_get((int)actor_index);
+    character_perception_properties *properties = (character_perception_properties *)actor_perception_properties_get((int)actor_index);
     float peripheral = 0.0f;
     float central = 0.0f;
     if (properties)
@@ -1186,7 +1186,7 @@ void calculate_scariness(long actor_index, const prop_ref_datum *prop_ref, const
 float get_awareness_delta(long actor_index, long prop_ref_index, short perception)
 {
     float delta = 0.0f;
-    s_mode_entry *properties = actor_perception_properties_get(actor_index);
+    character_perception_properties *properties = actor_perception_properties_get(actor_index);
     if (properties) {
         prop_ref_datum *prop_ref = datum_get_typed<prop_ref_datum>(prop_ref_data, prop_ref_index);
         switch (prop_ref->type - 1) {

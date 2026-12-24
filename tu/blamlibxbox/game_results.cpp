@@ -1179,7 +1179,7 @@ void game_results_update_network_statistics(void)
 extern "C" void infection_award_last_human_points(long player_index)
 {
     int medal_data[4];
-    game_engine_adjust_player_score(player_index, g_infection_variant->m_time_signed_bytes[1]);
+    game_engine_adjust_player_score(player_index, g_infection_variant->m_last_man_bonus_points);
     if (player_index != -1) {
         medal_data[0] = 0;
         ::game_engine_award_medal(0x36, (unsigned short)player_index, (int)player_index, -1, (int *)(medal_data));

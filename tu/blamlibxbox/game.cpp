@@ -2266,7 +2266,7 @@ void game_tick()
             if (chud_globals)
             {
                 g_chud_scripting_globals->user_index = game_time_globals->time;
-                s_equipment_slot *slot = g_chud_scripting_globals->equipment_slots;
+                s_noisemaker_zone *slot = g_chud_scripting_globals->equipment_slots;
                 unsigned long count = 8;
                 do
                 {
@@ -2350,7 +2350,7 @@ void game_tick()
                 if (first_person_weapon_attach(user, game_tick_user_unit(user), false))
                     first_person_weapon_update(user);
             player_effect_update();
-            s_player_globals *observer = observer_get_globals();
+            s_observer_globals *observer = observer_get_globals();
             if (observer->bsp_lightmap_block_requested_for_next_tick) observer->bsp_lightmap_block_requested_for_next_tick = false;
             if (observer->full_block_requested_for_next_tick) observer->full_block_requested_for_next_tick = false;
             scripted_camera_game_tick();

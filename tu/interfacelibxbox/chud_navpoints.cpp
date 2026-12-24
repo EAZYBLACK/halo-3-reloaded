@@ -1,7 +1,7 @@
 // interfacelibxbox/chud_navpoints.obj: from the records 0x132cd0 0x133240 0x133368 0x2902a0 0x2f2908 0x491a20 0x49de08 0x132640 0x132de8
 // @flags /TP /O2
 #include "camera/observer_globals_types.h"
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 #include "text/font_cache_types.h"
 #include "game/player_mapping_types.h"
 #include "units/unit_types.h"

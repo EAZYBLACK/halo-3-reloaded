@@ -759,7 +759,7 @@ void c_gui_game_browser::dispose()
 
 static __forceinline void gui_game_browser_squads_initialize(e_controller_index controller_index, long search_flags, unsigned char upcoming)
 {
-    s_available_squad_globals *g = &g_network_search_globals;
+    s_network_search_globals *g = &g_network_search_globals;
     if (g->reference_count <= 0) {
         g->maximum_sessions = 25;
         g->squad_search_flags = search_flags;

@@ -11,7 +11,7 @@
 #include "rasterizer/rasterizer_implicit_geometry.h"
 struct s_game_engine_globals;
 struct s_controllers;
-struct s_user_globals;
+struct s_player_mapping_globals;
 #include "game/game_globals_storage.h"
 
 struct blend_state_value { int value; };

@@ -5,7 +5,7 @@
 #include "tag_files/tag_types.h"
 #include "game/materials.h"
 
-struct damage_region_state {
+struct s_region_transition {
     long region_name;
     short new_state;
     short region;
@@ -20,7 +20,7 @@ struct s_instantaneous_damage_response {
     s_tag_reference transition_effect_specific;
     s_tag_reference damage_effect;
     union {
-        damage_region_state region_states[2];
+        s_region_transition region_states[2];
         struct {
             long region_name_a;
             short transition_region_new_state;

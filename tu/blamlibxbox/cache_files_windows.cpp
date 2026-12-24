@@ -641,9 +641,9 @@ GetSystemTimeAsFileTime(&time);
 memcpy(date, &time, sizeof(*date));
 }
 
-static __forceinline s_xenon_game_state_file *cache_files_windows_map_file_get(long index)
+static __forceinline s_cached_map_file *cache_files_windows_map_file_get(long index)
 {
-s_xenon_game_state_file *result=&xenon_game_state_globals.files[index];
+s_cached_map_file *result=&xenon_game_state_globals.files[index];
 return result;
 }
 
@@ -657,8 +657,8 @@ cache_files_windows_current_file_time(&current_date);
 if(best_index==-1) result=true;
 else if(new_index==-1) result=false;
 else {
-s_xenon_game_state_file *best=cache_files_windows_map_file_get(best_index);
-s_xenon_game_state_file *next=cache_files_windows_map_file_get(new_index);
+s_cached_map_file *best=cache_files_windows_map_file_get(best_index);
+s_cached_map_file *next=cache_files_windows_map_file_get(new_index);
 if(CompareFileTime((const FILETIME *)&best->header.slot_modification_date, (const FILETIME *)&current_date)>0) result=false;
 else if(CompareFileTime((const FILETIME *)&next->header.slot_modification_date, (const FILETIME *)&current_date)>0) result=true;
 else if ((unsigned long)::cached_map_file_get_size((e_map_file_index)best_index) <
@@ -715,7 +715,7 @@ static __forceinline bool cache_files_windows_file_handle_valid(void *file_handl
 }
 
 // @address 0x204160 cached_map_file_open
-extern "C" bool cached_map_file_open(s_xenon_game_state_file *file, const char *path)
+extern "C" bool cached_map_file_open(s_cached_map_file *file, const char *path)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // A reused record can still contain the previous map's arena slot.
@@ -787,7 +787,7 @@ static __forceinline long cache_files_windows_async_close_file(
 // @address 0x205f00 cached_map_file_close
 extern "C" void cached_map_file_close(long index)
 {
-    s_xenon_game_state_file *file = cache_files_windows_map_file_get(index);
+    s_cached_map_file *file = cache_files_windows_map_file_get(index);
 #if !defined(_XBOX) || defined(__clang__)
     // Closing can yield to idle callbacks. Detach first so a nested close
     // cannot retire this slot twice or clear a newly opened map's header.
@@ -1100,9 +1100,9 @@ static __forceinline e_map_file_index cached_map_file_index_from_level(long leve
     }
     return index;
 }
-static __forceinline s_xenon_game_state_file *cached_map_file_get_for_level(long level)
+static __forceinline s_cached_map_file *cached_map_file_get_for_level(long level)
 {
-    s_xenon_game_state_file *file = 0;
+    s_cached_map_file *file = 0;
     e_map_file_index index = cached_map_file_index_from_level(level);
     if (index != _map_file_index_none)
         file = cache_files_windows_map_file_get(index);
@@ -1142,7 +1142,7 @@ extern "C" void cache_files_windows_scan_cached_maps(bool *success_out)
         cached_map_files_delete(k_number_of_map_files, k_number_of_legacy_map_files);
         for (long index = 0; index < 15; index++)
         {
-            s_xenon_game_state_file *file = &xenon_game_state_globals.files[index];
+            s_cached_map_file *file = &xenon_game_state_globals.files[index];
             bool found = false;
             bool valid = false;
             c_synchronized_long read_done(0);
@@ -1242,7 +1242,7 @@ extern "C" void cache_files_windows_scan_cached_maps(bool *success_out)
                             valid = level_loaded[level];
                             if (valid)
                             {
-                                s_xenon_game_state_file *level_file = cached_map_file_get_for_level(level);
+                                s_cached_map_file *level_file = cached_map_file_get_for_level(level);
                                 valid = CompareFileTime(
                                     (const FILETIME *)&(&level_file->header)->creation_date,
                                     (const FILETIME *)&file->header.shared_creation_date[level]) == 0;
@@ -1274,7 +1274,7 @@ extern "C" void cache_files_windows_scan_cached_maps(bool *success_out)
     {
         for (long index = 0; index < 15; index++)
         {
-            s_xenon_game_state_file *file = &xenon_game_state_globals.files[index];
+            s_cached_map_file *file = &xenon_game_state_globals.files[index];
             file->handle = (void *)-1;
             file->overlapped_handle = (void *)-1;
         }
@@ -1684,7 +1684,7 @@ extern "C" bool cache_files_windows_update_map_copy()
         break;
     case _cache_file_copy_write_header:
         {
-            s_xenon_game_state_file *file = cache_files_windows_map_file_get(g_cache_files_windows_pending_load.copying_to_map_file_index);
+            s_cached_map_file *file = cache_files_windows_map_file_get(g_cache_files_windows_pending_load.copying_to_map_file_index);
             cache_files_windows_current_file_time(&g_cache_files_windows_pending_load.header.slot_modification_date);
             g_cache_files_windows_pending_load.validify_cache_file_success = 0;
             cache_file_header_to_disk(&g_cache_files_windows_pending_load.header);

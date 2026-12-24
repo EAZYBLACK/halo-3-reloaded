@@ -74,7 +74,7 @@ struct s_network_banhammer_globals : s_network_banhammer_globals_base {
     long machine_file_download_time;
     long machine_file_time;
     s_network_banhammer_map_signatures map_signatures;
-    c_http_blf_simple_downloader<s_files_machine_banhammer_messages> map_file_manifest_downloader;
+    c_http_blf_simple_downloader<s_map_file_manifest> map_file_manifest_downloader;
     c_http_stored_buffer_downloader<2161> machine_file_downloader;
     c_http_blf_simple_downloader<s_files_user_banhammer_messages> messages_downloader;
     s_network_banhammer_controller_downloaders controller_downloaders[4];
