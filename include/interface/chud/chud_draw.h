@@ -12,7 +12,7 @@ union real_rectangle2d;
 struct s_widget_geometry;
 
 void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_rectangle2d *texture_bounds, const real_rectangle2d *bounds, float scale);
-bool chud_user_should_draw(long user_index);
+bool chud_should_draw_screen_normal(long user_index);
 
 class c_chud_point_tracker;
 struct s_directional_damage;

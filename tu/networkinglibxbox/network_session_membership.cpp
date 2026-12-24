@@ -927,8 +927,8 @@ void c_network_session_membership::apply_peer_properties_update(
     if (update->peer_game_instance_updated)
         properties->peer_game_instance = update->peer_game_instance;
     if (update->peer_properties_connection_updated) {
-        properties->peer_estimated_downstream_bandwidth_bps = update->address.s_addr;
-        properties->peer_estimated_upstream_bandwidth_bps = update->online_address.s_addr;
+        properties->peer_estimated_downstream_bandwidth_bps = update->peer_estimated_downstream_bandwidth_bps.s_addr;
+        properties->peer_estimated_upstream_bandwidth_bps = update->peer_estimated_upstream_bandwidth_bps.s_addr;
         properties->peer_upstream_estimate_is_reliable = update->peer_upstream_estimate_is_reliable;
         properties->nat_type = update->nat_type;
         properties->connectivity_badness_rating = update->connectivity_badness_rating;
@@ -982,8 +982,8 @@ void c_network_session_membership::build_peer_properties_update(const s_network_
         || properties->language != previous->language)
     {
         update->peer_properties_connection_updated = true;
-        update->address.s_addr = properties->peer_estimated_downstream_bandwidth_bps;
-        update->online_address.s_addr = properties->peer_estimated_upstream_bandwidth_bps;
+        update->peer_estimated_downstream_bandwidth_bps.s_addr = properties->peer_estimated_downstream_bandwidth_bps;
+        update->peer_estimated_upstream_bandwidth_bps.s_addr = properties->peer_estimated_upstream_bandwidth_bps;
         update->peer_upstream_estimate_is_reliable = properties->peer_upstream_estimate_is_reliable;
         update->nat_type = properties->nat_type;
         update->connectivity_badness_rating = properties->connectivity_badness_rating;

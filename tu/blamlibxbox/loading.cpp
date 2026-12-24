@@ -91,14 +91,14 @@ static __forceinline long loading_cached_level(const char *path)
         cached = cache_files_get_pending_load_action(path);
     return cached;
 }
-static __forceinline void next_scenario_path_set(s_next_scenario_path *path, const char *source, long type)
+static __forceinline void main_loading_action_set(s_main_loading_action *action, const char *map_name, e_cache_file_load_action load_action)
 {
-    strncpy(path->path, source, 256);
-    path->type = type;
-    path->path[255] = 0;
+    strncpy(action->map_name, map_name, 256);
+    action->action = load_action;
+    action->map_name[255] = 0;
 }
-// @address 0x2002d0 loading_get_next_scenario_path
-extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
+// @address 0x2002d0 main_loading_get_action
+extern "C" bool main_loading_get_action(s_main_loading_action *action)
 {
     scenario *current = global_scenario;
     bool has_scenario = current != 0;
@@ -129,30 +129,30 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
         is_mainmenu = current->type == 2;
         is_campaign = 0 == current->type;
     }
-    s_next_scenario_path path;
-    path.has_path = true;
-    path.matchmaking = false;
-    path.path[0] = 0;
-    path.type = 0;
+    s_main_loading_action result;
+    result.start_only = true;
+    result.kill_intro_and_campaign = false;
+    result.map_name[0] = 0;
+    result.action = _cache_file_load_action_precache_level;
     if (cache_files_get_file_status("levels\\shared\\shared\\shared") == 0)
-        next_scenario_path_set(&path, "levels\\shared\\shared\\shared", 5);
+        main_loading_action_set(&result, "levels\\shared\\shared\\shared", _cache_file_load_action_precache_multiplayer_shared_level);
     else if (cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu") == 0)
-        next_scenario_path_set(&path, "levels\\ui\\mainmenu\\mainmenu", 6);
+        main_loading_action_set(&result, "levels\\ui\\mainmenu\\mainmenu", _cache_file_load_action_precache_main_menu);
     else if (matchmaking)
-        path.matchmaking = true;
+        result.kill_intro_and_campaign = true;
     else if ((is_mainmenu || !has_scenario) && is_intro && (intro_state == 0 || intro_state == 1))
-        next_scenario_path_set(&path, "levels\\solo\\005_intro\\005_intro", 4);
-    else if (is_mainmenu && !is_intro && loading_cached_level("levels\\solo\\005_intro\\005_intro") == 4) {
-        path.has_path = false;
-        next_scenario_path_set(&path, "levels\\solo\\005_intro\\005_intro", 0);
+        main_loading_action_set(&result, "levels\\solo\\005_intro\\005_intro", _cache_file_load_action_introduction);
+    else if (is_mainmenu && !is_intro && loading_cached_level("levels\\solo\\005_intro\\005_intro") == _cache_file_load_action_introduction) {
+        result.start_only = false;
+        main_loading_action_set(&result, "levels\\solo\\005_intro\\005_intro", _cache_file_load_action_precache_level);
     }
     else if (cache_files_get_file_status("levels\\shared\\shared\\campaign") == 0)
-        next_scenario_path_set(&path, "levels\\shared\\shared\\campaign", 3);
+        main_loading_action_set(&result, "levels\\shared\\shared\\campaign", _cache_file_load_action_precache_single_player_shared_level);
     else if (is_campaign) {
         char name[256];
         get_next_scenario_path(name, 256);
         if (name[0] != 0)
-            next_scenario_path_set(&path, name, 0);
+            main_loading_action_set(&result, name, _cache_file_load_action_precache_level);
     }
     else if (is_mainmenu && !loading_bink_playing()) {
         char map_name[256];
@@ -172,10 +172,10 @@ extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result)
             }
         }
         if (map_name[0] != 0)
-            next_scenario_path_set(&path, map_name, 0);
+            main_loading_action_set(&result, map_name, _cache_file_load_action_precache_level);
     }
-    if (result)
-        *result = path;
+    if (action)
+        *action = result;
     return true;
 }
 // @rdata 0x8202496c k_loading_progress_epsilon

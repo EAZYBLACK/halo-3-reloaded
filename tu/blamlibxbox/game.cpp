@@ -154,7 +154,7 @@
 #include "rasterizer/rasterizer_video_mode_types.h"
 #include "game/date_and_time_types.h"
 #include "interface/chud/chud.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "items/equipment_globals.h"
 #include "networking/network_configuration.h"
 #include "scenario/scenario_pvs_types.h"
@@ -2265,14 +2265,7 @@ void game_tick()
         {
             if (chud_globals)
             {
-                g_chud_scripting_globals->user_index = game_time_globals->time;
-                s_noisemaker_zone *slot = g_chud_scripting_globals->equipment_slots;
-                unsigned long count = 8;
-                do
-                {
-                    slot->updated_this_tick = false;
-                    ++slot;
-                } while (--count);
+                c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.reset_for_new_tick(game_time_globals->time);
             }
             game_sound_update_timeline();
             players_update_before_game(&update);

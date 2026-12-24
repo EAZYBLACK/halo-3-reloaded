@@ -268,7 +268,7 @@ tu/blamlibxbox/integer_math.cpp	10	bit_vector_find_highest_bit	Highest set bit
 tu/blamlibxbox/levels.cpp	182	levels_try_and_get_campaign_insertion	Mission insertion points
 tu/blamlibxbox/light_volume_states.cpp	60	c_light_volume_states::update_states	Light volume state
 tu/blamlibxbox/light_volumes.cpp	310	light_volume_system_render	Light volume drawing
-tu/blamlibxbox/loading.cpp	101	loading_get_next_scenario_path	Scenario loading order
+tu/blamlibxbox/loading.cpp	101	main_loading_get_action	Scenario loading order
 tu/blamlibxbox/looping_sound_manager.cpp	1904	process_looping_sounds	Looping sound playback
 tu/blamlibxbox/lruv_cache.cpp	74	lruv_complete_request	Completing cache requests
 tu/blamlibxbox/main.cpp	589	main_update_resource_demands	Resource demands

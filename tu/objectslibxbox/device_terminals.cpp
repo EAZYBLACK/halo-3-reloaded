@@ -43,7 +43,7 @@
 #include "render/camera_fx_globals.h"
 #include "game/game_achievements.h"
 #include "hs/hs_function_globals.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "items/equipment_globals.h"
 #include "game/players_globals_types.h"
 #include "game/player_control_types.h"
@@ -53,7 +53,7 @@
 #include "game/game_globals_inline.h"
 #include "math/random_math_range.h"
 // @address 0x36504 k_scripted_sound_default_decibels
-// @address 0x1201f5c g_chud_scripting_globals
+// @address 0x1201f5c x_persistent_global_data
 // @address 0x1201e7c players_globals
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -176,7 +176,7 @@ extern "C" void terminal_end(long terminal_index)
     if (sound_index != -1)
         scripted_sound_new_internal(sound_index, terminal_index, 1.0f, k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, -1, 0);
     director_script_camera(false);
-    g_chud_scripting_globals->scripting.show_all = true;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = true;
     if (terminal->reader_unit_index != -1)
         object_set_hidden(terminal->reader_unit_index, false);
     terminal = (s_terminal_datum *)object_get(terminal_index);

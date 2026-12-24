@@ -177,7 +177,7 @@ static __forceinline void default_reset_player_respawn_timer(long player_index)
 {
     long absolute_index = (unsigned short)player_index;
     ((player_datum *)((s_data_array *)tls_player_data())->data)[absolute_index].respawn_timer = 0;
-    ((s_game_engine_globals *)tls_game_engine_globals())->player_waypoints[absolute_index].last_living_location_valid = 0;
+    ((s_game_engine_globals *)tls_game_engine_globals())->player_waypoint_data[absolute_index].last_living_location_valid = 0;
     ::simulation_action_game_engine_player_update((short)absolute_index, 1);
 }
 }
@@ -300,7 +300,7 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
     s_chud_navpoint *navpoint) const
 {
     long viewing_player_index = player_index_from_user_index_render(user_index);
-    s_game_engine_player_waypoint *waypoint = &((s_game_engine_globals *)tls_game_engine_globals())->player_waypoints[(unsigned short)player_index];
+    s_player_waypoint_data *waypoint = &((s_game_engine_globals *)tls_game_engine_globals())->player_waypoint_data[(unsigned short)player_index];
     bool result = true;
     player_datum *viewing_player = default_player_get(viewing_player_index);
     player_datum *player = default_player_get(player_index);
@@ -883,9 +883,9 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
     unsigned long result_mask = 0;
     if (player) {
         long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_index);
-        long respawn_timer_ticks = game_engine_default_waypoint_globals()->player_waypoints[player_index].total_time_to_respawn_in_ticks;
-        unsigned char waypoint_state = game_engine_default_waypoint_globals()->player_waypoints[player_index].current_navpoint_action;
-        s_game_engine_player_waypoint *waypoint = &game_engine_default_waypoint_globals()->player_waypoints[player_index];
+        long respawn_timer_ticks = game_engine_default_waypoint_globals()->player_waypoint_data[player_index].total_time_to_respawn_in_ticks;
+        unsigned char waypoint_state = game_engine_default_waypoint_globals()->player_waypoint_data[player_index].current_navpoint_action;
+        s_player_waypoint_data *waypoint = &game_engine_default_waypoint_globals()->player_waypoint_data[player_index];
         real_point3d waypoint_position = waypoint->last_living_location;
         bool alive = player->death_timer > 0;
         short lives_remaining = player->lives;
@@ -986,15 +986,15 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
     if (player) {
         if (update_mask & 0x1) {
             player->respawn_timer = update->respawn_timer_ticks;
-            game_engine_default_waypoint_globals()->player_waypoints[player_index].total_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
-            game_engine_default_waypoint_globals()->player_waypoints[player_index].current_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
-            game_engine_default_waypoint_globals()->player_waypoints[player_index].last_living_location = update->waypoint_position;
-            if (fabs(game_engine_default_waypoint_globals()->player_waypoints[player_index].last_living_location.x) < 0.0001f &&
-                fabs(game_engine_default_waypoint_globals()->player_waypoints[player_index].last_living_location.y) < 0.0001f &&
-                fabs(game_engine_default_waypoint_globals()->player_waypoints[player_index].last_living_location.z - k_game_engine_invalid_dead_point.z) < 0.0001f)
-                game_engine_default_waypoint_globals()->player_waypoints[player_index].last_living_location_valid = false;
+            game_engine_default_waypoint_globals()->player_waypoint_data[player_index].total_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
+            game_engine_default_waypoint_globals()->player_waypoint_data[player_index].current_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
+            game_engine_default_waypoint_globals()->player_waypoint_data[player_index].last_living_location = update->waypoint_position;
+            if (fabs(game_engine_default_waypoint_globals()->player_waypoint_data[player_index].last_living_location.x) < 0.0001f &&
+                fabs(game_engine_default_waypoint_globals()->player_waypoint_data[player_index].last_living_location.y) < 0.0001f &&
+                fabs(game_engine_default_waypoint_globals()->player_waypoint_data[player_index].last_living_location.z - k_game_engine_invalid_dead_point.z) < 0.0001f)
+                game_engine_default_waypoint_globals()->player_waypoint_data[player_index].last_living_location_valid = false;
             else
-                game_engine_default_waypoint_globals()->player_waypoints[player_index].last_living_location_valid = true;
+                game_engine_default_waypoint_globals()->player_waypoint_data[player_index].last_living_location_valid = true;
         }
         if (update_mask & 0x2)
             player->traits.m_shield_vitality_traits.set(&update->shield_vitality_traits, false);
@@ -1007,7 +1007,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
         if (update_mask & 0x20)
             player->traits.m_sensor_traits.set(&update->sensor_traits, false);
         if (update_mask & 0x40)
-            game_engine_default_waypoint_globals()->player_waypoints[player_index].current_navpoint_action = update->waypoint_state;
+            game_engine_default_waypoint_globals()->player_waypoint_data[player_index].current_navpoint_action = update->waypoint_state;
         if (update_mask & 0x80) {
             if (update->blocking_teleporter)
                 player->flags |= 0x4;

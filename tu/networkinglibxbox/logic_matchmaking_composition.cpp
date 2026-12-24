@@ -654,7 +654,7 @@ static __forceinline e_network_session_matchmaking_composition_build_result logi
         maximum_nat_type = maximum_nat_type > peer->properties.nat_type ? maximum_nat_type : peer->properties.nat_type;
     }
     composition->session_properties.most_restrictive_nat_type = maximum_nat_type;
-    matchmaking_calculate_best_possible_host(membership, 0, &composition->host_bandwidth, &composition->best_host_estimated_upstream_bandwidth_bps, 0,
+    matchmaking_calculate_best_possible_host(membership, 0, &composition->best_host_estimated_downstream_bandwidth_bps, &composition->best_host_estimated_upstream_bandwidth_bps, 0,
         &composition->session_properties.good_host_count);
     return _network_session_matchmaking_composition_build_result_success;
 }

@@ -2,7 +2,7 @@
 #define SIMULATION_SIMULATION_QUEUE_GLOBAL_EVENTS_SERVICES_H
 struct s_variant_multiplayer_object_properties_definition;
 extern "C" void simulation_queue_game_global_bookkeeping_event_insert(void);
-extern "C" void game_engine_sandbox_set_variant_object_properties(
+extern "C" void game_engine_sandbox_update_variant_object_properties(
     long player_index, long variant_index, const s_variant_multiplayer_object_properties_definition *properties);
 
 #endif

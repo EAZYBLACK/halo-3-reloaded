@@ -2243,7 +2243,7 @@ static __forceinline void render_objects_render_game_engine_debug(long user_inde
 }
 static __forceinline void render_objects_render_hud_damage(long user_index)
 {
-    if (chud_user_should_draw(user_index) && ((void *)chud_globals) && (unsigned long)user_index <= 3)
+    if (chud_should_draw_screen_normal(user_index) && ((void *)chud_globals) && (unsigned long)user_index <= 3)
     {
         // match: 0x1745b0: const reference binding preserves the TLS user-data load.
         c_chud_persistent_user_data *const &alpha_users = chud_persistent_user_data();

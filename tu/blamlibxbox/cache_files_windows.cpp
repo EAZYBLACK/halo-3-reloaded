@@ -1879,11 +1879,11 @@ extern "C" long cache_files_copy_map(const char *path, long level)
 // @address 0x91dc8 main_loading_idle
 extern "C" void main_loading_idle(void)
 {
-    s_next_scenario_path next;
-    if (!loading_get_next_scenario_path(&next))
+    s_main_loading_action action;
+    if (!main_loading_get_action(&action))
         return;
 
-    if (next.matchmaking)
+    if (action.kill_intro_and_campaign)
     {
         c_static_string<256> shared_path;
         canonicalize_map_path("levels\\shared\\shared\\campaign", &shared_path);
@@ -1894,15 +1894,15 @@ extern "C" void main_loading_idle(void)
         return;
     }
 
-    if (next.has_path)
+    if (action.start_only)
     {
-        long type = next.type;
-        if (cache_files_get_file_status(next.path) == 0)
-            cache_files_copy_map(next.path, type);
+        e_cache_file_load_action load_action = action.action;
+        if (cache_files_get_file_status(action.map_name) == 0)
+            cache_files_copy_map(action.map_name, load_action);
     }
     else
     {
-        cache_files_copy_map(next.path, next.type);
+        cache_files_copy_map(action.map_name, action.action);
     }
 }
 

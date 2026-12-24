@@ -111,11 +111,11 @@ public:
     {
         m_channel_observers[observer_channel_index].is_bad_client = ignored;
     }
-    __forceinline void observer_channel_set_peer_properties(long observer_channel_index, long upstream_bandwidth, long downstream_bandwidth)
+    __forceinline void observer_channel_set_peer_properties(long observer_channel_index, long downstream_bandwidth_bps, long upstream_bandwidth_bps)
     {
         s_channel_observer *channel_observer = &m_channel_observers[observer_channel_index];
-        channel_observer->remote_machine_upstream_bandwidth_bps = downstream_bandwidth;
-        channel_observer->estimated_bandwidth_bps = upstream_bandwidth;
+        channel_observer->remote_machine_upstream_bandwidth_bps = upstream_bandwidth_bps;
+        channel_observer->remote_machine_downstream_bandwidth_bps = downstream_bandwidth_bps;
     }
     __forceinline void network_session_mark_message_waiting(long index, long type)
     {
@@ -164,7 +164,7 @@ public:
         long current_timeout_msec;
         bool is_bad_client;
         long remote_machine_upstream_bandwidth_bps;
-        long estimated_bandwidth_bps;
+        long remote_machine_downstream_bandwidth_bps;
         long qos_attempt_index;
         s_transport_qos_result qos_result;
         unsigned long last_inactive_time;
@@ -461,7 +461,7 @@ typedef char observer_downstream_offset[
 typedef char observer_voice_active_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, voice_active) == 0xfec))) ? 1 : -1];
 typedef char observer_voice_talker_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, voice_talker) == 0xfee))) ? 1 : -1];
 typedef char observer_upstream_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, estimated_bandwidth_bps) == 0xae0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, remote_machine_downstream_bandwidth_bps) == 0xae0))) ? 1 : -1];
 typedef char observer_status_latency_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, average_rtt_msec) == 0xac4))) ? 1 : -1];
 typedef char observer_status_window_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, receive_window) == 0xda0))) ? 1 : -1];
 typedef char observer_status_bandwidth_offset[

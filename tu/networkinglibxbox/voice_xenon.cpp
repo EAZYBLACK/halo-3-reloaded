@@ -560,19 +560,19 @@ void voice_interface_set_voice_repeater(void) {
             if (membership && local_peer_index != -1 && host_peer_index != -1) {
                 if (local_peer_index == host_peer_index) {
                     long repeater_peer_index = -1;
-                    long best_downstream_bandwidth = 0;
+                    long best_upstream_bandwidth = 0;
                     for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
                         peer_index = (membership)->get_next_peer(peer_index))
                     {
                         if (membership->is_peer_valid(peer_index)) {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
                             if (local_peer_index != peer_index && peer->properties.nat_type != 3 &&
-                                peer->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_upstream_bandwidth &&
-                                peer->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_downstream_bandwidth) {
+                                peer->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_downstream_bandwidth &&
+                                peer->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_upstream_bandwidth) {
                                 if (peer->properties.connectivity.peer_connectivity_mask == membership->get_peer_valid_mask() &&
-                                    peer->properties.peer_estimated_upstream_bandwidth_bps > best_downstream_bandwidth) {
+                                    peer->properties.peer_estimated_upstream_bandwidth_bps > best_upstream_bandwidth) {
                                     repeater_peer_index = peer_index;
-                                    best_downstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
+                                    best_upstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
                                 }
                             }
                         }

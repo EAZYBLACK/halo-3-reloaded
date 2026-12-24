@@ -60,8 +60,8 @@ struct action_request {
     struct { int damage_part,ping_type,incoming_direction_valid; real_vector3d incoming_direction; } ping;
 };
 struct s_player_waypoint_data {};
-struct Nav { s_player_waypoint_data waypoints[1]; };
-Nav *chud_navpoint_globals() { std::abort(); }
+struct c_chud_manager { struct Nav { s_player_waypoint_data m_campaign_player_navpoint_data[1]; }; static Nav *x_persistent_global_data; };
+c_chud_manager::Nav *c_chud_manager::x_persistent_global_data;
 struct s_player_information_definition { float stun_penalty_minimum_time, stun_penalty_maximum_time; };
 void *tag_block_get_element_with_size(...) { std::abort(); }
 bool game_is_cooperative() { std::abort(); }
@@ -77,7 +77,7 @@ void effect_new_from_object(...) { std::abort(); }
 void vector_from_points3d(...) { std::abort(); }
 void normalize3d(...) { std::abort(); }
 void player_effect_start(...) { std::abort(); }
-void player_waypoint_set_action(...) { std::abort(); }
+void player_navpoint_data_set_action(...) { std::abort(); }
 void ai_handle_stun(...) { std::abort(); }
 void unit_respond_to_emp(...) { std::abort(); }
 void data_mine_insert_sp_actor_death(...) { std::abort(); }

@@ -4,7 +4,7 @@
 #include "game/player_control_types.h"
 #include "items/equipment.h"
 #include "items/equipment_globals.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "interface/chud/chud_navpoint_manager.h"
 #include "game/game_engine_list.h"
 // @flags /TP /O2 /Oc
@@ -540,7 +540,7 @@ __forceinline bool c_chud_motion_sensor::object_is_moving(long object_index) {
 }
 
 
-// @address 0x1201f5c g_chud_scripting_globals
+// @address 0x1201f5c x_persistent_global_data
 // @address 0x143a58 ?build_new_history@c_chud_motion_sensor@@AAAXPAVc_chud_navpoint_manager@@@Z
 void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpoint_manager)
 {
@@ -609,14 +609,14 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             contact->active = contact->active + 1;
         }
     }
-    s_noisemaker_zone *slots = g_chud_scripting_globals->equipment_slots;
-    long sphere_index = chud_find_slot_containing_point(slots, &head_position, false);
-    if (sphere_index != -1)
+    c_chud_equipment_effect_manager *effect_manager = &c_chud_manager::x_persistent_global_data->m_equipment_effect_manager;
+    long zone_index = effect_manager->sensor_get_noisemaker_zone(&head_position, false);
+    if (zone_index != -1)
     {
-        int point_count = slots[sphere_index].blip_count;
-        for (long point_index = 0; point_index < point_count; point_index++)
+        long blip_count = effect_manager->m_noisemaker_zones[zone_index].blip_count;
+        for (long blip_index = 0; blip_index < blip_count; blip_index++)
         {
-            equipment_compute_orbit_point((s_noisemaker_zone *)slots, sphere_index, point_index, &blip_position);
+            effect_manager->noisemaker_zone_calculate_blip(zone_index, blip_index, &blip_position);
             long active = contact->active;
             if (active < 16 &&
                 entity_create_blip(-1, &contact->blips[active], &head_position, &blip_position.xy, sin_forward, cos_forward))

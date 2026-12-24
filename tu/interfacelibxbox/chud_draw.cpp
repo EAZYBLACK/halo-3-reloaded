@@ -258,7 +258,7 @@ struct s_chud_loading_vertex
 // @address 0x19cd68 ?get_managed_navpoint_arrow_color@c_chud_navpoint_manager@@CAKPAUs_managed_navpoint@1@@Z
 // @address 0x1a56f0 ?get_managed_navpoint_text_color@c_chud_navpoint_manager@@CAKPAUs_managed_navpoint@1@@Z
 // @address 0x1a1b50 ?chud_draw_set_shaders@@YAXJ@Z
-// @address 0x4890a0 ?chud_user_should_draw@@YA_NJ@Z
+// @address 0x4890a0 ?chud_should_draw_screen_normal@@YA_NJ@Z
 // @address 0x4b29c8 game_playback_should_display_crosshair
 // @address 0x4b3cd0 ?chud_apply_widget_animation_definition@@YAXMPAUs_chud_animation_definition@@PAUreal_matrix4x3@@PAUs_widget_geometry@@PAUs_chud_aux_animation_data@@@Z
 // @address 0x4b41c0 ?chud_apply_render_data@@YA_NPAUs_chud_render_data@@_N@Z
@@ -659,7 +659,7 @@ void chud_draw_set_shaders(long shader_index)
 }
 
 // 0x472128
-bool chud_user_should_draw(long user_index)
+bool chud_should_draw_screen_normal(long user_index)
 {
     bool result = true;
 

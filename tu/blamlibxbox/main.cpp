@@ -10,7 +10,7 @@
 // @address 0x9907c0 g_optional_cache_globals
 // @address 0x1201e80 game_globals
 // @address 0x1201edc x_persistent_user_data
-// @address 0x1201f5c g_chud_scripting_globals
+// @address 0x1201f5c x_persistent_global_data
 // @address 0x1202078 g_object_message_queue
 #include "simulation/simulation_watcher_types.h"
 // @address 0x75e330 g_widget_types
@@ -88,6 +88,7 @@
 #include "interface/chud/chud.h"
 #include "interface/chud/chud_manager.h"
 #include "interface/chud/chud_messaging.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "interface/first_person_weapons.h"
 #include "main/main.h"
 #include "main/main_game.h"
@@ -3026,7 +3027,7 @@ void main_loop_body()
             game_engine_interface_update(world_seconds_elapsed);
             if (chud_globals)
             {
-                game_engine_update_waypoint_timers(g_chud_scripting_globals);
+                c_chud_manager::x_persistent_global_data->update();
                 long user = main_loop_first_active_user();
                 while (user != -1)
                 {

@@ -318,9 +318,9 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     if (m_ranked)
         query->flags.set(_matchmaking_session_search_query_gamer_zone_excluded, true);
 
-    query->language = m_session_properties.gamer_zone;
-    query->country = m_session_properties.gamer_region;
-    query->region = m_session_properties.language;
+    query->gamer_zone = m_session_properties.gamer_zone;
+    query->gamer_region = m_session_properties.gamer_region;
+    query->language = m_session_properties.language;
     query->connection_threshold_ms = g_network_configuration.maximum_latency;
     query->session_of_quitters = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0);
 
@@ -440,21 +440,21 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
     {
         parameters->properties[parameters->property_count].id = 37;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(37);
-        parameters->properties[parameters->property_count].value_as_long = query->region;
+        parameters->properties[parameters->property_count].value_as_long = query->language;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 29) & 1))
     {
         parameters->properties[parameters->property_count].id = 38;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(38);
-        parameters->properties[parameters->property_count].value_as_long = query->language;
+        parameters->properties[parameters->property_count].value_as_long = query->gamer_zone;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 28) & 1))
     {
         parameters->properties[parameters->property_count].id = 39;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(39);
-        parameters->properties[parameters->property_count].value_as_long = query->country;
+        parameters->properties[parameters->property_count].value_as_long = query->gamer_region;
         ++parameters->property_count;
     }
     if (!(bool)(query->flags.m_storage & 1))

@@ -56,7 +56,7 @@ extern "C" void game_engine_player_set_respawn_timer(long player_index, long tic
 extern "C" void game_engine_get_multiplayer_string(long string_index, c_static_wchar_string_1024 *string);
 extern "C" void game_engine_game_ending(void);
 extern "C" void game_engine_boot_player(long player_index);
-extern "C" s_player_waypoint_data *player_waypoint_set_action(s_player_waypoint_data *entry, signed char state);
+extern "C" s_player_waypoint_data *player_navpoint_data_set_action(s_player_waypoint_data *waypoint, signed char action);
 extern "C" void game_engine_interface_update(float param);
 extern "C" void map_variant_create_additional_objects(void *map_variant_data);
 extern "C" long game_engine_get_team_place(long team);
@@ -76,7 +76,7 @@ extern "C" bool game_engine_current_game_rules_asymmetric(void);
 void __tls_set_g_game_engine_globals_allocator(void *address);
 extern "C" void game_statborg_start_stats(c_game_statborg *statborg);
 extern "C" long game_engine_get_player_rating(long index);
-extern "C" void game_engine_update_waypoint(s_player_waypoint_data *waypoint);
+extern "C" void player_navpoint_data_update(s_player_waypoint_data *waypoint);
 void data_mine_insert_multiplayer_game_options(const char *reason, const c_game_variant *variant);
 void data_mine_insert_multiplayer_statistics(void);
 void game_engine_update_time(void);

@@ -240,7 +240,7 @@
 #include "sound/sound_classes_types.h"
 #include "sound/game_sound_player_effects_types.h"
 #include "game/player_training_types.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "effects/effect_render_globals.h"
 #include "cseries/async_xoverlapped_globals.h"
 #include "hs/hs_function_dependencies.h"
@@ -267,7 +267,7 @@
 // @address 0x119cb88 g_controller_globals
 // @address 0x1201f0c g_director_globals
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
-// @address 0x1201f5c g_chud_scripting_globals
+// @address 0x1201f5c x_persistent_global_data
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x1201f1c g_effect_render_globals
 // @address 0x12020d8 g_first_person_weapon_data
@@ -286,7 +286,6 @@ struct s_object_globals;
 struct s_camera_fx_globals;
 struct ai_player_state;
 struct s_campaing_metagame_globals;
-struct chud_scripting_globals_tls;
 struct s_effect_render_globals;
 struct chud_dispose_state;
 struct s_cinematic_light_globals;
@@ -12764,27 +12763,27 @@ void chud_texture_cam_set_evaluate(short function_index, long thread_index, bool
 namespace {
 static __forceinline void chud_scripting_show(bool show)
 {
-    g_chud_scripting_globals->scripting.show_all = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = show;
 }
 static __forceinline void chud_scripting_show_weapon_stats(bool show)
 {
-    g_chud_scripting_globals->scripting.show_weapon_stats = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_weapon_stats = show;
 }
 static __forceinline void chud_scripting_show_crosshair(bool show)
 {
-    g_chud_scripting_globals->scripting.show_crosshair = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_crosshair = show;
 }
 static __forceinline void chud_scripting_show_shield(bool show)
 {
-    g_chud_scripting_globals->scripting.show_shield = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_shield = show;
 }
 static __forceinline void chud_scripting_show_grenades(bool show)
 {
-    g_chud_scripting_globals->scripting.show_grenades = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_grenades = show;
 }
 static __forceinline void chud_scripting_show_messages(bool show)
 {
-    g_chud_scripting_globals->scripting.show_messages = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_messages = show;
 }
 }
 
@@ -12857,15 +12856,15 @@ void chud_scripting_show_messages_evaluate(short function_index, long thread_ind
 namespace {
 static __forceinline void chud_scripting_show_motion_sensor(bool show)
 {
-    g_chud_scripting_globals->scripting.show_motion_sensor = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_motion_sensor = show;
 }
 static __forceinline void chud_scripting_show_spike_grenades(bool show)
 {
-    g_chud_scripting_globals->scripting.show_spike_grenades = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_spike_grenades = show;
 }
 static __forceinline void chud_scripting_show_fire_grenades(bool show)
 {
-    g_chud_scripting_globals->scripting.show_fire_grenades = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_fire_grenades = show;
 }
 }
 

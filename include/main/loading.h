@@ -9,15 +9,29 @@ extern "C" long main_load_map_status_with_insertion_point(short map_index, const
 extern "C" char *get_next_scenario_path(char *path,long path_size);
 extern "C" void loading_update_progress(unsigned int units);
 
-struct s_next_scenario_path
+enum e_cache_file_load_action
 {
-    char path[256];
-    long type;
-    bool has_path;
-    bool matchmaking;
+    _cache_file_load_action_none = -1,
+    _cache_file_load_action_precache_level,
+    _cache_file_load_action_request_level,
+    _cache_file_load_action_console_command,
+    _cache_file_load_action_precache_single_player_shared_level,
+    _cache_file_load_action_introduction,
+    _cache_file_load_action_precache_multiplayer_shared_level,
+    _cache_file_load_action_precache_main_menu,
+
+    k_cache_file_load_action_count
 };
 
-extern "C" bool loading_get_next_scenario_path(s_next_scenario_path *result);
+struct s_main_loading_action
+{
+    char map_name[256];
+    e_cache_file_load_action action;
+    bool start_only; // leave a copy that is already under way alone
+    bool kill_intro_and_campaign;
+};
+
+extern "C" bool main_loading_get_action(s_main_loading_action *action);
 
 struct loading_map_path_cache
 {

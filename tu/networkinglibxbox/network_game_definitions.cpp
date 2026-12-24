@@ -303,12 +303,12 @@ extern "C" {
 }
 // @address 0x3df668 matchmaking_calculate_best_possible_host
 void matchmaking_calculate_best_possible_host(
-    const c_network_session_membership *membership_pointer, long *host, long *bandwidth, long *capacity, long *maximum, long *good)
+    const c_network_session_membership *membership_pointer, long *peer_index, long *downstream_bandwidth_bps, long *upstream_bandwidth_bps, long *maximum_player_count, long *good_host_count)
 {
  const c_network_session_membership *m = membership_pointer;
  long best_host=m->host_peer_index();
-     long best_bandwidth=m->get_host_peer()->properties.peer_estimated_downstream_bandwidth_bps;
-     long best_capacity=m->get_host_peer()->properties.peer_estimated_upstream_bandwidth_bps;
+     long best_downstream_bandwidth_bps=m->get_host_peer()->properties.peer_estimated_downstream_bandwidth_bps;
+     long best_upstream_bandwidth_bps=m->get_host_peer()->properties.peer_estimated_upstream_bandwidth_bps;
      long max=0;
      long good_count=0;
  for (long i = (membership_pointer)->get_first_peer(); i != -1;
@@ -318,24 +318,24 @@ void matchmaking_calculate_best_possible_host(
      bool skip = g_network_configuration.matchmaking_disallow_restricted_nat_hosts;
      if (skip && p->properties.nat_type == 3)
          continue;
- if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_upstream_bandwidth &&
-     p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_downstream_bandwidth
+ if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_downstream_bandwidth &&
+     p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_host_minimum_upstream_bandwidth
      && p->properties.connectivity.peer_connectivity_mask == m->get_peer_valid_mask())
  {
-     if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_upstream_bandwidth &&
-         p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_downstream_bandwidth)
+     if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_downstream_bandwidth &&
+         p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.matchmaking_good_host_upstream_bandwidth)
          good_count++;
-     if (p->properties.peer_estimated_upstream_bandwidth_bps >= best_capacity + g_network_configuration.matchmaking_host_downstream_bandwidth_improvement)
+     if (p->properties.peer_estimated_upstream_bandwidth_bps >= best_upstream_bandwidth_bps + g_network_configuration.matchmaking_host_upstream_bandwidth_improvement)
      {
          best_host = i;
-         best_bandwidth = p->properties.peer_estimated_downstream_bandwidth_bps;
-         best_capacity = p->properties.peer_estimated_upstream_bandwidth_bps;
+         best_downstream_bandwidth_bps = p->properties.peer_estimated_downstream_bandwidth_bps;
+         best_upstream_bandwidth_bps = p->properties.peer_estimated_upstream_bandwidth_bps;
      }
  }
  }
- for(long i=16;i>0;i--) {if(best_capacity>=g_network_configuration.machine_capacity_bandwidth_thresholds[i]) {max=i;break;}}
+ for(long i=16;i>0;i--) {if(best_upstream_bandwidth_bps>=g_network_configuration.machine_capacity_bandwidth_thresholds[i]) {max=i;break;}}
  max=max>g_network_configuration.matchmaking_host_minimum_machine_capacity?max:g_network_configuration.matchmaking_host_minimum_machine_capacity;
- if(bandwidth) *bandwidth=best_bandwidth;if(capacity) *capacity=best_capacity;if(good) *good=good_count;
+ if(downstream_bandwidth_bps) *downstream_bandwidth_bps=best_downstream_bandwidth_bps;if(upstream_bandwidth_bps) *upstream_bandwidth_bps=best_upstream_bandwidth_bps;if(good_host_count) *good_host_count=good_count;
 }
 
 

@@ -757,7 +757,7 @@ void players_initialize_for_new_map(void)
     } else {
         globals = players_globals;
         memset(globals, 0, sizeof(*globals));
-        players_reset_mapping_globals();
+        player_mapping_initialize();
         real_vector3d *forward = &globals->switching_player_facing_vector;
         players_set_vector3d(&globals->switching_player_position_vector, 3.4028234663852886e38f, 3.4028234663852886e38f, 3.4028234663852886e38f);
         players_copy_vector3d(forward, global_forward3d);
@@ -781,7 +781,7 @@ void players_dispose_from_old_map(void)
         player_data->valid = false;
         ::ai_players_reset();
         players_globals->players_in_game_count = 0;
-        players_reset_mapping_globals();
+        player_mapping_initialize();
     }
 }
 
@@ -1577,8 +1577,8 @@ void __tls_set_g_player_mapping_globals_allocator(void *address)
 }
 
 // players_globals: cleared to its no-user, no-controller state.
-// @address 0x207928 players_reset_mapping_globals
-void players_reset_mapping_globals(void)
+// @address 0x207928 player_mapping_initialize
+void player_mapping_initialize(void)
 {
     s_player_mapping_globals *player_mapping = player_mapping_globals;
     player_mapping->active_input_user_count = 0;
@@ -1634,8 +1634,8 @@ void player_mapping_set_player_unit(int index, int value)
 }
 
 
-// @address 0x207d98 players_remove_local_player
-void players_remove_local_player(long player_index)
+// @address 0x207d98 player_mapping_detach_output_users
+void player_mapping_detach_output_users(long player_index)
 {
     s_player_mapping_globals *globals = player_mapping_globals;
     if (globals->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(player_index)] != 0) {
@@ -1672,8 +1672,8 @@ void player_mapping_input_user_set_unit(int active_index, int value)
 }
 
 static __forceinline long &players_controller_array_element(long *array, unsigned long byte_offset) { return *(long *)((unsigned char *)array + byte_offset); }
-// @address 0x207cb8 players_set_local_player
-extern "C" void players_set_local_player(long input_user_index, long player_index)
+// @address 0x207cb8 player_mapping_attach_output_user
+extern "C" void player_mapping_attach_output_user(long input_user_index, long player_index)
 {
     unsigned long player_offset = (input_user_index + offsetof(s_player_mapping_globals, output_user_player_mapping) / sizeof(long)) * sizeof(long);
     s_player_mapping_globals *mapping = player_mapping_globals;
@@ -1688,7 +1688,7 @@ extern "C" void players_set_local_player(long input_user_index, long player_inde
         } else {
             long absolute_player_index = datum_index_to_absolute_index(player_index);
             player_datum *player = &((player_datum *)player_data->data)[absolute_player_index];
-            players_set_local_player(input_user_index, NONE);
+            player_mapping_attach_output_user(input_user_index, NONE);
             mapping = player_mapping_globals;
             players_controller_array_element(mapping->output_user_player_mapping, player_offset - offsetof(s_player_mapping_globals, output_user_player_mapping)) = player_index;
             mapping->player_output_user_mapping.player_output_user_mapping[absolute_player_index] |= 1 << input_user_index;
@@ -1699,13 +1699,13 @@ extern "C" void players_set_local_player(long input_user_index, long player_inde
 }
 
 
-// @address 0x207e50 player_iterate_output_users
-bool player_iterate_output_users(player_iterator *iterator)
+// @address 0x207e50 ?next@c_player_output_user_iterator@@QAA_NXZ
+bool c_player_output_user_iterator::next()
 {
-    if (iterator->player_index != NONE) {
-        iterator->output_user_index = player_mapping_get_next_output_user(iterator->player_index, iterator->output_user_index);
+    if (m_player_index != NONE) {
+        m_output_user_index = player_mapping_get_next_output_user(m_player_index, m_output_user_index);
     }
-    return iterator->output_user_index != NONE;
+    return m_output_user_index != NONE;
 }
 
 struct control;
@@ -1789,7 +1789,7 @@ void players_initialize(void)
     player_data = data_new("players", 16, sizeof(player_datum), 0, (c_allocation_base *)&g_player_data_allocator);
     players_globals = (s_players_globals *)g_players_globals_allocator.reserve_memory("players globals", 0, 284, 0);
     player_mapping_globals = (s_player_mapping_globals *)g_player_mapping_globals_allocator.reserve_memory("player mapping globals", 0, sizeof(s_player_mapping_globals), 0);
-    players_reset_mapping_globals();
+    player_mapping_initialize();
 }
 
 
@@ -2317,7 +2317,7 @@ void players_rebuild_user_mapping(int value)
         long user = 0;
         long *slot = map;
         do {
-            players_set_local_player(user, *slot);
+            player_mapping_attach_output_user(user, *slot);
             user++;
             slot++;
         } while (user < 4);
@@ -2344,11 +2344,11 @@ void players_rebuild_user_mapping(int value)
     for (long user = 0; user < 4; user++) {
         if (controller_index_from_user_index(user) != -1) {
             if (player_index_from_user_index_render(user) == -1)
-                players_set_local_player(user, fallback);
+                player_mapping_attach_output_user(user, fallback);
         }
     }
     if ((unsigned short)player_mapping_globals->active_output_user_count == 0)
-        players_set_local_player(0, fallback);
+        player_mapping_attach_output_user(0, fallback);
 }
 
 
@@ -2587,8 +2587,8 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
 }
 
 
-// @address 0x207ac0 players_set_input_controller
-void players_set_input_controller(long player_index, long controller_index)
+// @address 0x207ac0 player_mapping_set_input_controller
+void player_mapping_set_input_controller(long player_index, long controller_index)
 {
     unsigned long controller_offset = ((unsigned short)player_index + offsetof(s_player_mapping_globals, player_input_controller_mapping) / sizeof(long)) * sizeof(long);
     s_player_mapping_globals *mapping = player_mapping_globals;
@@ -2602,7 +2602,7 @@ void players_set_input_controller(long player_index, long controller_index)
             mapping->active_input_controller_count--;
             return;
         }
-        players_set_input_controller(player_index, NONE);
+        player_mapping_set_input_controller(player_index, NONE);
         mapping = player_mapping_globals;
         players_controller_array_element(mapping->player_input_controller_mapping,
             controller_offset - offsetof(s_player_mapping_globals, player_input_controller_mapping)) = controller_index;
@@ -3164,11 +3164,11 @@ static __forceinline int players14_invalid_controller(long controller_index)
     if (controller_index >= 4) return 1;
     return false;
 }
-static __forceinline bool players14_iterator_next(player_iterator *iterator)
+static __forceinline bool players14_iterator_next(c_player_output_user_iterator *iterator)
 {
-    if (iterator->player_index != NONE)
-        iterator->output_user_index = player_mapping_get_next_output_user(iterator->player_index, iterator->output_user_index);
-    return iterator->output_user_index != NONE;
+    if (iterator->m_player_index != NONE)
+        iterator->m_output_user_index = player_mapping_get_next_output_user(iterator->m_player_index, iterator->m_output_user_index);
+    return iterator->m_output_user_index != NONE;
 }
 // @address 0x1ee938 player_pickup_equipment
 extern "C" void player_pickup_equipment(long player_index, long equipment_index)
@@ -3181,14 +3181,14 @@ extern "C" void player_pickup_equipment(long player_index, long equipment_index)
     request.type = 58;
     action_submit(player->unit_index, &request);
     equipment_definition_handle_pickup(player_index, equipment->definition_index);
-    player_iterator iterator;
-    iterator.player_index = player_index;
-    iterator.output_user_index = NONE;
+    c_player_output_user_iterator iterator;
+    iterator.m_player_index = player_index;
+    iterator.m_output_user_index = NONE;
     while (players14_iterator_next(&iterator)) {
-        if (player_mapping_globals->active_output_user_count < 2 && !players14_invalid_controller(iterator.output_user_index)) {
+        if (player_mapping_globals->active_output_user_count < 2 && !players14_invalid_controller(iterator.m_output_user_index)) {
             s_item_definition *definition =
                 (s_item_definition *)tag_get(NONE, equipment->definition_index);
-            chud_messaging_post(iterator.output_user_index, definition->picked_up_message, _chud_message_context_self);
+            chud_messaging_post(iterator.m_output_user_index, definition->picked_up_message, _chud_message_context_self);
         }
     }
     simulation_action_pickup_powerup(player->unit_index, equipment->definition_index);
@@ -3211,12 +3211,12 @@ extern "C" void player_use_multiplayer_powerup(long player_index, long object_in
     player->powerup_and_respawn_times[*type] = game_time_globals->time;
     s_event datamine;
     data_mining_event_initialize(&datamine, 0, "powerup picked up", 1, "game");
-    player_iterator iterator;
-    iterator.player_index = player_index;
-    iterator.output_user_index = NONE;
+    c_player_output_user_iterator iterator;
+    iterator.m_player_index = player_index;
+    iterator.m_output_user_index = NONE;
     while (players14_iterator_next(&iterator)) {
-        if (player_mapping_globals->active_output_user_count < 2 && !players14_invalid_controller(iterator.output_user_index))
-            chud_messaging_post(iterator.output_user_index, players_powerup_definition_get(object)->item.picked_up_message, _chud_message_context_self);
+        if (player_mapping_globals->active_output_user_count < 2 && !players14_invalid_controller(iterator.m_output_user_index))
+            chud_messaging_post(iterator.m_output_user_index, players_powerup_definition_get(object)->item.picked_up_message, _chud_message_context_self);
     }
     equipment_definition_handle_pickup(player_index, object->definition_index);
     if (*type == 0 && !game_simulation::game_is_predicted()) {
@@ -3473,7 +3473,7 @@ void players_set_local_machine(const s_machine_identifier *machine_identifier)
                     mapping->player_input_controller_mapping[datum_index_to_absolute_index(player_index)] = NONE;
                     mapping->active_input_controller_count--;
                 }
-                players_remove_local_player(player_index);
+                player_mapping_detach_output_users(player_index);
             }
         }
         globals = players_globals;
@@ -3491,8 +3491,8 @@ void players_set_local_machine(const s_machine_identifier *machine_identifier)
                 if (player->machine_index == players_globals->local_machine_index) {
                     long player_index = iterator.get_index();
                     player_mapping_set_input_user(player_index, player->user_index);
-                    players_set_input_controller(player_index, player->controller_index);
-                    players_set_local_player(player->user_index, player_index);
+                    player_mapping_set_input_controller(player_index, player->controller_index);
+                    player_mapping_attach_output_user(player->user_index, player_index);
                 }
             }
         }
@@ -3678,7 +3678,7 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
                     mapping->active_input_controller_count--;
                 }
             }
-            players_remove_local_player(player_index);
+            player_mapping_detach_output_users(player_index);
         }
         else
         {
@@ -3831,8 +3831,8 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
             player->user_index = (short)user_index;
             player->controller_index = controller_index;
             player_mapping_set_input_user(player_index, user_index);
-            players_set_input_controller(player_index, controller_index);
-            players_set_local_player(user_index, player_index);
+            player_mapping_set_input_controller(player_index, controller_index);
+            player_mapping_attach_output_user(user_index, player_index);
         }
     }
 }
@@ -4086,8 +4086,8 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
                     players_rebuild_user_mapping(1);
             } else {
                 player_mapping_set_input_user(player_index, options->user_index);
-                players_set_input_controller(player_index, options->controller_index);
-                players_set_local_player(options->user_index, player_index);
+                player_mapping_set_input_controller(player_index, options->controller_index);
+                player_mapping_attach_output_user(options->user_index, player_index);
             }
         }
     }
@@ -4236,12 +4236,12 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
             short rounds_picked_up;
             if (weapon_handle_potential_inventory_item(weapon_index, object_index, player->unit_index, player_index, &rounds_picked_up)
                 && rounds_picked_up > 0) {
-                player_iterator iterator;
-                iterator.player_index = player_index;
+                c_player_output_user_iterator iterator;
+                iterator.m_player_index = player_index;
                 last_weapon = weapon_index;
-                iterator.output_user_index = NONE;
-                while (player_iterate_output_users(&iterator))
-                    chud_picked_up_ammunition(iterator.output_user_index, object_get(weapon_index)->definition_index, rounds_picked_up);
+                iterator.m_output_user_index = NONE;
+                while (iterator.next())
+                    chud_picked_up_ammunition(iterator.m_output_user_index, object_get(weapon_index)->definition_index, rounds_picked_up);
             }
             if (last_weapon != NONE && last_weapon != weapon_index
                 && object_get(last_weapon)->definition_index == object_get(weapon_index)->definition_index)
@@ -4261,11 +4261,11 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
                 if (game_simulation::game_is_predicted()) {
                     simulation_request_object_refresh(object_index);
                 } else if (unit_add_grenade_to_inventory(player->unit_index, object_index)) {
-                    player_iterator iterator;
-                    iterator.player_index = player_index;
-                    iterator.output_user_index = NONE;
-                    while (player_iterate_output_users(&iterator))
-                        chud_picked_up_grenade(iterator.output_user_index, type_datum->object.definition_index);
+                    c_player_output_user_iterator iterator;
+                    iterator.m_player_index = player_index;
+                    iterator.m_output_user_index = NONE;
+                    while (iterator.next())
+                        chud_picked_up_grenade(iterator.m_output_user_index, type_datum->object.definition_index);
                 }
             }
         } else {
@@ -4403,7 +4403,7 @@ extern "C" void player_delete(long player_index)
         mapping->player_input_controller_mapping[absolute_player_index] = NONE;
         mapping->active_input_controller_count--;
     }
-    players_remove_local_player(player_index);
+    player_mapping_detach_output_users(player_index);
     players_rebuild_user_mapping(0);
     datum_delete(player_data, player_index);
     game_engine_player_deleted(player_index);
@@ -4926,7 +4926,7 @@ void player_leave_game_internal(long player_index)
         mapping->player_input_controller_mapping[absolute_player_index] = NONE;
         mapping->active_input_controller_count--;
     }
-    players_remove_local_player(player_index);
+    player_mapping_detach_output_users(player_index);
     player->flags |= 2;
     player->left_game_time = game_time_get();
     player->flags &= ~1;

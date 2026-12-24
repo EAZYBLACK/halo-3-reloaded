@@ -35,7 +35,7 @@ extern "C" __declspec(noalias) bool calculate_havok_surface_collision(bool ignor
     long *out_rigid_body_index, long *out_structure_bsp_index, long *out_surface_flags);
 
 void phys_mat3_from_matrix3x3(class phys_mat3 * _sym_p0, struct real_matrix3x3 const * matrix);
-bool havok_ray_cast_in_world(s_havok_ray_test *ray_test, long filter_info, long context, long hit_index);
+bool havok_ray_cast(s_havok_ray_test *ray_test, e_havok_group group, long context, long hit_index);
 bool havok_ray_cast_in_aabb_phantom(long component_index, s_havok_ray_test *ray_test);
 bool havok_ray_cast_in_aabb_phantom(phys_box_volume *aabb_phantom, s_havok_ray_test *ray_test, long context, long unused_context);
 void havok_object_halt_keyframed_rigid_bodies(long object_index);

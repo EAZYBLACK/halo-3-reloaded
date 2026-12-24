@@ -1,5 +1,5 @@
 // objectslibxbox/equipment.obj: from the records 0xe5580 0xe55d8 0xeb108 0xeba28 0xec0f8 0x35a1f8 0x35a300 0x35a5e8 0x3648e0 0x471998 0x471a70
-// @address 0x1201f5c g_chud_scripting_globals
+// @address 0x1201f5c x_persistent_global_data
 // @address 0x1201e7c players_globals
 // @flags /TP /O2 /Oc
 #include "render/camera_fx_globals_types.h"
@@ -52,7 +52,7 @@
 #include "game/players_globals_types.h"
 #include "game/player_control_types.h"
 #include "render/camera_fx_globals.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "scenario/scenario_weapon_types.h"
 #include "animations/animation_manager.h"
 #include "objects/damage_response_types.h"
@@ -70,7 +70,7 @@
 #include "tag_files/string_ids.h"
 // @address 0xf53d8 ?equipment_remaining_charges@@YAJJ@Z
 // @address 0xfb880 ?equipment_active_fraction@@YAMJ@Z
-// @address 0x488910 equipment_find_slot
+// @address 0x488910 ?get_zone_index@c_chud_equipment_effect_manager@@QAAJJ@Z
 
 
 struct s_equipment_transition_data { float transition_scale; float transition_time; };
@@ -154,40 +154,63 @@ bool equipment_compute_function_value(long equipment_index, long function_type, 
     return handled;
 }
 
-int equipment_find_slot(s_noisemaker_zone *slots, long identifier)
+long c_chud_equipment_effect_manager::get_zone_index(long datum_index)
 {
     long free_index = -1;
     long index;
-    for (index = 0; index < 8; index++)
+    for (index = 0; index < k_maximum_noisemaker_zones; index++)
     {
-        s_noisemaker_zone *slot = &slots[index];
-        if (!slot->valid && free_index == -1)
+        s_noisemaker_zone *zone = &m_noisemaker_zones[index];
+        if (!zone->valid && free_index == -1)
             free_index = index;
-        if (slot->datum_index == identifier)
+        if (zone->datum_index == datum_index)
             break;
     }
-    if (index == 8)
+    if (index == k_maximum_noisemaker_zones)
         return free_index;
     return index;
 }
 
 
-// @address 0x4889e8 equipment_compute_orbit_point
-extern "C" void equipment_compute_orbit_point(s_noisemaker_zone *slots, long index, long sub_index, real_point3d *point)
+__forceinline void c_chud_equipment_effect_manager::add_noisemaker_zone(long datum_index, const real_point3d *position, float blip_radius,
+    float flash_radius, long blip_count)
 {
-    s_noisemaker_zone *slot = &slots[index];
-    unsigned long seed = ((sub_index << 12) ^ sub_index) << 4 ^ slot->datum_index ^ slot->start_time;
-    float time = (float)(game_time_get() - slot->start_time) * 0.05f / (float)game_time_globals->ticks_per_second;
+    long time = game_time_get();
+    BLAM_ASSUME(time >= 0);
+    long zone_index = get_zone_index(datum_index);
+    if (zone_index != -1)
+    {
+        s_noisemaker_zone *zone = &m_noisemaker_zones[zone_index];
+        if (!zone->valid)
+        {
+            zone->start_time = time;
+            zone->valid = true;
+        }
+        zone->datum_index = datum_index;
+        zone->updated_this_tick = true;
+        zone->position = *position;
+        zone->blip_radius = blip_radius;
+        zone->flash_radius = flash_radius;
+        zone->blip_count = blip_count;
+    }
+}
+
+// @address 0x4889e8 ?noisemaker_zone_calculate_blip@c_chud_equipment_effect_manager@@QAAXJJPATreal_point3d@@@Z
+void c_chud_equipment_effect_manager::noisemaker_zone_calculate_blip(long zone_index, long blip_index, real_point3d *point)
+{
+    s_noisemaker_zone *zone = &m_noisemaker_zones[zone_index];
+    unsigned long seed = ((blip_index << 12) ^ blip_index) << 4 ^ zone->datum_index ^ zone->start_time;
+    float time = (float)(game_time_get() - zone->start_time) * 0.05f / (float)game_time_globals->ticks_per_second;
     float angle_offset = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float angle_phase = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float radius_phase = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float direction = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.001f > 0.5f ? 1.0f : -1.0f;
     float angle = periodic_function_evaluate(10, angle_phase + time) * direction * 0.9424779f + angle_offset;
-    float radius = periodic_function_evaluate(10, radius_phase + time) * slot->radius;
-    point->x = (float)cos(angle) * radius + slot->center.x;
+    float radius = periodic_function_evaluate(10, radius_phase + time) * zone->blip_radius;
+    point->x = (float)cos(angle) * radius + zone->position.x;
     float sine = (float)sin(angle);
-    point->z = slot->center.z;
-    point->y = sine * radius + slot->center.y;
+    point->z = zone->position.z;
+    point->y = sine * radius + zone->position.y;
 }
 
 struct s_animation_event_data;
@@ -642,27 +665,8 @@ bool equipment_update(long equipment_index)
                 const s_equipment_orbit_definition *orbit = equipment_get_orbit_definition(equipment->item.object.definition_index);
                 real_point3d center;
                 object_get_center_of_mass(equipment_index, &center);
-                long function = orbit->noise_count;
-                float speed = orbit->flash_radius;
-                float radius = orbit->radius;
-                long time = game_time_get();
-                BLAM_ASSUME(time >= 0);
-                long slot_index = equipment_find_slot(g_chud_scripting_globals->equipment_slots, equipment_index);
-                if (slot_index != -1)
-                {
-                    s_noisemaker_zone *slot = &g_chud_scripting_globals->equipment_slots[slot_index];
-                    if (!slot->valid)
-                    {
-                        slot->start_time = time;
-                        slot->valid = true;
-                    }
-                    slot->datum_index = equipment_index;
-                    slot->updated_this_tick = true;
-                    slot->center = center;
-                    slot->radius = radius;
-                    slot->flash_radius = speed;
-                    slot->blip_count = function;
-                }
+                c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.add_noisemaker_zone(equipment_index, &center, orbit->radius,
+                    orbit->flash_radius, orbit->noise_count);
                 ai_handle_noisemaker(equipment_index);
                 break;
             }
@@ -771,7 +775,7 @@ extern "C" void terminal_start(long object_index)
     s_terminal_datum *owner = camera_owner_get(object_index);
     owner->screen_state = 1;
     owner->screen_state_timer = 0;
-    g_chud_scripting_globals->scripting.show_all = false;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = false;
     short fade_bit = definition->terminal_number;
     if (fade_bit > 0)
         players_globals->terminals_accessed |= 1 << (fade_bit - 1);

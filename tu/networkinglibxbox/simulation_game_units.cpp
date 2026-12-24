@@ -1927,12 +1927,12 @@ bool c_simulation_unit_entity_definition::entity_state_lossy_compare(void *first
     return result;
 }
 
-static __forceinline void simulation_game_units_item_message(player_iterator *iterator, long definition_index)
+static __forceinline void simulation_game_units_item_message(c_player_output_user_iterator *iterator, long definition_index)
 {
-    long user_index = iterator->output_user_index; if (tls_player_mapping_globals()->active_output_user_count < 2 && user_index >= 0 && user_index < 4) {
+    long user_index = iterator->m_output_user_index; if (tls_player_mapping_globals()->active_output_user_count < 2 && user_index >= 0 && user_index < 4) {
         const struct weapon_definition *definition =
             (const struct weapon_definition *)tag_get('weap', definition_index);
-        chud_messaging_post(iterator->output_user_index, definition->item.picked_up_message, _chud_message_context_self);
+        chud_messaging_post(iterator->m_output_user_index, definition->item.picked_up_message, _chud_message_context_self);
     }
 }
 
@@ -1946,14 +1946,14 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         long player = unit->unit.player_index;
         if (player != -1) {
-            player_iterator iterator = {player, -1};
+            c_player_output_user_iterator iterator = {player, -1};
             if ((short)event->pickup_type == 4 || (event->definition_index != -1 && tag_try_and_get_unsafe('item', event->definition_index))) {
                 switch ((short)event->pickup_type) {
                 case 0:
-                    while (player_iterate_output_users(&iterator)) simulation_game_units_item_message(&iterator, event->definition_index);
+                    while (iterator.next()) simulation_game_units_item_message(&iterator, event->definition_index);
                     break;
                 case 2:
-                    while (player_iterate_output_users(&iterator)) chud_picked_up_grenade(iterator.output_user_index, event->definition_index);
+                    while (iterator.next()) chud_picked_up_grenade(iterator.m_output_user_index, event->definition_index);
                     equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
                 case 1: {
@@ -1963,11 +1963,11 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
                         if (definition->pickup_sound != -1 && player_get_first_output_user(player) != -1)
                             unspatialized_impulse_sound_new(definition->pickup_sound, 1.0f);
                     } else equipment_definition_handle_pickup(player, event->definition_index);
-                    while (player_iterate_output_users(&iterator)) chud_picked_up_ammunition(iterator.output_user_index, event->definition_index, event->count);
+                    while (iterator.next()) chud_picked_up_ammunition(iterator.m_output_user_index, event->definition_index, event->count);
                     break;
                 }
                 case 3:
-                    while (player_iterate_output_users(&iterator)) simulation_game_units_item_message(&iterator, event->definition_index);
+                    while (iterator.next()) simulation_game_units_item_message(&iterator, event->definition_index);
                     equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
                 case 4:

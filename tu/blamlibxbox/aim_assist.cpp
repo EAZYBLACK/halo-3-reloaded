@@ -66,6 +66,7 @@
 #include "items/weapons.h"
 #include "motor/motor_system.h"
 #include "objects/object_early_movers.h"
+#include "physics/havok_group_types.h"
 #include "physics/havok_utilities.h"
 #include "render/render_objects_static_lighting.h"
 #include "units/bipeds.h"
@@ -605,7 +606,7 @@ bool aim_assist_clear_line_of_sight(const real_point3d *source_point, const real
         s_havok_ray_test ray_test;
         ray_test.start = *source_point;
         vector_from_points3d(source_point, destination_point, &ray_test.vector);
-        return !havok_ray_cast_in_world(&ray_test, 11, shooter_havok_index, destination_havok_index);
+        return !havok_ray_cast(&ray_test, _havok_group_bipeds, shooter_havok_index, destination_havok_index);
     }
     collision_result line_collision;
     // match: 0x28ba08: share invalid-material initialization with the root sentinel.

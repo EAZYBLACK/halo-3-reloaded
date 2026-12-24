@@ -789,7 +789,7 @@ extern "C" void director_set_watched_player(c_director *director, long player_in
     director->watched_player_index = player_index;
     if (player_index != -1) {
         if (game_is_playback())
-            players_set_local_player(user_index, player_index);
+            player_mapping_attach_output_user(user_index, player_index);
         g_director_watched_players[user_index] = director->watched_player_index;
     }
 }

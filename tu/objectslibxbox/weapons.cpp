@@ -257,7 +257,7 @@ typedef char weapons_depleted_effect_index[(sizeof(void *) != 4 || offsetof(weap
 
 #include "game/game_engine_scoring_globals.h"
 
-#include "interface/chud/chud_navpoints_runtime.h"
+#include "interface/chud/chud_persistent_global_data.h"
 
 #include "items/weapon_fire_types.h"
 
@@ -4447,7 +4447,7 @@ static __forceinline void weapons_campaign_player_fired_weapon(long player_index
         while (iterator.next())
         {
             if (iterator.get_index() == player_index)
-                player_waypoint_set_action(&chud_navpoint_globals()->player_waypoints[waypoint_index], 1);
+                player_navpoint_data_set_action(&c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index], 1);
             waypoint_index++;
         }
     }

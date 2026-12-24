@@ -3023,19 +3023,19 @@ long network_observer_stream_balance_set_observer_bandwidth(c_network_observer *
     if (!channel_observer->stream_initialized)
     {
         channel_observer->stream_initialized = true;
-        if (channel_observer->stream_packet_rate_halved && channel_observer->estimated_bandwidth_bps && client_count)
+        if (channel_observer->stream_packet_rate_halved && channel_observer->remote_machine_downstream_bandwidth_bps && client_count)
         {
             long estimated_bandwidth_bps = network_observer_clamp_bps_64(
                 (int64)observer->m_configuration->remote_host_downstream_usage_multiplier *
-                (int64)channel_observer->estimated_bandwidth_bps / 100 / (int64)client_count);
+                (int64)channel_observer->remote_machine_downstream_bandwidth_bps / 100 / (int64)client_count);
             if (bandwidth_bps > estimated_bandwidth_bps)
                 bandwidth_bps = estimated_bandwidth_bps;
         }
-        else if (channel_observer->estimated_bandwidth_bps)
+        else if (channel_observer->remote_machine_downstream_bandwidth_bps)
         {
             long estimated_bandwidth_bps = network_observer_clamp_bps_64(
                 (int64)observer->m_configuration->remote_client_downstream_usage_multiplier *
-                (int64)channel_observer->estimated_bandwidth_bps / 100);
+                (int64)channel_observer->remote_machine_downstream_bandwidth_bps / 100);
             if (bandwidth_bps > estimated_bandwidth_bps)
                 bandwidth_bps = estimated_bandwidth_bps;
         }

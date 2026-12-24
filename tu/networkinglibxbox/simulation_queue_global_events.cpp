@@ -564,7 +564,7 @@ static __forceinline void simulation_queue_sandbox_event_execute(const game_engi
                     game_engine_sandbox_toggle_player_mode(player_index);
                     break;
                 case 5:
-                    game_engine_sandbox_set_variant_object_properties(player_index, action->map_variant_index, &action->properties);
+                    game_engine_sandbox_update_variant_object_properties(player_index, action->map_variant_index, &action->properties);
                     break;
                 case 6:
                     game_engine_sandbox_update_budget_quotas(player_index, action->object_definition_index, action->quota_max, action->quota_min);

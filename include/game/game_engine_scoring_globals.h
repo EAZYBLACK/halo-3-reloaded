@@ -8,6 +8,7 @@
 #include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 #include "game/map_variant.h"
+#include "game/player_waypoint_data.h"
 #include "game/game_engine_sandbox_globals.h"
 #include "game/game_types.h"
 #include "game/statborg_entry_types.h"
@@ -17,34 +18,7 @@
 #include "simulation/simulation_connection_statistics_types.h"
 #include "simulation/simulation_player_netdebug_data_types.h"
 
-
-struct s_game_engine_player_waypoint
-{
-    bool last_living_location_valid;
-    real_point3d last_living_location;
-    unsigned short total_time_to_respawn_in_ticks;
-    unsigned short current_time_to_respawn_in_ticks;
-    unsigned char current_navpoint_action;
-    unsigned char timer;
-    unsigned char next_navpoint_action;
-};
-
-typedef char game_engine_waypoint_size[(sizeof(s_game_engine_player_waypoint) == 0x18) ? 1 : -1];
-
-
 typedef c_map_variant s_game_engine_map_info;
-
-struct s_player_waypoint_data
-{
-    byte active;
-    real_point3d position;
-    word countdown_active;
-    word countdown;
-    signed char state;
-    union { unsigned char timer; signed char action_ticks; };
-    unsigned char queued_state;
-};
-
 
 struct s_player_statborg_statistics
 {
@@ -233,11 +207,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     union { short global_shot_id; unsigned short next_shot_identifier; };
     s_dead_player_info dead_players[64];
     c_game_statborg stats;
-    union
-    {
-        s_player_waypoint_data player_waypoint_data[16];
-        s_game_engine_player_waypoint player_waypoints[16];
-    };
+    s_player_waypoint_data player_waypoint_data[16];
     long last_netdebug_update_time;                /* game_engine_update broadcasts player updates every 3 s */
     union
     {
@@ -274,7 +244,7 @@ typedef char game_engine_queued_events_offset[(offsetof(s_game_engine_globals, q
 typedef char game_engine_queued_event_size[(sizeof(s_game_engine_queued_event) == 0x30) ? 1 : -1];
 
 typedef char game_engine_netdebug_offset[(offsetof(s_game_engine_globals, player_netdebug_data) == 0x10438) ? 1 : -1];
-typedef char game_engine_waypoints_offset[(offsetof(s_game_engine_globals, player_waypoints) == 0x102b4) ? 1 : -1];
+typedef char game_engine_waypoints_offset[(offsetof(s_game_engine_globals, player_waypoint_data) == 0x102b4) ? 1 : -1];
 
 typedef char game_engine_objects_offset[(offsetof(s_game_engine_globals, multiplayer_weapons) == 0x13d54) ? 1 : -1];
 typedef char game_engine_sandbox_offset[(offsetof(s_game_engine_globals, sandbox) == 0xe18c) ? 1 : -1];

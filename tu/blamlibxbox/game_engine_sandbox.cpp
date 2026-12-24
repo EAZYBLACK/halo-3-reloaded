@@ -183,7 +183,7 @@ class c_teleporter_area;
 // @address 0x2837c8 ?sandbox_update_object_position@@YAX_NJPBTreal_point3d@@PBTreal_vector3d@@2@Z
 // @address 0x283300 ?player_hump@c_sandbox_engine@@UBAXJ@Z
 // @address 0x2802d0 ?player_delete_object@c_sandbox_engine@@SAXJJ@Z
-// @address 0x27f0b8 game_engine_sandbox_set_variant_object_properties
+// @address 0x27f0b8 game_engine_sandbox_update_variant_object_properties
 // @address 0x27f2a0 game_engine_sandbox_set_object_definition_index
 // @address 0x9b070 controller_index_from_user_index
 // @address 0x9b2f8 player_get_user_from_controller
@@ -1139,7 +1139,8 @@ void c_sandbox_engine::player_killed_player(long killer, long dead_unit, long vi
 struct s_variant_multiplayer_object_properties_definition;
 
 // 0x26dca0: authoritative property sync, or a placement request event when predicted
-extern "C" void game_engine_sandbox_set_variant_object_properties(short player_index, long variant_index, const int *properties)
+extern "C" void game_engine_sandbox_update_variant_object_properties(long player_index, long variant_index,
+    const s_variant_multiplayer_object_properties_definition *properties)
 {
   bool predicted = false;
   if (game_globals->options.game_simulation == 4)

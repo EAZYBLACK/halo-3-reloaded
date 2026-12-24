@@ -156,13 +156,13 @@ struct s_network_configuration
     long machine_capacity_bandwidth_thresholds[17];
     long player_capacity_bandwidth_thresholds[17];
     long matchmaking_host_minimum_machine_capacity;
-    long matchmaking_host_minimum_downstream_bandwidth;
     long matchmaking_host_minimum_upstream_bandwidth;
-    long matchmaking_host_downstream_bandwidth_improvement;
-    long matchmaking_good_host_downstream_bandwidth;
+    long matchmaking_host_minimum_downstream_bandwidth;
+    long matchmaking_host_upstream_bandwidth_improvement;
     long matchmaking_good_host_upstream_bandwidth;
-    long minimum_voice_repeater_downstream_bandwidth;
+    long matchmaking_good_host_downstream_bandwidth;
     long minimum_voice_repeater_upstream_bandwidth;
+    long minimum_voice_repeater_downstream_bandwidth;
     long minimum_bandwidth_bps;
     long join_host_timeout;                           // network_join.cpp
     long join_disband_timeout;
@@ -449,7 +449,7 @@ typedef char network_configuration_player_bandwidth_offset[(offsetof(s_network_c
 typedef char network_configuration_entity_size[(sizeof(s_simulation_entity_configuration) == 0x4c) ? 1 : -1];
 typedef char network_configuration_leaderboard_retry_offset[(offsetof(s_network_configuration, leaderboard_query_failure_count) == 0x374) ? 1 : -1];
 typedef char network_configuration_leaderboard_refresh_offset[(offsetof(s_network_configuration, leaderboard_refresh_msec) == 0x380) ? 1 : -1];
-typedef char network_configuration_voice_offset[(offsetof(s_network_configuration, minimum_voice_repeater_downstream_bandwidth) == 0x22c) ? 1 : -1];
+typedef char network_configuration_voice_offset[(offsetof(s_network_configuration, minimum_voice_repeater_upstream_bandwidth) == 0x22c) ? 1 : -1];
 typedef char network_configuration_desirability_offset[(offsetof(s_network_configuration, matchmaking_desirability) == 0x2cc) ? 1 : -1];
 typedef char network_configuration_latency_offset[(offsetof(s_network_configuration, maximum_latency) == 0x354) ? 1 : -1];
 typedef char network_configuration_player_count_offset[(offsetof(s_network_configuration, maximum_player_count) == 0x3b8) ? 1 : -1];
@@ -499,7 +499,7 @@ typedef char network_configuration_control_growth_offset[(offsetof(s_network_con
 typedef char network_configuration_control_recover_offset[(offsetof(s_network_configuration, control_recover_time) == 0x3f8) ? 1 : -1];
 
 typedef char network_configuration_host_minimum_offset[(offsetof(s_network_configuration, matchmaking_host_minimum_machine_capacity) == 0x214) ? 1 : -1];
-typedef char network_configuration_host_good_upstream_offset[(offsetof(s_network_configuration, matchmaking_good_host_upstream_bandwidth) == 0x228) ? 1 : -1];
+typedef char network_configuration_host_good_upstream_offset[(offsetof(s_network_configuration, matchmaking_good_host_downstream_bandwidth) == 0x228) ? 1 : -1];
 typedef char network_configuration_host_nat_offset[(offsetof(s_network_configuration, matchmaking_disallow_restricted_nat_hosts) == 0x258) ? 1 : -1];
 
 typedef char network_configuration_observer_integer_offset[(offsetof(s_network_configuration, observer.packet_window_minimum_bytes) == 0xf60) ? 1 : -1];

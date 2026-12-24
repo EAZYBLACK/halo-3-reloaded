@@ -52,7 +52,7 @@
 #include "game/game_engine_infection_types.h"
 #include "text/font_character_types.h"
 #include "interface/chud/chud_draw_string.h"
-#include "interface/chud/chud_navpoints_runtime.h"
+#include "interface/chud/chud_persistent_global_data.h"
 struct biped_datum;
 
 #include "game/player_mapping_inlines.h"
@@ -323,7 +323,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                     navpoint.icon = -1;
                     navpoint.color_type = 0;
                     navpoint.navpoint_text[0] = 0;
-                    s_game_engine_player_waypoint *waypoint = &chud_navpoint_globals()->waypoints[waypoint_index];
+                    s_player_waypoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
                     c_static_wchar_string<4> name;
                     navpoint.flags = (other_player_index == target_player_index) ? 32 : 0;
                     ustrnzcpy_inline(name.get_buffer(), player->configuration.client.appearance.service_tag, 4);
@@ -336,7 +336,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                         if (voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)other_player_index)) {
                             navpoint.flags |= 16;
                         } else {
-                            switch ((signed char)waypoint->current_navpoint_action) {
+                            switch (waypoint->current_navpoint_action) {
                             case 1: navpoint.flags |= 4; break;
                             case 2: navpoint.flags |= 16; break;
                             case 3: navpoint.flags |= 8; break;

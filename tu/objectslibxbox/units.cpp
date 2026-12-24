@@ -193,7 +193,7 @@ struct s_game_sound_deterministic_permutation;
 // @address 0x105190 ?unit_override_damage_info_material_type@@YA?AVc_global_material_type@@JV1@@Z
 // @address 0x1130a0 ?unit_passenger_iterator_next@@YAPAUunit_datum@@PAUunit_passenger_iterator@@@Z
 // @address 0x13f3a8 ?unit_build_unit_interface_state@@YAXJPAUunit_interface_state@@@Z
-// @address 0x13f490 chud_scripting_is_element_enabled
+// @address 0x13f490 ?scripting_class_is_active@c_chud_scripting@@QAA_NFJ@Z
 // @address 0x140508 ?unit_get_current_backpack_weapon@@YAJJ@Z
 // @address 0x33d688 ?unit_is_dying@@YA_NJ@Z
 // @address 0x33d900 ?unit_get_driver_seat@@YAFJ@Z
@@ -245,7 +245,7 @@ typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_st
 /* ---- other game data ---- */
 #include "motor/player_melee_action_state.h"
 #include "units/unit_passenger_iterator_types.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "units/unit_weapon_pickup_result.h"
 
 
@@ -286,7 +286,6 @@ typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_st
 #include "objects/damage_inline.h"
 #include "items/item_definitions.h"
 #include "interface/chud/chud_globals_definitions.h"
-#include "interface/chud/chud_navpoints_runtime.h"
 #include "units/units_runtime_dependencies.h"
 #include "scenario/scenario_starting_profile.h"
 #include "items/weapon_control_flags.h"
@@ -1220,34 +1219,33 @@ void unit_build_unit_interface_state(long unit_index, struct unit_interface_stat
     }
 }
 
-// Whether the flags are enabled and, for an index 1-8, that item is too.
-extern "C" bool chud_scripting_is_element_enabled(const chud_script_flags *flags, short index)
+bool c_chud_scripting::scripting_class_is_active(short scripting_class, long user_index)
 {
-  bool result = flags->show_all;
-  switch (index) {
+  bool result = m_show_all;
+  switch (scripting_class) {
   case 1:
-    result = flags->show_all && flags->items[0];
+    result = m_show_all && m_show_weapon_stats;
     break;
   case 2:
-    result = flags->show_all && flags->items[1];
+    result = m_show_all && m_show_crosshair;
     break;
   case 3:
-    result = flags->show_all && flags->items[2];
+    result = m_show_all && m_show_shield;
     break;
   case 4:
-    result = flags->show_all && flags->items[3];
+    result = m_show_all && m_show_grenades;
     break;
   case 5:
-    result = flags->show_all && flags->items[4];
+    result = m_show_all && m_show_messages;
     break;
   case 6:
-    result = flags->show_all && flags->items[5];
+    result = m_show_all && m_show_motion_sensor;
     break;
   case 7:
-    result = flags->show_all && flags->items[6];
+    result = m_show_all && m_show_spike_grenades;
     break;
   case 8:
-    result = flags->show_all && flags->items[7];
+    result = m_show_all && m_show_fire_grenades;
     break;
   }
   return result;
@@ -4813,7 +4811,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         long waypoint_index = 0;
         while (iterator.next()) {
             if (iterator.get_index() == unit_player)
-                player_waypoint_set_action((s_player_waypoint_data *)&chud_navpoint_globals()->waypoints[waypoint_index], 3);
+                player_navpoint_data_set_action(&c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index], 3);
             waypoint_index++;
         }
     }
@@ -7177,7 +7175,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                         s_havok_ray_test ray;
                         ray.start = start;
                         ray.vector = vector;
-                        if (havok_ray_cast_in_world(&ray, 11, unit->object.havok_component_index, NONE)
+                        if (havok_ray_cast(&ray, _havok_group_bipeds, unit->object.havok_component_index, NONE)
                             && ray.object_index != NONE && ((1 << object_header_get(ray.object_index)->object_type) & 0x1003))
                         {
                             hit_index = ray.object_index;

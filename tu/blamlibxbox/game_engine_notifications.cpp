@@ -345,7 +345,7 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
 void game_engine_setup_player_for_respawn(long player_index)
 {
     player_datum *player = notification_prepare_player_get(player_index);
-    s_game_engine_player_waypoint *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_waypoints[(short)player_index];
+    s_player_waypoint_data *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_waypoint_data[(short)player_index];
     long respawn_ticks = game_seconds_to_ticks_round((float)notifications_current_game_variant()->respawn_time_seconds);
     long minimum_ticks = game_seconds_to_ticks_round(1.0f);
     long earliest_ticks = player->respawn_penalty_ticks > minimum_ticks ? player->respawn_penalty_ticks : minimum_ticks;

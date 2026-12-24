@@ -81,8 +81,8 @@ struct s_network_message_membership_update_peer_properties
     bool available_multiplayer_map_mask_updated;
     long available_multiplayer_map_mask;
     bool peer_properties_connection_updated;
-    in_addr address;
-    in_addr online_address;
+    in_addr peer_estimated_downstream_bandwidth_bps;
+    in_addr peer_estimated_upstream_bandwidth_bps;
     bool peer_upstream_estimate_is_reliable;
     long nat_type;
     long connectivity_badness_rating;

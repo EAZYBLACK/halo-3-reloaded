@@ -38,7 +38,7 @@
 #include "items/item_types.h"
 #include "items/equipment.h"
 #include "interface/gui_widget_types.h"
-#include "interface/chud/chud_navpoints_runtime.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "game/map_variant.h"
 #include "tag_files/tag_types.h"
 #include "tag_files/tag_groups.h"
@@ -212,8 +212,6 @@ struct game_engine_interface_state;
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
 
 enum { _weapon_multiplayer_inventory_flag = 7 };
-
-struct s_player_waypoint_timers { s_noisemaker_zone timers[8]; };
 
 /* ---- c_game_statborg (game_engine_globals + 0xfea8; same layout as game_engine_scoring.cpp) ----- */
 // @address 0x2ac180 ?stats_reset_for_round_switch@c_game_statborg@@QAAXXZ
@@ -1935,32 +1933,32 @@ long game_engine_get_player_rating(long index)
 
 // @address 0xa85c8 ?game_is_cooperative@@YA_NXZ
 
-// @address 0x13cba0 game_engine_update_waypoint_timers
-void game_engine_update_waypoint_timers(s_player_waypoint_timers *waypoints)
+// @address 0x13cba0 ?update@c_chud_persistent_global_data@@QAAXXZ
+void c_chud_persistent_global_data::update()
 {
-    if (waypoints->timers[0].updated_this_tick == 0)
-        waypoints->timers[0].valid = false;
-    if (waypoints->timers[1].updated_this_tick == 0)
-        waypoints->timers[1].valid = false;
-    if (waypoints->timers[2].updated_this_tick == 0)
-        waypoints->timers[2].valid = false;
-    if (waypoints->timers[3].updated_this_tick == 0)
-        waypoints->timers[3].valid = false;
-    if (waypoints->timers[4].updated_this_tick == 0)
-        waypoints->timers[4].valid = false;
-    if (waypoints->timers[5].updated_this_tick == 0)
-        waypoints->timers[5].valid = false;
-    if (waypoints->timers[6].updated_this_tick == 0)
-        waypoints->timers[6].valid = false;
-    if (waypoints->timers[7].updated_this_tick == 0)
-        waypoints->timers[7].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[0].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[0].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[1].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[1].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[2].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[2].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[3].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[3].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[4].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[4].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[5].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[5].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[6].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[6].valid = false;
+    if (m_equipment_effect_manager.m_noisemaker_zones[7].updated_this_tick == 0)
+        m_equipment_effect_manager.m_noisemaker_zones[7].valid = false;
     if (game_globals->options.game_mode == 1 && game_is_cooperative()) {
         c_player_in_game_iterator iterator;
         iterator.begin();
         if (iterator.next()) {
-            s_player_waypoint_data *waypoint = chud_navpoint_globals()->player_waypoints;
+            s_player_waypoint_data *waypoint = c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data;
             do {
-                game_engine_update_waypoint(waypoint);
+                player_navpoint_data_update(waypoint);
                 waypoint++;
             } while (iterator.next());
         }
@@ -1974,19 +1972,19 @@ static __forceinline long game_engine_seconds_to_ticks_round(float seconds)
     tick_count += game_engine_half_second;
     return (long)tick_count;
 }
-// @address 0x13ccc8 game_engine_update_waypoint
-extern "C" void game_engine_update_waypoint(s_player_waypoint_data *waypoint)
+// @address 0x13ccc8 player_navpoint_data_update
+extern "C" void player_navpoint_data_update(s_player_waypoint_data *waypoint)
 {
-    if (waypoint->action_ticks != 0) {
-        waypoint->action_ticks--;
-        if (waypoint->action_ticks == 0) {
-            if (waypoint->queued_state != 0) {
-                waypoint->state = waypoint->queued_state;
-                waypoint->action_ticks = game_engine_seconds_to_ticks_round(game_engine_half_second);
-                waypoint->queued_state = 0;
+    if (waypoint->current_navpoint_action_timer != 0) {
+        waypoint->current_navpoint_action_timer--;
+        if (waypoint->current_navpoint_action_timer == 0) {
+            if (waypoint->next_navpoint_action != 0) {
+                waypoint->current_navpoint_action = waypoint->next_navpoint_action;
+                waypoint->current_navpoint_action_timer = game_engine_seconds_to_ticks_round(game_engine_half_second);
+                waypoint->next_navpoint_action = 0;
             } else {
-                waypoint->state = 0;
-                waypoint->action_ticks = 0;
+                waypoint->current_navpoint_action = 0;
+                waypoint->current_navpoint_action_timer = 0;
             }
         }
     }
@@ -3174,58 +3172,57 @@ void game_engine_get_change_colors(long player_index, const s_player_appearance 
 // @address 0x21b6c0 ?game_engine_get_change_colors@@YAXJPBUs_player_appearance@@W4e_game_team@@PATreal_rgb_color@@PA_N@Z
 
 /* natural 0x491c10 / 0x20c4a0: per-player fade (screen effect) state machine */
-static __forceinline unsigned char game_engine_fade_timer_ticks(void)
+static __forceinline signed char game_engine_navpoint_action_ticks(void)
 {
-    return (unsigned char)game_engine_seconds_to_ticks_round(0.5f);
+    return (signed char)game_engine_seconds_to_ticks_round(0.5f);
 }
-// @address 0x4a8e88 player_waypoint_set_action
-extern "C" s_player_waypoint_data *player_waypoint_set_action(s_player_waypoint_data *entry, signed char state)
+// @address 0x4a8e88 player_navpoint_data_set_action
+extern "C" s_player_waypoint_data *player_navpoint_data_set_action(s_player_waypoint_data *waypoint, signed char action)
 {
-    if (state == 0)
+    if (action == 0)
     {
-        entry->state = state;
-        entry->queued_state = 0;
-        entry->timer = 0;
+        waypoint->current_navpoint_action = action;
+        waypoint->next_navpoint_action = 0;
+        waypoint->current_navpoint_action_timer = 0;
     }
-    else if ((entry->state) == 0)
+    else if (waypoint->current_navpoint_action == 0)
     {
-        entry->state = state;
-        entry->timer = game_engine_fade_timer_ticks();
+        waypoint->current_navpoint_action = action;
+        waypoint->current_navpoint_action_timer = game_engine_navpoint_action_ticks();
     }
-    else if (state != (entry->state))
+    else if (action != waypoint->current_navpoint_action)
     {
-        unsigned char queued_raw = entry->queued_state;
-        signed char queued = (signed char)queued_raw;
-        if (state != queued)
+        signed char next_action = waypoint->next_navpoint_action;
+        if (action != next_action)
         {
-            if (queued == 0 || (entry->state) == 3)
-                entry->queued_state = state;
+            if (next_action == 0 || waypoint->current_navpoint_action == 3)
+                waypoint->next_navpoint_action = action;
             else
             {
-                entry->state = queued_raw;
-                entry->timer = game_engine_fade_timer_ticks();
-                entry->queued_state = state;
+                waypoint->current_navpoint_action = next_action;
+                waypoint->current_navpoint_action_timer = game_engine_navpoint_action_ticks();
+                waypoint->next_navpoint_action = action;
             }
         }
     }
-    else if (state == 3 || entry->queued_state != 3)
-        entry->timer = game_engine_fade_timer_ticks();
-    return entry;
+    else if (action == 3 || waypoint->next_navpoint_action != 3)
+        waypoint->current_navpoint_action_timer = game_engine_navpoint_action_ticks();
+    return waypoint;
 }
 
 // @address 0x21cbf0 game_engine_set_player_waypoint_action
-extern "C" void game_engine_set_player_waypoint_action(unsigned short player_index, signed char state)
+extern "C" void game_engine_set_player_waypoint_action(unsigned short player_index, signed char action)
 {
     bool replay = false;
     long index = player_index;
-    s_player_waypoint_data *entry = &game_engine_globals->player_waypoint_data[index];
+    s_player_waypoint_data *waypoint = &game_engine_globals->player_waypoint_data[index];
     if (game_globals->options.game_simulation == 4)
         replay = true;
     if (!replay)
     {
-        long previous_state = entry->state;
-        entry = player_waypoint_set_action(entry, state);
-        if (previous_state != entry->state)
+        long previous_action = waypoint->current_navpoint_action;
+        waypoint = player_navpoint_data_set_action(waypoint, action);
+        if (previous_action != waypoint->current_navpoint_action)
             ::simulation_action_game_engine_player_update((short)index, 0x40);
     }
 }
@@ -3578,17 +3575,17 @@ void update_player_waypoint_data(long player_index)
     long index = player_index & 0xffff;
     s_player_waypoint_data *waypoint = &game_engine_globals->player_waypoint_data[index];
     if (!thread_state_test()) {
-        long state = waypoint->state;
-        game_engine_update_waypoint(waypoint);
-        if (state != waypoint->state)
+        long previous_action = waypoint->current_navpoint_action;
+        player_navpoint_data_update(waypoint);
+        if (previous_action != waypoint->current_navpoint_action)
             simulation_action_game_engine_player_update((short)index, 64);
     }
-    if (waypoint->countdown_active) {
-        waypoint->countdown = MAX(waypoint->countdown - 1, 0);
-        if (waypoint->countdown == 0) {
-            waypoint->active = 0;
-            waypoint->countdown_active = 0;
-            waypoint->countdown = 0;
+    if (waypoint->total_time_to_respawn_in_ticks) {
+        waypoint->current_time_to_respawn_in_ticks = MAX(waypoint->current_time_to_respawn_in_ticks - 1, 0);
+        if (waypoint->current_time_to_respawn_in_ticks == 0) {
+            waypoint->last_living_location_valid = false;
+            waypoint->total_time_to_respawn_in_ticks = 0;
+            waypoint->current_time_to_respawn_in_ticks = 0;
         }
     }
 }
@@ -4021,7 +4018,7 @@ void game_engine_initialize_for_new_round(void)
                 player->respawn_penalty_ticks = 0;
                 player = (player_datum *)(player_data->data + (unsigned short)player_index * (long)sizeof(player_datum));
                 player->respawn_timer = 0;
-                waypoint->active = 0;
+                waypoint->last_living_location_valid = false;
                 simulation_action_game_engine_player_update((short)absolute_index, 1);
             }
             game_engine_reset_stats_for_round_switch();

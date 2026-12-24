@@ -59,9 +59,9 @@ struct s_matchmaking_session_search_query
     real maximum_average_mu;
     long minimum_average_experience;
     long maximum_average_experience;
+    long gamer_zone;
+    long gamer_region;
     long language;
-    long country;
-    long region;
     long connection_threshold_ms;
     bool session_of_quitters;
     long search_preference;

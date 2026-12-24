@@ -1314,12 +1314,12 @@ extern "C" void campaign_metagame_process_kill(
                     event->multikill = (campaign_metagame_object_type_mask(object_index) & 0x1003)
                         ? OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.emp_campaign_metagame_timer != 0
                         : false;
-                    player_iterator iterator;
-                    iterator.player_index = player_index;
-                    iterator.output_user_index = -1;
-                    while (player_iterate_output_users(&iterator))
+                    c_player_output_user_iterator iterator;
+                    iterator.m_player_index = player_index;
+                    iterator.m_output_user_index = -1;
+                    while (iterator.next())
                     {
-                        long controller_index = iterator.output_user_index;
+                        long controller_index = iterator.m_output_user_index;
                         if (medal != -1 && controller_index >= 0)
                             chud_messaging_post_metagame_medal(controller_index, medal);
                         if (event->multikill && controller_index >= 0)

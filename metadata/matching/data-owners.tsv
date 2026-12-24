@@ -2247,7 +2247,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8204e7a8	-	1	1	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z@@6B@	0	interfacelibxbox 360cache_release:chud.obj
 0x8204e7b0	-	1	1	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z@@6B@	0	interfacelibxbox 360cache_release:chud.obj
 0x8204e7b8	-	0	0	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@6B@	0	interfacelibxbox 360cache_release:chud.obj
-0x8204e7c0	-	1	1	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_scripting_globals_allocator@@YAXPAX@Z@@6B@	0	interfacelibxbox 360cache_release:chud.obj
+0x8204e7c0	-	1	1	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@6B@	0	interfacelibxbox 360cache_release:chud.obj
 0x8204e7c8	0x82066078	1	1	??_C@_0L@DINOPJOC@fp?5weapons?$AA@	0	interfacelibxbox 360cache_release:first_person_weapons.obj
 0x8204e7d4	0x82066084	1	1	??_C@_0BA@PPPMHGJI@fp?5orientations?$AA@	0	interfacelibxbox 360cache_release:first_person_weapons.obj
 0x8204e7e4	-	1	1	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapons_allocator@@YAXPAX@Z@@6B@	0	interfacelibxbox 360cache_release:first_person_weapons.obj
@@ -4464,7 +4464,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827e255c	-	1	1	?chud_user_data_allocator_2@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:chud.obj
 0x827e2568	-	1	1	?chud_user_data_allocator_3@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:chud.obj
 0x827e2574	-	0	0	?g_chud_persistent_user_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:chud.obj
-0x827e2580	-	1	1	?chud_scripting_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_scripting_globals_allocator@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:chud.obj
+0x827e2580	-	1	1	?g_chud_persistent_global_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:chud.obj
 0x827e25a4	0x82763114	1	1	?g_first_person_weapons_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapons_allocator@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:first_person_weapons.obj
 0x827e25b0	0x82763120	1	1	?g_first_person_weapon_orientations_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:first_person_weapons.obj
 0x827e25e0	-	0	0	?g_user_interface_memory_allocator@@3Vc_physical_memory_allocation@@A	0	interfacelibxbox 360cache_release:user_interface_memory.obj
@@ -6258,7 +6258,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x83201f50	-	0	0	g_hs_runtime_globals	0	blamlibxbox 360cache_release:hs_runtime.obj
 0x83201f54	-	0	0	g_particle_system_data_array	0	blamlibxbox 360cache_release:particle_system.obj
 0x83201f58	-	0	0	g_tracked_object_globals	0	objectslibxbox 360cache_release:objects.obj
-0x83201f5c	-	0	0	g_chud_scripting_globals	0	interfacelibxbox 360cache_release:chud.obj
+0x83201f5c	-	0	0	?x_persistent_global_data@c_chud_manager@@2PAVc_chud_persistent_global_data@@A	0	interfacelibxbox 360cache_release:chud.obj
 0x83201f60	-	0	0	g_widget_data	0	objectslibxbox 360cache_release:widgets.obj
 0x83201f64	-	0	0	g_depth_of_field_game_globals	0	graphicslibxbox 360cache_release:depth_of_field.obj
 0x83201f68	-	0	0	?tracking_data@@3PAUs_data_array@@A	0	ailibxbox 360cache_release:props.obj

@@ -34,7 +34,7 @@ struct s_network_session_matchmaking_composition
     long big_party_count;
     long big_party_imbalance;
     s_network_session_party_matchmaking_composition parties[16];
-    long host_bandwidth;
+    long best_host_estimated_downstream_bandwidth_bps;
     long best_host_estimated_upstream_bandwidth_bps;
 };
 

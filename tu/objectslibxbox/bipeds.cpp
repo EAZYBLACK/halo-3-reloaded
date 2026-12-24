@@ -1310,7 +1310,7 @@ bool biped_bring_rigid_body_to_safe_position(long biped_index, bool check_stretc
         short group = 0;
         if (definition->relaxation_state)
             group = definition->relaxation_state(biped_index);
-        move |= havok_ray_cast_in_world(&ray, group ? 13 : 14, biped->object.havok_component_index, NONE);
+        move |= havok_ray_cast(&ray, group ? _havok_group_super_collidable_ragdoll_bipeds : _havok_group_ragdoll_bipeds, biped->object.havok_component_index, NONE);
     }
     if (move)
     {

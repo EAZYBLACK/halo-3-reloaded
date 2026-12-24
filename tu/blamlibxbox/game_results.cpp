@@ -1164,8 +1164,8 @@ void game_results_update_network_statistics(void)
                 peer_stats->party_nonce = peer->party_nonce;
                 peer_stats->secure_address = peer->secure_address;
                 peer_stats->peer_version = peer->peer_version;
-                peer_stats->upstream_bandwidth = peer->properties.peer_estimated_downstream_bandwidth_bps;
-                peer_stats->downstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
+                peer_stats->downstream_bandwidth = peer->properties.peer_estimated_downstream_bandwidth_bps;
+                peer_stats->upstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
                 peer_stats->nat_type = peer->properties.nat_type;
                 peer_stats->peer_connectivity_mask = peer->properties.connectivity.peer_connectivity_mask;
                 peer_stats->peer_probe_mask = peer->properties.connectivity.peer_probe_mask;

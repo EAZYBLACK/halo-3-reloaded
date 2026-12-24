@@ -175,8 +175,8 @@ bool c_network_message_membership_update::decode(c_bitstream *stream, long messa
                     peer->properties.peer_properties_connection_updated = stream->read_bool("peer-properties-connection-updated");
                     if (peer->properties.peer_properties_connection_updated)
                     {
-                        read_bytes32(stream, peer->properties.address.bytes);
-                        read_bytes32(stream, peer->properties.online_address.bytes);
+                        read_bytes32(stream, peer->properties.peer_estimated_downstream_bandwidth_bps.bytes);
+                        read_bytes32(stream, peer->properties.peer_estimated_upstream_bandwidth_bps.bytes);
                         peer->properties.peer_upstream_estimate_is_reliable = stream->read_bool("peer-upstream-estimate-is-reliable");
                         peer->properties.nat_type = stream->read_integer("nat-type", 2);
                         peer->properties.connectivity_badness_rating = stream->read_integer("connectivity-badness-rating", 7);
@@ -506,8 +506,8 @@ void c_network_message_membership_update::encode(c_bitstream *stream, long messa
                 stream->write_bool("peer-properties-connection-updated", peer->properties.peer_properties_connection_updated);
                 if (peer->properties.peer_properties_connection_updated)
                 {
-                    stream->write_raw_data("data", &peer->properties.address, 32);
-                    stream->write_raw_data("data", &peer->properties.online_address, 32);
+                    stream->write_raw_data("data", &peer->properties.peer_estimated_downstream_bandwidth_bps, 32);
+                    stream->write_raw_data("data", &peer->properties.peer_estimated_upstream_bandwidth_bps, 32);
                     stream->write_bool("peer-upstream-estimate-is-reliable", peer->properties.peer_upstream_estimate_is_reliable);
                     stream->write_integer("nat-type", peer->properties.nat_type, 2);
                     stream->write_integer("connectivity-badness-rating", peer->properties.connectivity_badness_rating, 7);

@@ -1149,13 +1149,13 @@ static void network_configuration_byte_swap(s_network_configuration &configurati
     for (long &entry : configuration.player_capacity_bandwidth_thresholds)
         network_configuration_byte_swap(entry);
     network_configuration_byte_swap(configuration.matchmaking_host_minimum_machine_capacity);
-    network_configuration_byte_swap(configuration.matchmaking_host_minimum_downstream_bandwidth);
     network_configuration_byte_swap(configuration.matchmaking_host_minimum_upstream_bandwidth);
-    network_configuration_byte_swap(configuration.matchmaking_host_downstream_bandwidth_improvement);
-    network_configuration_byte_swap(configuration.matchmaking_good_host_downstream_bandwidth);
+    network_configuration_byte_swap(configuration.matchmaking_host_minimum_downstream_bandwidth);
+    network_configuration_byte_swap(configuration.matchmaking_host_upstream_bandwidth_improvement);
     network_configuration_byte_swap(configuration.matchmaking_good_host_upstream_bandwidth);
-    network_configuration_byte_swap(configuration.minimum_voice_repeater_downstream_bandwidth);
+    network_configuration_byte_swap(configuration.matchmaking_good_host_downstream_bandwidth);
     network_configuration_byte_swap(configuration.minimum_voice_repeater_upstream_bandwidth);
+    network_configuration_byte_swap(configuration.minimum_voice_repeater_downstream_bandwidth);
     network_configuration_byte_swap(configuration.minimum_bandwidth_bps);
     network_configuration_byte_swap(configuration.join_host_timeout);
     network_configuration_byte_swap(configuration.join_disband_timeout);
@@ -1655,17 +1655,17 @@ void network_configuration_initialize_private(bool unused)
         block->player_capacity_bandwidth_thresholds[i] = b;
     }
     block->matchmaking_host_minimum_machine_capacity = 8;
-    block->matchmaking_host_minimum_downstream_bandwidth = 0x20000;
-    block->matchmaking_strict_nat_host_percentage = 0.25f;
     block->matchmaking_host_minimum_upstream_bandwidth = 0x20000;
+    block->matchmaking_strict_nat_host_percentage = 0.25f;
+    block->matchmaking_host_minimum_downstream_bandwidth = 0x20000;
     block->matchmaking_desirability.average_mu_range_for_desirability_bonus = 0.5f;
-    block->matchmaking_host_downstream_bandwidth_improvement = 0x2800;
+    block->matchmaking_host_upstream_bandwidth_improvement = 0x2800;
     block->strict_mu_delta_start = 0.05f;
-    block->matchmaking_good_host_downstream_bandwidth = 0x40000;
-    block->strict_mu_delta_end = 0.5f;
     block->matchmaking_good_host_upstream_bandwidth = 0x40000;
-    block->minimum_voice_repeater_downstream_bandwidth = 0x20000;
+    block->strict_mu_delta_end = 0.5f;
+    block->matchmaking_good_host_downstream_bandwidth = 0x40000;
     block->minimum_voice_repeater_upstream_bandwidth = 0x20000;
+    block->minimum_voice_repeater_downstream_bandwidth = 0x20000;
     block->minimum_bandwidth_bps = 0x3000;
     block->join_disband_timeout = 10000;
     block->join_host_timeout = 30000;

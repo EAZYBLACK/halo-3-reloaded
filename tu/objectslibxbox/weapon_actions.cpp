@@ -1187,10 +1187,10 @@ bool unit_action_weapon_pickup_submit(long unit_index, const action_request *req
             motor_task_interrupt(unit_index, task_index, 0);
             if (::unit_add_weapon_to_inventory(unit_index, request->weapon, (e_weapon_addition_method)request->mode)) {
                 ::unit_unzoom(unit_index, false);
-                player_iterator iterator = { ((unit_datum *)object_get(unit_index))->unit.player_index, NONE };
-                while (player_iterate_output_users(&iterator)) {
-                    if (tls_player_mapping_globals()->active_output_user_count < 2 && !weapon_actions_invalid_controller(iterator.output_user_index))
-                        ::chud_messaging_post(iterator.output_user_index,
+                c_player_output_user_iterator iterator = { ((unit_datum *)object_get(unit_index))->unit.player_index, NONE };
+                while (iterator.next()) {
+                    if (tls_player_mapping_globals()->active_output_user_count < 2 && !weapon_actions_invalid_controller(iterator.m_output_user_index))
+                        ::chud_messaging_post(iterator.m_output_user_index,
                             ((weapon_definition *)tag_get('weap', weapon->object.definition_index))->item.picked_up_message,
                             (e_chud_message_context)false);
                 }

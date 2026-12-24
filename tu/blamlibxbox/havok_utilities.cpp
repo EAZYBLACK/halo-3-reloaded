@@ -331,13 +331,13 @@ void c_collector::add_ray_hit(const phys_collision_proxy &body, const phys_ray_c
         }
     }
 }
-// @address 0x26d320 ?havok_ray_cast_in_world@@YA_NPAUs_havok_ray_test@@JJJ@Z
-bool havok_ray_cast_in_world(s_havok_ray_test *ray_test, long filter_info, long context, long hit_index)
+// @address 0x26d320 ?havok_ray_cast@@YA_NPAUs_havok_ray_test@@W4e_havok_group@@JJ@Z
+bool havok_ray_cast(s_havok_ray_test *ray_test, e_havok_group group, long context, long hit_index)
 {
     phys_world_ray_input input;
     real_point3d ray_end;
     input.m_compound_filter_enabled = true;
-    input.m_filter_info = filter_info;
+    input.m_filter_info = group;
     phys_vec4_from_real_point3d(&input.m_ray_from, &ray_test->start);
     point_from_line3d(&ray_test->start, &ray_test->vector, 1.0f, &ray_end);
     phys_vec4_from_real_point3d(&input.m_ray_to, &ray_end);

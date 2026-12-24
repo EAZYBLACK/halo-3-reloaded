@@ -116,17 +116,13 @@
 #include "items/equipment.h"
 #include "items/equipment_definitions.h"
 #include "objects/crate_definitions.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "interface/chud/chud_user_data_types.h" // (the HUD line a bot answers an order with)
 #include "motor/player_equipment_action_state.h"
 #include "physics/physics_constants_globals.h"
 
-// The game's own motion tracker test and radar jammer fields (see the motion tracker section below).
+// The game's own motion tracker test (see the motion tracker section below).
 bool object_velocity_exceeds_threshold(long object_index);
-extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius);
-extern "C" {
-extern __declspec(thread) chud_scripting_globals_tls *g_chud_scripting_globals;
-}
 #include "ai/weapon_datum_types.h"
 #include "items/weapons.h"
 #include "items/hit_evidence.h"
@@ -5189,9 +5185,9 @@ static float bot_radar_range(const player_datum *me, bool *always)
 // Standing inside a radar jammer's field the tracker fills with false dots: nothing on it can be trusted.
 static bool bot_radar_jammed(const real_point3d &head)
 {
-    if (!g_chud_scripting_globals)
+    if (!c_chud_manager::x_persistent_global_data)
         return false;
-    return chud_find_slot_containing_point(g_chud_scripting_globals->equipment_slots, &head, false) != -1;
+    return c_chud_manager::x_persistent_global_data->m_equipment_effect_manager.sensor_get_noisemaker_zone(&head, false) != -1;
 }
 
 // Does this enemy show as a dot on a tracker of that range held at my_pos, and where (flat position only)?

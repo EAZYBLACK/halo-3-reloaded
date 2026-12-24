@@ -159,7 +159,7 @@ struct s_chud_widget_collection;
 #include "objects/object_material_types.h"
 #include "models/model_target_types.h"
 #include "models/model_types.h"
-#include "interface/chud/chud_scripting_globals_types.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "saved_games/saved_film_recording_types.h"
 #include "game/game_time_inline.h"
 #include "interface/chud/chud_directional_damage.h"
@@ -531,21 +531,21 @@ static __forceinline float chud_slot_distance_squared(const real_point3d *a, con
     real_vector3d vector;
     return chud_slot_magnitude_squared(chud_slot_vector_from_points(a, b, &vector));
 }
-// @address 0x1423e8 chud_find_slot_containing_point
-extern "C" long chud_find_slot_containing_point(s_noisemaker_zone *slots, const real_point3d *point, bool use_alternate_radius)
+// @address 0x1423e8 ?sensor_get_noisemaker_zone@c_chud_equipment_effect_manager@@QAAJPBTreal_point3d@@_N@Z
+long c_chud_equipment_effect_manager::sensor_get_noisemaker_zone(const real_point3d *point, bool use_flash_radius)
 {
     long index;
-    for (index = 0; index < 8; index++)
+    for (index = 0; index < k_maximum_noisemaker_zones; index++)
     {
-        const s_noisemaker_zone *slot = &slots[index];
-        if (slot->valid)
+        const s_noisemaker_zone *zone = &m_noisemaker_zones[index];
+        if (zone->valid)
         {
-            float radius = use_alternate_radius ? slot->flash_radius : slot->radius;
-            if (chud_slot_distance_squared(point, &slot->center) < radius * radius)
+            float radius = use_flash_radius ? zone->flash_radius : zone->blip_radius;
+            if (chud_slot_distance_squared(point, &zone->position) < radius * radius)
                 break;
         }
     }
-    if (index >= 8)
+    if (index >= k_maximum_noisemaker_zones)
         return -1;
     return index;
 }
@@ -609,8 +609,8 @@ static bool chud_widget_active(long user_index, s_chud_widget_base *widget, s_ch
 {
     return conditions.matches(chud_first_widget_state(collection->states), weapon) &&
         conditions.matches(chud_first_widget_state(widget->state_data), weapon) &&
-        chud_scripting_is_element_enabled(&g_chud_scripting_globals->scripting, widget->scripting_class, user_index) &&
-        chud_scripting_is_element_enabled(&g_chud_scripting_globals->scripting, collection->scripting_class, user_index);
+        c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(widget->scripting_class, user_index) &&
+        c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(collection->scripting_class, user_index);
 }
 
 // 0x135920
@@ -791,10 +791,10 @@ void __tls_set_g_user_widget_allocator_3(void *object)
 }
 
 // 0x471340
-// @address 0x4882b8 ?__tls_set_g_chud_scripting_globals_allocator@@YAXPAX@Z
-void __tls_set_g_chud_scripting_globals_allocator(void *value)
+// @address 0x4882b8 ?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z
+void __tls_set_g_chud_persistent_global_data_allocator(void *value)
 {
-    g_chud_scripting_globals = (chud_scripting_globals_tls *)value;
+    c_chud_manager::x_persistent_global_data = (c_chud_persistent_global_data *)value;
 }
 
 // @address 0x4882c8 chud_get_external_type_value
@@ -913,22 +913,23 @@ t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast
     &__tls_set_g_chud_persistent_user_data_allocator> g_chud_persistent_user_data_allocator;
 
 // 0x471690
+__forceinline void c_chud_equipment_effect_manager::initialize()
+{
+    memset(this, 0, sizeof(*this));
+    reset_for_new_tick(0);
+}
 
 // @address 0x488608 ?initialize@c_chud_manager@@SAXXZ
 void c_chud_manager::initialize()
 {
-    chud_scripting_globals_tls *scripting_globals;
     g_chud_widget_data[0] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_0);
     g_chud_widget_data[1] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_1);
     g_chud_widget_data[2] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_2);
     g_chud_widget_data[3] = (s_data_array *)data_new("chud widgets", 128, 24, 0, (c_allocation_base *)&chud_user_data_allocator_3);
-    scripting_globals = (chud_scripting_globals_tls *)chud_allocate_scripting_globals(&chud_scripting_globals_allocator,
-        "chud", "persistent user data", 0x1b0, 0);
-    g_chud_scripting_globals = scripting_globals;
-    memset(scripting_globals, 0, offsetof(chud_scripting_globals_tls, scripting));
-    scripting_globals->user_index = 0;
-    for (long slot_index = 0; slot_index < NUMBEROF(scripting_globals->equipment_slots); slot_index++)
-        scripting_globals->equipment_slots[slot_index].updated_this_tick = false;
+    c_chud_persistent_global_data *persistent_global_data = (c_chud_persistent_global_data *)
+        g_chud_persistent_global_data_allocator.reserve_memory("chud", "persistent user data", sizeof(c_chud_persistent_global_data), 0);
+    c_chud_manager::x_persistent_global_data = persistent_global_data;
+    persistent_global_data->m_equipment_effect_manager.initialize();
     c_chud_persistent_user_data *persistent_user_data = (c_chud_persistent_user_data *)
         g_chud_persistent_user_data_allocator.reserve_memory("chud", "persistent user data", 0xa200, 0);
     c_chud_manager::x_persistent_user_data = persistent_user_data;
@@ -1229,36 +1230,36 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
 }
 
 // 0x473100
-// @address 0x48a078 chud_allocate_scripting_globals
-extern "C" void *chud_allocate_scripting_globals(t_chud_scripting_globals_allocator *allocation,
-    const char *name, const char *type, unsigned int size, long alignment_bits)
+// @address 0x48a078 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+template<>
+void *t_chud_persistent_global_data_allocator::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_chud_scripting_globals_allocator, 0, 0);
+    long member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_chud_persistent_global_data_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
     void *address = g_restricted_address[3] + offset;
-    allocation->m_thread_id = get_current_thread_index();
-    allocation->m_member_index = member_index;
-    g_chud_scripting_globals = (chud_scripting_globals_tls *)address;
+    m_thread_id = get_current_thread_index();
+    m_member_index = member_index;
+    __tls_set_g_chud_persistent_global_data_allocator(address);
     return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
 // 0x4731a0
-// @address 0x48a118 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_scripting_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x48a118 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_scripting_globals_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_chud_persistent_global_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    return chud_allocate_scripting_globals(this, name, "", size, 0);
+    return reserve_memory(name, "", size, 0);
 }
 
 // 0x4731b8
-// @address 0x48a130 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_scripting_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x48a130 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_chud_scripting_globals_allocator>::deallocate(void *allocation)
+    &__tls_set_g_chud_persistent_global_data_allocator>::deallocate(void *allocation)
 {
     long value = m_member_index;
-    g_chud_scripting_globals = 0;
+    c_chud_manager::x_persistent_global_data = 0;
     restricted_region_free_member(3, value);
 }
 
@@ -2400,7 +2401,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
             // Existing widgets have already advanced their exit animations. A new
             // widget cannot enter while its parent collection is inactive.
             if (!conditions.matches(chud_first_widget_state(collection->states), weapon) ||
-                !chud_scripting_is_element_enabled(&g_chud_scripting_globals->scripting, collection->scripting_class, update_data.user_index))
+                !c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(collection->scripting_class, update_data.user_index))
                 continue;
             long widget_count = collection->get_widget_count();
             for (long widget_index = 0; widget_index < widget_count; widget_index++)
@@ -2569,17 +2570,17 @@ extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data
     data->reset();
 }
 
-static __forceinline void chud_scripting_initialize_for_new_map(chud_script_flags *scripting)
+__forceinline void c_chud_scripting::initialize_for_new_map()
 {
-    scripting->show_all = true;
-    scripting->items[0] = true;
-    scripting->items[1] = true;
-    scripting->items[2] = true;
-    scripting->items[3] = true;
-    scripting->items[4] = true;
-    scripting->items[5] = true;
-    scripting->items[6] = true;
-    scripting->items[7] = true;
+    m_show_all = true;
+    m_show_weapon_stats = true;
+    m_show_crosshair = true;
+    m_show_shield = true;
+    m_show_grenades = true;
+    m_show_messages = true;
+    m_show_motion_sensor = true;
+    m_show_spike_grenades = true;
+    m_show_fire_grenades = true;
 }
 
 // @address 0x488ee8 ?chud_initialize_for_new_map@@YAXXZ
@@ -2601,7 +2602,7 @@ void chud_initialize_for_new_map(void)
             user_index);
         c_chud_manager::x_persistent_user_data[user_index].initialize_sounds(user_index);
     }
-    chud_scripting_initialize_for_new_map(&g_chud_scripting_globals->scripting);
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.initialize_for_new_map();
     memset(&g_chud_cinematic_state->index, 0, sizeof(g_chud_cinematic_state->index));
     g_chud_cinematic_state->index = -1;
 }
@@ -2774,8 +2775,8 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     display->first_person_theta = chud_user_observer_camera(user_index)->view_value;
 
     display->firebomb_before_spike = false;
-    if (chud_scripting_is_element_enabled(&g_chud_scripting_globals->scripting, 8, user_index) &&
-        !chud_scripting_is_element_enabled(&g_chud_scripting_globals->scripting, 7, user_index))
+    if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(8, user_index) &&
+        !c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(7, user_index))
         display->firebomb_before_spike = true;
 
     if (unit_index != -1)
@@ -3376,14 +3377,14 @@ extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *data, float 
 // match: 0x4b2908: pops the precise block so later code uses default float contraction
 #pragma float_control(pop)
 
-// @address 0x488c28 chud_equipment_effect_manager_noisemaker_zone_make_fake_directional_damage
-extern "C" void chud_equipment_effect_manager_noisemaker_zone_make_fake_directional_damage(s_noisemaker_zone *flashes, long user_index, long flash_index, c_chud_directional_damage *directional_damage)
+// @address 0x488c28 ?noisemaker_zone_make_fake_directional_damage@c_chud_equipment_effect_manager@@QAAXJJPAVc_chud_directional_damage@@@Z
+void c_chud_equipment_effect_manager::noisemaker_zone_make_fake_directional_damage(long user_index, long zone_index, c_chud_directional_damage *directional_damage)
 {
-    s_noisemaker_zone *flash = &flashes[flash_index];
+    s_noisemaker_zone *zone = &m_noisemaker_zones[zone_index];
     union { long ticks; s_damage_flash_elapsed_ticks value; } elapsed;
-    elapsed.ticks = game_time_globals->time - flash->start_time;
+    elapsed.ticks = game_time_globals->time - zone->start_time;
     s_damage_flash_elapsed_ticks elapsed_ticks = elapsed.value;
-    unsigned long seed = (elapsed_ticks.value << 4) ^ flash->datum_index;
+    unsigned long seed = (elapsed_ticks.value << 4) ^ zone->datum_index;
     long random = chud_random_value(&seed);
     if (!game_time_get_paused() && (random & 4) && ((random & 0x10) || (random & 0x40)) && (random & 0x100) && (random & 0x200) &&
         (random & 0x800) && user_index != -1)
@@ -3402,7 +3403,7 @@ extern "C" void chud_equipment_effect_manager_noisemaker_zone_make_fake_directio
                         real_point3d head_position;
                         real_vector3d direction;
                         unit_get_head_position(unit_index, &head_position);
-                        vector_from_points3d(&flash->center, &head_position, &direction);
+                        vector_from_points3d(&zone->position, &head_position, &direction);
                         s_damage_flash_direction_argument normal_direction = { &direction };
                         ((float (*)(s_damage_flash_direction_argument))normalize3d)(normal_direction);
                         euler_angles2d_from_vector3d(&angles, &direction);
@@ -3805,29 +3806,29 @@ void c_chud_update_user_data::compute_weapon_update(long weapon_index, long slot
 }
 
 
-// @address 0x489b00 chud_can_show_action_prompt
-extern "C" long chud_can_show_action_prompt(unsigned long user_index)
+// @address 0x489b00 chud_should_draw_motion_sensor
+extern "C" bool chud_should_draw_motion_sensor(long user_index)
 {
-    long result = 0;
-    if (user_index <= 3 && user_index != -1) {
+    bool result = false;
+    if ((unsigned long)user_index <= 3 && user_index != -1) {
         long player_index = player_mapping_globals->output_user_player_mapping[user_index];
         if (player_index != -1) {
             if ((unsigned short)player_control_globals->states[user_index].action.zoom == 0xffff
                 || ((s_controllers *)g_director_globals)->slots[user_index].perspective != 0) {
-                if (chud_scripting_is_element_enabled(&g_chud_scripting_globals->scripting, 6, user_index))
-                    result = 1;
+                if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(6, user_index))
+                    result = true;
             }
             bool alive = true;
             if (game_engine_running() && player_get(player_index)->traits.get_sensor_traits()->m_motion_tracker == 1)
                 alive = false;
             if (!alive)
-                result = 0;
+                result = false;
             if (player_get(player_index)->unit_index == -1)
-                result = 0;
+                result = false;
         }
     }
     bool skull_active = chud_game_skull_is_active(4);
-    long final_result = 0;
+    bool final_result = false;
     if (!skull_active)
         final_result = result;
     return final_result;
@@ -3887,7 +3888,7 @@ bool g_chud_text_render_target_dirty;
 extern "C" void chud_draw_turbulence(long user_index)
 {
     g_chud_text_render_target_dirty = 0;
-    if (!chud_user_should_draw(user_index) || chud_globals == 0 || (unsigned long)user_index > 3)
+    if (!chud_should_draw_screen_normal(user_index) || chud_globals == 0 || (unsigned long)user_index > 3)
         return;
 
     float scale = c_chud_manager::x_persistent_user_data[user_index].m_cinematic_fade.get_fade();
@@ -4155,7 +4156,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             if (weapon_rotate_zoom_level(unit_get_current_weapon_verified(current_unit_index), -1) == -1)
                 update_data->binoculars_enabled = true;
         }
-        update_data->motion_sensor_enabled = (unsigned char)chud_can_show_action_prompt(user_index);
+        update_data->motion_sensor_enabled = chud_should_draw_motion_sensor(user_index);
         update_data->shield_enabled = game_engine_player_has_shield(update_data->player_index);
         update_data->tracked_target = (bool)((player->flags >> 14) & 1);
         update_data->locked_target = (bool)((player->flags >> 15) & 1);
@@ -4165,11 +4166,11 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
         update_data->definitions[5].chud_definition_index = chud_hud_interface_index(&definition->hud_interfaces);
         update_data->definitions[5].weapon_index = -1;
-        chud_scripting_globals_tls *scripting_globals = g_chud_scripting_globals;
-        if (!chud_scripting_is_element_enabled(&scripting_globals->scripting, 7, user_index) && update_data->grenade_counts[2] > 0)
-            scripting_globals->scripting.items[6] = true;
-        if (!chud_scripting_is_element_enabled(&scripting_globals->scripting, 8, user_index) && update_data->grenade_counts[3] > 0)
-            scripting_globals->scripting.items[7] = true;
+        c_chud_scripting *chud_scripting = &c_chud_manager::x_persistent_global_data->m_chud_scripting_globals;
+        if (!chud_scripting->scripting_class_is_active(7, user_index) && update_data->grenade_counts[2] > 0)
+            chud_scripting->m_show_spike_grenades = true;
+        if (!chud_scripting->scripting_class_is_active(8, user_index) && update_data->grenade_counts[3] > 0)
+            chud_scripting->m_show_fire_grenades = true;
         update_data->study_autoaim(player->unit_index);
         if (update_data->equipment_index != -1)
         {
@@ -4491,7 +4492,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
 extern "C" bool chud_generate_damage_flash_texture(long user_index)
 {
     bool result = false;
-    if (chud_user_should_draw(user_index) && chud_globals != 0 && (unsigned int)user_index <= 3)
+    if (chud_should_draw_screen_normal(user_index) && chud_globals != 0 && (unsigned int)user_index <= 3)
     {
         c_chud_persistent_user_data &user = c_chud_manager::x_persistent_user_data[user_index];
         long i = 0;
@@ -4523,7 +4524,7 @@ extern "C" bool chud_generate_damage_flash_texture(long user_index)
 // @address 0x1969a8 ?chud_draw_screen@@YAXJ@Z
 void chud_draw_screen(long user_index)
 {
-    if (chud_user_should_draw(user_index) && chud_globals != 0 && (unsigned int)user_index <= 3)
+    if (chud_should_draw_screen_normal(user_index) && chud_globals != 0 && (unsigned int)user_index <= 3)
     {
         float fade_scale = c_chud_manager::x_persistent_user_data[user_index].m_cinematic_fade.get_fade();
         float fade = chud_get_scoreboard_fade(user_index) * chud_get_cinematic_fade() * fade_scale;
@@ -4542,7 +4543,7 @@ void chud_draw_screen(long user_index)
                     widget_index = widget->next_index;
                 } while (widget_index != -1);
             }
-            if ((unsigned char)chud_can_show_action_prompt((unsigned long)user_index) != 0)
+            if (chud_should_draw_motion_sensor(user_index))
                 c_chud_manager::x_persistent_user_data[user_index].m_motion_sensor.draw();
             bool draw_widgets = true;
             if (players_globals->reading_terminal != 0)
@@ -4885,9 +4886,10 @@ void c_chud_directional_damage::update(long user_index, float dt)
         {
             real_point3d head_position;
             unit_get_head_position(unit_index, &head_position);
-            long flash_index = chud_find_slot_containing_point(g_chud_scripting_globals->equipment_slots, &head_position, true);
-            if (flash_index != -1)
-                chud_equipment_effect_manager_noisemaker_zone_make_fake_directional_damage((s_noisemaker_zone *)g_chud_scripting_globals, user_index, flash_index, this);
+            c_chud_equipment_effect_manager *manager = &c_chud_manager::x_persistent_global_data->m_equipment_effect_manager;
+            long zone_index = manager->sensor_get_noisemaker_zone(&head_position, true);
+            if (zone_index != -1)
+                manager->noisemaker_zone_make_fake_directional_damage(user_index, zone_index, this);
         }
     }
     for (long index = 0; index < 4; index++)
@@ -4941,7 +4943,7 @@ t_chud_user_data_allocator_2 chud_user_data_allocator_2;
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_3> t_chud_user_data_allocator_3;
 t_chud_user_data_allocator_3 chud_user_data_allocator_3;
-t_chud_scripting_globals_allocator chud_scripting_globals_allocator;
+t_chud_persistent_global_data_allocator g_chud_persistent_global_data_allocator;
 
 // @address 0x8129d6 g_chud_network_status_override
 bool g_chud_network_status_override;
@@ -4958,7 +4960,7 @@ c_chud_state_allocator g_chud_state_allocator;
 
 // @address 0x1201ef8 g_chud_cinematic_state
 __declspec(thread) chud_dispose_state *g_chud_cinematic_state;
-// @address 0x1201f5c g_chud_scripting_globals
-__declspec(thread) chud_scripting_globals_tls *g_chud_scripting_globals;
+// @address 0x1201f5c x_persistent_global_data
+__declspec(thread) c_chud_persistent_global_data *c_chud_manager::x_persistent_global_data;
 
 // @address 0x8e6718 g_rasterizer_use_floating_point_z_buffer

@@ -8451,7 +8451,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x488878	152	callee	-	0x823942e0	152	?set_fade@c_chud_cinematic_fade@@QAAXMM@Z	c_chud_cinematic_fade::set_fade	interfacelibxbox 360cache_release	chud.obj	
 0x488ee8	288	pairs-file	-	0x823948e8	248	?chud_initialize_for_new_map@@YAXXZ	chud_initialize_for_new_map	interfacelibxbox 360cache_release	chud.obj	
 0x489008	148	haiku	-	0x823949e0	120	?chud_dispose_from_old_map@@YAXXZ	?chud_dispose_from_old_map@@YAXXZ	interfacelibxbox 360cache_release	chud.obj	
-0x4890a0	200	calls+sim	-	0x82389338	224	?chud_draw_text_widget@@YAXPAUs_chud_draw_widget_data@@@Z	chud_draw_text_widget	CIL library: CIL module		
+0x4890a0	200	calls+sim	-	0x82389338	224	?chud_should_draw_screen_normal@@YA_NJ@Z	chud_should_draw_screen_normal	CIL library: CIL module		
 0x489698	104	loose	-	0x823950e8	104	?chud_motion_sensor_invalidate@@YAXJ@Z	chud_motion_sensor_invalidate	interfacelibxbox 360cache_release	chud.obj	
 0x4898e0	168	manual	-	0x823951d8	140	?chud_get_widget_collection_and_definition@@YAXJJJPAPAUs_chud_widget_collection@@PAPAUs_chud_widget_base@@PA_N@Z	chud_get_widget_collection_and_definition	CIL library: CIL module		
 0x489988	372	exact	-	0x82395268	372	?chud_play_sound@@YAXJJPAUs_tag_block@@PAJPAG@Z	chud_play_sound	CIL library: CIL module		
