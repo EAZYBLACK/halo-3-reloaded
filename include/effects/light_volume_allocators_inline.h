@@ -2,8 +2,8 @@
 #define EFFECTS_LIGHT_VOLUME_ALLOCATORS_INLINE_H
 
 #include "effects/light_volume_allocators.h"
-#include "effects/light_volumes_globals.h"
-#include "effects/light_volumes.h"
+#include "effects/beams_globals.h"
+#include "effects/beams.h"
 #include "effects/particle.h"
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
@@ -31,7 +31,7 @@ template<> __forceinline void *t_restricted_allocation_manager<2,
 }
 
 namespace {
-static __forceinline long light_volumes_restricted_region_add_member(const char *name, const char *type,
+static __forceinline long beams_restricted_region_add_member(const char *name, const char *type,
     unsigned int size, long alignment_bits, field_proc_t set_address, s_data_array **data_array)
 {
     long member_index = restricted_memory_register_member(&g_restricted_regions[2], name, type, size,
@@ -47,8 +47,8 @@ template<> __forceinline void *t_restricted_allocation_manager<2,
     &__tls_set_g_light_volume_system_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = light_volumes_restricted_region_add_member(name, type, size, alignment_bits,
-        __tls_set_g_light_volume_system_allocator, &g_light_volume_system_data);
+    m_member_index = beams_restricted_region_add_member(name, type, size, alignment_bits,
+        __tls_set_g_light_volume_system_allocator, &g_beam_system_data);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }

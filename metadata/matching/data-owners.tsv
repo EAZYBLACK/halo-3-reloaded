@@ -1339,10 +1339,10 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82024a28	0x8205b0d4	2	2	?k_default_render_resolution_y@@3JB	8	graphicslibxbox 360cache_release:rasterizer_globals.obj
 0x82024a6c	-	0	0	k_vertex_semantic_usages	0	graphicslibxbox 360cache_release:rasterizer_vertex_definitions.obj
 0x82024aa8	0x8205ab98	1	1	?g_gputextureformat_to_srgb_gputextureformat_table@@3QBKB	0	graphicslibxbox 360cache_release:rasterizer_textures_cache.obj
-0x82024c00	-	0	0	?x_in_place@s_update_vertex_shader_constant_list@c_light_volume_gpu@@2QB_NB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
-0x82024c08	-	0	0	?x_in_place@s_render_vertex_shader_constant_list@c_light_volume_gpu@@2QB_NB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
-0x82024c0c	-	0	0	?x_keys@s_update_vertex_shader_constant_list@c_light_volume_gpu@@2QBHB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
-0x82024c28	-	0	0	?x_keys@s_render_vertex_shader_constant_list@c_light_volume_gpu@@2QBHB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
+0x82024c00	-	0	0	?x_in_place@s_update_vertex_shader_constant_list@c_beam_gpu@@2QB_NB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
+0x82024c08	-	0	0	?x_in_place@s_render_vertex_shader_constant_list@c_beam_gpu@@2QB_NB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
+0x82024c0c	-	0	0	?x_keys@s_update_vertex_shader_constant_list@c_beam_gpu@@2QBHB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
+0x82024c28	-	0	0	?x_keys@s_render_vertex_shader_constant_list@c_beam_gpu@@2QBHB	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
 0x82024cd0	-	0	0	?x_in_place@s_update_vertex_shader_constant_list@c_contrail_gpu@@2QB_NB	0	graphicslibxbox 360cache_release:contrail_gpu.obj
 0x82024cd8	-	0	0	?x_in_place@s_render_vertex_shader_constant_list@c_contrail_gpu@@2QB_NB	0	graphicslibxbox 360cache_release:contrail_gpu.obj
 0x82024ce0	-	0	0	?x_keys@s_update_vertex_shader_constant_list@c_contrail_gpu@@2QBHB	0	graphicslibxbox 360cache_release:contrail_gpu.obj
@@ -2236,7 +2236,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8204c1a0	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?contrail_gpu_set_buffer_address@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:contrail_gpu.obj
 0x8204c1d8	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:contrail_gpu.obj
 0x8204c1e0	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_block_set_contrail_link_array@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:contrail_gpu.obj
-0x8204c1e8	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_block_update_entry_bounds@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:particle_block.obj
+0x8204c1e8	-	0	0	??_7?$t_restricted_allocation_manager@$01$0A@$0A@$1?light_volume_gpu_set_buffer_address@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:particle_block.obj
 0x8204c24c	-	0	0	??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:rasterizer_implicit_geometry.obj
 0x8204c26c	0x8205b8a0	1	1	??_C@_0O@OBGALHAL@render?5object?$AA@	0	graphicslibxbox 360cache_release:render_objects.obj
 0x8204c27c	-	1	1	??_7?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z@@6B@	0	graphicslibxbox 360cache_release:render_objects.obj
@@ -4189,7 +4189,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827a31a0	-	1	1	?g_effect_lightprobe_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:effects.obj
 0x827a31ac	-	1	1	?g_effect_counts_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:effects.obj
 0x827a31b8	-	1	1	?g_effect_message_queue_allocator@@3V?$t_restricted_allocation_manager@$02$1?adopt_old_effect_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_effect_message_queue_allocator@@YAX0@Z@@A	0	blamlibxbox 360cache_release:effects.obj
-0x827a31d4	-	0	0	?g_light_volume_row_gpu_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@A	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
+0x827a31d4	-	0	0	?g_screen_effect_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@A	0	graphicslibxbox 360cache_release:light_volume_gpu.obj
 0x827a31e0	-	0	0	?g_future_development_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_future_development_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:game_sound_deterministic.obj
 0x827a31ec	0x8275e530	1	1	?g_player_effects_globals_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_effects_globals_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:game_sound_player_effects.obj
 0x827a3204	0x826e8bf4	1	1	?g_player_effect_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_effect_globals_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:player_effects.obj
@@ -4238,9 +4238,9 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827bd3cc	-	1	1	?g_memory_pool_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_memory_pool_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:particle.obj
 0x827bd3d8	-	1	1	?g_light_volume_location_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
 0x827bd3e4	-	1	1	?g_light_volume_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
-0x827bd3f4	-	1	1	?g_light_volume_system_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
-0x827bd400	-	1	1	?g_light_volume_location_data_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_data_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
-0x827bd40c	-	1	1	?g_light_volume_data_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_data_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
+0x827bd3f4	-	1	1	?g_beam_system_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
+0x827bd400	-	1	1	?g_beam_location_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_data_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
+0x827bd40c	-	1	1	?g_beam_allocator@@3V?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_data_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:light_volumes.obj
 0x827bd46c	-	0	0	?internal_ctf_engine@@3Vc_ctf_engine@@A	0	blamlibxbox 360cache_release:game_engine_ctf.obj
 0x827bd470	-	0	0	?internal_slayer_engine@@3Vc_slayer_engine@@A	0	blamlibxbox 360cache_release:game_engine_slayer.obj
 0x827bd474	-	0	0	?internal_oddball_engine@@3Vc_oddball_engine@@A	0	blamlibxbox 360cache_release:game_engine_oddball.obj

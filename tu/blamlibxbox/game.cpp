@@ -95,7 +95,7 @@
 #include "effects/decals.h"
 #include "effects/decal_system_types.h"
 #include "effects/decal_types.h"
-#include "effects/light_volume_gpu.h"
+#include "effects/screen_effects.h"
 #include "game/game_grief.h"
 #include "game/player_control.h"
 #include "game/player_rumble.h"
@@ -741,7 +741,7 @@ const s_game_system g_game_systems[92] =
     { c_atmosphere_fog_interface::initialize, c_atmosphere_fog_interface::dispose, render_objects_reset_cached_indices,
         c_atmosphere_fog_interface::dispose_from_old_map, NULL, c_atmosphere_fog_interface::initialize_for_new_structure_bsp,
         c_atmosphere_fog_interface::dispose_from_old_structure_bsp, c_atmosphere_fog_interface::change_pvs },
-    { light_volume_row_gpu_initialize, light_volume_row_gpu_dispose, light_volume_row_gpu_reset, light_volume_row_gpu_disable },
+    { screen_effects_initialize, screen_effects_dispose, screen_effects_reset, screen_effects_make_invalid },
     { sound_classes_initialize, sound_classes_dispose, sound_classes_initialize_for_new_map, sound_classes_dispose_from_old_map },
     { sound_initialize, sound_dispose, sound_initialize_for_new_map, sound_dispose_from_old_map, NULL, sound_initialize_for_new_structure_bsp,
         sound_dispose_from_old_structure_bsp },

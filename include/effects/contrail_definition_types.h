@@ -4,26 +4,6 @@
 #include "tag_files/tag_types.h"
 #include "render_methods/render_method.h"
 
-struct s_contrails_property_row {
-    long name;
-    c_render_method shader;
-    long prediction_atom_index;
-    unsigned short appearance_flags;
-    float brightness_ratio;
-    c_editable_property<c_light_volume_states> properties[4];
-    c_editable_property<c_light_volume_states> profile_thickness;
-    c_editable_property<c_light_volume_states> profile_color;
-    c_editable_property<c_light_volume_states> profile_alpha;
-    c_editable_property<c_light_volume_states> profile_intensity;
-    unsigned long constant_per_profile_properties;
-    unsigned long used_states;
-    unsigned long max_profile_count;
-    s_tag_block gpu_properties;
-    s_tag_block gpu_functions;
-    s_tag_block gpu_colors;
-};
-struct s_contrails_property_block { long count; TAG_POINTER(s_contrails_property_row) rows; };
-
 class c_contrail_definition {
 public:
     long name;
@@ -45,7 +25,7 @@ public:
     union { unsigned short flags; unsigned short appearance_flags; };
     unsigned char profile_type;
     unsigned char ngon_sides;
-    // The render block is viewed as a render method when submitted (as in s_effect_entry).
+    // The render block is viewed as a render method when submitted (as in c_light_volume_definition).
     union {
         c_render_method shader;
         struct {
@@ -78,7 +58,6 @@ struct s_contrail_system_definition { long count; TAG_POINTER(c_contrail_definit
 
 typedef char contrail_definition_size[(sizeof(void *) != 4 || sizeof(c_contrail_definition) == 620) ? 1 : -1];
 typedef char contrail_definition_states_offset[(sizeof(void *) != 4 || offsetof(c_contrail_definition, used_states) == 0x244) ? 1 : -1];
-typedef char effect_property_row_size[(sizeof(void *) != 4 || sizeof(s_contrails_property_row) == 0x17c) ? 1 : -1];
 
 typedef char contrail_definition_shader_offset[(offsetof(c_contrail_definition, render_source) == 0x130) ? 1 : -1];
 typedef char contrail_definition_appearance_offset[(offsetof(c_contrail_definition, appearance_flags) == 0x12c) ? 1 : -1];
@@ -87,7 +66,5 @@ typedef char contrail_definition_properties_offset[(offsetof(c_contrail_definiti
 typedef char contrail_definition_acceleration_offset[(offsetof(c_contrail_definition, profile_self_acceleration) == 0x64) ? 1 : -1];
 typedef char contrail_definition_profile_offset[(offsetof(c_contrail_definition, profile_offset) == 0xbc) ? 1 : -1];
 typedef char contrail_definition_color_offset[(offsetof(c_contrail_definition, profile_color) == 0x180) ? 1 : -1];
-typedef char effect_property_row_properties_offset[(offsetof(s_contrails_property_row, properties) == 0x4c) ? 1 : -1];
-typedef char effect_property_row_states_offset[(offsetof(s_contrails_property_row, used_states) == 0x150) ? 1 : -1];
 
 #endif

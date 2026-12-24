@@ -37,8 +37,8 @@ extern unsigned long g_effect_render_location_count;
 extern c_render_batch *g_effect_damage_batch;
 extern long g_effect_last_particle_system_index;
 extern long g_effect_last_contrail_system_index;
+extern long g_effect_last_beam_system_index;
 extern long g_effect_last_light_volume_system_index;
-extern long g_effect_last_contrail_profile_index;
 extern s_effect_camera_info g_effect_camera_world_info;
 extern const char k_effect_creation_random_name[];
 extern float k_effect_non_looping_death_delay;
@@ -51,7 +51,7 @@ extern bool g_event_limit_reached[3];
 extern bool g_effect_location_limit_reached[3];
 extern bool g_effect_scenery_limit_reached;
 extern bool g_effect_lightprobe_limit_reached[3];
-extern bool g_effect_contrail_profile_limit_reached[3];
+extern bool g_light_volume_system_allocation_succeeded[3];
 }
 
 typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
@@ -81,9 +81,9 @@ extern "C" {
 #include "effects/effect_message_queue_tls.h"
 #include "effects/effect_data.h"
 
-extern __declspec(thread) s_data_array *g_light_volume_location_data;
+extern __declspec(thread) s_data_array *g_beam_location_data;
 #include "effects/effect_lightprobe_memory.h"
-extern __declspec(thread) s_data_array *g_static_lighting_effect_attachments;
+extern __declspec(thread) s_data_array *g_screen_effect_data;
 }
 
 struct data_array;

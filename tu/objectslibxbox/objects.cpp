@@ -1526,7 +1526,7 @@ void objects_hierarchy_list_add_object(s_objects_hierarchy_list *list, long obje
 // 0x23d6f8, 0x23d748: the effect node attachments (44-byte datums)
 static __forceinline s_data_array *objects_effect_node_attachments_get()
 {
-    return g_static_lighting_effect_attachments;
+    return g_screen_effect_data;
 }
 
 long effects_node_attachment_try_and_get_object(effects_node_attachment *attachment)

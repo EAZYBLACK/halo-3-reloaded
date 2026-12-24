@@ -12,7 +12,7 @@
 struct s_contrail_layout;
 struct real_matrix4x3;
 extern "C" {
-extern s_contrail_layout g_light_volume_gpu_layout;
+extern s_contrail_layout g_gpu_particle_export_state;
 extern const real_matrix4x3 k_real_math_identity_matrix_storage;
 }
 #endif // GPU_PARTICLE_PARTICLE_BLOCK_GLOBALS_H

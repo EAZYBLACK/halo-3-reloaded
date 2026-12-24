@@ -251,9 +251,10 @@ struct s_main_render_address_interface {
 };
 #include "render/views/player_view_types.h"
 #include "render/views/world_view_types.h"
-#include "effects/light_volume_gpu.h"
+#include "effects/beam_gpu.h"
 #include "gpu_particle/particle_emitter_gpu.h"
 #include "gpu_particle/contrail_gpu_types.h"
+#include "effects/light_volume_gpu_types.h"
 #include "render/water_renderer.h"
 #include "render/render_player_view_globals.h"
 class c_camera_fx_values;
@@ -1649,12 +1650,12 @@ void main_render_game()
         D3DDevice_SetShaderGPRAllocation(c_rasterizer::get_device(), 0, 112, 16);
         gpr_allocation = 4;
     }
+    c_beam_gpu::frame_advance_all(elapsed);
+    c_contrail_gpu::spawn_all();
+    c_contrail_gpu::frame_advance_all(elapsed);
     c_light_volume_gpu::frame_advance_all(elapsed);
     c_particle_emitter_gpu::spawn_all();
     c_particle_emitter_gpu::frame_advance_all(elapsed);
-    c_contrail_gpu::frame_advance_all(elapsed);
-    c_contrail_gpu::spawn_all();
-    particle_block_frame_advance_all(elapsed);
     struct main_render_timing { unsigned long flags; float fade; };
     const main_render_timing *timing = (const main_render_timing *)&main_render_timing_settings();
     if (timing->fade > 0.66f)

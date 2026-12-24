@@ -2830,11 +2830,11 @@ void rasterizer_main_initialize_loading_resources(s_rasterizer_main_noise_contex
 extern "C" {
 // @address 0x8e6719 g_rasterizer_main_initialized
 bool g_rasterizer_main_initialized;
-// @address 0x7dff68 g_light_volume_gpu_buffer
+// @address 0x7dff68 g_beam_gpu_buffer
 // @address 0x7df1f4 g_particle_gpu_vertex_buffer
 // @address 0x7df3d8 g_contrail_gpu_vertex_buffer
-// @address 0x7dfd54 g_contrail_frame_vertex_buffer
-// @address 0x7dffb0 g_light_volume_gpu_target_table
+// @address 0x7dfd54 g_light_volume_gpu_buffer
+// @address 0x7dffb0 g_beam_gpu_target_table
 // @address 0x7dbfd0 g_director_camera_scripted_allocator
 }
 
@@ -2854,8 +2854,8 @@ static __forceinline void rasterizer_main_initialize_gpu_buffers()
         contrail_gpu_initialize_targets(frame, 11, &frame->first);
         particle_block_add_vertex_declaration(&frame->address_group, 11, &frame->second);
     }
-    contrail_gpu_initialize_frame_targets(&c_light_volume_gpu::x_layout, 12, &g_contrail_frame_vertex_buffer);
-    light_volume_gpu_initialize_targets(g_light_volume_gpu_target_table, 21, &g_light_volume_gpu_buffer);
+    light_volume_gpu_initialize_targets(&c_light_volume_gpu::x_layout, 12, &g_light_volume_gpu_buffer);
+    beam_gpu_initialize_targets(g_beam_gpu_target_table, 21, &g_beam_gpu_buffer);
     g_dynamic_render_targets = data_new("dynamic render targets", 6, sizeof(s_dynamic_render_target), 0, &g_runtime_state_allocation);
 }
 

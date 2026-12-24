@@ -3,7 +3,7 @@
 
 #include "gpu_particle/constant_entry_types.h"
 #include "gpu_particle/constant_table_types.h"
-#include "gpu_particle/particle_block_contrail_vertex_shader_constant_list_types.h"
+#include "gpu_particle/light_volume_update_constant_list_types.h"
 
 struct s_tag_reference;
 class c_rasterizer_constant_table_ref;
@@ -45,13 +45,13 @@ struct s_gpu_shader : c_slot_set<ConstantList::slot_count>
 };
 
 template<>
-struct s_gpu_shader<s_particle_block_contrail_vertex_shader_constant_list>
-    : s_gpu_constant_table<s_particle_block_contrail_vertex_shader_constant_list>
+struct s_gpu_shader<s_light_volume_update_vertex_shader_constant_list>
+    : s_gpu_constant_table<s_light_volume_update_vertex_shader_constant_list>
 {
 #if !defined(_XBOX) || defined(__clang__)
     s_gpu_shader() = default;
-    constexpr s_gpu_shader(const s_gpu_constant_table<s_particle_block_contrail_vertex_shader_constant_list> &constant_table)
-        : s_gpu_constant_table<s_particle_block_contrail_vertex_shader_constant_list>(constant_table) {}
+    constexpr s_gpu_shader(const s_gpu_constant_table<s_light_volume_update_vertex_shader_constant_list> &constant_table)
+        : s_gpu_constant_table<s_light_volume_update_vertex_shader_constant_list>(constant_table) {}
 #endif
     void initialize(c_rasterizer_constant_table_ref table_ref);
 };

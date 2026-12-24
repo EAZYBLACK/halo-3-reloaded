@@ -1,13 +1,15 @@
 // blamlibxbox/contrail_states.obj: from the records 0x14bc18 0x14bcf0 0x2b42b0 0x2b4450
 // @flags /TP /O2 /Oc
-// @address 0x15bc88 contrail_states_set_definition
-// @address 0x15bd60 contrail_states_update_values
+// @address 0x15bc88 light_volume_states_set_system
+// @address 0x15bd60 light_volume_states_update_states
 // @address 0x2c9bf0 ?update_states@c_contrail_states@@QAAXK@Z
 // @address 0x2c9d90 ?set_contrail_system@c_contrail_states@@QAAXPBVc_contrail_system@@@Z
 #include <ppcintrinsics.h>
 #include <math.h>
 #include <stdlib.h>
-#include "effects/contrail_states.h"
+#include "effects/light_volume_states.h"
+#include "effects/light_volume_types.h"
+#include "effects/light_volume_definition_types.h"
 #include "effects/contrail_states_types.h"
 #include "tag_files/tag_groups.h"
 #include "memory/tls_globals.h"
@@ -17,7 +19,6 @@
 #include "effects/contrail_location.h"
 #include "effects/contrail_profile.h"
 #include "effects/contrail_definition_types.h"
-#include "effects/effect_gpu_states.h"
 
 static __forceinline unsigned long object_element_flags(const c_contrail_system *system)
 {
@@ -31,71 +32,71 @@ static __forceinline unsigned long object_element_flags(const c_contrail_system 
   return flags;
 }
 
-void contrail_states_set_definition(s_object_14 *object, s_definition_14 *definition)
+void light_volume_states_set_system(c_light_volume_states *states, c_light_volume_system *system)
 {
-  s_definition_14 *old = object->definition;
-  if (definition == old)
+  c_light_volume_system *old = states->m_light_volume_system;
+  if (system == old)
     return;
 
   unsigned long old_flags = 0;
   const cache_file_tag_instance *instances = global_tag_instances;
   if (old) {
-    s_contrails_property_block *block = (s_contrails_property_block *)instances[(unsigned short)old->definition_index].definition;
-    int count = block->count;
+    c_light_volume_system_definition *definition = (c_light_volume_system_definition *)instances[(unsigned short)old->m_definition_index].definition;
+    int count = definition->m_light_volumes.count();
     if (count > 0) {
-      s_contrails_property_row *entry = block->rows;
+      c_light_volume_definition *entry = definition->m_light_volumes.begin();
       do {
-        old_flags |= entry->used_states;
+        old_flags |= entry->m_used_states;
         entry++;
       } while (--count != 0U);
     }
   }
 
-  unsigned long kept = object->dirty & ~old_flags;
-  object->definition = definition;
+  unsigned long kept = states->m_used_states & ~old_flags;
+  states->m_light_volume_system = system;
   unsigned long new_flags = 0;
-  object->dirty = kept;
-  object->valid = object->valid & ~4 & ~0x1c0;
-  if (definition) {
-    s_contrails_property_block *block = (s_contrails_property_block *)instances[(unsigned short)definition->definition_index].definition;
-    int count = block->count;
+  states->m_used_states = kept;
+  states->m_valid_states = states->m_valid_states & ~4 & ~0x1c0;
+  if (system) {
+    c_light_volume_system_definition *definition = (c_light_volume_system_definition *)instances[(unsigned short)system->m_definition_index].definition;
+    int count = definition->m_light_volumes.count();
     if (count > 0) {
-      s_contrails_property_row *entry = block->rows;
+      c_light_volume_definition *entry = definition->m_light_volumes.begin();
       do {
-        new_flags |= entry->used_states;
+        new_flags |= entry->m_used_states;
         entry++;
       } while (--count != 0U);
     }
   }
-  object->dirty |= new_flags;
-  contrail_states_update_values(object, 0x3c6);
+  states->m_used_states |= new_flags;
+  light_volume_states_update_states(states, 0x3c6);
 }
 
-void contrail_states_update_values(s_object_14 *object, unsigned long mask)
+void light_volume_states_update_states(c_light_volume_states *states, unsigned long mask)
 {
-  unsigned long update = object->dirty & ~object->valid & mask;
+  unsigned long update = states->m_used_states & ~states->m_valid_states & mask;
   if (update) {
     if (update & 0x30) {
-      s_particle_instance *source = object->source;
-      object->first_random_value = source->random_seed[0];
-      object->second_random_value = source->random_seed[1];
+      c_light_volume *light_volume = states->m_light_volume;
+      states->m_state_values[c_light_volume_states::_light_volume_correlation_1] = light_volume->m_random_seed[0];
+      states->m_state_values[c_light_volume_states::_light_volume_correlation_2] = light_volume->m_random_seed[1];
     }
     if (update & 0x1c4) {
-      s_definition_14 *definition = object->definition;
-      object->age = definition->age;
-      object->references = (float)definition->lod;
-      object->lifespan = definition->effect_scale_a;
-      object->interpolation = definition->effect_scale_b;
+      c_light_volume_system *system = states->m_light_volume_system;
+      states->m_state_values[c_light_volume_states::_system_age] = system->m_age;
+      states->m_state_values[c_light_volume_states::_system_lod] = (float)system->m_lod;
+      states->m_state_values[c_light_volume_states::_effect_a_scale] = system->m_effect_scale_a;
+      states->m_state_values[c_light_volume_states::_effect_b_scale] = system->m_effect_scale_b;
     }
     if (update & 2) {
       game_time_globals_definition *game_time = tls_game_time_globals();
       float seconds = game_time->tick_length;
       long ticks = game_time->time;
       short rate = game_time->ticks_per_second;
-      object->time = (float)(ticks % rate) * seconds;
+      states->m_state_values[c_light_volume_states::_game_time] = (float)(ticks % rate) * seconds;
     }
   }
-  object->valid |= update;
+  states->m_valid_states |= update;
 }
 
 void c_contrail_states::update_states(unsigned long update_mask)

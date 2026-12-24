@@ -8,7 +8,7 @@
 struct s_gpu_buffer;
 
 extern "C" {
-extern s_gpu_buffer g_contrail_frame_vertex_buffer;
+extern s_gpu_buffer g_light_volume_gpu_buffer;
 }
 
 #endif // GPU_PARTICLE_CONTRAIL_VERTEX_DECLARATIONS_H

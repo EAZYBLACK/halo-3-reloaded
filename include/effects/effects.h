@@ -6,7 +6,7 @@
 
 // Functions defined in tu/blamlibxbox/effects.cpp.
 
-class c_light_volume_system;
+class c_beam_system;
 struct effect_datum;
 struct event_datum;
 struct real_matrix4x3;
@@ -34,7 +34,7 @@ void effect_handle_deleted_object(long effect_index);
 void effect_destroy(long effect_index, bool delete_messages);
 void effects_reset();
 void effect_generate_lens_flares(long effect_index, bool local_space);
-void effect_update_light_volume_system(c_light_volume_system *system, float delta_time);
+void effect_update_beam_system(c_beam_system *system, float delta_time);
 bool dangerous_effects_near_player();
 void effects_object_model_state_changed(long object_index);
 void effects_notify_first_person(long user_index, long object_index, bool first_person);
@@ -49,7 +49,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter);
 struct effects_node_attachment;
 struct real_plane3d;
 struct s_effect_camera_source;
-struct s_effect_contrail_profile;
+class c_light_volume_system;
 class c_contrail_system;
 typedef c_contrail_system s_effect_update_location;
 struct s_location;
@@ -63,7 +63,7 @@ extern "C" int effect_spawn_impact_effects(const long *effect_indices, const rea
     const real_vector3d *direction, const s_location *location, const real_plane3d *plane);
 bool effect_attachment_update_position(effects_node_attachment *attachment);
 extern "C" void effect_update_contrail_system(s_effect_update_location *record, float value);
-extern "C" void effect_update_contrail_profile(s_effect_contrail_profile *profile, float delta_time);
+extern "C" void light_volume_system_query_effect(c_light_volume_system *system, float delta_time);
 extern "C" void effects_render_pass(long user_index, long pass);
 
 struct c_render_batch;

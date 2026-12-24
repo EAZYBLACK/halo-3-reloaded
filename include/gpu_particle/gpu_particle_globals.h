@@ -19,24 +19,24 @@
 #include "effects/light_volume_gpu_types.h"
 
 class common_gpu_vertex_buffer;
-struct s_particle_block_contrail_shader_pair;
+struct s_light_volume_update_shader_pair;
 struct s_observer_result;
 struct s_gpu_variant_data;
 struct s_effects_particle_system_list;
 
 extern "C" {
 extern common_gpu_vertex_buffer g_contrail_gpu_vertex_buffer;
-extern s_gpu_global_vertex_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> g_effect_shader_cache;
+extern s_gpu_global_vertex_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> g_light_volume_gpu_render_shader;
 extern common_gpu_vertex_buffer g_particle_gpu_vertex_buffer;
 extern unsigned char g_particle_gpu_block_until_idle;
-extern s_particle_block_contrail_shader_pair g_contrail_frame_shader_pair;
-extern unsigned long k_contrail_default_dirty_mask;
-extern unsigned char g_contrail_element_alloc_success[];
+extern s_light_volume_update_shader_pair g_light_volume_gpu_update_shader;
+extern unsigned long k_light_volume_states_initial_flags;
+extern unsigned char g_light_volume_gpu_allocation_succeeded[];
 extern unsigned char g_contrail_row_alloc_success[];
-extern unsigned char g_contrail_link_alloc_success[];
+extern unsigned char g_light_volume_gpu_row_allocation_succeeded[];
 extern unsigned char g_particle_element_alloc_success[];
-extern bool k_particle_block_7slot_required[];
-extern int k_particle_block_7slot_keys[];
+extern bool k_light_volume_update_required[];
+extern int k_light_volume_update_keys[];
 extern const s_observer_result *g_particle_render_camera;
 extern unsigned char g_effect_camera_active;
 extern s_gpu_variant_data g_particle_model_gpu_variant;
@@ -61,7 +61,7 @@ struct particle_block_queue_system;
 extern "C" {
 extern s_particle_spawn_shader_pair g_particle_spawn_shaders;
 extern s_contrail_spawn_shader_pair g_contrail_spawn_shaders;
-extern s_contrail_layout g_contrail_export_layout;
+extern s_contrail_layout g_gpu_particle_export_state;
 #include "effects/effect_lightprobe_memory.h"
 }
 extern unsigned char g_contrail_gpu_block_until_idle;

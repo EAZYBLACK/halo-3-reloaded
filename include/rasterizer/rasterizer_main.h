@@ -75,8 +75,8 @@ extern real_point2d k_rasterizer_curve_8[];
 
 extern "C" {
 void contrail_gpu_initialize_targets(void *, long, void *);
-void contrail_gpu_initialize_frame_targets(void *, long, void *);
 void light_volume_gpu_initialize_targets(void *, long, void *);
+void beam_gpu_initialize_targets(void *, long, void *);
 }
 
 #endif

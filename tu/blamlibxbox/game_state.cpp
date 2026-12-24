@@ -1325,8 +1325,7 @@ volatile int g_game_state_render_fence = -1;
 #if !defined(_XBOX) || defined(__clang__)
 // The Xbox address aliases reach the same fence and shader allocation.
 extern "C" {
-s_contrail_layout g_contrail_export_layout = { g_game_state_render_fence, g_rasterizer_gpr_allocation };
-s_contrail_layout g_light_volume_gpu_layout = { g_game_state_render_fence, g_rasterizer_gpr_allocation };
+s_contrail_layout g_gpu_particle_export_state = { g_game_state_render_fence, g_rasterizer_gpr_allocation };
 s_contrail_layout g_rasterizer_particle_submission_state = { g_game_state_render_fence, g_rasterizer_gpr_allocation };
 }
 #endif

@@ -4,7 +4,7 @@
 // @flags /TP /O2
 #include "memory/tls_data_arrays.h"
 #include "memory/tls_globals.h"
-#include "gpu_particle/contrail_chain_types.h"
+#include "effects/light_volume_gpu_types.h"
 #include "memory/data_types.h"
 #include "units/unit_control.h"
 #include "objects/object_header.h"
@@ -298,7 +298,7 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
 }
 void __tls_set_g_animation_threads_allocator(void *object)
 {
-    data_set_new_base_address(&g_contrail_chain_data, (s_data_array *)object);
+    data_set_new_base_address(&g_light_volume_gpu_data, (s_data_array *)object);
 }
 
 

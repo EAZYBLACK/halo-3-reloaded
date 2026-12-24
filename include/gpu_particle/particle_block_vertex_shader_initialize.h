@@ -16,7 +16,7 @@ template<> __forceinline void s_gpu_vertex_shader<c_particle_emitter_gpu::s_upda
     constants.initialize(table_ref);
 }
 
-template<> __forceinline void s_gpu_vertex_shader<s_particle_block_contrail_vertex_shader_constant_list>::initialize()
+template<> __forceinline void s_gpu_vertex_shader<s_light_volume_update_vertex_shader_constant_list>::initialize()
 {
     s_game_globals *game_globals = global_game_globals;
     c_rasterizer_globals *rasterizer_globals;

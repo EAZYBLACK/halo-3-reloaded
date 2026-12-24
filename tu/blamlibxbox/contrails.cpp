@@ -1,10 +1,10 @@
 // blamlibxbox/contrails.obj: from the records 0x14b590 0x14b6e8 0x14bb18 0x14bdd8 0x232ce8 0x2b4548 0x2b4620 0x2b46d8 0x2b4770 0x2b4840 0x2b4948 0x2b49b0 0x2b4a98 0x2b4b50 0x2b4c38 0x2b4d28 0x2b4ee8 0x2b4f50 0x2b4fa8 0x2b5090 0x2b5130 0x2b5200 0x2b52f0 0x2b5308 0x2b5558 0x2b5630 0x2b5830 0x2b5990 0x2b5b08 0x2b5d00 0x2b5d08 0x2b5e68 0x2b6018 0x2b60d0 0x2b6170 0x2b6190 0x2b6230 0x2b6250 0x2b62f0 0x2b6310 0x2b63b0 0x2b6ff8 0x45f268 0x45f2c8 0x45fd80 0x45fe20 0x461210 0x552d60
 // @address 0x8e6404 g_effect_budget_limits
-// @address 0x1201ff8 g_light_volume_location_data
+// @address 0x1201ff8 g_beam_location_data
 #include "effects/effect_runtime_storage.h"
-// @address 0x1201f90 g_particle_instance_owner_data
-// @address 0x1201ff4 g_particle_instance_location_data
-// @address 0x1202014 g_particle_instance_data
+// @address 0x1201f90 g_light_volume_system_data
+// @address 0x1201ff4 g_light_volume_location_data
+// @address 0x1202014 g_light_volume_data
 // @address 0x1202004 g_contrail_gpu_data
 // @address 0x1202020 g_contrail_gpu_row_data
 #include "effects/particle_array_globals.h"
@@ -45,16 +45,16 @@
 #include "gpu_particle/contrail_gpu.h"
 #include "gpu_particle/particle_block.h"
 #include "effects/particle.h"
-#include "effects/effect_contrail_location_types.h"
+#include "effects/light_volume_types.h"
+#include "effects/light_volume_definition_types.h"
 #include "effects/particle_system_limits_owner_types.h"
 #include "effects/transparent_sort_layer_types.h"
 #include "effects/event_status_types.h"
-#include "effects/effect_contrail_profile_types.h"
 #include "render/render_objects_static_lighting.h"
 #include "rasterizer/rasterizer_vertex_types.h"
 #include "math/real_math_types.h"
-#include "effects/light_volume_states.h"
-#include "effects/light_volumes_globals.h"
+#include "effects/beam_states.h"
+#include "effects/beams_globals.h"
 #include "cache/restricted_memory.h"
 #include "cache/restricted_memory_registration.h"
 #include "math/function_definitions.h"
@@ -71,7 +71,7 @@
 
 #include "effects/effect_budget_limits.h"
 
-#include "effects/effect_gpu_states.h"
+#include "effects/light_volume_states.h"
 
 #include "gpu_particle/contrail_queue_system.h"
 #include "gpu_particle/spawn_shader_pair.h"
@@ -199,34 +199,43 @@ void c_contrail_system::frame_advance_all(float delta_time)
         if (!system->get_should_live() && !system->get_should_frame_advance()) contrail_system_destroy(iterator.get_index());
     }
 }
-// @address 0x15be48 contrail_evaluate_instance_properties
-static __forceinline s_contrails_property_row *contrails_property_row_get(const s_particle_instance *instance)
+// @address 0x15be48 light_volume_frame_advance
+static __forceinline const c_light_volume_definition *light_volume_get_definition(const c_light_volume *light_volume)
 {
-    const s_effect_contrail_location *entry = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-    const s_effect_contrail_profile *location = datum_get<s_effect_contrail_profile>(g_particle_instance_owner_data, entry->parent_system_index);
-    const s_contrails_property_block *block =
-        (const s_contrails_property_block *)((void *)tag_get(0, location->definition_index));
-    return &block->rows[instance->definition_block_index];
+    const c_light_volume_location *location = datum_get<c_light_volume_location>(g_light_volume_location_data, light_volume->m_parent_location_index);
+    const c_light_volume_system *system = datum_get<c_light_volume_system>(g_light_volume_system_data, location->m_parent_system_index);
+    const c_light_volume_system_definition *definition =
+        (const c_light_volume_system_definition *)((void *)tag_get(0, system->m_definition_index));
+    return &definition->m_light_volumes.begin()[light_volume->m_definition_block_index];
 }
-static __forceinline void contrails_property_evaluate(s_contrails_property_row *row, long property_index, long *value, s_object_14 *states)
+
+static __forceinline void light_volume_evaluate_property(const c_light_volume_definition *definition,
+    c_editable_property<c_light_volume_states> c_light_volume_definition::*property, long *value,
+    const c_light_volume_states *states)
 {
-    if (*value == -1 || !row->properties[property_index].is_constant_over_time())
-        *(float *)value = row->properties[property_index].evaluate((const c_light_volume_states *)states);
+    if (*value == -1 || !(definition->*property).is_constant_over_time())
+        *(float *)value = (definition->*property).evaluate(states);
 }
-void contrail_evaluate_instance_properties(s_particle_instance *instance, float unused, s_object_14 *states)
+
+void light_volume_frame_advance(c_light_volume *light_volume, float unused, c_light_volume_states *states)
 {
-    if (instance != states->source) {
-        unsigned long valid = states->valid;
-        states->source = instance;
-        states->valid = valid & ~0x30;
-        contrail_states_update_values(states, 48);
+    if (light_volume != states->m_light_volume) {
+        unsigned long valid = states->m_valid_states;
+        states->m_light_volume = light_volume;
+        states->m_valid_states = valid & ~0x30;
+        light_volume_states_update_states(states, 48);
     }
-    s_contrails_property_row *row = contrails_property_row_get(instance);
-    contrails_property_evaluate(row, 0, (long *)&instance->length, states);
-    contrails_property_evaluate(row, 1, (long *)&instance->offset, states);
-    contrails_property_evaluate(row, 2, (long *)&instance->density, states);
-    contrails_property_evaluate(row, 3, (long *)&instance->profile_length, states);
+    const c_light_volume_definition *definition = light_volume_get_definition(light_volume);
+    light_volume_evaluate_property(definition, &c_light_volume_definition::m_length,
+        (long *)&light_volume->m_length, states);
+    light_volume_evaluate_property(definition, &c_light_volume_definition::m_offset,
+        (long *)&light_volume->m_offset, states);
+    light_volume_evaluate_property(definition, &c_light_volume_definition::m_profile_density,
+        (long *)&light_volume->m_profile_density, states);
+    light_volume_evaluate_property(definition, &c_light_volume_definition::m_profile_length,
+        (long *)&light_volume->m_profile_length, states);
 }
+
 // @address 0x2c9e88 contrails_initialize
 extern "C" void contrails_initialize()
 {
@@ -542,7 +551,7 @@ void c_contrail::destroy(long index)
     long gpu_index = contrail->gpu_index;
     if (gpu_index != -1) {
         c_contrail_gpu *gpu = c_contrail_gpu::get(gpu_index);
-        particle_block_delete_contrail_block(gpu->row_head, true);
+        contrail_gpu_row_destroy(gpu->row_head, true);
         gpu->profile_count = 0;
         gpu->row_head = -1;
         gpu->flags = 0;
@@ -731,7 +740,7 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 
 void __tls_set_g_contrail_profile_allocator(void *object)
 {
-    data_set_new_base_address(&g_light_volume_location_data, (s_data_array *)object);
+    data_set_new_base_address(&g_beam_location_data, (s_data_array *)object);
 }
 
 // @address 0x476080 ?particle_emitter_gpu_try_and_get@@YAPAXH@Z
@@ -815,73 +824,72 @@ extern "C" void contrail_gpu_initialize(void)
     contrail_gpu_refresh_vertex_buffers(&c_contrail_gpu::x_queued_buffer_system);
     return;
 }
-// @address 0x15bb88 contrail_update_system_instances
-// @address 0x8e6484 k_contrail_default_dirty_mask
+// @address 0x15bb88 light_volume_system_frame_advance
+// @address 0x8e6484 k_light_volume_states_initial_flags
 extern "C" {
-unsigned long k_contrail_default_dirty_mask;
+unsigned long k_light_volume_states_initial_flags;
 }
 
-extern "C" void contrail_update_system_instances(s_effect_contrail_profile *profile, float delta_time)
+extern "C" void light_volume_system_frame_advance(c_light_volume_system *system, float delta_time)
 {
-    s_object_14 states;
-    states.pad30 = visibility_projections_and_volumes_zero;
-    states.definition = 0;
-    states.location = 0;
-    states.source = 0;
-    states.valid = 512;
-    states.dirty = k_contrail_default_dirty_mask;
-    contrail_states_set_definition((char *)&states, (char *)profile);
-    long location_index = profile->location_index;
+    c_light_volume_states states;
+    states.m_state_values[c_light_volume_states::_invalid] = visibility_projections_and_volumes_zero;
+    states.m_light_volume_system = 0;
+    states.m_light_volume_location = 0;
+    states.m_light_volume = 0;
+    states.m_valid_states = 512;
+    states.m_used_states = k_light_volume_states_initial_flags;
+    light_volume_states_set_system(&states, system);
+    long location_index = system->m_first_location_index;
     if (location_index != -1) {
         do {
-            s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, location_index);
-            if (location != states.location) {
-                states.location = location;
-                contrail_states_update_values((char *)&states, 0);
+            c_light_volume_location *location = datum_get<c_light_volume_location>(g_light_volume_location_data, location_index);
+            if (location != states.m_light_volume_location) {
+                states.m_light_volume_location = location;
+                light_volume_states_update_states(&states, 0);
             }
-            location_index = location->first_light_volume_index;
+            location_index = location->m_first_light_volume_index;
             if (location_index != -1) {
                 do {
-                    s_particle_instance *instance = datum_get<s_particle_instance>((s_data_array *)g_particle_instance_data, location_index);
-                    contrail_evaluate_instance_properties(instance, delta_time, &states);
-                    location_index = instance->next;
+                    c_light_volume *light_volume = datum_get<c_light_volume>((s_data_array *)g_light_volume_data, location_index);
+                    light_volume_frame_advance(light_volume, delta_time, &states);
+                    location_index = light_volume->m_next_sibling_index;
                 } while (location_index != -1);
             }
-            location_index = location->next_index;
+            location_index = location->m_next_sibling_index;
         } while (location_index != -1);
     }
-    profile->flags = (unsigned short)(profile->flags | 8);
-    return;
+    system->m_flags = (unsigned short)(system->m_flags | 8);
 }
 
 
-static __forceinline void contrails_profile_delete(long index)
+static __forceinline void light_volume_system_destroy(long index)
 {
-    s_effect_contrail_profile *profile = datum_get<s_effect_contrail_profile>(g_particle_instance_owner_data, index);
-    long location_index = profile->location_index;
-    profile->location_index = -1;
+    c_light_volume_system *system = datum_get<c_light_volume_system>(g_light_volume_system_data, index);
+    long location_index = system->m_first_location_index;
+    system->m_first_location_index = -1;
     if (location_index != -1)
-        particle_delete_location_chain(location_index);
-    ::datum_delete(g_particle_instance_owner_data, index);
+        light_volume_location_destroy(location_index);
+    ::datum_delete(g_light_volume_system_data, index);
 }
-// @address 0x15b758 contrail_owners_frame_advance_all
-extern "C" void contrail_owners_frame_advance_all(float delta_time)
+// @address 0x15b758 light_volume_systems_frame_advance_all
+extern "C" void light_volume_systems_frame_advance_all(float delta_time)
 {
-    c_data_iterator<s_effect_contrail_profile> iterator;
+    c_data_iterator<c_light_volume_system> iterator;
     if (!(delta_time <= visibility_projections_and_volumes_zero)) {
-        iterator.begin(g_particle_instance_owner_data);
+        iterator.begin(g_light_volume_system_data);
         while (iterator.next())
-            effect_update_contrail_profile(iterator.get_datum(), delta_time);
+            light_volume_system_query_effect(iterator.get_datum(), delta_time);
     }
-    iterator.begin(g_particle_instance_owner_data);
+    iterator.begin(g_light_volume_system_data);
     while (iterator.next()) {
-        if (!(iterator.get_datum()->flags & 1)) {
+        if (!(iterator.get_datum()->m_flags & 1)) {
             if (iterator.get_index() != -1)
-                contrails_profile_delete(iterator.get_index());
+                light_volume_system_destroy(iterator.get_index());
         } else {
-            unsigned char active = (iterator.get_datum()->flags >> 1) & 1;
+            unsigned char active = (iterator.get_datum()->m_flags >> 1) & 1;
             if (active)
-                contrail_update_system_instances(iterator.get_datum(), delta_time);
+                light_volume_system_frame_advance(iterator.get_datum(), delta_time);
         }
     }
 }

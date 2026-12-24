@@ -1,14 +1,14 @@
 // blamlibxbox/particle.obj: from the records 0x146298 0x146438 0x149478 0x2b37b0 0x2b3b50 0x2b3c50 0x2b6580 0x2b6598 0x2b6620 0x2b6638 0x2b6698 0x2b66e8 0x2b6700 0x2b6760 0x2b6878 0x2b6918
 #include "effects/particle_array_globals.h"
 #include "effects/effect_runtime_storage.h"
-// @address 0x1201f90 g_particle_instance_owner_data
-__declspec(thread) s_data_array *g_particle_instance_owner_data;
-// @address 0x1201ff4 g_particle_instance_location_data
-__declspec(thread) s_data_array *g_particle_instance_location_data;
-// @address 0x1202014 g_particle_instance_data
-__declspec(thread) s_data_array *g_particle_instance_data;
-// @address 0x1201fe4 g_contrail_chain_data
-__declspec(thread) s_data_array *g_contrail_chain_data;
+// @address 0x1201f90 g_light_volume_system_data
+__declspec(thread) s_data_array *g_light_volume_system_data;
+// @address 0x1201ff4 g_light_volume_location_data
+__declspec(thread) s_data_array *g_light_volume_location_data;
+// @address 0x1202014 g_light_volume_data
+__declspec(thread) s_data_array *g_light_volume_data;
+// @address 0x1201fe4 g_light_volume_gpu_data
+__declspec(thread) s_data_array *g_light_volume_gpu_data;
 // @address 0x8e6404 g_effect_budget_limits
 // @flags /TP /O2
 #include "memory/data_types.h"
@@ -30,32 +30,30 @@ __declspec(thread) s_data_array *g_contrail_chain_data;
 #include "effects/particle_emitter.h"
 #include "effects/particle_system.h"
 #include "effects/particle_system_definitions.h"
-#include "effects/effect_contrail_location_types.h"
+#include "effects/light_volume_types.h"
+#include "effects/light_volume_definition_types.h"
 #include "gpu_particle/light_volume_gpu.h"
 #include "memory/data.h"
-#include "effects/contrail_states.h"
+#include "effects/light_volume_states.h"
 #include "game/materials.h"
 #include "math/real_math_globals.h"
 #include "cache/cache_files.h"
 #include "gpu_particle/contrail_gpu.h"
 #include "gpu_particle/gpu_particle_globals.h"
 #include "cache/cache_file_globals.h"
-#include "gpu_particle/effect_parameters_types.h"
 #include "tag_files/tag_groups.h"
 #include "cache/restricted_memory_layout.h"
 #include "effects/effect_pending_pool.h"
-#include "effects/effect_gpu_states.h"
 #include "effects/particle_globals.h"
-// @address 0x11bcbe4 g_particle_location_type_has_capacity
-// @address 0x11bcbe8 g_particle_instance_type_has_capacity
+// @address 0x11bcbe4 g_light_volume_location_allocation_succeeded
+// @address 0x11bcbe8 g_light_volume_allocation_succeeded
 extern "C" {
-bool g_particle_location_type_has_capacity[4];
-bool g_particle_instance_type_has_capacity[4];
+bool g_light_volume_location_allocation_succeeded[4];
+bool g_light_volume_allocation_succeeded[4];
 }
 
-#include "effects/particle_instance_types.h"
 #include "effects/particle_location_runtime_types.h"
-#include "effects/light_volume_types.h"
+#include "effects/beam_types.h"
 #include "effects/particle_movement_internals.h"
 #include "effects/particle_location_limits.h"
 #include "effects/particle_definitions.h"
@@ -79,107 +77,107 @@ struct s_particle_impact_effect
 #include "multithreading/interlocked_slist_push.h"
 
 struct s_particle_system_limits_owner;
-static __forceinline s_particle_instance *particle_instance_get(long index)
+static __forceinline c_light_volume *light_volume_get(long index)
 {
-    return &((s_particle_instance *)((s_data_array *)g_particle_instance_data)->data)[(unsigned short)index];
+    return &((c_light_volume *)((s_data_array *)g_light_volume_data)->data)[(unsigned short)index];
 }
-static __forceinline void particle_instance_set_uninitialized(float *value)
+static __forceinline void light_volume_set_uninitialized(float *value)
 {
     *(unsigned long *)value = 0xffffffff;
 }
-static __forceinline float particle_instance_real_random(unsigned long *seed)
+static __forceinline float light_volume_real_random(unsigned long *seed)
 {
     random_seed_next(seed);
     return (float)(*seed >> 16) * 1.5259022e-05f;
 }
 
 
-// @address 0x156308 ?particle_new_location_from_spawn@@YAJEJPAUs_particle_spawn_parameters@@J@Z
-long particle_new_location_from_spawn(unsigned char type, long system_index, s_particle_spawn_parameters *spawn, long seed)
+// @address 0x156308 ?light_volume_location_new@@YAJEJPAUs_light_volume_spawn_parameters@@J@Z
+long light_volume_location_new(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed)
 {
     long result = -1;
-    if ((unsigned long)(g_particle_instance_location_data->actual_count + 1) <=
-        g_effect_budget_limits->table->blocks[_particle_instance_location_budget].limits[type].budget) {
-        long location_index = datum_new(g_particle_instance_location_data);
-        s_particle_instance *previous = 0;
+    if ((unsigned long)(g_light_volume_location_data->actual_count + 1) <=
+        g_effect_budget_limits->table->blocks[_light_volume_location_budget].limits[type].budget) {
+        long location_index = datum_new(g_light_volume_location_data);
+        c_light_volume *previous = 0;
         long i = 0;
-        s_effect_contrail_location *location = &((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)location_index];
-        location->next_index = -1;
-        location->parent_system_index = system_index;
-        location->first_light_volume_index = -1;
-        location->position = spawn->matrix.position;
-        location->direction = spawn->matrix.forward;
-        s_light_volume_system_definition *definition = (s_light_volume_system_definition *)
+        c_light_volume_location *location = &((c_light_volume_location *)g_light_volume_location_data->data)[(unsigned short)location_index];
+        location->m_next_sibling_index = -1;
+        location->m_parent_system_index = system_index;
+        location->m_first_light_volume_index = -1;
+        location->m_origin = spawn->matrix.position;
+        location->m_direction = spawn->matrix.forward;
+        c_light_volume_system_definition *definition = (c_light_volume_system_definition *)
             global_tag_instances[datum_index_to_absolute_index(((c_light_volume_system *)
-                ((s_data_array *)g_particle_instance_owner_data)->data)[(unsigned short)system_index].m_definition_index)].definition;
-        if (definition->light_volumes.count > 0) {
+                ((s_data_array *)g_light_volume_system_data)->data)[(unsigned short)system_index].m_definition_index)].definition;
+        if (definition->m_light_volumes.count() > 0) {
             do {
-                long instance_index = particle_instance_new(type, location_index, i, seed);
-                if (instance_index != -1) {
+                long light_volume_index = light_volume_new(type, location_index, i, seed);
+                if (light_volume_index != -1) {
                     if (previous)
-                        previous->next = instance_index;
+                        previous->m_next_sibling_index = light_volume_index;
                     else
-                        location->first_light_volume_index = instance_index;
-                    previous = particle_instance_get(instance_index);
+                        location->m_first_light_volume_index = light_volume_index;
+                    previous = light_volume_get(light_volume_index);
                 }
                 ++i;
-            } while (i < definition->light_volumes.count);
+            } while (i < definition->m_light_volumes.count());
         }
-        g_particle_location_type_has_capacity[type] = true;
+        g_light_volume_location_allocation_succeeded[type] = true;
         result = location_index;
     } else {
-        g_particle_location_type_has_capacity[type] = false;
+        g_light_volume_location_allocation_succeeded[type] = false;
     }
     return result;
 }
 
-// @address 0x1564a8 ?particle_instance_new@@YAJEJJK@Z
-long particle_instance_new(unsigned char type, long location, long definition, unsigned long seed)
+// @address 0x1564a8 ?light_volume_new@@YAJEJJK@Z
+long light_volume_new(unsigned char type, long location, long definition, unsigned long seed)
 {
     long result = -1;
-    if (((s_data_array *)g_particle_instance_data)->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_particle_instance_budget].limits[type].budget) {
-        long index = datum_new((s_data_array *)g_particle_instance_data);
-        s_particle_instance *instance = particle_instance_get(index);
-        instance->location_index = location;
-        instance->next = -1;
-        instance->definition_block_index = definition;
-        instance->flags = 0;
-        particle_instance_set_uninitialized(&instance->length);
-        particle_instance_set_uninitialized(&instance->offset);
-        particle_instance_set_uninitialized(&instance->density);
-        particle_instance_set_uninitialized(&instance->profile_length);
-        instance->random_seed_starter = seed;
+    if (((s_data_array *)g_light_volume_data)->actual_count + 1 <=
+        g_effect_budget_limits->table->blocks[_light_volume_budget].limits[type].budget) {
+        long index = datum_new((s_data_array *)g_light_volume_data);
+        c_light_volume *light_volume = light_volume_get(index);
+        light_volume->m_parent_location_index = location;
+        light_volume->m_next_sibling_index = -1;
+        light_volume->m_definition_block_index = definition;
+        light_volume->m_flags = 0;
+        light_volume_set_uninitialized(&light_volume->m_length);
+        light_volume_set_uninitialized(&light_volume->m_offset);
+        light_volume_set_uninitialized(&light_volume->m_profile_density);
+        light_volume_set_uninitialized(&light_volume->m_profile_length);
+        light_volume->m_random_seed_starter = seed;
         for (long i = 0; i < 2; ++i)
-            instance->random_seed[i] = particle_instance_real_random(&instance->random_seed_starter);
-        instance->gpu_index = particle_block_new_contrail_element(type, index);
-        if (instance->gpu_index == -1) {
-            particle_instance_delete(index);
+            light_volume->m_random_seed[i] = light_volume_real_random(&light_volume->m_random_seed_starter);
+        light_volume->m_light_volume_gpu_index = light_volume_gpu_new(type, index);
+        if (light_volume->m_light_volume_gpu_index == -1) {
+            light_volume_destroy(index);
             index = -1;
         }
-        g_particle_instance_type_has_capacity[type] = true;
+        g_light_volume_allocation_succeeded[type] = true;
         result = index;
     } else {
-        g_particle_instance_type_has_capacity[type] = false;
+        g_light_volume_allocation_succeeded[type] = false;
     }
     return result;
 }
 
 void __tls_set_g_memory_pool_allocator(void *object)
 {
-    data_set_new_base_address((s_data_array **)&g_particle_instance_owner_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)object);
 }
 
 
-// @address 0x2cbed8 particle_initialize_for_new_map
-extern "C" void particle_initialize_for_new_map(void)
+// @address 0x2cbed8 light_volume_systems_initialize_for_new_map
+extern "C" void light_volume_systems_initialize_for_new_map(void)
 {
-    data_make_valid((s_data_array *)g_particle_instance_owner_data);
-    data_make_valid(g_particle_instance_location_data);
-    data_make_valid((s_data_array *)g_particle_instance_data);
-    particle_block_initialize_contrail_shaders();
-    data_make_valid((s_data_array *)g_contrail_chain_data);
-    data_make_valid((s_data_array *)g_contrail_gpu_link_data);
+    data_make_valid((s_data_array *)g_light_volume_system_data);
+    data_make_valid(g_light_volume_location_data);
+    data_make_valid((s_data_array *)g_light_volume_data);
+    light_volume_gpu_initialize_shaders();
+    data_make_valid((s_data_array *)g_light_volume_gpu_data);
+    data_make_valid((s_data_array *)g_light_volume_gpu_row_data);
 }
 
 
@@ -192,52 +190,47 @@ extern "C" void particle_initialize_for_new_map(void)
 // @address 0x2cbf60 particle_location_set_base_address
 void particle_location_set_base_address(void *object)
 {
-    data_set_new_base_address((s_data_array **)&g_particle_instance_location_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_light_volume_location_data, (s_data_array *)object);
 }
 
-// @address 0x2cbf78 particle_delete_location_chain
-extern "C" void particle_delete_location_chain(int index)
+// @address 0x2cbf78 light_volume_location_destroy
+extern "C" void light_volume_location_destroy(int index)
 {
-    s_effect_contrail_location *datum =
-        datum_get<s_effect_contrail_location>(g_particle_instance_location_data, index);
+    c_light_volume_location *datum =
+        datum_get<c_light_volume_location>(g_light_volume_location_data, index);
 
-    if (datum->first_light_volume_index != -1)
-        particle_instance_delete(datum->first_light_volume_index);
-    if (datum->next_index != -1)
-        particle_delete_location_chain(datum->next_index);
-    ::datum_delete((s_data_array *)g_particle_instance_location_data, index);
+    if (datum->m_first_light_volume_index != -1)
+        light_volume_destroy(datum->m_first_light_volume_index);
+    if (datum->m_next_sibling_index != -1)
+        light_volume_location_destroy(datum->m_next_sibling_index);
+    ::datum_delete((s_data_array *)g_light_volume_location_data, index);
 }
 
-// @address 0x2cbfd8 particle_location_append
-void particle_location_append(s_effect_contrail_location *node, int value)
+// @address 0x2cbfd8 light_volume_location_add_sibling
+void light_volume_location_add_sibling(c_light_volume_location *node, int value)
 {
-    while (node->next_index != -1)
-        node = &((s_effect_contrail_location *)g_particle_instance_location_data->data)
-            [datum_index_to_absolute_index(node->next_index)];
-    node->next_index = value;
+    while (node->m_next_sibling_index != -1)
+        node = &((c_light_volume_location *)g_light_volume_location_data->data)
+            [datum_index_to_absolute_index(node->m_next_sibling_index)];
+    node->m_next_sibling_index = value;
 }
 
 // @address 0x2cc028 particle_instance_set_base_address
 void particle_instance_set_base_address(void *object)
 {
-    data_set_new_base_address((s_data_array **)&g_particle_instance_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_light_volume_data, (s_data_array *)object);
 }
 
-static __forceinline s_particle_instance *particle_list_datum_get(long index)
+// @address 0x2cc040 light_volume_destroy
+void light_volume_destroy(int index)
 {
-    return &((s_particle_instance *)((s_data_array *)g_particle_instance_data)->data)[(unsigned short)index];
-}
+    c_light_volume *light_volume = light_volume_get(index);
 
-// @address 0x2cc040 particle_instance_delete
-void particle_instance_delete(int index)
-{
-    s_particle_instance *datum = particle_list_datum_get(index);
-
-    if (datum->gpu_index != -1)
-        contrail_gpu_destroy(datum->gpu_index);
-    if (datum->next != -1)
-        particle_instance_delete(datum->next);
-    ::datum_delete((s_data_array *)g_particle_instance_data, index);
+    if (light_volume->m_light_volume_gpu_index != -1)
+        light_volume_gpu_destroy(light_volume->m_light_volume_gpu_index);
+    if (light_volume->m_next_sibling_index != -1)
+        light_volume_destroy(light_volume->m_next_sibling_index);
+    ::datum_delete((s_data_array *)g_light_volume_data, index);
 }
 
 // The owning unit still exports the legacy C entry point.
@@ -248,7 +241,7 @@ template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)
 {
   int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_memory_pool_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
-  data_set_new_base_address((s_data_array **)&g_particle_instance_owner_data, (s_data_array *)(g_restricted_address[2] + offset));
+  data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)(g_restricted_address[2] + offset));
   m_member_index = member_index;
   m_thread_id = get_current_thread_index();
   return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
@@ -259,7 +252,7 @@ template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)
 template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_memory_pool_allocator>::deallocate(void *address)
 {
-  g_particle_instance_owner_data = 0;
+  g_light_volume_system_data = 0;
   restricted_region_free_member(2, m_member_index);
 }
 
@@ -309,37 +302,36 @@ void c_particle::spawn_sound(const s_particle_collision_entry *entry, const c_pa
     unattached_impulse_sound_new(entry->reference.index, &frame.sound, volume);
 }
 
-struct light_volume_gpu_submit_owner;
 extern "C" {
-// @address 0x8e6484 k_contrail_default_dirty_mask
+// @address 0x8e6484 k_light_volume_states_initial_flags
 }
-// @address 0x2cc0a0 particle_submit_gpu_state
-extern "C" void particle_submit_gpu_state(s_particle_instance *instance)
+// @address 0x2cc0a0 light_volume_render
+extern "C" void light_volume_render(c_light_volume *light_volume)
 {
-    s_object_14 states;
-    states.definition = 0;
-    states.location = 0;
-    states.source = 0;
-    states.pad30 = 0.0f;
-    states.valid = 0x200;
-    states.dirty = k_contrail_default_dirty_mask;
-    contrail_states_set_definition((s_object_14 *)&states,
-        (s_definition_14 *)&((c_light_volume_system *)((s_data_array *)g_particle_instance_owner_data)->data)[
-            (unsigned short)((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index].parent_system_index]);
-    s_effect_contrail_location *location = &((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index];
-    if (location != states.location) {
-        states.location = location;
-        contrail_states_update_values((s_object_14 *)&states, 0);
+    c_light_volume_states states;
+    states.m_light_volume_system = 0;
+    states.m_light_volume_location = 0;
+    states.m_light_volume = 0;
+    states.m_state_values[c_light_volume_states::_invalid] = 0.0f;
+    states.m_valid_states = 0x200;
+    states.m_used_states = k_light_volume_states_initial_flags;
+    light_volume_states_set_system(&states,
+        &((c_light_volume_system *)((s_data_array *)g_light_volume_system_data)->data)[
+            (unsigned short)((c_light_volume_location *)g_light_volume_location_data->data)[(unsigned short)light_volume->m_parent_location_index].m_parent_system_index]);
+    c_light_volume_location *location = &((c_light_volume_location *)g_light_volume_location_data->data)[(unsigned short)light_volume->m_parent_location_index];
+    if (location != states.m_light_volume_location) {
+        states.m_light_volume_location = location;
+        light_volume_states_update_states(&states, 0);
     }
-    if (instance != states.source) {
-        unsigned long valid = states.valid;
-        states.source = instance;
-        states.valid = valid & ~0x30;
-        contrail_states_update_values((s_object_14 *)&states, 0x30);
+    if (light_volume != states.m_light_volume) {
+        unsigned long valid = states.m_valid_states;
+        states.m_light_volume = light_volume;
+        states.m_valid_states = valid & ~0x30;
+        light_volume_states_update_states(&states, 0x30);
     }
-    ((const c_light_volume_gpu *)((s_data_array *)g_contrail_chain_data)->data)
-        [datum_index_to_absolute_index(instance->gpu_index)].render(
-        (const s_effect_parameters *)&states);
+    ((const c_light_volume_gpu *)((s_data_array *)g_light_volume_gpu_data)->data)
+        [datum_index_to_absolute_index(light_volume->m_light_volume_gpu_index)].render(
+        &states);
 }
 
 static __forceinline c_global_material_type particle_material_from_index(short index)

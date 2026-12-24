@@ -4,7 +4,7 @@
 // @address 0x815390 g_object_marker_globals
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0xa09f50 g_visibility_globals
-// @address 0x1201fdc g_static_lighting_effect_attachments
+// @address 0x1201fdc g_screen_effect_data
 // @address 0x1202078 g_object_message_queue
 // @address 0x12020c0 g_cinematic_light_globals
 // @compiler xdk6130
@@ -1467,11 +1467,11 @@ extern "C" void render_objects_compute_screen_effect(const real_point3d *positio
             render_static_lighting_accumulate_sample((float *)values, definition->effects[0].values, one);
     }
 
-    for (long index = data_next_index(g_static_lighting_effect_attachments, -1); index != -1; index =
-        inl_data_next_index(g_static_lighting_effect_attachments, index))
+    for (long index = data_next_index(g_screen_effect_data, -1); index != -1; index =
+        inl_data_next_index(g_screen_effect_data, index))
     {
         effects_node_attachment *attachment = &((effects_node_attachment
-            *)g_static_lighting_effect_attachments->data)[datum_index_to_absolute_index(index)];
+            *)g_screen_effect_data->data)[datum_index_to_absolute_index(index)];
         // match: 0x17aaf0: value range assumption guides branch lowering
         __assume(attachment != 0);
         real_vector3d displacement;

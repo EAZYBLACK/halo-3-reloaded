@@ -46,11 +46,17 @@ template<> float c_editable_property_base::evaluate<c_particle_state_list>(const
 template<class T> class c_editable_property : public c_editable_property_base {};
 
 class c_contrail_states;
+class c_beam_states;
 class c_light_volume_states;
 template<> class c_editable_property<c_contrail_states> : public c_editable_property_base
 {
 public:
     float evaluate(const c_contrail_states *states) const;
+};
+template<> class c_editable_property<c_beam_states> : public c_editable_property_base
+{
+public:
+    float evaluate(const c_beam_states *states) const;
 };
 template<> class c_editable_property<c_light_volume_states> : public c_editable_property_base
 {

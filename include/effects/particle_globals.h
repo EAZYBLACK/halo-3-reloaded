@@ -7,8 +7,8 @@
 #include "effects/particle_array_globals.h"
 
 extern "C" {
-extern bool g_particle_instance_type_has_capacity[];
-extern bool g_particle_location_type_has_capacity[];
+extern bool g_light_volume_allocation_succeeded[];
+extern bool g_light_volume_location_allocation_succeeded[];
 }
 
 #endif

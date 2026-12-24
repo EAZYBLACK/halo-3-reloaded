@@ -31,8 +31,6 @@ extern bool g_contrail_profile_creation_enabled;
 extern bool g_contrail_creation_enabled[3];
 extern bool g_contrail_system_creation_enabled[3];
 extern bool g_contrail_location_creation_enabled[3];
-void contrail_states_update_values(void *object, unsigned long mask);
-void contrail_states_set_definition(char *, char *);
 }
 
 #endif // EFFECTS_CONTRAILS_GLOBALS_H

@@ -23,18 +23,18 @@ extern "C" void contrail_systems_dispose_unused(const s_game_non_bsp_zone_set *o
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void contrail_location_update_matrix(c_contrail_location *location, float delta_time, const real_matrix4x3 *matrix);
 extern "C" void contrail_location_pulse(c_contrail_location *location, float delta_time, bool force, c_contrail_states *states);
-extern "C" void contrail_owners_frame_advance_all(float delta_time);
+extern "C" void light_volume_systems_frame_advance_all(float delta_time);
 
-struct s_particle_instance;
-struct s_object_14;
-struct s_effect_contrail_profile;
+class c_light_volume;
+class c_light_volume_states;
+class c_light_volume_system;
 
-extern "C" void contrail_evaluate_instance_properties(s_particle_instance *instance, float unused, s_object_14 *states);
+extern "C" void light_volume_frame_advance(c_light_volume *light_volume, float unused, c_light_volume_states *states);
 extern "C" void contrail_system_destroy(long index);
 extern "C" void contrail_set_base_address(void *object);
 void __tls_set_g_contrail_allocator(void *object);
 void __tls_set_g_contrail_system_allocator(void *object);
 extern "C" void contrail_gpu_initialize(void);
-extern "C" void contrail_update_system_instances(s_effect_contrail_profile *profile, float delta_time);
+extern "C" void light_volume_system_frame_advance(c_light_volume_system *system, float delta_time);
 
 #endif // EFFECTS_CONTRAILS_H

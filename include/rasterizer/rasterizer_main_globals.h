@@ -34,7 +34,7 @@ struct s_rasterizer_main_declaration_element;
 struct rasterizer_main_memory_globals;
 struct rasterizer_main_pair { long first, second; };
 
-struct s_light_volume_gpu_target_table;
+struct s_beam_gpu_target_table;
 
 extern "C" {
 extern rasterizer_main_pair g_rasterizer_main_atmosphere_state;
@@ -43,7 +43,7 @@ extern unsigned long k_rasterizer_vertex_shader_5[], k_rasterizer_vertex_shader_
 extern unsigned long k_rasterizer_pixel_shader_1[], k_rasterizer_pixel_shader_2[], k_rasterizer_pixel_shader_3[], k_rasterizer_pixel_shader_4[];
 extern unsigned long k_rasterizer_pixel_shader_5[], k_rasterizer_pixel_shader_6[], k_rasterizer_pixel_shader_7[];
 extern unsigned long k_rasterizer_vertex_shader_8[], k_rasterizer_vertex_shader_9[], k_rasterizer_pixel_shader_8[], k_rasterizer_pixel_shader_9[]; // TU2 (12070)
-extern s_light_volume_gpu_target_table g_light_volume_gpu_target_table[];
+extern s_beam_gpu_target_table g_beam_gpu_target_table[];
 #include "memory/shared_resource_allocator.h"
 }
 

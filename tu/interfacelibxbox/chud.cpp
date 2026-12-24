@@ -10,7 +10,7 @@
 // @address 0xb34 k_random_word_normalization
 // @address 0x97040c g_saved_film_playback_tick
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
-// @address 0x1202038 g_light_volume_gpu_row_data
+// @address 0x1202038 g_beam_gpu_row_data
 // @address 0x12020cc g_observer_globals
 // @address 0x145890 ?widget_definition_should_be_active@c_chud_update_user_data@@QAA_NPAUs_chud_widget_base@@PAUs_chud_widget_collection@@J@Z
 // @address 0x145e70 ?widget_definition_should_be_hidden@c_chud_update_user_data@@QAA_NPAUs_chud_widget_base@@PAUs_chud_widget_collection@@J@Z
@@ -748,7 +748,7 @@ void __tls_set_g_main_gamestate_timing_data_allocator(void *value)
 
 void __tls_set_g_user_widget_allocator_0(void *object)
 {
-    data_set_new_base_address((s_data_array **)&g_light_volume_gpu_row_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_beam_gpu_row_data, (s_data_array *)object);
 }
 
 // 0x4712d0

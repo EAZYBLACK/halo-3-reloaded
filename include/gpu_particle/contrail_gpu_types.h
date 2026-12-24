@@ -5,14 +5,12 @@
 #include "gpu_particle/target_table_types.h"
 
 class c_contrail_states;
-class c_constant_table;
 
 class c_contrail_profile;
-struct s_object_14;
 class c_contrail_gpu;
 template<typename ConstantList> struct s_gpu_constant_table;
 template<class t_layout, long k_gpu_max> struct s_queued_gpu_buffer_system;
-extern "C" void particle_block_frame_advance_contrail(void *, float, void *);
+extern "C" void contrail_gpu_frame_advance(void *, float, void *);
 
 class c_contrail_gpu {
 public:
@@ -66,14 +64,12 @@ private:
     friend class c_contrail;
     static void initialize_shaders();
     static void dispose_shaders();
-    void set_shader_functions(c_constant_table *table) const;
     template<typename ConstantList> void set_shader_strip(const s_gpu_constant_table<ConstantList> *table, long value) const;
     template<typename ConstantList> void set_shader_strip(const s_gpu_constant_table<ConstantList> *table) const;
     template<typename ConstantList> void set_shader_state(const s_gpu_constant_table<ConstantList> *table, const c_contrail_states *contrail_states) const;
     template<typename ConstantList> void set_shader_functions(const s_gpu_constant_table<ConstantList> *table) const;
     unsigned long allocate_profile(unsigned long allocation, const c_contrail_profile *profile);
-    void frame_advance(s_object_14 *states);
-    friend void particle_block_frame_advance_contrail(void *, float, void *);
+    friend void contrail_gpu_frame_advance(void *, float, void *);
     __forceinline bool get_prev_profile_temporary() const { return (flags & 1) != 0; }
     long identifier;
     long contrail_index;

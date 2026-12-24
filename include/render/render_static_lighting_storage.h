@@ -4,7 +4,7 @@
 
 struct s_data_array;
 extern "C" {
-extern __declspec(thread) s_data_array * g_static_lighting_effect_attachments;
+extern __declspec(thread) s_data_array * g_screen_effect_data;
 }
 
 #endif

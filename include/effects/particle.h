@@ -16,25 +16,25 @@ typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), sta
     &__tls_set_g_memory_pool_allocator> t_particle_restricted_allocation_manager;
 extern t_particle_restricted_allocation_manager g_memory_pool_allocator;
 
-struct s_particle_instance;
-struct s_particle_spawn_parameters {
+class c_light_volume;
+struct s_light_volume_spawn_parameters {
     real_matrix4x3 matrix;
 };
 
-long particle_new_location_from_spawn(unsigned char type, long system_index, s_particle_spawn_parameters *spawn, long seed);
-extern "C" void particle_initialize_for_new_map(void);
-extern "C" void particle_delete_location_chain(int index);
-extern "C" void particle_submit_gpu_state(s_particle_instance *instance);
+long light_volume_location_new(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed);
+extern "C" void light_volume_systems_initialize_for_new_map(void);
+extern "C" void light_volume_location_destroy(int index);
+extern "C" void light_volume_render(c_light_volume *light_volume);
 
 class c_particle;
 union real_vector3d;
-struct s_effect_contrail_location;
+class c_light_volume_location;
 
-long particle_instance_new(unsigned char type, long location, long definition, unsigned long seed);
+long light_volume_new(unsigned char type, long location, long definition, unsigned long seed);
 extern "C" void particle_location_set_base_address(void *object);
-extern "C" void particle_location_append(s_effect_contrail_location *node, int value);
+extern "C" void light_volume_location_add_sibling(c_light_volume_location *node, int value);
 extern "C" void particle_instance_set_base_address(void *object);
-extern "C" void particle_instance_delete(int index);
+extern "C" void light_volume_destroy(int index);
 struct s_particle_collision_entry;
 class c_particle_collision_event;
 class c_particle_state_list;

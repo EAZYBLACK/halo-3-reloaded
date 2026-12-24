@@ -33,7 +33,7 @@ enum e_contrail_budget_block
     _contrail_location_budget = 10,
     _contrail_budget = 11,
     _contrail_gpu_row_budget = 12,
-    _contrail_gpu_budget = 20,
+    _light_volume_gpu_row_budget = 20,
     _particle_gpu_row_budget = 25,
     _contrail_gpu_profile_budget = 26,
     _particle_queued_gpu_budget = 27
