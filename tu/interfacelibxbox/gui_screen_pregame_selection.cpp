@@ -556,8 +556,8 @@ static __forceinline unsigned long gui_screen_pregame_selection_clock_now()
     return milliseconds;
 }
 
-// @address 0x4e2cd0 ?load_progress_ui@c_gui_screen_pregame_selection@@QAAXXZ
-void c_gui_screen_pregame_selection::load_progress_ui()
+// @address 0x4e2cd0 ?post_error_for_save_game_item_failure@c_gui_screen_pregame_selection@@QAAXXZ
+void c_gui_screen_pregame_selection::post_error_for_save_game_item_failure()
 {
     long message_id;
     if (m_autosave_queue_metadata_file_type != 0) {
@@ -959,7 +959,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
             screen->m_progress_message = _string_id_film_save_progress_message;
             return;
         }
-        screen->load_progress_ui();
+        screen->post_error_for_save_game_item_failure();
         return;
     }
     ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_index);
@@ -1298,7 +1298,7 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
     } else if (screen->m_copy_to_autosave_task != -1) {
         if (screen->m_async_task_signal.peek() == 1) {
             if (screen->m_async_task_success.peek() == 0)
-                screen->load_progress_ui();
+                screen->post_error_for_save_game_item_failure();
             screen->m_copy_to_autosave_task = -1;
             screen->m_network_join_busy = network_join_is_busy();
             return;

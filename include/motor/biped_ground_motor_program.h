@@ -9,7 +9,7 @@ class c_animation_manager;
 class c_motor_task;
 struct s_animation_control_data;
 
-bool biped_perch_takeoff_finished(long object_index, c_motor_task *task);
+bool biped_ground_takeoff_finished(long object_index, c_motor_task *task);
 char get_biped_state_index_from_string(c_animation_manager *animation_manager, long state);
 bool biped_update_jumping(long object_index);
 void biped_landing_animation(long object_index, s_animation_control_data *animation_control_data);

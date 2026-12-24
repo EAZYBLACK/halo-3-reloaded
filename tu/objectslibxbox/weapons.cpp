@@ -3032,7 +3032,7 @@ bool weapon_handle_potential_inventory_item(long weapon_index, long item_index, 
         object_wake(weapon_index);
         object_wake(item_index);
         if (game_simulation_predicted()) {
-            simulation_request_projectile_supercombine(item_index);
+            simulation_request_object_refresh(item_index);
             result = false;
         }
         else {

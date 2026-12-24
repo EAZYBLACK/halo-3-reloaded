@@ -153,7 +153,7 @@ namespace {
 static __forceinline long restricted_region_add_player_control_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, havok_notify_thread_running, 0, 0);
+    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_allocator, 0, 0);
     void *address = restricted_region_get_member_address(3, member_index);
     player_control_globals = (s_player_control_globals *)address;
     return member_index;
@@ -728,8 +728,8 @@ extern "C" void player_control_state_clear(control *action)
     action->action_context.melee_target_unit = -1;
 }
 
-// @address 0x227640 player_control_build_action
-extern "C" void player_control_build_action(const control *input, player_action *out)
+// @address 0x227640 player_control_state_build_action
+extern "C" void player_control_state_build_action(const control *input, player_action *out)
 {
     player_action_clear(out);
     out->desired_facing_angles = input->look;
@@ -1683,7 +1683,7 @@ void player_control_update(float world_seconds_elapsed, float game_seconds_elaps
                 world_seconds_elapsed, game_seconds_elapsed);
             player_action *action = &actions[user_index];
             s_player_control_user_state *user = &player_control_globals->users[user_index];
-            player_control_build_action(&user->action, action);
+            player_control_state_build_action(&user->action, action);
             if (user->unit_index != -1) {
                 action->control_context = 1;
                 action->control_context_identifier = ((unit_datum *)object_get(user->unit_index))->unit.control_context_identifier;
@@ -2255,7 +2255,7 @@ extern "C" void player_control_update_player(
         if ((biped->biped.flags & 1) != 0)
         {
             real_vector3d aiming_vector = biped->unit.aiming_vector;
-            biped_update_melee_turning(user->unit_index, &aiming_vector);
+            biped_calculate_melee_aiming(user->unit_index, &aiming_vector);
             euler_angles2d_from_vector3d(&user->action.look, &aiming_vector);
             user->action.look.yaw = fmodf(user->action.look.yaw + 6.2831855f, 6.2831855f);
             user->action.look.pitch = fmodf(user->action.look.pitch + 9.424778f, 6.2831855f) - 3.1415927f;

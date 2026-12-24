@@ -206,8 +206,8 @@ static __forceinline s_camera_script_globals::s_animation_state *camera_scriptin
     return &g_camera_script_globals->animation;
 }
 }
-// @address 0x2a25f0 ?scripted_camera_set_animation_relative@@YAXJJJFM_NM@Z
-void scripted_camera_set_animation_relative(long graph_index, long animation_name, long object_index,
+// @address 0x2a25f0 ?scripted_camera_set_animation_relative_with_speed_loop_offset@@YAXJJJFM_NM@Z
+void scripted_camera_set_animation_relative_with_speed_loop_offset(long graph_index, long animation_name, long object_index,
     short flag_index, float playback_scale, bool looping, float start_fraction)
 {
     if (graph_index != -1) {
@@ -541,7 +541,7 @@ extern "C" void cinematic_lights_initialize_for_shot(long item_index)
                     if (key != -1) {
                         long target = cinematic_object_try_and_get_by_index(element->handle);
                         if (target != -1)
-                            cinematic_light_object(target, element->value, key, &block);
+                            cinematic_light_object_internal(target, element->value, key, &block);
                     }
                     ++index;
                     offset += sizeof(s_cinematic_item_element);
@@ -612,7 +612,7 @@ static __forceinline long camera_scripting_object_index(short index) {
     return ((long *)g_object_name_list)[index];
 }
 }
-void scripted_camera_set_animation_relative(long bsp_index, long camera_index, long object_index, short name_index)
+void scripted_camera_set_animation_relative_with_speed_loop_offset(long bsp_index, long camera_index, long object_index, short name_index)
 {
     s_cinematic_scene *track = scripted_camera_get_scene(bsp_index, camera_index);
     if (track && camera_scripting_structure_active(bsp_index) && object_index >= 0 && object_index < track->objects.count) {
@@ -900,7 +900,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
     long entry_flags = (long)entry->flags;
     if ((entry_flags & 2) == 0) {
         if ((entry_flags & 1) != 0) {
-            scripted_camera_set_animation_relative(cinematic_index, scene_index, scene_object_index, name_index);
+            scripted_camera_set_animation_relative_with_speed_loop_offset(cinematic_index, scene_index, scene_object_index, name_index);
             long object_name_index = camera_scripting_object_index(name_index);
             object_index = object_name_index;
         }

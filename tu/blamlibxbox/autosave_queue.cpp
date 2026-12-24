@@ -163,21 +163,21 @@ union s_autosave_queue_async_task
 };
 
 struct s_autosave_queue_buffered_file_writer {
-    s_buffered_file_writer writer;
+    c_aligned_buffered_file_writer writer;
     char buffer[0x1000];
     __forceinline s_autosave_queue_buffered_file_writer(s_file_reference *file)
     {
-        writer.file = file;
-        writer.buffer = buffer;
-        writer.buffer_size = sizeof(buffer);
-        writer.buffer_position = 0;
+        writer.m_file = file;
+        writer.m_write_buffer = buffer;
+        writer.m_write_buffer_size = sizeof(buffer);
+        writer.m_write_buffer_count = 0;
     }
     __forceinline void flush()
     {
-        if (writer.buffer_position > 0)
+        if (writer.m_write_buffer_count > 0)
         {
-            file_write(writer.file, writer.buffer_size, writer.buffer);
-            writer.buffer_position = 0;
+            file_write(writer.m_file, writer.m_write_buffer_size, writer.m_write_buffer);
+            writer.m_write_buffer_count = 0;
         }
     }
 };
@@ -421,7 +421,7 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
         {
             task->stage = 1;
             if (content_catalogue_content_item_get_game_content_type(catalogue,
-                content_item_index) == 0 && ((s_content_item *)catalogue)->make_ready_for_access(task->content_item_index, true))
+                content_item_index) == 0 && content_catalogue_content_item_mount(catalogue, task->content_item_index, true))
                 task->stage = 2;
         }
         break;
@@ -557,7 +557,7 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
                         long content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue,
                             file_reference_create_from_path(&reference, path, false));
                         queue->m_screenshot_load_content_item_index = content_item;
-                        if (content_item != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item, true)) {
+                        if (content_item != -1 && content_catalogue_content_item_mount(catalogue, content_item, true)) {
                             long task = async_read_entire_file(path, queue->m_screenshot_load_buffer, queue->m_screenshot_load_buffer_length, &queue->m_screenshot_load_file_size,
                                                      _async_category_saved_games, _async_priority_blocking_generic, &queue->m_task_success,
                                                      &queue->m_task_done);
@@ -990,7 +990,7 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
 
     c_file_reference file(path.text.get_string(), 2);
     s_autosave_queue_buffered_file_writer writer(&file);
-    buffered_file_write(&writer.writer, &file_data, sizeof(file_data));
+    aligned_buffered_file_writer_write(&writer.writer, &file_data, sizeof(file_data));
     writer.flush();
     if (file.m_open)
         file_close(&file);
@@ -1079,8 +1079,8 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_
                         bool corrupt = content_catalogue_content_item_is_corrupt(catalogue, index);
                         s_file_reference reference;
                         s_saved_game_item_metadata_packed metadata;
-                        if (::c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
-                                static_cast<e_controller_index>(index), &reference) &&
+                        if (content_catalogue_content_item_get_game_file_reference(catalogue,
+                                index, &reference) &&
                             content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
                         {
                             long item_index = queue->m_saved_screenshot_count++;
@@ -1109,8 +1109,8 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_
     }
 }
 
-// @address 0x238e38 delete_incomplete_files
-extern "C" void delete_incomplete_files()
+// @address 0x238e38 autosave_queue_initialize_for_new_map
+extern "C" void autosave_queue_initialize_for_new_map()
 {
     s_file_reference file;
     s_file_reference directory;

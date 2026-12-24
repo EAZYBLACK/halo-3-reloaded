@@ -218,7 +218,7 @@ e_motor_result biped_ground_takeoff_submit(long object_index, const c_motor_requ
                 motor_request->force(), &finished))
             result = _motor_persistent;
         else if (finished)
-            biped_perch_takeoff_finished(object_index, 0);
+            biped_ground_takeoff_finished(object_index, 0);
     }
     return result;
 }
@@ -236,7 +236,7 @@ bool biped_ground_takeoff_update(long object_index)
 // @address 0x398418 ?biped_ground_takeoff_interrupted@@YA_NJPAVc_motor_task@@@Z
 bool biped_ground_takeoff_interrupted(long object_index, c_motor_task *task)
 {
-    biped_perch_takeoff_finished(object_index, task);
+    biped_ground_takeoff_finished(object_index, task);
     return true;
 }
 
@@ -416,8 +416,8 @@ bool biped_ground_jump_finished(long object_index, c_motor_task *task)
     return true;
 }
 
-// @address 0x3a1338 ?biped_perch_takeoff_finished@@YA_NJPAVc_motor_task@@@Z
-bool biped_perch_takeoff_finished(long object_index, c_motor_task *task)
+// @address 0x3a1338 ?biped_ground_takeoff_finished@@YA_NJPAVc_motor_task@@@Z
+bool biped_ground_takeoff_finished(long object_index, c_motor_task *task)
 {
     c_motor_program_state *state = (c_motor_program_state *)biped_ground_state_get(biped_ground_unit_get(object_index));
     motor_animation_posture_exit_end(object_index, 476, 226, 226, 12);

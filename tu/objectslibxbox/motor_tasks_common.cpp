@@ -629,7 +629,7 @@ e_motor_result ping_task_submit(long object_index, const c_motor_request *reques
             *ping_flags |= 4;
             bool destroy_on_death = (definition->unit.flags >> 1) & 1;
             if (destroy_on_death && !simulation_query_object_is_predicted(object_index))
-                ::object_destroy_internal(object_index, -1, -1, 0, 0);
+                ::object_destroy_with_information(object_index, -1, -1, 0, 0);
         }
     }
 

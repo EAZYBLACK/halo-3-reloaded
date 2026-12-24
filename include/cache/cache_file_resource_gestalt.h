@@ -100,10 +100,12 @@ struct c_cache_file_tag_resource_runtime_typed_tag_block
     TAG_POINTER(t_element) m_elements;
     TAG_POINTER(void) m_definition;
 };
-struct s_cache_file_tag_dependency
+struct s_cache_file_tag_parentage
 {
-    s_tag_reference tag;
-    char dependency_padding[16];
+    s_tag_reference child_tag;
+    unsigned short flags;
+    short resource_owner_index;
+    c_cache_file_tag_resource_runtime_typed_tag_block<long> parent_indices;
     c_cache_file_tag_resource_runtime_typed_tag_block<long> child_indices;
 };
 struct s_cache_file_resource_gestalt
@@ -146,7 +148,7 @@ struct s_cache_file_resource_gestalt
     s_tag_block debug_resource_definitions;
     s_tag_block resource_layouts;
     s_tag_block resource_properties;
-    c_cache_file_tag_resource_runtime_typed_tag_block<s_cache_file_tag_dependency> parentages;
+    c_cache_file_tag_resource_runtime_typed_tag_block<s_cache_file_tag_parentage> parentages;
     c_typed_tag_block<long> external_access_blocks[4];
     c_typed_tag_block<long> external_access_list;
     long campaign_id;
@@ -185,8 +187,8 @@ STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, resource_properties) == 0x
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, campaign_id) == 0x20c, resource_campaign_id_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, map_id) == 0x210, resource_map_id_offset);
 STATIC_ASSERT(sizeof(s_cache_file_resource_gestalt) == 0x214, resource_gestalt_size);
-STATIC_ASSERT(sizeof(s_cache_file_tag_dependency) == 0x2c, resource_dependency_size);
-STATIC_ASSERT(offsetof(s_cache_file_tag_dependency, child_indices) == 0x20, resource_dependency_children_offset);
+STATIC_ASSERT(sizeof(s_cache_file_tag_parentage) == 0x2c, resource_dependency_size);
+STATIC_ASSERT(offsetof(s_cache_file_tag_parentage, child_indices) == 0x20, resource_dependency_children_offset);
 
 STATIC_ASSERT(sizeof(s_cache_file_tag_resource_type_definition) == 0x1c, resource_type_definition_size);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_type_definition, flags) == 0x10, resource_type_flags_offset);

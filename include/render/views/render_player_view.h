@@ -19,7 +19,9 @@ extern "C" void render_player_view_sort_transparents_recursive(void *buffer, uns
 extern "C" void player_view_render_opaque_objects(long p1);
 extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long atmosphere_index);
 extern "C" void player_view_render_frame(c_player_view *frame, long p1);
-extern "C" void player_view_setup_lighting(long view_index, long user_index);
+extern "C" void render_prepare_for_window(long view_index, long user_index);
+void render_objects_prepare_for_window(long user_index);
+void lights_prepare_for_window(long user_index);
 extern "C" void object_renderer_submit_and_render_sky(unsigned int p0, unsigned int p1);
 extern "C" void player_view_submit_distortions(c_player_view *player_view);
 extern "C" void player_view_render_first_person_effects(c_player_view *view, unsigned char render_effects);

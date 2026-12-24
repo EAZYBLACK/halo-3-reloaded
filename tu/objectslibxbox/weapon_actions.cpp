@@ -334,8 +334,8 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
     return result;
 }
 
-// @address 0x394d40 unit_action_weapon_reaction_finished
-extern "C" bool unit_action_weapon_reaction_finished(long object_index, long *source)
+// @address 0x394d40 unit_action_weapon_reaction_submit_helper
+extern "C" bool unit_action_weapon_reaction_submit_helper(long object_index, long *source)
 {
     long index = *source;
     float interpolation = 0.06666667f;
@@ -403,8 +403,8 @@ extern "C" bool unit_action_weapon_reaction_finished(long object_index, long *so
     return motor_system_submit(object_index, &request) != 0;
 }
 
-// @address 0x394f10 unit_action_weapon_reaction_submit_helper
-extern "C" void unit_action_weapon_reaction_submit_helper(long index, long action)
+// @address 0x394f10 unit_action_weapon_reaction_finished
+extern "C" void unit_action_weapon_reaction_finished(long index, long action)
 {
     float interpolation = 0.06666667f;
     long animation, canonical_action, config;
@@ -721,7 +721,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *position, con
         {
             unit_get_camera_position(unit_index, &camera_position);
             vector = unit->unit.aiming_vector;
-            simulation_request_unit_grenade_release(unit_index, !primary, grenade_type, !primary && origin ? origin : &camera_position, &vector);
+            simulation_request_unit_throw_release(unit_index, !primary, grenade_type, !primary && origin ? origin : &camera_position, &vector);
         }
         else if (!block->immediate)
         {

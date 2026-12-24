@@ -4089,7 +4089,7 @@ bool object_compute_function_value(long object_index, long function_name, long a
         function_value = objects_game_flashlight_magnitude();
         break;
     case _string_id_holiday:
-        function_value = game_time_get_holiday();
+        function_value = compute_holiday();
         *deterministic = false;
         break;
     case _string_id_scripted_object_function_a:
@@ -4543,7 +4543,7 @@ long object_new_from_scenario_internal(long object_type, short index, s_scenario
                     if (scenario_object->name_index != -1)
                         objects_object_name_set(object_index, (short)scenario_object->name_index);
                     if (!game_simulation::game_is_predicted() && game_globals->options.game_mode == 2 && game_engine_running())
-                        c_map_variant::find_definition_index(object_index, -1, 1);
+                        map_variant_register_object(object_index, -1, 1);
                     game_engine_register_object(object_index);
                     simulation_action_object_create(object_index);
                 }

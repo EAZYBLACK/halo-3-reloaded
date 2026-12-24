@@ -802,8 +802,8 @@ long c_window_manager::locate_screen_definition_tag_by_name(long identifier)
     return result;
 }
 
-// @address 0x491460 window_manager_add_widgets_to_render_list_recursive
-extern "C" void window_manager_add_widgets_to_render_list_recursive(void)
+// @address 0x491460 user_interface_networking_in_progress_update
+extern "C" void user_interface_networking_in_progress_update(void)
 {
     long name = -1;
     long description = -1;
@@ -1974,7 +1974,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
                 gui_screen_widget_pre_update(screen);
                 long current_milliseconds = g_user_interface_globals.milliseconds.peek();
                 screen->update(current_milliseconds);
-                screen->swap_display_group_block();
+                screen->post_update();
             }
             if (animation_state != NONE)
                 screen->start_animation_at_time((e_animation_state)animation_state, -1, true);
@@ -2185,7 +2185,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                 {
                     gui_screen_widget_pre_update(screen_stacks->m_channels[window_index][screen_index]);
                     screen_stacks->m_channels[window_index][screen_index]->update(current_milliseconds);
-                    screen_stacks->m_channels[window_index][screen_index]->swap_display_group_block();
+                    screen_stacks->m_channels[window_index][screen_index]->post_update();
                 }
             }
         }
@@ -2280,7 +2280,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
             if (parameters->m_parameters.request_campaign_quit.get_allowed())
                 join_in_progress = parameters->m_parameters.request_campaign_quit.get()->quit_reason != 0;
         }
-        if (!join_in_progress && !network_squad_session_get_matchmaking_tip(1, -1))
+        if (!join_in_progress && !network_squad_session_request_campaign_quit(1, -1))
             fade_state->m_fade_out_and_quit_campaign = false;
         }
     }

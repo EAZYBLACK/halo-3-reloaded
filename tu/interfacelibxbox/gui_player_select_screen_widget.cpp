@@ -64,7 +64,7 @@
 // @address 0x482518 ?user_interface_squad_is_booting_allowed@@YA_NXZ
 // @address 0x483350 ?user_interface_session_is_player_valid@@YA_NJ@Z
 // @address 0x484a38 ?user_interface_interactive_session_is_group@@YA_NXZ
-// @address 0x4e82e8 online_guide_update_get_service_record
+// @address 0x4e82e8 gui_player_select_screen_widget_show_service_record_or_file_share
 // @address 0x5b6140 XShowPlayerReviewUI
 // @address 0x5b6168 XShowFriendRequestUI
 #include "cseries/crt_xdk.h"
@@ -310,7 +310,7 @@ bool c_player_select_primary_skulls_datasource::get_string_id_value(long index, 
 void c_player_select_secondary_skulls_datasource::update()
 {
     long controllers = controller_get_signed_in_mask();
-    long precache_status = network_life_cycle_session_get_global_map_precache_status();
+    long precache_status = network_life_cycle_session_get_campaign_active_secondary_skulls();
     for (short i = 0; i < 5; i++)
     {
         if ((controllers & (1 << i)) != 0)
@@ -1542,11 +1542,11 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 result = true;
                 break;
             case _player_select_string_achievements:
-                online_guide_update_get_service_record(this, message->get_controller(), 0);
+                gui_player_select_screen_widget_show_service_record_or_file_share(this, message->get_controller(), 0);
                 result = true;
                 break;
             case _player_select_string_service_record:
-                online_guide_update_get_service_record(this, message->get_controller(), 1);
+                gui_player_select_screen_widget_show_service_record_or_file_share(this, message->get_controller(), 1);
                 result = true;
                 break;
             case _player_select_string_add_friend:
@@ -1759,7 +1759,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             {
                 if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                 {
-                    long current = network_life_cycle_session_get_global_map_precache_status();
+                    long current = network_life_cycle_session_get_campaign_active_secondary_skulls();
                     if ((current & (1 << slot)) == 0)
                         network_squad_session_set_campaign_active_secondary_skulls(current | (1 << slot));
                     else
@@ -1926,8 +1926,8 @@ void c_gui_player_select_screen_widget::initialize()
             c_magic_string_game_tag_parser(L"<rematch-timer", this, parse_xml_matchmaking_progress_value));
     gui_player_select_screen_widget_setup_player(this);
 }
-// @address 0x4e7848 ?update_player_information@c_gui_player_select_screen_widget@@AAA_NF@Z
-bool c_gui_player_select_screen_widget::update_player_information(short player_index)
+// @address 0x4e7848 ?set_medal_focus@c_gui_player_select_screen_widget@@AAA_NF@Z
+bool c_gui_player_select_screen_widget::set_medal_focus(short player_index)
 {
     bool result = false;
     c_gui_widget *list = this->get_child_widget(_gui_list_widget, _player_select_string_medals_list);
@@ -2069,7 +2069,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
     }
     c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_player_select);
     if (list) ((c_gui_screen_widget *)(c_gui_widget *)screen)->transfer_focus_to_list((c_gui_list_widget *)list, 0, false, false);
-    screen->update_player_information(-1);
+    screen->set_medal_focus(-1);
     c_gui_widget *victim = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed);
     c_gui_widget *victim_count = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_most_name);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
@@ -2225,7 +2225,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
             if (medals_list && focused_list != medals_list)
             {
                 this->transfer_focus_to_list((c_gui_list_widget *)medals_list, 0, false, false);
-                update_player_information(0);
+                set_medal_focus(0);
             }
         }
     }
@@ -2286,7 +2286,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                 this->transfer_focus_to_list(actions, 0, false, false);
                 if (actions->within_focus_chain())
                 {
-                    update_player_information(-1);
+                    set_medal_focus(-1);
                     handled = true;
                 }
             }
@@ -2297,7 +2297,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
     {
         c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_medals_list);
         if (medals && medals->get_item_count(0) != 0 && !medals->within_focus_chain())
-            handled = update_player_information(0);
+            handled = set_medal_focus(0);
         break;
     }
     case _event_type_button_press:

@@ -1430,8 +1430,8 @@ extern "C" bool havok_crate_needs_physics_update(long index)
     return result;
 }
 
-// @address 0x1cd0a0 havok_cleanup_large_simulation_islands
-extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, bool flag, long object_index)
+// @address 0x1cd0a0 havok_cull_objects
+extern "C" bool havok_cull_objects(long level, bool active, bool flag, long object_index)
 {
     long best_count = 0, best_object = 0, best_usage = 0, best_usage_count = 0, best_usage_object = 0;
     phys_world *world;
@@ -1556,7 +1556,7 @@ void havok_make_space_for_connected_rigid_bodies(long object_index)
             ((s_data_array *)g_havok_component_data)->actual_count ==
                 ((s_data_array *)g_havok_component_data)->maximum_count)
         {
-            if (!havok_cleanup_large_simulation_islands(level, active, true, object_index)) {
+            if (!havok_cull_objects(level, active, true, object_index)) {
                 if (level < 6) {
                     level++;
                 } else if (!active) {
@@ -1927,8 +1927,8 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
     return result;
 }
 
-// @address 0x117290 havok_cull_objects
-extern "C" void havok_cull_objects()
+// @address 0x117290 havok_cleanup_large_simulation_islands
+extern "C" void havok_cleanup_large_simulation_islands()
 {
     if (g_havok_world && !g_havok_monitor_globals.garbage_collection_locked)
     {
@@ -2135,7 +2135,7 @@ void havok_update(void)
         havok_shapes_unlock_environment_null_shapes();
         havok_post_process_simulating_entities();
         havok_simulation_island_cleanup_resources();
-        havok_cull_objects();
+        havok_cleanup_large_simulation_islands();
         havok_memory_garbage_collect_locked();
         c_entity_listener::get_global_entity_listener()->queue_deactivated_entities = false;
     }

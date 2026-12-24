@@ -113,12 +113,12 @@ class c_bitstream;
 union real_rectangle3d;
 
 // @address 0x4482c8 ?event_payload_decode@c_simulation_unit_board_vehicle_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-// @address 0x4484f8 ?minimum_required_bits@c_simulation_unit_grenade_initiate_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-// @address 0x448528 ?write_description_to_string@c_simulation_unit_grenade_initiate_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
-// @address 0x448588 ?event_payload_encode@c_simulation_unit_grenade_initiate_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-// @address 0x448610 ?event_payload_decode@c_simulation_unit_grenade_initiate_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-// @address 0x4488d0 ?minimum_required_bits@c_simulation_unit_grenade_release_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-// @address 0x448900 ?write_description_to_string@c_simulation_unit_grenade_release_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
+// @address 0x4484f8 ?minimum_required_bits@c_simulation_unit_throw_initiate_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x448528 ?write_description_to_string@c_simulation_unit_throw_initiate_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
+// @address 0x448588 ?event_payload_encode@c_simulation_unit_throw_initiate_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
+// @address 0x448610 ?event_payload_decode@c_simulation_unit_throw_initiate_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
+// @address 0x4488d0 ?minimum_required_bits@c_simulation_unit_throw_release_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+// @address 0x448900 ?write_description_to_string@c_simulation_unit_throw_release_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 // @address 0x449938 ?event_payload_encode@c_simulation_unit_melee_initiate_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 // @address 0x449988 ?event_payload_decode@c_simulation_unit_melee_initiate_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_unit_melee_initiate_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
@@ -126,7 +126,7 @@ union real_rectangle3d;
 // @address 0x55a910 ?can_clear_change_request_desired@c_network_session_parameter_base@@MAA_NXZ
 // @address 0x55a910 ?can_set_peer_no_longer_requires_update@c_network_session_parameter_base@@MAA_NJ@Z
 // @address 0x55a910 ?parameter_data_ready_for_consumption@c_network_session_parameter_base@@MBA_NXZ
-// @address 0x445360 ?event_type_name@c_simulation_unit_grenade_initiate_event_definition@@UAAPBDXZ
+// @address 0x445360 ?event_type_name@c_simulation_unit_throw_initiate_event_definition@@UAAPBDXZ
 // @address 0x4454d0 ?event_type_name@c_simulation_unit_melee_clang_event_definition@@UAAPBDXZ
 // @address 0x4454c0 ?gather_requirements_data@c_simulation_unit_melee_clang_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 // @address 0x4959c ??_7c_simulation_unit_melee_clang_event_definition@@6B@
@@ -173,7 +173,7 @@ struct s_simulation_unit_exit_vehicle_event_data {
     long parent_seat_index;
     bool detach_on_exit;
 };
-struct s_simulation_unit_grenade_initiate_event_data {
+struct s_simulation_unit_throw_initiate_event_data {
     short throw_type;
     long grenade_definition_index;
 };
@@ -195,7 +195,7 @@ struct s_simulation_unit_pickup_event_data {
     long definition_index;
     short count;
 };
-struct s_simulation_unit_grenade_release_event_data {
+struct s_simulation_unit_throw_release_event_data {
     short throw_type;
     long grenade_type;
     real_point3d aiming_origin;
@@ -226,7 +226,7 @@ struct s_simulation_unit_creation_state : s_simulation_object_state_data {
 // @address 0x415190 ?payload_size@c_simulation_unit_exit_vehicle_event_definition@@UAAJXZ
 // @address 0x445380 ?event_type_name@c_simulation_unit_board_vehicle_event_definition@@UAAPBDXZ
 // @address 0x415240 ?payload_size@c_simulation_unit_board_vehicle_event_definition@@UAAJXZ
-// @address 0x445400 ?event_type@c_simulation_unit_grenade_release_event_definition@@UAA?AW4e_simulation_event_type@@XZ
+// @address 0x445400 ?event_type@c_simulation_unit_throw_release_event_definition@@UAA?AW4e_simulation_event_type@@XZ
 // @address 0x414ef8 ?event_type@c_simulation_unit_melee_initiate_event_definition@@UAA?AW4e_simulation_event_type@@XZ
 // @address 0x445488 ?event_type_name@c_simulation_unit_melee_initiate_event_definition@@UAAPBDXZ
 // @address 0x4454b0 ?event_type_name@c_simulation_unit_melee_damage_event_definition@@UAAPBDXZ
@@ -241,7 +241,7 @@ struct s_simulation_unit_creation_state : s_simulation_object_state_data {
 // @address 0x445590 ?event_type_name@c_simulation_unit_equipment_use_event_definition@@UAAPBDXZ
 // @address 0x4480f0 ?event_payload_encode@c_simulation_unit_exit_vehicle_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 // @address 0x4482b0 ?event_payload_encode@c_simulation_unit_board_vehicle_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-// @address 0x448f88 ?payload_size@c_simulation_unit_grenade_release_event_definition@@UAAJXZ
+// @address 0x448f88 ?payload_size@c_simulation_unit_throw_release_event_definition@@UAAJXZ
 // @address 0x448f88 ?payload_size@c_simulation_unit_melee_damage_event_definition@@UAAJXZ
 // @address 0x449f30 ?apply_game_event@c_simulation_vehicle_flip_event_definition@@UAA_NJPBJJPBX@Z
 // @address 0x44a0b8 ?event_payload_encode@c_simulation_vehicle_trick_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
@@ -297,7 +297,7 @@ bool c_simulation_unit_melee_initiate_event_definition::event_can_be_transmitted
 }
 
 // 0x42e680
-const char *c_simulation_unit_grenade_initiate_event_definition::event_type_name()
+const char *c_simulation_unit_throw_initiate_event_definition::event_type_name()
 {
     return "unit_throw_initiate";
 }
@@ -331,13 +331,13 @@ long c_simulation_unit_board_vehicle_event_definition::payload_size()
 }
 
 // 0x42e6e0
-e_simulation_event_type c_simulation_unit_grenade_release_event_definition::event_type()
+e_simulation_event_type c_simulation_unit_throw_release_event_definition::event_type()
 {
-    return _simulation_event_type_unit_grenade_release;
+    return _simulation_event_type_unit_throw_release;
 }
 
-// @address 0x445408 ?event_type_name@c_simulation_unit_grenade_release_event_definition@@UAAPBDXZ
-const char *c_simulation_unit_grenade_release_event_definition::event_type_name()
+// @address 0x445408 ?event_type_name@c_simulation_unit_throw_release_event_definition@@UAAPBDXZ
+const char *c_simulation_unit_throw_release_event_definition::event_type_name()
 {
     return "unit_throw_release";
 }
@@ -833,10 +833,10 @@ bool c_simulation_unit_board_vehicle_event_definition::event_payload_decode(long
 }
 
 // 0x431838
-long c_simulation_unit_grenade_initiate_event_definition::minimum_required_bits(
+long c_simulation_unit_throw_initiate_event_definition::minimum_required_bits(
     const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
 {
-    const s_simulation_unit_grenade_initiate_event_data *event_data = (const s_simulation_unit_grenade_initiate_event_data *)event->get_payload_data();
+    const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)event->get_payload_data();
     long minimum_bits = 1;
     switch (event_data->throw_type) {
     case 0: minimum_bits += 2; break;
@@ -846,16 +846,16 @@ long c_simulation_unit_grenade_initiate_event_definition::minimum_required_bits(
 }
 
 // 0x431868
-void c_simulation_unit_grenade_initiate_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
+void c_simulation_unit_throw_initiate_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
 {
     csnzprintf(buffer, buffer_size, "unit-throw-initiate: relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
 }
 
 // 0x4318c8
-void c_simulation_unit_grenade_initiate_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
+void c_simulation_unit_throw_initiate_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
-    const s_simulation_unit_grenade_initiate_event_data *event_data = (const s_simulation_unit_grenade_initiate_event_data *)payload;
+    const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)payload;
     packet->write_integer("unit-throw-type", event_data->throw_type, 1);
     switch (event_data->throw_type) {
     case 0: packet->write_integer("grenade-type", event_data->grenade_definition_index, 2); break;
@@ -864,9 +864,9 @@ void c_simulation_unit_grenade_initiate_event_definition::event_payload_encode(l
 }
 
 // 0x431950
-bool c_simulation_unit_grenade_initiate_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
+bool c_simulation_unit_throw_initiate_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
-    s_simulation_unit_grenade_initiate_event_data *event_data = (s_simulation_unit_grenade_initiate_event_data *)payload;
+    s_simulation_unit_throw_initiate_event_data *event_data = (s_simulation_unit_throw_initiate_event_data *)payload;
     bool result = true;
     event_data->throw_type = (short)packet->read_integer("unit-throw-type", 1);
     if (event_data->throw_type >= 0 && event_data->throw_type < 2) {
@@ -885,16 +885,16 @@ bool c_simulation_unit_grenade_initiate_event_definition::event_payload_decode(l
 }
 
 // 0x431c10
-long c_simulation_unit_grenade_release_event_definition::payload_size()
+long c_simulation_unit_throw_release_event_definition::payload_size()
 {
-    return sizeof(s_simulation_unit_grenade_release_event_data);
+    return sizeof(s_simulation_unit_throw_release_event_data);
 }
 
 // 0x431c18
-long c_simulation_unit_grenade_release_event_definition::minimum_required_bits(
+long c_simulation_unit_throw_release_event_definition::minimum_required_bits(
     const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
 {
-    const s_simulation_unit_grenade_initiate_event_data *event_data = (const s_simulation_unit_grenade_initiate_event_data *)event->get_payload_data();
+    const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)event->get_payload_data();
     long minimum_bits = 68;
     switch (event_data->throw_type) {
     case 0: minimum_bits += 2; break;
@@ -904,17 +904,17 @@ long c_simulation_unit_grenade_release_event_definition::minimum_required_bits(
 }
 
 // 0x431c48
-void c_simulation_unit_grenade_release_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
+void c_simulation_unit_throw_release_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
 {
     csnzprintf(buffer, buffer_size, "unit-throw-release: relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
 }
 
 // 0x431fb0
-// @address 0x448c68 ?prepare_event_data_for_gameworld@c_simulation_unit_grenade_release_event_definition@@UAAXJPAX@Z
-void c_simulation_unit_grenade_release_event_definition::prepare_event_data_for_gameworld(long payload_size, void *payload)
+// @address 0x448c68 ?prepare_event_data_for_gameworld@c_simulation_unit_throw_release_event_definition@@UAAXJPAX@Z
+void c_simulation_unit_throw_release_event_definition::prepare_event_data_for_gameworld(long payload_size, void *payload)
 {
-    s_simulation_unit_grenade_release_event_data *grenade = (s_simulation_unit_grenade_release_event_data *)payload;
+    s_simulation_unit_throw_release_event_data *grenade = (s_simulation_unit_throw_release_event_data *)payload;
     grenade->target_gamestate_index = -1;
     if (grenade->target_valid)
         grenade->target_gamestate_index = simulation_entity_get_gamestate_index(grenade->entity_index);
@@ -1344,10 +1344,10 @@ static __forceinline void simulation_game_units_unit_set_desired_grenade_type(lo
 }
 }
 
-// @address 0x4486f0 ?apply_game_event@c_simulation_unit_grenade_initiate_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_unit_grenade_initiate_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
+// @address 0x4486f0 ?apply_game_event@c_simulation_unit_throw_initiate_event_definition@@UAA_NJPBJJPBX@Z
+bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
 {
-    const s_simulation_unit_grenade_initiate_event_data *event_data = (const s_simulation_unit_grenade_initiate_event_data *)payload;
+    const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)payload;
     bool result = false;
     long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 1);
     if (unit_index != -1) {
@@ -1388,10 +1388,10 @@ bool c_simulation_unit_grenade_initiate_event_definition::apply_game_event(long 
     return result;
 }
 
-// @address 0x448960 ?event_payload_encode@c_simulation_unit_grenade_release_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-void c_simulation_unit_grenade_release_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
+// @address 0x448960 ?event_payload_encode@c_simulation_unit_throw_release_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
+void c_simulation_unit_throw_release_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
-    const s_simulation_unit_grenade_release_event_data *event_data = (const s_simulation_unit_grenade_release_event_data *)payload;
+    const s_simulation_unit_throw_release_event_data *event_data = (const s_simulation_unit_throw_release_event_data *)payload;
     packet->write_integer("unit-throw-type", event_data->throw_type, 1);
     switch (event_data->throw_type) {
     case 0: packet->write_integer("grenade-type", event_data->grenade_type, 2); break;
@@ -1413,10 +1413,10 @@ void c_simulation_unit_grenade_release_event_definition::event_payload_encode(lo
     }
 }
 
-// @address 0x448ca8 ?apply_game_event@c_simulation_unit_grenade_release_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_unit_grenade_release_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
+// @address 0x448ca8 ?apply_game_event@c_simulation_unit_throw_release_event_definition@@UAA_NJPBJJPBX@Z
+bool c_simulation_unit_throw_release_event_definition::apply_game_event(long reference_count, const long *references, long payload_size, const void *payload)
 {
-    const s_simulation_unit_grenade_release_event_data *event_data = (const s_simulation_unit_grenade_release_event_data *)payload;
+    const s_simulation_unit_throw_release_event_data *event_data = (const s_simulation_unit_throw_release_event_data *)payload;
     bool result = false;
     long unit_index = simulation_gamestate_entity_get_object_index_type_safe(references[0], 1);
     if (unit_index != -1) {
@@ -1980,10 +1980,10 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
     return false;
 }
 
-// @address 0x448aa0 ?event_payload_decode@c_simulation_unit_grenade_release_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_unit_grenade_release_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
+// @address 0x448aa0 ?event_payload_decode@c_simulation_unit_throw_release_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
+bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
-    s_simulation_unit_grenade_release_event_data *event_data = (s_simulation_unit_grenade_release_event_data *)payload;
+    s_simulation_unit_throw_release_event_data *event_data = (s_simulation_unit_throw_release_event_data *)payload;
     bool success = true;
     event_data->throw_type = (short)packet->read_integer("unit-throw-type", 1);
     if (event_data->throw_type >= 0 && event_data->throw_type < 2) {
@@ -2761,12 +2761,12 @@ c_simulation_unit_exit_vehicle_event_definition g_simulation_unit_exit_vehicle_e
 // @address 0x49484 ??_7c_simulation_unit_board_vehicle_event_definition@@6B@
 // @address 0x7dbef4 g_simulation_unit_board_vehicle_event_definition
 c_simulation_unit_board_vehicle_event_definition g_simulation_unit_board_vehicle_event_definition;
-// @address 0x494bc ??_7c_simulation_unit_grenade_initiate_event_definition@@6B@
-// @address 0x7dbef8 g_simulation_unit_grenade_initiate_event_definition
-c_simulation_unit_grenade_initiate_event_definition g_simulation_unit_grenade_initiate_event_definition;
-// @address 0x494f4 ??_7c_simulation_unit_grenade_release_event_definition@@6B@
-// @address 0x7dbefc g_simulation_unit_grenade_release_event_definition
-c_simulation_unit_grenade_release_event_definition g_simulation_unit_grenade_release_event_definition;
+// @address 0x494bc ??_7c_simulation_unit_throw_initiate_event_definition@@6B@
+// @address 0x7dbef8 g_simulation_unit_throw_initiate_event_definition
+c_simulation_unit_throw_initiate_event_definition g_simulation_unit_throw_initiate_event_definition;
+// @address 0x494f4 ??_7c_simulation_unit_throw_release_event_definition@@6B@
+// @address 0x7dbefc g_simulation_unit_throw_release_event_definition
+c_simulation_unit_throw_release_event_definition g_simulation_unit_throw_release_event_definition;
 // @address 0x4952c ??_7c_simulation_unit_melee_initiate_event_definition@@6B@
 // @address 0x7dbf00 g_simulation_unit_melee_initiate_event_definition
 c_simulation_unit_melee_initiate_event_definition g_simulation_unit_melee_initiate_event_definition;
@@ -3014,96 +3014,96 @@ void c_simulation_unit_board_vehicle_event_definition::prepare_event_data_for_ga
 {
 }
 
-// @address 0x476a90 ?event_type@c_simulation_unit_grenade_initiate_event_definition@@UAA?AW4e_simulation_event_type@@XZ
-e_simulation_event_type c_simulation_unit_grenade_initiate_event_definition::event_type()
+// @address 0x476a90 ?event_type@c_simulation_unit_throw_initiate_event_definition@@UAA?AW4e_simulation_event_type@@XZ
+e_simulation_event_type c_simulation_unit_throw_initiate_event_definition::event_type()
 {
-    return _simulation_event_type_unit_grenade_initiate;
+    return _simulation_event_type_unit_throw_initiate;
 }
 
-// @address 0x415190 ?payload_size@c_simulation_unit_grenade_initiate_event_definition@@UAAJXZ
-long c_simulation_unit_grenade_initiate_event_definition::payload_size()
+// @address 0x415190 ?payload_size@c_simulation_unit_throw_initiate_event_definition@@UAAJXZ
+long c_simulation_unit_throw_initiate_event_definition::payload_size()
 {
-    return sizeof(s_simulation_unit_grenade_initiate_event_data);
+    return sizeof(s_simulation_unit_throw_initiate_event_data);
 }
 
-// @address 0x55a910 ?number_of_entity_references@c_simulation_unit_grenade_initiate_event_definition@@UAAJXZ
-long c_simulation_unit_grenade_initiate_event_definition::number_of_entity_references()
+// @address 0x55a910 ?number_of_entity_references@c_simulation_unit_throw_initiate_event_definition@@UAAJXZ
+long c_simulation_unit_throw_initiate_event_definition::number_of_entity_references()
 {
     return 1;
 }
 
-// @address 0x1c3400 ?reference_delays_entity_deletion@c_simulation_unit_grenade_initiate_event_definition@@UAA_NXZ
-bool c_simulation_unit_grenade_initiate_event_definition::reference_delays_entity_deletion()
+// @address 0x1c3400 ?reference_delays_entity_deletion@c_simulation_unit_throw_initiate_event_definition@@UAA_NXZ
+bool c_simulation_unit_throw_initiate_event_definition::reference_delays_entity_deletion()
 {
     return false;
 }
 
-// @address 0x55a910 ?event_can_be_transmitted@c_simulation_unit_grenade_initiate_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-bool c_simulation_unit_grenade_initiate_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
+// @address 0x55a910 ?event_can_be_transmitted@c_simulation_unit_throw_initiate_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+bool c_simulation_unit_throw_initiate_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     return true;
 }
 
-// @address 0x450698 ?calculate_relevance@c_simulation_unit_grenade_initiate_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
-float c_simulation_unit_grenade_initiate_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
+// @address 0x450698 ?calculate_relevance@c_simulation_unit_throw_initiate_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
+float c_simulation_unit_throw_initiate_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry, float relevance)
 {
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x4453b0 ?gather_requirements_data@c_simulation_unit_grenade_initiate_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_grenade_initiate_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
+// @address 0x4453b0 ?gather_requirements_data@c_simulation_unit_throw_initiate_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_throw_initiate_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
     requirements.reference_delays_entity_deletion = false;
     requirements.can_be_transmitted = true;
-    requirements.minimum_required_bits = c_simulation_unit_grenade_initiate_event_definition::minimum_required_bits(event, telemetry);
+    requirements.minimum_required_bits = c_simulation_unit_throw_initiate_event_definition::minimum_required_bits(event, telemetry);
     return requirements;
 }
 
-// @address 0x233de8 ?prepare_event_data_for_gameworld@c_simulation_unit_grenade_initiate_event_definition@@UAAXJPAX@Z
-void c_simulation_unit_grenade_initiate_event_definition::prepare_event_data_for_gameworld(long payload_size, void *payload)
+// @address 0x233de8 ?prepare_event_data_for_gameworld@c_simulation_unit_throw_initiate_event_definition@@UAAXJPAX@Z
+void c_simulation_unit_throw_initiate_event_definition::prepare_event_data_for_gameworld(long payload_size, void *payload)
 {
 }
 
-// @address 0x55a910 ?number_of_entity_references@c_simulation_unit_grenade_release_event_definition@@UAAJXZ
-long c_simulation_unit_grenade_release_event_definition::number_of_entity_references()
+// @address 0x55a910 ?number_of_entity_references@c_simulation_unit_throw_release_event_definition@@UAAJXZ
+long c_simulation_unit_throw_release_event_definition::number_of_entity_references()
 {
     return 1;
 }
 
-// @address 0x1c3400 ?reference_delays_entity_deletion@c_simulation_unit_grenade_release_event_definition@@UAA_NXZ
-bool c_simulation_unit_grenade_release_event_definition::reference_delays_entity_deletion()
+// @address 0x1c3400 ?reference_delays_entity_deletion@c_simulation_unit_throw_release_event_definition@@UAA_NXZ
+bool c_simulation_unit_throw_release_event_definition::reference_delays_entity_deletion()
 {
     return false;
 }
 
-// @address 0x55a910 ?event_can_be_transmitted@c_simulation_unit_grenade_release_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-bool c_simulation_unit_grenade_release_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
+// @address 0x55a910 ?event_can_be_transmitted@c_simulation_unit_throw_release_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+bool c_simulation_unit_throw_release_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     return true;
 }
 
-// @address 0x450698 ?calculate_relevance@c_simulation_unit_grenade_release_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
-float c_simulation_unit_grenade_release_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
+// @address 0x450698 ?calculate_relevance@c_simulation_unit_throw_release_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
+float c_simulation_unit_throw_release_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry, float relevance)
 {
     return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
 }
 
-// @address 0x445418 ?gather_requirements_data@c_simulation_unit_grenade_release_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-s_simulation_event_requirements c_simulation_unit_grenade_release_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
+// @address 0x445418 ?gather_requirements_data@c_simulation_unit_throw_release_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+s_simulation_event_requirements c_simulation_unit_throw_release_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
     requirements.reference_delays_entity_deletion = false;
     requirements.can_be_transmitted = true;
-    requirements.minimum_required_bits = c_simulation_unit_grenade_release_event_definition::minimum_required_bits(event, telemetry);
+    requirements.minimum_required_bits = c_simulation_unit_throw_release_event_definition::minimum_required_bits(event, telemetry);
     return requirements;
 }
 

@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 source = (Path(__file__).resolve().parents[3] / "tu/graphicslibxbox/render_objects.cpp").read_text()
-start = source.index("void c_object_renderer::render_object_context_mesh_part(")
+start = source.index("void c_object_renderer::setup_shared_state_for_mesh_part(")
 end = source.index("  render_method_submit_data(", start)
 branch = source[source.index("  if (mesh->vertex_type == 2)", start):end]
 fixture = """

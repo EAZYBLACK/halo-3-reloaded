@@ -154,7 +154,7 @@ tu/blamlibxbox/convex_hulls.cpp	204	convex_hull2d_intersect_new	2D hull intersec
 tu/blamlibxbox/crc.cpp	29	crc_checksum_buffer	Buffer checksum
 tu/blamlibxbox/cseries.cpp	317	get_language_iso_639_1_name	Language codes
 tu/blamlibxbox/cseries_windows.cpp	35	main_get_crash_report_reference	Crash report reference
-tu/blamlibxbox/data.cpp	205	data_initialize_disconnected	Initialising disconnected data arrays
+tu/blamlibxbox/data.cpp	205	data_new_disconnected	Initialising disconnected data arrays
 tu/blamlibxbox/data_compress.cpp	66	data_compress_encrypted_writer_initialize	Compressed writer setup
 tu/blamlibxbox/data_mining.cpp	6	c_datamine::c_datamine	Initialising event data
 tu/blamlibxbox/dead_camera.cpp	112	c_dead_camera::update	Death camera movement
@@ -309,7 +309,7 @@ tu/blamlibxbox/physics_variables.cpp	17	physics_variable_speed_update	Physics sp
 tu/blamlibxbox/player_control.cpp	2058	player_control_update_player	Player control update
 tu/blamlibxbox/player_effects.cpp	294	player_effect_start_response	Player effect responses
 tu/blamlibxbox/player_rumble.cpp	86	rumble_initialize_for_new_map	Rumble setup
-tu/blamlibxbox/player_training.cpp	1113	player_training_load_profiles	Training profiles
+tu/blamlibxbox/player_training.cpp	1113	player_training_update_players_from_profiles	Training profiles
 tu/blamlibxbox/players.cpp	634	players_compute_combined_pvs	Combined player visibility
 tu/blamlibxbox/point_physics.cpp	40	point_physics_initialize_for_new_map	Air and water mass scales on map load
 tu/blamlibxbox/predicted_resources.cpp	128	render_method_get_materials	Predicting shader resources

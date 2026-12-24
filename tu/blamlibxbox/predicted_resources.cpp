@@ -451,7 +451,7 @@ extern "C" void predicted_resources_add_all_resources_from_object_definition(c_v
         for (long variant_index = 0; variant_index < model->variants.count; variant_index++)
             predicted_resources_add_resources_from_model_instances(visitor, object_index, variant_index);
     }
-    main_render_predict_tag_resources(visitor, object_index);
+    predicted_resources_add_resources_from_bitmap(visitor, object_index);
 }
 // @address 0x7f0684 ?global_game_globals@@3PAUs_game_globals@@A
 // @address 0x967fb0 ?g_cache_file_globals@@3Us_cache_file_globals@@A

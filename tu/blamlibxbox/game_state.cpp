@@ -755,7 +755,7 @@ bool game_state_header_matches_current_network_session_settings(const game_state
         // match: 0x1ac1b0: preserve the caller's full-register return before its signed-short comparison.
         int cheater_result = ((int (*)(void))network_life_cycle_session_get_campaign_insertion_point)();
         int field_result = network_life_cycle_session_get_campaign_active_primary_skulls();
-        int precache_result = network_life_cycle_session_get_global_map_precache_status();
+        int precache_result = network_life_cycle_session_get_campaign_active_secondary_skulls();
         if (campaign_id == header->game_options.campaign_id && map_id == header->game_options.map_id)
         {
             if (difficulty == header->game_options.campaign_difficulty)
@@ -866,7 +866,7 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
         char *destination = game_state_globals.game_state_buffer;
         long saved_state = tls_game_globals()->options.game_playback;
         game_state_call_before_load_procs(0);
-        bool decompressed = state->compressed_buffer->compressor.game_state_decompress_buffer_and_load(
+        bool decompressed = runtime_data_decompress(&state->compressed_buffer->compressor,
             (unsigned long)state->compressed_game_state_size - sizeof(state->compressed_buffer->header_copy), destination, &decompressed_size, k_game_state_file_size,
             state->scratch_buffer_size, state->scratch_buffer);
         if (!decompressed)
@@ -977,8 +977,8 @@ static __forceinline unsigned long data_decompressed_size(const void *buffer,uns
     if(size>=4) result=*(const unsigned long *)buffer;
     return result;
 }
-// @address 0x1fc3b0 ?game_state_decompress_buffer_and_load@c_game_state_compressor@@QAA_NKPAXPAKJJ0@Z
-bool c_game_state_compressor::game_state_decompress_buffer_and_load(
+// @address 0x1fc3b0 ?runtime_data_decompress@@YA_NPBXKPAXPAKJJ1@Z
+bool runtime_data_decompress(const void *buffer,
     unsigned long buffer_size, void *destination, unsigned long *destination_size, long capacity, long scratch_size, void *scratch_buffer)
 {
     bool success=false;
@@ -986,8 +986,8 @@ bool c_game_state_compressor::game_state_decompress_buffer_and_load(
     if(pool) {
         s_blam_zlib_memory memory;
         blam_zlib_initialize(pool,&memory);
-        *destination_size=data_decompressed_size(((const void *)this),buffer_size);
-        if (uncompress2((unsigned char *)destination, destination_size, (const unsigned char *)((const void *)this) + 4, buffer_size,
+        *destination_size=data_decompressed_size(buffer,buffer_size);
+        if (uncompress2((unsigned char *)destination, destination_size, (const unsigned char *)buffer + 4, buffer_size,
                 blam_zlib_malloc, blam_zlib_free, &memory) == 0)
             success = true;
         blam_zlib_dispose(&memory);

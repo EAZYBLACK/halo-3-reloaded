@@ -291,8 +291,8 @@ static __forceinline bool structures_convex_hull2d_test_circle(short count, cons
     return result;
 }
 
-// @address 0x23a308 sphere_intersects_cluster_portal
-extern "C" bool sphere_intersects_cluster_portal(const cluster_portal * portal,
+// @address 0x23a308 sphere_intersects_cluster_portal_internal
+extern "C" bool sphere_intersects_cluster_portal_internal(const cluster_portal * portal,
     const collision_bsp * bsp3d, const real_point3d * point, float radius)
 {
     bool result = false;
@@ -388,7 +388,7 @@ long structure_clusters_in_sphere(s_cluster_reference cluster_reference, const r
                     cluster_reference_set(&adjacent, current.bsp_index,
                         portal->cluster_indices[0] == current.cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0]);
                     if (structures_cluster_unmarked(adjacent) &&
-                        sphere_intersects_cluster_portal((const cluster_portal *)portal, bsp3d, center, radius))
+                        sphere_intersects_cluster_portal_internal((const cluster_portal *)portal, bsp3d, center, radius))
                     {
                         structures_cluster_mark(adjacent);
                         pending.push_back(adjacent);

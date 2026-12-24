@@ -1027,8 +1027,8 @@ static __forceinline const s_model_skinning_matrix *render_objects_skinning_rigi
   return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_matrix_index];
 }
 
-// @address 0x480b80 ?render_object_context_mesh_part@c_object_renderer@@SAXPAUs_context_mesh_part@@W4e_entry_point@@@Z
-void c_object_renderer::render_object_context_mesh_part(s_context_mesh_part *mesh_part, e_entry_point entry_point)
+// @address 0x480b80 ?setup_shared_state_for_mesh_part@c_object_renderer@@SAXPAUs_context_mesh_part@@_N@Z
+void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *mesh_part, bool allow_redundant_state_filtering)
 {
   render_model_definition *model = (render_model_definition *)tag_get(0, 
       mesh_part->object_info->definition_index);
@@ -1046,9 +1046,9 @@ void c_object_renderer::render_object_context_mesh_part(s_context_mesh_part *mes
 #if !defined(_XBOX) || defined(__clang__)
   // The PC renderer reuses transient matrix storage and records independent
   // command streams. Pointer equality cannot prove c16 still holds this pose.
-  (void)entry_point;
+  (void)allow_redundant_state_filtering;
 #else
-  if ((unsigned char)entry_point == 0 || g_last_skinning_matrix_address != matrices ||
+  if (!allow_redundant_state_filtering || g_last_skinning_matrix_address != matrices ||
       g_last_skinning_matrix_count != matrix_count)
 #endif
     render_mesh_submit_skinning(matrices, matrix_count);
@@ -1063,7 +1063,7 @@ extern "C" void render_objects_render_clipped_mesh_part(s_context_mesh_part *par
       (render_model_definition *)tag_get(0, part->object_info->definition_index);
   s_render_geometry *entries = &definition->render_geometry;
   s_mesh *entry = &((s_mesh *)entries->meshes.address)[part->mesh_index];
-  c_object_renderer::render_object_context_mesh_part(part, (e_entry_point)entry_point);
+  c_object_renderer::setup_shared_state_for_mesh_part(part, (e_entry_point)entry_point);
   if (part->object_info->cinematic_clip_plane_mask != 0) {
     D3DXPLANE *plane = g_render_clip_planes;
     long plane_index = 0;
@@ -1305,7 +1305,7 @@ extern "C" void render_objects_update_visible_subparts(long render)
 {
     if (c_visible_items::m_items.skies.count != 0)
     {
-        render_objects_static_lighting_hierarchy_levels levels = {{255, 255, 255, 255}};
+        s_lod_transparency levels = {255, 255, 255, 255};
         s_object_marker_globals *state = render_objects_get_subpart_state();
         state->object_marker_initialized = true;
         ++state->marker_magic_number;
@@ -1968,7 +1968,7 @@ extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_
             (render_model_definition *)tag_get(0, part->object_info->definition_index);
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[part->mesh_index];
-        c_object_renderer::render_object_context_mesh_part(part, _entry_point_default);
+        c_object_renderer::setup_shared_state_for_mesh_part(part, _entry_point_default);
         c_rasterizer::set_explicit_shaders(61, static_cast<e_vertex_type>(mesh->vertex_type), _transfer_vector_vertex_none, _entry_point_default);
         render_method_submit_set_texture(0, shield->noise_texture1.index, 0);
         c_rasterizer::set_sampler_address_mode(
@@ -2491,7 +2491,7 @@ void c_player_view::render()
         c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
         rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 1.0f, true);
         chud_draw_screen(user);
-        game_engine_render_ui(user);
+        game_engine_render_fade_to_black(user);
         rectangle2d bounds;
         interface_get_current_window_settings(0, 0, &bounds, 0);
         user_interface_render(controller_index, user, user_index, &bounds, 1, false);

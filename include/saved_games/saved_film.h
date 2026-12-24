@@ -16,7 +16,7 @@ struct s_simulation_camera_update;
 struct c_screenshots_uploader;
 struct c_saved_film_scratch_memory;
 
-extern "C" long saved_film_play(void);
+extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void);
 extern "C" void saved_film_delete_crash_reports(void);
 extern "C" void saved_film_manager_initialize(void);
 extern "C" bool saved_film_manager_film_valid(long controller_index, const char *name);

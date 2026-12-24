@@ -193,15 +193,15 @@ STATIC_ASSERT(offsetof(s_queued_work_item, description) == 8, queued_item_descri
 STATIC_ASSERT(offsetof(s_online_file_description, metadata) == 16, online_file_description_metadata_offset);
 
 namespace {
-class c_online_files_buffered_writer : public s_buffered_file_writer
+class c_online_files_buffered_writer : public c_aligned_buffered_file_writer
 {
 public:
     __forceinline c_online_files_buffered_writer(s_file_reference *reference)
     {
-        file = reference;
-        buffer = m_buffer;
-        buffer_size = sizeof(m_buffer);
-        buffer_position = 0;
+        m_file = reference;
+        m_write_buffer = m_buffer;
+        m_write_buffer_size = sizeof(m_buffer);
+        m_write_buffer_count = 0;
     }
 private:
     char m_buffer[4096];
@@ -380,13 +380,13 @@ static __forceinline unsigned int string_length(const char *string, unsigned int
 
 
 // @address 0x1f4ef8 aligned_buffered_file_writer_flush
-extern "C" bool aligned_buffered_file_writer_flush(s_buffered_file_writer *writer)
+extern "C" bool aligned_buffered_file_writer_flush(c_aligned_buffered_file_writer *writer)
 {
     bool success = true;
-    if (writer->buffer_position > 0)
+    if (writer->m_write_buffer_count > 0)
     {
-        success = file_write(writer->file, writer->buffer_size, writer->buffer);
-        writer->buffer_position = 0;
+        success = file_write(writer->m_file, writer->m_write_buffer_size, writer->m_write_buffer);
+        writer->m_write_buffer_count = 0;
     }
     return success;
 }
@@ -513,8 +513,8 @@ extern "C" unsigned char minidump_file_output_secure_write_header_and_directory_
     if ((unsigned char)value)
     {
         memset(crypto_buffer, 0, sizeof(crypto_buffer));
-        success = buffered_file_write(&object->buffered_writer, crypto_buffer, sizeof(crypto_buffer)) &&
-            buffered_file_write(&object->buffered_writer, g_online_files_writer_statistics, 240);
+        success = aligned_buffered_file_writer_write(&object->buffered_writer, crypto_buffer, sizeof(crypto_buffer)) &&
+            aligned_buffered_file_writer_write(&object->buffered_writer, g_online_files_writer_statistics, 240);
     }
     else
     {
@@ -575,7 +575,7 @@ extern "C" unsigned char minidump_file_output_secure_begin_current_stream(c_mini
     {
         s_online_files_writer_statistics *statistics = &g_online_files_writer_statistics[index];
         statistics->state = 0;
-        statistics->file_size = object->buffered_writer.file->position + object->buffered_writer.buffer_position;
+        statistics->file_size = object->buffered_writer.m_file->position + object->buffered_writer.m_write_buffer_count;
         statistics->checksum = object->tell();
         if (data_compress_encrypted_writer_initialize(&object->encrypted_writer))
             success = 1;
@@ -936,10 +936,10 @@ void c_online_file_manager::create_file_reference_with_extension(s_file_referenc
 
 static __forceinline void online_files_initialize_buffered_writer(s_online_file_buffered_writer *writer, s_file_reference *file)
 {
-    writer->file = file;
-    writer->buffer_size = sizeof(writer->write_buffer);
-    writer->buffer_position = 0;
-    writer->buffer = writer->write_buffer;
+    writer->m_file = file;
+    writer->m_write_buffer_size = sizeof(writer->write_buffer);
+    writer->m_write_buffer_count = 0;
+    writer->m_write_buffer = writer->write_buffer;
 }
 
 // @address 0x314a90 ?open@c_minidump_file_output_secure@@UAAXPBD@Z
@@ -1155,7 +1155,7 @@ e_async_completion c_online_files_enqueuer::async_do_enqueue_for_transfer(s_asyn
         if (file_open(&reference, 2, &error))
         {
             c_online_files_buffered_writer writer(&reference);
-            if (buffered_file_write(&writer, task->enqueue_transfer.item,
+            if (aligned_buffered_file_writer_write(&writer, task->enqueue_transfer.item,
                 sizeof(s_queued_work_item)) && aligned_buffered_file_writer_flush(&writer))
                 success = true;
             file_close(&reference);
@@ -1450,12 +1450,12 @@ bool write_queued_file(s_file_reference *reference, const s_queued_work_item *it
     if (file_open(reference, 3, &error))
     {
         char buffer[4096];
-        s_buffered_file_writer writer;
-        writer.file = reference;
-        writer.buffer = buffer;
-        writer.buffer_size = sizeof(buffer);
-        writer.buffer_position = 0;
-        if (buffered_file_write(&writer, item, sizeof(s_queued_work_item)) && aligned_buffered_file_writer_flush(&writer))
+        c_aligned_buffered_file_writer writer;
+        writer.m_file = reference;
+        writer.m_write_buffer = buffer;
+        writer.m_write_buffer_size = sizeof(buffer);
+        writer.m_write_buffer_count = 0;
+        if (aligned_buffered_file_writer_write(&writer, item, sizeof(s_queued_work_item)) && aligned_buffered_file_writer_flush(&writer))
             success = true;
         file_close(reference);
     }
@@ -1700,29 +1700,29 @@ int work_item_tracker_sort_proc(const void *a, const void *b)
 }
 
 // 0x3bc748
-extern "C" bool aligned_buffered_file_writer_set_position(s_buffered_file_writer *writer, unsigned long position)
+extern "C" bool aligned_buffered_file_writer_set_position(c_aligned_buffered_file_writer *writer, unsigned long position)
 {
     bool success = false;
     bool write_ok = true;
-    if (writer->buffer_position > 0)
+    if (writer->m_write_buffer_count > 0)
     {
-        write_ok = file_write(writer->file, writer->buffer_size, writer->buffer);
-        writer->buffer_position = 0;
+        write_ok = file_write(writer->m_file, writer->m_write_buffer_size, writer->m_write_buffer);
+        writer->m_write_buffer_count = 0;
     }
     if (write_ok)
     {
-        unsigned long aligned_position = position & ~(writer->buffer_size - 1);
-        if (writer->file->position != position)
+        unsigned long aligned_position = position & ~(writer->m_write_buffer_size - 1);
+        if (writer->m_file->position != position)
         {
-            if (file_set_position(writer->file, aligned_position, true))
+            if (file_set_position(writer->m_file, aligned_position, true))
             {
                 if (aligned_position == position)
                 {
                     success = true;
                 }
-                else if (saved_game_write_metadata_to_open_file_internal(writer))
+                else if (aligned_buffered_file_writer_read_current_block_into_buffer(writer))
                 {
-                    writer->buffer_position = position - aligned_position;
+                    writer->m_write_buffer_count = position - aligned_position;
                     success = true;
                 }
             }
@@ -1800,7 +1800,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
         c_content_catalogue *catalogue = &content_catalogues().catalogues[task->compress_file.transfer.controler_index];
         if (content_catalogue_has_pending_tasks(catalogue))
             success = true;
-        else if (((s_content_item *)catalogue)->make_ready_for_access(task->compress_file.transfer.content_item_index, false))
+        else if (content_catalogue_content_item_mount(catalogue, task->compress_file.transfer.content_item_index, false))
         {
             success = true;
             task->compress_file.state = 2;
@@ -1871,12 +1871,12 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                             s_online_file_buffered_writer *writer = task->compress_file.writer;
                             s_blf_chunk_compressed_data compressed_state3;
                             compressed_state3.initialize();
-                            task->compress_file.compressed_position = writer->file->position + writer->buffer_position;
+                            task->compress_file.compressed_position = writer->m_file->position + writer->m_write_buffer_count;
                             if (file_set_position(task->compress_file.transfer.source_file, position, true))
                             {
                                 task->compress_file.chunk_position = position;
                                 task->compress_file.chunk_size = header.chunk_size;
-                                if (buffered_file_write(task->compress_file.writer, &compressed_state3, sizeof(compressed_state3)) &&
+                                if (aligned_buffered_file_writer_write(task->compress_file.writer, &compressed_state3, sizeof(compressed_state3)) &&
                                     ::agnostic_stream_start(true, task->compress_file.zlib_memory,
                                         task->compress_file.buffer, task->compress_file.buffer_size,
                                         task->compress_file.stream, _zlib_compression_level_fast))
@@ -1886,7 +1886,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                                 }
                             }
                         }
-                        else if (buffered_file_write(task->compress_file.writer, &header, sizeof(header)))
+                        else if (aligned_buffered_file_writer_write(task->compress_file.writer, &header, sizeof(header)))
                         {
                             success = true;
                             long remaining = header.chunk_size - sizeof(header);
@@ -1899,7 +1899,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                                     count = 0x2000;
                                 if (task->compress_file.source_size - task->compress_file.transfer.source_file->position < (unsigned long)count ||
                                     !file_read(task->compress_file.transfer.source_file, count, true, buffer) ||
-                                    !buffered_file_write(task->compress_file.writer, buffer, count))
+                                    !aligned_buffered_file_writer_write(task->compress_file.writer, buffer, count))
                                 {
                                     success = false;
                                     break;
@@ -1941,7 +1941,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                 if (success && bytes_consumed < count && !file_set_position(task->compress_file.transfer.source_file,
                     position + bytes_consumed, true))
                     success = false;
-                if (success && bytes_written > 0 && !buffered_file_write(task->compress_file.writer, output, bytes_written))
+                if (success && bytes_written > 0 && !aligned_buffered_file_writer_write(task->compress_file.writer, output, bytes_written))
                     success = false;
             }
             if (success)
@@ -1953,13 +1953,13 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                 {
                     s_blf_chunk_compressed_data compressed_state4 = {{'_cmp', 17, 1, 1}, 0, 0};
                     s_online_file_buffered_writer *writer = task->compress_file.writer;
-                    unsigned long end_position = writer->file->position + writer->buffer_position;
+                    unsigned long end_position = writer->m_file->position + writer->m_write_buffer_count;
                     success = false;
                     if (aligned_buffered_file_writer_set_position(task->compress_file.writer, task->compress_file.compressed_position))
                     {
                         compressed_state4.header.chunk_size = task->compress_file.stream->total_out + sizeof(compressed_state4);
                         compressed_state4.uncompressed_size = task->compress_file.chunk_size;
-                        if (buffered_file_write(task->compress_file.writer, &compressed_state4, sizeof(compressed_state4)) &&
+                        if (aligned_buffered_file_writer_write(task->compress_file.writer, &compressed_state4, sizeof(compressed_state4)) &&
                             aligned_buffered_file_writer_set_position(task->compress_file.writer, end_position))
                         {
                             success = true;
@@ -1975,8 +1975,8 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
         s_online_file_buffered_writer *writer = task->compress_file.writer;
         s_blf_chunk_end_of_file end_of_file;
         end_of_file.initialize();
-        end_of_file.total_file_size = writer->file->position + writer->buffer_position;
-        if (buffered_file_write(task->compress_file.writer, &end_of_file,
+        end_of_file.total_file_size = writer->m_file->position + writer->m_write_buffer_count;
+        if (aligned_buffered_file_writer_write(task->compress_file.writer, &end_of_file,
             sizeof(end_of_file)) && aligned_buffered_file_writer_flush(task->compress_file.writer))
         {
             success = true;
@@ -2509,7 +2509,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
         char buffer[4096];
         if (!cancelled && download->client->do_work(&done, buffer, &count, &status))
         {
-            if (count == 0 || buffered_file_write(download->writer, buffer, count))
+            if (count == 0 || aligned_buffered_file_writer_write(download->writer, buffer, count))
             {
                 long now = GetTickCount();
                 if (now - (long)download->start_time >= 10000)
@@ -2554,7 +2554,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
         if (success)
         {
             s_online_file_buffered_writer *writer = download->writer;
-            progress = online_files_pin((float)(writer->file->position + writer->buffer_position) / (float)download->compressed_size, 0.0f, 1.0f);
+            progress = online_files_pin((float)(writer->m_file->position + writer->m_write_buffer_count) / (float)download->compressed_size, 0.0f, 1.0f);
         }
     }
     c_static_string<17> filename;
@@ -3067,8 +3067,8 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_enumerator(c_
 class c_http_stream;
 struct s_netdebug_upload_task;
 
-// @address 0x3be8f0 netdebug_upload_file
-extern "C" int netdebug_upload_file(s_netdebug_upload_task *task)
+// @address 0x3be8f0 netdebug_process_file_upload
+extern "C" int netdebug_process_file_upload(s_netdebug_upload_task *task)
 {
     s_file_reference *reference;
     int success;
@@ -3134,9 +3134,9 @@ c_online_file_manager::c_online_file_manager() :
     m_active_transfer_tracker.m_enumeration_done = 0;
     m_active_transfer_tracker.m_signed_in_users_watcher.watched_state = 0;
     memset(m_active_transfer_tracker.m_signed_in_users_watcher.player_ids, 0, sizeof(m_active_transfer_tracker.m_signed_in_users_watcher.player_ids));
-    m_writer.buffer = 0;
-    m_writer.buffer_size = 0;
-    m_writer.buffer_position = 0;
+    m_writer.m_write_buffer = 0;
+    m_writer.m_write_buffer_size = 0;
+    m_writer.m_write_buffer_count = 0;
 }
 
 __forceinline void c_critical_section_scope::release()
@@ -3467,7 +3467,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
             if (content_catalogue_has_pending_tasks(catalogue))
                 success = true;
             else if (task->decompress_file.transfer.content_item_index != -1 &&
-                ((s_content_item *)catalogue)->make_ready_for_access(task->decompress_file.transfer.content_item_index, false))
+                content_catalogue_content_item_mount(catalogue, task->decompress_file.transfer.content_item_index, false))
             {
                 task->decompress_file.state = 2;
                 success = true;

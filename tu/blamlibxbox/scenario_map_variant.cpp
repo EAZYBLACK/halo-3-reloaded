@@ -87,7 +87,7 @@
 // @address 0x1de790 ?create_default@c_map_variant@@QAAXW4e_map_id@@@Z
 // @address 0x1deae8 map_variant_get_unique_id
 // @address 0x1df748 ?initialize_for_scenario@c_map_variant@@QAAXXZ
-// @address 0x1e0de0 ?adjust_active_object_count@c_map_variant@@QAAXJJ@Z
+// @address 0x1e0de0 ?recalculate_quota@c_map_variant@@QAAXJJ@Z
 // @address 0x1e1050 ?register_scenario_object@c_map_variant@@QAA_NJ_N@Z
 // @address 0x1e14a8 ?register_object@c_map_variant@@QAAXJJ@Z
 // @address 0x1e1870 map_variant_set_scenario_object_removed
@@ -818,7 +818,7 @@ static __forceinline float scenario_map_variant_distance_squared_from_origin3d(c
 }
 
 // 0x1d0f88
-void c_map_variant::adjust_active_object_count(long quota_index, long notify)
+void c_map_variant::recalculate_quota(long quota_index, long notify)
 {
   if (game_simulation::game_is_predicted())
     return;
@@ -1304,7 +1304,7 @@ void c_map_variant::set_variant_object_datum(long variant_object_index, const s_
       if (scenario_map_variant_object_header_flags(object->object_index) & 0x10)
         object->object_index = -1;
     }
-    compute_total_damage(variant_object_index);
+    update_helper_position(variant_object_index);
   }
 }
 
@@ -1491,9 +1491,9 @@ void c_map_variant::encode(c_bitstream *packet) const
   }
 }
 
-// @address 0x1de2a8 ?find_definition_index@c_map_variant@@SAXJJJ@Z
+// @address 0x1de2a8 ?map_variant_register_object@@YAXJJJ@Z
 
-void c_map_variant::find_definition_index(long object_index, long placement_index, long notify)
+void map_variant_register_object(long object_index, long variant_object_index, long creation_origin)
 {
   game_globals_storage *game = tls_game_globals();
   if (game->options.game_mode == 2) {
@@ -1511,8 +1511,8 @@ void c_map_variant::find_definition_index(long object_index, long placement_inde
         }
         game_engine_globals->runtime_map_variant.register_scenario_object(object_index, from_game_options);
       } else {
-        long index = placement_index;
-        if (placement_index == -1) {
+        long index = variant_object_index;
+        if (variant_object_index == -1) {
           index = object->map_variant_index;
         }
         game_engine_globals->runtime_map_variant.register_object(object_index, index);
@@ -1529,7 +1529,7 @@ void c_map_variant::find_definition_index(long object_index, long placement_inde
         c_map_variant *variant = &game_engine_globals->runtime_map_variant;
         long quota_index = map_variant_find_quota_index(variant, object->definition_index);
         if (quota_index != -1) {
-          variant->adjust_active_object_count(quota_index, notify == 0);
+          variant->recalculate_quota(quota_index, creation_origin == 0);
           if (!game_simulation::game_is_predicted()) {
             simulation_action_game_map_variant_update_internal(object->map_variant_index, 8, false);
           }
@@ -1610,7 +1610,7 @@ void c_map_variant::remove_object(long variant_object_index, e_object_removal_or
       entry->helper_object_index = -1;
     }
     if (remove_permanently && quota_index != -1) {
-      adjust_active_object_count(quota_index, 1);
+      recalculate_quota(quota_index, 1);
       simulation_action_game_map_variant_update_internal(variant_object_index, 8, false);
     }
   }
@@ -1843,7 +1843,7 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
               update_mapping = false;
             }
             if (update_mapping)
-              c_map_variant::find_definition_index(object_index, variant_object_index, true);
+              map_variant_register_object(object_index, variant_object_index, true);
           }
         } else {
           short state_flags = (short)states[i].flags;
@@ -2127,7 +2127,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
             }
           }
           if (!being_deleted) {
-            c_map_variant::find_definition_index(iterator.get_index(), variant_index, 1);
+            map_variant_register_object(iterator.get_index(), variant_index, 1);
             game_engine_register_object(iterator.get_index());
           }
         } else {

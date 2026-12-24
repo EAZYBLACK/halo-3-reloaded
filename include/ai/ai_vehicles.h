@@ -13,7 +13,7 @@ enum e_motor_program;
 
 long ai_get_root_vehicle(long vehicle_index);
 short ai_vehicle_get_num_flip_actors(long object_index);
-void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_index);
+void actor_handle_seat_entry(long actor_index, long vehicle_index, short seat_index);
 void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_index, e_motor_program *motor_program);
 void ai_handle_driver_change(long unit_index);
 void actor_attach_to_seat(long actor_index, long vehicle_index, short seat_index, float timeout, bool instant);

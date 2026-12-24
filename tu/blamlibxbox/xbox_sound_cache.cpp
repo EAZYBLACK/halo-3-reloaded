@@ -197,8 +197,8 @@ void sound_cache_delete_block_proc(void *client_data, long block_index, bool pur
     ::datum_delete(globals->sounds, block_index);
 }
 
-// @address 0x22b398 sound_cache_start_loading_sound
-extern "C" bool sound_cache_start_loading_sound(c_asynchronous_io_arena *arena,
+// @address 0x22b398 cache_file_read_single_request_initiate
+extern "C" bool cache_file_read_single_request_initiate(c_asynchronous_io_arena *arena,
     c_indirect_cache_file_location_atlas *atlas,c_indirect_cache_file_bulk_read_iterator *iterator,
  const s_indirect_cache_file_read_request *request,unsigned long offset,unsigned long limit,
  const c_basic_buffer<void> *override_buffer,unsigned long *out_size,c_asynchronous_io_marker *marker)
@@ -228,7 +228,7 @@ extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena
     c_asynchronous_io_marker marker;
     marker.set_io_status(0);
     long result;
-    if (sound_cache_start_loading_sound(arena, atlas, iterator, request, offset, 0x20000000, 0, 0, &marker)) {
+    if (cache_file_read_single_request_initiate(arena, atlas, iterator, request, offset, 0x20000000, 0, 0, &marker)) {
         while (!marker.request_completed()) {
             arena->update_with_quantum_entanglement(false);
             if (iterator)
@@ -245,7 +245,7 @@ extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena
 bool c_cache_file_tag_resource_bulk_reader::start_read(
     c_basic_buffer<void> buffer, unsigned long offset, unsigned long *out_size, long request_index)
 {
-    bool result = sound_cache_start_loading_sound(m_io_arena, m_atlas, m_iterator, m_request,
+    bool result = cache_file_read_single_request_initiate(m_io_arena, m_atlas, m_iterator, m_request,
         offset, buffer.m_size, &buffer, out_size, &m_markers[request_index]);
     if (result)
     {

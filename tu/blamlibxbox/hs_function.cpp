@@ -2010,7 +2010,7 @@ void object_scripting_set_velocity_evaluate(short function_index, long thread_in
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        object_scripting_set_velocity(arguments[0].long_value, arguments[1].real_value, 0.0f, 0.0f);
+        object_scripting_set_velocity2(arguments[0].long_value, arguments[1].real_value, 0.0f, 0.0f);
         hs_return(thread_index, 0);
     }
 }
@@ -2061,7 +2061,7 @@ void object_scripting_set_velocity2_evaluate(short function_index, long thread_i
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        object_scripting_set_velocity(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value);
+        object_scripting_set_velocity2(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -5886,7 +5886,7 @@ extern "C" void ai_play_line_on_point_set_evaluate(short function_index, long th
     unsigned short line_count = (unsigned short)arguments[2].short_value;
     long point_reference = arguments[1].long_value;
     long ai_index = arguments[0].long_value;
-    result.short_value = ai_play_line_on_point_set(ai_index, point_reference, line_count, 0);
+    result.short_value = ai_play_line_on_point_set2(ai_index, point_reference, line_count, 0);
     hs_return(thread_index, result.long_value);
 }
 
@@ -5904,7 +5904,7 @@ extern "C" void ai_play_line_on_point_set2_evaluate(short function_index, long t
     unsigned short line_count = (unsigned short)arguments[2].short_value;
     long point_reference = arguments[1].long_value;
     long ai_index = arguments[0].long_value;
-    result.short_value = ai_play_line_on_point_set(ai_index, point_reference, line_count, variant);
+    result.short_value = ai_play_line_on_point_set2(ai_index, point_reference, line_count, variant);
     hs_return(thread_index, result.long_value);
 }
 
@@ -6696,11 +6696,11 @@ void cs_running_atom_dialogue_evaluate(short function_index, long thread_index, 
 namespace {
 static __forceinline void scripted_camera_set_animation(long graph_index, long animation_name)
 {
-    scripted_camera_set_animation_relative(graph_index, animation_name, -1, -1, 1.0f, false, 0.0f);
+    scripted_camera_set_animation_relative_with_speed_loop_offset(graph_index, animation_name, -1, -1, 1.0f, false, 0.0f);
 }
 static __forceinline void scripted_camera_set_animation_with_speed(long graph_index, long animation_name, float playback_scale)
 {
-    scripted_camera_set_animation_relative(graph_index, animation_name, -1, -1, playback_scale, false, 0.0f);
+    scripted_camera_set_animation_relative_with_speed_loop_offset(graph_index, animation_name, -1, -1, playback_scale, false, 0.0f);
 }
 }
 
@@ -10801,7 +10801,7 @@ extern "C" void scripted_camera_set_animation_relative_evaluate(short function_i
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(
+        scripted_camera_set_animation_relative_with_speed_loop_offset(
             arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, (short)arguments[3].short_value, 1.0f, false, 0.0f);
         hs_return(thread_index, 0);
     }
@@ -10824,7 +10824,7 @@ extern "C" void scripted_camera_set_animation_relative_with_speed_evaluate(short
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value, arguments[4].real_value, false, 0.0f);
         hs_return(thread_index, 0);
     }
@@ -10836,7 +10836,7 @@ extern "C" void scripted_camera_set_animation_relative_with_speed_loop_evaluate(
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value, arguments[4].real_value, arguments[5].boolean_value, 0.0f);
         hs_return(thread_index, 0);
     }
@@ -10848,7 +10848,7 @@ extern "C" void scripted_camera_set_animation_relative_with_speed_loop_offset_ev
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value, arguments[4].real_value, arguments[5].boolean_value, arguments[6].real_value);
         hs_return(thread_index, 0);
     }
@@ -11823,7 +11823,7 @@ extern "C" void cinematic_light_object_evaluate(short function_index, long threa
                 real_matrix4x3 matrix;
                 matrix4x3_rotation_from_angles(&matrix, camera_point->orientation.yaw, camera_point->orientation.pitch,
                     camera_point->orientation.roll);
-                cinematic_light_object(object_index, marker_name, lighting_index, &matrix);
+                cinematic_light_object_internal(object_index, marker_name, lighting_index, &matrix);
             }
         }
         hs_return(thread_index, 0);
@@ -15121,7 +15121,7 @@ void cinematic_scripting_create_object_evaluate(short function_index, long threa
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value);
         hs_return(thread_index, 0);
     }
@@ -16434,7 +16434,7 @@ void cinematic_object_create_cinematic_anchor_evaluate(short function_index, lon
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        director_setup_flying_camera_at_scenario_point(arguments[0].string_value, (short)arguments[1].short_value);
+        cinematic_object_create_cinematic_anchor(arguments[0].string_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }

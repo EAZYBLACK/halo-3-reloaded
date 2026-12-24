@@ -90,7 +90,7 @@ bool equipment_compute_function_value(long equipment_index, long function_type, 
     bool *active_out, bool *deterministic);
 
 bool terminal_new(long terminal_index, object_placement_data *placement, bool *out_of_memory);
-bool terminal_update(long terminal_index);
+bool device_terminal_update(long terminal_index);
 bool terminal_compute_function_value(long terminal_index, long function_index, long unused, float *value,
     bool *active, bool *deterministic);
 
@@ -309,12 +309,11 @@ static object_type_definition g_item_type_definition = {
     { &g_object_type_definition, &g_item_type_definition },
     0, 0
 };
-// Note: machine_update (0xec348) and device_update (0xec9a0) have swapped C++ symbol names in matching units.
 static object_type_definition g_device_type_definition = {
     "device", 'devi', 0x228, -1, -1, -1, 0, -1, 0,
     devices_initialize, devices_dispose, devices_initialize_for_new_map, cloth_dispose_from_old_map, 0, 0,
     0, device_new, object_place_cast<s_scenario_device, device_place>, device_unplace, 0, device_delete,
-    machine_update, 0, 0, device_compute_activation_adapter, device_compute_function_value,
+    device_update, 0, 0, device_compute_activation_adapter, device_compute_function_value,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -374,7 +373,7 @@ static object_type_definition g_terminal_type_definition = {
     "terminal", 'term', 0x2a0, 344, 356, 96, 20, -1, 0,
     0, 0, 0, 0, 0, 0,
     0, terminal_new, object_type_noop_place, 0, 0, object_type_noop_object,
-    terminal_update, 0, 0, 0, terminal_compute_function_value,
+    device_terminal_update, 0, 0, 0, terminal_compute_function_value,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -410,7 +409,7 @@ static object_type_definition g_machine_type_definition = {
     "machine", 'mach', 0x238, 320, 332, 112, 400, -1, 0,
     0, 0, 0, 0, 0, 0,
     0, machine_new, object_place_cast<s_scenario_machine, machine_place>, machine_unplace, 0, machine_delete,
-    device_update, 0, 0, machine_compute_activation, object_type_compute_function_value_false,
+    machine_update, 0, 0, machine_compute_activation, object_type_compute_function_value_false,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,

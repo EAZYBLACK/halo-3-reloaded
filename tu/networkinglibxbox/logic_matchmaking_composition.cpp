@@ -209,8 +209,8 @@ extern "C" long network_session_matchmaking_composition_build_local_properties(
 }
 
 
-// @address 0x2b8258 network_session_matchmaking_composition_session_state_valid
-extern "C" int network_session_matchmaking_composition_session_state_valid(void)
+// @address 0x2b8258 multiplayer_game_hopper_game_set_load_status
+extern "C" int multiplayer_game_hopper_game_set_load_status(void)
 {
     int result;
     result = 0;
@@ -613,7 +613,7 @@ static __forceinline bool logic_matchmaking_composition_target_session_valid(
     }
     if (valid)
     {
-        long load_status = network_session_matchmaking_composition_session_state_valid();
+        long load_status = multiplayer_game_hopper_game_set_load_status();
         valid = load_status == 2;
         if (!valid) result = _network_session_matchmaking_composition_build_result_session_no_game_set;
     }

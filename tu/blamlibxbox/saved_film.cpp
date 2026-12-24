@@ -405,8 +405,8 @@ void c_tag_resource_paging_secondary_task::initialize_context(void *context)
     owner->decoder = new (storage) s_saved_film_stream_compressor;
 }
 
-// @address 0x1afa10 saved_film_play
-extern "C" long saved_film_play(void)
+// @address 0x1afa10 global_preferences_get_xbox_live_private_privacy_setting
+extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void)
 {
     long result = 0;
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
@@ -543,7 +543,7 @@ extern "C" void saved_film_manager_initialize(void)
 {
     s_file_reference reference;
 
-    saved_film_manager_globals.saved_film.initialize();
+    saved_film_manager_globals.saved_film.reset_internal_state();
     saved_film_manager_globals.saved_film.allocate_storage();
     saved_film_manager_globals.has_saved_film_name = false;
     saved_film_manager_globals.show_timestamp = true;
@@ -1171,7 +1171,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
             {
                 uploader->m_content_item_index = content_item_index;
                 memcpy(&uploader->m_screenshot_file, source, offsetof(s_file_reference, handle));
-                if (((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true))
+                if (content_catalogue_content_item_mount(catalogue, content_item_index, true))
                 {
                     unsigned long error[4];
                     if (file_open(&uploader->m_screenshot_file, 17, error))
@@ -1259,7 +1259,7 @@ s_blffile_saved_game_file::s_blffile_saved_game_file()
 c_saved_film::c_saved_film() :
     m_async_double_buffer(2)
 {
-    initialize();
+    reset_internal_state();
 }
 
 // @address 0x28f7d8 ??0s_blf_saved_film@@QAA@XZ
@@ -1267,7 +1267,7 @@ s_blf_saved_film::s_blf_saved_film()
 {
 }
 
-// @address 0x28ffa8 ?initialize@c_saved_film@@QAAXXZ
+// @address 0x28ffa8 ?reset_internal_state@c_saved_film@@QAAXXZ
 
 
 // writes size bytes through the async buffer and advances the storage position by what it accepted
@@ -1298,7 +1298,7 @@ bool saved_film_write_data(c_saved_film *film, const void *data, long size)
     return result;
 }
 
-void c_saved_film::initialize()
+void c_saved_film::reset_internal_state()
 {
     m_film_state = -1;
     memset(&m_film_header, 0, sizeof(m_film_header));
@@ -1402,7 +1402,7 @@ bool saved_film_open_for_read(c_saved_film *film, const char *file_path, long co
         file_reference_create_from_path(&film->m_file_reference, file_path, false);
         long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &film->m_file_reference);
         if (content_item_index != -1) {
-            if (((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true))
+            if (content_catalogue_content_item_mount(catalogue, content_item_index, true))
                 film->m_content_controller_index = controller_index;
             else
                 failed = true;
@@ -1471,7 +1471,7 @@ bool c_saved_film::close()
         if (content_item_index != -1)
             content_catalogue_content_item_unmount(catalogue, content_item_index, false);
     }
-    initialize();
+    reset_internal_state();
     return success;
 }
 
@@ -1747,7 +1747,7 @@ extern "C" void saved_film_manager_memory_initialize(e_map_memory_configuration 
         buffer->open_file("cache1:\\sf_history.blob", _async_buffer_file_access_write, _async_buffer_disposition_create);
         if (saved_film_snippet_globals.camera_file.allocate_storage(&g_saved_film_allocator, 0x1000))
         {
-            saved_film_snippet_globals.destination_film.initialize();
+            saved_film_snippet_globals.destination_film.reset_internal_state();
             saved_film_snippet_globals.destination_film.m_async_double_buffer.allocate_storage(&g_saved_film_allocator, 0x10000);
         }
     }

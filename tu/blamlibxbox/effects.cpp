@@ -1982,8 +1982,8 @@ extern "C" const real_matrix4x3 *effect_get_first_valid_location(const effect_da
     return 0;
 }
 // @address 0xca978 ?scenario_location_from_point@@YAXPAUs_location@@PBTreal_point3d@@@Z
-// @address 0x246c88 ?effect_get_location_from_object@@YA_NPAUeffect_datum@@@Z
-bool effect_get_location_from_object(effect_datum *effect)
+// @address 0x246c88 ?effect_compute_scenario_location@@YA_NPAUeffect_datum@@@Z
+bool effect_compute_scenario_location(effect_datum *effect)
 {
     real_matrix4x3 matrix;
     const real_matrix4x3 *location_matrix = effect_get_first_valid_location(effect, &matrix);
@@ -2197,7 +2197,7 @@ extern "C" void effect_send_restart_message(long effect_index)
     s_effect_message message(effect_index, effect->event_datum_head, definition->priority);
     message.type = _effect_message_refresh_particles;
     effects_add_render_message(&message);
-    effect_generate_lens_flares(effect_index, true);
+    effect_send_relocated_messages(effect_index, true);
 }
 
 // @address 0x249130 effect_send_event_restart_message
@@ -2293,7 +2293,7 @@ void effect_handle_deleted_object(long effect_index)
             *(short *)&location->node_index = -1;
         }
     }
-    effect_get_location_from_object(effect);
+    effect_compute_scenario_location(effect);
     effect->flags.set(_effect_first_person_bit, false);
     effect->first_person_player_user_mask = 0;
     effect->first_person_weapon_user_mask = false;
@@ -3118,7 +3118,7 @@ void effects_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
                 effect->location = object->location;
             }
         } else {
-            if (!(effect->flag_words[BIG_ENDIAN_VIEW_INDEX(0, 2)] & 1) && !effect_get_location_from_object((effect_datum *)effect)) {
+            if (!(effect->flag_words[BIG_ENDIAN_VIEW_INDEX(0, 2)] & 1) && !effect_compute_scenario_location((effect_datum *)effect)) {
                 effect_destroy(index, true);
                 effect = 0;
             }
@@ -3393,8 +3393,8 @@ extern "C" void event_request_beam_system_location(
     }
 }
 
-// @address 0x248d20 ?effect_generate_lens_flares@@YAXJ_N@Z
-void effect_generate_lens_flares(long effect_index, bool local_space)
+// @address 0x248d20 ?effect_send_relocated_messages@@YAXJ_N@Z
+void effect_send_relocated_messages(long effect_index, bool local_space)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
@@ -5081,7 +5081,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 } else if (effects_location_valid(&creation_data->location)) {
                     effect->location = creation_data->location;
                 } else {
-                    effect_get_location_from_object(effect);
+                    effect_compute_scenario_location(effect);
                 }
                 if (effect->lightprobe_slot_index != -1) {
                     effect_initialize_lightprobe_slot(effect_index, creation_data);

@@ -1542,7 +1542,7 @@ long c_simulation_object_entity_definition::object_create_object(const s_simulat
                 tls_game_globals()->options.map_variant.get_variant_object_datum(creation_data->map_variant_index, &variant_object);
                 if (variant_object.flags.test(_variant_object_placement_edited_bit))
                     tls_game_engine_globals()->runtime_map_variant.apply_multiplayer_properties(&variant_object.properties, object_index);
-                c_map_variant::find_definition_index(object_index, creation_data->map_variant_index, 1);
+                map_variant_register_object(object_index, creation_data->map_variant_index, 1);
             }
         }
     }

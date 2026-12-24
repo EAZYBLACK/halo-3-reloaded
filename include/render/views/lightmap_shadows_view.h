@@ -21,10 +21,9 @@ public:
     virtual void render_submit_visibility();
     void submit_visibility_and_render(float shadow_fade, float scale);
     void render(long ignored_object_index);
-    void submit_visibility_and_render(float shadow_fade, float resolution_scale, long object_index, long model_index);
+    void render_ambient(float shadow_fade, float resolution_scale, long object_index, long model_index);
     void compute_visibility(long object_index, long light_index);
     static bool object_shadow_visible(long object_index, s_oriented_bounding_box *obb, light_geometry *geometry);
-    static void setup_camera(long user_index);
     void setup_camera(long width, long height);
     void render_setup_internal() const;
 

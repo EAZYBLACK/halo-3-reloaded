@@ -349,13 +349,13 @@ void update_xenon_messages()
                 }
                 break;
             case XN_SYS_SIGNINCHANGED:
-                message = user_interface_messages_make_xenon(4, (long)parameter);
+                message = user_interface_messages_make_xenon(c_xenon_message::_signed_in_users_changed, (long)parameter);
                 break;
             case XN_SYS_PROFILESETTINGCHANGED:
-                message = user_interface_messages_make_xenon(5, (long)parameter);
+                message = user_interface_messages_make_xenon(c_xenon_message::_profile_settings_changed, (long)parameter);
                 break;
             case XN_SYS_INPUTDEVICESCHANGED:
-                message = user_interface_messages_make_xenon(6, -1);
+                message = user_interface_messages_make_xenon(c_xenon_message::_input_devices_changed, -1);
                 break;
             case XN_LIVE_CONNECTIONCHANGED:
                 switch ((long)parameter)

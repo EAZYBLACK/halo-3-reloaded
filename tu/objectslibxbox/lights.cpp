@@ -1465,8 +1465,8 @@ static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_own
     return light_index;
 }
 
-// @address 0x2ceb20 cinematic_light_object
-void cinematic_light_object(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix)
+// @address 0x2ceb20 cinematic_light_object_internal
+void cinematic_light_object_internal(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix)
 {
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
     const s_cinematic_lighting_definition *definition = (const s_cinematic_lighting_definition *)tag_get(0, lighting_index);

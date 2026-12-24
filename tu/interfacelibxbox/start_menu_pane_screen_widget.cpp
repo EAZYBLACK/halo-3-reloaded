@@ -37,7 +37,7 @@ class c_message;
 // @address 0x4a0e28 ?get_element_handle@c_gui_widget@@UAAJXZ
 // @address 0x4a0b88 ?get_enabled@c_gui_widget@@UBA_NXZ
 
-// @address 0x502420 ??0c_xenon_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
+// @address 0x502420 ??0c_start_menu_custom_message@@QAA@W4e_message_type@0@W4e_controller_index@@W4e_window_index@@J@Z
 
 // @address 0x49d400 ?handle_controller_input_message@c_gui_screen_widget@@UAA_NPBVc_controller_input_message@@@Z
 // @address 0x4a2828 ?get_parent_screen@c_gui_widget@@QAAPAVc_gui_screen_widget@@XZ
@@ -91,10 +91,11 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
 // @address 0x502638 ?close_current_subpane@c_start_menu_pane_screen_widget@@QAAXXZ
 void c_start_menu_pane_screen_widget::close_current_subpane()
 {
-    void *storage = user_interface_malloc_tracked(sizeof(c_xenon_message), 0, 0);
+    void *storage = user_interface_malloc_tracked(sizeof(c_start_menu_custom_message), 0, 0);
     if (storage) {
         e_controller_index controller = get_any_responding_controller();
-        c_xenon_message *message = new (storage) c_xenon_message(0, controller, get_render_window(), -1);
+        c_start_menu_custom_message *message = new (storage) c_start_menu_custom_message(
+            c_start_menu_custom_message::_message_type_close_current_pane, controller, get_render_window(), -1);
         if (message)
             ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
     }
@@ -103,10 +104,11 @@ void c_start_menu_pane_screen_widget::close_current_subpane()
 // @address 0x5026a8 ?close_start_menu@c_start_menu_pane_screen_widget@@QAAXXZ
 void c_start_menu_pane_screen_widget::close_start_menu()
 {
-    void *storage = user_interface_malloc_tracked(sizeof(c_xenon_message), 0, 0);
+    void *storage = user_interface_malloc_tracked(sizeof(c_start_menu_custom_message), 0, 0);
     if (storage) {
         e_controller_index controller = get_any_responding_controller();
-        c_xenon_message *message = new (storage) c_xenon_message(2, controller, get_render_window(), -1);
+        c_start_menu_custom_message *message = new (storage) c_start_menu_custom_message(
+            c_start_menu_custom_message::_message_type_close_start_menu, controller, get_render_window(), -1);
         if (message)
             ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
     }

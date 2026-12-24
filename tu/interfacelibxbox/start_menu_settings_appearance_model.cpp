@@ -53,7 +53,7 @@
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x36ac20 ?get_multiplayer_customized_model_character@@YAPAUs_multiplayer_customized_model_character@@W4e_player_model_choice@@@Z
 // @address 0x4945b0 ?set_player_model_choice@c_player_profile_interface@@QAAXW4e_player_model_choice@@_N@Z
-// @address 0x495028 ?get_hidden_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
+// @address 0x495028 ?get_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
 // @address 0x4a0c18 ?get_any_responding_controller@c_gui_widget@@QBA?AW4e_controller_index@@XZ
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x4d2890 ?get_string_id_value@c_settings_appearance_model_sidebar_items_datasource@@UAA_NJJPAJ@Z
@@ -141,7 +141,7 @@ long c_model_customization_selections_datasource::get_current_item_count_interna
                     s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
                     s_multiplayer_customized_model_permutation *item = &permutations[j];
                     if ((item->flags & 2) == 0 ||
-                        m_profile->get_hidden_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
+                        m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
                         result++;
                 }
                 break;
@@ -179,7 +179,7 @@ bool c_model_customization_selections_datasource::get_integer_value(
                         s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
                         s_multiplayer_customized_model_permutation *item = &permutations[j];
                         if ((item->flags & 2) == 0 ||
-                            m_profile->get_hidden_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
+                            m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
                             if (element_handle == visible_index) {
                                 *value = j;
                                 success = true;
@@ -212,11 +212,11 @@ bool c_model_customization_selections_datasource::get_string_id_value(
                     s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
                     s_multiplayer_customized_model_permutation *item = &permutations[j];
                     if ((item->flags & 2) != 0 &&
-                        !m_profile->get_hidden_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
+                        !m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
                         continue;
                     else if (element_handle == visible_index) {
                         if ((item->flags & 1) != 0 &&
-                            !m_profile->get_hidden_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
+                            !m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
                             if (value_name != _string_id_name) {
                                 if (value_name != _string_id_description)
                                     break;

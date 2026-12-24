@@ -38,10 +38,9 @@ public:
 
 class c_game_state_compressor
 {
-public:
-    bool game_state_decompress_buffer_and_load(unsigned long buffer_size, void *destination, unsigned long *destination_size,
-        long capacity, long scratch_size, void *scratch_buffer);
 };
+bool runtime_data_decompress(const void *buffer, unsigned long buffer_size, void *destination, unsigned long *destination_size,
+    long capacity, long scratch_size, void *scratch_buffer);
 struct s_game_state_header;
 
 void game_state_save();

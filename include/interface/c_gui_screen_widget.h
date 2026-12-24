@@ -190,7 +190,7 @@ private:
     c_gui_group_widget *load_display_group(const s_runtime_screen_widget_definition *definition, e_display_group_type group_type, long group_index);
     void create_and_add_child_widgets_from_definition(s_runtime_screen_widget_definition *definition);
     void dispose_display_group(c_gui_group_widget *group);
-    void swap_display_group_block();
+    void post_update();
 
 public:
     long m_screen_index;

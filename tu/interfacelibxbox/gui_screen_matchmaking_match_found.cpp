@@ -395,7 +395,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
     if (match_list != 0)
         ((c_gui_roster_list_widget *)match_list)->m_show_party_bar_internal = true;
     update_status();
-    update_countdown();
+    update_timer();
     c_gui_widget *progress_list = get_child_widget(_gui_group_widget, 0x10041);
     if (progress_list != 0)
     {
@@ -520,8 +520,8 @@ void c_gui_screen_matchmaking_match_found::update_status()
     }
 }
 
-// @address 0x4f4f30 ?update_countdown@c_gui_screen_matchmaking_match_found@@AAAXXZ
-void c_gui_screen_matchmaking_match_found::update_countdown()
+// @address 0x4f4f30 ?update_timer@c_gui_screen_matchmaking_match_found@@AAAXXZ
+void c_gui_screen_matchmaking_match_found::update_timer()
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     bool counting = false;

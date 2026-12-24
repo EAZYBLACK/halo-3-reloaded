@@ -47,7 +47,7 @@ public:
     unsigned short m_histogram_hopper;
     bool m_histogram_loaded;
 private:
-    void update_description();
+    void update_choices();
     void update_histogram();
 };
 

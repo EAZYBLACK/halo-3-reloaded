@@ -61,8 +61,6 @@ protected:
     friend class c_content_item_overlapped_task;
     friend class c_content_catalogue;
     friend void content_catalogue_content_item_flush(c_content_catalogue *catalogue, long content_item_index, bool synchronous);
-public:
-    bool make_ready_for_access(long content_item_index, bool synchronous);
 };
 typedef char content_item_size[(sizeof(void *) != 4 || ((sizeof(s_content_item) == 0x240))) ? 1 : -1];
 typedef char content_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(s_content_item, metadata) == 0x10))) ? 1 : -1];

@@ -281,13 +281,13 @@ namespace {
 // (more: snapped, as retail does).
 const real k_gear_position_correction_fraction = 0.1f;
 const real k_gear_position_correction_limit_seconds = 0.5f;
-const real k_gear_speed_epsilon = 0.0001f; // device_update's devices_position_track_epsilon
+const real k_gear_speed_epsilon = 0.0001f; // machine_update's devices_position_track_epsilon
 
 // tmp/probe (GAME-CHANGES "Client gear machines"): the position a predicted client gives a gear machine (machine type
 // 2, a wheel or rotor that turns all the time: Last Resort's turbine) for the host's position update `position`; false:
 // none, the update applies as it is (retail).
 //
-// device_update moves a gear's position by its speed every tick and wraps it at 1, on the host and on every client
+// machine_update moves a gear's position by its speed every tick and wraps it at 1, on the host and on every client
 // alike, so a client predicts the gear; the host also marks the position for an update every tick. Retail sets the
 // client's position to each update it applies (apply_device_position_update). An update holds the host's position at
 // the tick it was sent, and the client applies it at the first of its own ticks after it arrives: in steady state the
@@ -310,7 +310,7 @@ bool gear_predicted_position(long object_index, const device_datum *device, real
     const s_machine_definition *definition = (const s_machine_definition *)tag_get('mach', device->definition_index);
     if (definition->type != 2)
         return false;
-    // device_update's speed: the powered and depowered speeds blended by the power
+    // machine_update's speed: the powered and depowered speeds blended by the power
     const real speed = device->power * definition->position_transition_time +
                        (1.0f - device->power) * definition->depowered_position_transition_time;
     if (fabsf(speed) <= k_gear_speed_epsilon)

@@ -599,8 +599,8 @@ static __forceinline float device_terminals_update_random_range(unsigned long *s
     return lower + (upper - lower) * (scale * (float)(*seed >> 16));
 }
 
-// @address 0x37abf0 ?terminal_update@@YA_NJ@Z
-bool terminal_update(long terminal_index)
+// @address 0x37abf0 ?device_terminal_update@@YA_NJ@Z
+bool device_terminal_update(long terminal_index)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     long old_state = terminal->state;

@@ -768,8 +768,8 @@ extern "C" void scenario_modify_active_zones(const s_scenario_bits_change *chang
         zone_set_index, structure_bsp_mask, structure_bsp_mask, touched_structure_bsp_mask, &state, touched_cinematic_zone_mask, false);
 }
 
-// @address 0x1a91d0 scenario_switch_zone_set
-extern "C" bool scenario_switch_zone_set(long zone_set_index, bool unknown)
+// @address 0x1a91d0 scenario_switch_zone_set_internal
+extern "C" bool scenario_switch_zone_set_internal(long zone_set_index, bool unknown)
 {
     unsigned long new_structure_bsp_mask = scenario_zone_set_bsp_active_mask_get(zone_set_index);
     game_globals_storage *globals = game_globals;
@@ -841,7 +841,7 @@ extern "C" unsigned char scenario_activate_initial_zone_set(long zone_set_index)
         result = scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, new_structure_bsp_mask, touched_structure_bsp_mask,
             &state, g_touched_structure_bsp_mask, true);
     } else {
-        result = scenario_switch_zone_set(zone_set_index, true);
+        result = scenario_switch_zone_set_internal(zone_set_index, true);
     }
     return result;
 }

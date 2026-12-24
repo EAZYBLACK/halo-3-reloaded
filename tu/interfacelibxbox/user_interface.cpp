@@ -212,7 +212,7 @@ void user_interface_update(float elapsed_seconds)
         user_interface_networking_start_game_when_ready_update();
         user_interface_network_dialogs_update();
         user_interface_networking_join_update();
-        window_manager_add_widgets_to_render_list_recursive();
+        user_interface_networking_in_progress_update();
         user_interface_session_string_verify_update();
         if (user_interface_online_dialog_active())
         {

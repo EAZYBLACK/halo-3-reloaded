@@ -383,7 +383,7 @@ bool c_candy_spawner::spawn_object(bool)
                         break;
                     }
                     last_spawned_object_index = object_index;
-                    c_map_variant::find_definition_index(object_index, map_variant_index, 1);
+                    map_variant_register_object(object_index, map_variant_index, 1);
                     candy_runtime_map_variant()->apply_multiplayer_properties(map_variant_index, object_index);
                     c_map_variant *map_variant = candy_runtime_map_variant();
                     map_variant->get_variant_object_datum(map_variant_index, &variant_object);

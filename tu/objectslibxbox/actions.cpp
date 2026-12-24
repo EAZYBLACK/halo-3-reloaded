@@ -2290,7 +2290,7 @@ void melee_ai_finished(long unit_index, e_action action)
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
     if (!(bool)(_rotl(definition->flags, 24) & 1))
         return;
-    ::object_destroy_internal(unit_index, -1, -1, 0, 0);
+    ::object_destroy_with_information(unit_index, -1, -1, 0, 0);
 }
 
 // @address 0x392228 ?unit_action_berserk_finished@@YAXJW4e_action@@@Z

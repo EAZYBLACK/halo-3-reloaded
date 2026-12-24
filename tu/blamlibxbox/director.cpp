@@ -941,8 +941,8 @@ static __forceinline s_cinematics_name_entry *cinematic_new_object_entry(long in
     return &cinematic_new_globals->entries[index];
 }
 
-// @address 0x251e70 ?director_setup_flying_camera_at_scenario_point@@YAXPBDJ@Z
-void director_setup_flying_camera_at_scenario_point(const char *name, long flag_index)
+// @address 0x251e70 ?cinematic_object_create_cinematic_anchor@@YAXPBDJ@Z
+void cinematic_object_create_cinematic_anchor(const char *name, long flag_index)
 {
     if (flag_index != -1) {
         scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[flag_index];

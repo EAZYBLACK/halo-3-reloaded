@@ -46,7 +46,7 @@ void simulation_action_pickup_equipment(long unit_index, long equipment_definiti
 void simulation_action_unit_exit_vehicle(long unit_index);
 void simulation_request_player_event(const s_player_editor_request_event_data *event_data);
 void simulation_request_player_respawn_target(long player_index, long target_index);
-void simulation_request_projectile_supercombine(long projectile_index);
+void simulation_request_object_refresh(long projectile_index);
 void simulation_update_object_interpolation(long object_index);
 void simulation_disable_object_interpolation(long object_index);
 void simulation_set_object_orientation_for_interpolation(long object_index, const real_vector3d *forward, const real_vector3d *up);
@@ -71,9 +71,9 @@ extern "C" void simulation_action_unit_melee_clang(long type, const real_point3d
 extern "C" void simulation_action_unit_interrupt_reload(long unit_index, bool successful, bool empty);
 extern "C" void simulation_request_put_away_weapon(long unit_index, short set_index);
 extern "C" void simulation_request_drop_weapon(long unit_index, short set_index);
-extern "C" void simulation_request_unit_grenade_release(long unit_index, short hand, long grenade_type,
+extern "C" void simulation_request_unit_throw_release(long unit_index, short hand, long grenade_type,
     const real_point3d *origin, const real_vector3d *direction);
-extern "C" void simulation_action_pickup_weapon(long unit_index, long weapon_index, long desired_weapon_index);
+extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_index, long desired_weapon_index);
 extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_index, unsigned char fire_mode,
     const s_simulation_action_projectile_fire_result *projectile_results, long result_count, bool simulation_queue);
 extern "C" void simulation_action_projectile_impact(bool impact, long projectile_index, float fraction, float velocity,

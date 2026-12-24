@@ -2128,8 +2128,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82049414	0x82075294	0	0	??_7c_simulation_unit_enter_vehicle_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x8204944c	0x820752c8	0	0	??_7c_simulation_unit_exit_vehicle_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x82049484	0x820752fc	0	0	??_7c_simulation_unit_board_vehicle_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
-0x820494bc	0x82075330	0	0	??_7c_simulation_unit_grenade_initiate_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
-0x820494f4	0x82075364	0	0	??_7c_simulation_unit_grenade_release_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
+0x820494bc	0x82075330	0	0	??_7c_simulation_unit_throw_initiate_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
+0x820494f4	0x82075364	0	0	??_7c_simulation_unit_throw_release_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x8204952c	0x82075398	0	0	??_7c_simulation_unit_melee_initiate_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x82049564	0x820753cc	0	0	??_7c_simulation_unit_melee_damage_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x8204959c	-	0	0	??_7c_simulation_unit_melee_clang_event_definition@@6B@	0	networkinglibxbox 360cache_release:simulation_game_units.obj
@@ -4355,8 +4355,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827dbeec	-	0	0	g_simulation_unit_enter_vehicle_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x827dbef0	-	0	0	g_simulation_unit_exit_vehicle_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x827dbef4	-	0	0	g_simulation_unit_board_vehicle_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
-0x827dbef8	-	0	0	g_simulation_unit_grenade_initiate_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
-0x827dbefc	-	0	0	g_simulation_unit_grenade_release_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
+0x827dbef8	-	0	0	g_simulation_unit_throw_initiate_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
+0x827dbefc	-	0	0	g_simulation_unit_throw_release_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x827dbf00	-	0	0	g_simulation_unit_melee_initiate_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x827dbf04	-	0	0	g_simulation_unit_melee_damage_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj
 0x827dbf08	-	0	0	g_simulation_unit_melee_clang_event_definition	0	networkinglibxbox 360cache_release:simulation_game_units.obj

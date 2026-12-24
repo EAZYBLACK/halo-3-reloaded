@@ -136,7 +136,7 @@ class c_game_variant;
 // @address 0x9dbd0 ?network_life_cycle_squad_session_get_ui_game_mode@@YA?AW4e_gui_game_mode@@XZ
 // @address 0x9b770 network_squad_session_get_membership
 // @address 0x3c7078 ?network_group_session_set_disable_host_election@@YAJJ@Z
-// @address 0x3c7100 ?network_squad_session_get_matchmaking_tip@@YA_NJJ@Z
+// @address 0x3c7100 ?network_squad_session_request_campaign_quit@@YA_NJJ@Z
 // @address 0x3c7230 network_group_session_get_membership
 // @address 0x3e3f50 network_squad_session_set_privacy_mode
 // @address 0x1dec38 ?map_variant_is_valid@@YA_NPBUs_map_variant_validation@@@Z
@@ -725,7 +725,7 @@ static __forceinline bool network_session_interface_session_is_established(const
   }
 }
 
-bool network_squad_session_get_matchmaking_tip(long a, long index)
+bool network_squad_session_request_campaign_quit(long a, long index)
 {
   bool result = false;
   s_network_session *session = 0;
@@ -1772,8 +1772,8 @@ extern "C" long network_life_cycle_session_get_campaign_active_primary_skulls(vo
   return result;
 }
 
-// @address 0x484790 network_life_cycle_session_get_global_map_precache_status
-extern "C" long network_life_cycle_session_get_global_map_precache_status(void)
+// @address 0x484790 network_life_cycle_session_get_campaign_active_secondary_skulls
+extern "C" long network_life_cycle_session_get_campaign_active_secondary_skulls(void)
 {
   s_network_session *session = 0;
   long result = 0;
@@ -2397,8 +2397,8 @@ static __forceinline unsigned __int64 nsi_player_xuid(const s_network_session_pl
   return player->configuration.client.xuid;
 }
 
-// @address 0x3dc8d8 network_session_update_team_indices
-extern "C" void network_session_update_team_indices(void)
+// @address 0x3dc8d8 network_leaderboard_update_highest_skill
+extern "C" void network_leaderboard_update_highest_skill(void)
 {
   for (long user_index = 0; user_index < 4; user_index++) {
     s_network_leaderboard_query_user_statistics *user = (s_network_leaderboard_query_user_statistics *)&network_leaderboard_globals.users[user_index];
@@ -3130,7 +3130,7 @@ void network_session_update_properties(c_network_session *session)
               user_index, user_state, (int)add_player, network_time_get());
           port_write_error(text);
 #endif
-          network_squad_session_get_matchmaking_tip(3, -1);
+          network_squad_session_request_campaign_quit(3, -1);
         }
         remove_player_rate_limited(session, user_index);
       } else if (user_state == 1) {

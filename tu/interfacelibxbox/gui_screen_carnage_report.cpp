@@ -1558,8 +1558,8 @@ static __forceinline cs_point_set *gui_screen_carnage_report_get_point_set(short
     return &((cs_point_set *)((cs_script_data *)global_scenario->script_data.address)->point_sets.address)[index];
 }
 
-// @address 0x524aa8 ai_play_line_on_point_set
-extern "C" short ai_play_line_on_point_set(long object, long point_ref, short count, long flags)
+// @address 0x524aa8 ai_play_line_on_point_set2
+extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short count, long flags)
 {
     scenario *scenario = global_scenario;
 #if defined(_XBOX) && !defined(__clang__)

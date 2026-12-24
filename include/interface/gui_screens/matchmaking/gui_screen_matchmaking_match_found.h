@@ -33,7 +33,7 @@ public:
 
 private:
     void update_status();
-    void update_countdown();
+    void update_timer();
 };
 
 typedef char match_found_progress_offset[

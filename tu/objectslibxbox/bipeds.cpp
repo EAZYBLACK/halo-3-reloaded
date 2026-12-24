@@ -1984,8 +1984,8 @@ bool biped_fix_position(long biped_index, long ignore_object_index, const real_p
     }
     return unit_fix_position(biped_index, ignore_object_index, position_a, position_b, position_c, 0.0f, scale, h);
 }
-// @address 0x35bea0 ?biped_exit_seat_end@@YAXJJ@Z
-void biped_exit_seat_end(long biped_index, long seat_index)
+// @address 0x35bea0 ?biped_pill_clear_obstacle@@YAXJJ@Z
+void biped_pill_clear_obstacle(long biped_index, long seat_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     bool fixed = false;
@@ -2184,7 +2184,7 @@ extern "C" unsigned char biped_update_melee_aiming(long p0, long p1)
 {
     bool result = false;
     biped_datum *biped = (biped_datum *)object_get(p0);
-    if (biped_update_melee_turning(p0, &biped->unit.aiming_vector))
+    if (biped_calculate_melee_aiming(p0, &biped->unit.aiming_vector))
     {
         // match: 0xf6658: retain the four point-sized aggregate copies and their integer temporaries.
         biped->unit.facing_vector = biped->unit.aiming_vector;
@@ -2868,8 +2868,8 @@ static __forceinline float bipeds_angle_difference(float a, float b)
     return difference;
 }
 
-// @address 0xf6740 ?biped_update_melee_turning@@YA_NJPATreal_vector3d@@@Z
-bool biped_update_melee_turning(long object_index, real_vector3d *aiming_vector)
+// @address 0xf6740 ?biped_calculate_melee_aiming@@YA_NJPATreal_vector3d@@@Z
+bool biped_calculate_melee_aiming(long object_index, real_vector3d *aiming_vector)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
     bool result = false;

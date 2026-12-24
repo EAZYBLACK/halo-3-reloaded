@@ -365,8 +365,8 @@ void c_rasterizer::draw_textured_screen_triangle_list(const rasterizer_vertex_sc
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
-// @address 0x4708c8 ?draw_textured_transparent_polygon@c_rasterizer@@SA_NJ@Z
-bool c_rasterizer::draw_textured_transparent_polygon(long explicit_shader)
+// @address 0x4708c8 ?rasterizer_set_explicit_debug_shader@@YA_NJ@Z
+bool rasterizer_set_explicit_debug_shader(long explicit_shader)
 {
     bool result = false;
     s_game_globals *globals = ((s_game_globals *)global_game_globals);
@@ -381,13 +381,13 @@ bool c_rasterizer::draw_textured_transparent_polygon(long explicit_shader)
 
         if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
         {
-            D3DDevice_SetRenderState_CullMode(g_device, 0);
-            D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_debug, _transfer_vector_vertex_none, _entry_point_default));
+            D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
+            D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), rasterizer_get_vertex_declaration(_vertex_type_debug, _transfer_vector_vertex_none, _entry_point_default));
             c_rasterizer::set_vertex_shader(c_rasterizer_vertex_shader::get(vertex_shader_ref->index), _vertex_type_debug,
                 _transfer_vector_vertex_none, _entry_point_default);
             c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(pixel_shader_ref->index), _entry_point_default);
             result = true;
-            D3DDevice_SetRenderState_CullMode(g_device, 2);
+            D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
         }
     }
     return result;
@@ -423,7 +423,7 @@ void c_rasterizer::draw_debug_line2d(const real_point3d &point0, const real_poin
     vertices[1].position.x = vertices[1].position.x / width * 2.0f - 1.0f - (float)bounds->x0 / width * 2.0f;
     vertices[1].position.y = (float)bounds->y0 / height * 2.0f - (vertices[1].position.y / height * 2.0f - 1.0f);
 
-    if (draw_textured_transparent_polygon(1))
+    if (rasterizer_set_explicit_debug_shader(1))
     {
         D3DDevice_SetRenderState_CullMode(g_device, 0);
         rasterizer_dx9_dynamic_geometry_set_z_buffer_off();

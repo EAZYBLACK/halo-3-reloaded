@@ -236,7 +236,7 @@ long async_task_add_ex(e_async_priority priority, s_async_task *task, e_async_ca
         element->priority = priority;
         element->callback = work_callback;
         element->category = category;
-        task_id = async_task_add_ex(element);
+        task_id = work_list_add(element);
     }
     return task_id;
 }

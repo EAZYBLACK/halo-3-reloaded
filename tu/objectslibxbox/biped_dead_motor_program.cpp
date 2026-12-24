@@ -1307,7 +1307,7 @@ bool biped_dead_update_animation(long object_index, s_animation_control_data *an
     {
         if (biped_dead_animation_delete_finished(definition->unit.flags) && !simulation_query_object_is_predicted(object_index))
         {
-            object_destroy_internal(object_index, -1, -1, 0, 0);
+            object_destroy_with_information(object_index, -1, -1, 0, 0);
         }
         else
         {

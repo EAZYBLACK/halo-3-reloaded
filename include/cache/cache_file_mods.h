@@ -41,7 +41,7 @@ static inline const char *cache_file_mod_layout_error(const s_cache_file_header 
         return "tag size must be a nonnegative multiple of 4096";
     if (bytes != 0)
     {
-        // tags_offset is virtual. cached_map_file_read_header adds the section's signed delta.
+        // tags_offset is virtual. cache_file_read_ex adds the section's signed delta.
         const long long offset = (long long)header.map_file_offsets[2] + header.tags_offset;
         if (header.map_file_offsets[2] == -1 || offset < (long long)sizeof(header) ||
             offset + bytes > header.file_size)

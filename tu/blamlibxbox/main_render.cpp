@@ -682,8 +682,8 @@ extern "C" void main_render_predict_cluster_models(c_visitor *collector, long sc
     }
 }
 
-// @address 0x2308f8 main_render_predict_tag_resources
-extern "C" void main_render_predict_tag_resources(c_visitor *visitor, long tag)
+// @address 0x2308f8 predicted_resources_add_resources_from_bitmap
+extern "C" void predicted_resources_add_resources_from_bitmap(c_visitor *visitor, long tag)
 {
     long handle = visitor->begin(tag, 17, 0);
     if (!visitor->has_handle(handle)) {
@@ -912,7 +912,7 @@ extern "C" unsigned char main_render_test_loading_buttons(void)
     float first_button_amount;
     char buttons_held;
     buttons_held = 0;
-    if (game_time_compute_holiday() == 9) {
+    if (game_time_get_holiday() == 9) {
         first_button_amount = (&input_abstraction_globals.input_states[0].buttons[8])->down_amount();
         if (first_button_amount > 0.0f && (&input_abstraction_globals.input_states[0].buttons[9])->down_amount() > 0.0f)
             buttons_held = 1;
@@ -1330,7 +1330,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                             const s_objects_hierarchy_list *objects = &m_objects;
                             long definition_count = objects->definition_indices.count;
                             for (long index = 0; index < definition_count; index++)
-                                main_render_predict_tag_resources(&predictor, objects->definition_indices.indices[index]);
+                                predicted_resources_add_resources_from_bitmap(&predictor, objects->definition_indices.indices[index]);
                         }
                         break;
                     case 7:

@@ -448,10 +448,10 @@ static bool levels_path_find_dlc_map_id(const char *path, long campaign_id, s_da
     return found;
 }
 
-// @address 0x1f5e40 levels_path_get_actual_real_physical_path
+// @address 0x1f5e40 levels_path_find_dlc_level_datum
 // guessed name (TU2): turns a map path that levels_get_path redirected into a map pack back into
 // the map's own path; any other path is copied unchanged
-extern "C" char *levels_path_get_actual_real_physical_path(const char *path, char *result)
+extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result)
 {
     bool found = false;
     if (cache_files_windows_is_external_map_path(path)) {

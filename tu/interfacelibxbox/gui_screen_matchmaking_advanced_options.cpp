@@ -143,7 +143,7 @@ void c_gui_screen_matchmaking_advanced_options::post_initialize()
     c_gui_screen_widget::post_initialize();
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
     c_gui_data *data = list != 0 ? list->get_data() : 0;
-    update_description();
+    update_choices();
     if (list != 0 && data != 0) {
         for (long element_handle = data->get_first_element_handle(); element_handle != NONE; element_handle = data->get_next_element_handle(element_handle)) {
             long search_preference;
@@ -168,7 +168,7 @@ void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_mil
     c_gui_widget *widget = get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
     if (widget)
         widget->set_enabled(enabled);
-    update_description();
+    update_choices();
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
     c_gui_data *data = list ? list->get_data() : 0;
     long description = NONE;
@@ -181,8 +181,8 @@ void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_mil
     c_gui_screen_widget::update(current_milliseconds);
 }
 
-// @address 0x4e3308 ?update_description@c_gui_screen_matchmaking_advanced_options@@AAAXXZ
-void c_gui_screen_matchmaking_advanced_options::update_description()
+// @address 0x4e3308 ?update_choices@c_gui_screen_matchmaking_advanced_options@@AAAXXZ
+void c_gui_screen_matchmaking_advanced_options::update_choices()
 {
     c_gui_data **entry;
     int index = 0;

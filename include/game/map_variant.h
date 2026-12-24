@@ -78,7 +78,7 @@ public:
     c_map_variant();
     void create_default(e_map_id map_id);
     void initialize_for_scenario();
-    void adjust_active_object_count(long quota_index, long notify);
+    void recalculate_quota(long quota_index, long notify);
     long get_object_index(e_object_type object_type, long scenario_index) const;
     bool get_object_scenario_properties(long object_index, e_object_type *object_type, long *scenario_index);
     bool register_scenario_object(long object_index, bool from_game_options);
@@ -92,7 +92,6 @@ public:
     void apply_multiplayer_properties(long variant_object_index, long object_index) const;
     void apply_multiplayer_properties(const s_variant_multiplayer_object_properties_definition *properties, long object_index) const;
     long find_definition_index(long variant_object_index);
-    static void find_definition_index(long object_index, long placement_index, long notify);
     static void setup_object_properties(s_variant_object_datum *variant_object);
 
     union {
@@ -149,6 +148,7 @@ public:
     c_static_array<s_variant_quota, 256> quotas;
     long m_gamestate_indices[80];
 };
+void map_variant_register_object(long object_index, long variant_object_index, long creation_origin);
 
 typedef char map_variant_size_metadata[(sizeof(s_saved_game_item_metadata) == 0xf8) ? 1 : -1];
 typedef char map_variant_size_mp_props[(sizeof(s_variant_multiplayer_object_properties_definition) == 24) ? 1 : -1];

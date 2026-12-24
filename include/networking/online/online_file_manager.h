@@ -33,7 +33,7 @@ struct s_queued_work_item {
     char name[256];
 };
 
-struct s_online_file_buffered_writer : s_buffered_file_writer {
+struct s_online_file_buffered_writer : c_aligned_buffered_file_writer {
     char write_buffer[4096];
 };
 

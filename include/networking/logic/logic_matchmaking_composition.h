@@ -10,7 +10,7 @@ enum e_network_session_matchmaking_composition_build_result;
 e_network_session_matchmaking_composition_build_result network_session_build_matchmaking_composition(
     const c_network_session *session, s_network_session_matchmaking_composition *composition);
 
-extern "C" int network_session_matchmaking_composition_session_state_valid(void);
+extern "C" int multiplayer_game_hopper_game_set_load_status(void);
 
 class c_network_session_membership;
 class c_hopper_configuration;

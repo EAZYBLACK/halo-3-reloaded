@@ -296,12 +296,12 @@ void c_player_view::get_player_render_camera_orientation(real_matrix4x3 *camera)
 // match: this caller retains its pointer view of the player argument.
 
 
-// @address 0x163b38 ?static_lighting_setup_internals@c_player_view@@KAXJ@Z
-void c_player_view::static_lighting_setup_internals(long user_index)
+// @address 0x163b38 ?lights_prepare_for_window@@YAXJ@Z
+void lights_prepare_for_window(long user_index)
 {
     long light_count = light_data->first_unallocated;
     real_matrix4x3 camera;
-    get_player_render_camera_orientation(&camera);
+    c_player_view::get_player_render_camera_orientation(&camera);
     float scale = render_player_view_compute_pixel_scale() * 2.0f;
     for (long absolute_index = 0; absolute_index < light_count; absolute_index++)
     {
@@ -1814,7 +1814,7 @@ extern "C" void player_view_render_frame(c_player_view *frame, long p1)
     c_view::begin(view);
     g_occlusion_query_globals.conditional_rendering_count = 0;
     frame->create_frame_textures(p1);
-    player_view_setup_lighting(p1, frame->view_index);
+    render_prepare_for_window(p1, frame->view_index);
     view->compute_visibility();
     view->render_submit_visibility();
     view->render();
@@ -1832,11 +1832,11 @@ unsigned long g_scene_texture_flags_per_view[4];
 long g_last_lighting_view_index;
 }
 
-// @address 0x163278 player_view_setup_lighting
-extern "C" void player_view_setup_lighting(long view_index, long user_index)
+// @address 0x163278 render_prepare_for_window
+extern "C" void render_prepare_for_window(long view_index, long user_index)
 {
-    c_lightmap_shadows_view::setup_camera(user_index);
-    c_player_view::static_lighting_setup_internals(view_index);
+    render_objects_prepare_for_window(user_index);
+    lights_prepare_for_window(view_index);
     g_scene_texture_flags_per_view[g_last_lighting_view_index] = g_scene_texture_flags;
     g_scene_texture_flags = 0;
     g_last_lighting_view_index = view_index;

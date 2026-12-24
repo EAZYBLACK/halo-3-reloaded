@@ -1852,7 +1852,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long defin
                 }
                 map_variant->m_variant_objects[placement_index].flags.set(_variant_object_placement_occupied_slot_bit, false);
             }
-            c_map_variant::find_definition_index(object_index, placement_index, count);
+            map_variant_register_object(object_index, placement_index, count);
             if (object->map_variant_index != -1) {
                 s_variant_object_datum *variant_object = &map_variant->m_variant_objects[object->map_variant_index];
                 if (properties) {

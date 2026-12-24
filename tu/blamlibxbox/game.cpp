@@ -712,7 +712,7 @@ const s_game_system g_game_systems[92] =
     { scenario_soft_ceilings_initialize, scenario_soft_ceilings_dispose, scenario_soft_ceilings_initialize_for_new_map,
         scenario_soft_ceilings_dispose_from_old_map },
     { campaign_metagame_initialize, campaign_metagame_dispose, campaign_metagame_initialize_for_new_map, campaign_metagame_dispose_from_old_map },
-    { autosave_queue_initialize, game_system_empty_proc, delete_incomplete_files, game_system_empty_proc },
+    { autosave_queue_initialize, game_system_empty_proc, autosave_queue_initialize_for_new_map, game_system_empty_proc },
     { saved_game_files_initialize, saved_game_files_dispose, saved_game_files_reset, main_reset_saved_film_state },
     { c_rasterizer::initialize, rasterizer_main_dispose_shared_shaders, c_rasterizer::initialize_for_new_map, c_rasterizer::dispose_from_old_map,
         NULL, c_rasterizer::initialize_for_new_structure_bsp, c_rasterizer::dispose_from_old_structure_bsp },
@@ -768,7 +768,7 @@ const s_game_system g_game_systems[92] =
     { debug_menu_initialize, debug_menu_dispose, debug_menu_initialize_for_new_map, debug_menu_dispose_from_old_map },
     { object_placement_initialize, object_placement_dispose, object_placement_initialize_for_new_map, object_placement_dispose_from_old_map,
         object_placement_prepare_for_new_zone_set, object_placement_initialize_for_new_structure_bsp, object_placement_dispose_from_old_structure_bsp,
-        NULL, NULL, object_placement_prepare_for_designer_zone_set_switch },
+        NULL, NULL, object_placement_prepare_for_non_bsp_zone_set_switch },
     { havok_initialize, havok_dispose, havok_initialize_for_new_map, havok_dispose_from_old_map, NULL, havok_handle_new_structure_bsp,
         havok_handle_old_structure_bsp },
     { object_broadphase_initialize, object_broadphase_dispose, object_broadphase_initialize_for_new_map, object_broadphase_dispose_from_old_map, NULL,
@@ -874,8 +874,8 @@ void game_dispose_from_old_map(void)
     unlock_resources_and_resume_render_thread(wait_flags);
 }
 
-// @address 0x1c7268 game_dispose_from_old_structure_bsp
-extern "C" void game_dispose_from_old_structure_bsp(const game_options *options)
+// @address 0x1c7268 game_globals_initialize_for_new_map
+extern "C" void game_globals_initialize_for_new_map(const game_options *options)
 {
     memcpy(&game_globals->options, options, sizeof(game_options));
     game_globals->options.load_level_only = false;
@@ -928,7 +928,7 @@ void game_initialize_for_new_map(const game_options *options)
     if (g_shell_floating_point_exceptions_enabled)
         _controlfp(0x100001f, 0xfffff);
     game_globals->initializing = true;
-    game_dispose_from_old_structure_bsp(options);
+    game_globals_initialize_for_new_map(options);
     unsigned int remaining = 92;
     const s_game_system *game_system = g_game_systems;
     do
@@ -1882,9 +1882,9 @@ void game_time_get_date_and_time(s_date_and_time *date_and_time)
     date_and_time->second = local_time.wSecond;
 }
 
-// 0x1b9c70: game_time_get_holiday (local/debugnames pairs that name with 0x31d7f8, its caller)
-// @address 0x1c9bd0 game_time_compute_holiday
-extern "C" e_game_time_holiday game_time_compute_holiday()
+// 0x1b9c70: compute_holiday (local/debugnames pairs that name with 0x31d7f8, its caller)
+// @address 0x1c9bd0 game_time_get_holiday
+extern "C" e_game_time_holiday game_time_get_holiday()
 {
     e_game_time_holiday holiday = _game_time_holiday_none;
     s_date_and_time date_and_time;
@@ -1932,11 +1932,11 @@ static const float k_game_time_cinco_de_mayo = 0.375f;
 #define k_game_holiday_one 1.0f
 #endif
 
-// @address 0x333620 game_time_get_holiday
-extern "C" float game_time_get_holiday(void)
+// @address 0x333620 compute_holiday
+extern "C" float compute_holiday(void)
 {
     float result = k_game_holiday_zero;
-    e_game_time_holiday holiday = game_time_compute_holiday();
+    e_game_time_holiday holiday = game_time_get_holiday();
     switch (holiday - 1)
     {
     case 0:

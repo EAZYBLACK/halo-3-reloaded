@@ -277,13 +277,13 @@ bool creature_update(long creature_index)
     if (creature->creature.destroy_after_death_timer != 0)
     {
       if (--creature->creature.destroy_after_death_timer <= 0)
-        ::object_destroy_internal(creature_index, -1, -1, 0, 0);
+        ::object_destroy_with_information(creature_index, -1, -1, 0, 0);
       result = true;
     }
     else if (creature->creature.lifetime_ticks > 0)
     {
       if (--creature->creature.lifetime_ticks <= 0)
-        ::object_destroy_internal(creature_index, -1, -1, 0, 0);
+        ::object_destroy_with_information(creature_index, -1, -1, 0, 0);
       result = true;
     }
     creature->creature.m_flags.m_storage &= ~0x40;
@@ -396,7 +396,7 @@ bool creature_try_to_impact(long creature_index)
       object_cause_damage(&damage, impact_object_index, impact_node_index, impact_region_index, impact_material_index, &impact_normal);
     }
     if (destroy)
-      object_destroy_internal(creature_index, -1, -1, 0, 0);
+      object_destroy_with_information(creature_index, -1, -1, 0, 0);
     else if (attach && (bool)TEST_BIT(definition->flags, 5))
     {
       if (!ai_swarm_creature_handle_attach(creature_index, impact_object_index))

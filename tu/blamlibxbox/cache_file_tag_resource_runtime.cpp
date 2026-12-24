@@ -342,7 +342,7 @@ class c_sound_cache_bulk_reader;
 #include "cache/indirect_cache_file_bulk_read_iterator.h"
 #include "cache/cache_file_bulk_reader_state_types.h"
 // 0x1b3270: mark a tag and everything it depends on in the visitor's bit vector
-struct s_cache_file_tag_dependency_visitor
+struct c_resource_owner_traversal
 {
     long root_tag_index;
     const s_cache_file_resource_gestalt *resource_gestalt;
@@ -3676,41 +3676,41 @@ void c_cache_file_tag_resource_runtime_manager::commit_active_zones()
         table->m_async_requests_idle = false;
     }
 }
-// @address 0x1c3248 resource_owner_traversal_mark_tag
-extern "C" void resource_owner_traversal_mark_tag(s_cache_file_tag_dependency_visitor *visitor, const s_cache_file_tag_dependency *dependency)
+// @address 0x1c3248 resource_owner_traversal_mark_parentage
+extern "C" void resource_owner_traversal_mark_parentage(c_resource_owner_traversal *traversal, const s_cache_file_tag_parentage *parentage)
 {
-    long tag_index = dependency->tag.index;
-    if (tag_index != -1 && tag_try_and_get_unsafe(dependency->tag.group_tag, tag_index) &&
-        (visitor->root_tag_index == tag_index || tag_resource_is_model_family_tag(tag_index)))
+    long tag_index = parentage->child_tag.index;
+    if (tag_index != -1 && tag_try_and_get_unsafe(parentage->child_tag.group_tag, tag_index) &&
+        (traversal->root_tag_index == tag_index || tag_resource_is_model_family_tag(tag_index)))
     {
-        long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(dependency->tag.index);
-        if (!bit_vector_test(visitor->valid_resource_owners, absolute_index))
+        long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(parentage->child_tag.index);
+        if (!bit_vector_test(traversal->valid_resource_owners, absolute_index))
         {
-            bit_vector_set(visitor->valid_resource_owners, absolute_index);
-            visitor->indent++;
-            for (long i = 0; i < dependency->child_indices.count(); i++)
+            bit_vector_set(traversal->valid_resource_owners, absolute_index);
+            traversal->indent++;
+            for (long i = 0; i < parentage->child_indices.count(); i++)
             {
-                long child_index = dependency->child_indices[i];
-                resource_owner_traversal_mark_tag(visitor, &visitor->resource_gestalt->parentages[child_index]);
+                long child_index = parentage->child_indices[i];
+                resource_owner_traversal_mark_parentage(traversal, &traversal->resource_gestalt->parentages[child_index]);
             }
-            visitor->indent--;
+            traversal->indent--;
         }
     }
 }
 
-static __forceinline bool cache_file_tag_dependency_less(const s_cache_file_tag_dependency &dependency, long tag_index)
+static __forceinline bool cache_file_tag_parentage_less(const s_cache_file_tag_parentage &parentage, long tag_index)
 {
-    return dependency.tag.index < tag_index;
+    return parentage.child_tag.index < tag_index;
 }
-static __forceinline const s_cache_file_tag_dependency *cache_file_tag_dependency_lower_bound(
-    const s_cache_file_tag_dependency *first, const s_cache_file_tag_dependency *last, long tag_index)
+static __forceinline const s_cache_file_tag_parentage *cache_file_tag_parentage_lower_bound(
+    const s_cache_file_tag_parentage *first, const s_cache_file_tag_parentage *last, long tag_index)
 {
     long count = last - first;
     while (count > 0)
     {
         long half = count / 2;
-        const s_cache_file_tag_dependency *middle = first + half;
-        if (cache_file_tag_dependency_less(*middle, tag_index))
+        const s_cache_file_tag_parentage *middle = first + half;
+        if (cache_file_tag_parentage_less(*middle, tag_index))
         {
             first = middle + 1;
             count -= half + 1;
@@ -3729,17 +3729,17 @@ bool c_cache_file_tag_resource_runtime_manager_storage::collect_tag_resources(lo
     bool result = true;
     unsigned long visited[625];
     memset(visited, 0, sizeof(visited));
-    s_cache_file_tag_dependency_visitor dependency_visitor;
-    dependency_visitor.root_tag_index = tag_index;
-    dependency_visitor.resource_gestalt = graph;
-    dependency_visitor.valid_resource_owners = visited;
-    dependency_visitor.indent = 0;
+    c_resource_owner_traversal traversal;
+    traversal.root_tag_index = tag_index;
+    traversal.resource_gestalt = graph;
+    traversal.valid_resource_owners = visited;
+    traversal.indent = 0;
     if (tag_index != NONE)
     {
-        const s_cache_file_tag_dependency *dependency = cache_file_tag_dependency_lower_bound(
+        const s_cache_file_tag_parentage *parentage = cache_file_tag_parentage_lower_bound(
             graph->parentages.begin(), graph->parentages.end(), tag_index);
-        if (dependency->tag.index == tag_index)
-            resource_owner_traversal_mark_tag(&dependency_visitor, dependency);
+        if (parentage->child_tag.index == tag_index)
+            resource_owner_traversal_mark_parentage(&traversal, parentage);
     }
     for (long index = 0; result && index < graph->resources.count; index++)
     {

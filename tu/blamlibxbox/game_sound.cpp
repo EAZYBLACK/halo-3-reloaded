@@ -338,7 +338,7 @@ void game_sound_clear(long reason)
 static __forceinline long game_sound_impulse_new_for_object(long object_index, long sound_index, const s_sound_location *location, float volume)
 {
     long listener_index = -1;
-    if (object_unattached_impulse_sound_new_internal(object_index, sound_index, &listener_index))
+    if (should_actually_spatialize_for_object_sound(object_index, sound_index, &listener_index))
         return unattached_impulse_sound_new(sound_index, location, volume);
     return first_person_impulse_sound_new_internal(listener_index, object_index, sound_index, false, &location->position, volume);
 }
@@ -615,8 +615,8 @@ static __forceinline long game_sound_get_scripting_time(long definition_index)
 
 }
 // 0x1fcbd8: finds the listener that hears an unattached impulse sound for a user, and whether it plays at all
-// @address 0x20d328 object_unattached_impulse_sound_new_internal
-extern "C" bool object_unattached_impulse_sound_new_internal(long user_index, long definition_index, long *out_listener_index)
+// @address 0x20d328 should_actually_spatialize_for_object_sound
+extern "C" bool should_actually_spatialize_for_object_sound(long user_index, long definition_index, long *out_listener_index)
 {
     bool result = true;
     long listener_index = -1;
@@ -1845,7 +1845,7 @@ long first_person_impulse_sound_new_internal(
 extern "C" long object_unattached_impulse_sound_new(long object_index, long sound_index, const s_sound_location *location, float volume)
 {
     long listener_index = -1;
-    if (object_unattached_impulse_sound_new_internal(object_index, sound_index, &listener_index))
+    if (should_actually_spatialize_for_object_sound(object_index, sound_index, &listener_index))
         return unattached_impulse_sound_new(sound_index, location, volume);
     return first_person_impulse_sound_new_internal(listener_index, object_index, sound_index, false, &location->position, volume);
 }
@@ -1853,7 +1853,7 @@ extern "C" long object_unattached_impulse_sound_new(long object_index, long soun
 extern "C" long object_impulse_sound_new_at_marker(long object_index, long sound_index, long marker_name, const s_sound_location *location, float volume)
 {
     long listener_index = -1;
-    if (object_unattached_impulse_sound_new_internal(object_index, sound_index, &listener_index))
+    if (should_actually_spatialize_for_object_sound(object_index, sound_index, &listener_index))
         return unattached_impulse_sound_new(sound_index, location, volume);
     return first_person_impulse_sound_new_internal(listener_index, object_index, sound_index, marker_name == 157, &location->position, volume);
 }
@@ -2266,7 +2266,7 @@ static __forceinline bool game_sound_object_is_first_person_weapon(long user_ind
 long object_impulse_sound_new(long object_index, long definition_index, short node_index, const real_point3d *point, const real_vector3d *forward, float volume)
 {
     long user_index = -1;
-    bool first_person = !object_unattached_impulse_sound_new_internal(object_index, definition_index, &user_index) &&
+    bool first_person = !should_actually_spatialize_for_object_sound(object_index, definition_index, &user_index) &&
         game_sound_object_is_first_person_weapon(user_index, object_index);
     if (first_person)
         return first_person_weapon_sound_new_internal(user_index, object_index, definition_index, volume);

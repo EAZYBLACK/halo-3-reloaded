@@ -316,8 +316,8 @@ bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_millise
     return true;
 }
 
-// @address 0x222710 ?havok_notify_thread_running@@YAXPAX@Z
-void havok_notify_thread_running(void *field)
+// @address 0x222710 ?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z
+void __tls_set_g_player_control_globals_allocator(void *field)
 {
     player_control_globals = static_cast<s_player_control_globals *>(field);
 }

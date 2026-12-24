@@ -54,7 +54,7 @@ void game_sound_clear(long reason);
 void __tls_set_g_game_looping_sound_data_allocator(void *allocation);
 void __tls_set_g_game_sound_globals_allocator(void *allocation);
 void __tls_set_g_game_sound_scripted_impulses_allocator(void *address);
-extern "C" bool object_unattached_impulse_sound_new_internal(long user_index, long definition_index, long *out_listener_index);
+extern "C" bool should_actually_spatialize_for_object_sound(long user_index, long definition_index, long *out_listener_index);
 bool sound_attachment_is_sky(long object_index);
 bool looping_sound_definition_is_music(long definition_index);
 void update_spatialization_if_first_person(long object_index, char *spatialization, long *user_index);

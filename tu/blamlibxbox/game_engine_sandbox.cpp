@@ -400,7 +400,7 @@ extern "C" void map_variant_update(c_map_variant *variant)
         }
       }
     }
-    compute_total_damage(index);
+    update_helper_position(index);
   }
 }
 
@@ -2039,7 +2039,7 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long definition_
           c_map_variant *map_variant = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
           long quota_index = map_variant_find_quota_index(map_variant, object->definition_index);
           if (quota_index != -1) {
-            map_variant->adjust_active_object_count(quota_index, 1);
+            map_variant->recalculate_quota(quota_index, 1);
             simulation_action_game_map_variant_update_internal(object->map_variant_index, 8, 0);
           }
         }
@@ -2425,7 +2425,7 @@ void c_sandbox_engine::player_update(long player_index) const
 {
   c_game_engine::player_update(player_index);
   if (player_get(player_index)->unit_index != -1) {
-    update_local_player(player_index);
+    update_player(player_index);
     if (game_engine_sandbox_player_get_user(player_index) != -1)
       sandbox_engine_update_live_player(this, player_index);
   }
@@ -2709,8 +2709,8 @@ static __forceinline float game_engine_sandbox_local_player_distance_squared(con
   return dx * dx + dy * dy + dz * dz;
 }
 
-// @address 0x281a98 ?update_local_player@c_sandbox_engine@@QBAXJ@Z
-void c_sandbox_engine::update_local_player(long player_index) const
+// @address 0x281a98 ?update_player@c_sandbox_engine@@QBAXJ@Z
+void c_sandbox_engine::update_player(long player_index) const
 {
   player_datum *player = player_get(player_index);
   if (player_in_edit_mode(player_index)) {

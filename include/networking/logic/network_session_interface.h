@@ -25,7 +25,7 @@ e_network_session_class network_squad_session_get_session_class(void);
 long network_squad_session_get_maximum_player_count(void);
 bool network_squad_session_set_maximum_player_count(long maximum_player_count);
 long network_group_session_set_disable_host_election(long disable_host_election);
-bool network_squad_session_get_matchmaking_tip(long a, long index);
+bool network_squad_session_request_campaign_quit(long a, long index);
 bool network_squad_session_can_set_game_settings(void);
 bool network_squad_session_set_map_variant(const c_map_variant *map_variant);
 bool network_squad_session_set_film(const s_saved_film_description *film);
@@ -59,12 +59,12 @@ extern "C" bool network_session_get_membership(const s_network_session *session,
 	long *leader_peer_index, long *peer_count, unsigned long *peer_valid_mask, const s_network_session_peer **peers,
 	long *player_count, unsigned long *player_valid_mask, const s_network_session_player **players);
 extern "C" long network_life_cycle_session_get_campaign_active_primary_skulls(void);
-extern "C" long network_life_cycle_session_get_global_map_precache_status(void);
+extern "C" long network_life_cycle_session_get_campaign_active_secondary_skulls(void);
 extern "C" long network_life_cycle_session_get_campaign_metagame_scoring(void);
 extern "C" bool network_squad_session_end_game(void);
 extern "C" void network_session_interface_set_controller_desired_team(long controller_index, long desired_team_index);
 extern "C" void network_session_interface_remove_local_user(long user_index);
-extern "C" void network_session_update_team_indices(void);
+extern "C" void network_leaderboard_update_highest_skill(void);
 extern "C" void network_session_interface_update();
 void network_session_interface_update_local_state();
 

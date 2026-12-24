@@ -742,7 +742,7 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
         if ((type_bit & 1) != 0)
         {
             unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
-            ok = game_engine_unit_can_spawn_at_location_unobstructed(object->object.definition, &destination, false);
+            ok = game_engine_biped_can_spawn_at_location_unobstructed(object->object.definition, &destination, false);
         }
         else if ((type_bit & 2) != 0)
         {

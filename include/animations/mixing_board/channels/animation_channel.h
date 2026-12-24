@@ -154,7 +154,7 @@ public:
 private:
     bool setup_channel(const c_animation_channel_settings *settings);
     void prepare_animation_weights();
-    void note_all_future_and_past_events(long direction);
+    void internal_note_all_events(long direction);
     bool get_motion_data_for_frame(long frame_index, real_point3d *position, float *position_delta) const;
     t_short_fixed<13> compute_base_animation_weight() const;
     __forceinline float get_playback_rate() const { float playback_rate = m_playback_speed * get_authored_rate(); return playback_rate; }

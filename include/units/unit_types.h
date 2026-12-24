@@ -113,7 +113,7 @@ struct _unit_datum {
     float mouth_time;
     union {
         s_unit_weapon_set current_weapon_set;
-        // simulation_action_pickup_weapon transfers the complete set in one word.
+        // simulation_request_pickup_weapon transfers the complete set in one word.
         unsigned long current_weapon_set_storage;
         struct {
             short weapon_set_identifier;

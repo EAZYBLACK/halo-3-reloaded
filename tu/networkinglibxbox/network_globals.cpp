@@ -565,7 +565,7 @@ extern "C" void network_update(void)
         network_leaderboard_update_leaderboards();
         network_leaderboard_update_queries();
         network_leaderboard_update_writes_in_progress();
-        network_session_update_team_indices();
+        network_leaderboard_update_highest_skill();
         if (network_arbitration_globals.status == 1)
         {
             switch (g_online_arbitration_globals.arbitration_overlapped_task->get_task_state())

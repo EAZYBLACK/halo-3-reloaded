@@ -719,7 +719,7 @@ bool main_game_start(const game_options *options)
     game_create_objects(_game_create_from_main);
     game_create_players();
     bool zone_set_switched = false;
-    if (scenario_switch_zone_set(zone_set_index, true))
+    if (scenario_switch_zone_set_internal(zone_set_index, true))
         zone_set_switched = true;
     if (zone_set_switched)
     {

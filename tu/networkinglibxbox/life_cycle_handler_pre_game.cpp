@@ -195,7 +195,7 @@ void c_life_cycle_state_handler_pre_game::exit(c_life_cycle_state_handler *handl
         request.status = 1;
         state->get_session_parameters()->m_parameters.game_start_status.set(&request);
     }
-    ::network_squad_session_get_matchmaking_tip(0, -1);
+    ::network_squad_session_request_campaign_quit(0, -1);
     g_gui_error_manager.clear_error(0x20049, k_any_controller, 0);
     g_gui_error_manager.clear_error(0x20048, k_any_controller, 0);
 }

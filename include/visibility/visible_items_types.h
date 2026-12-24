@@ -15,7 +15,7 @@ struct s_object_hierarchy
     unsigned short visibility_object_index_count;
     union
     {
-        struct { render_objects_static_lighting_hierarchy_levels lod_transparency; short hierarchy_padding; };
+        struct { s_lod_transparency lod_transparency; short hierarchy_padding; };
         struct { long lod_transparency_word; short hierarchy_word_padding; };
     };
 };

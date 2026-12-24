@@ -33,7 +33,7 @@ bool effect_update_attached_sound(long effect_index, real_point3d *point, real_v
 void effect_handle_deleted_object(long effect_index);
 void effect_destroy(long effect_index, bool delete_messages);
 void effects_reset();
-void effect_generate_lens_flares(long effect_index, bool local_space);
+void effect_send_relocated_messages(long effect_index, bool local_space);
 void effect_update_beam_system(c_beam_system *system, float delta_time);
 bool dangerous_effects_near_player();
 void effects_object_model_state_changed(long object_index);

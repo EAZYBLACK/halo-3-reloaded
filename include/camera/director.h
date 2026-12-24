@@ -14,7 +14,7 @@ void __tls_set_g_hue_saturation_control_allocator(void *allocator);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_hue_saturation_control_allocator> g_hue_saturation_control_allocator;
 void director_script_camera(bool scripted);
-void director_setup_flying_camera_at_scenario_point(const char *name, long flag_index);
+void cinematic_object_create_cinematic_anchor(const char *name, long flag_index);
 
 class c_director;
 

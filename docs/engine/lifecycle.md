@@ -13,7 +13,7 @@ A system number is the zero-based row of [`g_game_systems`](../../tu/blamlibxbox
 | Structure BSP (world geometry) | [`initialize_for_new_structure_bsp`](../../tu/blamlibxbox/scenario.cpp#L725) dispatches added bits in ascending order after the resource checks. | [`main_game_dispose_from_old_structure_bsp`](../../tu/blamlibxbox/main_game.cpp#L497) clears cluster state, then calls [`dispose_from_old_structure_bsp_proc`](../../tu/blamlibxbox/main_game.cpp#L528) in reverse. There are 25 entries on each side. |
 | Designer and cinematic zones | [`initialize_for_new_non_bsp_zone_set`](../../tu/blamlibxbox/scenario.cpp#L427) receives added bits. | [`dispose_from_old_non_bsp_zone_set`](../../tu/blamlibxbox/scenario.cpp#L548) receives removed bits in reverse order. Only row 21, game state, has a non-empty procedure in each of these columns. |
 
-An easy name to misread is [`game_dispose_from_old_structure_bsp`](../../tu/blamlibxbox/game.cpp#L878). This helper copies and validates game options, seeds randomness and resets game flags during map startup. The similarly named `main_game_` function above performs the BSP disposal walk. Check the caller and signature before attributing a teardown.
+An easy name to misread is [`game_globals_initialize_for_new_map`](../../tu/blamlibxbox/game.cpp#L878). This helper copies and validates game options, seeds randomness and resets game flags during map startup. The similarly named `main_game_` function above performs the BSP disposal walk. Check the caller and signature before attributing a teardown.
 
 ## Zone change and cinematic interruption
 

@@ -21,9 +21,9 @@ struct s_font_cache_channel;
 
 extern "C" void font_reload(void);
 void tracking_data_initialize(void);
-extern "C" unsigned char font_cache_lru_pixel_is_locked(long unused, unsigned long handle);
+extern "C" unsigned char character_cache_locked_block_proc(long unused, unsigned long handle);
 extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle);
-extern "C" void character_cache_locked_block_proc(void *client_data, long character_data_index);
+extern "C" void character_cache_delete_block_proc(void *client_data, long character_data_index);
 extern "C" void font_cache_flush(void);
 extern "C" unsigned long font_cache_compute_hash(void *character_key);
 extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key);
@@ -48,7 +48,7 @@ struct s_font_cache_channel_block;
 struct font_cache_swap_definition;
 
 e_character_data_index character_data_allocate(c_font_cache *, e_font_index, s_font_cache_character_metrics *, long, const void *);
-void character_data_free(c_font_cache *font_cache, e_character_data_index character_data_index);
+void character_data_detach(c_font_cache *font_cache, e_character_data_index character_data_index);
 extern "C" long font_cache_try_and_get_character(void *, long, long, c_flags<long, unsigned long, 2>, void *, void *, void *);
 extern c_synchronized_long g_font_cache_initialized;
 extern s_font_cache_channel_block g_font_cache_channels;

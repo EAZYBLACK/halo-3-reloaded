@@ -8,13 +8,13 @@ class c_player_view;
 struct render_camera;
 struct render_objects_screen_effect_settings;
 struct render_player_view_observer_flags;
-struct render_objects_static_lighting_hierarchy_levels;
+struct s_lod_transparency;
 
 // Call-site views retained until the render interface types are unified.
 extern "C" {
 long visibility_collection_add_root_object(long object_index, const real_point3d *origin, float maximum_distance,
     unsigned long view_index, bool a, bool b, bool c, long index,
-    render_objects_static_lighting_hierarchy_levels levels, bool d, bool e, long mask);
+    s_lod_transparency levels, bool d, bool e, long mask);
 void atmosphere_fog_interface_get_sun_parameters(s_cluster_reference cluster, const void *setting, real_rgb_color *color, real_vector3d *direction);
 void render_method_submit_draw_mesh_part(unsigned __int64 a, void *b, void *c, void *d, long e, unsigned long *f, void *g);
 void player_view_render_lightmap_shadows(c_player_view *view);

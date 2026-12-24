@@ -55,8 +55,8 @@ struct s_network_session;
 
 extern "C" bool user_interface_session_set_name(const wchar_t *name, const wchar_t *session_name);
 extern "C" bool user_interface_group_try_and_get_session(s_network_session **session);
-extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *source, bool enabled);
-extern "C" unsigned char user_interface_squad_set_map_variant(const c_map_variant *source, bool enabled);
+extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_variant *source, bool enabled);
+extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const c_map_variant *source, bool enabled);
 extern "C" char *user_interface_game_settings_get_map_variant(void);
 extern "C" long user_interface_squad_get_join_mode(void);
 
@@ -85,7 +85,7 @@ extern "C" const char k_user_interface_session_source_file[];
 enum e_session_game_start_status user_interface_get_session_game_start_status(enum e_session_game_start_error *, unsigned long *);
 e_session_game_mode user_interface_get_session_game_mode(void);
 bool user_interface_squad_set_start_mode(enum e_network_game_start_mode);
-void user_interface_create_new_squad(e_network_session_class session_class);
+void user_interface_set_desired_multiplayer_mode(e_network_session_class session_class);
 bool user_interface_session_parameters_are_valid_for_ui_game_mode(class c_network_session_parameters const *);
 
 #endif // INTERFACE_USER_INTERFACE_SESSION_H

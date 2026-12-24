@@ -1297,7 +1297,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     // disc maps. A player is turned away only when the playlist has no game at all on a map they have (the picker
     // needs at least one game that is not marked "optional" to fill its four choices).
     unsigned long playable_content_mask = 0;
-    if (network_session_matchmaking_composition_session_state_valid() == 2)
+    if (multiplayer_game_hopper_game_set_load_status() == 2)
     {
         const s_hopper_game_set *game_set = &hopper_update_globals().game_set.decoded;
         for (long game_index = 0; game_index < game_set->count; game_index++)
@@ -1312,7 +1312,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     }
 #else
     unsigned long required_content_mask = 0;
-    if (network_session_matchmaking_composition_session_state_valid() == 2)
+    if (multiplayer_game_hopper_game_set_load_status() == 2)
     {
         const s_hopper_game_set *game_set = &hopper_update_globals().game_set.decoded;
         for (long game_index = 0; game_index < game_set->count; game_index++)
@@ -2195,7 +2195,7 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
 
         if (hopper_valid)
         {
-            long composition_status = network_session_matchmaking_composition_session_state_valid();
+            long composition_status = multiplayer_game_hopper_game_set_load_status();
             if (!error && composition_status == 1)
                 error = _session_game_start_error_hopper_specific_file_pending;
             else if (!failure && composition_status == 3)

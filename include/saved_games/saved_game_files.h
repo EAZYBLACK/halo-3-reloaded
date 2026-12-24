@@ -17,12 +17,12 @@ void saved_game_files_write_saved_game_state(const game_state_header *header, lo
 
 class c_content_catalogue;
 class c_map_variant;
-struct s_buffered_file_writer;
+struct c_aligned_buffered_file_writer;
 struct s_player_marketplace_user;
 
 extern "C" void game_state_call_after_load_procs(long arg);
 extern "C" void saved_game_files_delete_saved_game_state_blocking(long controller_index);
-extern "C" bool saved_game_write_metadata_to_open_file_internal(s_buffered_file_writer *writer);
+extern "C" bool aligned_buffered_file_writer_read_current_block_into_buffer(c_aligned_buffered_file_writer *writer);
 extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata_packed *metadata);
 bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
 extern "C" bool content_catalogue_content_item_get_game_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
@@ -86,7 +86,7 @@ long saved_game_files_get_personal_storage_content_item(e_controller_index contr
 
 template<long> class c_static_wchar_string;
 
-bool saved_game_files_create_saved_game_file_reference(enum e_controller_index, wchar_t const *, char const *, struct s_file_reference *, bool, bool);
+bool saved_game_files_create_personal_storage_file_reference(enum e_controller_index, wchar_t const *, char const *, struct s_file_reference *, bool, bool);
 extern "C" bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index controller_index, void *buffer, long buffer_size);
 bool saved_game_files_get_saved_game_state_header(e_controller_index controller_index, game_state_header *header, long header_size);
 extern "C" bool saved_game_files_get_content_item_file_path(long catalogue_index, long content_item_index, char *path, long max_path);

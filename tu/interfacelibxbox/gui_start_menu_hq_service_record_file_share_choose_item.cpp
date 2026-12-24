@@ -462,8 +462,8 @@ void c_gui_content_item_datasource::update_enumeration()
         long file_type = s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata.file_type);
         if (file_type != m_file_type)
             continue;
-        if (!c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
-                (e_controller_index)item_index, &m_items[m_content_item_count].file_reference))
+        if (!content_catalogue_content_item_get_game_file_reference(catalogue,
+                item_index, &m_items[m_content_item_count].file_reference))
             continue;
         m_items[m_content_item_count].state = 1;
         memcpy(&m_items[m_content_item_count].metadata, &metadata, sizeof(metadata));

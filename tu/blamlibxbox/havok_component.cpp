@@ -2629,18 +2629,18 @@ static __forceinline void havok_component_reserve_exactly(phys_array<T> *array, 
     if (array->get_sector_capacity() < capacity) {
         // match: 0x267318: see required_capacity below
         const int &element_size = (int)_rotl(sizeof(T), 0);
-        // match: 0x267318: both const-ref rotate temporaries keep object_header_data in r14 in build_creature_component; plain ints give r14 a constant 1
+        // match: 0x267318: both const-ref rotate temporaries keep object_header_data in r14 in build_scenery_component; plain ints give r14 a constant 1
         const int &required_capacity = (int)_rotl((unsigned long)capacity, 0);
         phys_array_util::reserve_array_storage(array, required_capacity, element_size);
     }
 }
-// @address 0x267318 ?build_creature_component@c_havok_component@@AAAXXZ
-void c_havok_component::build_creature_component()
+// @address 0x267318 ?build_scenery_component@c_havok_component@@AAAXXZ
+void c_havok_component::build_scenery_component()
 {
     bool built = false;
-    object_datum *creature = (object_datum *)object_get_and_verify_type(get_object_index(), 0x40);
-    s_object_definition *definition = (s_object_definition *)tag_get('crea', creature->definition_index);
-    float scale = creature->scale;
+    object_datum *scenery = (object_datum *)object_get_and_verify_type(get_object_index(), 0x40);
+    s_object_definition *definition = (s_object_definition *)tag_get('scen', scenery->definition_index);
+    float scale = scenery->scale;
     if (definition->model.index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
         // match: 0x267318: zero-bit rotate preserves 32-bit GPR value
@@ -3062,7 +3062,7 @@ void havok_component_construct(long havok_component_index)
         component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component(false, false);
         crate_set_flag(crate, 0, component->get_maximum_rigid_body_size() <= 1);
     } else if ((type_mask & 0x40) != 0) {
-        component->build_creature_component();
+        component->build_scenery_component();
     } else if ((type_mask & 0x1) != 0) {
         component->build_biped_component();
     } else if ((type_mask & 0x800) != 0) {

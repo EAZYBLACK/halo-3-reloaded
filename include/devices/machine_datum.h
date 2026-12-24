@@ -20,7 +20,7 @@ struct s_machine_datum : device_datum
         return *(c_flags_no_init<e_object_data_flags, unsigned long, 32> *)&flags;
     }
     c_flags_no_init<e_machine_flags, unsigned long, 32> machine_flags;
-    long door_open_ticks; // device_update increments +0x22c while the door is open.
+    long door_open_ticks; // machine_update increments +0x22c while the door is open.
     short pathfinding_policy;
     short door_machine_first_portal_index;
     short door_machine_portal_index_count;

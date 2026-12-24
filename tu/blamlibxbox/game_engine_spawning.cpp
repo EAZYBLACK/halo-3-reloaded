@@ -130,8 +130,8 @@ static __forceinline const phys_shape *game_engine_spawning_unit_shape(const bip
 #endif
 }
 
-// @address 0x28c2c8 ?game_engine_unit_can_spawn_at_location_unobstructed@@YA_NJPBTreal_point3d@@_N@Z
-bool game_engine_unit_can_spawn_at_location_unobstructed(long unit_definition_index, const real_point3d *location, bool)
+// @address 0x28c2c8 ?game_engine_biped_can_spawn_at_location_unobstructed@@YA_NJPBTreal_point3d@@_N@Z
+bool game_engine_biped_can_spawn_at_location_unobstructed(long unit_definition_index, const real_point3d *location, bool)
 {
   bool result = false;
   if (unit_definition_index != -1) {
@@ -230,7 +230,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
       bool valid;
       if (unit_definition_index != -1 && object_index != -1) {
         game_engine_spawning_get_spawn_location_for_biped(object_index, unit_definition_index, &origin);
-        valid = game_engine_unit_can_spawn_at_location_unobstructed(unit_definition_index, &origin, false);
+        valid = game_engine_biped_can_spawn_at_location_unobstructed(unit_definition_index, &origin, false);
       } else {
         valid = false;
       }

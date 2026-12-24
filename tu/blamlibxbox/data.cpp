@@ -205,8 +205,8 @@ s_data_array *data_new(const char *name, long maximum_count, long size, long ali
     return data;
 }
 
-// @address 0x1fc6d8 ?data_initialize_disconnected@@YAPAXPBDJJJPAVc_allocation_base@@@Z
-void *data_initialize_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator)
+// @address 0x1fc6d8 ?data_new_disconnected@@YAPAXPBDJJJPAVc_allocation_base@@@Z
+void *data_new_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator)
 {
 #ifdef HALO3_64BIT
     void *data = allocator->allocate((long)(sizeof(s_data_array) + (((maximum_count + 31) >> 5) << 2)), name);

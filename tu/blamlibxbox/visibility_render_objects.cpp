@@ -177,9 +177,9 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                 }
             }
             hierarchy->visibility_object_index_count = (unsigned short)added;
-            hierarchy->lod_transparency.lod_transparency[0] = 255;
-            hierarchy->lod_transparency.lod_transparency[1] = 255;
-            hierarchy->lod_transparency.lod_transparency[2] = 255;
+            hierarchy->lod_transparency.model_alpha = 255;
+            hierarchy->lod_transparency.instance_alpha = 255;
+            hierarchy->lod_transparency.shadow_alpha = 255;
             hierarchy->first_visibility_object_index = c_visible_items::get_objects_starting_index();
         } else {
             ok = false;

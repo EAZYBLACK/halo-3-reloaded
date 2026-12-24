@@ -285,7 +285,7 @@ void havok_memory_garbage_collect(void)
             int iterations = 0;
             while (true)
             {
-                if (!havok_cleanup_large_simulation_islands(level, reclaim, force, -1))
+                if (!havok_cull_objects(level, reclaim, force, -1))
                     break;
                 oversize = havok_memory_has_oversize_allocations();
                 condition = havok_get_memory_condition_type(0);

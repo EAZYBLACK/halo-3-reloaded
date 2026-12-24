@@ -1172,8 +1172,8 @@ void chud_expand_pixel32(unsigned long pixel, real_vector4d *color)
 
 
 
-// @address 0x49f730 ?begin_frame@c_chud_cortana_effect@@SAXXZ
-void c_chud_cortana_effect::begin_frame()
+// @address 0x49f730 ?cortana_effect_render_cortana_buffer@@YAXXZ
+void cortana_effect_render_cortana_buffer()
 {
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)17);
     if (g_rasterizer_alpha_blend_mode != 1)

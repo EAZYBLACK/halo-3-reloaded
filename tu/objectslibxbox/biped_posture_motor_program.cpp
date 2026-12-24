@@ -113,8 +113,8 @@ extern "C" long external_biped_posture_submit(long object_index,const c_motor_re
 
 
 
-// @address 0x3a4bc8 ?biped_bunker_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
-e_motor_program biped_bunker_move(long object_index, c_motor_request *request)
+// @address 0x3a4bc8 ?biped_posture_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
+e_motor_program biped_posture_move(long object_index, c_motor_request *request)
 {
     e_motor_program result = _motor_program_none;
     mover_datum *biped = posture_object_datum_get(object_index);

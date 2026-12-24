@@ -253,21 +253,21 @@ struct s_saved_game_files_write_buffer_task
 };
 
 struct s_saved_game_files_buffered_file_writer {
-    s_buffered_file_writer writer;
+    c_aligned_buffered_file_writer writer;
     char buffer[0x1000];
     __forceinline s_saved_game_files_buffered_file_writer(s_file_reference *file)
     {
-        writer.file = file;
-        writer.buffer = buffer;
-        writer.buffer_size = sizeof(buffer);
-        writer.buffer_position = 0;
+        writer.m_file = file;
+        writer.m_write_buffer = buffer;
+        writer.m_write_buffer_size = sizeof(buffer);
+        writer.m_write_buffer_count = 0;
     }
     __forceinline void flush()
     {
-        if (writer.buffer_position > 0)
+        if (writer.m_write_buffer_count > 0)
         {
-            file_write(writer.file, writer.buffer_size, writer.buffer);
-            writer.buffer_position = 0;
+            file_write(writer.m_file, writer.m_write_buffer_size, writer.m_write_buffer);
+            writer.m_write_buffer_count = 0;
         }
     }
 };
@@ -1790,44 +1790,44 @@ long c_static_wchar_string<k_maximum_count>::length() const
 }
 template long c_static_wchar_string<1024>::length() const;
 
-// @address 0x216500 saved_game_write_metadata_to_open_file_internal
-extern "C" bool saved_game_write_metadata_to_open_file_internal(s_buffered_file_writer *writer)
+// @address 0x216500 aligned_buffered_file_writer_read_current_block_into_buffer
+extern "C" bool aligned_buffered_file_writer_read_current_block_into_buffer(c_aligned_buffered_file_writer *writer)
 {
     bool success = true;
     unsigned long read_size = 0;
-    unsigned long position = writer->file->position;
-    if (position != file_get_eof(writer->file))
+    unsigned long position = writer->m_file->position;
+    if (position != file_get_eof(writer->m_file))
     {
-        position = writer->file->position;
-        unsigned long eof = file_get_eof(writer->file);
-        if (eof > writer->buffer_size)
-            read_size = writer->buffer_size;
+        position = writer->m_file->position;
+        unsigned long eof = file_get_eof(writer->m_file);
+        if (eof > writer->m_write_buffer_size)
+            read_size = writer->m_write_buffer_size;
         else
-            read_size = file_get_eof(writer->file);
-        if (!file_read(writer->file, read_size, true, writer->buffer) || !file_set_position(writer->file, position, true))
+            read_size = file_get_eof(writer->m_file);
+        if (!file_read(writer->m_file, read_size, true, writer->m_write_buffer) || !file_set_position(writer->m_file, position, true))
             success = false;
     }
-    memset(writer->buffer, 0, writer->buffer_size - read_size);
+    memset(writer->m_write_buffer, 0, writer->m_write_buffer_size - read_size);
     return success;
 }
-// @address 0x1b8088 buffered_file_write
-extern "C" bool buffered_file_write(s_buffered_file_writer *writer, const void *data, long size)
+// @address 0x1b8088 aligned_buffered_file_writer_write
+extern "C" bool aligned_buffered_file_writer_write(c_aligned_buffered_file_writer *writer, const void *data, long size)
 {
     const char *source = (const char *)data;
     bool success = true;
     while (success && size > 0) {
-        long write_size = writer->buffer_size - writer->buffer_position;
+        long write_size = writer->m_write_buffer_size - writer->m_write_buffer_count;
         if (size <= write_size)
             write_size = size;
-        if (writer->buffer_position == 0 && !saved_game_write_metadata_to_open_file_internal(writer)) {
+        if (writer->m_write_buffer_count == 0 && !aligned_buffered_file_writer_read_current_block_into_buffer(writer)) {
             success = false;
             break;
         }
-        memcpy(writer->buffer + writer->buffer_position, source, write_size);
-        writer->buffer_position += write_size;
-        if (writer->buffer_position == writer->buffer_size) {
-            success = file_write(writer->file, writer->buffer_size, writer->buffer);
-            writer->buffer_position = 0;
+        memcpy(writer->m_write_buffer + writer->m_write_buffer_count, source, write_size);
+        writer->m_write_buffer_count += write_size;
+        if (writer->m_write_buffer_count == writer->m_write_buffer_size) {
+            success = file_write(writer->m_file, writer->m_write_buffer_size, writer->m_write_buffer);
+            writer->m_write_buffer_count = 0;
         }
         size -= write_size;
         source += write_size;
@@ -2468,7 +2468,7 @@ static long saved_game_files_collect_autosave_targets(
 
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
         long content_item = saved_game_files_get_personal_storage_content_item((e_controller_index)controller_index, true);
-        if (content_item != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item, true)) {
+        if (content_item != -1 && content_catalogue_content_item_mount(catalogue, content_item, true)) {
             char container_root[256];
             if (content_catalogue_content_item_get_directory_file_path(catalogue, content_item, container_root, sizeof(container_root), 1)) {
                 s_saved_game_async_autosave_target &target = targets[target_count];
@@ -2686,7 +2686,7 @@ extern "C" void saved_game_files_delete_personal_storage_for_player_count(long c
 
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
     long content_item = saved_game_files_get_personal_storage_content_item((e_controller_index)controller_index, false);
-    if (content_item != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item, true)) {
+    if (content_item != -1 && content_catalogue_content_item_mount(catalogue, content_item, true)) {
         char container_root[256];
         if (content_catalogue_content_item_get_directory_file_path(catalogue, content_item, container_root, sizeof(container_root), 1)) {
             const char *header_name = 0;
@@ -2761,7 +2761,7 @@ static bool saved_game_files_get_game_state_options_for_player_count(
 
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
     long content_item = saved_game_files_get_personal_storage_content_item(controller_index, false);
-    if (content_item == -1 || !((s_content_item *)catalogue)->make_ready_for_access(content_item, true))
+    if (content_item == -1 || !content_catalogue_content_item_mount(catalogue, content_item, true))
         return false;
 
     char container_root[256];
@@ -2857,7 +2857,7 @@ bool saved_game_files_get_saved_game_state_header(e_controller_index controller_
 
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
     long content_item = saved_game_files_get_personal_storage_content_item(controller_index, false);
-    if (content_item == -1 || !((s_content_item *)catalogue)->make_ready_for_access(content_item, true))
+    if (content_item == -1 || !content_catalogue_content_item_mount(catalogue, content_item, true))
         return false;
 
     char container_root[256];
@@ -2985,7 +2985,7 @@ extern "C" long saved_game_files_read(long catalogue_index, long content_item_in
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[catalogue_index];
     long result = -1;
     char path[264];
-    if (((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true)) {
+    if (content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
         if (saved_game_files_get_content_item_file_path(catalogue_index, content_item_index, path, 256)) {
 #if !defined(_XBOX) || defined(__clang__)
             if (content_catalogue_content_item_get_game_content_type(catalogue, content_item_index) == _game_content_type_map)
@@ -3005,7 +3005,7 @@ extern "C" long saved_game_files_write(long catalogue_index, long content_item_i
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[catalogue_index];
     long result = -1;
     char path[264];
-    if (((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true)) {
+    if (content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
         if (!saved_game_files_get_content_item_file_path(catalogue_index, content_item_index, path, 256) ||
             !content_catalogue_content_item_set_saved_game_metadata(catalogue, content_item_index, &((const s_blffile_saved_game_file *)buffer)->get_metadata()) ||
             (result =
@@ -3029,10 +3029,10 @@ extern "C" e_async_completion saved_game_files_update_metadata_callback(s_async_
         e_game_content_type content_type = content_catalogue_content_item_get_game_content_type(catalogue, bitmap_task->content_item_index);
         if ((unsigned int)game_content_type_to_saved_game_file_type(content_type) <= 13) {
             s_file_reference file;
-            if (::c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
-                    (e_controller_index)bitmap_task->content_item_index, (s_file_reference *)&file))
+            if (content_catalogue_content_item_get_game_file_reference(catalogue,
+                    bitmap_task->content_item_index, (s_file_reference *)&file))
             {
-                if (((s_content_item *)catalogue)->make_ready_for_access(bitmap_task->content_item_index, true)) {
+                if (content_catalogue_content_item_mount(catalogue, bitmap_task->content_item_index, true)) {
                     s_saved_game_item_metadata_packed metadata;
                     unsigned __int64 identifier;
                     memset(&metadata, 0, sizeof(metadata));
@@ -3075,7 +3075,7 @@ extern "C" e_async_completion saved_game_files_create_callback(s_async_task *tas
         long content_item_index;
         if (saved_game_files_create_content_item_file(create_task->controller_index, content_type, (const wchar_t *)create_task->path, file_name,
             &file, &content_item_index) &&
-            content_item_index != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true)) {
+            content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
             if (::file_create(&file))
                 success = true;
             content_catalogue_content_item_unmount(catalogue, content_item_index, true);
@@ -3113,7 +3113,7 @@ extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_sav
                     }
                 }
             } else if (task->state == 1) {
-                if (((s_content_item *)catalogue)->make_ready_for_access(task->content_item_index, false)) {
+                if (content_catalogue_content_item_mount(catalogue, task->content_item_index, false)) {
                     success = true;
                     task->state = 2;
                 }
@@ -3451,9 +3451,9 @@ static __forceinline bool saved_game_files_valid_handle(void *handle)
     return handle != 0 && handle != (void *)-1;
 }
 
-// @address 0x1fd8a8 saved_game_files_delete_callback
+// @address 0x1fd8a8 async_perform_operation_between_files
 // its one caller (0x1e9f60) passes the source path, the callback and the priority/category constants
-extern "C" long saved_game_files_delete_callback(const char *source_path, const char *destination_path, long, long, long,
+extern "C" long async_perform_operation_between_files(const char *source_path, const char *destination_path, long, long, long,
     long, long, long, long, long, s_async_task *task, void *callback, c_synchronized_long *done,
     void **source_handle, void **destination_handle)
 {
@@ -3625,8 +3625,8 @@ e_async_completion saved_game_files_copy_file_into_content_item_callback(s_async
                     e_game_content_type content_type = content_catalogue_content_item_get_game_content_type(catalogue, content_item_index);
                     file_type = game_content_type_to_saved_game_file_type(content_type);
                     if ((unsigned long)file_type <= 13 &&
-                        ::c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
-                            (e_controller_index)content_item_index, (s_file_reference *)&file) &&
+                        content_catalogue_content_item_get_game_file_reference(catalogue,
+                            content_item_index, (s_file_reference *)&file) &&
                         content_catalogue_content_item_retrieve_saved_game_metadata_internal(catalogue, content_item_index))
                     {
                         memset(&metadata, 0, sizeof(metadata));
@@ -3731,7 +3731,7 @@ extern "C" long saved_game_files_create_content_item_and_copy_file(
                 task.catalogue_index = catalogue_index;
                 task.content_item_index = content_item_index;
                 task.validate = 1;
-                result = saved_game_files_delete_callback("cache1:\\sf_snippet.film", path, 0, 1, 0, 0, 1, 2, 8, 5,
+                result = async_perform_operation_between_files("cache1:\\sf_snippet.film", path, 0, 1, 0, 0, 1, 2, 8, 5,
                     (s_async_task *)&task, (void *)saved_game_files_copy_file_into_content_item_callback,
                     completion, &task.source_handle, &task.destination_handle);
                 *out_content_item_index = content_item_index;
@@ -3759,7 +3759,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
             if (saved_game_files_create_content_item_file(task->controller_index, _game_content_type_shot, task->display_name,
                 (const char *)::saved_game_files_get_saved_game_file_name(_saved_game_file_type_shot), task->file, task->content_item_index) &&
                     *task->content_item_index != -1 &&
-                ((s_content_item *)catalogue)->make_ready_for_access(*task->content_item_index, true) &&
+                content_catalogue_content_item_mount(catalogue, *task->content_item_index, true) &&
                     ::file_create((s_file_reference *)task->file))
             {
                 content_catalogue_content_item_flush(catalogue, *task->content_item_index, true);
@@ -3799,8 +3799,8 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
     return done || !success;
 }
 
-// @address 0x1fa2f0 ?saved_game_files_create_saved_game_file_reference@@YA_NW4e_controller_index@@PB_WPBDPAUs_file_reference@@_N4@Z
-bool saved_game_files_create_saved_game_file_reference(
+// @address 0x1fa2f0 ?saved_game_files_create_personal_storage_file_reference@@YA_NW4e_controller_index@@PB_WPBDPAUs_file_reference@@_N4@Z
+bool saved_game_files_create_personal_storage_file_reference(
     enum e_controller_index p0, wchar_t const *p1, char const *p2, struct s_file_reference *p3, bool p4, bool p5)
 {
     (void)p4;
@@ -3876,7 +3876,7 @@ extern "C" void saved_game_files_write_map_autosave(bool)
 
     c_file_reference file(path.m_string, 2);
     s_saved_game_files_buffered_file_writer file_writer(&file);
-    buffered_file_write(&file_writer.writer, &file_data, sizeof(file_data));
+    aligned_buffered_file_writer_write(&file_writer.writer, &file_data, sizeof(file_data));
     file_writer.flush();
     if (file.m_open)
         file_close(&file);

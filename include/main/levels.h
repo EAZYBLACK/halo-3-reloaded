@@ -30,7 +30,7 @@ extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count);
 extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long name_size);
 // TU2 (guessed names)
 extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, char *name, long name_size);
-extern "C" char *levels_path_get_actual_real_physical_path(const char *path, char *result);
+extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result);
 extern "C" bool levels_legendary_dlc_maps_available();
 extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_datum *result);
 extern "C" unsigned char levels_is_index_in_range(const s_cache_file_resource_element_set *set, long index);

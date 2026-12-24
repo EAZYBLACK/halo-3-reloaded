@@ -254,8 +254,8 @@ bool g_motion_blur_enabled = true;
 }
 
 
-// @address 0x1632f0 ?setup_camera@c_lightmap_shadows_view@@SAXJ@Z
-void c_lightmap_shadows_view::setup_camera(long user_index)
+// @address 0x1632f0 ?render_objects_prepare_for_window@@YAXJ@Z
+void render_objects_prepare_for_window(long user_index)
 {
     s_render_object_first_person_globals *globals = &render_object_globals;
     globals->object_index = -1;
@@ -593,8 +593,8 @@ __forceinline void c_rasterizer::inl_set_vertex_shader_constant(long start_regis
     get_device()->SetVertexShaderConstantF(start_register, (const float *)constant_data, vector4f_count);
 }
 
-// @address 0x474990 ?submit_visibility_and_render@c_lightmap_shadows_view@@QAAXMMJJ@Z
-void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, float resolution_scale, long object_index, long model_index)
+// @address 0x474990 ?render_ambient@c_lightmap_shadows_view@@QAAXMMJJ@Z
+void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution_scale, long object_index, long model_index)
 {
     c_lightmap_shadows_view *view = this;
     long shadow_size = (long)((float)c_rasterizer::render_globals.shadow_size * resolution_scale);
@@ -609,7 +609,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     render_lightmap_shadows_push_markers();
     view->render_submit_visibility();
     c_view::begin(view);
-    c_rasterizer::setup_targets_dynamic_light();
+    c_rasterizer::setup_targets_shadow_apply();
     c_view::end();
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     render_lightmap_shadows_color_write(7);
@@ -945,7 +945,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     bounds.x0 = bounds.y0 = 0;
     bounds.x1 = bounds.y1 = (short)resolve_size;
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, &bounds, 0, 0);
-    c_rasterizer::setup_targets_dynamic_light();
+    c_rasterizer::setup_targets_shadow_apply();
     c_view::end();
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
@@ -1202,7 +1202,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                 bool visible = false;
                 if (!object_is_hidden(object_index))
                     visible = true;
-                if (object_index != ignored_object_index && object->parent_object_index == -1 && visible && hierarchy->lod_transparency.lod_transparency[2] != 0)
+                if (object_index != ignored_object_index && object->parent_object_index == -1 && visible && hierarchy->lod_transparency.shadow_alpha != 0)
                 {
                     float scale = 0.0f;
                     if (c_player_view::get_current())
@@ -1229,12 +1229,12 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                             global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
                         if (definition->lightmap_shadow_mode == 3 && definition->model.index != -1)
                         {
-                            submit_visibility_and_render((float)hierarchy->lod_transparency.lod_transparency[2] * (1.0f / 255.0f), scale, object_index, definition->model.index);
+                            render_ambient((float)hierarchy->lod_transparency.shadow_alpha * (1.0f / 255.0f), scale, object_index, definition->model.index);
                             rendered = true;
                         }
                     }
                     if (!rendered)
-                        submit_visibility_and_render((float)hierarchy->lod_transparency.lod_transparency[2] * (1.0f / 255.0f), scale);
+                        submit_visibility_and_render((float)hierarchy->lod_transparency.shadow_alpha * (1.0f / 255.0f), scale);
                     c_visible_items::pop_marker();
                     shadow_count++;
                 }

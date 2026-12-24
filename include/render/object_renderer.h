@@ -28,7 +28,7 @@ public:
   static void render_lights(e_entry_point entry_point);
   static void render_shadows_generate(c_rasterizer::e_z_buffer_mode z_buffer_mode);
   static void submit_visibility(long render);
-  static void render_object_context_mesh_part(s_context_mesh_part *part, e_entry_point entry_point);
+  static void setup_shared_state_for_mesh_part(s_context_mesh_part *part, bool allow_redundant_state_filtering);
   static void render_object_context_instances(
       s_context_mesh_part *part, e_entry_point entry_point, unsigned long *instance_mask, long stencil_index, long flags);
   static long add_context_mesh_part(struct s_mesh_part_counter *counter, struct s_render_object_info *info, unsigned long *data,

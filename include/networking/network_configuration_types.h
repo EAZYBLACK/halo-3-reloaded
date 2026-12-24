@@ -278,8 +278,8 @@ struct s_network_configuration
     float position_update_distance_remote;
     float vehicle_position_update_distance;
     float vehicle_position_update_distance_remote;
-    float supercombine_minimum_time;
-    float supercombine_minimum_distance;
+    float object_refresh_minimum_time;
+    float object_refresh_minimum_distance;
     float trigger_mispredict_time;
     float weapon_ticks_seconds;
     float weapon_ticks_threshold;
@@ -456,7 +456,7 @@ typedef char network_configuration_player_count_offset[(offsetof(s_network_confi
 typedef char network_configuration_ranges_offset[(offsetof(s_network_configuration, ranges) == 0x410) ? 1 : -1];
 typedef char network_configuration_actor_timeout_offset[(offsetof(s_network_configuration, simulation_actor_control_timeout) == 0x438) ? 1 : -1];
 typedef char network_configuration_records_offset[(offsetof(s_network_configuration, records) == 0x71c) ? 1 : -1];
-typedef char network_configuration_supercombine_offset[(offsetof(s_network_configuration, supercombine_minimum_time) == 0xdb4) ? 1 : -1];
+typedef char network_configuration_object_refresh_offset[(offsetof(s_network_configuration, object_refresh_minimum_time) == 0xdb4) ? 1 : -1];
 typedef char network_configuration_replication_limit_offset[(offsetof(s_network_configuration, replication_request_limit) == 0xdec) ? 1 : -1];
 typedef char network_configuration_theater_offset[(offsetof(s_network_configuration, maximum_theater_player_count) == 0x1330) ? 1 : -1];
 typedef char network_configuration_alpha_offset[(offsetof(s_network_configuration, alpha_locked_down) == 0x1638) ? 1 : -1];
@@ -478,7 +478,7 @@ typedef char network_configuration_drop_weapon_delay_offset[(offsetof(s_network_
     + _simulation_event_type_weapon_drop * sizeof(s_simulation_event_configuration)
     + offsetof(s_simulation_event_configuration, delay_msec) == 0x5f4) ? 1 : -1];
 typedef char network_configuration_grenade_release_delay_offset[(offsetof(s_network_configuration, event_relevance)
-    + _simulation_event_type_unit_grenade_release * sizeof(s_simulation_event_configuration)
+    + _simulation_event_type_unit_throw_release * sizeof(s_simulation_event_configuration)
     + offsetof(s_simulation_event_configuration, delay_msec) == 0x644) ? 1 : -1];
 typedef char network_configuration_melee_damage_delay_offset[(offsetof(s_network_configuration, event_relevance)
     + _simulation_event_type_unit_melee_damage * sizeof(s_simulation_event_configuration)

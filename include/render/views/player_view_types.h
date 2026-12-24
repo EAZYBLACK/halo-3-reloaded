@@ -6,11 +6,11 @@
 #include "render/ui_view.h"
 #include "render/views/occlusion_view.h"
 
-extern "C" void player_view_setup_lighting(long view_index, long user_index);
+extern "C" void render_prepare_for_window(long view_index, long user_index);
 
 class c_player_view : public c_world_view
 {
-    friend void player_view_setup_lighting(long view_index, long user_index);
+    friend void render_prepare_for_window(long view_index, long user_index);
 protected:
     static c_player_view *x_current_player_view;
 public:
@@ -73,7 +73,6 @@ public:
     virtual void compute_visibility();
     virtual void render_submit_visibility();
 protected:
-    static void static_lighting_setup_internals(long user_index);
     void render_static_lighting();
     void submit_occlusion_tests(bool render_objects, bool render_decals);
 protected:

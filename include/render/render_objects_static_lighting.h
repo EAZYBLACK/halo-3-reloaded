@@ -8,7 +8,7 @@
 
 union real_point3d;
 struct render_lighting;
-struct render_objects_static_lighting_hierarchy_levels;
+struct s_lod_transparency;
 
 void interpolate_scalar(float *value, float target, float rate);
 bool render_object_is_first_person(long player_index, long object_index);
@@ -22,8 +22,8 @@ class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cached_object_render_states_allocator> g_cached_object_render_states_allocator;
 render_lighting *object_update_cached_render_lighting(long object_index, float value);
-void render_object_calculate_alphas(long object_index, const real_point3d *position, float, long object_type,
-    bool time_fade, bool cached_alpha, render_objects_static_lighting_hierarchy_levels *alphas);
+void render_object_calculate_lod_transparency(long object_index, const real_point3d *position, float, long object_type,
+    bool time_fade, bool cached_alpha, s_lod_transparency *alphas);
 extern "C" const render_lighting *object_get_cached_render_lighting(long object_index);
 
 struct s_render_objects_static_lighting_setup;

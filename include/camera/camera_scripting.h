@@ -12,7 +12,7 @@ template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_camera_script_globals_allocator> g_camera_script_globals_allocator;
-void scripted_camera_set_animation_relative(long graph_index, long animation_name, long object_index,
+void scripted_camera_set_animation_relative_with_speed_loop_offset(long graph_index, long animation_name, long object_index,
     short flag_index, float playback_scale, bool looping, float start_fraction);
 void scripted_camera_set(short point_index, short ticks, long object_index);
 void scripted_camera_set_pan(short point_index, short ticks);
@@ -20,7 +20,7 @@ void scripted_camera_pan(short set_index, short point_index, short duration_tick
     short acceleration_ticks, float initial_scale, short deceleration_ticks, float final_scale);
 void cinematic_camera_set_easing_in(float seconds, float scale, float field_of_view, float i, float j, float k);
 void cinematic_camera_set_easing_out(float seconds);
-void scripted_camera_set_animation_relative(long bsp_index, long camera_index, long object_index, short name_index);
+void scripted_camera_set_animation_relative_with_speed_loop_offset(long bsp_index, long camera_index, long object_index, short name_index);
 void scripted_camera_set_field_of_view(float field_of_view, short ticks);
 void scripted_camera_game_tick(void);
 extern "C" void cinematic_lights_initialize_for_shot(long item_index);

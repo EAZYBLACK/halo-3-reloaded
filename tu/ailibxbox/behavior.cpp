@@ -2527,8 +2527,8 @@ void behavior_huddle_flush_firing_points(long huddle_actor_index, c_behavior_sta
     joint->huddle.position = FP_REF_NONE;
 }
 
-// @address 0x5490e0 ?cs_stow@@YA_NJPAVc_behavior_state@@@Z
-bool cs_stow(long actor_index, c_behavior_state *)
+// @address 0x5490e0 ?behavior_broken_activate@@YA_NJPAVc_behavior_state@@@Z
+bool behavior_broken_activate(long actor_index, c_behavior_state *)
 {
     ::actor_stow_weapon(actor_index, false, false);
     return true;
@@ -2640,8 +2640,8 @@ bool vehicle_charge_angle_valid(long actor_index, character_vehicle_properties *
     return valid;
 }
 
-// @address 0x549b20 behavior_vehicle_charge_activate
-extern "C" float behavior_vehicle_charge_activate(long actor_index)
+// @address 0x549b20 vehicle_charge_get_min_weapon_range
+extern "C" float vehicle_charge_get_min_weapon_range(long actor_index)
 {
     character_weapon_properties *properties = actor_weapon_properties_get(actor_index);
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
@@ -2677,7 +2677,7 @@ bool behavior_vehicle_charge_activate_with_duration(long actor_index, c_behavior
     if (actor->target_prop_index != NONE) {
         object_datum *vehicle = (object_datum *)object_get_and_verify_type(actor->root_vehicle_index, 2);
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle->definition_index);
-        float distance = behavior_vehicle_charge_activate(actor_index);
+        float distance = vehicle_charge_get_min_weapon_range(actor_index);
         float minimum_distance = properties->charge_minimum_distance;
         if (minimum_distance > distance)
             distance = minimum_distance;
@@ -9879,8 +9879,8 @@ bool behavior_vehicle_fight_perform(long actor_index, c_behavior_state *state)
     }
     return result;
 }
-// @address 0x560390 ?behavior_perimeter_perform@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_perimeter_perform(long actor_index, c_behavior_state *state)
+// @address 0x560390 ?behavior_flank_perform@@YA_NJPAVc_behavior_state@@@Z
+bool behavior_flank_perform(long actor_index, c_behavior_state *state)
 {
     flank_state_data *data = (flank_state_data *)state;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
@@ -10769,7 +10769,7 @@ short behavior_vehicle_charge_get_desire(long actor_index, const s_behavior_inpu
         if (target_prop_index != NONE && !pref_unreachable(target_prop_index) && actor_vehicle_charge_allowed(actor_index)) {
             prop_ref_datum *reference = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, target_prop_index);
             prop_state *target = prop_state_get(reference);
-            float activate_range = behavior_vehicle_charge_activate(actor_index);
+            float activate_range = vehicle_charge_get_min_weapon_range(actor_index);
             float minimum = properties->charge_minimum_distance;
             if (minimum > activate_range)
                 activate_range = minimum;
@@ -15120,8 +15120,8 @@ static __forceinline unsigned char behavior_unit_use_equipment(long unit_index)
 }
 
 
-// @address 0x563920 ?bubbleshield_get_impulse@@YAXJ@Z
-void bubbleshield_get_impulse(long actor_index)
+// @address 0x563920 ?actor_attach_equipment@@YAXJ@Z
+void actor_attach_equipment(long actor_index)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     unit_datum *unit = (unit_datum *)BEHAVIOR_DATUM_GET(object_header_data, s_object_header, actor->unit_index)->datum;
@@ -15922,7 +15922,7 @@ extern "C" short equipment_get_impulse(long actor_index, const s_behavior_input 
                 }
                 break;
             case 0:
-                bubbleshield_get_impulse(actor_index);
+                actor_attach_equipment(actor_index);
                 break;
             case 2:
                 actor_throw_equipment(actor_index, 1);
@@ -16586,7 +16586,7 @@ child_entry behavior_broken_children[6] = {
 };
 
 // @address 0x7e4610 ?broken_behavior@@3VMutex_group@@A
-Mutex_group broken_behavior = Mutex_group(15, 0x3f7007ff, behavior_broken_get_desire, 0, cs_stow,
+Mutex_group broken_behavior = Mutex_group(15, 0x3f7007ff, behavior_broken_get_desire, 0, behavior_broken_activate,
     0, 1, behavior_broken_decide, 6, behavior_broken_children);
 
 // @address 0x7e458c ?huddle_impulse@@3VBehavior_impulse@@A
@@ -16689,7 +16689,7 @@ Primitive_behavior stalk_behavior = Primitive_behavior(32, 0x3fd00780, behavior_
 
 // @address 0x7e5bc0 ?flank_behavior@@3VPrimitive_behavior@@A
 Primitive_behavior flank_behavior = Primitive_behavior(33, 0x3ff007f8, behavior_flank_get_desire,
-    behavior_flank_next, behavior_flank_activate, behavior_flank_deactivate, -1, behavior_perimeter_perform,
+    behavior_flank_next, behavior_flank_activate, behavior_flank_deactivate, -1, behavior_flank_perform,
     behavior_update_look_and_timer);
 
 // @address 0x7e48d8 ?berserk_wander_impulse@@3VBehavior_impulse@@A

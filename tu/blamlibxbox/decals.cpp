@@ -1829,7 +1829,7 @@ float c_decal::shader_function_callback(long object_index, long function_name, l
 {
     if (function_name != _string_id_holiday)
         return x_currently_submitting_decal->m_age / x_currently_submitting_decal->m_lifespan;
-    return game_time_get_holiday();
+    return compute_holiday();
 }
 
 

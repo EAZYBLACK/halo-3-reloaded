@@ -11,7 +11,7 @@
 // @address 0xeb378 ?reset@c_animation_channel@@QAAXXZ
 // @address 0xece18 ?paused@c_animation_channel@@QBA_NXZ
 // @address 0xeff40 ?get_dominant_animation_id@c_animation_channel@@QBA?AVc_animation_id@@XZ
-// @address 0xf00d0 ?note_all_future_and_past_events@c_animation_channel@@AAAXJ@Z
+// @address 0xf00d0 ?internal_note_all_events@c_animation_channel@@AAAXJ@Z
 // @address 0xf2270 animation_channel_compute_base_weight
 // @address 0x10e038 animation_channel_get_blended_animation_data
 // @address 0x312e00 animation_data_get_pill_offset_for_frame
@@ -162,8 +162,8 @@ void c_animation_channel::set_frame_position(float frame_position)
     float last_frame = (float)(animation->frame_count - 1);
     this->m_frame_position = MIN(MAX(frame_position, k_real_zero), last_frame);
     this->m_frame_ratio = animation->get_playback_ratio_from_frame_position(this->m_frame_position);
-    this->note_all_future_and_past_events(0);
-    this->note_all_future_and_past_events(1);
+    this->internal_note_all_events(0);
+    this->internal_note_all_events(1);
     if (last_frame <= this->m_frame_position)
     {
         this->m_frame_ratio = k_real_one;
@@ -660,7 +660,7 @@ float c_animation_channel::get_playback_time_remaining() const
 }
 
 // Direction selects pending events (1) or handled events (0).
-void c_animation_channel::note_all_future_and_past_events(long direction)
+void c_animation_channel::internal_note_all_events(long direction)
 {
     m_future_event_flags.clear();
     if (valid()) {
@@ -1061,7 +1061,7 @@ bool c_animation_channel::update_to_frame_position(
     float relative_start_frame = compute_relative_frame_index(primary_animation, dominant_animation, start_frame);
     float relative_end_frame = compute_relative_frame_index(primary_animation, dominant_animation, end_frame);
 
-    note_all_future_and_past_events(0);
+    internal_note_all_events(0);
     m_past_event_flags |= m_event_flags;
     m_event_flags = c_flags<e_animation_frame_event_types, unsigned short, 13>(0);
     m_state_flags.set(_animation_state_active_bit, false);
@@ -1164,7 +1164,7 @@ bool c_animation_channel::update_to_frame_position(
         m_state_flags.set(_animation_state_playback_complete_bit, !animation_channel_looping_enabled(this));
     }
 
-    note_all_future_and_past_events(1);
+    internal_note_all_events(1);
     return m_state_flags.test(_animation_state_active_bit);
 }
 

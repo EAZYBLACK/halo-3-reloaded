@@ -207,7 +207,7 @@ class c_player_profile_interface { public:
     void update(e_controller_index controller_index);
     long get_total_achievement_points() const;
     // TU2 (12070): also takes the model, region and permutation being checked (see the default case).
-    bool get_hidden_unlockable_unlocked(long unlockable, long character, long region, char selection) const;
+    bool get_unlockable_unlocked(long unlockable, long character, long region, char selection) const;
     // match: 0x495028: existing inline twin of the placed out-of-line getter.
     __forceinline bool get_map_completed_at_difficulty_level_inline(long table, long level, e_campaign_difficulty_level difficulty) const
     {

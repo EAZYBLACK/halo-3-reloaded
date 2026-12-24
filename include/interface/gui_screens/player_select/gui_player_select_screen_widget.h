@@ -257,7 +257,7 @@ public:
     friend void ::gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen);
 
 private:
-    bool update_player_information(short player_index);
+    bool set_medal_focus(short player_index);
     void update_rematch_timer();
 public:
     s_player_identifier m_target_player_identifier;

@@ -553,7 +553,7 @@ void cs_vehicle_speed_instantaneous(long actor_index, long script_index, float s
         if (actor->driver)
         {
             float direction = 0.0f;
-            object_scripting_set_velocity(actor->root_vehicle_index, speed, 0.0f, 0.0f);
+            object_scripting_set_velocity2(actor->root_vehicle_index, speed, 0.0f, 0.0f);
             script->vehicle_speed = speed;
             script->vehicle_speed_valid = 1;
             if ((float)fabs(speed) >= 1.5f)

@@ -100,7 +100,7 @@ struct s_network_session_host_owner;
 // @address 0x9c770 ?user_interface_squad_exists@@YA_NXZ
 // @address 0x3cb590 ?user_interface_game_settings_get_game_variant@@YAPBVc_game_variant@@XZ
 // @tu0-address 0x211560 user_interface_session_get_player_profile_summary
-// @address 0x48fdc0 ?user_interface_create_new_squad@@YAXW4e_network_session_class@@@Z
+// @address 0x48fdc0 ?user_interface_set_desired_multiplayer_mode@@YAXW4e_network_session_class@@@Z
 
 
 static __forceinline int game_mode(void)
@@ -1237,7 +1237,7 @@ long user_interface_session_get_player_index(struct s_player_identifier const * 
   return result;
 }
 
-// @address 0x48fdc0 ?user_interface_create_new_squad@@YAXW4e_network_session_class@@@Z
+// @address 0x48fdc0 ?user_interface_set_desired_multiplayer_mode@@YAXW4e_network_session_class@@@Z
 
 static __forceinline long user_interface_controller_get_next_controller(long controller)
 {
@@ -1285,7 +1285,7 @@ extern "C" int user_interface_squad_restart(int session_class)
   return result;
 }
 
-void user_interface_create_new_squad(e_network_session_class session_class)
+void user_interface_set_desired_multiplayer_mode(e_network_session_class session_class)
 {
   for (long controller = user_interface_controller_get_next_controller(-1);
        controller != -1;
@@ -1376,7 +1376,7 @@ extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *identifie
 extern "C" unsigned char user_interface_squad_set_multiplayer_map(const c_map_variant *request)
 {
   bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live && !request->m_built_in;
-  return user_interface_squad_set_map_variant(request, enabled);
+  return user_interface_squad_set_multiplayer_map_internal(request, enabled);
 }
 
 static __forceinline bool user_interface_session_global_string(long id, c_static_wchar_string<1024> *text)
@@ -1487,7 +1487,7 @@ extern "C" void user_interface_session_string_verify_update()
               }
             }
             if (name_valid || description_valid)
-              user_interface_squad_set_game_variant(&variant, false);
+              user_interface_squad_set_game_variant_internal(&variant, false);
           }
         }
         else if (index == 1)
@@ -1527,7 +1527,7 @@ extern "C" void user_interface_session_string_verify_update()
               }
             }
             if (name_valid || description_valid)
-              user_interface_squad_set_map_variant(&variant, false);
+              user_interface_squad_set_multiplayer_map_internal(&variant, false);
           }
         }
         else if (index == 2)
@@ -1552,7 +1552,7 @@ extern "C" void user_interface_session_string_verify_update()
               }
             }
             if (name_valid)
-              user_interface_squad_set_film(&film, false);
+              user_interface_squad_set_film_internal(&film, false);
           }
         }
         task_slot.state = 0;
@@ -1568,8 +1568,8 @@ extern "C" void user_interface_session_string_verify_update()
   }
 }
 
-// @address 0x484048 user_interface_squad_set_game_variant
-extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *source, bool enabled)
+// @address 0x484048 user_interface_squad_set_game_variant_internal
+extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_variant *source, bool enabled)
 {
   bool result;
   if (source)
@@ -1624,10 +1624,10 @@ extern "C" bool user_interface_squad_set_game_variant_with_verify(const c_game_v
 {
   bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live &&
                  !(((const c_game_engine_base_variant *)variant->m_variant_storage)->m_flags.test(_base_variant_flags_built_in));
-  return user_interface_squad_set_game_variant(variant, enabled);
+  return user_interface_squad_set_game_variant_internal(variant, enabled);
 }
-// @address 0x483c40 user_interface_squad_set_map_variant
-extern "C" unsigned char user_interface_squad_set_map_variant(const c_map_variant *source, bool enabled)
+// @address 0x483c40 user_interface_squad_set_multiplayer_map_internal
+extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const c_map_variant *source, bool enabled)
 {
   char utf8_description[128];
   char scenario_path[256];
@@ -1681,8 +1681,8 @@ extern "C" unsigned char user_interface_squad_set_map_variant(const c_map_varian
   return result;
 }
 
-// @address 0x484288 user_interface_squad_set_film
-extern "C" bool user_interface_squad_set_film(const s_saved_film_description *source, bool enabled)
+// @address 0x484288 user_interface_squad_set_film_internal
+extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_description *source, bool enabled)
 {
   bool result = false;
   bool valid = true;

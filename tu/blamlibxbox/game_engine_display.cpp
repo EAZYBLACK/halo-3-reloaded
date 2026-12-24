@@ -72,8 +72,8 @@ static __forceinline c_game_variant *game_engine_display_current_variant()
 }
 // match: 0x2abba8: /Ot keeps and+cmpwi-cr6 split plus the wider frame; /O1 fuses and. and shrinks pdata 4f04->4d04 (also covers 0x29a880 mulhw divide).
 #pragma optimize("t", on)
-// @address 0x2abba8 ?game_engine_render_ui@@YAXJ@Z
-void game_engine_render_ui(long user_index)
+// @address 0x2abba8 ?game_engine_render_fade_to_black@@YAXJ@Z
+void game_engine_render_fade_to_black(long user_index)
 {
     if ((unsigned long)user_index <= 3) {
         if (tls_game_engine_globals()->fade_to_black_cache_latch & (1 << user_index)) {

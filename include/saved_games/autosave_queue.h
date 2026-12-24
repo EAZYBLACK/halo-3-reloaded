@@ -28,6 +28,6 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
 extern "C" bool saved_game_files_filename_match(long category, const s_file_reference *reference);
 extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_handler *queue);
 
-extern "C" void delete_incomplete_files();
+extern "C" void autosave_queue_initialize_for_new_map();
 
 #endif // SAVED_GAMES_AUTOSAVE_QUEUE_H

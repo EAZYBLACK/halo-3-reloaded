@@ -40,13 +40,13 @@ void biped_calculate_melee_target_parameters(long biped_index, long target_index
     s_biped_melee_target_parameters *parameters);
 bool biped_fix_position(long biped_index, long ignore_object_index, const real_point3d *position_a,
     const real_point3d *position_b, real_point3d *position_c, float unknown_float, float scale, bool h, bool use_physics_pill);
-void biped_exit_seat_end(long biped_index, long seat_index);
+void biped_pill_clear_obstacle(long biped_index, long seat_index);
 void biped_handle_footfall_events(long biped_index, const s_animation_event_data *animation_event_data);
 long biped_calculate_better_melee_target(long unit_index, long target_index, long current_target);
 void biped_bumped_object(long biped_index, long object_index, const real_vector3d *normal);
 bool biped_bring_ragdoll_inside_world(long biped_index, bool flag, const real_point3d *position, float radius);
 void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real_matrix4x3 *node_matrices);
-bool biped_update_melee_turning(long object_index, real_vector3d *aiming_vector);
+bool biped_calculate_melee_aiming(long object_index, real_vector3d *aiming_vector);
 void biped_get_autoaim_pill(long biped_index, union real_point3d *position, union real_vector3d *vector, float *radius);
 bool biped_can_trade_weapon_with_player(long player_index, long unit_index);
 extern "C" void biped_dash(long biped_index, long target_unit_index, long unknown, bool forced);

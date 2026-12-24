@@ -29,7 +29,7 @@ static __forceinline long data_allocation_size(long maximum_count, long size, lo
 }
 
 s_data_array *data_new(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator);
-void *data_initialize_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator);
+void *data_new_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator);
 void data_dispose(s_data_array *data);
 
 // Mark the array valid and clear all entries.

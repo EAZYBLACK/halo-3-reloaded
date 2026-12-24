@@ -29,7 +29,7 @@ struct s_data_compress_file_writer
     long m_count;
     long m_size;
     s_file_reference file;
-    s_buffered_file_writer buffered_writer;
+    c_aligned_buffered_file_writer buffered_writer;
     char buffer[4096];
     s_online_files_encrypted_writer encrypted_writer;
 };
@@ -87,7 +87,7 @@ extern "C" unsigned char data_compress_encrypted_writer_initialize(s_online_file
 static __forceinline bool data_compress_encrypted_writer_flush(s_online_files_encrypted_writer *writer, long size)
 {
     XeCryptAesCbc(writer->aes_state, data_compress_output_buffer, size, data_compress_output_buffer, writer->feedback, true);
-    bool success = buffered_file_write(writer->writer, data_compress_output_buffer, size);
+    bool success = aligned_buffered_file_writer_write(writer->writer, data_compress_output_buffer, size);
     writer->pending_size = 0;
     writer->written_size += size;
     return success;
@@ -166,7 +166,7 @@ extern "C" unsigned char data_compress_encrypted_writer_finish(s_online_files_en
         if ((pending_size & 15) != 0)
             size = (pending_size | 15) + 1;
         XeCryptAesCbc(writer->aes_state, data_compress_output_buffer, size, data_compress_output_buffer, writer->feedback, true);
-        success = buffered_file_write(writer->writer, data_compress_output_buffer, size);
+        success = aligned_buffered_file_writer_write(writer->writer, data_compress_output_buffer, size);
         writer->written_size += size;
     }
     z_deflateEnd(&writer->stream);

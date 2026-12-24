@@ -249,14 +249,13 @@ static __forceinline unsigned long start_menu_game_editor_milliseconds()
 class c_controller_input_message;
 class c_dialog_result_message;
 
-// @address 0x2961c0 ?load_progress_ui@c_start_menu_game_editor@@IAA_NW4e_controller_index@@PAUs_file_reference@@@Z
-bool c_start_menu_game_editor::load_progress_ui(e_controller_index controller_index, s_file_reference *reference)
+// @address 0x2961c0 content_catalogue_content_item_get_game_file_reference
+extern "C" bool content_catalogue_content_item_get_game_file_reference(const c_content_catalogue *catalogue, long content_item_index, s_file_reference *reference)
 {
     bool success = false;
     c_saved_game_scope_lock lock;
-    const c_content_catalogue *catalogue = static_cast<const c_content_catalogue *>(static_cast<const void *>(this));
     if (content_catalogue_has_storage_device(catalogue)) {
-        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, static_cast<long>(controller_index));
+        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (content_item != 0)
             success = content_item->get_file_reference(reference);
     }

@@ -5,7 +5,7 @@
 
 union real_point3d;
 
-bool game_engine_unit_can_spawn_at_location_unobstructed(long unit_definition_index, const real_point3d *location, bool);
+bool game_engine_biped_can_spawn_at_location_unobstructed(long unit_definition_index, const real_point3d *location, bool);
 long game_engine_find_best_player_respawn_object_index(long player_index, bool);
 void game_engine_add_starting_equipment(long unit_index);
 bool game_engine_should_spawn_player(long player_index);

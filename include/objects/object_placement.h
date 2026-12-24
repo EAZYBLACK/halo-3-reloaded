@@ -23,7 +23,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
 
 class c_scenario_resource_registry;
 struct s_game_non_bsp_zone_set;
-void object_placement_prepare_for_designer_zone_set_switch(
+void object_placement_prepare_for_non_bsp_zone_set_switch(
     const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set, c_scenario_resource_registry *pending_zone_registry);
 
 void object_activation_regions_initialize(void);
@@ -133,7 +133,7 @@ struct scenario;
 struct scenario_object_palette_entry;
 
 scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scenario_data, const s_scenario_object *scenario_object);
-void object_placement_deactivate_on_zone_set_switch(long object_index, long zone_set_index);
+void destroy_child_objects_from_marker_name(long object_index, long zone_set_index);
 void object_placement_create_global_objects(long game_mode, bool only_unplaced);
 void object_placement_create_active_zone_set_objects(long mode);
 extern "C" void item_multiplayer_at_rest_state_initialize(long object_index);

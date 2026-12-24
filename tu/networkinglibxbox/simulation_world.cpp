@@ -2162,7 +2162,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                             boot_mask |= bit;
                     }
                     if (boot_mask != 0)
-                        simulation_watcher_boot_machine((c_simulation_watcher *)world->m_watcher, boot_mask,
+                        simulation_watcher_boot_machines((c_simulation_watcher *)world->m_watcher, boot_mask,
                             _network_session_boot_quick_disconnect);
 
                     long join_count = 0;
@@ -2182,7 +2182,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                         elapsed = network_time_since(layout->m_join_start_time) + elapsed;
                     bool timed_out = elapsed >= config->simulation_join_total_timeout;
                     if (timed_out)
-                        simulation_watcher_boot_machine((c_simulation_watcher *)world->m_watcher, join_mask,
+                        simulation_watcher_boot_machines((c_simulation_watcher *)world->m_watcher, join_mask,
                             _network_session_boot_reason_in_game_join_timed_out);
                     else
                         world->drop_simulation_from_active_to_joining();

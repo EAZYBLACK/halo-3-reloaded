@@ -4,7 +4,7 @@
 // Functions defined in tu/blamlibxbox/game_time.cpp.
 
 enum e_game_time_holiday;
-extern "C" e_game_time_holiday game_time_compute_holiday(void);
+extern "C" e_game_time_holiday game_time_get_holiday(void);
 
 float game_time_get_safe_in_seconds();
 void game_time_set_rate_scale_direct(float rate_scale);

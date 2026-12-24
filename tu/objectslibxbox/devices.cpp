@@ -1083,8 +1083,8 @@ static __forceinline bool devices_update_object_has_animation_manager(long objec
     return (unsigned short)object->animation.offset != 0xffff;
 }
 
-// @address 0xfc7f8 ?device_update@@YA_NJ@Z
-bool device_update(long object_index)
+// @address 0xfc7f8 ?machine_update@@YA_NJ@Z
+bool machine_update(long object_index)
 {
     s_machine_datum *device = (s_machine_datum *)object_header_get(object_index)->datum;
     s_control_definition *definition = (s_control_definition *)tag_get(0, device->definition_index);

@@ -54,7 +54,7 @@ class c_gui_list_widget;
 // @address 0x49e4f8 ??0s_runtime_screen_widget_definition@@QAA@XZ
 // @address 0x49c600 ?dispose@c_gui_screen_widget@@UAAXXZ
 // @address 0x49c830 ?post_initialize@c_gui_screen_widget@@UAAXXZ
-// @address 0x49d300 ?swap_display_group_block@c_gui_screen_widget@@AAAXXZ
+// @address 0x49d300 ?post_update@c_gui_screen_widget@@AAAXXZ
 // @address 0x49c3c8 ?reconstruct@c_gui_screen_widget@@UAAXXZ
 // @address 0x49c910 ?load_display_group@c_gui_screen_widget@@AAAPAVc_gui_group_widget@@PBUs_runtime_screen_widget_definition@@W4e_display_group_type@1@J@Z
 // @address 0x49cba8 ?dispose_display_group@c_gui_screen_widget@@AAAXPAVc_gui_group_widget@@@Z
@@ -966,8 +966,8 @@ void c_gui_screen_widget::create_and_add_child_widgets_from_definition(s_runtime
     }
 }
 
-// @address 0x49d300 ?swap_display_group_block@c_gui_screen_widget@@AAAXXZ
-void c_gui_screen_widget::swap_display_group_block()
+// @address 0x49d300 ?post_update@c_gui_screen_widget@@AAAXXZ
+void c_gui_screen_widget::post_update()
 {
     for (long i = 0; i < k_display_group_type_count; ++i)
     {

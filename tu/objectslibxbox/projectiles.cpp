@@ -2816,7 +2816,7 @@ static __forceinline void projectiles_translate_attachment_lens_flare(const tran
     long effect_index = attachment->effect_index;
     if (!projectiles_translate_effect_try_and_get(effect_index))
         return;
-    effect_generate_lens_flares(effect_index, false);
+    effect_send_relocated_messages(effect_index, false);
 }
 static __forceinline void projectiles_translate_attachment_lens_flares(unsigned long count, translate_attachment *attachment)
 {

@@ -9,7 +9,7 @@
 struct s_online_files_encrypted_writer
 {
     unsigned char key[16];
-    s_buffered_file_writer *writer;
+    c_aligned_buffered_file_writer *writer;
     z_stream_s stream;
     s_blam_zlib_memory zlib_memory;
     unsigned char feedback[16];

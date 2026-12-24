@@ -1053,7 +1053,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int objective_index)
             actor_flood_eject_parasite(iterator.actor_index);
             actor_kill(iterator.actor_index, false, true);
         } else if (type == 11) {
-            object_destroy_internal(view->unit_index, -1, -1, 0, 0);
+            object_destroy_with_information(view->unit_index, -1, -1, 0, 0);
         }
     }
     ai_index_actor_iterator_new(ai_index, &iterator);

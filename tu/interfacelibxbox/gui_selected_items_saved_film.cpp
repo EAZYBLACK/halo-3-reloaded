@@ -168,7 +168,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
     } else {
         c_content_catalogue *catalogue = &content_catalogues().catalogues[this->controller_index];
         int content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &this->file_reference);
-        if (content_item != -1 && ((unsigned char)((s_content_item *)catalogue)->make_ready_for_access(content_item, 1))) {
+        if (content_item != -1 && ((unsigned char)content_catalogue_content_item_mount(catalogue, content_item, 1))) {
             work.saved_success.value = 0;
             work.saved_complete.value = 0;
             int task = saved_game_files_read(this->controller_index, content_item, &work.film,
@@ -561,7 +561,7 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
             if (content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &entry)) {
                 if (entry.file_type == 11 || entry.file_type == 12) {
                     if (gui_saved_film_subitem_datasource_film_matches_category(screen, &entry) &&
-                        c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue, (e_controller_index)index,
+                        content_catalogue_content_item_get_game_file_reference(catalogue, index,
                             (s_file_reference *)&reference))
                     {
                         long slot = screen->saved_film_count++;

@@ -43,7 +43,7 @@ public:
     virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
     void begin_selected_item_text_edit(e_controller_index controller_index, bool edit_name, bool edit_description);
     void begin_saved_game_file_save_changes(e_controller_index controller, const wchar_t *name, const wchar_t *description);
-    void load_progress_ui();
+    void post_error_for_save_game_item_failure();
     void dispose_progress_ui(bool force);
     void restore_focus_to_selected_category();
     void begin_deletion_of_selected_item(e_controller_index controller);

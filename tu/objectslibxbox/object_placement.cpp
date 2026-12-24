@@ -477,8 +477,8 @@ extern "C" long object_placement_create_from_simulation(const s_simulation_objec
 }
 
 
-// @address 0x350718 ?object_placement_deactivate_on_zone_set_switch@@YAXJJ@Z
-void object_placement_deactivate_on_zone_set_switch(long object_index, long zone_set_index)
+// @address 0x350718 ?destroy_child_objects_from_marker_name@@YAXJJ@Z
+void destroy_child_objects_from_marker_name(long object_index, long zone_set_index)
 {
     s_model_variant *variant;
     object_datum *object = object_get(object_index);
@@ -500,7 +500,7 @@ void object_placement_deactivate_on_zone_set_switch(long object_index, long zone
                     object_datum *child = object_get(child_index);
                     long next_index = child->next_object_index;
                     if ((bool)((child->flags >> 26) & 1) && child->child_variant_index == region_index && !simulation_query_object_is_predicted(child_index))
-                        ::object_destroy_internal(child_index, -1, -1, 0, 0);
+                        ::object_destroy_with_information(child_index, -1, -1, 0, 0);
                     child_index = next_index;
                 }
             }
@@ -687,8 +687,8 @@ static __forceinline structure_bsp *object_placement_structure_bsp_definition_ge
 }
 
 
-// @address 0x346e68 ?object_placement_prepare_for_designer_zone_set_switch@@YAXPBUs_game_non_bsp_zone_set@@0PAVc_scenario_resource_registry@@@Z
-void object_placement_prepare_for_designer_zone_set_switch(
+// @address 0x346e68 ?object_placement_prepare_for_non_bsp_zone_set_switch@@YAXPBUs_game_non_bsp_zone_set@@0PAVc_scenario_resource_registry@@@Z
+void object_placement_prepare_for_non_bsp_zone_set_switch(
     const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set, c_scenario_resource_registry *pending_zone_registry)
 {
     c_object_iterator<object_datum> iterator;

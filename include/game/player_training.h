@@ -10,7 +10,7 @@ struct player_action;
 
 void player_training_examine_action(long player_index, struct player_action const * action);
 void player_training_notify_kill(long player_index, long object_index, unsigned char damage_reporting_info);
-void player_training_load_profiles(void);
+void player_training_update_players_from_profiles(void);
 void player_training_update_player(long player_index);
 void player_training_handle_saved_game(long saved_game_index);
 bool unit_in_driving_seat(long unit_index, long seat_index, bool include_any_driver);

@@ -33,7 +33,7 @@ struct s_screen_handle : s_datum_header
 
 extern "C" c_gui_screen_widget *gui_alert_screen_widget_get_current_alert_ui_for_window(e_window_index window_index);
 extern "C" void window_manager_play_input_sound(int override_index, int input_type, unsigned int input_component);
-extern "C" void window_manager_add_widgets_to_render_list_recursive(void);
+extern "C" void user_interface_networking_in_progress_update(void);
 
 extern "C" void window_manager_begin_transition_out(c_window_manager *window_manager, c_gui_screen_widget *screen, int animation_mode);
 

@@ -418,7 +418,7 @@ __forceinline void c_content_catalogue::initialize(long controller_index)
         bool bit2 = m_flags.test(2);
         bool bit3 = m_flags.test(3);
         content_catalogue_initialize(this, controller_index);
-        m_data = (s_data_array *)data_initialize_disconnected("content items", 151, sizeof(s_content_item), 0, &g_overlapped_allocation);
+        m_data = (s_data_array *)data_new_disconnected("content items", 151, sizeof(s_content_item), 0, &g_overlapped_allocation);
         m_flags.set(2, bit2);
         m_flags.set(3, bit3);
     }
@@ -639,7 +639,7 @@ extern "C" void controllers_process_messages()
             bool handled = false;
             switch (xenon_type)
             {
-            case 4:
+            case c_xenon_message::_signed_in_users_changed:
             {
                 long controllers = ((const c_xenon_message *)message)->get_event_value();
                 for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))
@@ -650,10 +650,10 @@ extern "C" void controllers_process_messages()
                 handled = true;
                 break;
             }
-            case 6:
+            case c_xenon_message::_input_devices_changed:
                 handled = controller_globals().controller_event_pending = true;
                 break;
-            case 5:
+            case c_xenon_message::_profile_settings_changed:
             {
                 long controllers = ((const c_xenon_message *)message)->get_event_value();
                 unsigned char *enumeration_pending = c_controller_achievement_storage().enumeration_pending;

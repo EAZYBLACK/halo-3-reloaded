@@ -1922,9 +1922,9 @@ s_animation_transform::s_animation_transform() :
 
 
 
-// @address 0x502420 ??0c_xenon_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
-c_xenon_message::c_xenon_message(long value, e_controller_index controller, e_window_index window, long) :
-    c_message(_message_type_change_display_group, _start_menu_string_start_menu, controller, window), m_xenon_message_type((e_xenon_message_type)value), m_event_value(-1)
+// @address 0x502420 ??0c_start_menu_custom_message@@QAA@W4e_message_type@0@W4e_controller_index@@W4e_window_index@@J@Z
+c_start_menu_custom_message::c_start_menu_custom_message(e_message_type message_type, e_controller_index controller, e_window_index window, long) :
+    c_message(_message_type_start_menu_custom, _start_menu_string_start_menu, controller, window), m_start_menu_message_type(message_type), m_target(-1)
 {
 }
 

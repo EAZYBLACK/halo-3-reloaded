@@ -413,7 +413,7 @@ void c_simulation_watcher::handle_player_leave_game(long player_index)
                     m_world->m_next_update_number, network_time_get());
                 port_write_error(text);
 #endif
-                ::network_squad_session_get_matchmaking_tip(3, observer_channel_index);
+                ::network_squad_session_request_campaign_quit(3, observer_channel_index);
             }
         }
         simulation_watcher_world_mark_player_pending_deletion(m_world, player_index);
@@ -489,8 +489,8 @@ long c_simulation_watcher::get_machine_index_by_identifier(const s_machine_ident
   return result;
 }
 
-// @address 0x3ee668 simulation_watcher_boot_machine
-extern "C" void simulation_watcher_boot_machine(c_simulation_watcher *watcher, unsigned long mask,
+// @address 0x3ee668 simulation_watcher_boot_machines
+extern "C" void simulation_watcher_boot_machines(c_simulation_watcher *watcher, unsigned long mask,
     e_network_session_boot_reason reason)
 {
     long machine_index = 0;

@@ -20,7 +20,7 @@ void damage_handle_vehicle_exit(long object_index, long vehicle_index);
 short object_model_targets_destroyed(long object_index, long marker_name);
 long armor_modifier_bsearch_proc(const void *a, const void *b, const void *context);
 void object_set_damage_taking_internal(long owner, unsigned char flag);
-void object_destroy_internal(long object_index, long owner_player_index, long damage_owner_object_index, unsigned char argument, unsigned char silent);
+void object_destroy_with_information(long object_index, long owner_player_index, long damage_owner_object_index, unsigned char argument, unsigned char silent);
 void damage_data_new(s_damage_data *damage, long definition_index);
 void object_damage_constraints(long object_index, unsigned short broken_constraints, unsigned short loosened_constraints);
 bool object_constraint_is_broken(long object_index, e_physics_model_constraint_type constraint_type, long constraint_index);
@@ -37,7 +37,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
 void object_damage_new(long object_index);
 bool object_damage_update(long object_index);
 extern "C" void object_scripting_cannot_die(unsigned long object_index, bool pinned);
-extern "C" void compute_total_damage(long index);
+extern "C" void update_helper_position(long index);
 extern "C" long hs_object_list_get_element(long list_index, short count);
 
 union real_point3d;

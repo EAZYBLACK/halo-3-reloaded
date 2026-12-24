@@ -389,7 +389,7 @@ extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int 
 // @address 0x7dbeac g_simulation_player_respawn_request_event_definition
 // @address 0x7dbeb0 g_simulation_player_editor_request_event_definition
 // @address 0x7dbeec g_simulation_unit_enter_vehicle_event_definition
-// @address 0x7dbefc g_simulation_unit_grenade_release_event_definition
+// @address 0x7dbefc g_simulation_unit_throw_release_event_definition
 // @address 0x7dbf00 g_simulation_unit_melee_initiate_event_definition
 // @address 0x7dbf04 g_simulation_unit_melee_damage_event_definition
 // @address 0x7dbf0c g_simulation_vehicle_flip_event_definition
@@ -408,7 +408,7 @@ extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int 
 // @address 0x7dbec0 g_simulation_breakable_surface_damage_event_definition
 // @address 0x7dbef0 g_simulation_unit_exit_vehicle_event_definition
 // @address 0x7dbef4 g_simulation_unit_board_vehicle_event_definition
-// @address 0x7dbef8 g_simulation_unit_grenade_initiate_event_definition
+// @address 0x7dbef8 g_simulation_unit_throw_initiate_event_definition
 // @address 0x7dbf40 g_simulation_projectile_attached_event_definition
 // @address 0x7dbf48 g_simulation_projectile_impact_effect_event_definition
 // @address 0x7dbf68 g_simulation_weapon_fire_event_definition
@@ -475,7 +475,7 @@ void simulation_game_register_types(c_simulation_type_collection *simulation_typ
  types->register_event_definition(12,&g_simulation_unit_exit_vehicle_event_definition);
  types->register_event_definition(13,&g_simulation_weapon_fire_event_definition);
  types->register_event_definition(14,&g_simulation_weapon_reload_event_definition);
- types->register_event_definition(15,&g_simulation_unit_grenade_initiate_event_definition);
+ types->register_event_definition(15,&g_simulation_unit_throw_initiate_event_definition);
  types->register_event_definition(16,&g_simulation_unit_melee_initiate_event_definition);
  types->register_event_definition(17,&g_simulation_weapon_pickup_event_definition);
  types->register_event_definition(18,&g_simulation_weapon_put_away_event_definition);
@@ -483,7 +483,7 @@ void simulation_game_register_types(c_simulation_type_collection *simulation_typ
  types->register_event_definition(20,&g_simulation_vehicle_flip_event_definition);
  types->register_event_definition(21,&g_simulation_vehicle_trick_event_definition);
  types->register_event_definition(22,&g_simulation_device_touch_event_definition);
- types->register_event_definition(23,&g_simulation_unit_grenade_release_event_definition);
+ types->register_event_definition(23,&g_simulation_unit_throw_release_event_definition);
  types->register_event_definition(24,&g_simulation_unit_melee_damage_event_definition);
  types->register_event_definition(25,&g_simulation_unit_melee_clang_event_definition);
  types->register_event_definition(26,&g_simulation_unit_enter_vehicle_event_definition);

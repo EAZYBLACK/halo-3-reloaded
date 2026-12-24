@@ -2289,7 +2289,7 @@ void hs_initialize(void)
 {
     char name[256];
 
-    g_hs_syntax_data = (s_data_array *)data_initialize_disconnected("script node", 0xf000, 0x18, 0, &g_runtime_state_allocation);
+    g_hs_syntax_data = (s_data_array *)data_new_disconnected("script node", 0xf000, 0x18, 0, &g_runtime_state_allocation);
     tls_object_list_header_data() = data_new("object list header", 0x30, 0xc, 0, (c_allocation_base *)&g_hs_object_list_header_allocator);
     csnzprintf(name, sizeof(name), "%s reference", "list object");
     tls_list_object_reference_data() = data_new(name, 0x80, 0xc, 0, (c_allocation_base *)&g_hs_object_list_reference_allocator);

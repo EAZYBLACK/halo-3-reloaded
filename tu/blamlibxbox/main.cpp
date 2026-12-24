@@ -283,10 +283,10 @@ extern "C" {
 
 struct s_main_crash_report_writer
 {
-    s_file_reference *file;
-    char *buffer;
-    long buffer_size;
-    long buffer_position;
+    s_file_reference *m_file;
+    char *m_write_buffer;
+    long m_write_buffer_size;
+    long m_write_buffer_count;
     char m_buffer[4096];
 };
 
@@ -1019,7 +1019,7 @@ void main_prepare_for_switch_zone_set(int zone_set_index)
 // @address 0x1ba1b0 ?main_switch_zone_set_private@@YAXXZ
 void main_switch_zone_set_private()
 {
-    bool success = scenario_switch_zone_set(main_globals.switch_to_zone_set_index, true);
+    bool success = scenario_switch_zone_set_internal(main_globals.switch_to_zone_set_index, true);
     chud_messaging_special_load(false);
     if (!success)
         main_game_load_panic();
@@ -1531,20 +1531,20 @@ extern "C" int write_crash_text_buffer_to_disk()
     s_main_crash_report_writer writer;
     c_main_crash_report_path crash_report_path;
 
-    writer.buffer = 0;
-    writer.buffer_size = 0;
-    writer.buffer_position = 0;
+    writer.m_write_buffer = 0;
+    writer.m_write_buffer_size = 0;
+    writer.m_write_buffer_count = 0;
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
         "crash_user_input.txt");
     file_reference_create_from_path(&reference, crash_report_path.m_path.m_string, false);
     bool opened = ::file_create(&reference) && file_open(&reference, 2, &error);
 
-    writer.file = &reference;
-    writer.buffer = writer.m_buffer;
-    writer.buffer_size = sizeof(writer.m_buffer);
-    writer.buffer_position = 0;
+    writer.m_file = &reference;
+    writer.m_write_buffer = writer.m_buffer;
+    writer.m_write_buffer_size = sizeof(writer.m_buffer);
+    writer.m_write_buffer_count = 0;
     g_main_crash_report_globals.buffer[1023] = 0;
-    bool written = opened && buffered_file_write(&writer, g_main_crash_report_globals.buffer, strlen(g_main_crash_report_globals.buffer));
+    bool written = opened && aligned_buffered_file_writer_write(&writer, g_main_crash_report_globals.buffer, strlen(g_main_crash_report_globals.buffer));
     success = written && aligned_buffered_file_writer_flush(&writer);
     file_close(&reference);
     return success;
@@ -3564,9 +3564,9 @@ extern "C" bool minidump_writer_write(s_main_block_writer *writer, const char *p
         upload.m_open = false;
         upload.m_count = 0;
         upload.m_value = 0;
-        upload.buffered_writer.buffer = NULL;
-        upload.buffered_writer.buffer_size = 0;
-        upload.buffered_writer.buffer_position = 0;
+        upload.buffered_writer.m_write_buffer = NULL;
+        upload.buffered_writer.m_write_buffer_size = 0;
+        upload.buffered_writer.m_write_buffer_count = 0;
         memset(&upload.encrypted_writer, 0, offsetof(s_online_files_encrypted_writer, writer));
         upload.encrypted_writer.writer = NULL;
 #else

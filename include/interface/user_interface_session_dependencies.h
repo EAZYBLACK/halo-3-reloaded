@@ -18,7 +18,7 @@ extern "C" void wchar_string_to_utf8_string(const wchar_t *source, char *dest, l
 extern "C" void game_engine_set_map_info_name(s_saved_game_item_metadata *info, const wchar_t *name);
 extern "C" void gui_screen_game_options_set_variant_name(c_game_engine_base_variant *variant, const wchar_t *name);
 extern "C" void game_engine_base_variant_set_description(c_game_engine_base_variant *variant, const char *description);
-extern "C" bool user_interface_squad_set_film(const s_saved_film_description *source, bool enabled);
+extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_description *source, bool enabled);
 extern "C" void build_default_game_variant(c_game_variant *variant, e_game_engine_type type);
 
 struct s_player_identifier;

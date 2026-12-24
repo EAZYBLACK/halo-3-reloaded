@@ -192,7 +192,7 @@ static __forceinline void render_texture_camera_object_pop()
 // @address 0x47dc78 texture_camera_view_render_texture_camera
 extern "C" void texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index)
 {
-    player_view_setup_lighting(view_index, view->view_index);
+    render_prepare_for_window(view_index, view->view_index);
     c_visible_items::clear_all();
     c_transparency_renderer::m_current_marker_index = -1;
     c_transparency_renderer::m_total_transparent_count = 0;

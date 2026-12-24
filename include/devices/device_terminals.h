@@ -79,6 +79,6 @@ extern "C" const float k_terminal_scroll_rates[];
 extern "C" float g_terminal_layer1_x;
 extern "C" float g_terminal_layer1_y;
 
-bool terminal_update(long terminal_index);
+bool device_terminal_update(long terminal_index);
 
 #endif // DEVICES_DEVICE_TERMINALS_H

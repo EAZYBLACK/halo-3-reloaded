@@ -308,5 +308,5 @@ void area_of_effect_cause_damage_to_object_targets(...) { assert(false); }
 constexpr int _damage_section_response_effect_only = 1;
 void damage_spawn_effect_from_marker_name(...) { assert(false); }
 void simulation_action_damage_section_response(...) { assert(false); }
-void object_destroy_internal(...) { assert(false); }
+void object_destroy_with_information(...) { assert(false); }
 void damage_update_kill_instantly(...) { assert(false); }

@@ -65,14 +65,8 @@ public:
     long m_progress_dialog_start_time_milliseconds;
     friend class c_gui_screen_game_options;
     protected:
-    bool load_progress_ui(e_controller_index controller_index, s_file_reference *reference);
 
     public:
-    static __forceinline bool load_progress_ui_for_catalogue(c_start_menu_game_editor *catalogue,
-        e_controller_index controller_index, s_file_reference *reference)
-    {
-        return catalogue->load_progress_ui(controller_index, reference);
-    }
 };
 
 typedef char game_editor_saved_file_size[(sizeof(start_menu_game_editor_saved_file) == 0x110) ? 1 : -1];

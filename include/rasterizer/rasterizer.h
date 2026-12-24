@@ -202,7 +202,7 @@ public:
     static float get_render_target_alpha_multiplier(long render_target);
     static void set_using_albedo_sampler(bool using_albedo_sampler);
     static void setup_targets_simple();
-    static void setup_targets_dynamic_light();
+    static void setup_targets_shadow_apply();
     static void setup_targets_static_lighting(float exposure, float multiplier, bool hdr_alpha_blend, float stops, bool clear_targets);
 
     static __forceinline e_alpha_blend_mode get_current_alpha_blend_mode() { return g_current_alpha_blend_mode; }
@@ -250,7 +250,6 @@ public:
     static void draw_screen_quad_with_texture_transform(int width, int height, const real_rectangle2d *screen_bounds, const real_rectangle2d *texture_bounds);
     static void draw_textured_screen_quad(const rasterizer_vertex_screen *vertices, bool unused);
     static void draw_textured_screen_triangle_list(const rasterizer_vertex_screen *vertices, long triangle_count);
-    static bool draw_textured_transparent_polygon(long explicit_shader);
     static void draw_textured_transparent_quad(const rasterizer_vertex_transparent *vertices, e_alpha_blend_mode alpha_blend_mode);
     static void draw_worldspace_polygon(const rasterizer_vertex_world *vertices, long vertex_count);
     static void draw_debug_line2d(const real_point3d &point0, const real_point3d &point1, unsigned long color0, unsigned long color1);

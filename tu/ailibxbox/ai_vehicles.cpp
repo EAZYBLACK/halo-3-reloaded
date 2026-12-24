@@ -315,8 +315,8 @@ void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_ind
 
 
 
-// @address 0x5331a0 ?actor_handle_seat_exit@@YAXJJF@Z
-void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_index)
+// @address 0x5331a0 ?actor_handle_seat_entry@@YAXJJF@Z
+void actor_handle_seat_entry(long actor_index, long vehicle_index, short seat_index)
 {
     if (tls_actor_globals()->ai_initialized_for_map
         && object_header_get(vehicle_index)->object_type == 1) {

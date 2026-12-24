@@ -37,8 +37,8 @@ unsigned char camera_responding_gate(e_controller_index controller_index)
     return (unsigned char)(((unsigned char)main_events_pending()) | named_screen_done | responding_unlisted);
 }
 
-// @address 0x4b0010 camera_input_inhibited
-extern "C" void camera_input_inhibited(void)
+// @address 0x4b0010 start_menu_screen_widget_close_start_menu
+extern "C" void start_menu_screen_widget_close_start_menu(void)
 {
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x10081);
     if (screen != 0) {

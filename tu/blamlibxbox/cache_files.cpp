@@ -580,10 +580,10 @@ bool cache_file_blocking_read(long file, long offset, long size, void *destinati
     bool success = false;
 #if !defined(_XBOX) || defined(__clang__)
     // A missing section or rejected submission has no worker to signal done.
-    if (cached_map_file_read_header(file, offset, size, destination, &size_read, &done, 2, 9) == -1)
+    if (cache_file_read_ex(file, offset, size, destination, &size_read, &done, 2, 9) == -1)
         return false;
 #else
-    cached_map_file_read_header(file, offset, size, destination, &size_read, &done, 2, 9);
+    cache_file_read_ex(file, offset, size, destination, &size_read, &done, 2, 9);
 #endif
     cache_files_async_yield_until_done(&done, false, true, 1, 0);
     if (size_read.peek() == size)

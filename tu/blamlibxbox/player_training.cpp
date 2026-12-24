@@ -1109,8 +1109,8 @@ bool training_is_completed(long user_index, long training_index)
 
 struct c_controller_interface;
 
-// @address 0x234a48 ?player_training_load_profiles@@YAXXZ
-void player_training_load_profiles(void)
+// @address 0x234a48 ?player_training_update_players_from_profiles@@YAXXZ
+void player_training_update_players_from_profiles(void)
 {
     s_player_mapping_globals *users = player_mapping_globals;
     for (long user = player_training_first_input_user(); user != -1; user = players_get_next_user_with_player(user)) {
@@ -1154,7 +1154,7 @@ void player_training_load_profiles(void)
 // @address 0x234c50 ?player_training_save_changes_to_profiles@@YAXW4e_training_data_save@@@Z
 void player_training_save_changes_to_profiles(e_training_data_save training_data_save)
 {
-    ::player_training_load_profiles();
+    ::player_training_update_players_from_profiles();
     for (long user = player_training_first_input_user(); user != NONE; user = players_get_next_user_with_player(user)) {
         long player = -1;
         if (user != -1)

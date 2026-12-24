@@ -1088,7 +1088,7 @@ bool player_find_best_spawn_location(long player_index, real_point3d *location, 
             s_scenario_player_starting_location *starting_location =
                 (s_scenario_player_starting_location *)((char *)scenario->player_starting_locations.address +
                     i * sizeof(s_scenario_player_starting_location));
-            if (game_engine_unit_can_spawn_at_location_unobstructed(unit_definition_index, &starting_location->position, false)) {
+            if (game_engine_biped_can_spawn_at_location_unobstructed(unit_definition_index, &starting_location->position, false)) {
                 starting_location_index = i;
                 break;
             }
@@ -2655,7 +2655,7 @@ extern "C" bool player_evaluate_interaction(long player_index, const s_player_in
     if (result) {
         context->interaction = *interaction;
         if (simulation_query_local_predictive_control(player->unit_index, 1))
-            simulation_request_projectile_supercombine(interaction->object_index);
+            simulation_request_object_refresh(interaction->object_index);
     }
     return result;
 }
@@ -3032,8 +3032,8 @@ static __forceinline long players_pickup_inventory_weapon(long unit_index, short
     return weapon;
 }
 
-// @address 0x1ef5d0 ?players_handle_deleted_object@@YAXJ@Z
-void players_handle_deleted_object(long player_index)
+// @address 0x1ef5d0 ?player_forge_cleanup_on_death@@YAXJ@Z
+void player_forge_cleanup_on_death(long player_index)
 {
     if (game_engine_sandbox_is_active()) {
         long object_index = NONE;
@@ -3084,7 +3084,7 @@ extern "C" void player_died(long player_index)
     player->ticks_without_unit = zero;
     player->dead_unit_index = unit_index;
     game_engine_spawn_influencer_record_player_death(player_index);
-    players_handle_deleted_object(player_index);
+    player_forge_cleanup_on_death(player_index);
     player_set_unit_index(player_index, NONE);
     if (game_globals->options.game_mode == 2)
     {
@@ -3224,7 +3224,7 @@ extern "C" void player_use_multiplayer_powerup(long player_index, long object_in
         if (unit != NONE)
             object_get(unit)->shield_stun_ticks = 0;
     }
-    ::object_destroy_internal(object_index, NONE, NONE, 0, 0);
+    ::object_destroy_with_information(object_index, NONE, NONE, 0, 0);
     simulation_action_pickup_powerup(player->unit_index, object->definition_index);
 }
 
@@ -4259,7 +4259,7 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
                 can_pickup = true;
             if (can_pickup) {
                 if (game_simulation::game_is_predicted()) {
-                    simulation_request_projectile_supercombine(object_index);
+                    simulation_request_object_refresh(object_index);
                 } else if (unit_add_grenade_to_inventory(player->unit_index, object_index)) {
                     player_iterator iterator;
                     iterator.player_index = player_index;
@@ -4274,12 +4274,12 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
                 long equipment_index = ((unit_datum *)object_get(unit_index))->unit.equipment_object_index;
                 if (equipment_definition_get_type(definition_index, 0) == 1) {
                     if (game_simulation::game_is_predicted())
-                        simulation_request_projectile_supercombine(object_index);
+                        simulation_request_object_refresh(object_index);
                     else
                         player_use_multiplayer_powerup(player_index, object_index);
                 } else if (equipment_index == NONE) {
                     if (game_simulation::game_is_predicted())
-                        simulation_request_projectile_supercombine(object_index);
+                        simulation_request_object_refresh(object_index);
                     else
                         player_pickup_equipment(player_index, object_index);
                 }
@@ -4292,7 +4292,7 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
             && pickup_result.can_pick_up[0]
             && player_should_auto_pickup_weapon(player_index, object_index)) {
             if (game_simulation::game_is_predicted()) {
-                simulation_action_pickup_weapon(player->unit_index, object_index, 3);
+                simulation_request_pickup_weapon(player->unit_index, object_index, 3);
             } else {
                 s_weapon_swap_request swap_request;
                 memset(&swap_request, 0, sizeof(swap_request));
@@ -4448,7 +4448,7 @@ bool player_try_to_swap_weapons(long player_index, bool primary, const s_player_
             }
             if (method != NONE) {
                 if (game_simulation::game_is_predicted()) {
-                    simulation_action_pickup_weapon(player->unit_index, weapon_index, method);
+                    simulation_request_pickup_weapon(player->unit_index, weapon_index, method);
                     result = true;
                 } else {
                     s_weapon_swap_request swap_request;
@@ -4889,7 +4889,7 @@ void player_leave_game_internal(long player_index)
 {
     s_leave_player_prefix *player = (s_leave_player_prefix *)player_get(player_index);
     long lock = tag_resources_lock_game();
-    players_handle_deleted_object(player_index);
+    player_forge_cleanup_on_death(player_index);
     if (player->unit_index != NONE) {
         long unit_index = player->unit_index;
         unit_datum *unit = ((unit_datum *)object_get(unit_index));
@@ -5180,7 +5180,7 @@ void players_update_after_game(const struct simulation_update *)
     long destination = NONE;
     long teleport_player_index = NONE;
 
-    player_training_load_profiles();
+    player_training_update_players_from_profiles();
 
 
     c_player_data_iterator<player_datum> player_iterator;
@@ -7077,9 +7077,9 @@ extern "C" bool player_try_to_use_equipment(long unit_index, const action_reques
                         s_equipment_event event;
                         event.type = 1;
                         event.definition_index = definition_index;
-                        simulation_event_generate(_simulation_event_type_unit_grenade_initiate, 1, references,
+                        simulation_event_generate(_simulation_event_type_unit_throw_initiate, 1, references,
                             controlling_player_index, sizeof(event), &event,
-                g_network_configuration.event_relevance[_simulation_event_type_unit_grenade_initiate].delay_msec);
+                g_network_configuration.event_relevance[_simulation_event_type_unit_throw_initiate].delay_msec);
                     }
                 }
                 result = true;

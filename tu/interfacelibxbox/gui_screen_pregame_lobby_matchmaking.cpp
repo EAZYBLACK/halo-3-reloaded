@@ -171,7 +171,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_dialog_result(const c_dialog
     if (dialog_result_message->get_dialog_name() == 0x30020)
     {
         if (dialog_result_message->get_dialog_result() == 0)
-            user_interface_networking_set_session_advertisement(saved_film_play());
+            user_interface_networking_set_session_advertisement(global_preferences_get_xbox_live_private_privacy_setting());
         handled = true;
     }
     if (!handled)

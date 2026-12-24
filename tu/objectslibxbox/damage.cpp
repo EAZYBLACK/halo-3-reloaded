@@ -1127,8 +1127,8 @@ extern "C" void object_deplete_shield(long object_index, bool depleted)
         }
     }
 }
-// @address 0x34c820 ?object_destroy_internal@@YAXJJJEE@Z
-void object_destroy_internal(long object_index, long owner_player_index, long damage_owner_object_index, unsigned char argument, unsigned char silent)
+// @address 0x34c820 ?object_destroy_with_information@@YAXJJJEE@Z
+void object_destroy_with_information(long object_index, long owner_player_index, long damage_owner_object_index, unsigned char argument, unsigned char silent)
 {
     s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
     s_damage_response_data damage_response;
@@ -1162,8 +1162,8 @@ void object_destroy_internal(long object_index, long owner_player_index, long da
     object_delete(object_index);
 }
 
-// @address 0x1e1b90 compute_total_damage
-extern "C" void compute_total_damage(long index) {
+// @address 0x1e1b90 update_helper_position
+extern "C" void update_helper_position(long index) {
  s_variant_object_datum *object=damage_variant_object_get(index);
  if(object->helper_object_index!=-1) {
   real_point3d position=object->position;
@@ -2346,7 +2346,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
         creature_damage_aftermath_apply(object_index, result);
 
     if ((result->flags & (1UL << 9)) != 0)
-        object_destroy_internal(object_index, result->owner_player_index, result->damage_owner_object_index, result->reporting_info, 0);
+        object_destroy_with_information(object_index, result->owner_player_index, result->damage_owner_object_index, result->reporting_info, 0);
 
     if (((1 << object->object_type) & 0x1003) != 0)
     {
@@ -2527,7 +2527,7 @@ void object_damage_damage_section(long object_index, long section_name, float da
     if (response.first_constraint != 0 || response.loosened_constraints != 0)
         object_damage_constraints(object_index, response.first_constraint, response.loosened_constraints);
     if ((response.flags & 4) != 0)
-        object_destroy_internal(object_index, -1, -1, 0, 0);
+        object_destroy_with_information(object_index, -1, -1, 0, 0);
 }
 
 
@@ -3209,7 +3209,7 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
         }
     }
     if (instantaneous_response->destroyed_child_object_marker_name != NONE && instantaneous_response->destroyed_child_object_marker_name != 0)
-        object_placement_deactivate_on_zone_set_switch(object_index, instantaneous_response->destroyed_child_object_marker_name);
+        destroy_child_objects_from_marker_name(object_index, instantaneous_response->destroyed_child_object_marker_name);
     if (TEST_BIT(instantaneous_response->flags, 25)
         && TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type), 12))
         giant_set_buckle_desire(object_index, true);
@@ -4255,7 +4255,7 @@ bool object_damage_update(long object_index)
                                 object_apply_damage_aftermath(object_index, &aftermath);
                             }
                             if (TEST_BIT(response.flags, 2))
-                                object_destroy_internal(object_index, owner.player_index, owner.object_index, reporting_info, false);
+                                object_destroy_with_information(object_index, owner.player_index, owner.object_index, reporting_info, false);
                         }
                     }
                 }

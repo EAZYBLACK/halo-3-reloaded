@@ -587,8 +587,7 @@ extern "C" void gui_game_variant_subitem_selectable_item_datasource_update_conte
                 bool active = content_catalogue_content_item_is_corrupt(catalogue, index);
                 if ((unsigned int)(metadata.file_type - 1) <= 8 && (metadata.game_engine_index == datasource->m_game_engine_type || active)) {
                     s_file_reference reference;
-                    if (::c_start_menu_game_editor::load_progress_ui_for_catalogue(
-                            (c_start_menu_game_editor *)catalogue, (e_controller_index)index, (s_file_reference *)&reference))
+                    if (content_catalogue_content_item_get_game_file_reference(catalogue, index, (s_file_reference *)&reference))
                     {
                         s_gui_selected_items_block display;
                         ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&display), (const s_saved_game_item_metadata_packed *)(&metadata));
@@ -694,7 +693,7 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
         if (game_engine_index_to_saved_game_file_type((e_game_engine_type)m_metadata.game_engine_index) != _saved_game_file_type_none) {
             c_content_catalogue *catalogue = &content_catalogues().catalogues[controller];
             long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &file);
-            if (content_item_index != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true)) {
+            if (content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
                 s_blffile_game_variant blf_file;
                 c_synchronized_long success;
                 c_synchronized_long done;

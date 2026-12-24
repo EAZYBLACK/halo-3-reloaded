@@ -16,6 +16,6 @@ __declspec(noalias) long cluster_partition_get_first_datum_and_payload(
     const cluster_partition *partition, long *iterator, s_cluster_reference cluster, long payload_size, const void **payload);
 extern "C" long visibility_collection_add_root_object(long object_index, const real_point3d *origin, float radius,
     long view_index, bool lit, bool shadow, bool fully_contained, long index,
-    render_objects_static_lighting_hierarchy_levels alphas, bool compute_distances, bool exclude_first_person, long player_index);
+    s_lod_transparency alphas, bool compute_distances, bool exclude_first_person, long player_index);
 
 #endif

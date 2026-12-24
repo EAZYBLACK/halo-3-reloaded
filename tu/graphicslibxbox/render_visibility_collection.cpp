@@ -433,11 +433,11 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
     radius = object->bounding_radius;
     render_visibility_collection_object_marker_begin();
 
-    render_objects_static_lighting_hierarchy_levels levels;
-    levels.lod_transparency[0] = 255;
-    levels.lod_transparency[1] = 255;
-    levels.lod_transparency[2] = shadow ? 255 : 0;
-    levels.lod_transparency[3] = 255;
+    s_lod_transparency levels;
+    levels.model_alpha = 255;
+    levels.instance_alpha = 255;
+    levels.shadow_alpha = shadow ? 255 : 0;
+    levels.unused_alpha = 255;
     long hierarchy_index = visibility_collection_add_root_object(object_index, &center, radius, view_index, lit, shadow, true, NONE,
         levels, false, false, NONE);
     if (hierarchy_index != NONE)

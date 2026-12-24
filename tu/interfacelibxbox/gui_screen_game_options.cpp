@@ -1985,7 +1985,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 copy_edited = true;
                 c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_asynchronous_operation_controller);
                 if (content_catalogue_has_storage_device(catalogue)
-                    &&((c_start_menu_game_editor *)catalogue)->load_progress_ui((e_controller_index)m_variant_content_item.peek(), &progress_file)
+                    && content_catalogue_content_item_get_game_file_reference(catalogue, m_variant_content_item.peek(), &progress_file)
                     && content_catalogue_content_item_get_saved_game_metadata(catalogue, m_variant_content_item.peek(), &packed_metadata))
                 {
                     ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&content_metadata),

@@ -393,7 +393,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
     {
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
         long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &file);
-        if (content_item_index != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true))
+        if (content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true))
         {
             s_blffile_map_variant blf_file;
             c_synchronized_long success(0);
@@ -449,7 +449,7 @@ void c_gui_map_subitem_selectable_item_datasource::begin_autosave_queue_enumerat
                 wchar_t name[192];
                 if (content_catalogue_content_item_get_saved_game_metadata((const c_content_catalogue *)session, handle, &metadata) &&
                     metadata.file_type == 10 && metadata.map_id == m_map_id &&
-                    ((c_start_menu_game_editor *)(const c_content_catalogue *)session)->load_progress_ui((e_controller_index)handle, (s_file_reference *)&file))
+                    content_catalogue_content_item_get_game_file_reference((const c_content_catalogue *)session, handle, (s_file_reference *)&file))
                 {
                     ui_saved_game_item_metadata_set((s_gui_selected_items_block *)name, &metadata);
                     int index = m_map_count++;

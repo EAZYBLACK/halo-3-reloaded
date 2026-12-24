@@ -346,13 +346,13 @@ extern "C" unsigned int content_item_get_string_length(const unsigned short *str
     return length;
 }
 
-// @address 0x295a70 ?make_ready_for_access@s_content_item@@QAA_NJ_N@Z
-bool s_content_item::make_ready_for_access(long content_item_index, bool synchronous)
+// @address 0x295a70 content_catalogue_content_item_mount
+extern "C" bool content_catalogue_content_item_mount(c_content_catalogue *catalogue, long content_item_index, bool synchronous)
 {
     bool success = false;
-    if (content_catalogue_has_storage_device(((c_content_catalogue *)this))) {
+    if (content_catalogue_has_storage_device(catalogue)) {
         c_saved_game_scope_lock lock;
-        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(((c_content_catalogue *)this), content_item_index);
+        s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (content_item != 0)
             success = content_item->open(false, false, 0, synchronous);
     }

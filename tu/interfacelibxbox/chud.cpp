@@ -1570,8 +1570,8 @@ static __forceinline void chud_strip_add_quad(s_widget_geometry *geometry, const
     chud_strip_set_point2d(&quad->vertices[3].texcoord, u1, 1.0f);
 }
 
-// @address 0x49f0e0 chud_build_strip_geometry
-extern "C" void chud_build_strip_geometry(const s_chud_strip_point *points, s_widget_geometry *geometry)
+// @address 0x49f0e0 cortana_effect_build_tentacle_geometry
+extern "C" void cortana_effect_build_tentacle_geometry(const s_chud_strip_point *points, s_widget_geometry *geometry)
 {
     geometry->quad_count = 0;
     for (long i = 0; i < 31; i++)
@@ -1880,8 +1880,8 @@ extern "C" void cortana_effect_build_tentacle(long strip_index, s_chud_strip_poi
 }
 
 
-// @address 0x49f2a0 chud_draw_cinematic_strips
-extern "C" void chud_draw_cinematic_strips(void)
+// @address 0x49f2a0 cortana_effect_render_tentacles
+extern "C" void cortana_effect_render_tentacles(void)
 {
     chud_dispose_state *cinematic = g_chud_cinematic_state;
     if (cinematic->index != -1)
@@ -1906,7 +1906,7 @@ extern "C" void chud_draw_cinematic_strips(void)
                         geometry.texture_handle = -1;
                         s_chud_cinematic_strip strip;
                         cortana_effect_build_tentacle(strip_index, strip.points);
-                        chud_build_strip_geometry(strip.points, &geometry);
+                        cortana_effect_build_tentacle_geometry(strip.points, &geometry);
                         cortana_effect_draw_tentacle_geometry(strip_index, 50, position.x, position.y, &geometry);
                     }
                 }
@@ -4559,8 +4559,8 @@ void chud_draw_screen(long user_index)
         cortana_effect_set_constants();
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)67, 0, 0, 0, 0);
-        c_chud_cortana_effect::begin_frame();
-        chud_draw_cinematic_strips();
+        cortana_effect_render_cortana_buffer();
+        cortana_effect_render_tentacles();
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)17, 0, 0, 0, 0);
         cortana_effect_render_composite_pass();
     }

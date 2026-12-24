@@ -472,12 +472,12 @@ extern "C" void online_guide_handle_custom_action_pressed(void)
     case 0:
         online_guide_xenon_show_loading_dialog(0x105ab, 0x105ac);
         g_online_guide_globals.service_record_mode = 1;
-        camera_input_inhibited();
+        start_menu_screen_widget_close_start_menu();
         return;
     case 1:
         online_guide_xenon_show_loading_dialog(0x105ab, 0x105ac);
         g_online_guide_globals.service_record_mode = 2;
-        camera_input_inhibited();
+        start_menu_screen_widget_close_start_menu();
         return;
     case 2:
         if (!online_guide_can_join())
@@ -738,8 +738,8 @@ s_user_interface_content_globals::s_task_slot::s_task_slot()
 {
 }
 
-// @address 0x4e82e8 online_guide_update_get_service_record
-extern "C" void online_guide_update_get_service_record(s_online_guide_service_record_context *context, e_controller_index controller, unsigned char flag)
+// @address 0x4e82e8 gui_player_select_screen_widget_show_service_record_or_file_share
+extern "C" void gui_player_select_screen_widget_show_service_record_or_file_share(s_online_guide_service_record_context *context, e_controller_index controller, unsigned char flag)
 {
     if (context->update_pending)
     {

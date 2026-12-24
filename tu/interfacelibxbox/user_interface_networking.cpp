@@ -1187,19 +1187,19 @@ void user_interface_networking_start_game_when_ready_update(void)
 bool c_start_menu_screen_widget::process_message(const c_message *input_message)
 {
     c_start_menu_screen_widget *self = this;
-    const c_xenon_message *message = (const c_xenon_message *)input_message;
+    const c_start_menu_custom_message *message = (const c_start_menu_custom_message *)input_message;
     bool result = false;
-    if (message->m_message_type == 5) {
-        unsigned long state = (unsigned long)message->m_xenon_message_type;
-        if (state >= 1) {
-            if (state != 1) {
-                if (state < 3) {
+    if (message->m_message_type == _message_type_start_menu_custom) {
+        unsigned long state = (unsigned long)message->m_start_menu_message_type;
+        if (state >= c_start_menu_custom_message::_message_type_replace_current_pane) {
+            if (state != c_start_menu_custom_message::_message_type_replace_current_pane) {
+                if (state <= c_start_menu_custom_message::_message_type_close_start_menu) {
                     self->transition_out_with_transition_type(0, _screen_transition_normal);
                     result = 1;
                 }
             } else {
                 long pane_name = self->m_pane;
-                long pane_index = message->m_event_value;
+                long pane_index = message->m_target;
                 c_gui_widget *widget = 0;
                 // default
                 float translation;

@@ -25,7 +25,7 @@ struct s_thread_system_globals;
 extern s_thread_system_globals g_thread_globals;
 extern c_interlocked_long g_thread_system_initialized;
 extern c_interlocked_long g_thread_should_exit[9];
-void havok_notify_thread_running(void *field);
+void __tls_set_g_player_control_globals_allocator(void *field);
 void *havok_thread_user_data_get(long thread_index);
 void havok_next_thread_paramerters_get(long thread_index, long *out_thread_index, unsigned long *out_stack_size);
 void havok_notify_thread_started(void *thread_handle, long thread_index, unsigned long thread_id, void *argument);

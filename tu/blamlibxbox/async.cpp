@@ -192,8 +192,8 @@ void async_initialize(void)
 }
 
 
-// @address 0x1ae970 ?async_task_add_ex@@YAJPAUs_async_queue_element@@@Z
-long async_task_add_ex(s_async_queue_element *async_queue_element)
+// @address 0x1ae970 ?work_list_add@@YAJPAUs_async_queue_element@@@Z
+long work_list_add(s_async_queue_element *async_queue_element)
 {
     s_async_globals *pool = &g_async_globals;
     internal_mutex_take(1);

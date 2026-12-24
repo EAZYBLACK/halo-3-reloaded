@@ -42,7 +42,7 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
 extern "C" bool game_is_or_was_cooperative(void);
 extern "C" bool game_is_film_playback_active();
 extern "C" bool game_is_coop_respawn_allowed();
-extern "C" float game_time_get_holiday(void);
+extern "C" float compute_holiday(void);
 extern "C" void saved_film_manager_request_end_film(void);
 extern "C" void saved_film_manager_replay_film(void);
 extern "C" void game_award_level_complete_achievements(void);

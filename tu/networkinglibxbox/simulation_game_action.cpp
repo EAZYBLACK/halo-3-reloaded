@@ -469,7 +469,7 @@ static __forceinline float simulation_game_action_distance_squared(const real_po
     float y = point->y - other->y;
     return y * y + (z * z + x * x);
 }
-// @address 0x3c2de8 ?simulation_request_projectile_supercombine@@YAXJ@Z
+// @address 0x3c2de8 ?simulation_request_object_refresh@@YAXJ@Z
 
 
 // @address 0x3c2f00 ?simulation_update_object_interpolation@@YAXJ@Z
@@ -1346,26 +1346,26 @@ void simulation_request_player_respawn_target(long player_index, long target_ind
     }
 }
 
-void simulation_request_projectile_supercombine(long projectile_index)
+void simulation_request_object_refresh(long object_index)
 {
-    if (simulation_query_object_is_predicted(projectile_index))
+    if (simulation_query_object_is_predicted(object_index))
     {
-        object_datum *projectile = (object_datum *)object_get_and_verify_type(projectile_index, 32);
-        if (projectile->simulation_last_position_time != -1)
+        object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 32);
+        if (object->simulation_last_position_time != -1)
         {
-            if ((float)(game_time_globals->time - projectile->simulation_last_position_time) * game_time_globals->tick_length >=
-                g_network_configuration.supercombine_minimum_time)
+            if ((float)(game_time_globals->time - object->simulation_last_position_time) * game_time_globals->tick_length >=
+                g_network_configuration.object_refresh_minimum_time)
             {
-                float distance = g_network_configuration.supercombine_minimum_distance;
+                float distance = g_network_configuration.object_refresh_minimum_distance;
                 real_point3d position;
-                object_get_origin(projectile_index, &position);
-                if (simulation_game_action_distance_squared(&position, &projectile->simulation_last_position) > distance * distance)
+                object_get_origin(object_index, &position);
+                if (simulation_game_action_distance_squared(&position, &object->simulation_last_position) > distance * distance)
                 {
                     long event_data;
                     memset(&event_data, 0, sizeof(event_data));
-                    simulation_event_generate(_simulation_event_type_object_refresh, 1, &projectile_index, -1, sizeof(event_data), &event_data,
+                    simulation_event_generate(_simulation_event_type_object_refresh, 1, &object_index, -1, sizeof(event_data), &event_data,
                         g_network_configuration.event_relevance[_simulation_event_type_object_refresh].delay_msec);
-                    projectile->simulation_last_position_time = game_time_globals->time;
+                    object->simulation_last_position_time = game_time_globals->time;
                 }
             }
         }
@@ -1618,12 +1618,12 @@ void simulation_action_unit_grenade_initiate(long unit_index, short grenade_type
                 s_simulation_grenade_initiate_event_data event_data;
                 event_data.type = 0;
                 event_data.grenade_type = grenade_type;
-                simulation_event_generate(_simulation_event_type_unit_grenade_initiate,
+                simulation_event_generate(_simulation_event_type_unit_throw_initiate,
                     1,
                     &unit_index,
                     controlling_player_index,
                     sizeof(event_data),
-                    &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_grenade_initiate].delay_msec);
+                    &event_data, g_network_configuration.event_relevance[_simulation_event_type_unit_throw_initiate].delay_msec);
             }
         }
     }
@@ -1875,8 +1875,8 @@ static __forceinline bool simulation_game_action_grenade_type_valid(short hand, 
     return valid;
 }
 
-// @address 0x3c2770 simulation_request_unit_grenade_release
-extern "C" void simulation_request_unit_grenade_release(
+// @address 0x3c2770 simulation_request_unit_throw_release
+extern "C" void simulation_request_unit_throw_release(
     long unit_index, short hand, long grenade_type, const real_point3d *origin, const real_vector3d *direction)
 {
     if (simulation_query_local_predictive_control(unit_index, 1) && simulation_game_action_grenade_type_valid(hand, grenade_type))
@@ -1910,8 +1910,8 @@ extern "C" void simulation_request_unit_grenade_release(
                 }
             }
         }
-        simulation_event_generate(_simulation_event_type_unit_grenade_release, 1, &unit_index, -1, sizeof(data), &data,
-            g_network_configuration.event_relevance[_simulation_event_type_unit_grenade_release].delay_msec);
+        simulation_event_generate(_simulation_event_type_unit_throw_release, 1, &unit_index, -1, sizeof(data), &data,
+            g_network_configuration.event_relevance[_simulation_event_type_unit_throw_release].delay_msec);
     }
 }
 
@@ -2011,8 +2011,8 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
 }
 
 
-// @address 0x3c2520 simulation_action_pickup_weapon
-extern "C" void simulation_action_pickup_weapon(long unit_index, long weapon_index, long desired_weapon_index)
+// @address 0x3c2520 simulation_request_pickup_weapon
+extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_index, long desired_weapon_index)
 {
     if (simulation_query_local_predictive_control(unit_index, 1))
     {

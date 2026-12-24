@@ -15,8 +15,8 @@
 // @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache@@UAAJW4e_character_data_index@@@Z
 // @address 0x201890 ?character_data_set_hardware_block_index@c_font_cache@@UAAXW4e_character_data_index@@J@Z
 // @address 0x201a90 ?tracking_data_initialize@@YAXXZ
-// @address 0x201bc0 font_cache_lru_pixel_is_locked
-// @address 0x201d98 ?character_data_free@@YAXPAVc_font_cache@@W4e_character_data_index@@@Z
+// @address 0x201bc0 character_cache_locked_block_proc
+// @address 0x201d98 ?character_data_detach@@YAXPAVc_font_cache@@W4e_character_data_index@@@Z
 // @address 0x201bc8 character_data_find
 // @address 0x201e30 font_cache_pixel_block_is_locked
 // @address 0x201e98 font_cache_compute_hash
@@ -195,7 +195,7 @@ extern "C" void font_cache_new(void)
         tracking_data_initialize();
         g_font_cache_globals->character_base_address = (char *)::runtime_state_malloc((char const *)(""), (char const *)(""), 0x14000);
         g_font_cache_globals->character_cache = (s_lruv_cache *)lruv_new("font character data lruv", 0x2800, 3, 0x320, 0,
-            (void (*)(void *, long, bool))character_cache_locked_block_proc, (bool (*)(void *, long))font_cache_lru_pixel_is_locked, 0,
+            (void (*)(void *, long, bool))character_cache_delete_block_proc, (bool (*)(void *, long))character_cache_locked_block_proc, 0,
             &g_runtime_state_allocation, 37);
         g_font_cache_globals->character_cache->hole_algorithm = 0;
     }
@@ -378,7 +378,7 @@ void tracking_data_initialize(void)
 }
 
 
-extern "C" unsigned char font_cache_lru_pixel_is_locked(long unused, unsigned long handle)
+extern "C" unsigned char character_cache_locked_block_proc(long unused, unsigned long handle)
 {
     return font_cache_pixel_block_is_locked(handle);
 }
@@ -418,7 +418,7 @@ s_hardware_character_cache_globals g_rasterizer_text_glyph_cache =
     false, 0, 0, 0, 0, 0, 0, -1
 };
 
-void character_data_free(c_font_cache *font_cache, e_character_data_index character_data_index)
+void character_data_detach(c_font_cache *font_cache, e_character_data_index character_data_index)
 {
     s_lruv_cache *cache = g_font_cache_globals->character_cache;
     s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, character_data_index);
@@ -429,11 +429,11 @@ void character_data_free(c_font_cache *font_cache, e_character_data_index charac
     ::hash_table_remove(g_font_cache_globals->hash_table.m_hash_table, (void const *)(pixel));
 }
 
-// @address 0x201b70 character_cache_locked_block_proc
-extern "C" void character_cache_locked_block_proc(void *client_data, long character_data_index)
+// @address 0x201b70 character_cache_delete_block_proc
+extern "C" void character_cache_delete_block_proc(void *client_data, long character_data_index)
 {
     c_font_cache cache;
-    character_data_free(&cache, (e_character_data_index)character_data_index);
+    character_data_detach(&cache, (e_character_data_index)character_data_index);
 }
 
 
@@ -461,7 +461,7 @@ enum e_character_data_index character_data_allocate(class c_font_cache *font_cac
             }
             if (!hash_table_insert(g_font_cache_globals->hash_table.m_hash_table, pixel, &allocated)) {
                 long failed = allocated;
-                character_data_free(font_cache, (e_character_data_index)failed);
+                character_data_detach(font_cache, (e_character_data_index)failed);
                 lruv_block_delete((s_lruv_cache *)g_font_cache_globals->character_cache, failed, false);
                 return _character_data_index_none;
             }
@@ -498,7 +498,7 @@ extern "C" void font_cache_flush(void)
         block_index = block_iterator.index;
         while (block_index != -1) {
             if (!font_cache_pixel_block_current(block_index)) {
-                character_data_free(&font_cache, (e_character_data_index)block_index);
+                character_data_detach(&font_cache, (e_character_data_index)block_index);
                 lruv_block_delete((s_lruv_cache *)g_font_cache_globals->character_cache, block_index, false);
             }
             data_iterator_next(&block_iterator);

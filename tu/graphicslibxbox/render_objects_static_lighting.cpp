@@ -1325,10 +1325,10 @@ static __forceinline float render_objects_static_lighting_fade_scale(float secon
 }
 // @rdata 0x82024334
 static const float k_render_objects_static_lighting_alpha_minimum = 2.0f;
-// @address 0x169780 ?render_object_calculate_alphas@@YAXJPBTreal_point3d@@MJ_N1PAUrender_objects_static_lighting_hierarchy_levels@@@Z
-void render_object_calculate_alphas(long object_index, const real_point3d *position, float, long object_type, bool
+// @address 0x169780 ?render_object_calculate_lod_transparency@@YAXJPBTreal_point3d@@MJ_N1PAUs_lod_transparency@@@Z
+void render_object_calculate_lod_transparency(long object_index, const real_point3d *position, float, long object_type, bool
     time_fade,
-    bool cached_alpha, render_objects_static_lighting_hierarchy_levels *alphas)
+    bool cached_alpha, s_lod_transparency *alphas)
 {
     unsigned char fade[4];
     fade[0] = 0;
@@ -1651,7 +1651,7 @@ static __forceinline long render_objects_static_lighting_allocate_visible_hierar
 extern "C" long visibility_collection_add_root_object(long object_index, const real_point3d *origin, float
     distance_scale,
                             unsigned long view_index, bool lit, bool shadow, bool fully_contained, long,
-                            render_objects_static_lighting_hierarchy_levels levels, bool compute_distances,
+                            s_lod_transparency levels, bool compute_distances,
                             bool exclude_first_person, long player_index)
 {
     long hierarchy_index = render_objects_static_lighting_allocate_visible_hierarchy();

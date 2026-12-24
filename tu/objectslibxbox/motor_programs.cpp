@@ -56,7 +56,7 @@ e_motor_program biped_airborne_move(long object_index, c_motor_request *request)
 extern "C" void biped_airborne_reset_falling_cooldown(long object_index);
 bool biped_airborne_update(long object_index, s_animation_control_data *animation_control);
 bool biped_bunker_activate(long object_index);
-e_motor_program biped_bunker_move(long object_index, c_motor_request *request);
+e_motor_program biped_posture_move(long object_index, c_motor_request *request);
 bool biped_bunker_update(long object_index, s_animation_control_data *animation_control);
 bool biped_climb_activate(long object_index);
 bool biped_climb_default_event(long object_index, c_motor_task *task, enum e_motor_event motor_event);
@@ -111,7 +111,7 @@ bool biped_perch_detach_finished(long object_index, c_motor_task *task);
 e_motor_result biped_perch_detach_submit(long object_index, const c_motor_request *request);
 e_motor_program biped_perch_move(long object_index, c_motor_request *request);
 e_motor_result biped_perch_submit(long object_index, const c_motor_request *request);
-bool biped_perch_takeoff_finished(long object_index, c_motor_task *task);
+bool biped_ground_takeoff_finished(long object_index, c_motor_task *task);
 e_motor_result biped_perch_takeoff_submit(long object_index, const c_motor_request *request);
 extern "C" long biped_perch_try_exit(long object_index);
 bool biped_perch_update(long object_index, s_animation_control_data *animation_control);
@@ -236,10 +236,10 @@ bool unit_action_vehicle_exit_update(long object_index, e_action action);
 bool unit_action_vehicle_flip_submit(long object_index, const action_request *request);
 bool unit_action_wall_lean_open_submit(long object_index, const action_request *request);
 bool unit_action_wall_lean_submit(long object_index, const action_request *request);
-extern "C" bool unit_action_weapon_reaction_finished(long object_index, long *source);
+extern "C" bool unit_action_weapon_reaction_submit_helper(long object_index, long *source);
 bool unit_action_weapon_drop_submit(long object_index, const action_request *request);
 bool unit_action_weapon_pickup_submit(long object_index, const action_request *request);
-extern "C" void unit_action_weapon_reaction_submit_helper(long index, long action);
+extern "C" void unit_action_weapon_reaction_finished(long index, long action);
 void unit_action_weapon_reload_interrupt_helper(long object_index, e_action action);
 bool unit_action_weapon_reload_submit_helper(long object_index, const action_request *request);
 bool unit_action_weapon_reload_update_helper(long object_index, e_action action);
@@ -381,7 +381,7 @@ void biped_ground_reset_jump_adapter(long object_index, c_motor_task *)
 
 bool unit_action_weapon_animation_submit_adapter(long object_index, const action_request *request)
 {
-    return unit_action_weapon_reaction_finished(
+    return unit_action_weapon_reaction_submit_helper(
         object_index, reinterpret_cast<long *>(const_cast<action_request *>(request)));
 }
 
@@ -468,7 +468,7 @@ static s_motor_task_definition g_motor_task_biped_perch_attach = { (e_motor_task
 static s_motor_task_definition g_motor_task_biped_perch = { (e_motor_task)13, "biped_perch", biped_perch_submit, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_perch_default = { (e_motor_task)0, "biped_perch_default", 0, 0, 0, 0, biped_perch_default_finished };
 static s_motor_task_definition g_motor_task_biped_perch_detach = { (e_motor_task)16, "biped_perch_detach", biped_perch_detach_submit, 0, 0, 0, biped_perch_detach_finished };
-static s_motor_task_definition g_motor_task_biped_perch_takeoff = { (e_motor_task)12, "biped_perch_takeoff", biped_perch_takeoff_submit, 0, 0, 0, biped_perch_takeoff_finished };
+static s_motor_task_definition g_motor_task_biped_perch_takeoff = { (e_motor_task)12, "biped_perch_takeoff", biped_perch_takeoff_submit, 0, 0, 0, biped_ground_takeoff_finished };
 static s_motor_task_definition g_motor_task_biped_flying_land = { (e_motor_task)14, "biped_flying_land", biped_flying_land_submit, 0, 0, 0, biped_flying_land_finished };
 static s_motor_task_definition g_motor_task_biped_vehicle_board = { (e_motor_task)10, "biped_vehicle_board", biped_vehicle_board_submit, 0, 0, task_interrupted_adapter<biped_vehicle_board_interrupted>, biped_vehicle_board_interrupted };
 static s_motor_task_definition g_motor_task_biped_vehicle_ejection = { (e_motor_task)11, "biped_vehicle_ejection", biped_vehicle_ejection_submit, 0, 0, 0, biped_vehicle_ejection_end };
@@ -484,7 +484,7 @@ static s_motor_task_definition g_motor_task_biped_ground_default = { (e_motor_ta
 static s_motor_task_definition g_motor_task_biped_ground_jump = { (e_motor_task)1, "biped_ground_jump", biped_ground_jump_submit, 0, 0, biped_ground_reset_jump_adapter, biped_ground_jump_finished };
 static s_motor_task_definition g_motor_task_biped_ground_dash = { (e_motor_task)4, "biped_ground_dash", biped_ground_dash_submit, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_ground_land = { (e_motor_task)14, "biped_ground_land", biped_ground_land_submit, 0, 0, 0, 0 };
-static s_motor_task_definition g_motor_task_biped_ground_takeoff_submit = { (e_motor_task)12, "biped_ground_takeoff_submit", biped_ground_takeoff_submit, biped_ground_takeoff_update_adapter, 0, task_interrupted_adapter<biped_ground_takeoff_interrupted>, biped_perch_takeoff_finished };
+static s_motor_task_definition g_motor_task_biped_ground_takeoff_submit = { (e_motor_task)12, "biped_ground_takeoff_submit", biped_ground_takeoff_submit, biped_ground_takeoff_update_adapter, 0, task_interrupted_adapter<biped_ground_takeoff_interrupted>, biped_ground_takeoff_finished };
 static s_motor_task_definition g_motor_task_biped_bunker_close_submit = { (e_motor_task)18, "biped_bunker_close_submit", probe_ground_bunker_close_submit, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_bunker_open_73c540 = { (e_motor_task)17, "biped_bunker_open", probe_ground_bunker_open_submit, 0, 0, 0, 0 };
 static s_motor_task_definition g_motor_task_biped_ground_animation = { (e_motor_task)35, "biped_ground_animation", probe_ground_animation_task_submit, 0, 0, 0, 0 };
@@ -595,7 +595,7 @@ static c_motor_program_definition g_motor_program_leap = {
     g_motor_program_leap_tasks, 3
 };
 static c_motor_program_definition g_motor_program_posture = {
-    biped_posture_activate, biped_posture_deactivate, 0, generic_motor_program_submit, biped_posture_update, biped_bunker_move,
+    biped_posture_activate, biped_posture_deactivate, 0, generic_motor_program_submit, biped_posture_update, biped_posture_move,
     0, 0, 0, 0, 0,
     0, 0, 0, 0, 0,
     g_motor_program_posture_tasks, 8
@@ -668,7 +668,7 @@ static s_action_definition g_action_definition_06 = { unit_action_weapon_switch_
 static s_action_definition g_action_definition_07 = { unit_action_throw_grenade_submit, throw_grenade_update, 0, 0, throw_grenade_interrupt };
 static s_action_definition g_action_definition_08 = { player_try_to_use_equipment, player_teleport_update_adapter, 0, 0, player_reset_equipment_throw_adapter };
 static s_action_definition g_action_definition_09 = { unit_action_weapon_reload_submit_helper, unit_action_weapon_reload_update_helper, 0, 0, unit_action_weapon_reload_interrupt_helper };
-static s_action_definition g_action_definition_10 = { unit_action_weapon_animation_submit_adapter, 0, 0, action_void_long_adapter<unit_action_weapon_reaction_submit_helper>, 0 };
+static s_action_definition g_action_definition_10 = { unit_action_weapon_animation_submit_adapter, 0, 0, action_void_long_adapter<unit_action_weapon_reaction_finished>, 0 };
 static s_action_definition g_action_definition_11 = { unit_action_ping_submit, 0, 0, 0, 0 };
 static s_action_definition g_action_definition_12 = { action_custom_animation_submit, 0, 0, 0, 0 };
 static s_action_definition g_action_definition_13 = { action_stop_custom_animation_submit, 0, 0, 0, 0 };

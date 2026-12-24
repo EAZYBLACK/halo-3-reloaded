@@ -19,7 +19,7 @@ enum e_ui_message_type {
     _ui_controller_input = 1,
     _message_type_xenon = 2,
     _ui_load_screen = 3,
-    _message_type_change_display_group = 5,
+    _message_type_start_menu_custom = 5,
     _message_type_screen_custom = 6,
 };
 
@@ -108,11 +108,13 @@ typedef char user_interface_messages_size_c_controller_input_message[(sizeof(voi
 class c_xenon_message : public c_message
 {
 public:
-    enum e_xenon_message_type { k_xenon_message_type_count };
+    enum e_xenon_message_type {
+        _signed_in_users_changed = 4,
+        _profile_settings_changed = 5,
+        _input_devices_changed = 6,
+    };
 
     c_xenon_message(e_controller_index controller, e_xenon_message_type xenon_message_type, long event_value);
-    // Used by start-menu panes.
-    c_xenon_message(long value, e_controller_index controller, e_window_index window, long event_value = -1);
 
     e_xenon_message_type get_xenon_message_type() const { return m_xenon_message_type; }
     long get_event_value() const { return m_event_value; }
@@ -121,6 +123,26 @@ public:
     long m_event_value;
 };
 typedef char user_interface_messages_size_c_xenon_message[(sizeof(void *) != 4 || ((sizeof(c_xenon_message) == 0x20) )) ? 1 : -1];
+
+// Posted by the start menu's panes to the start menu itself.
+class c_start_menu_custom_message : public c_message
+{
+public:
+    enum e_message_type {
+        _message_type_close_current_pane = 0,
+        _message_type_replace_current_pane = 1,
+        _message_type_close_start_menu = 2,
+    };
+
+    c_start_menu_custom_message(e_message_type message_type, e_controller_index controller, e_window_index window, long target);
+
+    e_message_type get_message_type() const { return m_start_menu_message_type; }
+    long get_target() const { return m_target; }
+
+    e_message_type m_start_menu_message_type;
+    long m_target;
+};
+typedef char user_interface_messages_size_c_start_menu_custom_message[(sizeof(void *) != 4 || ((sizeof(c_start_menu_custom_message) == 0x20) )) ? 1 : -1];
 
 class c_dialog_result_message : public c_message
 {

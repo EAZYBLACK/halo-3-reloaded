@@ -189,7 +189,7 @@ public:
     e_rigid_body_size get_maximum_rigid_body_size() const { return (e_rigid_body_size)m_maximum_rigid_body_size; }
     friend void havok_component_construct(long havok_component_index);
 private:
-    void build_creature_component();
+    void build_scenery_component();
     void build_vehicle_component();
     void build_biped_component();
     e_rigid_body_size build_physics_model_component(bool a, bool b);

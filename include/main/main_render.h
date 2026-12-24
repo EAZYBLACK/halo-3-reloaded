@@ -28,7 +28,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(s_main_render_reso
 void main_render_game();
 
 
-extern "C" void main_render_predict_tag_resources(c_visitor *visitor, long tag_index);
+extern "C" void predicted_resources_add_resources_from_bitmap(c_visitor *visitor, long tag_index);
 
 extern "C" void main_render_predict_scenario_tags(c_visitor *collector, long scenario_index, s_cluster_reference cluster_reference);
 

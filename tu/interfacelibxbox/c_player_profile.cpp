@@ -87,7 +87,7 @@
 // @address 0x494e60 player_profile_set_global_value
 // @address 0x494ef8 ?set_training_data@c_player_profile_interface@@QAAXPBUs_player_training_profile_data@@_N@Z
 // @address 0x494fa0 ?get_total_achievement_points@c_player_profile_interface@@QBAJXZ
-// @address 0x495028 ?get_hidden_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
+// @address 0x495028 ?get_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
 // @address 0x495710 ?dirty_or@c_player_profile_interface@@AAAX_N@Z
 // @address 0x4957c0 ?initialize_to_default_settings@c_player_profile_interface@@AAAXXZ
 // @address 0x9a590 ?update@c_player_profile_interface@@QAAXW4e_controller_index@@@Z
@@ -463,11 +463,11 @@ char c_player_profile_interface::get_model_customization_selection(e_player_mode
                 (s_multiplayer_customized_model_permutation *)selection->permutations.address)[customization.model_area_selections[model][part]];
             bool allowed = true;
             if (entry->flags & 1) {
-                if (!get_hidden_unlockable_unlocked(entry->unlocked_by_achievement, model, part, customization.model_area_selections[model][part]))
+                if (!get_unlockable_unlocked(entry->unlocked_by_achievement, model, part, customization.model_area_selections[model][part]))
                     allowed = false;
             }
             if (entry->flags & 2) {
-                if (!get_hidden_unlockable_unlocked(entry->unlocked_by_achievement, model, part, customization.model_area_selections[model][part]))
+                if (!get_unlockable_unlocked(entry->unlocked_by_achievement, model, part, customization.model_area_selections[model][part]))
                     allowed = false;
             }
             if (allowed)
@@ -672,7 +672,7 @@ static __forceinline bool c_player_profile_gamer_has_achievement_by_name(e_contr
 }
 
 // 0x47e070
-bool c_player_profile_interface::get_hidden_unlockable_unlocked(long unlockable, long character, long region, char selection) const
+bool c_player_profile_interface::get_unlockable_unlocked(long unlockable, long character, long region, char selection) const
 {
     bool unlocked;
     switch (unlockable) {

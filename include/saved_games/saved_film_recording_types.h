@@ -157,7 +157,7 @@ class c_saved_film
 {
 public:
     c_saved_film();
-    void initialize();
+    void reset_internal_state();
     __forceinline void dispose();
     bool close();
     long get_mode() const { return m_film_state; }

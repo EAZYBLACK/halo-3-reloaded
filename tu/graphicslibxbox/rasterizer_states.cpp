@@ -633,8 +633,8 @@ static __forceinline c_rasterizer::e_surface rasterizer_states_get_surface_accum
     return result;
 }
 
-// @address 0x18ecf8 ?setup_targets_dynamic_light@c_rasterizer@@SAXXZ
-void c_rasterizer::setup_targets_dynamic_light()
+// @address 0x18ecf8 ?setup_targets_shadow_apply@c_rasterizer@@SAXXZ
+void c_rasterizer::setup_targets_shadow_apply()
 {
     set_depth_stencil_surface(_surface_depth_stencil);
     set_render_target(0, rasterizer_states_get_surface_accum_LDR(true));

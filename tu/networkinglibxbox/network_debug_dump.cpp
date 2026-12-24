@@ -237,7 +237,7 @@ extern "C" int network_debug_dump_update_upload_queue()
         }
         else
         {
-            if ((unsigned char)netdebug_upload_file(&g_netdebug_globals.active_task))
+            if ((unsigned char)netdebug_process_file_upload(&g_netdebug_globals.active_task))
             {
                 if (g_netdebug_globals.active_task.completion_routine)
                     g_netdebug_globals.active_task.completion_routine(true, g_netdebug_globals.active_task.callback_data);

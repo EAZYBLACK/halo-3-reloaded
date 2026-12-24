@@ -45,7 +45,7 @@ struct s_resolve_short_rectangle;
 struct presentation_parameters;
 
 struct s_rasterizer_screenshot_file_writer {
-    s_buffered_file_writer writer;
+    c_aligned_buffered_file_writer writer;
     char buffer[4096];
 };
 
@@ -667,10 +667,10 @@ extern "C" bool rasterizer_dump_display_to_dds(const char *path, bool supersampl
             long scale = supersample ? 2 : 1;
             long scale_squared = scale * scale;
             s_rasterizer_screenshot_file_writer screenshot;
-            screenshot.writer.buffer_position = 0;
-            screenshot.writer.buffer_size = sizeof(screenshot.buffer);
-            screenshot.writer.file = &file;
-            screenshot.writer.buffer = screenshot.buffer;
+            screenshot.writer.m_write_buffer_count = 0;
+            screenshot.writer.m_write_buffer_size = sizeof(screenshot.buffer);
+            screenshot.writer.m_file = &file;
+            screenshot.writer.m_write_buffer = screenshot.buffer;
             if (texture != NULL)
             {
                 D3DSURFACE_DESC desc;
@@ -706,8 +706,8 @@ extern "C" bool rasterizer_dump_display_to_dds(const char *path, bool supersampl
                     header_words++;
                     words_left--;
                 } while (words_left > 0);
-                buffered_file_write(&screenshot.writer, &scratch.error, sizeof(scratch.error));
-                buffered_file_write(&screenshot.writer, &header, sizeof(header));
+                aligned_buffered_file_writer_write(&screenshot.writer, &scratch.error, sizeof(scratch.error));
+                aligned_buffered_file_writer_write(&screenshot.writer, &header, sizeof(header));
                 if (desc.Width <= 2048)
                 {
                 y = 0;
@@ -732,7 +732,7 @@ extern "C" bool rasterizer_dump_display_to_dds(const char *path, bool supersampl
                             {
                                 unsigned short packed = rasterizer_xenon_encode_rgb565(&row[x * 3]);
                                 scratch.swapped = (unsigned short)((packed << 8) | (packed >> 8));
-                                buffered_file_write(&screenshot.writer, &scratch.swapped, sizeof(scratch.swapped));
+                                aligned_buffered_file_writer_write(&screenshot.writer, &scratch.swapped, sizeof(scratch.swapped));
                             }
                             memset(row, 0, sizeof(row));
                         }

@@ -86,8 +86,8 @@ void network_configuration_initialize_simulation_event_constants(void)
     events[_simulation_event_type_weapon_put_away].delay = -1;
     events[_simulation_event_type_weapon_drop].constant_priority = 0.7f;
     events[_simulation_event_type_weapon_drop].delay = -1;
-    events[_simulation_event_type_unit_grenade_release].constant_priority = 0.68f;
-    events[_simulation_event_type_unit_grenade_release].delay = 5000;
+    events[_simulation_event_type_unit_throw_release].constant_priority = 0.68f;
+    events[_simulation_event_type_unit_throw_release].delay = 5000;
     events[_simulation_event_type_projectile_supercombine_request].constant_priority = 0.65f;
     events[_simulation_event_type_projectile_supercombine_request].delay = 5000;
     events[_simulation_event_type_player_respawn_request].constant_priority = k_player_respawn_request_relevance;
@@ -109,7 +109,7 @@ void network_configuration_initialize_simulation_event_constants(void)
     events[_simulation_event_type_weapon_fire].maximum = 0.75f;
     events[_simulation_event_type_unit_exit_vehicle].delay = 5000;
     events[_simulation_event_type_unit_melee_initiate].zero_relevance_distance = 100.0f;
-    events[_simulation_event_type_unit_grenade_initiate].delay = 5000;
+    events[_simulation_event_type_unit_throw_initiate].delay = 5000;
     events[_simulation_event_type_unit_melee_initiate].minimum = 0.5f;
     events[_simulation_event_type_weapon_reload].delay = 5000;
     events[_simulation_event_type_unit_melee_initiate].maximum = 0.75f;
@@ -120,11 +120,11 @@ void network_configuration_initialize_simulation_event_constants(void)
     events[_simulation_event_type_weapon_effect].delay = 1000;
     events[_simulation_event_type_unit_exit_vehicle].maximum = 0.75f;
     events[_simulation_event_type_unit_board_vehicle].delay = 5000;
-    events[_simulation_event_type_unit_grenade_initiate].zero_relevance_distance = 100.0f;
+    events[_simulation_event_type_unit_throw_initiate].zero_relevance_distance = 100.0f;
     events[_simulation_event_type_game_engine].delay = 3000;
-    events[_simulation_event_type_unit_grenade_initiate].minimum = 0.5f;
+    events[_simulation_event_type_unit_throw_initiate].minimum = 0.5f;
     events[_simulation_event_type_weapon_empty_click].delay = 5000;
-    events[_simulation_event_type_unit_grenade_initiate].maximum = 0.75f;
+    events[_simulation_event_type_unit_throw_initiate].maximum = 0.75f;
     events[_simulation_event_type_weapon_reload].zero_relevance_distance = 100.0f;
     events[_simulation_event_type_weapon_reload].minimum = 0.3f;
     events[_simulation_event_type_weapon_reload].maximum = 0.7f;
@@ -426,8 +426,8 @@ void network_configuration_initialize_simulation_constants(void)
     tail->position_update_distance_remote = 2.5f;
     tail->vehicle_position_update_distance = 9.0f;
     tail->vehicle_position_update_distance_remote = 7.5f;
-    tail->supercombine_minimum_time = 5.0f;
-    tail->supercombine_minimum_distance = 0.25f;
+    tail->object_refresh_minimum_time = 5.0f;
+    tail->object_refresh_minimum_distance = 0.25f;
     tail->trigger_mispredict_time = 0.1f;
     tail->weapon_ticks_seconds = 1.0f;
     tail->weapon_ticks_threshold = 0.66f;
@@ -1271,8 +1271,8 @@ static void network_configuration_byte_swap(s_network_configuration &configurati
     network_configuration_byte_swap(configuration.position_update_distance_remote);
     network_configuration_byte_swap(configuration.vehicle_position_update_distance);
     network_configuration_byte_swap(configuration.vehicle_position_update_distance_remote);
-    network_configuration_byte_swap(configuration.supercombine_minimum_time);
-    network_configuration_byte_swap(configuration.supercombine_minimum_distance);
+    network_configuration_byte_swap(configuration.object_refresh_minimum_time);
+    network_configuration_byte_swap(configuration.object_refresh_minimum_distance);
     network_configuration_byte_swap(configuration.trigger_mispredict_time);
     network_configuration_byte_swap(configuration.weapon_ticks_seconds);
     network_configuration_byte_swap(configuration.weapon_ticks_threshold);

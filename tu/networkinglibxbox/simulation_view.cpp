@@ -783,7 +783,7 @@ void c_simulation_view::kill_view(e_simulation_view_reason simulation_view_reaso
         m_death_reason = simulation_view_reason;
         if (m_world->m_world_type == 3 && tls_game_globals()->options.game_mode == 1)
         {
-            ::network_squad_session_get_matchmaking_tip(3, m_observer_channel_index);
+            ::network_squad_session_request_campaign_quit(3, m_observer_channel_index);
         }
     }
 }
@@ -1130,8 +1130,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                             char scratch[0x10000];
                             const unsigned long *decoded_size = &chunk->decoded_size;
                             char *destination = screen->m_uncompress_buffer;
-                            if (((c_game_state_compressor *)decoded_size)
-                                    ->game_state_decompress_buffer_and_load(compressed_size, (void *)(destination),
+                            if (runtime_data_decompress(decoded_size, compressed_size, (void *)(destination),
                                         (unsigned long *)(&screen->m_uncompress_buffer_length), 0x4d800, sizeof(scratch), (void *)(scratch)))
                                 success = screenshots_file_share_previewer_screen_widget_load_image(screen,
                                     (const s_simulation_view_bitmap_header *)destination, *decoded_size);

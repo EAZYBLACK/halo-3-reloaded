@@ -171,28 +171,28 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         bool shadow = true;
         bool visible = true;
         bool fully_contained = true;
-        render_objects_static_lighting_hierarchy_levels alphas;
-        alphas.lod_transparency[1] = 255;
-        alphas.lod_transparency[2] = 255;
-        alphas.lod_transparency[0] = 255;
+        s_lod_transparency alphas;
+        alphas.instance_alpha = 255;
+        alphas.shadow_alpha = 255;
+        alphas.model_alpha = 255;
         const unsigned long &payload_flags = payload->flags;
         bool cached_alpha = !TEST_BIT(payload_flags, 1);
         bool result = object_is_visible(object_index, cluster_index, &lit, &shadow, &visible, &fully_contained, payload);
         __dcbt(0, object_get(object_index));
         if (!TEST_BIT(payload->flags, 1) && get_collection_type() == _visibility_collection_type_camera && !result && shadow && visible)
         {
-            render_object_calculate_alphas(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
+            render_object_calculate_lod_transparency(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                 payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
-            const unsigned long &shadow_alpha = alphas.lod_transparency[2];
+            const unsigned long &shadow_alpha = alphas.shadow_alpha;
             result = shadow_alpha != 0 && visibility_collection_objects_is_object_shadow_visible(object_index);
             lit = false;
         }
         if (result)
         {
             if (get_collection_type() == _visibility_collection_type_camera && lit)
-                render_object_calculate_alphas(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
+                render_object_calculate_lod_transparency(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                     payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
-            if (alphas.lod_transparency[0] != 0)
+            if (alphas.model_alpha != 0)
             {
                 bool add = get_collection_type() == _visibility_collection_type_camera ||
                     ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != 4;

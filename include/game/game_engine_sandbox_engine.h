@@ -36,7 +36,7 @@ public:
   void toggle_player_mode(long player_index) const;
   static void player_unlock_object(long player_index, float time, bool force_attached);
   static void player_lock_object_for_edit(long player_index, long object_index);
-  void update_local_player(long player_index) const;
+  void update_player(long player_index) const;
   static void manipulate_object(long player_index, long object_index);
   void rotate_object(long player_index, long object_index, float x, float y, float z) const;
   static bool shoot_probe_for_player(long player_index, long *hit_object);

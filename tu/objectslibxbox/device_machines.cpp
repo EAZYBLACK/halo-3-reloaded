@@ -123,8 +123,8 @@ static __forceinline void machine_align_rigid_bodies_to_node_positions(long obje
     machine->machine_flags.set(_machine_flag_6, false);
 }
 
-// @address 0xfc1a0 ?machine_update@@YA_NJ@Z
-bool machine_update(long object_index)
+// @address 0xfc1a0 ?device_update@@YA_NJ@Z
+bool device_update(long object_index)
 {
     bool result = false;
     s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);

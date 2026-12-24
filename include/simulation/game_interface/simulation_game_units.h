@@ -104,7 +104,7 @@ public:
     virtual bool apply_game_event(long reference_count, const long *references, long payload_size, const void *payload);
 };
 
-class c_simulation_unit_grenade_initiate_event_definition : public c_simulation_event_definition
+class c_simulation_unit_throw_initiate_event_definition : public c_simulation_event_definition
 {
 public:
     virtual e_simulation_event_type event_type();
@@ -123,7 +123,7 @@ public:
     virtual bool apply_game_event(long reference_count, const long *references, long payload_size, const void *payload);
 };
 
-class c_simulation_unit_grenade_release_event_definition : public c_simulation_event_definition
+class c_simulation_unit_throw_release_event_definition : public c_simulation_event_definition
 {
 public:
     virtual e_simulation_event_type event_type();

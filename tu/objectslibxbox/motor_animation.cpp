@@ -1014,7 +1014,7 @@ void motor_animation_posture_exit_end(long object_index, long mode, long exit_na
     {
         biped_enter_dead_physics(object_index);
         object_set_position_direct(object_index, &matrix_a.position, &matrix_a.forward, &matrix_a.up, 0, false);
-        biped_exit_seat_end(object_index, -1);
+        biped_pill_clear_obstacle(object_index, -1);
     }
     else
         biped_enter_default_physics(object_index);
@@ -1273,7 +1273,7 @@ bool motor_task_enter_seat_internal(long unit_index, long vehicle_index, short s
             motor_enter_seat_unit_reset_seat_acceleration_data(unit_index);
             unit->unit.impulse_vehicle_from_seat_ticks = 0;
             if (unit->unit.actor_index != NONE)
-                actor_handle_seat_exit(unit->unit.actor_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
+                actor_handle_seat_entry(unit->unit.actor_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
             if (unit->unit.player_index != NONE)
                 ai_player_handle_seat_entry(unit->unit.player_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
             if (unit->unit.player_index != NONE && seat->test_flag(_unit_seat_driver_bit))
@@ -1781,7 +1781,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
         }
         if (object_index != NONE && ((1 << object_header_get(object_index)->object_type) & 2) != 0)
             vehicle_index = object_index;
-        biped_exit_seat_end(unit_index, vehicle_index);
+        biped_pill_clear_obstacle(unit_index, vehicle_index);
     }
     object_compute_node_matrices(unit_index);
     if (unit->unit.actor_index != NONE && ai_globals->ai_initialized_for_map)

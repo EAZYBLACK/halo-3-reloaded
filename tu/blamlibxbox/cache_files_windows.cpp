@@ -248,8 +248,8 @@ extern "C" bool cache_file_is_ready(const char *path)
 }
 
 
-// @address 0x203d50 cached_map_file_read_header
-extern "C" long cached_map_file_read_header(long index, long offset, long size, void *buffer,
+// @address 0x203d50 cache_file_read_ex
+extern "C" long cache_file_read_ex(long index, long offset, long size, void *buffer,
 #if !defined(_XBOX) || defined(__clang__)
     c_synchronized_long *bytes_read, c_synchronized_long *done, long category, long priority)
 #else
@@ -911,7 +911,7 @@ extern "C" void canonicalize_map_path(const char *path, c_static_string<256> *bu
         // TU2: a map redirected into a map pack keeps its own (map directory) name as its canonical path
         char unredirected_path[256];
         unredirected_path[0] = 0;
-        levels_path_get_actual_real_physical_path(path, unredirected_path);
+        levels_path_find_dlc_level_datum(path, unredirected_path);
         clean_path[0] = 0;
         copy_and_strip_suffix(unredirected_path, clean_path);
         buffer->print("%s.map", clean_path);
