@@ -107,6 +107,9 @@ void s_bot_now::unstick()
     }
     if (trying_to_travel && !spawn_exit && !crossing_flight && !dodging && !waiting_screen && !on_portal_ride)
         brain.stuck_travel_ticks++;
+    if (vec_dist_sq(my_pos, brain.stuck_from) < 1.0f) // (more is a teleporter, or a new life)
+        brain.stuck_walked += vec_dist_2d(my_pos, brain.stuck_from);
+    brain.stuck_from = my_pos;
     if (bot_tele_on() || (g_bt.active && g_bt.authority))
         travel_observe(brain, now_tick, player_absolute_index, my_pos, intent_kind, on_ground, in_vehicle);
     if (pacing || now_tick - brain.stuck_check_tick >= 26) {
@@ -114,9 +117,18 @@ void s_bot_now::unstick()
         // Stuck means having tried to walk somewhere for the whole of the last second and got nowhere. (A bot
         // that stood its ground in a fight for part of it is not stuck.)
         bool tried_throughout = (brain.stuck_travel_ticks >= 23);
-        brain.stuck_check_pos = my_pos;
+        // One that walked all the while, and is back where it was, has turned round: nothing is in its way. If it is
+        // still here after another second, then something is.
+        const bool turned = tried_throughout && !pacing && moved < 0.42f && brain.stuck_walked > 0.7f && !brain.stuck_turned &&
+            !bot_ab_off(player_absolute_index, _bot_ab_stalls);
+        brain.stuck_turned = turned;
+        if (turned)
+            tele_event(now_tick, player_absolute_index, "turned", intent_kind, move_branch);
+        else
+            brain.stuck_check_pos = my_pos;
         brain.stuck_check_tick = now_tick;
         brain.stuck_travel_ticks = 0;
+        brain.stuck_walked = 0.0f;
         const int dbg[7] = { brain.dbg_cliff, brain.dbg_whisker, brain.dbg_vault, brain.dbg_edge, brain.dbg_replan,
             brain.dbg_retarget, brain.dbg_scrape };
         brain.dbg_cliff = brain.dbg_whisker = brain.dbg_vault = brain.dbg_edge = 0;
@@ -124,7 +136,7 @@ void s_bot_now::unstick()
         const int dbg_extra = (int)brain.dbg_branch_switch * 10 + (int)brain.dbg_stop_why;
         brain.dbg_branch_switch = 0;
         brain.dbg_stop_why = 0;
-        if (pacing || (tried_throughout && moved < 0.42f && !on_portal_ride && !in_vehicle && !holding && !dodging)) {
+        if (pacing || (tried_throughout && moved < 0.42f && !turned && !on_portal_ride && !in_vehicle && !holding && !dodging)) {
             brain.motion.foot.last_tick = 0;
             bot_telemetry_note_stuck(my_pos);
             if (bot_tele_on() || (g_bt.active && g_bt.authority))
@@ -279,16 +291,24 @@ void s_bot_now::unstick()
                     if (!bot_has_los(o, to, me->unit_index, NONE))
                         band_los |= 1 << h;
                 }
+                // What it is that is in the way at chest height: the level (-1), or a thing: its type.
+                collision_result thing_hit;
+                int thing_type = -2;
+                if (bot_ray_world(k_bot_world_solid_flags, { my_pos.x, my_pos.y, my_pos.z + 0.68f }, probe, me->unit_index, thing_hit)) {
+                    const object_datum *thing = thing_hit.type == _collision_result_object && thing_hit.object_index != NONE ?
+                        (const object_datum *)object_try_and_get_unsafe_and_verify_type(thing_hit.object_index, _object_mask_all) : 0;
+                    thing_type = thing ? (int)thing->object_type : -1;
+                }
                 int speed = (int)(sqrtf(moved_vec.i * moved_vec.i + moved_vec.j * moved_vec.j) * 3000.0f);
                 char line[448];
-                csnzprintf(line, sizeof(line), "botsim X t=%ld p=%ld x=%d y=%d z=%d tx=%d ty=%d tz=%d from=%d step=%d br=%d kn=%d ch=%d ov=%d gr=%d pl=%d mv=%d streak=%d cliff=%d whisk=%d obst=%d edge=%d replan=%d retarget=%d scrape=%d band=%d los=%d sp=%d sf=%d pc=%d bsw=%d\n",
+                csnzprintf(line, sizeof(line), "botsim X t=%ld p=%ld x=%d y=%d z=%d tx=%d ty=%d tz=%d from=%d step=%d br=%d kn=%d ch=%d ov=%d gr=%d pl=%d mv=%d streak=%d cliff=%d whisk=%d obst=%d edge=%d replan=%d retarget=%d scrape=%d band=%d los=%d sp=%d sf=%d pc=%d bsw=%d ob=%d\n",
                     now_tick, player_absolute_index, (int)(my_pos.x * 100.0f), (int)(my_pos.y * 100.0f),
                     (int)(my_pos.z * 100.0f), (int)(nav_target.x * 100.0f), (int)(nav_target.y * 100.0f),
                     (int)(nav_target.z * 100.0f), brain.route_from_node, brain.route_step_node, move_branch,
                     hits[0], hits[1], hits[2], ground_toward(tyaw, 0.75f, 3.6f) ? 1 : 0, (int)(nearest_other * 100.0f),
                     (int)(sqrtf(move_fwd * move_fwd + move_left * move_left) * 100.0f), brain.stuck_streak,
                     dbg[0], dbg[1], dbg[2], dbg[3], dbg[4], dbg[5], dbg[6], band, band_los, speed,
-                    brain.surf_on ? 1 : 0, brain.surf_pt_count, dbg_extra);
+                    brain.surf_on ? 1 : 0, brain.surf_pt_count, dbg_extra, thing_type);
                 bot_tele_out(line);
                 // The floor toward where it was going, every fifth of a world unit out to 1.6: how far below the
                 // bot's feet (hundredths; 999 none within 4), by the test the bots walk by and by the one the graph
