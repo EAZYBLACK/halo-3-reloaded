@@ -47,7 +47,7 @@ bool scenario_try_commit_zone_resources(bool synchronous);
 #endif
 extern "C" bool scenario_commit_zone_resources(int reserved);
 extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *out);
-extern "C" long cinematic_tag_reference_get_music(long cinematic_index, long scene_index, long shot_index, long entry_index);
+extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, long scene_index, long shot_index, long entry_index);
 extern "C" bool flock_create_from_key(long key);
 extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, unsigned long old_structure_bsp_mask, unsigned long new_structure_bsp_mask,
     long touched_structure_bsp_mask, s_scenario_bits_state *state, long touched_cinematic_zone_mask, bool);

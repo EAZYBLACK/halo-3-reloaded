@@ -34,7 +34,7 @@ extern "C" void chud_picked_up_grenade(long user_index, long grenade_index);
 extern "C" void chud_set_cutscene_title(const wchar_t *text, float seconds);
 extern "C" void chud_texture_cam_set(bool value);
 extern "C" void chud_stop_screen_effect(void);
-extern "C" void chud_start_screen_effect(long index);
+extern "C" void cortana_effect_play(long index);
 extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector3d *desired, const real_vector3d *current, const real_euler_angles2d *reference,
     float maximum_angle, real_vector3d *result, float *turn_direction);
 extern "C" float chud_get_cinematic_fov_scale(void);

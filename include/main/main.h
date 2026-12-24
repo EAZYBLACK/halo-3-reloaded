@@ -22,9 +22,9 @@ extern "C" unsigned char main_events_pending(void);
 extern "C" void main_status(const char *status_type, const char *format, ...);
 #include "main/main_idle.h"
 extern "C" void main_activate_designer_zone(int bit_index);
-void main_set_cinematic_zone_inactive(int bit_index);
-extern "C" void main_set_cinematic_zone_active(int bit_index);
-void main_set_active_zone_set(int actor_index);
+void main_deactivate_cinematic_zone(int bit_index);
+extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index);
+void main_prepare_for_switch_zone_set(int actor_index);
 extern "C" void crash_uploading_render_pregame_safe(const char *text);
 extern "C" int main_write_memory_list_stream(s_main_block_writer *writer);
 extern "C" int main_write_minidump_memory_list(s_main_block_writer *writer);

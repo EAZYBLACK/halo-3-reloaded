@@ -563,8 +563,8 @@ void render_texture_camera_attach_to_object(long object_index, long marker_index
 
 static const float render_player_view_radians_per_degree = 0.017453292f;
 
-// @address 0x464188 render_texture_camera_set_field_of_view
-void render_texture_camera_set_field_of_view(float field_of_view_degrees)
+// @address 0x464188 render_texture_camera_set_fov
+void render_texture_camera_set_fov(float field_of_view_degrees)
 {
     g_render_texture_camera_globals->field_of_view_type = 0;
     float clamped = 1.0f;
@@ -602,7 +602,7 @@ void render_texture_camera_set_object_marker(long object_index, long marker_name
         g_render_texture_camera_globals->position_offset_point.x = 0.0f;
         g_render_texture_camera_globals->position_offset_point.y = 0.0f;
         g_render_texture_camera_globals->position_offset_point.z = 0.0f;
-        render_texture_camera_set_field_of_view(field_of_view_degrees);
+        render_texture_camera_set_fov(field_of_view_degrees);
     }
     else
     {
@@ -629,7 +629,7 @@ void render_texture_camera_set_position_and_direction(bool enable, const real_po
     texture_camera_globals->position_offset_point.z = 0.0f;
     *camera_forward = *forward;
     *camera_up = *up;
-    render_texture_camera_set_field_of_view(field_of_view);
+    render_texture_camera_set_fov(field_of_view);
 }
 
 // Registers a member of field layout 1 (see c_restricted_memory::add_member) and publishes its

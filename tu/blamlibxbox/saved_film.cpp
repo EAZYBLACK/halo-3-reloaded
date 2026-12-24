@@ -2518,8 +2518,8 @@ unsigned char saved_film_update_buffer_padding(void)
     return result;
 }
 
-// @address 0x1f1208 saved_film_set_player_remap
-extern "C" void saved_film_set_player_remap(bool value)
+// @address 0x1f1208 saved_film_manager_set_reproduction_enabled
+extern "C" void saved_film_manager_set_reproduction_enabled(bool value)
 {
     if (g_saved_film_timer_globals.reproduction_mode_enabled != value) {
         g_saved_film_timer_globals.reproduction_mode_enabled = value;

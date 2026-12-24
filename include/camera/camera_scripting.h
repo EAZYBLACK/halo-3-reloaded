@@ -23,12 +23,12 @@ void cinematic_camera_set_easing_out(float seconds);
 void scripted_camera_set_animation_relative(long bsp_index, long camera_index, long object_index, short name_index);
 void scripted_camera_set_field_of_view(float field_of_view, short ticks);
 void scripted_camera_game_tick(void);
-extern "C" void scripted_camera_set_cinematic_lighting(long item_index);
+extern "C" void cinematic_lights_initialize_for_shot(long item_index);
 extern "C" void cinematic_scripting_start_animation(long cinematic_index, long scene_index, long scene_object_index, long object_index, long animation_name);
 extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_index, long scene_index,
     long scene_object_index, short name_index, long object_index, long animation_name, bool flag);
-extern "C" void scripted_camera_hide_object(long cinematic_index, long scene_index, long scene_object_index, long object_index);
-extern "C" void scripted_camera_start_shot_sound(long cinematic_index, long scene_index, long shot_index, long sound_index);
+extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long scene_index, long scene_object_index, long object_index);
+extern "C" void cinematic_scripting_start_music(long cinematic_index, long scene_index, long shot_index, long sound_index);
 
 struct real_matrix4x3;
 struct s_camera_frame
@@ -48,7 +48,7 @@ struct s_cinematic_scene;
 
 void transform_into_flag_space(struct real_matrix4x3 * matrix, long cutscene_flag_index);
 extern "C" s_cinematic_scene *scripted_camera_get_scene(long cinematic_index, long scene_index);
-extern "C" bool scripted_camera_is_object_valid_for_players(long cinematic_index, long scene_index, long object_index);
+extern "C" bool cinematic_scripting_object_coop_flags_valid(long cinematic_index, long scene_index, long object_index);
 bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *matrix, float *time);
 void scripted_camera_get_deterministic_cinematic_camera_matrix(const s_camera_frame *frame, real_matrix4x3 *matrix);
 

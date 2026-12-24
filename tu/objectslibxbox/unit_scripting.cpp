@@ -44,12 +44,12 @@
 struct s_unit_scripting_request : action_request {
     __forceinline s_unit_scripting_request() { memset(this, 0, sizeof(*this)); }
 };
-// @address 0x2f2da0 unit_scripting_set_component_flag_8_evaluate
+// @address 0x2f2da0 unit_scripting_limit_lipsync_to_mouth_only_evaluate
 // @address 0x370838 ?unit_scripting_set_maximum_vitality@@YAXJMM@Z
 // @address 0x3708a0 ?units_scripting_set_maximum_vitality@@YAXJMM@Z
 // @address 0x370be8 ?unit_scripting_impervious@@YAXJ_N@Z
 // @address 0x370d58 ?unit_scripting_doesnt_drop_items@@YAXJ@Z
-// @address 0x370e50 ?unit_scripting_set_component_flag_8@@YAXJ_N@Z
+// @address 0x370e50 ?unit_scripting_limit_lipsync_to_mouth_only@@YAXJ_N@Z
 // @address 0x370ef0 ?unit_scripting_start_user_animation_list@@YA_NJJJ_N@Z
 // @address 0x371070 ?unit_scripting_vehicle_test_seat@@YA_NJJJ@Z
 // @address 0x371160 ?unit_scripting_vehicle_test_seat_list@@YA_NJJJ@Z
@@ -109,12 +109,12 @@ static __forceinline bool object_is_damage_locked(const unit_datum *object)
 
 
 // 0x2dd450
-extern "C" void unit_scripting_set_component_flag_8_evaluate(short function_index, long thread_index, bool initialize)
+extern "C" void unit_scripting_limit_lipsync_to_mouth_only_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments) {
-        unit_scripting_set_component_flag_8(arguments[0].long_value, arguments[1].boolean_value);
+        unit_scripting_limit_lipsync_to_mouth_only(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -206,7 +206,7 @@ void unit_scripting_impervious(long list_index, bool set)
     }
 }
 
-void unit_scripting_set_component_flag_8(long object_index, bool set)
+void unit_scripting_limit_lipsync_to_mouth_only(long object_index, bool set)
 {
     if (object_index == -1)
         return;

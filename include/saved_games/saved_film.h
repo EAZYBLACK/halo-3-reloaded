@@ -39,7 +39,7 @@ extern "C" void saved_film_handle_start_recording(void);
 extern "C" bool saved_film_reset_cameras_to_authored(void);
 extern "C" void saved_film_initialize_timer(void);
 extern "C" void saved_film_update_playback_download(s_saved_film_playback *unused);
-extern "C" void saved_film_set_player_remap(bool value);
+extern "C" void saved_film_manager_set_reproduction_enabled(bool value);
 extern "C" void saved_film_handle_game_state_load();
 extern "C" void saved_film_manager_update(void);
 extern "C" bool saved_film_load_game_state(long index);

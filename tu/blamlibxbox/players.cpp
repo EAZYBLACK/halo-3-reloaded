@@ -5340,7 +5340,7 @@ void players_update_after_game(const struct simulation_update *)
         long zone_set_index = zone_transition->begin_zone_set;
         unsigned long zone_set_mask = zone_set_index != NONE ? ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_zone_flags : 0;
         if ((zone_set_mask & bsp_mask) != 0) {
-            main_set_active_zone_set(zone_set_index);
+            main_prepare_for_switch_zone_set(zone_set_index);
             switch_globals->force_player_positions_initialize = true;
         }
     }

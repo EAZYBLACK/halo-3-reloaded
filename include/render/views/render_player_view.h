@@ -33,7 +33,7 @@ extern "C" void render_player_view_set_exposure_constants(float exposure, float 
 extern "C" float camera_fx_values_get_render_exposure(c_camera_fx_values *camera_fx_values);
 extern "C" float render_player_view_compute_exposure_multiplier(c_camera_fx_values *camera_fx_values);
 void __tls_set_g_render_texture_camera_globals_allocator(void *allocator);
-extern "C" void render_texture_camera_set_field_of_view(float field_of_view_degrees);
+extern "C" void render_texture_camera_set_fov(float field_of_view_degrees);
 extern "C" void render_texture_camera_set_position_and_direction(bool enable, const real_point3d *position, const real_vector3d *forward,
     const real_vector3d *up, float field_of_view);
 extern "C" void lightmap_shadows_view_render_first_person(c_lightmap_shadows_view *view, long object_index, long user_index);

@@ -347,8 +347,8 @@ actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
     return result;
 }
 
-// @address 0x2dda30 ?ai_flock_take_off_evaluate@@YAXFJ_N@Z
-void ai_flock_take_off_evaluate(short type, long object_index, bool parameter)
+// @address 0x2dda30 ?ai_scripting_flock_unperch_evaluate@@YAXFJ_N@Z
+void ai_scripting_flock_unperch_evaluate(short type, long object_index, bool parameter)
 {
     const hs_function_definition *definition = hs_function_table[type];
     long *result = hs_arguments_evaluate(object_index, definition->formal_parameter_count, definition->formal_parameters, parameter);
@@ -357,7 +357,7 @@ void ai_flock_take_off_evaluate(short type, long object_index, bool parameter)
         if (handle != -1) {
             long instance = flock_get_by_name(handle);
             if (instance != -1)
-                flock_reset_boid_update_timers(instance);
+                flock_unperch(instance);
         }
         hs_return(object_index, 0);
     }
@@ -480,8 +480,8 @@ long ai_index_get_vehicle(long ai_index)
     return result;
 }
 
-// @address 0x51fe10 ai_vehicle_has_player
-extern "C" bool ai_vehicle_has_player(long vehicle_index)
+// @address 0x51fe10 ai_scripting_player_in_vehicle
+extern "C" bool ai_scripting_player_in_vehicle(long vehicle_index)
 {
     long root_index = script_root_object(vehicle_index);
     bool result = false;

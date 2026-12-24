@@ -22,8 +22,8 @@ enum e_voice_output_setting;
 enum e_campaign_game_mode;
 struct game_state_header;
 
-extern "C" void campaign_metagame_set_profile_progress_bit(long object_index, short skull);
-extern "C" void campaign_metagame_set_profile_bit_and_grant_achievement(long object_index, short skull);
+extern "C" void campaign_metagame_award_secondary_skull(long object_index, short skull);
+extern "C" void campaign_metagame_award_primary_skull(long object_index, short skull);
 
 // Thirty-two bytes, persisted in the player profile.
 struct s_player_training_profile_data
@@ -540,8 +540,8 @@ class c_player_profile_interface { public:
 
 private:
     friend struct c_controller_interface;
-    friend void campaign_metagame_set_profile_progress_bit(long object_index, short skull);
-    friend void campaign_metagame_set_profile_bit_and_grant_achievement(long object_index, short skull);
+    friend void campaign_metagame_award_secondary_skull(long object_index, short skull);
+    friend void campaign_metagame_award_primary_skull(long object_index, short skull);
     friend void saved_game_files_write_saved_game_state(const game_state_header *header, long header_size, const void *buffer, long buffer_size);
     static void generate_random_service_tag(wchar_t *const text);
     void initialize_to_default_settings();

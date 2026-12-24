@@ -933,8 +933,8 @@ extern "C" void main_activate_designer_zone(int bit_index)
     }
 }
 
-// @address 0x1b9d88 ?main_set_cinematic_zone_inactive@@YAXH@Z
-void main_set_cinematic_zone_inactive(int bit_index)
+// @address 0x1b9d88 ?main_deactivate_cinematic_zone@@YAXH@Z
+void main_deactivate_cinematic_zone(int bit_index)
 {
     if (((1 << bit_index) & g_active_cinematic_zone_mask) == 0) return;
     main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask | (1 << bit_index);
@@ -945,8 +945,8 @@ void main_set_cinematic_zone_inactive(int bit_index)
 }
 
 
-// @address 0x1b9e08 main_set_cinematic_zone_active
-extern "C" void main_set_cinematic_zone_active(int bit_index)
+// @address 0x1b9e08 main_activate_cinematic_zone_for_debugging
+extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index)
 {
     unsigned int cinematic_zone_mask;
     if (global_zone_set_index != -1) {
@@ -996,8 +996,8 @@ void main_switch_zone_set(long zone_set_index)
     chud_messaging_special_load(load);
 }
 
-// @address 0x1b9fb8 ?main_set_active_zone_set@@YAXH@Z
-void main_set_active_zone_set(int zone_set_index)
+// @address 0x1b9fb8 ?main_prepare_for_switch_zone_set@@YAXH@Z
+void main_prepare_for_switch_zone_set(int zone_set_index)
 {
     if (global_scenario == 0) return;
     if (zone_set_index < 0) return;

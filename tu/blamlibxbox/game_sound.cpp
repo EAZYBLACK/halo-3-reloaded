@@ -1140,8 +1140,8 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 
 
 
-// @address 0x2ec7b8 scripted_music_stop_all
-extern "C" void scripted_music_stop_all(short function_index, long thread_index, bool initialize)
+// @address 0x2ec7b8 cinematic_scripting_stop_music_evaluate
+extern "C" void cinematic_scripting_stop_music_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {

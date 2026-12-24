@@ -390,7 +390,7 @@ struct s_network_configuration
     // TU2 (guessed names). Set: either party's latency preference applies the latency limit (TU0 behaviour);
     // clear: a searcher asking for low latency is turned away by a gatherer that did not.
     bool matchmaking_latency_preference_from_either_party;
-    // Set: the campaign four-player achievement can be granted (campaign_metagame_set_profile_bit_and_grant_achievement).
+    // Set: the campaign four-player achievement can be granted (campaign_metagame_award_primary_skull).
     bool campaign_four_player_achievement_enabled;
     // Determinism version (TU0 hard-coded 1): game options start at determinism_version, saved films must be
     // inside [determinism_compatible_version, determinism_version], and each peer reports both in its peer properties.

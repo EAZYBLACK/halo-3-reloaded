@@ -13,9 +13,9 @@
 #include "units/unit_seat_flags.h"
 // @address 0x129388 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_campaing_metagame_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x229e50 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_campaing_metagame_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-// @address 0x228130 campaign_metagame_update_object_score
-// @address 0x2285c0 campaign_metagame_set_profile_progress_bit
-// @address 0x228250 campaign_metagame_set_profile_bit_and_grant_achievement
+// @address 0x228130 campaign_metagame_award_points
+// @address 0x2285c0 campaign_metagame_award_secondary_skull
+// @address 0x228250 campaign_metagame_award_primary_skull
 // @address 0x75e770 ?hs_function_table@@3PAPBUhs_function_definition@@A
 // @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
@@ -186,7 +186,7 @@ static __forceinline long campaign_metagame_seconds_to_ticks_round(float seconds
     return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
 }
 
-void campaign_metagame_update_object_score(long object_index, short score_delta)
+void campaign_metagame_award_points(long object_index, short score_delta)
 {
     if (object_index == -1)
         return;
@@ -269,7 +269,7 @@ extern "C" void campaign_metagame_grant_map_achievement(long player_index, long 
     }
 }
 
-void campaign_metagame_set_profile_progress_bit(long object_index, short p1)
+void campaign_metagame_award_secondary_skull(long object_index, short p1)
 {
     if (game_is_playback() || object_index == -1)
         return;
@@ -300,7 +300,7 @@ void campaign_metagame_set_profile_progress_bit(long object_index, short p1)
     }
 }
 
-void campaign_metagame_set_profile_bit_and_grant_achievement(long object_index, short p1)
+void campaign_metagame_award_primary_skull(long object_index, short p1)
 {
     if (game_is_playback() || object_index == -1)
         return;
@@ -751,8 +751,8 @@ extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player
 }
 
 // 0x2c8540: enables or disables campaign metagame scoring from the script argument.
-// @address 0x2ddf18 campaign_metagame_set_enabled_evaluate
-extern "C" void campaign_metagame_set_enabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ddf18 campaign_metagame_time_pause_evaluate
+extern "C" void campaign_metagame_time_pause_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count,
@@ -767,40 +767,40 @@ extern "C" void campaign_metagame_set_enabled_evaluate(short function_index, lon
 }
 
 // 0x2c85d0: adds the first argument's score delta to its object.
-// @address 0x2ddfa8 ?campaign_metagame_update_object_score_evaluate@@YAXFJ_N@Z
-void campaign_metagame_update_object_score_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ddfa8 ?campaign_metagame_award_points_evaluate@@YAXFJ_N@Z
+void campaign_metagame_award_points_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count,
         definition->formal_parameters, initialize);
     if (arguments) {
-        campaign_metagame_update_object_score(arguments[0].long_value, arguments[1].short_value);
+        campaign_metagame_award_points(arguments[0].long_value, arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
 
 // 0x2c8640: adds the first argument's score delta to its object.
-// @address 0x2de018 campaign_metagame_grant_profile_achievement_evaluate
-extern "C" void campaign_metagame_grant_profile_achievement_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2de018 campaign_metagame_award_primary_skull_evaluate
+extern "C" void campaign_metagame_award_primary_skull_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count,
         definition->formal_parameters, initialize);
     if (arguments) {
-        campaign_metagame_set_profile_bit_and_grant_achievement(arguments[0].long_value, arguments[1].short_value);
+        campaign_metagame_award_primary_skull(arguments[0].long_value, arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
 
 // 0x2c86b0: adds the first argument's score delta to its object, non-cooperative.
-// @address 0x2de088 ?campaign_metagame_set_profile_bit_evaluate@@YAXFJ_N@Z
-void campaign_metagame_set_profile_bit_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2de088 ?campaign_metagame_award_secondary_skull_evaluate@@YAXFJ_N@Z
+void campaign_metagame_award_secondary_skull_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count,
         definition->formal_parameters, initialize);
     if (arguments) {
-        campaign_metagame_set_profile_progress_bit(arguments[0].long_value, arguments[1].short_value);
+        campaign_metagame_award_secondary_skull(arguments[0].long_value, arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }

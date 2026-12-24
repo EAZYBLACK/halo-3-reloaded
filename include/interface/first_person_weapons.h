@@ -27,7 +27,7 @@ bool first_person_weapon_adjust_light(long object_index, long marker_name, real_
 bool first_person_weapon_attach(long user_index, long unit_index, bool force);
 void first_person_weapon_update(long user_index);
 extern "C" void first_person_weapons_initialize_for_new_map();
-extern "C" void first_person_weapon_clear_custom_animation(long unit_index);
+extern "C" void first_person_end_custom_animation_on_unit(long unit_index);
 extern "C" void process_first_person_weapon_ik(long user_index, render_first_person_model *unit_model, render_first_person_model *weapon_model);
 
 struct s_animation_event_data;
@@ -37,7 +37,7 @@ extern "C" void first_person_weapons_deallocate(s_owner *self);
 void first_person_weapon_start_interpolation(long user_index, long slot_index, float interpolation_time);
 extern "C" void first_person_weapon_clear_animations(long user_index, long slot_index);
 extern "C" bool first_person_weapon_is_deterministic_animation(long animation_name);
-extern "C" bool first_person_weapon_has_custom_animation(long unit_index);
+extern "C" bool first_person_custom_animation_running_on_unit(long unit_index);
 void first_person_primary_animation_event_callback(const s_animation_event_data *event, long user_index);
 extern "C" bool first_person_setup_custom_animation_on_unit(long unit_index, long graph_index, long animation_name, unsigned char start);
 extern "C" void handle_first_person_animation_event_callback(long user_index, const s_animation_event_data *event, long weapon_slot);

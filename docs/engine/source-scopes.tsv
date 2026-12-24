@@ -255,7 +255,7 @@ tu/blamlibxbox/havok_vehicle_physics.cpp	225	vehicle_update_frequency_seconds_ge
 tu/blamlibxbox/havok_vehicle_physics_definitions.cpp	74	havok_vehicle_physics_definition_fixup	Vehicle definition fixups
 tu/blamlibxbox/hs.cpp	2317	hs_initialize_for_new_map	Mission script setup
 tu/blamlibxbox/hs_compile.cpp	15	hs_compile_postprocess_fast	Script string fixups
-tu/blamlibxbox/hs_function.cpp	2049	object_set_lifetime_evaluate	Scripted object lifetimes
+tu/blamlibxbox/hs_function.cpp	2049	object_scripting_set_collision_damage_armor_scale_evaluate	Scripted object lifetimes
 tu/blamlibxbox/hs_library_external.cpp	572	hs_object_create_folder	Spawning named objects
 tu/blamlibxbox/hs_runtime.cpp	233	hs_runtime_internal_evaluate	Expression evaluation
 tu/blamlibxbox/hs_unit_seats.cpp	45	hs_get_unit_seats	Script seat queries

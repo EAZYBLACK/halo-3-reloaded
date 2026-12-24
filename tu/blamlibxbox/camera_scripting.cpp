@@ -15,7 +15,7 @@
 // @address 0x1634c8 ?scripted_camera_get_first_person_camera_object@@YAJXZ
 // @address 0x2a2328 ?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z
 // @address 0x2a2e90 ?calculate_field_of_view@@YAMM@Z
-// @address 0x317788 scripted_camera_hide_object
+// @address 0x317788 cinematic_scripting_destroy_object
 #include <math.h>
 #include <string.h>
 #include "game/game_time_types.h"
@@ -518,8 +518,8 @@ void transform_into_flag_space(struct real_matrix4x3 * matrix, long cutscene_fla
 }
 
 
-// @address 0x2cecf0 scripted_camera_set_cinematic_lighting
-extern "C" void scripted_camera_set_cinematic_lighting(long item_index)
+// @address 0x2cecf0 cinematic_lights_initialize_for_shot
+extern "C" void cinematic_lights_initialize_for_shot(long item_index)
 {
     real_matrix4x3 block;
     lights_reset_cinematic_lighting();
@@ -584,8 +584,8 @@ s_cinematic_scene *scripted_camera_get_scene(long cinematic_index, long scene_in
     return result;
 }
 
-// @address 0x317120 scripted_camera_is_object_valid_for_players
-bool scripted_camera_is_object_valid_for_players(long cinematic_index, long scene_index, long object_index) {
+// @address 0x317120 cinematic_scripting_object_coop_flags_valid
+bool cinematic_scripting_object_coop_flags_valid(long cinematic_index, long scene_index, long object_index) {
     bool result = false;
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && object_index >= 0 && object_index < scene->objects.count) {
@@ -865,7 +865,7 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
                 unit_start_user_animation_relative(object_index,
                     entry->animation_graph.index,
                     animation_name, false, relative_object_index);
-                unit_scripting_set_component_flag_8(object_index, true);
+                unit_scripting_limit_lipsync_to_mouth_only(object_index, true);
             }
         }
     }
@@ -893,7 +893,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
         &scene->objects, scene_object_index, sizeof(s_cinematic_scene_object));
     if (!entry)
         return;
-    if (!scripted_camera_is_object_valid_for_players(cinematic_index, scene_index, scene_object_index))
+    if (!cinematic_scripting_object_coop_flags_valid(cinematic_index, scene_index, scene_object_index))
         return;
     if (!flag)
         return;
@@ -927,8 +927,8 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
     if (!camera_scripting_object_animation_disabled(entry))
         cinematic_scripting_start_animation(cinematic_index, scene_index, scene_object_index, object_index, animation_name);
 }
-// @address 0x317788 scripted_camera_hide_object
-extern "C" void scripted_camera_hide_object(long cinematic_index, long scene_index, long scene_object_index, long object_index)
+// @address 0x317788 cinematic_scripting_destroy_object
+extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long scene_index, long scene_object_index, long object_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && scene_object_index >= 0 && scene_object_index < scene->objects.count) {
@@ -945,14 +945,14 @@ extern "C" void scripted_camera_hide_object(long cinematic_index, long scene_ind
             long type_bits = 1 << object->object_type;
             if ((type_bits & 0x1003) != 0 && (type_bits & 64) == 0 && (type_bits & 0x2000) == 0) {
                 action_submit_event(object_index, 2);
-                unit_scripting_set_component_flag_8(object_index, false);
+                unit_scripting_limit_lipsync_to_mouth_only(object_index, false);
             }
         }
     }
 }
 
-// @address 0x317898 scripted_camera_start_shot_sound
-extern "C" void scripted_camera_start_shot_sound(long cinematic_index, long scene_index, long shot_index, long sound_index)
+// @address 0x317898 cinematic_scripting_start_music
+extern "C" void cinematic_scripting_start_music(long cinematic_index, long scene_index, long shot_index, long sound_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && shot_index >= 0 && shot_index < scene->shots.count) {

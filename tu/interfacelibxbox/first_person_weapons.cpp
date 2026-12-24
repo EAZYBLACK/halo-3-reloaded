@@ -564,8 +564,8 @@ bool first_person_weapon_is_deterministic_animation(long animation_name)
     return result;
 }
 
-// @address 0x48ec00 first_person_weapon_has_custom_animation
-bool first_person_weapon_has_custom_animation(long unit_index)
+// @address 0x48ec00 first_person_custom_animation_running_on_unit
+bool first_person_custom_animation_running_on_unit(long unit_index)
 {
     bool result = false;
     if (unit_index != -1) {
@@ -580,8 +580,8 @@ extern "C" {
 
 }
 
-// @address 0x48ec60 first_person_weapon_clear_custom_animation
-extern "C" void first_person_weapon_clear_custom_animation(long unit_index)
+// @address 0x48ec60 first_person_end_custom_animation_on_unit
+extern "C" void first_person_end_custom_animation_on_unit(long unit_index)
 {
     if (unit_index == -1)
         return;
@@ -609,24 +609,24 @@ extern "C" void first_person_setup_custom_animation_on_unit_evaluate(short funct
     }
 }
 
-// @address 0x2f2e98 first_person_weapon_has_custom_animation_evaluate
-extern "C" void first_person_weapon_has_custom_animation_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2e98 first_person_custom_animation_running_on_unit_evaluate
+extern "C" void first_person_custom_animation_running_on_unit_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = first_person_weapon_has_custom_animation(arguments[0].long_value);
+        result.boolean_value = first_person_custom_animation_running_on_unit(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
 
-// @address 0x2f2f10 first_person_weapon_clear_custom_animation_evaluate
-extern "C" void first_person_weapon_clear_custom_animation_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2f10 first_person_end_custom_animation_on_unit_evaluate
+extern "C" void first_person_end_custom_animation_on_unit_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        first_person_weapon_clear_custom_animation(arguments[0].long_value);
+        first_person_end_custom_animation_on_unit(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }

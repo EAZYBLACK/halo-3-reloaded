@@ -50,7 +50,7 @@ extern "C" void game_update(long count, float *output);
 
 struct simulation_update;
 
-extern "C" void game_mark_map_completed_at_difficulty(short campaign_difficulty);
+extern "C" void game_insertion_point_unlock(short campaign_difficulty);
 extern "C" void game_update_pvs();
 void game_tick_pulse_random_seed_deterministic(struct simulation_update const * _sym_p0);
 void __tls_set_g_game_globals_allocator(void *value);

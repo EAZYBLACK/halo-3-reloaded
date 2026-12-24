@@ -21,7 +21,7 @@ extern "C" void flocks_dispose_from_old_structure_bsp(long flock_index);
 extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask);
 extern "C" void flock_handle_boid_death(long creature_index);
 extern "C" void flocks_dispose_from_old_map();
-extern "C" void flock_reset_boid_update_timers(long flock_index);
+extern "C" void flock_unperch(long flock_index);
 extern "C" void flocks_update(void);
 
 struct creature_datum;

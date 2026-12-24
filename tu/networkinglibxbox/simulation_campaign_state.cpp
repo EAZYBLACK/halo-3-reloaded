@@ -1515,7 +1515,7 @@ void simulation_campaign_state_apply()
             if (entry.function == _command_switch_zone_set)
                 main_switch_zone_set(entry.arguments[0]);
             else
-                main_set_active_zone_set(entry.arguments[0]);
+                main_prepare_for_switch_zone_set(entry.arguments[0]);
             // The host's next commands came after its map had changed. The main loop changes this one's between ticks.
             map_changes = true;
             break;

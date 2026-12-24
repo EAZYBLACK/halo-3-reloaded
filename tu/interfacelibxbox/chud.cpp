@@ -1277,8 +1277,8 @@ extern "C" void chud_stop_screen_effect(void)
 
 // 0x487930
 
-// @address 0x49ec00 chud_start_screen_effect
-extern "C" void chud_start_screen_effect(long index)
+// @address 0x49ec00 cortana_effect_play
+extern "C" void cortana_effect_play(long index)
 {
     if (index == -1)
         return;

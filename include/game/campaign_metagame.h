@@ -23,9 +23,9 @@ struct s_campaing_metagame_globals;
 
 extern "C" void campaign_metagame_initialize_for_new_map(void);
 extern "C" void campaign_metagame_dispose_from_old_map(void);
-extern "C" void campaign_metagame_update_object_score(long object_index, short score_delta);
-extern "C" void campaign_metagame_set_profile_progress_bit(long object_index, short p1);
-extern "C" void campaign_metagame_set_profile_bit_and_grant_achievement(long object_index, short p1);
+extern "C" void campaign_metagame_award_points(long object_index, short score_delta);
+extern "C" void campaign_metagame_award_secondary_skull(long object_index, short p1);
+extern "C" void campaign_metagame_award_primary_skull(long object_index, short p1);
 extern "C" int campaign_metagame_compute_medal(unsigned char flags);
 extern "C" float campaign_metagame_get_time_multiplier(long ticks, float *time);
 extern "C" float campaign_metagame_get_player_count_scale(void);

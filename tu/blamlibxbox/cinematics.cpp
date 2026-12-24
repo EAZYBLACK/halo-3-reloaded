@@ -1382,8 +1382,8 @@ void XMScalarSinCos(float *pSin, float *pCos, float Value)
 }
 
 
-// @address 0x251c08 cinematic_setup_scene_groups
-extern "C" void cinematic_setup_scene_groups(long scene_index)
+// @address 0x251c08 cinematic_clips_initialize_for_shot
+extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
 {
     cinematic_reset();
     s_cinematic_new_globals_definition *new_globals = cinematic_new_globals;

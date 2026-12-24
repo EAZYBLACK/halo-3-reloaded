@@ -1469,8 +1469,8 @@ void game_finish()
     }
 }
 
-// @address 0x1c90e0 game_mark_map_completed_at_difficulty
-void game_mark_map_completed_at_difficulty(short campaign_difficulty)
+// @address 0x1c90e0 game_insertion_point_unlock
+void game_insertion_point_unlock(short campaign_difficulty)
 {
     if (campaign_difficulty < 0 || campaign_difficulty >= 4)
         return;

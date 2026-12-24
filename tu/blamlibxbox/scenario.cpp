@@ -597,8 +597,8 @@ bool scenario_game_states_match(const s_scenario_game_state *a, const s_scenario
 }
 
 
-// @address 0x251ad8 cinematic_tag_reference_get_music
-extern "C" long cinematic_tag_reference_get_music(long cinematic_index, long scene_index, long shot_index, long entry_index)
+// @address 0x251ad8 cinematic_tag_reference_get_music_looping
+extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, long scene_index, long shot_index, long entry_index)
 {
     long result = NONE;
     s_scenario_cinematic_reference *cinematic_reference = (s_scenario_cinematic_reference *)tag_block_get_element_with_size(

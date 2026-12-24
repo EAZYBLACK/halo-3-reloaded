@@ -529,8 +529,8 @@ bool flock_update_activation_status(long index)
   return result;
 }
 
-// @address 0x578020 flock_reset_boid_update_timers
-extern "C" void flock_reset_boid_update_timers(long flock_index)
+// @address 0x578020 flock_unperch
+extern "C" void flock_unperch(long flock_index)
 {
   flock_boid_iterator iterator;
   iterator.current_object_index = -1;

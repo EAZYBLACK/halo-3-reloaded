@@ -10,7 +10,7 @@ void units_scripting_set_maximum_vitality(long list_index, float maximum_body, f
 extern "C" void units_scripting_set_current_vitality(long list_index, float current_body, float current_shield);
 void unit_scripting_doesnt_drop_items(long list_index);
 void unit_scripting_impervious(long list_index, bool set);
-void unit_scripting_set_component_flag_8(long object_index, bool set);
+void unit_scripting_limit_lipsync_to_mouth_only(long object_index, bool set);
 bool unit_scripting_start_user_animation_list(long list_index, long animation, long flags, bool relative);
 bool unit_scripting_vehicle_test_seat(long vehicle_index, long seat_label, long unit_index);
 bool unit_scripting_vehicle_test_seat_list(long unit_index, long seat_label, long list_index);

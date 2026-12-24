@@ -109,7 +109,7 @@ extern "C" long unit_get_aim_assist_dash_target(long unit_index);
 extern "C" void unit_active_camouflage_enable(long unit_index, float transition_time, bool hold);
 extern "C" bool unit_is_player_controlled(long unit_index);
 extern "C" int unit_calculate_is_in_illegal_position(int unit_index);
-extern "C" void unit_cause_random_idle_action(long unit_index);
+extern "C" void unit_play_random_ping(long unit_index);
 extern "C" void unit_force_detach_from_parent_object(long unit_index);
 extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool unknown, long zero);
 extern "C" void unit_create_reflexive_damage(long unit_index, long damage_index, float scale);

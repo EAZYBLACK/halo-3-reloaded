@@ -4323,8 +4323,8 @@ bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
     return result;
 }
 
-// @address 0x371d38 unit_cause_random_idle_action
-extern "C" void unit_cause_random_idle_action(long unit_index)
+// @address 0x371d38 unit_play_random_ping
+extern "C" void unit_play_random_ping(long unit_index)
 {
     if (unit_index == NONE)
         return;
@@ -6689,8 +6689,8 @@ void unit_died(long unit_index, long damage_type, const real_vector3d *direction
     if (user_index >= 0) {
         if (user_index < 4) {
             fpw_first_person *entry = &fp_entries[user_index];
-            if ((unsigned char)first_person_weapon_has_custom_animation(unit_index))
-                first_person_weapon_clear_custom_animation(unit_index);
+            if ((unsigned char)first_person_custom_animation_running_on_unit(unit_index))
+                first_person_end_custom_animation_on_unit(unit_index);
             entry->flags &= 0xfffffc4f;
             first_person_handle_raising_weapon((unsigned long)user_index, -1);
         }
