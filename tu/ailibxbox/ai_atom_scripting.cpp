@@ -98,7 +98,7 @@ void cs_approach(long actor_index, long script_index, bool active, long target_i
     if (script_index != -1)
     {
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        cs_initialize_command(script_index, 21, active);
+        cs_initialize_command(script_index, _ai_atom_approach, active);
         cs_approach_reset(script_index);
         script->approach_pending = true;
         script->approach_object_index = target_index;
@@ -119,7 +119,7 @@ static __forceinline long ai_atom_scripting_seconds_to_ticks_round(float seconds
 // @address 0x52c628 cs_pause
 void cs_pause(long actor_index, bool active, float seconds)
 {
-    cs_command *command = cs_initialize_command(actor_index, 0, active);
+    cs_command *command = cs_initialize_command(actor_index, _ai_atom_pause, active);
     command->parameter = (float)ai_atom_scripting_seconds_to_ticks_round(seconds);
 }
 
@@ -162,7 +162,7 @@ void cs_action_internal(long actor_index, long command_index, bool active, const
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             ai_atom_scripting_action_clear(&actor->action);
             ai_atom_scripting_action_setup_animation(&actor->action, direction, animation);
-            cs_initialize_command(command_index, 13, active);
+            cs_initialize_command(command_index, _ai_atom_action, active);
         }
     }
 }
@@ -533,7 +533,7 @@ void cs_go_to_nearest(long actor_index, long command_index, bool active, long po
                     } while (i < count);
                 }
                 if (nearest != -1 && command_index != -1) {
-                    cs_command *command = cs_initialize_command(command_index, 1, active);
+                    cs_command *command = cs_initialize_command(command_index, _ai_atom_go_to, active);
                     command->parameter = 0.0f;
                     command->point_ref = (set_index << 16) | (unsigned short)nearest;
                 }
@@ -679,7 +679,7 @@ void cs_melee_direction(long actor_index, long script_index, bool blocking, long
     {
         if (direction >= 0 && direction < 6)
         {
-            cs_initialize_command(script_index, 25, blocking);
+            cs_initialize_command(script_index, _ai_atom_melee, blocking);
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             if (actor->unit_index != -1)
             {
@@ -723,7 +723,7 @@ void cs_smash_direction(long actor_index, long script_index, bool blocking, long
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (actor->unit_index != -1)
         {
-            cs_initialize_command(script_index, 26, blocking);
+            cs_initialize_command(script_index, _ai_atom_smash, blocking);
             action_request request;
             ai_atom_scripting_action_request_clear(&request);
             memset(&request, 0, sizeof(request));
@@ -739,7 +739,7 @@ void cs_smash_direction(long actor_index, long script_index, bool blocking, long
 // @address 0x52c550 ?cs_move_in_direction@@YAXJ_NMMM@Z
 void cs_move_in_direction(long script_index, bool blocking, float angle, float parameter, float direction)
 {
-    cs_command *command = cs_initialize_command(script_index, 5, blocking);
+    cs_command *command = cs_initialize_command(script_index, _ai_atom_move_direction, blocking);
     command->parameter = parameter;
     command->angle = angle;
     command->object_index = -1;
@@ -787,7 +787,7 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
             {
                 command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
                 if (!no_command)
-                    cs_initialize_command(script_index, 23, blocking);
+                    cs_initialize_command(script_index, _ai_atom_custom_animation, blocking);
                 script->script_initiated_custom_animation = true;
             }
         }
@@ -822,7 +822,7 @@ float ai_scripting_play_sound_internal(
     long ticks = (long)((float)tls_game_time_globals()->ticks_per_second * duration + 0.5f);
     if (script_index != -1)
     {
-        cs_command *command = cs_initialize_command(script_index, 24, blocking);
+        cs_command *command = cs_initialize_command(script_index, _ai_atom_play_sound, blocking);
         command->parameter = (float)ticks;
     }
     else

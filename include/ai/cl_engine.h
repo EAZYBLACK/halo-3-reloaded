@@ -10,8 +10,7 @@
 // each channel has the command it was given (cs_command) and its running state (s_atom_control). Every atom's
 // start/update/end callback takes both.
 
-// Atom types, indexing g_atom_definitions. Names from March 2007 (g_atom_names, the _ai_atom_vehicle assert); the
-// shipped table has two atoms March lacks, at 6 (started by move_towards_start) and 8 (updated by actor_is_using_equipment).
+// Atom types, indexing g_atom_definitions.
 enum e_ai_atom
 {
     _ai_atom_pause,
@@ -20,8 +19,10 @@ enum e_ai_atom
     _ai_atom_go_to_and_face,
     _ai_atom_go_to_and_posture,
     _ai_atom_move_direction,
-    _ai_atom_grenade = 7,
-    _ai_atom_vehicle = 9,
+    _ai_atom_move_towards,
+    _ai_atom_grenade,
+    _ai_atom_equipment,
+    _ai_atom_vehicle,
     _ai_atom_jump,
     _ai_atom_targeted_jump,
     _ai_atom_recording,

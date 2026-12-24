@@ -371,7 +371,7 @@ void cs_cs_abort_on_alert2_evaluate(short function_index, long thread_index, boo
 void cs_cs_abort_on_combat_status2_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_abort_on_damage2_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_abort_on_vehicle_exit2_evaluate(short function_index, long thread_index, bool initialize);
-void cs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
+void cs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_aim_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_aim_object_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_aim_player_evaluate(short function_index, long thread_index, bool initialize);
@@ -411,7 +411,7 @@ void cs_cs_go_to_vehicle_evaluate(short function_index, long thread_index, bool 
 void cs_cs_grenade_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_ignore_obstacles_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_equipment_evaluate(short function_index, long thread_index, bool initialize);
-void cs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize);
+void cs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_look_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_look_object_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_look_player_evaluate(short function_index, long thread_index, bool initialize);
@@ -863,7 +863,7 @@ void vs_cs_abort_on_alert2_evaluate(short function_index, long thread_index, boo
 void vs_cs_abort_on_combat_status2_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_abort_on_damage2_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_abort_on_vehicle_exit2_evaluate(short function_index, long thread_index, bool initialize);
-void vs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
+void vs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_aim_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_aim_object_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_aim_player_evaluate(short function_index, long thread_index, bool initialize);
@@ -903,7 +903,7 @@ void vs_cs_go_to_vehicle_evaluate(short function_index, long thread_index, bool 
 void vs_cs_grenade_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_ignore_obstacles_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_equipment_evaluate(short function_index, long thread_index, bool initialize);
-void vs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize);
+void vs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_look_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_look_object_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_look_player_evaluate(short function_index, long thread_index, bool initialize);
@@ -1476,10 +1476,10 @@ static const s_hs_function_definition_storage<2> k_hs_fn_cs_grenade_2 = { _hs_ty
 static const s_hs_function_definition_storage<4> k_hs_fn_vs_grenade_2 = { _hs_type_void, 0, vs_cs_grenade_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_point_reference, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<1> k_hs_fn_cs_equipment_1 = { _hs_type_void, 0x100, cs_cs_equipment_evaluate, 0, 1, { _hs_type_point_reference } };
 static const s_hs_function_definition_storage<3> k_hs_fn_vs_equipment_1 = { _hs_type_void, 0, vs_cs_equipment_evaluate, 0, 3, { _hs_type_ai, _hs_type_boolean, _hs_type_point_reference } };
-static const s_hs_function_definition_storage<2> k_hs_fn_cs_jump_to_point_2 = { _hs_type_void, 0x100, cs_cs_jump_to_point_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
-static const s_hs_function_definition_storage<4> k_hs_fn_vs_jump_to_point_2 = { _hs_type_void, 0, vs_cs_jump_to_point_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<2> k_hs_fn_cs_jump_2 = { _hs_type_void, 0x100, cs_cs_jump_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<4> k_hs_fn_vs_jump_2 = { _hs_type_void, 0, vs_cs_jump_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_real, _hs_type_real } };
+static const s_hs_function_definition_storage<2> k_hs_fn_cs_jump_to_point_2 = { _hs_type_void, 0x100, cs_cs_jump_to_point_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
+static const s_hs_function_definition_storage<4> k_hs_fn_vs_jump_to_point_2 = { _hs_type_void, 0, vs_cs_jump_to_point_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<1> k_hs_fn_cs_vocalize_1 = { _hs_type_void, 0x100, cs_cs_vocalize_evaluate, 0, 1, { _hs_type_short_integer } };
 static const s_hs_function_definition_storage<3> k_hs_fn_vs_vocalize_1 = { _hs_type_void, 0, vs_cs_vocalize_evaluate, 0, 3, { _hs_type_ai, _hs_type_boolean, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<1> k_hs_fn_cs_play_sound_1 = { _hs_type_void, 0x100, cs_cs_play_sound_evaluate, 0, 1, { _hs_type_sound } };
@@ -2590,8 +2590,8 @@ const hs_function_definition *hs_function_table[] = {
     (const hs_function_definition *)&k_hs_fn_cs_swarm_to_2, (const hs_function_definition *)&k_hs_fn_vs_swarm_to_2, (const hs_function_definition *)&k_hs_fn_cs_swarm_from_2,
     (const hs_function_definition *)&k_hs_fn_vs_swarm_from_2, (const hs_function_definition *)&k_hs_fn_cs_pause_1, (const hs_function_definition *)&k_hs_fn_vs_pause_1,
     (const hs_function_definition *)&k_hs_fn_cs_grenade_2, (const hs_function_definition *)&k_hs_fn_vs_grenade_2, (const hs_function_definition *)&k_hs_fn_cs_equipment_1,
-    (const hs_function_definition *)&k_hs_fn_vs_equipment_1, (const hs_function_definition *)&k_hs_fn_cs_jump_to_point_2, (const hs_function_definition *)&k_hs_fn_vs_jump_to_point_2,
-    (const hs_function_definition *)&k_hs_fn_cs_jump_2, (const hs_function_definition *)&k_hs_fn_vs_jump_2, (const hs_function_definition *)&k_hs_fn_cs_vocalize_1,
+    (const hs_function_definition *)&k_hs_fn_vs_equipment_1, (const hs_function_definition *)&k_hs_fn_cs_jump_2, (const hs_function_definition *)&k_hs_fn_vs_jump_2,
+    (const hs_function_definition *)&k_hs_fn_cs_jump_to_point_2, (const hs_function_definition *)&k_hs_fn_vs_jump_to_point_2, (const hs_function_definition *)&k_hs_fn_cs_vocalize_1,
     (const hs_function_definition *)&k_hs_fn_vs_vocalize_1, (const hs_function_definition *)&k_hs_fn_cs_play_sound_1, (const hs_function_definition *)&k_hs_fn_vs_play_sound_1,
     (const hs_function_definition *)&k_hs_fn_cs_play_sound_2, (const hs_function_definition *)&k_hs_fn_vs_play_sound_2, (const hs_function_definition *)&k_hs_fn_cs_play_sound_3,
     (const hs_function_definition *)&k_hs_fn_vs_play_sound_3, (const hs_function_definition *)&k_hs_fn_cs_action_2, (const hs_function_definition *)&k_hs_fn_vs_action_2,
