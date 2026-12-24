@@ -4026,7 +4026,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2d1090	420	callee	-	0x822b9430	420	?hs_effect_new_at_ai_point@@YAXJJ@Z	hs_effect_new_at_ai_point	blamlibxbox 360cache_release	hs_library_external.obj	
 0x2d12d8	276	callee	-	0x822b95d8	236	?hs_effect_new_on_ground@@YAXJJ@Z	hs_effect_new_on_ground	blamlibxbox 360cache_release	hs_library_external.obj	
 0x2d13f0	272	gap+sim	-	0x822b96c8	260	?hs_damage_new@@YAXJF@Z	hs_damage_new	blamlibxbox 360cache_release	hs_library_external.obj	
-0x2d1500	216	caller	-	0x8229b588	112	?hs_damage_object_effect_evaluate@@YAXFJ_N@Z	hs_damage_object_effect_evaluate	CIL library: CIL module		
+0x2d1500	216	caller	-	0x8229b588	112	?hs_damage_object_effect_list@@YAXJJ@Z	hs_damage_object_effect_list	CIL library: CIL module		
 0x2d15d8	260	loose	-	0x822b97d0	260	?hs_damage_object_effect@@YAXJJ@Z	hs_damage_object_effect	blamlibxbox 360cache_release	hs_library_external.obj	
 0x2d16e0	228	caller	-	0x8229b6b8	116	?hs_damage_object_evaluate@@YAXFJ_N@Z	hs_damage_object_evaluate	CIL library: CIL module		
 0x2d17c8	368	loose	-	0x822b98d8	368	?hs_damage_object@@YAXJJM@Z	hs_damage_object	blamlibxbox 360cache_release	hs_library_external.obj	
@@ -4040,7 +4040,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2d1d38	56	caller	-	0x8229a6a0	56	?hs_scripting_kill_all_threads_evaluate@@YAXFJ_N@Z	hs_scripting_kill_all_threads_evaluate	CIL library: CIL module		
 0x2d1d70	24	gap+shape	-	0x8229a6d8	24	?hs_scripting_get_executing_thread_index_evaluate@@YAXFJ_N@Z	hs_scripting_get_executing_thread_index_evaluate	CIL library: CIL module		
 0x2d1d88	108	gap+shape	-	0x8229a6f0	108	?hs_scripting_kill_running_thread_evaluate@@YAXFJ_N@Z	hs_scripting_kill_running_thread_evaluate	CIL library: CIL module		
-0x2d1df8	196	caller	-	0x82222ae8	108	?hs_script_started@@YA_NPBD@Z	hs_script_started	blamlibxbox 360cache_release	hs_runtime.obj	
+0x2d1df8	196	caller	-	0x82222ae8	108	?hs_script_started_evaluate@@YAXFJ_N@Z	hs_script_started_evaluate	blamlibxbox 360cache_release	hs_runtime.obj	
 0x2d1ec0	176	loose	-	0x8229a7d8	176	?hs_script_finished_evaluate@@YAXFJ_N@Z	hs_script_finished_evaluate	CIL library: CIL module		
 0x2d1f70	56	haiku	-	0x8229a888	192	?hs_players_evaluate@@YAXFJ_N@Z	?hs_players_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
 0x2d1fa8	212	loose	-	0x8229a948	212	?scenario_kill_trigger_volume_enable_evaluate@@YAXFJ_N@Z	scenario_kill_trigger_volume_enable_evaluate	CIL library: CIL module		
@@ -4053,7 +4053,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2d2438	124	exact	-	0x8229adf0	124	?scenario_trigger_volume_test_players_all_evaluate@@YAXFJ_N@Z	scenario_trigger_volume_test_players_all_evaluate	CIL library: CIL module		
 0x2d24b8	116	exact	-	0x8229ae70	116	?scenario_trigger_volume_return_objects_evaluate@@YAXFJ_N@Z	scenario_trigger_volume_return_objects_evaluate	CIL library: CIL module		
 0x2d2530	116	exact	-	0x8229aee8	116	?scenario_trigger_volume_return_objects_by_type_evaluate@@YAXFJ_N@Z	scenario_trigger_volume_return_objects_by_type_evaluate	CIL library: CIL module		
-0x2d25a8	276	gap+sim	-	0x8229af60	216	?hs_object_list_get_element_evaluate@@YAXFJ_N@Z	hs_object_list_get_element_evaluate	CIL library: CIL module		
+0x2d25a8	276	gap+sim	-	0x8229af60	216	?zone_set_trigger_volume_enable_evaluate@@YAXFJ_N@Z	zone_set_trigger_volume_enable_evaluate	CIL library: CIL module		
 0x2d2730	168	loose	-	0x8229b038	168	?object_list_count_evaluate@@YAXFJ_N@Z	object_list_count_evaluate	CIL library: CIL module		
 0x2d2850	112	order+shape	-	0x8229b1f0	112	?hs_effect_new_evaluate@@YAXFJ_N@Z	hs_effect_new_evaluate	CIL library: CIL module		
 0x2d28c0	264	loose	-	0x8229b260	264	?hs_effect_new_random_evaluate@@YAXFJ_N@Z	hs_effect_new_random_evaluate	CIL library: CIL module		
@@ -4061,8 +4061,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2d2a38	116	order	-	0x8229b3d8	208	?hs_effect_new_from_object_marker_evaluate@@YAXFJ_N@Z	hs_effect_new_from_object_marker_evaluate	CIL library: CIL module		
 0x2d2ab0	112	order+shape	-	0x8229b4a8	112	?hs_effect_new_on_ground_evaluate@@YAXFJ_N@Z	hs_effect_new_on_ground_evaluate	CIL library: CIL module		
 0x2d2b20	112	caller	-	0x8229b518	112	?hs_damage_new_evaluate@@YAXFJ_N@Z	hs_damage_new_evaluate	CIL library: CIL module		
-0x2d2b90	112	caller	-	0x8229b5f8	192	?hs_damage_object_effect_list_evaluate@@YAXFJ_N@Z	hs_damage_object_effect_list_evaluate	CIL library: CIL module		
-0x2d2c70	116	caller	-	0x8229b730	204	?hs_damage_object_list_evaluate@@YAXFJ_N@Z	hs_damage_object_list_evaluate	CIL library: CIL module		
+0x2d2b90	112	caller	-	0x8229b5f8	192	?hs_damage_object_effect_evaluate@@YAXFJ_N@Z	hs_damage_object_effect_evaluate	CIL library: CIL module		
+0x2d2c70	116	caller	-	0x8229b730	204	?hs_damage_object_evaluate@@YAXFJ_N@Z	hs_damage_object_evaluate	CIL library: CIL module		
 0x2d2d60	108	gap+shape	-	0x8229b800	108	?hs_damage_players_evaluate@@YAXFJ_N@Z	hs_damage_players_evaluate	CIL library: CIL module		
 0x2d2dd0	248	loose	-	0x8229b870	248	?scenario_soft_ceiling_enable_evaluate@@YAXFJ_N@Z	scenario_soft_ceiling_enable_evaluate	CIL library: CIL module		
 0x2d2ec8	124	exact	-	0x8229b968	124	?hs_object_create_evaluate@@YAXFJ_N@Z	hs_object_create_evaluate	CIL library: CIL module		
@@ -4077,7 +4077,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2d3410	108	caller	-	0x8229bd90	108	?hs_object_destroy_all_type_mask_evaluate@@YAXFJ_N@Z	hs_object_destroy_all_type_mask_evaluate	CIL library: CIL module		
 0x2d3480	248	exact	-	0x8229be00	248	?hs_objects_delete_by_definition_evaluate@@YAXFJ_N@Z	hs_objects_delete_by_definition_evaluate	CIL library: CIL module		
 0x2d35e8	124	gap+sim	-	0x8229bef8	124	?hs_object_hide_evaluate@@YAXFJ_N@Z	hs_object_hide_evaluate	CIL library: CIL module		
-0x2d37e8	184	gap+sim	-	0x8229bf78	124	?hs_object_set_shadowless_evaluate@@YAXFJ_N@Z	hs_object_set_shadowless_evaluate	CIL library: CIL module		
+0x2d37e8	184	gap+sim	-	0x8229bf78	124	?scripted_object_function_set_evaluate@@YAXFJ_N@Z	scripted_object_function_set_evaluate	CIL library: CIL module		
 0x2d38a0	120	exact	-	0x8229c0b0	120	?object_scripting_set_function_variable_evaluate@@YAXFJ_N@Z	object_scripting_set_function_variable_evaluate	CIL library: CIL module		
 0x2d3918	204	loose	-	0x8229c128	204	?object_scripting_clear_function_variable_evaluate@@YAXFJ_N@Z	object_scripting_clear_function_variable_evaluate	CIL library: CIL module		
 0x2d39e8	108	caller	-	0x8229c1f8	108	?object_scripting_clear_all_function_variables_evaluate@@YAXFJ_N@Z	object_scripting_clear_all_function_variables_evaluate	CIL library: CIL module		
@@ -4399,12 +4399,12 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2e1f10	248	loose	-	0x822a9a10	248	?vs_cs_pause_evaluate@@YAXFJ_N@Z	vs_cs_pause_evaluate	CIL library: CIL module		
 0x2e2008	188	loose	-	0x822a9b08	188	?cs_cs_grenade_evaluate@@YAXFJ_N@Z	cs_cs_grenade_evaluate	CIL library: CIL module		
 0x2e20c8	264	loose	-	0x822a9bc8	264	?vs_cs_grenade_evaluate@@YAXFJ_N@Z	vs_cs_grenade_evaluate	CIL library: CIL module		
-0x2e21d0	180	caller	-	0x822a9cd0	204	?cs_cs_jump_evaluate@@YAXFJ_N@Z	cs_cs_jump_evaluate	CIL library: CIL module		
-0x2e2288	256	caller	-	0x822a9da0	280	?vs_cs_jump_evaluate@@YAXFJ_N@Z	vs_cs_jump_evaluate	CIL library: CIL module		
+0x2e21d0	180	caller	-	0x822a9cd0	204	?cs_cs_use_equipment_evaluate@@YAXFJ_N@Z	cs_cs_use_equipment_evaluate	CIL library: CIL module		
+0x2e2288	256	caller	-	0x822a9da0	280	?vs_cs_use_equipment_evaluate@@YAXFJ_N@Z	vs_cs_use_equipment_evaluate	CIL library: CIL module		
 0x2e2388	204	caller	-	0x822a9eb8	204	?cs_cs_jump_to_point_evaluate@@YAXFJ_N@Z	cs_cs_jump_to_point_evaluate	CIL library: CIL module		
 0x2e2458	280	caller	-	0x822a9f88	280	?vs_cs_jump_to_point_evaluate@@YAXFJ_N@Z	vs_cs_jump_to_point_evaluate	CIL library: CIL module		
-0x2e2570	204	caller	-	0x822aa0a0	180	?cs_cs_action_evaluate@@YAXFJ_N@Z	cs_cs_action_evaluate	CIL library: CIL module		
-0x2e2640	280	caller	-	0x822aa158	256	?vs_cs_action_evaluate@@YAXFJ_N@Z	vs_cs_action_evaluate	CIL library: CIL module		
+0x2e2570	204	caller	-	0x822aa0a0	180	?cs_cs_jump_evaluate@@YAXFJ_N@Z	cs_cs_jump_evaluate	CIL library: CIL module		
+0x2e2640	280	caller	-	0x822aa158	256	?vs_cs_jump_evaluate@@YAXFJ_N@Z	vs_cs_jump_evaluate	CIL library: CIL module		
 0x2e2758	180	caller	-	0x822aa258	180	?cs_cs_vocalize_evaluate@@YAXFJ_N@Z	cs_cs_vocalize_evaluate	CIL library: CIL module		
 0x2e2810	256	caller	-	0x822aa310	256	?vs_cs_vocalize_evaluate@@YAXFJ_N@Z	vs_cs_vocalize_evaluate	CIL library: CIL module		
 0x2e2910	200	loose	1/1	0x822aa410	200	?cs_cs_play_sound_evaluate@@YAXFJ_N@Z	cs_cs_play_sound_evaluate	CIL library: CIL module		
@@ -4585,7 +4585,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2eb3e8	120	order	-	0x822b1b08	120	?cinematic_set_early_exit_evaluate@@YAXFJ_N@Z	cinematic_set_early_exit_evaluate	CIL library: CIL module		
 0x2eb478	120	exact	-	0x822b1bc8	120	?cinematic_set_active_camera_evaluate@@YAXFJ_N@Z	cinematic_set_active_camera_evaluate	CIL library: CIL module		
 0x2eb4f0	108	haiku	-	0x822b1c40	112	?cinematic_object_create_from_cinematic_scene_evaluate@@YAXFJ_N@Z	?cinematic_object_create_from_cinematic_scene_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
-0x2eb560	116	exact	-	0x822b7568	116	?director_setup_flying_camera_at_scenario_point_evaluate@@YAXFJ_N@Z	director_setup_flying_camera_at_scenario_point_evaluate	CIL library: CIL module		
+0x2eb560	116	exact	-	0x822b7568	116	?cinematic_create_anchor_evaluate@@YAXFJ_N@Z	cinematic_create_anchor_evaluate	CIL library: CIL module		
 0x2eb5d8	208	calls+sim	-	0x822b1d20	164	?cinematic_object_destroy_evaluate@@YAXFJ_N@Z	cinematic_object_destroy_evaluate	CIL library: CIL module		
 0x2eb6a8	56	haiku	-	0x822b1dc8	56	?cinematic_destroy_evaluate@@YAXFJ_N@Z	?cinematic_destroy_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
 0x2eba78	108	haiku	-	0x822b1e00	176	?cinematic_object_get_evaluate@@YAXFJ_N@Z	?cinematic_object_get_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
@@ -4597,7 +4597,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2ebe80	292	haiku	-	0x822b21d8	232	?cinematic_tag_reference_get_effect_evaluate@@YAXFJ_N@Z	?cinematic_tag_reference_get_effect_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
 0x2ebfa8	300	haiku	-	0x822b22c0	240	?cinematic_tag_reference_get_dialogue_evaluate@@YAXFJ_N@Z	?cinematic_tag_reference_get_dialogue_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
 0x2ec0d8	120	haiku	-	0x822b23b0	240	?cinematic_tag_reference_get_music_evaluate@@YAXFJ_N@Z	?cinematic_tag_reference_get_music_evaluate@@YAXFJ_N@Z	blamlibxbox 360cache_play	hs_function.obj	
-0x2ec360	120	exact	-	0x822afda8	120	?scripted_camera_set_animation_relative_evaluate@@YAXFJ_N@Z	scripted_camera_set_animation_relative_evaluate	CIL library: CIL module		
+0x2ec360	120	exact	-	0x822afda8	120	?cinematic_create_object_evaluate@@YAXFJ_N@Z	cinematic_create_object_evaluate	CIL library: CIL module		
 0x2ecbb8	56	gap+shape	-	0x822b24a0	56	?game_won_evaluate@@YAXFJ_N@Z	game_won_evaluate	CIL library: CIL module		
 0x2ecbf0	108	caller	-	0x822b24d8	108	?game_lost_evaluate@@YAXFJ_N@Z	game_lost_evaluate	CIL library: CIL module		
 0x2ecc60	36	loose	-	0x822b2548	36	?main_revert_map_scripting_evaluate@@YAXFJ_N@Z	main_revert_map_scripting_evaluate	CIL library: CIL module		
@@ -4720,8 +4720,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2f1928	200	caller	-	0x822b6b20	208	?game_engine_ai_scripting_allegiance_evaluate@@YAXFJ_N@Z	game_engine_ai_scripting_allegiance_evaluate	CIL library: CIL module		
 0x2f19f0	200	caller	-	0x822b6bf0	208	?game_engine_mp_team_allegiance_evaluate@@YAXFJ_N@Z	game_engine_mp_team_allegiance_evaluate	CIL library: CIL module		
 0x2f1ab8	56	exact	-	0x822b6cc0	56	?game_engine_in_round_evaluate@@YAXFJ_N@Z	game_engine_in_round_evaluate	CIL library: CIL module		
-0x2f1af0	244	calls+sim	-	0x8229b0e0	268	?object_list_count_not_dead_evaluate@@YAXFJ_N@Z	object_list_count_not_dead_evaluate	CIL library: CIL module		
-0x2f1be8	184	caller	-	0x82222288	200	?hs_reset_scripts@@YAXXZ	hs_reset_scripts	blamlibxbox 360cache_release	hs_runtime.obj	
+0x2f1af0	244	calls+sim	-	0x8229b0e0	268	?game_engine_give_medal_evaluate@@YAXFJ_N@Z	game_engine_give_medal_evaluate	CIL library: CIL module		
+0x2f1be8	184	caller	-	0x82222288	200	?hs_reset_scripts_evaluate@@YAXFJ_N@Z	hs_reset_scripts_evaluate	blamlibxbox 360cache_release	hs_runtime.obj	
 0x2f1ca0	120	exact	-	0x822b6d30	120	?ai_scripting_place_multiplayer_cinematic_evaluate@@YAXFJ_N@Z	ai_scripting_place_multiplayer_cinematic_evaluate	CIL library: CIL module		
 0x2f1d18	128	exact	-	0x822b6da8	128	?ai_scripting_place2_multiplayer_cinematic_evaluate@@YAXFJ_N@Z	ai_scripting_place2_multiplayer_cinematic_evaluate	CIL library: CIL module		
 0x2f1d98	116	exact	-	0x822b6e28	116	?ai_scripting_kill_multiplayer_cinematic_evaluate@@YAXFJ_N@Z	ai_scripting_kill_multiplayer_cinematic_evaluate	CIL library: CIL module		
@@ -5361,7 +5361,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x346138	260	callee	-	0x821085c0	260	?object_scripting_set_shield_effect@@YAXJMM@Z	object_scripting_set_shield_effect	objectslibxbox 360cache_release	object_scripting.obj	
 0x346240	224	loose	1/1	0x821086c8	224	?object_at_marker@@YAJJJ@Z	object_at_marker	objectslibxbox 360cache_release	object_scripting.obj	
 0x346320	172	callee	1/1	0x821087a8	168	?objects_scripting_set_scale@@YAXJMF@Z	objects_scripting_set_scale	objectslibxbox 360cache_release	object_scripting.obj	
-0x3463d0	236	loose	-	0x82108850	236	?object_scripting_set_velocity2@@YAXJMMM@Z	object_scripting_set_velocity2	objectslibxbox 360cache_release	object_scripting.obj	
+0x3463d0	236	loose	-	0x82108850	236	?object_scripting_set_velocity@@YAXJMMM@Z	object_scripting_set_velocity	objectslibxbox 360cache_release	object_scripting.obj	
 0x3464c0	160	callee	-	0x82108940	160	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	objectslibxbox 360cache_release	object_scripting.obj	
 0x346560	24	caller	-	0x821089e0	24	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	objectslibxbox 360cache_release	object_scripting.obj	
 0x346598	16	exact	-	0x820b97a0	16	?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z	__tls_set_g_interaction_ripples_allocator	graphicslibxbox 360cache_release	render_water.obj	
@@ -5702,7 +5702,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x371070	240	callee	-	0x824b7910	236	?unit_scripting_vehicle_test_seat@@YA_NJJJ@Z	unit_scripting_vehicle_test_seat	objectslibxbox 360cache_release	unit_scripting.obj	
 0x371160	504	callee	-	0x824b7a00	420	?unit_scripting_vehicle_test_seat_list@@YA_NJJJ@Z	unit_scripting_vehicle_test_seat_list	objectslibxbox 360cache_release	unit_scripting.obj	
 0x371358	368	callee	-	0x824b7ba8	392	?unit_scripting_enter_vehicle@@YAXJJJ@Z	unit_scripting_enter_vehicle	objectslibxbox 360cache_release	unit_scripting.obj	
-0x3714c8	396	callee	-	0x824b7e28	208	?unit_scripting_exit_vehicle2@@YAXJF@Z	unit_scripting_exit_vehicle2	objectslibxbox 360cache_release	unit_scripting.obj	
+0x3714c8	396	callee	-	0x824b7e28	208	?unit_scripting_exit_vehicle@@YAXJF@Z	unit_scripting_exit_vehicle	objectslibxbox 360cache_release	unit_scripting.obj	
 0x371658	244	loose	-	0x824b7ef8	244	?unit_scripting_object_get_turret@@YAJJF@Z	unit_scripting_object_get_turret	objectslibxbox 360cache_release	unit_scripting.obj	
 0x371750	620	callee	1/1	0x824b7ff0	548	?vehicle_scripting_load_magic@@YAFJJJ@Z	vehicle_scripting_load_magic	objectslibxbox 360cache_release	unit_scripting.obj	
 0x3719c0	204	order	-	0x824b8218	256	?unit_scripting_magic_melee_attack@@YAXXZ	unit_scripting_magic_melee_attack	objectslibxbox 360cache_release	unit_scripting.obj	
@@ -9657,7 +9657,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x520420	272	loose	-	0x8233b3d8	272	?object_list_from_ai_reference@@YAJJ@Z	object_list_from_ai_reference	ailibxbox 360cache_release	ai_script.obj	
 0x520530	184	loose	-	0x8233b4e8	184	?ai_scripting_attach_unit@@YAXJJ@Z	ai_scripting_attach_unit	ailibxbox 360cache_release	ai_script.obj	
 0x5205e8	212	manual	-	-	0	?ai_scripting_attach_units@@YAXJJ@Z	ai_scripting_attach_units	ailibxbox 360cache_release	ai_script.obj	
-0x5206c0	248	calls+sim	-	0x822a2ac8	228	?ai_scripting_detach_units_evaluate@@YAXFJ_N@Z	ai_scripting_detach_units_evaluate	CIL library: CIL module		
+0x5206c0	248	calls+sim	-	0x822a2ac8	228	?ai_scripting_detach_units@@YAXJ@Z	ai_scripting_detach_units	CIL library: CIL module		
 0x5207b8	368	callee	-	0x8233b5a0	344	?ai_scripting_cannot_die@@YAXJ_N@Z	ai_scripting_cannot_die	ailibxbox 360cache_release	ai_script.obj	
 0x520928	268	loose	-	0x8233b6f8	268	?ai_scripting_vitality_pinned@@YA_NJ@Z	ai_scripting_vitality_pinned	ailibxbox 360cache_release	ai_script.obj	
 0x520a38	100	loose	-	0x8233b808	100	?ai_scripting_get_object@@YAJJ@Z	ai_scripting_get_object	ailibxbox 360cache_release	ai_script.obj	

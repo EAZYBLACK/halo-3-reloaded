@@ -2072,8 +2072,8 @@ static __forceinline bool hs_runtime_script_started(const char *name)
 }
 }
 
-// @address 0x2d1df8 ?hs_script_started@@YAXFJ_N@Z
-void hs_script_started(short function_index, long thread_index, bool initialize)
+// @address 0x2d1df8 ?hs_script_started_evaluate@@YAXFJ_N@Z
+void hs_script_started_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value result;
@@ -2107,8 +2107,8 @@ static __forceinline void hs_runtime_reset_scripts()
 }
 }
 
-// @address 0x2f1be8 ?hs_reset_scripts@@YAXFJ_N@Z
-void hs_reset_scripts(short function_index, long thread_index, bool initialize)
+// @address 0x2f1be8 ?hs_reset_scripts_evaluate@@YAXFJ_N@Z
+void hs_reset_scripts_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_runtime_reset_scripts();
     hs_return(thread_index, 0);

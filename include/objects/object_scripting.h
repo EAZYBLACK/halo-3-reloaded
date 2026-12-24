@@ -20,7 +20,7 @@ void object_scripting_set_shield_effect(long object_index, float shield_effect, 
 long object_at_marker(long object_index, long marker_name);
 void objects_scripting_set_scale(long object_index, float scale, short ticks);
 bool object_scripting_get_function_variable(long object_index, long function_variable_index, float *value, long *result_variable_index);
-void object_scripting_set_velocity2(long object_index, float forward_velocity, float left_velocity, float up_velocity);
+void object_scripting_set_velocity(long object_index, float forward_velocity, float left_velocity, float up_velocity);
 
 // The allocator of the per-thread scripting state (restricted region 3), defined in object_scripting.cpp.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>

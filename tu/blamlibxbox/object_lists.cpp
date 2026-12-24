@@ -257,8 +257,8 @@ static __inline long object_lists_cluster_reference_next(long *iterator)
     return value;
 }
 
-// @address 0x523350 ?object_list_set_ignored@@YAXJE@Z
-void object_list_set_ignored(long cluster_index, unsigned char set)
+// @address 0x523350 ?ai_scripting_ignore@@YAXJE@Z
+void ai_scripting_ignore(long cluster_index, unsigned char set)
 {
     long iterator;
     long object_index = -1;

@@ -36,7 +36,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
     short material_index, const real_vector3d *direction);
 void object_damage_new(long object_index);
 bool object_damage_update(long object_index);
-extern "C" void object_set_cannot_die(unsigned long object_index, bool pinned);
+extern "C" void object_scripting_cannot_die(unsigned long object_index, bool pinned);
 extern "C" void compute_total_damage(long index);
 extern "C" long hs_object_list_get_element(long list_index, short count);
 

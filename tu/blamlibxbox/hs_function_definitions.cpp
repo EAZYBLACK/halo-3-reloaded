@@ -35,8 +35,8 @@ void ai_play_line_at_point_evaluate(short function_index, long thread_index, boo
 void ai_play_line_at_point_variant_evaluate(short function_index, long thread_index, bool initialize);
 void ai_play_line_evaluate(short function_index, long thread_index, bool initialize);
 void ai_player_needs_vehicle_evaluate(short function_index, long thread_index, bool initialize);
-void ai_scripting_attach_units_evaluate_hs(short function_index, long thread_index, bool initialize);
-void ai_scripting_detach_unit_list_evaluate(short function_index, long thread_index, bool initialize);
+void ai_scripting_attach_units_evaluate(short function_index, long thread_index, bool initialize);
+void ai_scripting_detach_units_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_force_active_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_set_encounter_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_set_encounter_salience_evaluate(short function_index, long thread_index, bool initialize);
@@ -44,7 +44,7 @@ void ai_scripting_flood_disperse_evaluate(short function_index, long thread_inde
 void ai_scripting_set_scripted_target_evaluate(short function_index, long thread_index, bool initialize);
 void ai_set_avoidance_disabled_evaluate(short function_index, long thread_index, bool initialize);
 void ai_set_erase_time_evaluate(short function_index, long thread_index, bool initialize);
-void ai_task_deaths_evaluate(short function_index, long thread_index, bool initialize);
+void ai_scripting_body_count_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_vehicle_count_evaluate(short function_index, long thread_index, bool initialize);
 void play_bink_movie_evaluate(short function_index, long thread_index, bool initialize);
 void bink_play_credits_evaluate(short function_index, long thread_index, bool initialize);
@@ -58,7 +58,7 @@ void chud_add_scripted_navpoint_evaluate(short function_index, long thread_index
 void chud_cinematic_start_evaluate(short function_index, long thread_index, bool initialize);
 void chud_dispose_cinematic_evaluate(short function_index, long thread_index, bool initialize);
 void chud_get_cutscene_flag_evaluate(short function_index, long thread_index, bool initialize);
-void chud_remove_scripted_navpoint_evaluate(short function_index, long thread_index, bool initialize);
+void chud_deactivate_team_nav_point_with_flag_evaluate(short function_index, long thread_index, bool initialize);
 void chud_scripting_show_fire_grenades_evaluate(short function_index, long thread_index, bool initialize);
 void chud_scripting_show_spike_grenades_evaluate(short function_index, long thread_index, bool initialize);
 void chud_set_navpoints_active_evaluate(short function_index, long thread_index, bool initialize);
@@ -99,7 +99,7 @@ void cs_cs_shoot_at_point_enabled_evaluate(short function_index, long thread_ind
 void cs_cs_start_custom_animation_extra_at_point_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_start_custom_animation_extra_evaluate(short function_index, long thread_index, bool initialize);
 void cutscene_title_show_evaluate(short function_index, long thread_index, bool initialize);
-void director_setup_flying_camera_at_camera_point_evaluate(short function_index, long thread_index, bool initialize);
+void director_setup_flying_camera_at_scenario_point_evaluate(short function_index, long thread_index, bool initialize);
 void effect_render_enable_evaluate(short function_index, long thread_index, bool initialize);
 void effect_render_set_camera_relative_evaluate(short function_index, long thread_index, bool initialize);
 void effect_render_set_first_person_hidden_evaluate(short function_index, long thread_index, bool initialize);
@@ -108,7 +108,7 @@ void effect_render_set_flag2_evaluate(short function_index, long thread_index, b
 void first_person_weapon_clear_custom_animation_evaluate(short function_index, long thread_index, bool initialize);
 void first_person_weapon_has_custom_animation_evaluate(short function_index, long thread_index, bool initialize);
 void first_person_setup_custom_animation_on_unit_evaluate(short function_index, long thread_index, bool initialize);
-void flock_create_evaluate(short function_index, long thread_index, bool initialize);
+void ai_scripting_flock_create_evaluate(short function_index, long thread_index, bool initialize);
 void font_cache_disable_evaluate(short function_index, long thread_index, bool initialize);
 void game_campaign_metagame_enabled_evaluate(short function_index, long thread_index, bool initialize);
 void game_clear_map_completed_evaluate(short function_index, long thread_index, bool initialize);
@@ -126,13 +126,13 @@ void game_tuning_get_value_evaluate(short function_index, long thread_index, boo
 void game_tuning_set_value_evaluate(short function_index, long thread_index, bool initialize);
 void game_unlock_maps_after_won_evaluate(short function_index, long thread_index, bool initialize);
 void giant_get_slider_value_evaluate(short function_index, long thread_index, bool initialize);
-void hs_damage_objects_effect_evaluate(short function_index, long thread_index, bool initialize);
-void hs_damage_objects_evaluate(short function_index, long thread_index, bool initialize);
+void hs_damage_object_effect_list_evaluate(short function_index, long thread_index, bool initialize);
+void hs_damage_object_list_evaluate(short function_index, long thread_index, bool initialize);
 void hs_interpolator_is_active_evaluate(short function_index, long thread_index, bool initialize);
 void hs_interpolator_is_finished_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_create_if_necessary_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_set_facing_evaluate(short function_index, long thread_index, bool initialize);
-void hs_object_set_lightmap_shadowless_evaluate(short function_index, long thread_index, bool initialize);
+void hs_object_set_shadowless_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_teleport_ai_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_create_folder_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_destroy_folder_evaluate(short function_index, long thread_index, bool initialize);
@@ -145,17 +145,17 @@ void main_noop_evaluate(short function_index, long thread_index, bool initialize
 void main_save_core_evaluate(short function_index, long thread_index, bool initialize);
 void main_save_core_name_evaluate(short function_index, long thread_index, bool initialize);
 void main_set_active_zone_set_evaluate(short function_index, long thread_index, bool initialize);
-void object_at_index_evaluate(short function_index, long thread_index, bool initialize);
+void hs_object_list_get_element_evaluate(short function_index, long thread_index, bool initialize);
 void object_clamp_b4_short_evaluate(short function_index, long thread_index, bool initialize);
-void object_list_count_excluding_dead_evaluate(short function_index, long thread_index, bool initialize);
+void object_list_count_not_dead_evaluate(short function_index, long thread_index, bool initialize);
 void object_set_invalid_for_recycling_evaluate(short function_index, long thread_index, bool initialize);
 void object_set_lifetime_evaluate(short function_index, long thread_index, bool initialize);
 void object_set_timeout_evaluate(short function_index, long thread_index, bool initialize);
-void player0_set_pitch_evaluate_hs(short function_index, long thread_index, bool initialize);
+void player0_set_pitch_evaluate(short function_index, long thread_index, bool initialize);
 void player1_set_pitch_evaluate(short function_index, long thread_index, bool initialize);
 void player2_set_pitch_evaluate(short function_index, long thread_index, bool initialize);
 void player3_set_pitch_evaluate(short function_index, long thread_index, bool initialize);
-void player_control_clear_scripted_look_evaluate(short function_index, long thread_index, bool initialize);
+void player_control_action_test_look_pitch_end_evaluate(short function_index, long thread_index, bool initialize);
 void player_control_fade_in_evaluate(short function_index, long thread_index, bool initialize);
 void player_control_fade_out_evaluate(short function_index, long thread_index, bool initialize);
 void player_control_lock_gaze_evaluate(short function_index, long thread_index, bool initialize);
@@ -163,7 +163,7 @@ void player_control_set_fade_evaluate(short function_index, long thread_index, b
 void player_control_set_scripted_look_primary_evaluate(short function_index, long thread_index, bool initialize);
 void player_control_set_scripted_look_secondary_evaluate(short function_index, long thread_index, bool initialize);
 void player_control_unlock_gaze_evaluate(short function_index, long thread_index, bool initialize);
-void player_get_invalid_index_evaluate(short function_index, long thread_index, bool initialize);
+void hs_user_interface_controller_get_last_level_played_evaluate(short function_index, long thread_index, bool initialize);
 void player_input_get_flag_d8_evaluate(short function_index, long thread_index, bool initialize);
 void player_weapon_pickup_inhibit_evaluate(short function_index, long thread_index, bool initialize);
 void player_input_set_flag78_evaluate(short function_index, long thread_index, bool initialize);
@@ -185,7 +185,7 @@ void scenario_current_zone_set_get_evaluate(short function_index, long thread_in
 void scenery_animation_start_at_frame_loop_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_animation_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_animation_relative_fraction_evaluate(short function_index, long thread_index, bool initialize);
-void scripted_camera_set_animation_relative_object_evaluate(short function_index, long thread_index, bool initialize);
+void scripted_camera_set_animation_relative_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_animation_relative_with_looping_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_animation_relative_with_speed_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_animation_with_speed_evaluate(short function_index, long thread_index, bool initialize);
@@ -228,7 +228,7 @@ void ai_magically_see_evaluate(short function_index, long thread_index, bool ini
 void ai_magically_see_object_evaluate(short function_index, long thread_index, bool initialize);
 void ai_play_line_at_player_evaluate(short function_index, long thread_index, bool initialize);
 void ai_play_line_on_object_evaluate(short function_index, long thread_index, bool initialize);
-void ai_play_line_on_object_for_team(short function_index, long thread_index, bool initialize);
+void ai_play_line_on_object_for_team_evaluate(short function_index, long thread_index, bool initialize);
 void ai_player_get_vehicle_squad_evaluate(short function_index, long thread_index, bool initialize);
 void ai_queue_cs_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_abort_activity_evaluate(short function_index, long thread_index, bool initialize);
@@ -250,7 +250,7 @@ void ai_scripting_erase_evaluate(short function_index, long thread_index, bool i
 void ai_scripting_exit_vehicle2_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_exit_vehicle_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_flock_definition_set_evaluate(short function_index, long thread_index, bool initialize);
-void ai_scripting_flock_delete(short function_index, long thread_index, bool initialize);
+void ai_flock_take_off_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_flock_delete_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_force_active_by_unit_evaluate(short function_index, long thread_index, bool initialize);
 void ai_scripting_get_squad_evaluate(short function_index, long thread_index, bool initialize);
@@ -371,7 +371,7 @@ void cs_cs_abort_on_alert2_evaluate(short function_index, long thread_index, boo
 void cs_cs_abort_on_combat_status2_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_abort_on_damage2_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_abort_on_vehicle_exit2_evaluate(short function_index, long thread_index, bool initialize);
-void cs_cs_action_evaluate(short function_index, long thread_index, bool initialize);
+void cs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_aim_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_aim_object_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_aim_player_evaluate(short function_index, long thread_index, bool initialize);
@@ -410,7 +410,7 @@ void cs_cs_go_to_vehicle2_evaluate(short function_index, long thread_index, bool
 void cs_cs_go_to_vehicle_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_grenade_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_ignore_obstacles_evaluate(short function_index, long thread_index, bool initialize);
-void cs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
+void cs_cs_use_equipment_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_look_evaluate(short function_index, long thread_index, bool initialize);
 void cs_cs_look_object_evaluate(short function_index, long thread_index, bool initialize);
@@ -474,7 +474,7 @@ void device_set_power_evaluate(short function_index, long thread_index, bool ini
 void director_get_camera_third_person_evaluate(short function_index, long thread_index, bool initialize);
 void director_script_camera_evaluate(short function_index, long thread_index, bool initialize);
 void director_set_camera_third_person_evaluate(short function_index, long thread_index, bool initialize);
-void director_setup_flying_camera_at_scenario_point_evaluate(short function_index, long thread_index, bool initialize);
+void cinematic_create_anchor_evaluate(short function_index, long thread_index, bool initialize);
 void disable_character_ground_adhesion_forces_evaluate(short function_index, long thread_index, bool initialize);
 void flock_start_evaluate(short function_index, long thread_index, bool initialize);
 void flock_stop_evaluate(short function_index, long thread_index, bool initialize);
@@ -515,8 +515,8 @@ void garbage_collect_now_evaluate(short function_index, long thread_index, bool 
 void garbage_collect_unsafe_evaluate(short function_index, long thread_index, bool initialize);
 void global_physics_velocity_frame_set_evaluate(short function_index, long thread_index, bool initialize);
 void hs_damage_new_evaluate(short function_index, long thread_index, bool initialize);
-void hs_damage_object_effect_list_evaluate(short function_index, long thread_index, bool initialize);
-void hs_damage_object_list_evaluate(short function_index, long thread_index, bool initialize);
+void hs_damage_object_effect_evaluate(short function_index, long thread_index, bool initialize);
+void hs_damage_object_evaluate(short function_index, long thread_index, bool initialize);
 void hs_damage_players_evaluate(short function_index, long thread_index, bool initialize);
 void hs_director_set_camera_mode_evaluate(short function_index, long thread_index, bool initialize);
 void hs_disable_cinematic_lightmap_shadow_evaluate(short function_index, long thread_index, bool initialize);
@@ -576,10 +576,10 @@ void hs_object_destroy_all_type_mask_evaluate(short function_index, long thread_
 void hs_object_destroy_containing_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_destroy_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_hide_evaluate(short function_index, long thread_index, bool initialize);
-void hs_object_list_get_element_evaluate(short function_index, long thread_index, bool initialize);
+void zone_set_trigger_volume_enable_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_set_permutation_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_set_region_state_evaluate(short function_index, long thread_index, bool initialize);
-void hs_object_set_shadowless_evaluate(short function_index, long thread_index, bool initialize);
+void scripted_object_function_set_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_set_shield_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_set_shield_stun_evaluate(short function_index, long thread_index, bool initialize);
 void hs_object_set_shield_stun_infinite_evaluate(short function_index, long thread_index, bool initialize);
@@ -594,9 +594,9 @@ void hs_players_evaluate(short function_index, long thread_index, bool initializ
 void hs_print_evaluate(short function_index, long thread_index, bool initialize);
 void hs_random_range_evaluate(short function_index, long thread_index, bool initialize);
 void hs_real_random_range_evaluate(short function_index, long thread_index, bool initialize);
-void hs_reset_scripts(short function_index, long thread_index, bool initialize);
+void hs_reset_scripts_evaluate(short function_index, long thread_index, bool initialize);
 void hs_script_finished_evaluate(short function_index, long thread_index, bool initialize);
-void hs_script_started(short function_index, long thread_index, bool initialize);
+void hs_script_started_evaluate(short function_index, long thread_index, bool initialize);
 void hs_scripting_get_executing_thread_index_evaluate(short function_index, long thread_index, bool initialize);
 void hs_scripting_kill_all_threads_evaluate(short function_index, long thread_index, bool initialize);
 void hs_scripting_kill_running_thread_evaluate(short function_index, long thread_index, bool initialize);
@@ -625,7 +625,7 @@ void object_damage_damage_section_evaluate(short function_index, long thread_ind
 void object_get_ai_evaluate(short function_index, long thread_index, bool initialize);
 void object_list_children_by_definition_evaluate(short function_index, long thread_index, bool initialize);
 void object_list_count_evaluate(short function_index, long thread_index, bool initialize);
-void object_list_count_not_dead_evaluate(short function_index, long thread_index, bool initialize);
+void game_engine_give_medal_evaluate(short function_index, long thread_index, bool initialize);
 void object_list_from_ai_reference_evaluate(short function_index, long thread_index, bool initialize);
 void object_model_target_destroyed_evaluate(short function_index, long thread_index, bool initialize);
 void object_model_targets_destroyed_evaluate(short function_index, long thread_index, bool initialize);
@@ -739,7 +739,7 @@ void scenery_animation_start_relative_evaluate(short function_index, long thread
 void scenery_animation_start_relative_loop_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_pan_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_absolute_evaluate(short function_index, long thread_index, bool initialize);
-void scripted_camera_set_animation_relative_evaluate(short function_index, long thread_index, bool initialize);
+void cinematic_create_object_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_cinematic_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_cinematic_scene_evaluate(short function_index, long thread_index, bool initialize);
 void scripted_camera_set_evaluate(short function_index, long thread_index, bool initialize);
@@ -863,7 +863,7 @@ void vs_cs_abort_on_alert2_evaluate(short function_index, long thread_index, boo
 void vs_cs_abort_on_combat_status2_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_abort_on_damage2_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_abort_on_vehicle_exit2_evaluate(short function_index, long thread_index, bool initialize);
-void vs_cs_action_evaluate(short function_index, long thread_index, bool initialize);
+void vs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_aim_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_aim_object_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_aim_player_evaluate(short function_index, long thread_index, bool initialize);
@@ -902,7 +902,7 @@ void vs_cs_go_to_vehicle2_evaluate(short function_index, long thread_index, bool
 void vs_cs_go_to_vehicle_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_grenade_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_ignore_obstacles_evaluate(short function_index, long thread_index, bool initialize);
-void vs_cs_jump_evaluate(short function_index, long thread_index, bool initialize);
+void vs_cs_use_equipment_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_look_evaluate(short function_index, long thread_index, bool initialize);
 void vs_cs_look_object_evaluate(short function_index, long thread_index, bool initialize);
@@ -984,7 +984,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2b57c = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_2b590 = { _hs_type_void, 0, hs_scripting_kill_all_threads_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b5a0 = { _hs_type_long_integer, 0, hs_scripting_get_executing_thread_index_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b5b0 = { _hs_type_void, 0, hs_scripting_kill_running_thread_evaluate, 0, 1, { _hs_type_long_integer } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2b5c4 = { _hs_type_boolean, 0, hs_script_started, 0, 1, { _hs_type_string } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2b5c4 = { _hs_type_boolean, 0, hs_script_started_evaluate, 0, 1, { _hs_type_string } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b5d8 = { _hs_type_boolean, 0, hs_script_finished_evaluate, 0, 1, { _hs_type_string } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b5ec = { _hs_type_object_list, 0, hs_players_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b5fc = { _hs_type_void, 0, scenario_kill_trigger_volume_enable_evaluate, 0, 1, { _hs_type_trigger_volume } };
@@ -997,20 +997,20 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2b674 = { _hs_type_bool
 static const s_hs_function_definition_storage<1> k_hs_fn_2b688 = { _hs_type_boolean, 0, scenario_trigger_volume_test_players_all_evaluate, 0, 1, { _hs_type_trigger_volume } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b69c = { _hs_type_object_list, 0, scenario_trigger_volume_return_objects_evaluate, 0, 1, { _hs_type_trigger_volume } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b6b0 = { _hs_type_object_list, 0, scenario_trigger_volume_return_objects_by_type_evaluate, 0, 2, { _hs_type_trigger_volume, _hs_type_long_integer } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2b6c4 = { _hs_type_void, 0, hs_object_list_get_element_evaluate, 0, 2, { _hs_type_string_id, _hs_type_boolean } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2b6d8 = { _hs_type_object, 0, object_at_index_evaluate, 0, 2, { _hs_type_object_list, _hs_type_short_integer } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2b6c4 = { _hs_type_void, 0, zone_set_trigger_volume_enable_evaluate, 0, 2, { _hs_type_string_id, _hs_type_boolean } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2b6d8 = { _hs_type_object, 0, hs_object_list_get_element_evaluate, 0, 2, { _hs_type_object_list, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b6ec = { _hs_type_short_integer, 0, object_list_count_evaluate, 0, 1, { _hs_type_object_list } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2b700 = { _hs_type_short_integer, 0, object_list_count_excluding_dead_evaluate, 0, 1, { _hs_type_object_list } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2b700 = { _hs_type_short_integer, 0, object_list_count_not_dead_evaluate, 0, 1, { _hs_type_object_list } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b714 = { _hs_type_void, 0, hs_effect_new_evaluate, 0, 2, { _hs_type_effect, _hs_type_cutscene_flag } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b728 = { _hs_type_void, 0, hs_effect_new_random_evaluate, 0, 2, { _hs_type_effect, _hs_type_point_reference } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b73c = { _hs_type_void, 0, hs_effect_new_at_ai_point_evaluate, 0, 2, { _hs_type_effect, _hs_type_point_reference } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2b750 = { _hs_type_void, 0, hs_effect_new_from_object_marker_evaluate, 0, 3, { _hs_type_effect, _hs_type_object, _hs_type_string_id } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b768 = { _hs_type_void, 0, hs_effect_new_on_ground_evaluate, 0, 2, { _hs_type_effect, _hs_type_object } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b77c = { _hs_type_void, 0, hs_damage_new_evaluate, 0, 2, { _hs_type_damage, _hs_type_cutscene_flag } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2b790 = { _hs_type_void, 0, hs_damage_object_effect_list_evaluate, 0, 2, { _hs_type_damage, _hs_type_object } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2b7a4 = { _hs_type_void, 0, hs_damage_objects_effect_evaluate, 0, 2, { _hs_type_damage, _hs_type_object_list } };
-static const s_hs_function_definition_storage<3> k_hs_fn_2b7b8 = { _hs_type_void, 0, hs_damage_object_list_evaluate, 0, 3, { _hs_type_object, _hs_type_string_id, _hs_type_real } };
-static const s_hs_function_definition_storage<3> k_hs_fn_2b7d0 = { _hs_type_void, 0, hs_damage_objects_evaluate, 0, 3, { _hs_type_object_list, _hs_type_string_id, _hs_type_real } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2b790 = { _hs_type_void, 0, hs_damage_object_effect_evaluate, 0, 2, { _hs_type_damage, _hs_type_object } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2b7a4 = { _hs_type_void, 0, hs_damage_object_effect_list_evaluate, 0, 2, { _hs_type_damage, _hs_type_object_list } };
+static const s_hs_function_definition_storage<3> k_hs_fn_2b7b8 = { _hs_type_void, 0, hs_damage_object_evaluate, 0, 3, { _hs_type_object, _hs_type_string_id, _hs_type_real } };
+static const s_hs_function_definition_storage<3> k_hs_fn_2b7d0 = { _hs_type_void, 0, hs_damage_object_list_evaluate, 0, 3, { _hs_type_object_list, _hs_type_string_id, _hs_type_real } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b7e8 = { _hs_type_void, 0, hs_damage_players_evaluate, 0, 1, { _hs_type_damage } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b7fc = { _hs_type_void, 0, scenario_soft_ceiling_enable_evaluate, 0, 2, { _hs_type_string_id, _hs_type_boolean } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b810 = { _hs_type_void, 0, hs_object_create_evaluate, 0, 1, { _hs_type_object_name } };
@@ -1028,9 +1028,9 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2b8e8 = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_2b8fc = { _hs_type_void, 0, hs_objects_delete_by_definition_evaluate, 0, 1, { _hs_type_object_definition } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b910 = { _hs_type_void, 0, hs_object_destroy_folder_evaluate, 0, 1, { _hs_type_folder } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b924 = { _hs_type_void, 0, hs_object_hide_evaluate, 0, 2, { _hs_type_object, _hs_type_boolean } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2b938 = { _hs_type_void, 0, hs_object_set_lightmap_shadowless_evaluate, 0, 2, { _hs_type_object, _hs_type_boolean } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2b938 = { _hs_type_void, 0, hs_object_set_shadowless_evaluate, 0, 2, { _hs_type_object, _hs_type_boolean } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b94c = { _hs_type_real, 0, giant_get_slider_value_evaluate, 0, 1, { _hs_type_object } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2b960 = { _hs_type_void, 0, hs_object_set_shadowless_evaluate, 0, 2, { _hs_type_long_integer, _hs_type_real } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2b960 = { _hs_type_void, 0, scripted_object_function_set_evaluate, 0, 2, { _hs_type_long_integer, _hs_type_real } };
 static const s_hs_function_definition_storage<4> k_hs_fn_2b974 = { _hs_type_void, 0, object_scripting_set_function_variable_evaluate, 0, 4, { _hs_type_object, _hs_type_string_id, _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2b98c = { _hs_type_void, 0, object_scripting_clear_function_variable_evaluate, 0, 2, { _hs_type_object, _hs_type_string_id } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2b9a0 = { _hs_type_void, 0, object_scripting_clear_all_function_variables_evaluate, 0, 1, { _hs_type_object } };
@@ -1273,9 +1273,9 @@ static const s_hs_function_definition_storage<2> k_hs_fn_2cc78 = { _hs_type_poin
 static const s_hs_function_definition_storage<1> k_hs_fn_2cc8c = { _hs_type_long_integer, 0, ai_scripting_point_count_evaluate, 0, 1, { _hs_type_point_reference } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2cca0 = { _hs_type_point_reference, 0, ai_scripting_point_set_get_point_evaluate, 0, 2, { _hs_type_point_reference, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2ccb4 = { _hs_type_void, 0, ai_scripting_attach_unit_evaluate, 0, 2, { _hs_type_unit, _hs_type_ai } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2ccc8 = { _hs_type_void, 0, ai_scripting_attach_units_evaluate_hs, 0, 2, { _hs_type_object_list, _hs_type_ai } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2ccc8 = { _hs_type_void, 0, ai_scripting_attach_units_evaluate, 0, 2, { _hs_type_object_list, _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2ccdc = { _hs_type_void, 0, ai_scripting_detach_unit_evaluate, 0, 1, { _hs_type_unit } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2ccf0 = { _hs_type_void, 0, ai_scripting_detach_unit_list_evaluate, 0, 1, { _hs_type_object_list } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2ccf0 = { _hs_type_void, 0, ai_scripting_detach_units_evaluate, 0, 1, { _hs_type_object_list } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2cd04 = { _hs_type_void, 0, ai_scripting_place_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2cd18 = { _hs_type_void, 0, ai_scripting_place2_evaluate, 0, 2, { _hs_type_ai, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2cd2c = { _hs_type_void, 0, ai_scripting_place_in_vehicle_evaluate, 0, 2, { _hs_type_ai, _hs_type_ai } };
@@ -1328,7 +1328,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2d0c4 = { _hs_type_shor
 static const s_hs_function_definition_storage<1> k_hs_fn_2d0d8 = { _hs_type_short_integer, 0, ai_scripting_living_count_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d0ec = { _hs_type_real, 0, ai_scripting_living_fraction_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d100 = { _hs_type_short_integer, 0, ai_scripting_in_vehicle_count_evaluate, 0, 1, { _hs_type_ai } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2d114 = { _hs_type_short_integer, 0, ai_task_deaths_evaluate, 0, 1, { _hs_type_ai } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2d114 = { _hs_type_short_integer, 0, ai_scripting_body_count_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d128 = { _hs_type_real, 0, ai_scripting_strength_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d13c = { _hs_type_short_integer, 0, ai_scripting_swarm_count_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d150 = { _hs_type_short_integer, 0, ai_scripting_nonswarm_count_evaluate, 0, 1, { _hs_type_ai } };
@@ -1371,17 +1371,17 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2d42c = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_2d440 = { _hs_type_short_integer, 0, ai_scripting_combat_status_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d454 = { _hs_type_boolean, 0, flock_start_evaluate, 0, 1, { _hs_type_string_id } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d468 = { _hs_type_boolean, 0, flock_stop_evaluate, 0, 1, { _hs_type_string_id } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2d47c = { _hs_type_boolean, 0, flock_create_evaluate, 0, 1, { _hs_type_string_id } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2d47c = { _hs_type_boolean, 0, ai_scripting_flock_create_evaluate, 0, 1, { _hs_type_string_id } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d490 = { _hs_type_boolean, 0, ai_scripting_flock_delete_evaluate, 0, 1, { _hs_type_string_id } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2d4a4 = { _hs_type_boolean, 0, ai_scripting_flock_definition_set_evaluate, 0, 2, { _hs_type_string_id, _hs_type_any_tag } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2d4b8 = { _hs_type_void, 0, ai_scripting_flock_delete, 0, 1, { _hs_type_string_id } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2d4b8 = { _hs_type_void, 0, ai_flock_take_off_evaluate, 0, 1, { _hs_type_string_id } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2d4cc = { _hs_type_void, 0, main_noop_evaluate, 0, 2, { _hs_type_string, _hs_type_string } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d4e0 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d4f0 = { _hs_type_boolean, 0, ai_scripting_wall_lean_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2d504 = { _hs_type_real, 0, ai_play_line_evaluate, 0, 2, { _hs_type_ai, _hs_type_ai_line } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2d518 = { _hs_type_real, 0, ai_play_line_at_player_evaluate, 0, 2, { _hs_type_ai, _hs_type_ai_line } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2d52c = { _hs_type_real, 0, ai_play_line_on_object_evaluate, 0, 2, { _hs_type_object, _hs_type_ai_line } };
-static const s_hs_function_definition_storage<3> k_hs_fn_2d540 = { _hs_type_real, 0, ai_play_line_on_object_for_team, 0, 3, { _hs_type_object, _hs_type_ai_line, _hs_type_mp_team } };
+static const s_hs_function_definition_storage<3> k_hs_fn_2d540 = { _hs_type_real, 0, ai_play_line_on_object_for_team_evaluate, 0, 3, { _hs_type_object, _hs_type_ai_line, _hs_type_mp_team } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2d558 = { _hs_type_short_integer, 0, ai_play_line_at_point_evaluate, 0, 3, { _hs_type_string_id, _hs_type_point_reference, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<4> k_hs_fn_2d570 = { _hs_type_short_integer, 0, ai_play_line_at_point_variant_evaluate, 0, 4, { _hs_type_string_id, _hs_type_point_reference, _hs_type_short_integer, _hs_type_string_id } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2d588 = { _hs_type_void, 0, campaign_metagame_set_enabled_evaluate, 0, 1, { _hs_type_boolean } };
@@ -1474,12 +1474,12 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2dcd4 = { _hs_type_void
 static const s_hs_function_definition_storage<3> k_hs_fn_2dce8 = { _hs_type_void, 0, vs_cs_pause_evaluate, 0, 3, { _hs_type_ai, _hs_type_boolean, _hs_type_real } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2dd00 = { _hs_type_void, 0x100, cs_cs_grenade_evaluate, 0, 2, { _hs_type_point_reference, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<4> k_hs_fn_2dd14 = { _hs_type_void, 0, vs_cs_grenade_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_point_reference, _hs_type_short_integer } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2dd2c = { _hs_type_void, 0x100, cs_cs_jump_evaluate, 0, 1, { _hs_type_point_reference } };
-static const s_hs_function_definition_storage<3> k_hs_fn_2dd40 = { _hs_type_void, 0, vs_cs_jump_evaluate, 0, 3, { _hs_type_ai, _hs_type_boolean, _hs_type_point_reference } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2dd2c = { _hs_type_void, 0x100, cs_cs_use_equipment_evaluate, 0, 1, { _hs_type_point_reference } };
+static const s_hs_function_definition_storage<3> k_hs_fn_2dd40 = { _hs_type_void, 0, vs_cs_use_equipment_evaluate, 0, 3, { _hs_type_ai, _hs_type_boolean, _hs_type_point_reference } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2dd58 = { _hs_type_void, 0x100, cs_cs_jump_to_point_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<4> k_hs_fn_2dd6c = { _hs_type_void, 0, vs_cs_jump_to_point_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_real, _hs_type_real } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2dd84 = { _hs_type_void, 0x100, cs_cs_action_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
-static const s_hs_function_definition_storage<4> k_hs_fn_2dd98 = { _hs_type_void, 0, vs_cs_action_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_real, _hs_type_real } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2dd84 = { _hs_type_void, 0x100, cs_cs_jump_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
+static const s_hs_function_definition_storage<4> k_hs_fn_2dd98 = { _hs_type_void, 0, vs_cs_jump_evaluate, 0, 4, { _hs_type_ai, _hs_type_boolean, _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2ddb0 = { _hs_type_void, 0x100, cs_cs_vocalize_evaluate, 0, 1, { _hs_type_short_integer } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2ddc4 = { _hs_type_void, 0, vs_cs_vocalize_evaluate, 0, 3, { _hs_type_ai, _hs_type_boolean, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2dddc = { _hs_type_void, 0x100, cs_cs_play_sound_evaluate, 0, 1, { _hs_type_sound } };
@@ -1612,7 +1612,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2e86c = { _hs_type_void
 static const s_hs_function_definition_storage<2> k_hs_fn_2e880 = { _hs_type_void, 0, scripted_camera_set_absolute_evaluate, 0, 2, { _hs_type_cutscene_camera_point, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2e894 = { _hs_type_void, 0, scripted_camera_set_evaluate, 0, 3, { _hs_type_cutscene_camera_point, _hs_type_short_integer, _hs_type_object } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2e8ac = { _hs_type_void, 0, scripted_camera_set_animation_evaluate, 0, 2, { _hs_type_animation_graph, _hs_type_string_id } };
-static const s_hs_function_definition_storage<4> k_hs_fn_2e8c0 = { _hs_type_void, 0, scripted_camera_set_animation_relative_object_evaluate, 0, 4, { _hs_type_animation_graph, _hs_type_string_id, _hs_type_unit, _hs_type_cutscene_flag } };
+static const s_hs_function_definition_storage<4> k_hs_fn_2e8c0 = { _hs_type_void, 0, scripted_camera_set_animation_relative_evaluate, 0, 4, { _hs_type_animation_graph, _hs_type_string_id, _hs_type_unit, _hs_type_cutscene_flag } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2e8d8 = { _hs_type_void, 0, scripted_camera_set_animation_with_speed_evaluate, 0, 3, { _hs_type_animation_graph, _hs_type_string_id, _hs_type_real } };
 static const s_hs_function_definition_storage<5> k_hs_fn_2e8f0 = { _hs_type_void, 0, scripted_camera_set_animation_relative_with_speed_evaluate, 0, 5, { _hs_type_animation_graph, _hs_type_string_id, _hs_type_unit, _hs_type_cutscene_flag, _hs_type_real } };
 static const s_hs_function_definition_storage<6> k_hs_fn_2e90c = { _hs_type_void, 0, scripted_camera_set_animation_relative_with_looping_evaluate, 0, 6, { _hs_type_animation_graph, _hs_type_string_id, _hs_type_unit, _hs_type_cutscene_flag, _hs_type_real, _hs_type_boolean } };
@@ -1674,13 +1674,13 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2ed0c = { _hs_type_bool
 static const s_hs_function_definition_storage<1> k_hs_fn_2ed1c = { _hs_type_boolean, 0, player_control_action_test_back_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2ed2c = { _hs_type_boolean, 0, player0_looking_up_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2ed3c = { _hs_type_boolean, 0, player0_looking_down_evaluate, 0, 0, { 0 } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2ed4c = { _hs_type_void, 0, player0_set_pitch_evaluate_hs, 0, 2, { _hs_type_real, _hs_type_long_integer } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2ed4c = { _hs_type_void, 0, player0_set_pitch_evaluate, 0, 2, { _hs_type_real, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2ed60 = { _hs_type_void, 0, player1_set_pitch_evaluate, 0, 2, { _hs_type_real, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2ed74 = { _hs_type_void, 0, player2_set_pitch_evaluate, 0, 2, { _hs_type_real, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2ed88 = { _hs_type_void, 0, player3_set_pitch_evaluate, 0, 2, { _hs_type_real, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2ed9c = { _hs_type_void, 0, player_control_set_scripted_look_primary_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2edb0 = { _hs_type_void, 0, player_control_set_scripted_look_secondary_evaluate, 0, 2, { _hs_type_real, _hs_type_real } };
-static const s_hs_function_definition_storage<1> k_hs_fn_2edc4 = { _hs_type_void, 0, player_control_clear_scripted_look_evaluate, 0, 0, { 0 } };
+static const s_hs_function_definition_storage<1> k_hs_fn_2edc4 = { _hs_type_void, 0, player_control_action_test_look_pitch_end_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2edd4 = { _hs_type_boolean, 0, player_control_action_test_lookstick_forward_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2ede4 = { _hs_type_boolean, 0, player_control_action_test_lookstick_backward_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<2> k_hs_fn_2edf4 = { _hs_type_void, 0, main_noop_evaluate, 0, 2, { _hs_type_long_integer, _hs_type_long_integer } };
@@ -1764,7 +1764,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2f3a8 = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_2f3bc = { _hs_type_long_integer, 0, cinematic_get_early_exit_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2f3cc = { _hs_type_void, 0, cinematic_set_active_camera_evaluate, 0, 1, { _hs_type_string_id } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2f3e0 = { _hs_type_void, 0, cinematic_object_create_from_cinematic_scene_evaluate, 0, 1, { _hs_type_string } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2f3f4 = { _hs_type_void, 0, director_setup_flying_camera_at_scenario_point_evaluate, 0, 2, { _hs_type_string, _hs_type_cutscene_flag } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2f3f4 = { _hs_type_void, 0, cinematic_create_anchor_evaluate, 0, 2, { _hs_type_string, _hs_type_cutscene_flag } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2f408 = { _hs_type_void, 0, cinematic_object_destroy_evaluate, 0, 1, { _hs_type_string } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2f41c = { _hs_type_void, 0, cinematic_destroy_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2f42c = { _hs_type_void, 0, cinematic_scene_start_evaluate, 0, 1, { _hs_type_long_integer } };
@@ -1789,7 +1789,7 @@ static const s_hs_function_definition_storage<4> k_hs_fn_2f594 = { _hs_type_loop
 static const s_hs_function_definition_storage<3> k_hs_fn_2f5ac = { _hs_type_animation_graph, 0, cinematic_tag_reference_get_scene_music_evaluate, 0, 3, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2f5c4 = { _hs_type_boolean, 0, cinematic_tag_reference_test_scene_object_evaluate, 0, 3, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<4> k_hs_fn_2f5dc = { _hs_type_void, 0, cinematic_scripting_fade_out_evaluate, 0, 4, { _hs_type_real, _hs_type_real, _hs_type_real, _hs_type_short_integer } };
-static const s_hs_function_definition_storage<4> k_hs_fn_2f5f4 = { _hs_type_void, 0, scripted_camera_set_animation_relative_evaluate, 0, 4, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_object_name } };
+static const s_hs_function_definition_storage<4> k_hs_fn_2f5f4 = { _hs_type_void, 0, cinematic_create_object_evaluate, 0, 4, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_object_name } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2f60c = { _hs_type_void, 0, cinematic_object_create_from_scene_evaluate, 0, 3, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer } };
 static const s_hs_function_definition_storage<5> k_hs_fn_2f624 = { _hs_type_void, 0, cinematic_scripting_start_animation_evaluate, 0, 5, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_object, _hs_type_string_id } };
 static const s_hs_function_definition_storage<4> k_hs_fn_2f640 = { _hs_type_void, 0, cinematic_scene_object_hide_evaluate, 0, 4, { _hs_type_long_integer, _hs_type_long_integer, _hs_type_long_integer, _hs_type_object } };
@@ -1914,7 +1914,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_2ffa8 = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_2ffb8 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_2ffc8 = { _hs_type_void, 0, player_training_activate_jump_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<3> k_hs_fn_2ffd8 = { _hs_type_void, 0, chud_add_scripted_navpoint_evaluate, 0, 3, { _hs_type_team, _hs_type_cutscene_flag, _hs_type_real } };
-static const s_hs_function_definition_storage<2> k_hs_fn_2fff0 = { _hs_type_void, 0, chud_remove_scripted_navpoint_evaluate, 0, 2, { _hs_type_team, _hs_type_cutscene_flag } };
+static const s_hs_function_definition_storage<2> k_hs_fn_2fff0 = { _hs_type_void, 0, chud_deactivate_team_nav_point_with_flag_evaluate, 0, 2, { _hs_type_team, _hs_type_cutscene_flag } };
 static const s_hs_function_definition_storage<3> k_hs_fn_30004 = { _hs_type_void, 0, hs_print_evaluate, 0, 3, { _hs_type_object, _hs_type_string_id, _hs_type_boolean } };
 static const s_hs_function_definition_storage<1> k_hs_fn_3001c = { _hs_type_void, 0, chud_texture_cam_set_evaluate, 0, 1, { _hs_type_boolean } };
 static const s_hs_function_definition_storage<1> k_hs_fn_30030 = { _hs_type_void, 0, hs_print_evaluate, 0, 1, { _hs_type_real } };
@@ -1967,7 +1967,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_303c0 = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_303d0 = { _hs_type_void, 0, main_noop_evaluate, 0, 1, { _hs_type_short_integer } };
 static const s_hs_function_definition_storage<1> k_hs_fn_303e4 = { _hs_type_void, 0, player0_controller_set_look_invert_evaluate, 0, 1, { _hs_type_boolean } };
 static const s_hs_function_definition_storage<1> k_hs_fn_303f8 = { _hs_type_boolean, 0, player0_controller_get_look_invert_evaluate, 0, 0, { 0 } };
-static const s_hs_function_definition_storage<1> k_hs_fn_30408 = { _hs_type_long_integer, 0, player_get_invalid_index_evaluate, 0, 1, { _hs_type_short_integer } };
+static const s_hs_function_definition_storage<1> k_hs_fn_30408 = { _hs_type_long_integer, 0, hs_user_interface_controller_get_last_level_played_evaluate, 0, 1, { _hs_type_short_integer } };
 static const s_hs_function_definition_storage<2> k_hs_fn_3041c = { _hs_type_void, 0, main_noop_evaluate, 0, 2, { _hs_type_controller, _hs_type_boolean } };
 static const s_hs_function_definition_storage<2> k_hs_fn_30430 = { _hs_type_void, 0, main_noop_evaluate, 0, 2, { _hs_type_controller, _hs_type_boolean } };
 static const s_hs_function_definition_storage<2> k_hs_fn_30444 = { _hs_type_void, 0, main_noop_evaluate, 0, 2, { _hs_type_controller, _hs_type_boolean } };
@@ -2238,8 +2238,8 @@ static const s_hs_function_definition_storage<1> k_hs_fn_318e0 = { _hs_type_void
 static const s_hs_function_definition_storage<2> k_hs_fn_318f4 = { _hs_type_void, 0, game_engine_ai_scripting_allegiance_evaluate, 0, 2, { _hs_type_team, _hs_type_mp_team } };
 static const s_hs_function_definition_storage<2> k_hs_fn_31908 = { _hs_type_void, 0, game_engine_mp_team_allegiance_evaluate, 0, 2, { _hs_type_mp_team, _hs_type_mp_team } };
 static const s_hs_function_definition_storage<1> k_hs_fn_3191c = { _hs_type_boolean, 0, game_engine_in_round_evaluate, 0, 0, { 0 } };
-static const s_hs_function_definition_storage<1> k_hs_fn_3192c = { _hs_type_void, 0, object_list_count_not_dead_evaluate, 0, 1, { _hs_type_short_integer } };
-static const s_hs_function_definition_storage<1> k_hs_fn_31940 = { _hs_type_void, 0, hs_reset_scripts, 0, 0, { 0 } };
+static const s_hs_function_definition_storage<1> k_hs_fn_3192c = { _hs_type_void, 0, game_engine_give_medal_evaluate, 0, 1, { _hs_type_short_integer } };
+static const s_hs_function_definition_storage<1> k_hs_fn_31940 = { _hs_type_void, 0, hs_reset_scripts_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_31950 = { _hs_type_void, 0, ai_scripting_place_multiplayer_cinematic_evaluate, 0, 1, { _hs_type_ai } };
 static const s_hs_function_definition_storage<2> k_hs_fn_31964 = { _hs_type_void, 0, ai_scripting_place2_multiplayer_cinematic_evaluate, 0, 2, { _hs_type_ai, _hs_type_short_integer } };
 static const s_hs_function_definition_storage<1> k_hs_fn_31978 = { _hs_type_void, 0, ai_scripting_kill_multiplayer_cinematic_evaluate, 0, 1, { _hs_type_ai } };
@@ -2278,7 +2278,7 @@ static const s_hs_function_definition_storage<1> k_hs_fn_31bec = { _hs_type_void
 static const s_hs_function_definition_storage<1> k_hs_fn_31c00 = { _hs_type_void, 0, predict_bink_movie_from_tag_evaluate, 0, 1, { _hs_type_bink_definition } };
 static const s_hs_function_definition_storage<1> k_hs_fn_31c14 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<2> k_hs_fn_31c24 = { _hs_type_void, 0, hs_director_set_camera_mode_evaluate, 0, 2, { _hs_type_long_integer, _hs_type_long_integer } };
-static const s_hs_function_definition_storage<2> k_hs_fn_31c38 = { _hs_type_void, 0, director_setup_flying_camera_at_camera_point_evaluate, 0, 2, { _hs_type_long_integer, _hs_type_cutscene_camera_point } };
+static const s_hs_function_definition_storage<2> k_hs_fn_31c38 = { _hs_type_void, 0, director_setup_flying_camera_at_scenario_point_evaluate, 0, 2, { _hs_type_long_integer, _hs_type_cutscene_camera_point } };
 static const s_hs_function_definition_storage<1> k_hs_fn_31c4c = { _hs_type_long_integer, 0, game_coop_player_count_evaluate, 0, 0, { 0 } };
 static const s_hs_function_definition_storage<1> k_hs_fn_31c5c = { _hs_type_void, 0, main_noop_evaluate, 0, 1, { _hs_type_string_id } };
 static const s_hs_function_definition_storage<1> k_hs_fn_31c70 = { _hs_type_void, 0, main_noop_evaluate, 0, 0, { 0 } };
@@ -2930,8 +2930,8 @@ const s_campaign_relay_function k_campaign_relay_functions[] = {
     { hs_objects_delete_by_definition_evaluate, _campaign_relay_state },
     { hs_object_destroy_folder_evaluate, _campaign_relay_state },
     { hs_object_hide_evaluate, _campaign_relay_deferred },
-    { hs_object_set_lightmap_shadowless_evaluate, _campaign_relay_deferred },
     { hs_object_set_shadowless_evaluate, _campaign_relay_deferred },
+    { scripted_object_function_set_evaluate, _campaign_relay_deferred },
     { object_scripting_set_function_variable_evaluate, _campaign_relay_state },
     { object_scripting_clear_function_variable_evaluate, _campaign_relay_state },
     { object_scripting_clear_all_function_variables_evaluate, _campaign_relay_state },
@@ -3002,7 +3002,7 @@ const s_campaign_relay_function k_campaign_relay_functions[] = {
     { device_animate_overlay_evaluate, _campaign_relay_state },
     { flock_start_evaluate, _campaign_relay_state },
     { flock_stop_evaluate, _campaign_relay_state },
-    { flock_create_evaluate, _campaign_relay_state },
+    { ai_scripting_flock_create_evaluate, _campaign_relay_state },
     { render_texture_camera_set_object_marker_evaluate, _campaign_relay_state },
     { render_texture_camera_set_position_evaluate, _campaign_relay_state },
     { render_texture_camera_set_target_evaluate, _campaign_relay_state },
@@ -3023,12 +3023,12 @@ const s_campaign_relay_function k_campaign_relay_functions[] = {
     { scripted_camera_set_absolute_evaluate, _campaign_relay_state },
     { scripted_camera_set_evaluate, _campaign_relay_state },
     { scripted_camera_set_animation_evaluate, _campaign_relay_state },
-    { scripted_camera_set_animation_relative_object_evaluate, _campaign_relay_state },
+    { scripted_camera_set_animation_relative_evaluate, _campaign_relay_state },
     { scripted_camera_set_animation_with_speed_evaluate, _campaign_relay_state },
     { scripted_camera_set_animation_relative_with_speed_evaluate, _campaign_relay_state },
     { scripted_camera_set_animation_relative_with_looping_evaluate, _campaign_relay_state },
     { scripted_camera_set_animation_relative_fraction_evaluate, _campaign_relay_state },
-    { scripted_camera_set_animation_relative_evaluate, _campaign_relay_state },
+    { cinematic_create_object_evaluate, _campaign_relay_state },
     { scripted_camera_set_first_person_evaluate, _campaign_relay_state },
     { scripted_camera_set_cinematic_evaluate, _campaign_relay_state },
     { scripted_camera_set_cinematic_scene_evaluate, _campaign_relay_state },
@@ -3048,13 +3048,13 @@ const s_campaign_relay_function k_campaign_relay_functions[] = {
     { player_weapon_pickup_inhibit_evaluate, _campaign_relay_state },
     { player_input_set_flag78_evaluate, _campaign_relay_state },
     { scripted_player_control_set_camera_control_evaluate, _campaign_relay_state },
-    { player0_set_pitch_evaluate_hs, _campaign_relay_transient },
+    { player0_set_pitch_evaluate, _campaign_relay_transient },
     { player1_set_pitch_evaluate, _campaign_relay_transient },
     { player2_set_pitch_evaluate, _campaign_relay_transient },
     { player3_set_pitch_evaluate, _campaign_relay_transient },
     { player_control_set_scripted_look_primary_evaluate, _campaign_relay_state },
     { player_control_set_scripted_look_secondary_evaluate, _campaign_relay_state },
-    { player_control_clear_scripted_look_evaluate, _campaign_relay_state },
+    { player_control_action_test_look_pitch_end_evaluate, _campaign_relay_state },
     { player_control_fade_out_evaluate, _campaign_relay_state },
     { player_control_fade_in_evaluate, _campaign_relay_state },
     { player_control_set_fade_evaluate, _campaign_relay_state },
@@ -3092,7 +3092,7 @@ const s_campaign_relay_function k_campaign_relay_functions[] = {
     { cinematic_set_shot_evaluate, _campaign_relay_state },
     { cinematic_set_early_exit_evaluate, _campaign_relay_state },
     { cinematic_set_active_camera_evaluate, _campaign_relay_state },
-    { director_setup_flying_camera_at_scenario_point_evaluate, _campaign_relay_state }, // a cutscene's anchor object
+    { cinematic_create_anchor_evaluate, _campaign_relay_state }, // a cutscene's anchor object
     { cinematic_object_create_from_cinematic_scene_evaluate, _campaign_relay_state },
     { cinematic_object_destroy_evaluate, _campaign_relay_state },
     { cinematic_destroy_evaluate, _campaign_relay_state },
@@ -3157,7 +3157,7 @@ const s_campaign_relay_function k_campaign_relay_functions[] = {
     { scripting_game_sound_enable_ambience_details_evaluate, _campaign_relay_state },
     { sound_set_voice_gain_evaluate, _campaign_relay_state },
     { chud_add_scripted_navpoint_evaluate, _campaign_relay_state },
-    { chud_remove_scripted_navpoint_evaluate, _campaign_relay_state },
+    { chud_deactivate_team_nav_point_with_flag_evaluate, _campaign_relay_state },
     { chud_texture_cam_set_evaluate, _campaign_relay_state },
     { chud_cinematic_start_evaluate, _campaign_relay_transient },
     { chud_dispose_cinematic_evaluate, _campaign_relay_state },

@@ -909,8 +909,8 @@ extern "C" void main_render_blank_frame(const wchar_t *message)
     unlock_resources_and_resume_render_thread(lock);
 }
 
-// @address 0x1b9cb0 main_set_designer_zone_active
-extern "C" void main_set_designer_zone_active(int bit_index)
+// @address 0x1b9cb0 main_activate_designer_zone
+extern "C" void main_activate_designer_zone(int bit_index)
 {
     unsigned int forbidden_bits;
     unsigned int required_bits;

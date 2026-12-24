@@ -63,7 +63,7 @@ extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int tar
 extern "C" void cinematic_predict_shot_sounds(s_cinematic_scene *scene, long shot_index, long end_frame, void *unused);
 extern "C" float cinematic_get_skip_fade(void);
 extern "C" bool cinematic_can_skip(void);
-extern "C" void subtitle_set(string_id id, float delay_seconds);
+extern "C" void hs_subtitle(string_id id, float delay_seconds);
 extern "C" long cinematic_object_get(const char *name);
 extern "C" long cinematic_object_get_unit(const char *name);
 extern "C" long cinematic_object_get_scenery(const char *name);

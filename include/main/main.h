@@ -21,7 +21,7 @@ struct s_main_block_writer;
 extern "C" unsigned char main_events_pending(void);
 extern "C" void main_status(const char *status_type, const char *format, ...);
 #include "main/main_idle.h"
-extern "C" void main_set_designer_zone_active(int bit_index);
+extern "C" void main_activate_designer_zone(int bit_index);
 void main_set_cinematic_zone_inactive(int bit_index);
 extern "C" void main_set_cinematic_zone_active(int bit_index);
 void main_set_active_zone_set(int actor_index);

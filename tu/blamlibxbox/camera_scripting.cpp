@@ -541,7 +541,7 @@ extern "C" void scripted_camera_set_cinematic_lighting(long item_index)
                     if (key != -1) {
                         long target = cinematic_object_try_and_get_by_index(element->handle);
                         if (target != -1)
-                            lights_set_cinematic_object_lighting(target, element->value, key, &block);
+                            cinematic_light_object(target, element->value, key, &block);
                     }
                     ++index;
                     offset += sizeof(s_cinematic_item_element);

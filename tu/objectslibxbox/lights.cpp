@@ -526,8 +526,8 @@ void lights_reset_cinematic_lighting(void)
     camera_fx_set_exposure(0.0f);
 }
 
-// @address 0x2cef10 lights_delete_cinematic_object_lighting
-void lights_delete_cinematic_object_lighting(long object_index)
+// @address 0x2cef10 cinematic_light_object_off
+void cinematic_light_object_off(long object_index)
 {
     if (object_index != -1 && object_try_and_get_and_verify_type(object_index, -1) != 0) {
         s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
@@ -1465,8 +1465,8 @@ static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_own
     return light_index;
 }
 
-// @address 0x2ceb20 lights_set_cinematic_object_lighting
-void lights_set_cinematic_object_lighting(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix)
+// @address 0x2ceb20 cinematic_light_object
+void cinematic_light_object(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix)
 {
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
     const s_cinematic_lighting_definition *definition = (const s_cinematic_lighting_definition *)tag_get(0, lighting_index);

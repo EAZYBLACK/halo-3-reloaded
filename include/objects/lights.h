@@ -34,11 +34,11 @@ struct s_light_sh_data;
 
 extern "C" long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, long object_index, bool add);
 extern "C" void lights_reset_cinematic_lighting(void);
-extern "C" void lights_delete_cinematic_object_lighting(long object_index);
+extern "C" void cinematic_light_object_off(long object_index);
 extern "C" void lights_update_cinematic_sh_lighting(s_light_sh_data *light, long definition_index, const real_matrix4x3 *matrix);
 void lights_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
 void lights_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask);
-extern "C" void lights_set_cinematic_object_lighting(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix);
+extern "C" void cinematic_light_object(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix);
 extern "C" void light_submit_lens_flares(long light_index, long player_index);
 void force_orthogonal(real_vector3d *forward, real_vector3d *up);
 void light_get_geometry(long light_index, light_geometry *geometry);

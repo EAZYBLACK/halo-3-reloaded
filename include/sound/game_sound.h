@@ -43,7 +43,7 @@ extern "C" void sound_location_set_forward(s_sound_location *sound_location, con
 extern "C" bool material_effect_create_sounds(long *definition_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const long *location, long user_index, float volume);
 extern "C" long game_sound_compute_group_item_offset(long count, long offset);
-extern "C" void scripted_sound_set_outro_flag(long definition_index);
+extern "C" void scripted_sound_mark_as_outro(long definition_index);
 extern "C" void game_sound_update_timeline(void);
 extern "C" long object_unattached_impulse_sound_new(long object_index, long sound_index, const s_sound_location *location, float volume);
 

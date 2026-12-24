@@ -1453,8 +1453,8 @@ long c_game_sound_impulse_parameters::submit_unspatialized_sound()
     return game_sound_impulse_new_internal(definition_index, &internal);
 }
 // 0x1fd398: no dev-build name; flags the sound of a scripted impulse (0x400) unless the impulse is flagged or its sound is active
-// @address 0x20dae8 scripted_sound_set_outro_flag
-extern "C" void scripted_sound_set_outro_flag(long definition_index)
+// @address 0x20dae8 scripted_sound_mark_as_outro
+extern "C" void scripted_sound_mark_as_outro(long definition_index)
 {
     long impulse_index = -1;
     s_scripted_impulse_sound *impulses = g_game_sound_scripted_impulses;

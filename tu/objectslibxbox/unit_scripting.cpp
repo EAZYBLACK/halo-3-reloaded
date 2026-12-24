@@ -47,14 +47,14 @@ struct s_unit_scripting_request : action_request {
 // @address 0x2f2da0 unit_scripting_set_component_flag_8_evaluate
 // @address 0x370838 ?unit_scripting_set_maximum_vitality@@YAXJMM@Z
 // @address 0x3708a0 ?units_scripting_set_maximum_vitality@@YAXJMM@Z
-// @address 0x370be8 ?unit_scripting_list_set_object_flag_40000@@YAXJ_N@Z
+// @address 0x370be8 ?unit_scripting_impervious@@YAXJ_N@Z
 // @address 0x370d58 ?unit_scripting_doesnt_drop_items@@YAXJ@Z
 // @address 0x370e50 ?unit_scripting_set_component_flag_8@@YAXJ_N@Z
 // @address 0x370ef0 ?unit_scripting_start_user_animation_list@@YA_NJJJ_N@Z
 // @address 0x371070 ?unit_scripting_vehicle_test_seat@@YA_NJJJ@Z
 // @address 0x371160 ?unit_scripting_vehicle_test_seat_list@@YA_NJJJ@Z
 // @address 0x371358 ?unit_scripting_enter_vehicle@@YAXJJJ@Z
-// @address 0x3714c8 ?unit_scripting_exit_vehicle2@@YAXJF@Z
+// @address 0x3714c8 ?unit_scripting_exit_vehicle@@YAXJF@Z
 
 // @address 0x371750 ?vehicle_scripting_load_magic@@YAFJJJ@Z
 // @address 0x3719c0 ?unit_scripting_magic_melee_attack@@YAXXZ
@@ -183,7 +183,7 @@ void unit_scripting_doesnt_drop_items(long list_index)
     }
 }
 
-void unit_scripting_list_set_object_flag_40000(long list_index, bool set)
+void unit_scripting_impervious(long list_index, bool set)
 {
     long iterator;
     long reference;
@@ -353,7 +353,7 @@ void unit_scripting_enter_vehicle(long unit_index, long vehicle_index, long seat
     }
 }
 
-void unit_scripting_exit_vehicle2(long unit_index, short exit_type)
+void unit_scripting_exit_vehicle(long unit_index, short exit_type)
 {
     if (unit_index == -1)
         return;

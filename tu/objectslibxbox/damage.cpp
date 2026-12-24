@@ -541,8 +541,8 @@ static __forceinline bool damage_object_flag2_set(unsigned long object_index)
     return (_rotl(object->damage_flags, 30) & 1) != 0;
 }
 }
-// @address 0x34d508 object_set_cannot_die
-extern "C" void object_set_cannot_die(unsigned long object_index, bool pinned)
+// @address 0x34d508 object_scripting_cannot_die
+extern "C" void object_scripting_cannot_die(unsigned long object_index, bool pinned)
 {
     if (object_index == 0xffffffff)
         return;

@@ -301,8 +301,8 @@ static __forceinline real_vector3d *object_scripting_velocity_add(const real_vec
 }
 
 // 0x330508
-// @address 0x3463d0 ?object_scripting_set_velocity2@@YAXJMMM@Z
-void object_scripting_set_velocity2(long object_index, float forward_velocity, float left_velocity, float up_velocity)
+// @address 0x3463d0 ?object_scripting_set_velocity@@YAXJMMM@Z
+void object_scripting_set_velocity(long object_index, float forward_velocity, float left_velocity, float up_velocity)
 {
     if (object_index != -1) {
         object_datum *object = object_scripting_get_and_verify_type(object_index, ~0UL);

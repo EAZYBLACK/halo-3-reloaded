@@ -518,8 +518,8 @@ bool cinematic_can_skip(void)
     return result;
 }
 
-// @address 0x2513e0 subtitle_set
-void subtitle_set(long string_id, float delay_seconds)
+// @address 0x2513e0 hs_subtitle
+void hs_subtitle(long string_id, float delay_seconds)
 {
     bool found = false;
     if (global_scenario) {

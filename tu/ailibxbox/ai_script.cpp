@@ -347,8 +347,8 @@ actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
     return result;
 }
 
-// @address 0x2dda30 ?ai_scripting_flock_delete@@YAXFJ_N@Z
-void ai_scripting_flock_delete(short type, long object_index, bool parameter)
+// @address 0x2dda30 ?ai_flock_take_off_evaluate@@YAXFJ_N@Z
+void ai_flock_take_off_evaluate(short type, long object_index, bool parameter)
 {
     const hs_function_definition *definition = hs_function_table[type];
     long *result = hs_arguments_evaluate(object_index, definition->formal_parameter_count, definition->formal_parameters, parameter);
@@ -367,7 +367,7 @@ namespace {
 
 }
 
-__forceinline short ai_script_play_line_on_object_for_team(long object, long line, short team)
+__forceinline short ai_play_line_on_object_for_team(long object, long line, short team)
 {
     short result = 0;
     bool found = false;
@@ -385,15 +385,15 @@ __forceinline short ai_script_play_line_on_object_for_team(long object, long lin
     return result;
 }
 
-// @address 0x2ddd18 ?ai_play_line_on_object_for_team@@YAXFJ_N@Z
-void ai_play_line_on_object_for_team(short function_index, long thread_index, bool initialize)
+// @address 0x2ddd18 ?ai_play_line_on_object_for_team_evaluate@@YAXFJ_N@Z
+void ai_play_line_on_object_for_team_evaluate(short function_index, long thread_index, bool initialize)
 {
     union { float real; long integer; } result;
     result.integer = 0;
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments) {
-        result.real = (float)ai_script_play_line_on_object_for_team(arguments[0].long_value, arguments[1].long_value, (short)arguments[2].short_value);
+        result.real = (float)ai_play_line_on_object_for_team(arguments[0].long_value, arguments[1].long_value, (short)arguments[2].short_value);
         hs_return(thread_index, result.integer);
     }
 }
@@ -1265,9 +1265,9 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *out_aliv
     return count;
 }
 
-// @address 0x521d00 ai_task_get_count
+// @address 0x521d00 ai_scripting_body_count
 
-extern "C" int ai_task_get_count(long reference)
+extern "C" int ai_scripting_body_count(long reference)
 {
     int result = 0;
     if (((unsigned long)reference >> 29) == 5 && ai_globals->ai_initialized_for_map) {
