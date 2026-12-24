@@ -530,7 +530,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
         bool settled = (float)fabs(variant->buckle_gravity_scale) >= k_real_epsilon;
         if (!settled)
             slider->move_to_target(
-                    _slider_target_position_full, (e_slider_movement_pattern)variant->buckle_lower_curve_type, giant->buckling_slider_start * variant->buckle_lower_time);
+                    _slider_target_on, (e_slider_movement_pattern)variant->buckle_lower_curve_type, giant->buckling_slider_start * variant->buckle_lower_time);
     }
 }
 

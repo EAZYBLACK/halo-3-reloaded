@@ -17,16 +17,16 @@ static uintptr_t get_value_from_fixup(unsigned long fixup, c_basic_buffer<void> 
     uintptr_t value = fixup & 0x1fffffff;
     switch (fixup >> 29)
     {
-    case _tag_resource_fixup_type_value:
+    case _tag_resource_fixup_value:
         result = value;
         break;
-    case _tag_resource_fixup_type_data:
+    case _tag_resource_fixup_control_offset:
         result = (uintptr_t)data.get_range(value, 0);
         break;
-    case _tag_resource_fixup_type_cache_data:
+    case _tag_resource_fixup_cache_offset:
         result = cache_data ? (uintptr_t)cache_data->get_range(value, 0) : 0;
         break;
-    case _tag_resource_fixup_type_optional_data:
+    case _tag_resource_fixup_optional_offset:
         result = optional_data ? (uintptr_t)optional_data->get_range(value, 0) : 0;
         break;
     default:
@@ -122,16 +122,16 @@ void tag_resource_fixup_interops(s_tag_resource_interop_fixup_setup *setup)
         s_tag_interop *interop;
         switch (fixup >> 29)
         {
-        case _tag_resource_fixup_type_value:
+        case _tag_resource_fixup_value:
             interop = (s_tag_interop *)value;
             break;
-        case _tag_resource_fixup_type_data:
+        case _tag_resource_fixup_control_offset:
             interop = (s_tag_interop *)control_data.get_range(value, 0);
             break;
-        case _tag_resource_fixup_type_cache_data:
+        case _tag_resource_fixup_cache_offset:
             interop = 0;
             break;
-        case _tag_resource_fixup_type_optional_data:
+        case _tag_resource_fixup_optional_offset:
             interop = 0;
             break;
         default:
@@ -150,16 +150,16 @@ static __forceinline void *tag_resource_internals_get_address_from_fixup(unsigne
     uintptr_t value = fixup & 0x1fffffff;
     switch (fixup >> 29)
     {
-    case _tag_resource_fixup_type_value:
+    case _tag_resource_fixup_value:
         result = (void *)value;
         break;
-    case _tag_resource_fixup_type_data:
+    case _tag_resource_fixup_control_offset:
         result = data.get_range(value, 0);
         break;
-    case _tag_resource_fixup_type_cache_data:
+    case _tag_resource_fixup_cache_offset:
         result = cache_data ? cache_data->get_range(value, 0) : 0;
         break;
-    case _tag_resource_fixup_type_optional_data:
+    case _tag_resource_fixup_optional_offset:
         result = optional_data ? optional_data->get_range(value, 0) : 0;
         break;
     default:

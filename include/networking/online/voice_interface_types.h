@@ -12,7 +12,7 @@ enum e_voice_lifecycle
 {
     _voice_lifecycle_none = 0,
     _voice_lifecycle_in_game = 1,
-    _voice_lifecycle_in_game_pending = 2,
+    _voice_lifecycle_in_game_team_only = 2,
     _voice_lifecycle_out_of_game = 3,
     _voice_lifecycle_out_of_game_team_only = 4
 };

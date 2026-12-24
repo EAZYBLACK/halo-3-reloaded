@@ -26,8 +26,7 @@ public:
     __forceinline void initialize();
     __forceinline bool is_initialized() const { return ((m_flags.get_unsafe() >> 2) & 1) != 0; }
     __forceinline long get_ticks_remaining() const { return m_time_to_target; }
-    __forceinline bool is_fast() const { return (m_flags.get_unsafe() & 1) != 0; }
-    __forceinline bool has_suppressed_camera() const { return ((m_flags.get_unsafe() >> 4) & 1) != 0; }
+    __forceinline bool is_uber_dash() const { return (m_flags.get_unsafe() & 1) != 0; }
     __forceinline long get_exit_invisible_crouched_uber_melee_offset() const { return m_exit_invisible_crouched_uber_melee_offset; }
     __forceinline bool is_running_invisible_crouched_uber_melee() const { return (m_flags.get_unsafe() & (1 << 4)) != 0; }
     __forceinline bool is_invisible_crouched_uber_melee_physics_initialized() const { return (m_flags.get_unsafe() & (1 << 5)) != 0; }
@@ -51,15 +50,15 @@ public:
         else
             m_flags.set_unsafe(m_flags.get_unsafe() & ~(1 << bit));
     }
-    __forceinline void setup_dash(bool forced, bool has_target, bool invisible_crouched_uber_melee, long target_unit_index, long count,
+    __forceinline void setup_dash(bool uber_dash, bool multiplayer_dash, bool invisible_crouched_uber_melee, long target_unit_index, long count,
         const real_vector3d *position, const real_vector3d *velocity)
     {
         m_melee_target_biped_index = target_unit_index;
         m_melee_ticks_until_attack = count;
         m_initial_aiming_vector = *position;
         m_initial_velocity = *velocity;
-        set_flag(0, forced);
-        set_flag(1, has_target);
+        set_flag(0, uber_dash);
+        set_flag(1, multiplayer_dash);
         set_flag(4, invisible_crouched_uber_melee);
         set_flag(8, true);
     }
@@ -77,14 +76,14 @@ private:
 
     enum e_flags
     {
-        _fast_bit,
-        _lead_bit,
-        _initialized_bit,
-        _clamped_bit,
+        _uber_dash_bit,
+        _multiplayer_dash_bit,
+        _has_target_bit,
+        _limited_travel_bit,
         _invisible_crouched_uber_melee_bit,
         _invisible_crouched_uber_melee_physics_initialized_bit,
-        _decelerating_bit,
-        _finished_bit
+        _started_decelerating_bit,
+        _finished_decelerating_bit
     };
     c_flags_no_init<e_flags, unsigned long, 8> m_flags;       // +0
     float m_maximum_distance;                                        // +4

@@ -247,7 +247,7 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
         s_state_changes_requested requested;
         ::motor_animation_build_state_change_settings_from_control_data(object_index, &control,
             &requested, &settings);
-        if (requested.goals.test(_comparison_goal_field_3_bit) && (control.state == 31 || control.state == 988))
+        if (requested.goals.test(_new_state) && (control.state == 31 || control.state == 988))
             settings.interpolation_time = 0.13333334f;
         if (control.state == 988)
             settings.primary.m_playback_ratio = motor->current_arc_position;

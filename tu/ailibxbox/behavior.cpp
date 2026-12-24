@@ -8842,7 +8842,7 @@ long behavior_surprise_activate(long actor_index, c_behavior_state *state)
             joint->object_index = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index)->object_index;
             surprise->prop_index = actor->target_prop_index;
         } else {
-            long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_none);
+            long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
             if (prop_ref_index != NONE) {
                 surprise->prop_index = prop_ref_index;
                 success = true;
@@ -9049,7 +9049,7 @@ bool boarding_find_seat(long actor_index, long unit_index, long *vehicle_index, 
         if (definition->index == NONE) {
             score = info.score * 0.5f;
         } else {
-            long prop_ref_index = prop_ref_get_by_object_index(actor_index, occupant_index, false, _clump_importance_none);
+            long prop_ref_index = prop_ref_get_by_object_index(actor_index, occupant_index, false, _clump_importance_ignore);
             if (prop_ref_index == NONE)
                 continue;
             if (BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, prop_ref_index)->flags & 0x10)
@@ -9090,7 +9090,7 @@ bool board_activate_helper(long actor_index, c_vehicle_board_data *data)
         long occupant_prop_index = NONE;
         if (occupant_seat_index != NONE) {
             long occupant_index = unit_seat_get_occupant(unit_index, occupant_seat_index);
-            occupant_prop_index = prop_ref_get_by_object_index(actor_index, occupant_index, false, _clump_importance_none);
+            occupant_prop_index = prop_ref_get_by_object_index(actor_index, occupant_index, false, _clump_importance_ignore);
         }
         data->occupant_prop_index = occupant_prop_index;
         data->vehicle_index = state->vehicle_index;
@@ -10874,7 +10874,7 @@ bool vehicle_flip_find_target(long actor_index, c_vehicle_flip_data *vehicle_fli
 {
     bool result = false;
     object_datum *vehicle = (object_datum *)object_get_and_verify_type(joint_data->vehicle_index, 2);
-    long prop_index = prop_ref_get_by_object_index(actor_index, joint_data->vehicle_index, false, _clump_importance_none);
+    long prop_index = prop_ref_get_by_object_index(actor_index, joint_data->vehicle_index, false, _clump_importance_ignore);
     if (prop_index != NONE) {
         prop_state *prop = prop_state_get(BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, prop_index));
         prop_find_pathfinding_location(actor_index, prop_index);
@@ -14467,7 +14467,7 @@ bool behavior_vehicle_pickup_perform(long actor_index, c_behavior_state *state)
                 spoke = actor_dialogue_event(actor_index, 107, data->pickup_unit_index, NULL);
             if (spoke)
             {
-                long prop_ref_index = prop_ref_get_by_object_index(actor_index, data->pickup_unit_index, false, _clump_importance_none);
+                long prop_ref_index = prop_ref_get_by_object_index(actor_index, data->pickup_unit_index, false, _clump_importance_ignore);
                 if (prop_ref_index != 0)
                     BEHAVIOR_DATUM_GET(prop_data, prop_datum, BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, prop_ref_index)->prop_index)->flags |= 1;
             }
@@ -15434,7 +15434,7 @@ bool behavior_vehicle_flip_perform(long actor_index, c_behavior_state *state, jo
                 {
                     if (!TEST_BIT(flip->flags, 1))
                     {
-                        long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint_flip->vehicle_index, false, _clump_importance_none);
+                        long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint_flip->vehicle_index, false, _clump_importance_ignore);
                         float distance = sqrtf(ai_distance_squared3d(&actor->pathfinding_point, &flip->target_point));
                         if (prop_ref_index != NONE)
                         {

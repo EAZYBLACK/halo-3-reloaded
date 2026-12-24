@@ -18,15 +18,15 @@ class c_character_physics_mode_sentinel_datum;
 class c_character_physics_component {
 public:
     // March: get_mode asserts IN_RANGE_INCLUSIVE(m_mode, _mode_first, _mode_last); set_mode skips the dispose
-    // switch when m_mode is 0. Mode 5 is the second sentinel mode (set_mode passes mode==5 to the sentinel
-    // datum's initialize); its name is not attested.
+    // switch when m_mode is 0. Climbing shares the sentinel mode's datum: set_mode tells its
+    // initialize which of the two it is.
     enum e_mode {
         _mode_none = 0,
         _mode_ground = 1,
         _mode_flying = 2,
         _mode_dead = 3,
         _mode_sentinel = 4,
-        _mode_sentinel_b = 5,
+        _mode_climbing = 5,
         _mode_melee = 6,
 
         _mode_first = _mode_ground,
@@ -50,7 +50,7 @@ public:
 
     __forceinline bool is_sentinel_mode() const {
         e_mode mode = get_mode();
-        return mode == _mode_sentinel || mode == _mode_sentinel_b;
+        return mode == _mode_sentinel || mode == _mode_climbing;
     }
 
     // March: lbz 3(this); != 0

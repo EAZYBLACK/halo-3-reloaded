@@ -59,7 +59,13 @@ public:
     long last_collision_effect_game_time;
     float last_collision_effect_scale;
     union { unsigned short constraint_type; s_physics_model_constraint_reference constraint_reference; };
-    enum e_states { _state_collision, _state_contact, state2, _state_grinding };
+    enum e_states
+    {
+        _state_collision,
+        _state_contact,
+        _state_rolling,
+        _state_grinding
+    };
     static bool included_in_impact_space(const real_point3d *, const real_vector3d *, const real_point3d *, const real_vector3d *, float *);
     static __forceinline long create(const s_contact_description *description, e_states state);
     bool is_managing_effect() const;

@@ -453,7 +453,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         if (obstacle_object_damage_flag_test(object, 2))
             return false;
         if (actor) {
-            long prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_none);
+            long prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_ignore);
             if (prop_ref_index != -1) {
                 prop_ref_datum *prop_ref = obstacle_prop_ref_get(prop_ref_index);
                 if (prop_ref->knowledge_state < 1)

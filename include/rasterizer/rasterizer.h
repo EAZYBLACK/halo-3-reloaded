@@ -94,8 +94,8 @@ public:
 
     enum e_z_buffer_mode
     {
-        _z_buffer_mode_normal = 0,
-        _z_buffer_mode_read_only,
+        _z_buffer_mode_write = 0,
+        _z_buffer_mode_read,
         _z_buffer_mode_off,
         _z_buffer_mode_shadow_generate,
         _z_buffer_mode_shadow_generate_dynamic_lights,

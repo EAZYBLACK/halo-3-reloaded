@@ -49,11 +49,11 @@ public:
     enum e_flags
     {
         _zoomed = 0,
-        _lock_in_xy_plane = 1,
-        _collision_enabled = 2,
+        _lock_in_plane = 1,
+        _has_collision = 2,
         _orientation_enabled = 3,
         _movement_enabled = 4,
-        _lock_in_xy_plane_held = 5
+        _panning_enabled = 5
     };
 
     c_flying_camera() {}
@@ -68,8 +68,8 @@ public:
     virtual void enable_movement(bool enable);
     virtual void set_target(long target);
     float get_field_of_view() const;
-    void set_lock_in_xy_plane(bool enabled) { m_flags.set(_lock_in_xy_plane, enabled); }
-    void set_collision(bool enabled) { m_flags.set(_collision_enabled, enabled); }
+    void set_lock_in_xy_plane(bool enabled) { m_flags.set(_lock_in_plane, enabled); }
+    void set_collision(bool enabled) { m_flags.set(_has_collision, enabled); }
 
 private:
     real_point3d m_position;

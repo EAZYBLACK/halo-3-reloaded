@@ -4,7 +4,7 @@
 #include "simulation/simulation_game_position_update_types.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-enum { _havok_group_biped = 0 };
+enum { _havok_group_bipeds = 0 };
 struct real_point3d { float x, y, z; };
 struct real_vector3d { float i, j, k; };
 struct real_matrix4x3 { real_point3d position; };

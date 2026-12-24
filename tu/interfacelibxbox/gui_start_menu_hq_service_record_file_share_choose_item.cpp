@@ -613,7 +613,7 @@ static __forceinline long rename_content_item_async(e_controller_index controlle
         task.description = 0;
         task.completion = completion;
         task.done = done;
-        result = async_task_add_ex(_async_priority_blocking_generic, &task.task, _async_category_saved_games,
+        result = async_task_add_ex(_async_priority_important_non_blocking, &task.task, _async_category_saved_games,
             saved_game_files_update_metadata_callback, done, true);
     }
     return result;

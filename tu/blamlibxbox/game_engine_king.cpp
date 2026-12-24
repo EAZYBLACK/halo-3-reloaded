@@ -865,9 +865,9 @@ void king_engine_update_scoring(void)
             const short &ticks = player->ticks_in_hill;
             if (ticks % tls_game_time_globals()->ticks_per_second == 0 && ticks != 0) {
                 long absolute_index = datum_index_to_absolute_index(iterator.iterator.index);
-                game_results_statistic_increment(absolute_index, king_engine_player_team(absolute_index), _game_results_statistic_king_unused_0, 1);
+                game_results_statistic_increment(absolute_index, king_engine_player_team(absolute_index), _game_results_statistic_king_time_in_hill, 1);
                 if (uncontested)
-                    game_results_statistic_increment(absolute_index, king_engine_player_team(absolute_index), _game_results_statistic_king_unused_1, 1);
+                    game_results_statistic_increment(absolute_index, king_engine_player_team(absolute_index), _game_results_statistic_king_uncontested_time_in_hill, 1);
             }
         }
     }

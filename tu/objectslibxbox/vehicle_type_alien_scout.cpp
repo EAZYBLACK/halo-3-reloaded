@@ -362,7 +362,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
     matrix4x3_inverse_transform_vector(&instance->world_matrix, &linear_velocity, &local_velocity);
     if (m_hover > 0.0f) {
       float boost_scale = 1.0f;
-      if (vehicle->vehicle.m_flags.test(_vehicle_alien_scout_boost))
+      if (vehicle->vehicle.m_flags.test(_vehicle_control_boost_bit))
         boost_scale = unit_compute_boost_fraction(vehicle_index) * (definition->boost_peak_power - 1.0f) + 1.0f;
       real_vector3d acceleration;
       if (handling->control_type == 4) {
@@ -395,7 +395,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
           side_limit -= (roll_fraction < 0.0f ? -roll_fraction : roll_fraction) * side_slope_scale * side_limit * (roll_left == (roll > 0.0f) ? 1.0f : -1.0f);
         }
         float speed = forward_weight * forward_limit + side_weight * side_limit;
-        if (vehicle->vehicle.m_flags.test(_vehicle_alien_scout_trick))
+        if (vehicle->vehicle.m_flags.test(_vehicle_control_jump_bit))
           speed *= 0.8f;
         speed *= boost_scale;
         real_vector3d desired_velocity;
@@ -484,7 +484,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
       point_from_line3d(&airborne_torque, &vehicle->object.forward, forward_turning_torque, &airborne_torque);
       point_from_line3d(&torque, &airborne_torque, 1.0f - m_hover, &torque);
     }
-    if (vehicle->vehicle.m_flags.test(_vehicle_alien_scout_trick) && handling->forward_speed > 0.001f) {
+    if (vehicle->vehicle.m_flags.test(_vehicle_control_jump_bit) && handling->forward_speed > 0.001f) {
       float speed_fraction = vehicle_type_alien_scout_forward_speed(&linear_velocity, &vehicle->object.forward) / handling->forward_speed;
       speed_fraction = PIN(speed_fraction, 0.0f, 1.0f);
       real_vector3d left;

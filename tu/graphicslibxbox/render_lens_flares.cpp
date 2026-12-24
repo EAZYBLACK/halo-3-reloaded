@@ -395,9 +395,9 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int query_type)
             s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
             if (!(definition->occlusion_flags & 2)) {
                 if (!query_type)
-                    rasterizer_occlusion_submit(_occlusion_query_type_player, 1, index, user_index, lens_flare_render_occlusion);
+                    rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 1, index, user_index, lens_flare_render_occlusion);
                 else
-                    rasterizer_occlusion_submit(_occlusion_query_type_player, 2, index, user_index, lens_flare_render_occlusion);
+                    rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 2, index, user_index, lens_flare_render_occlusion);
             }
         }
     }
@@ -435,7 +435,7 @@ void lens_flares_render(long user_index)
         s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
         float ratio = 1.0f;
         if ((definition->occlusion_flags & 2) == 0) {
-            rasterizer_occlusions_get_result(_occlusion_query_type_player, index, user_index, &occlusion[0], &occlusion[1]);
+            rasterizer_occlusions_get_result(k_occlusion_query_type_lens_flare, index, user_index, &occlusion[0], &occlusion[1]);
             ratio = (float)occlusion[0] / (float)flare->age;
             ratio = PIN(ratio, 0.0f, 1.0f);
         }

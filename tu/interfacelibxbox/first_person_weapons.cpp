@@ -2591,14 +2591,14 @@ void first_person_weapon_update(long user_index)
             if ((animation_allows && (unsigned char)slider_active) || immediate)
             {
                 c_mixing_board_slider *slider = (c_mixing_board_slider *)first_person->camera_transition;
-                slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_full_ease_in, 0.13333334f);
+                slider->move_to_target(_slider_target_on, _movement_pattern_full_ease_in, 0.13333334f);
                 mixing_board_slider_update(slider);
                 return;
             }
             else
             {
                 c_mixing_board_slider *slider = (c_mixing_board_slider *)first_person->camera_transition;
-                slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, 0.06666667f);
+                slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, 0.06666667f);
                 mixing_board_slider_update(slider);
                 return;
             }

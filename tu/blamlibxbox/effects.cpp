@@ -2322,7 +2322,7 @@ static __forceinline e_event_status effects_get_event_status_internal(long effec
         const event_datum *event = effect_get_event(effect, event_block_index);
         if (event->event_block_index != event_block_index || event->event_counter != event_counter) {
             *fraction = 1.0f;
-            return _event_status_invalid;
+            return _event_dead;
         }
         bool may_finish = !effects_status_flag_test(flags, _effect_one_shot_bit);
         bool active = event->flags.test(_event_in_duration_bit) && !event->flags.test(_event_stopped_bit);
@@ -2333,11 +2333,11 @@ static __forceinline e_event_status effects_get_event_status_internal(long effec
         *fraction = event->flags.test(_event_in_duration_bit) ? event->time / event->duration : 0.0f;
 #endif
         if (enabled && active)
-            return _event_status_active;
-        return may_finish ? _event_dormant : _event_status_invalid;
+            return _event_active;
+        return may_finish ? _event_dormant : _event_dead;
     }
     *fraction = 1.0f;
-    return _event_status_invalid;
+    return _event_dead;
 }
 // @address 0x1568e0 ?effect_get_event_status@@YA?AW4e_event_status@@JJGPAM@Z
 e_event_status effect_get_event_status(long effect_index, long event_block_index, unsigned short event_counter, float *fraction)
@@ -4594,7 +4594,7 @@ extern "C" void effect_new_from_object_explicit(
 // @address 0x1075a8 effects_render_pass
 extern "C" void effects_render_pass(long user_index, long pass)
 {
-    c_rasterizer::set_z_buffer_mode(pass != 0 ? c_rasterizer::_z_buffer_mode_read_only : c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(pass != 0 ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
     if (pass == 1) {
         for (long effect_index = ::data_next_index(effect_data, -1); effect_index != -1;
             effect_index = inl_data_next_index(::effect_data, effect_index))

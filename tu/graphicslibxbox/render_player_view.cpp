@@ -1202,7 +1202,7 @@ extern "C" {
 // @address 0x189948 player_view_render_opaque_objects
 extern "C" void player_view_render_opaque_objects(long p1)
 {
-    c_rasterizer::set_z_buffer_mode(g_rasterizer_using_albedo_sampler ? c_rasterizer::_z_buffer_mode_read_only : c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(g_rasterizer_using_albedo_sampler ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
     rasterizer_set_global_shader_parameter(1);
     rasterizer_set_global_shader_parameter(2);
     if (g_render_hiz_stencil_enabled) {
@@ -1690,10 +1690,10 @@ static bool render_player_view_next_reflection_side(long size)
 void c_player_view::create_frame_textures(long view_index)
 {
     render_player_view_set_texture_camera_gprs_allocation();
-    for (long target_type = _render_target_type_texture_camera; target_type <= _render_target_type_last_frame_texture; target_type++)
+    for (long target_type = _dynamic_render_target_type_texture_camera; target_type <= _dynamic_render_target_type_refraction; target_type++)
     {
         s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-        if (globals->active && globals->bink_is_active && target_type == _render_target_type_texture_camera)
+        if (globals->active && globals->bink_is_active && target_type == _dynamic_render_target_type_texture_camera)
         {
 #if !defined(_XBOX) || defined(__clang__)
             long target_index = render_player_view_get_frame_texture_target(
@@ -1760,7 +1760,7 @@ void c_player_view::create_frame_textures(long view_index)
     // a cube's sides, as the environment mapping shaders look them up (they negate y)
     static const real_vector3d k_side_forward[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     static const real_vector3d k_side_up[6] = { { 0, -1, 0 }, { 0, -1, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { 0, -1, 0 }, { 0, -1, 0 } };
-    const long side_target_index = render_player_view_get_frame_texture_target(_render_target_type_texture_camera, size, size, "reflection");
+    const long side_target_index = render_player_view_get_frame_texture_target(_dynamic_render_target_type_texture_camera, size, size, "reflection");
     if (side_target_index == -1)
         return;
     s_observer_result side_observer = {};
@@ -2162,7 +2162,7 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         return;
     c_transparency_renderer::push_marker();
     long window_index = player_view->view_index;
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     s_effects_particle_system_list *list = &g_particle_system_lists[2];
     for (long i = 0; i < list->count; ++i) {
         s_effects_particle_system_entry *entry = &list->entries[i];
@@ -2194,8 +2194,8 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         main_render_get_view_layout(&layout);
         bool special = !c_rasterizer::get_is_tiling_enabled() && layout.window_count == 1;
         rasterizer_setup_targets_distortion(&bounds, special);
-        rasterizer_occlusion_submit(_occlusion_query_type_distortion, 6, 0, player_view->user_index, player_view_handle_occlusion_callback);
-        rasterizer_occlusions_get_result(_occlusion_query_type_distortion, 0, player_view->user_index, &occlusion_result, &g_distortion_occlusion_context);
+        rasterizer_occlusion_submit(k_occlusion_query_type_distortion, 6, 0, player_view->user_index, player_view_handle_occlusion_callback);
+        rasterizer_occlusions_get_result(k_occlusion_query_type_distortion, 0, player_view->user_index, &occlusion_result, &g_distortion_occlusion_context);
         if (g_distortion_occlusion_context != -1)
             D3DDevice_BeginConditionalRendering(g_rasterizer_device, g_distortion_occlusion_context);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)52, 0, &bounds, bounds.x0, bounds.y0);
@@ -2420,7 +2420,7 @@ void c_player_view::render_static_lighting()
     render_player_view_set_static_lighting_gprs_allocation();
 
     long window_index = view_index;
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     s_effects_particle_system_list *list = g_particle_system_lists;
     for (long i = 0; i < list->count; ++i)
     {
@@ -2507,7 +2507,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
         return;
 
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     view->lights_view.submit_simple_light_draw_list_to_shader();
 
     c_transparency_renderer::push_marker();

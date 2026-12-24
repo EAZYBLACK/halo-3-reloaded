@@ -80,7 +80,7 @@ static const short k_gui_screen_terminals_string_counts[4] = {0, 5, 11, 15};
 
 
 
-enum e_terminal_screen_state { _terminal_screen_state_none, _terminal_screen_intro, _terminal_screen_dummy, k_terminal_screen_state_count = 6 };
+enum e_terminal_screen_state { _terminal_screen_inactive, _terminal_screen_intro, _terminal_screen_dummy, k_terminal_screen_state_count = 6 };
 
 
 

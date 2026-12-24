@@ -2804,13 +2804,13 @@ void c_havok_component::build_biped_component()
         m_maximum_rigid_body_size = (signed char)build_physics_model_component(false, false);
         if (get_rigid_body_count() == 0) {
             clear_rigid_bodies();
-            build_character_component(&definition->physics, &biped->biped.physics, _havok_group_biped, _havok_group_dead_biped,
+            build_character_component(&definition->physics, &biped->biped.physics, _havok_group_bipeds, _havok_group_dead_bipeds,
                 invisible_crouched_uber_melee, dead, false);
         }
     } else {
         bool very_heavy = biped_is_very_heavy(get_object_index());
-        e_havok_group group = motor_system_is_relaxed(get_object_index()) == 2 ? _havok_group_ragdoll : _havok_group_dead_biped;
-        build_character_component(&definition->physics, &biped->biped.physics, _havok_group_biped, group, invisible_crouched_uber_melee, dead, very_heavy);
+        e_havok_group group = motor_system_is_relaxed(get_object_index()) == 2 ? _havok_group_only_collide_with_environment : _havok_group_dead_bipeds;
+        build_character_component(&definition->physics, &biped->biped.physics, _havok_group_bipeds, group, invisible_crouched_uber_melee, dead, very_heavy);
     }
 }
 
@@ -2822,8 +2822,8 @@ void c_havok_component::build_character_component(const s_character_physics_defi
     e_havok_group group_a, e_havok_group group_b, bool crouched, bool dead, bool very_heavy)
 {
     if (character_physics_definition_test_flag(definition, s_character_physics_definition::_force_group)) {
-        group_a = _havok_group_dead_biped;
-        group_b = _havok_group_dead_biped;
+        group_a = _havok_group_dead_bipeds;
+        group_b = _havok_group_dead_bipeds;
     }
     if (character_physics_definition_test_flag(definition, s_character_physics_definition::_no_rigid_body)) {
         m_object_postion_controlling_rigid_body_index = -1;
@@ -3068,7 +3068,7 @@ void havok_component_construct(long havok_component_index)
     } else if ((type_mask & 0x800) != 0) {
         creature_datum *creature = (creature_datum *)object_get_and_verify_type(component->get_object_index(), 0x800);
         creature_definition *definition = (creature_definition *)tag_get('gint', creature->object.definition_index);
-        component->build_character_component(&definition->physics, &creature->creature.physics, _havok_group_giant, _havok_group_giant, false,
+        component->build_character_component(&definition->physics, &creature->creature.physics, _havok_group_creatures, _havok_group_creatures, false,
             creature->creature.physics.m_mode == 3, false);
     } else if ((type_mask & 0x80) != 0) {
         component->m_flags |= 16;

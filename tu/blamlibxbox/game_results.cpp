@@ -1047,7 +1047,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             break;
 
         case _game_engine_king:
-            result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_king_unused_0);
+            result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_king_time_in_hill);
             if (result == 0)
             {
                 result = game_results_compare_team_score_share(

@@ -157,7 +157,7 @@ bool cached_map_file_read_header(long file_index)
     c_synchronized_long bytes_read(0);
     s_cached_map_file *file = &xenon_game_state_globals.files[file_index];
     if (async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
-            _async_priority_blocking_below_sound, &bytes_read, &done) == -1)
+            _async_priority_blocking_generic, &bytes_read, &done) == -1)
         return false;
 #else
     bool success = false;
@@ -168,7 +168,7 @@ bool cached_map_file_read_header(long file_index)
 
     cached_map_file_get_path((e_map_file_index)file_index, file_name, sizeof(file_name));
     async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
-        _async_priority_blocking_below_sound, &bytes_read, &done);
+        _async_priority_blocking_generic, &bytes_read, &done);
 #endif
     internal_async_yield_until_done(&done, simple_yield_function, false, false, 0, 0);
 #if !defined(_XBOX) || defined(__clang__)
@@ -183,7 +183,7 @@ bool cached_map_file_read_header(long file_index)
         c_synchronized_long size_done(0);
         unsigned long length = 0;
         if (async_get_file_size(handle, &length, _async_category_none,
-                _async_priority_blocking_below_sound, &size_done) == -1)
+                _async_priority_blocking_generic, &size_done) == -1)
             return false;
         internal_async_yield_until_done(&size_done, simple_yield_function, false, false, 0, 0);
         if (length == 0xffffffffu || length < (unsigned long)file->header.file_size)
@@ -292,13 +292,13 @@ void game_state_create_or_open_file(void)
         task.flags = 0;
         task.file = (s_file_handle *)handle_ptr;
         task.create_directories = false;
-        async_task_add_ex(_async_priority_blocking_below_sound, (s_async_task *)&task,
+        async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task,
             _async_category_saved_games, async_create_file_callback, &done0, true);
         internal_async_yield_until_done(&done0, simple_yield_function, false, false, 0, 0);
         bool file_open = (*handle_ptr != NULL) && (*handle_ptr != (void *)-1);
         if (file_open) {
             async_set_file_size(*(s_file_handle *)handle_ptr, 0x7e0000, _async_category_saved_games,
-                _async_priority_blocking_below_sound, &done1, &done0);
+                _async_priority_blocking_generic, &done1, &done0);
             internal_async_yield_until_done(&done0, simple_yield_function, false, false, 0, 0);
         }
         done_value = done1.peek();

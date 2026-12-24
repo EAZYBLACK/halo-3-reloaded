@@ -176,7 +176,7 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
   }
   cache->m_storage.m_write_size=out-cache->m_storage.m_write_buffer;
   cache->m_storage.m_write_handle = async_write_buffer_to_file("cache1:\\webcache\\dir_001", cache->m_storage.m_write_buffer,
-        cache->m_storage.m_write_size, _async_category_cache_files, _async_priority_blocking_below_sound,
+        cache->m_storage.m_write_size, _async_category_cache_files, _async_priority_blocking_generic,
       (void *)5, &cache->m_storage.m_write_overlapped, &cache->m_storage.m_write_ready);
   cache->m_storage.m_dirty=false;
  }
@@ -273,7 +273,7 @@ bool c_network_storage_cache::begin_get_buffer(const s_network_storage_cache_key
             if (request_cookie_out)
                 *request_cookie_out = m_storage.entries[index].request_cookie;
             m_storage.entries[index].async_task_id = async_read_entire_file(path, buffer, buffer_size, (unsigned long *)file_size_out,
-                _async_category_online_files, _async_priority_blocking_generic, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
+                _async_category_online_files, _async_priority_important_non_blocking, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
             if (m_storage.entries[index].async_task_id != -1)
             {
                 m_storage.entries[index].buffer = buffer;
@@ -354,7 +354,7 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *key)
             *(char *)&file = 0;
             memset((char *)&file + 1, 0, sizeof(file) - 1);
             file_reference_create_from_path(&file, path, false);
-            m_storage.entries[index].async_task_id = network_storage_cache_async_delete_file(path, false, _async_priority_blocking_generic,
+            m_storage.entries[index].async_task_id = network_storage_cache_async_delete_file(path, false, _async_priority_important_non_blocking,
         &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
             if (m_storage.entries[index].async_task_id != -1)
                 m_storage.entries[index].state = 4;

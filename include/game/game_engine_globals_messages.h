@@ -5,7 +5,7 @@
 // user's bit in the game engine globals' pending flags.
 enum e_game_engine_globals_message_type
 {
-    _game_engine_globals_message_set_pending_flag = 0,
+    k_fade_to_black_cache_latch = 0,
 };
 
 void post_game_engine_globals_message(e_game_engine_globals_message_type type, char bit, short value);

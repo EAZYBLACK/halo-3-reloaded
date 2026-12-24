@@ -11,9 +11,9 @@
 // @rdata 0x82027538..0x82027568
 const real_bounds k_simulation_node_space_bounds[2][3] =
 {
-    // _simulation_node_space_encoding_type_world
+    // _simulation_node_space_encoding_default
     { { -3.0f, 3.0f }, { -3.0f, 3.0f }, { -3.0f, 3.0f } },
-    // _simulation_node_space_encoding_type_object
+    // _simulation_node_space_encoding_biped
     { { -0.7f, 0.7f }, { -0.7f, 0.7f }, { -0.7f, 0.7f } },
 };
 // @rdata-end

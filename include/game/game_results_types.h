@@ -35,8 +35,8 @@ enum e_game_results_statistic
     _game_results_statistic_oddball_ball_carrier_kills,
     _game_results_statistic_king_time_on_hill,
     _game_results_statistic_king_total_control_time,
-    _game_results_statistic_king_unused_0, // 29: "king-unused"
-    _game_results_statistic_king_unused_1, // 30: "king-unused"
+    _game_results_statistic_king_time_in_hill, // 29: "king-unused"
+    _game_results_statistic_king_uncontested_time_in_hill, // 30: "king-unused"
     // 31..33: "unused" (the table repeats the name)
     _game_results_statistic_vip_takedowns = 34,
     _game_results_statistic_vip_kills_as_vip,

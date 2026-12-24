@@ -2526,7 +2526,7 @@ float dialogue_player_weighting(long unit_index)
                         float dot = dot_product3d(&aiming_vector, &direction);
                         if (dot < 0.0f)
                             weight = (PIN(dot + 1.0f, 0.0f, 1.0f) + 1.0f) * weight * 0.5f;
-                        long prop_ref_index = prop_ref_get_by_object_index(unit->unit.actor_index, player->unit_index, false, _clump_importance_none);
+                        long prop_ref_index = prop_ref_get_by_object_index(unit->unit.actor_index, player->unit_index, false, _clump_importance_ignore);
                         if (prop_ref_index != NONE)
                         {
                             prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);

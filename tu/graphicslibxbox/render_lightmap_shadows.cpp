@@ -637,7 +637,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
             real_vector4d color = { 0.3f, 0.3f, 0.1f, 1.0f };
             render_lightmap_shadows_set_pixel_constants(1, 1, &color);
         }
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
         c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_back_planes);
         render_lightmap_shadows_draw_bounds();
@@ -652,14 +652,14 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
         c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_front_planes);
         render_lightmap_shadows_draw_bounds();
     }
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     render_lightmap_shadows_color_write(0);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_ambient_object_clear_shadow_bit);
     bool saved_shadow_mode = g_render_static_lighting_active;
     g_render_static_lighting_active = true;
-    c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_read_only);
+    c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_read);
     g_render_static_lighting_active = saved_shadow_mode;
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     render_lightmap_shadows_color_write(7);
     const real_matrix4x3 *bounds_matrix = &view->m_projection_bounds.transform;
     render_mesh_submit_rigid_matrix(bounds_matrix);
@@ -859,7 +859,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
     }
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     render_lightmap_shadows_alpha_blend(0);
     render_lightmap_shadows_color_write(15);
     c_structure_renderer::pop_marker();
@@ -974,7 +974,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             render_lightmap_shadows_set_vector4d(&front_color, 0.3f, 0.3f, 0.1f, 1.0f);
             c_rasterizer::set_pixel_shader_constant(1, 1, &front_color);
         }
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
         c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_back_planes);
         render_lightmap_shadows_draw_bounds();
@@ -1169,7 +1169,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     }
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     render_lightmap_shadows_set_alpha_blend(0);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 15);

@@ -1011,7 +1011,7 @@ void game_state_update_async_save(void *)
         g_game_state_async_file_state.async_save_state = 3;
         __lwsync();
         _InterlockedExchange(&g_game_state_async_file_state.hash_done.value, 0);
-        long result = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_saved_games,
+        long result = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_saved_games,
             (e_async_completion (*)(s_async_task *))game_state_compute_hash_async,
             &g_game_state_async_file_state.hash_done, true);
         g_game_state_async_file_state.async_task_id = result;
@@ -1292,7 +1292,7 @@ extern "C" void game_state_close_save_files(void)
         for (short i = 0; (unsigned short)i < 2; i++)
         {
             async_close_file(game_state_make_file_handle(g_game_state_async_file_state.file_handles[i]),
-                _async_category_saved_games, _async_priority_blocking_below_sound, &done);
+                _async_category_saved_games, _async_priority_blocking_generic, &done);
             internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         }
         if (g_utility_drive_mounted != 0)

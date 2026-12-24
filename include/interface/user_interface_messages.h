@@ -15,12 +15,15 @@
 
 class c_gui_screen_widget;
 
-enum e_ui_message_type {
-    _ui_controller_input = 1,
-    _message_type_xenon = 2,
-    _ui_load_screen = 3,
-    _message_type_start_menu_custom = 5,
-    _message_type_screen_custom = 6,
+enum e_ui_message_type
+{
+    _message_type_error = 0,
+    _message_type_controller_input,
+    _message_type_xenon,
+    _message_type_load_screen,
+    _message_type_change_display_group,
+    _message_type_screen_custom,
+    _message_type_dialog_result
 };
 
 // Enumerators are the ones units have named so far; the full lists are not recovered.

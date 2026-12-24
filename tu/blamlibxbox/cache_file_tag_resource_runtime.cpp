@@ -2678,16 +2678,16 @@ void *c_tag_resource_cache_file_datum_handler::get_permanent_resource_root_addre
     void *result;
     switch (root_address_fixup.value >> 29)
     {
-    case _tag_resource_fixup_type_value:
+    case _tag_resource_fixup_value:
         result = pointer_from_address(value);
         break;
-    case _tag_resource_fixup_type_data:
+    case _tag_resource_fixup_control_offset:
         result = pointer_from_address(value + control_address);
         break;
-    case _tag_resource_fixup_type_cache_data:
+    case _tag_resource_fixup_cache_offset:
         result = NULL;
         break;
-    case _tag_resource_fixup_type_optional_data:
+    case _tag_resource_fixup_optional_offset:
         result = NULL;
         break;
     default:
@@ -3379,7 +3379,7 @@ extern "C" bool cache_file_async_decompression_task_initiate_decompression_task(
     const s_gui_custom_bitmap_storage_hash *expected_hash = query->validate_hash ? &query->expected_hash : NULL;
     c_basic_buffer<void> destination(query->buffer, 0, query->uncompressed_size);
     request->task_id = gui_custom_bitmap_storage_queue_async_read(
-        (e_async_priority)4,
+        _async_priority_predicted,
         (void *)definition->overlapped_handle,
         (definition->file_offset + element->file_offset + query->offset),
         query->size,

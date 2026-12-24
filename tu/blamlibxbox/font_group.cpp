@@ -141,7 +141,7 @@ extern "C" void font_block_until_load_completes(s_font_cache_file *file)
 {
     if (file->started.peek() != 0 && file->finished.peek() == 0)
     {
-        async_task_change_priority(file->task_id, _async_priority_blocking_below_sound);
+        async_task_change_priority(file->task_id, _async_priority_blocking_generic);
         internal_async_yield_until_done(&file->finished, simple_yield_function, 0, 0, 0, 4);
     }
 }
@@ -150,7 +150,7 @@ extern "C" void font_block_until_load_completes(s_font_cache_file *file)
 // @address 0x1b0a50 font_load
 extern "C" void font_load(s_font_cache_file *file, long font_index, const char *name, bool block)
 {
-    e_async_priority priority = (block ? _async_priority_blocking_below_sound : _async_priority_blocking_generic);
+    e_async_priority priority = (block ? _async_priority_blocking_generic : _async_priority_important_non_blocking);
     strncpy(file->debug_filename, name, sizeof(file->debug_filename));
     file->debug_filename[sizeof(file->debug_filename) - 1] = '\0';
     file->font_index = -1;

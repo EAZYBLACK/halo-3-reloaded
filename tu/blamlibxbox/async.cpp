@@ -290,7 +290,7 @@ void c_cache_file_copy_optional_cache_callback::terminate(const void *)
 {
     if (g_cache_files_windows_pending_load.buffer != 0)
     {
-        async_task_change_priority(g_cache_files_windows_pending_load.task_id, _async_priority_blocking_below_sound);
+        async_task_change_priority(g_cache_files_windows_pending_load.task_id, _async_priority_blocking_generic);
         do
         {
             __lwsync();

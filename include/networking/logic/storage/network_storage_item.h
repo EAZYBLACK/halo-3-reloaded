@@ -9,7 +9,7 @@ class c_network_storage_item_interface;
 
 enum e_network_storage_queue_task_result
 {
-    _network_storage_queue_task_result_value_2 = 2,
+    _network_storage_queue_task_result_unknown_error = 2,
     _network_storage_queue_task_result_service_error = 3,
     _network_storage_queue_task_result_permission_error = 4,
     _network_storage_queue_task_result_location_error = 5,

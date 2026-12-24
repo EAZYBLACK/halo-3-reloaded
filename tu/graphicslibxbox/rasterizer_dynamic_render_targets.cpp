@@ -169,7 +169,7 @@ long c_dynamic_render_targets::allocate_target(e_render_target_type target_type,
         return old_index;
     }
     long target_index = -1;
-    bool available = target_type == _render_target_type_explicit || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
+    bool available = target_type == _dynamic_render_target_type_code || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
     if (available) {
         if (req_w != g_dynamic_render_target_width || req_h != g_dynamic_render_target_height ||
             !g_rasterizer_accumulation_texture.valid() || !g_rasterizer_albedo_texture.valid() || !g_rasterizer_normal_texture.valid())
@@ -222,7 +222,7 @@ void c_dynamic_render_targets::initialize() {
 long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long old_index, long reference, char *name)
 {
     long target_index = -1;
-    bool available = target_type == _render_target_type_explicit || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
+    bool available = target_type == _dynamic_render_target_type_code || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
     if (available) {
         g_dynamic_render_target_alloc_mask |= 1 << target_type;
         s_data_array *targets = m_targets;

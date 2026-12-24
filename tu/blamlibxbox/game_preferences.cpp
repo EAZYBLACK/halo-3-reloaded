@@ -255,7 +255,7 @@ void global_preferences_flush(void)
         c_synchronized_long done(0);
         memset(&task, 0, sizeof(task));
         task.flush_file.handle = file_handle;
-        async_task_add_ex(_async_priority_blocking_below_sound, &task,
+        async_task_add_ex(_async_priority_blocking_generic, &task,
             _async_category_saved_games, async_flush_file_callback, &done, true);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         g_global_preferences_close_state.requested = true;
@@ -399,7 +399,7 @@ extern "C" void global_preferences_write(void)
             task.write_position.flags = 1;
             task.write_position.unbuffered = true;
             task.write_position.size = sizeof(s_game_preferences_file_image);
-            global_preferences_thread_storage()->async_task_id = async_task_add_ex(_async_priority_blocking_generic, &task,
+            global_preferences_thread_storage()->async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task,
             _async_category_saved_games, async_write_position_callback, done, true);
             global_preferences_thread_storage()->async_write_pending = true;
         }
@@ -492,7 +492,7 @@ void global_preferences_init(void)
     create_task.flags = 0x8000000;
     create_task.file = file;
     create_task.create_directories = false;
-    async_task_add_ex(_async_priority_blocking_below_sound, (s_async_task *)&create_task,
+    async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&create_task,
             _async_category_saved_games, async_create_file_callback, sync, true);
     internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
 
@@ -551,7 +551,7 @@ void global_preferences_init(void)
             set_size_task.set_file_size_request.size = sizeof(s_game_preferences_file_image);
             set_size_task.set_file_size_request.success_out = 0;
             global_preferences_thread_storage()->async_task_id =
-                async_task_add_ex(_async_priority_blocking_generic, &set_size_task,
+                async_task_add_ex(_async_priority_important_non_blocking, &set_size_task,
             _async_category_saved_games, set_file_size_callback, sync, true);
         }
     }

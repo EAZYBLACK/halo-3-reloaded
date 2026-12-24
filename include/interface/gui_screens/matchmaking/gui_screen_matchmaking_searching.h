@@ -14,22 +14,22 @@ class c_gui_list_item_widget;
 
 enum e_parse_xml_stat
 {
-    _xml_stat_playlist_name = 0,
-    _xml_stat_current_players = 1,
-    _xml_stat_veto_countdown_seconds = 2,
-    _xml_stat_current_veto_count = 3,
-    _xml_stat_max_veto_count = 4,
-    _xml_stat_local_veto_indicators = 5,
-    _xml_stat_game_start_countdown_seconds = 6,
-    _xml_stat_game_start_map_load_progress_percentage = 7,
-    _xml_stat_game_variant_name = 8,
-    _xml_stat_map_variant_name = 9,
-    _xml_stat_party_leader = 10,
-    _parse_xml_need_players = 11,
-    _parse_xml_want_players = 12,
-    _parse_xml_give_up_time = 13,
-    _parse_xml_search_preference = 14,
-    _parse_xml_party_leader = 15,
+    _xml_stat_their_skill_minimum = 0,
+    _xml_stat_their_skill_range,
+    _xml_stat_their_skill_dynamic,
+    _xml_stat_their_size_minimum,
+    _xml_stat_their_size_range,
+    _xml_stat_their_size_dynamic,
+    _xml_stat_hopper_name,
+    _xml_stat_hopper_population,
+    _xml_stat_current_players,
+    _xml_stat_games_found,
+    _xml_stat_possible_matches,
+    _xml_stat_need_more_player_count,
+    _xml_stat_want_more_player_count,
+    _xml_stat_give_up_timer,
+    _xml_stat_search_preference,
+    _xml_stat_party_leader
 };
 
 #include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"

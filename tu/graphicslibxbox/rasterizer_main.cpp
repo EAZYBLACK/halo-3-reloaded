@@ -977,7 +977,7 @@ bool c_rasterizer::initialize_after_device_creation_or_reset()
     success = c_vertex_declaration_table::initialize_vertex_declarations() & success;
     g_current_alpha_blend_mode = _alpha_blend_opaque;
     D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
-    g_current_z_buffer_mode = _z_buffer_mode_read_only;
+    g_current_z_buffer_mode = _z_buffer_mode_read;
     g_rasterizer_current_z_buffer_floating_point = !m_use_floating_point_z_buffer;
     set_z_buffer_mode(_z_buffer_mode_off);
     g_depth_stencil_surface = _surface_none;

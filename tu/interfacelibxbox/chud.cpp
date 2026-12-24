@@ -4046,7 +4046,7 @@ static __forceinline bool chud_voice_available()
     if (voice->initialized)
     {
         e_voice_lifecycle lifecycle = voice_get_lifecycle();
-        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_pending)
+        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_team_only)
             available = true;
     }
     return available;

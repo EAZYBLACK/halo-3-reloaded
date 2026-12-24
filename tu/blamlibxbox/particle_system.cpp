@@ -359,14 +359,14 @@ void c_particle_system::query_effect()
 {
     effect_update_particle_query_record(this);
     switch (effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age)) {
-    case _event_status_invalid:
+    case _event_dead:
         set_flag(0x8, false);
         set_flag(0x10, false);
         break;
     case _event_dormant:
         set_flag(0x10, false);
         break;
-    case _event_status_active:
+    case _event_active:
         set_flag(0x10, true);
         break;
     default:

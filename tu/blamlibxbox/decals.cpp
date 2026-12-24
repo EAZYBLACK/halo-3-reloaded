@@ -1885,7 +1885,7 @@ void c_decal_system::render_all(c_decal_definition::e_pass pass)
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
     c_rasterizer::end_high_quality_blend();
     c_rasterizer::set_separate_alpha_blend_mode(c_rasterizer::_separate_alpha_blend_off);
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     c_rasterizer::set_alpha_blend_mode(c_rasterizer::_alpha_blend_additive);
     c_rasterizer::set_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);

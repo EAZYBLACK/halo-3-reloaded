@@ -265,7 +265,7 @@ void network_storage_queue_update(void)
                 task_result = _network_storage_queue_task_result_file_not_found;
                 break;
             default:
-                task_result = _network_storage_queue_task_result_value_2;
+                task_result = _network_storage_queue_task_result_unknown_error;
                 break;
             }
             network_storage_queue_dispose_member(member_index, task_result);

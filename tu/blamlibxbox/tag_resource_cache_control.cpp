@@ -220,10 +220,10 @@ static __forceinline void *tag_resource_cache_control_inl_address(
     unsigned int offset = fixup & 0x1fffffff;
     void *result;
     switch (fixup >> 29) {
-    case _tag_resource_fixup_type_value: result = pointer_from_address(offset); break;
-    case _tag_resource_fixup_type_data: result = (char *)control.get_buffer() + offset; break;
-    case _tag_resource_fixup_type_cache_data: result = cache ? (char *)cache->get_buffer() + offset : 0; break;
-    case _tag_resource_fixup_type_optional_data: result = optional ? (char *)optional->get_buffer() + offset : 0; break;
+    case _tag_resource_fixup_value: result = pointer_from_address(offset); break;
+    case _tag_resource_fixup_control_offset: result = (char *)control.get_buffer() + offset; break;
+    case _tag_resource_fixup_cache_offset: result = cache ? (char *)cache->get_buffer() + offset : 0; break;
+    case _tag_resource_fixup_optional_offset: result = optional ? (char *)optional->get_buffer() + offset : 0; break;
     // match: 0x978a0: without it the fixup-type jump table gains a cmplwi 3 range check and branch
     default: __assume(0);
     }

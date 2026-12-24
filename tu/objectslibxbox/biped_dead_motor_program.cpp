@@ -425,7 +425,7 @@ void biped_update_out_of_map_status(long biped_index)
             real_point3d center_of_mass;
             real_point3d fixed_position;
             component->get_rigid_body_center_of_mass(rigid_body_index, &center_of_mass);
-            if (!calculate_sphere_fixed_position(g_havok_constants.minimum_radius, radius, _havok_group_ragdoll_biped, 1, biped_index,
+            if (!calculate_sphere_fixed_position(g_havok_constants.minimum_radius, radius, _havok_group_ragdoll_bipeds, 1, biped_index,
                     &center_of_mass, 0, -1, &fixed_position, false))
             {
                 biped->biped.m_flags.set(_biped_out_of_map, true);
@@ -1127,7 +1127,7 @@ e_motor_result biped_dead_handle_simulation_warp(long biped_index, const c_motor
                     ->get_rigid_body_center_of_mass(biped_dead_controlling_rigid_body_index(component), &center_of_mass);
                 if (calculate_sphere_fixed_position(g_havok_constants.minimum_radius, k_biped_relaxation_key_scale,
                         (biped_dead_test_recent_death(biped_index)
-                            ? _havok_group_recently_dead_biped : _havok_group_ragdoll_biped),
+                            ? _havok_group_super_collidable_ragdoll_bipeds : _havok_group_ragdoll_bipeds),
                         10, biped_index, &center_of_mass, 0, -1,
                         &fixed_position, false))
                 {

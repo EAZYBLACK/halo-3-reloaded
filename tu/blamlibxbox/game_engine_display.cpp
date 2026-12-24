@@ -79,7 +79,7 @@ void game_engine_render_fade_to_black(long user_index)
         if (tls_game_engine_globals()->fade_to_black_cache_latch & (1 << user_index)) {
             ((void (*)(e_game_engine_globals_message_type,
                 signed char,
-                short))post_game_engine_globals_message)(_game_engine_globals_message_set_pending_flag,
+                short))post_game_engine_globals_message)(k_fade_to_black_cache_latch,
                 (signed char)user_index,
                 0);
         } else {

@@ -1300,7 +1300,7 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
             if (unit->object.parent_object_index != -1
                 && ai_get_root_vehicle(unit->object.parent_object_index) == actor->root_vehicle_index)
                 continue;
-            long prop = prop_ref_get_by_object_index(object_index, player->unit_index, false, _clump_importance_none);
+            long prop = prop_ref_get_by_object_index(object_index, player->unit_index, false, _clump_importance_ignore);
             ai_generate_line_of_fire_pill(player->unit_index, prop, &shapes[count]);
             count++;
         }
@@ -1947,7 +1947,7 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
         ai_dialogue_event(&event);
         if (unit->unit.actor_index != -1) {
             ai_information_data information = { 0 };
-            long prop = prop_ref_get_by_object_index(unit->unit.actor_index, responsible, false, _clump_importance_none);
+            long prop = prop_ref_get_by_object_index(unit->unit.actor_index, responsible, false, _clump_importance_ignore);
             if (prop != -1) {
                 prop_ref_datum *reference = datum_get<prop_ref_datum>(prop_ref_data, prop);
                 if ((long)(reference->visibility_and_line_of_sight & 15) == 4)

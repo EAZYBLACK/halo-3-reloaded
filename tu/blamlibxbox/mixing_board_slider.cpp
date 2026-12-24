@@ -143,7 +143,7 @@ static __forceinline float evaluate_slider_movement_pattern(float fraction, e_sl
 __forceinline bool c_mixing_board_slider::update()
 {
     unsigned char target_position = m_target_position.m_value;
-    if (target_position != _slider_target_position_none)
+    if (target_position != _slider_target_unspecified)
     {
         const t_short_fixed<13> &target_entry = k_mixing_board_slider_targets[target_position];
         t_short_fixed<13> target = target_entry;

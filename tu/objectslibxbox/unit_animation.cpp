@@ -287,9 +287,9 @@ extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
             result = true;
             break;
     }
-    if (unit_animation_allows_playback_adjustment(unit_index, _animation_playback_disable_weapon_ik_bit))
+    if (unit_animation_allows_playback_adjustment(unit_index, _disable_weapon_ik))
         result = false;
-    if (unit_animation_allows_playback_adjustment(unit_index, _animation_playback_force_weapon_ik_on_bit))
+    if (unit_animation_allows_playback_adjustment(unit_index, _force_weapon_ik))
         result = true;
     return result;
 }
@@ -310,9 +310,9 @@ void biped_reset_interpolators(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-    animation->get_mixing_board_slider(5)->snap_to_target(_slider_target_position_one);
-    animation->get_mixing_board_slider(6)->snap_to_target(_slider_target_position_one);
-    animation->get_mixing_board_slider(7)->snap_to_target(_slider_target_position_one);
+    animation->get_mixing_board_slider(5)->snap_to_target(_slider_target_off);
+    animation->get_mixing_board_slider(6)->snap_to_target(_slider_target_off);
+    animation->get_mixing_board_slider(7)->snap_to_target(_slider_target_off);
     unit_animation_reset_interpolators(unit_index);
 }
 
@@ -815,13 +815,13 @@ void unit_animation_reset_interpolators(long unit_index)
     {
         c_mixing_board_slider *slider;
         slider = animation->get_mixing_board_slider(3);
-        slider->snap_to_target(_slider_target_position_one);
+        slider->snap_to_target(_slider_target_off);
         slider = animation->get_mixing_board_slider(0);
-        slider->snap_to_target(_slider_target_position_one);
+        slider->snap_to_target(_slider_target_off);
         slider = animation->get_mixing_board_slider(1);
-        slider->snap_to_target(_slider_target_position_one);
+        slider->snap_to_target(_slider_target_off);
         slider = animation->get_mixing_board_slider(2);
-        slider->snap_to_target(_slider_target_position_one);
+        slider->snap_to_target(_slider_target_off);
     }
 }
 
@@ -832,7 +832,7 @@ void unit_animation_raise_weapon(long unit_index, float duration)
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-        animation->get_mixing_board_slider(3)->move_to_target(_slider_target_position_one, _slider_movement_pattern_light_ease_in, duration);
+        animation->get_mixing_board_slider(3)->move_to_target(_slider_target_off, _movement_pattern_light_ease_in, duration);
     }
 }
 
@@ -843,7 +843,7 @@ void unit_animation_lower_weapon(long unit_index, float duration)
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-        animation->get_mixing_board_slider(3)->move_to_target(_slider_target_position_full, _slider_movement_pattern_full_ease_in_and_out, duration);
+        animation->get_mixing_board_slider(3)->move_to_target(_slider_target_on, _movement_pattern_full_ease_in_and_out, duration);
     }
 }
 
@@ -969,13 +969,13 @@ void unit_animation_update_mixing_board(long unit_index)
         float time = unit_animation_min(time_remaining, maximum_time);
         t_short_fixed<8> duration;
         unit_animation_import_duration(&duration, time);
-        if (impact_slider->get_target() != _slider_target_position_full || impact_slider->time_remaining() > duration) {
-            impact_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_none, duration);
+        if (impact_slider->get_target() != _slider_target_on || impact_slider->time_remaining() > duration) {
+            impact_slider->move_to_target(_slider_target_on, _movement_pattern_linear, duration);
             mixing_board_slider_update(impact_slider);
         }
         unit_seat *seat = unit_get_current_seat(unit_index);
         if (unit_animation_is_running_damage_overlay(unit_index) && seat) impact_slider->snap_to_position(seat->ping_scale);
-    } else impact_slider->snap_to_target(_slider_target_position_one);
+    } else impact_slider->snap_to_target(_slider_target_off);
     state->flags.set(_unit_animation_aiming_with_euler_screen_bit, false);
     state->flags.set(_unit_animation_looking_with_euler_screen_bit, false);
     if (!definition->m_flags.test(_unit_definition_simple_creature_bit) && manager_state->m_graph_tag_index != -1 &&
@@ -1024,7 +1024,7 @@ void unit_animation_update_mixing_board(long unit_index)
                     unit_animation_copy_bounds(state->aim_bounds, &((c_aiming_channel *)aim0)->m_yaw_min);
                     unit_animation_set_aim(aim0, aim_angles);
                 }
-                suppress = !unit_animation_allows_playback_adjustment(unit_index, _animation_playback_disable_weapon_aim_first_person_bit);
+                suppress = !unit_animation_allows_playback_adjustment(unit_index, _disable_weapon_aiming_screen);
                 if (!definition->m_flags.test(_unit_definition_allow_aim_while_opening_or_closing_bit) &&
                     (manager_state->m_current_goal.state == _string_id_opening || manager_state->m_current_goal.state == _string_id_closing) &&
                     !manager->state_channel_paused())
@@ -1071,11 +1071,11 @@ void unit_animation_update_mixing_board(long unit_index)
                 }
             }
             if (suppress)
-                aim_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_full_ease_in_and_out, k_standard_interpolation_time);
-            else if (transition && aim_slider->get_target() != _slider_target_position_one)
-                aim_slider->move_to_target(_slider_target_position_half, _slider_movement_pattern_full_ease_in_and_out, 0.13333334f);
+                aim_slider->move_to_target(_slider_target_on, _movement_pattern_full_ease_in_and_out, k_standard_interpolation_time);
+            else if (transition && aim_slider->get_target() != _slider_target_off)
+                aim_slider->move_to_target(_slider_target_half, _movement_pattern_full_ease_in_and_out, 0.13333334f);
             else
-                aim_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_full_ease_in_and_out, 0.13333334f);
+                aim_slider->move_to_target(_slider_target_off, _movement_pattern_full_ease_in_and_out, 0.13333334f);
             suppress = false;
             c_channel_base *look0 = unit_animation_update_get_component(manager, 3, 2);
             c_channel_base *look1 = unit_animation_update_get_component(manager, 3, 3);
@@ -1102,7 +1102,7 @@ void unit_animation_update_mixing_board(long unit_index)
                 if (unit_animation_update_channel_valid(look1)) unit_animation_set_aim(look1, look_angles);
                 state->flags.set(_unit_animation_looking_with_euler_screen_bit, true);
                 if (!unit_animation_update_channel_valid(look1)) {
-                    look_blend_slider->snap_to_target(_slider_target_position_one);
+                    look_blend_slider->snap_to_target(_slider_target_off);
                     unit_animation_copy_bounds(state->look_bounds, &((c_aiming_channel *)look0)->m_yaw_min);
                 } else {
                     t_short_fixed<13> blend_value = manager->get_mixing_board_slider(3)->get_value();
@@ -1125,12 +1125,12 @@ void unit_animation_update_mixing_board(long unit_index)
                     state->look_bounds[3] = a[3] * inverse + b[3] * blend;
                     look_blend_slider->freeze(); look_blend_slider->m_value = blend_value;
                 }
-                suppress = !unit_animation_allows_playback_adjustment(unit_index, _animation_playback_disable_look_screen_bit);
+                suppress = !unit_animation_allows_playback_adjustment(unit_index, _disable_look_aiming_screen);
             }
             if (suppress)
-                look_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_light_ease_in_and_out, k_standard_interpolation_time);
+                look_slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_in_and_out, k_standard_interpolation_time);
             else
-                look_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_light_ease_in_and_out, 0.13333334f);
+                look_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_in_and_out, 0.13333334f);
         }
     }
     temporary.initialize();

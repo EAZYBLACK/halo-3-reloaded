@@ -320,7 +320,7 @@ extern "C" void vehicle_type_human_plane_find_exit_point(long vehicle_index, flo
     object_get_center_of_mass(vehicle_index, &center);
     real_point3d fixed_point;
     real_point3d result;
-    if (calculate_sphere_fixed_position(radius, radius * 3.0f, _havok_group_vehicle, 10, -1, &test_point, &center, vehicle_index, &fixed_point, true))
+    if (calculate_sphere_fixed_position(radius, radius * 3.0f, _havok_group_item, 10, -1, &test_point, &center, vehicle_index, &fixed_point, true))
         result = fixed_point;
     else
         result = center;

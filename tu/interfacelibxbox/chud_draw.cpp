@@ -1185,7 +1185,7 @@ void cortana_effect_render_cortana_buffer()
         D3DDevice_SetRenderState_SrcBlend(device, 1);
         D3DDevice_SetRenderState_DestBlend(device, 1);
     }
-    s_dynamic_render_target *target = c_dynamic_render_targets::get_target_from_target_type(_render_target_type_texture_camera);
+    s_dynamic_render_target *target = c_dynamic_render_targets::get_target_from_target_type(_dynamic_render_target_type_texture_camera);
     c_rasterizer::clear(15, 0, 1.0f, 0);
     if (target)
     {
@@ -2103,7 +2103,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
     bool draw_geometry = true;
     if (cortana)
     {
-        s_dynamic_render_target *target = c_dynamic_render_targets::chud_get_target(_render_target_type_texture_camera);
+        s_dynamic_render_target *target = c_dynamic_render_targets::chud_get_target(_dynamic_render_target_type_texture_camera);
         if (!target)
             draw_geometry = false;
         else

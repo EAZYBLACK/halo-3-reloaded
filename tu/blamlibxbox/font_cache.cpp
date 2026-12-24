@@ -557,7 +557,7 @@ extern "C" void font_package_do_work(unsigned char flag, s_font_cache_channel *c
     if (channel->package_index != -1) {
         if (channel->async_task == -1 && !finished) {
             unsigned long offset = (channel->package_index + 1) * 0x8000;
-            long priority = flag ? _async_priority_blocking_below_sound : _async_priority_blocking_generic;
+            long priority = flag ? _async_priority_blocking_generic : _async_priority_important_non_blocking;
             void *file;
             if (font_cache_get_file_handle(&file)) {
                 channel->async_task = async_read_position(
@@ -576,7 +576,7 @@ extern "C" void font_package_do_work(unsigned char flag, s_font_cache_channel *c
             }
         }
         if (flag && channel->async_task != -1) {
-            async_task_change_priority(channel->async_task, _async_priority_blocking_below_sound);
+            async_task_change_priority(channel->async_task, _async_priority_blocking_generic);
             internal_async_yield_until_done(done, simple_yield_function, 0, 0, 0, 4);
             finished = true;
         }

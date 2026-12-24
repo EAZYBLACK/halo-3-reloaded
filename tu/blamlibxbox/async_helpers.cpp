@@ -788,7 +788,7 @@ extern "C" long async_write_buffer_to_file(const char *path, const void *buffer,
     task.write_buffer.category = category;
     task.write_buffer.completion = completion;
     task.write_buffer.handle = (void *)-1;
-    return async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task, (e_async_category)priority,
+    return async_task_add_ex(_async_priority_important_non_blocking, (s_async_task *)&task, (e_async_category)priority,
         (e_async_completion (*)(s_async_task *))write_buffer_to_file_callback, (c_synchronized_long *)done, 1);
 }
 
@@ -1261,13 +1261,13 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
         }
         switch (file_access)
         {
-        case _async_buffer_file_access_read_write:
+        case _async_buffer_file_access_write:
             access = 2;
             break;
         case _async_buffer_file_access_read:
             access = 1;
             break;
-        case _async_buffer_file_access_write:
+        case _async_buffer_file_access_read_write:
             access = 3;
             break;
         default:
@@ -1277,8 +1277,8 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
         unbuffered = (access & 2) && file_is_cache_path(file_path);
         s_file_handle *file_handle = &handle;
         s_create_file_task create_task;
-        async_create_file(file_path, access, open_disposition, 0, _async_category_none, _async_priority_blocking_below_sound, file_handle, &create_task);
-        if (async_task_add_ex(_async_priority_blocking_below_sound, (s_async_task *)&create_task, _async_category_none, async_create_file_callback,
+        async_create_file(file_path, access, open_disposition, 0, _async_category_none, _async_priority_blocking_generic, file_handle, &create_task);
+        if (async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&create_task, _async_category_none, async_create_file_callback,
             (c_synchronized_long *)&done, true) == -1)
         {
             file_handle->handle = (void *)-1;
@@ -1295,7 +1295,7 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
                     volatile unsigned long file_size = 0;
                     c_synchronized_long size_done(0);
                     long task_id = -1;
-                    task_id = async_get_file_size(*file_handle, &file_size, _async_category_none, _async_priority_blocking_below_sound, &size_done);
+                    task_id = async_get_file_size(*file_handle, &file_size, _async_category_none, _async_priority_blocking_generic, &size_done);
                     if (task_id != -1)
                     {
                         internal_async_yield_until_done(&size_done, simple_yield_function, 0, 0, 0, 0);
@@ -1313,12 +1313,12 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
                     prime_buffers_for_reading();
                     result = true;
                 }
-                else if (file_access == _async_buffer_file_access_read_write)
+                else if (file_access == _async_buffer_file_access_write)
                 {
                     current_buffer = 1;
                     result = true;
                 }
-                else if (file_access == _async_buffer_file_access_write)
+                else if (file_access == _async_buffer_file_access_read_write)
                 {
                     result = true;
                 }
@@ -1365,7 +1365,7 @@ extern "C" long async_read_entire_file(const char *path, void *buffer, unsigned 
     request.read_entire_file.success_out = completion;
     request.read_entire_file.handle = (void *)-1;
     request.read_entire_file.file_size = -1;
-    return async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&request, (e_async_category)category,
+    return async_task_add_ex(_async_priority_important_non_blocking, (s_async_task *)&request, (e_async_category)category,
         (e_async_completion (*)(s_async_task *))read_entire_file_callback, (c_synchronized_long *)done, 1);
 }
 

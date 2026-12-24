@@ -9,12 +9,18 @@
 #include "animations/animation_id.h"
 
 // March vehicle_reset: c_flags_no_init<e_vehicle_flags, unsigned short, 10>.
-enum e_vehicle_flags {
-    _vehicle_hover_bit = 2,
-    _vehicle_control_jump_bit = 3,
-    _vehicle_alien_scout_trick = 3,
-    _vehicle_control_boost_bit = 4,
-    _vehicle_alien_scout_boost = 4
+enum e_vehicle_flags
+{
+    _vehicle_blurred_bit = 0,
+    _vehicle_e_brake_blurred_bit,
+    _vehicle_hovering_bit,
+    _vehicle_control_jump_bit,
+    _vehicle_control_boost_bit,
+    _vehicle_upending_bit,
+    _vehicle_suspension_uninitialized_bit,
+    _vehicle_auto_turret_bit,
+    _vehicle_auto_trigger_primary_bit,
+    _vehicle_auto_trigger_secondary_bit
 };
 
 struct _vehicle_datum {

@@ -432,12 +432,12 @@ void c_rasterizer::set_z_buffer_mode(e_z_buffer_mode z_buffer_mode)
         g_rasterizer_current_z_buffer_floating_point = use_floating_point_z_buffer;
 
         switch (z_buffer_mode) {
-        case _z_buffer_mode_normal:
+        case _z_buffer_mode_write:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 1);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);
             break;
-        case _z_buffer_mode_read_only:
+        case _z_buffer_mode_read:
             D3DDevice_SetRenderState_ZEnable(g_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_device, z_function);

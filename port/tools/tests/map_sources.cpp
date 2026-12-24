@@ -8,7 +8,7 @@
 #define NUMBEROF(a) (sizeof(a) / sizeof((a)[0]))
 enum e_map_file_index { _map_file_index_mainmenu, k_number_of_map_files = 15, k_number_of_legacy_map_files = 16 };
 enum e_cache_file_level { _cache_file_level_mainmenu, _cache_file_level_multiplayer, _cache_file_level_campaign };
-enum { NONE = -1, _async_category_none, _async_priority_blocking_below_sound, simple_yield_function };
+enum { NONE = -1, _async_category_none, _async_priority_blocking_generic, simple_yield_function };
 using FILETIME = int;
 struct c_synchronized_long {
     long value;

@@ -212,24 +212,24 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         short scheme = settings.camera_control_scheme;
         if (scheme == 0)
         {
-            m_flags.set(_lock_in_xy_plane_held, input_state->buttons[8].down_amount() == k_flying_camera_one);
+            m_flags.set(_panning_enabled, input_state->buttons[8].down_amount() == k_flying_camera_one);
         }
         else if (scheme == 1)
         {
             if (input_state->buttons[8].down_frames() == 1)
             {
-                if (m_flags.test(_lock_in_xy_plane_held))
-                    m_flags.set(_lock_in_xy_plane_held, false);
+                if (m_flags.test(_panning_enabled))
+                    m_flags.set(_panning_enabled, false);
                 else
-                    m_flags.set(_lock_in_xy_plane_held, true);
+                    m_flags.set(_panning_enabled, true);
             }
         }
         else
         {
-            m_flags.set(_lock_in_xy_plane_held, false);
+            m_flags.set(_panning_enabled, false);
         }
 
-        if (m_flags.test(_lock_in_xy_plane) || use_old_controls || m_flags.test(_lock_in_xy_plane_held))
+        if (m_flags.test(_lock_in_plane) || use_old_controls || m_flags.test(_panning_enabled))
         {
             forward.k = 0.0f;
             normalize3d(&forward);
@@ -294,7 +294,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             result->parameter_flags[4] = 1;
         }
 
-        if (m_flags.test(_collision_enabled))
+        if (m_flags.test(_has_collision))
         {
             real_vector3d delta;
             vector_from_points3d(&m_position, &position, &delta);
@@ -424,11 +424,11 @@ c_flying_camera::c_flying_camera(long user_index)
     m_roll = 0.0f;
     m_flags.clear();
     m_flags.set(_zoomed, false);
-    m_flags.set(_lock_in_xy_plane, false);
-    m_flags.set(_collision_enabled, true);
+    m_flags.set(_lock_in_plane, false);
+    m_flags.set(_has_collision, true);
     m_flags.set(_orientation_enabled, true);
     m_flags.set(_movement_enabled, true);
-    m_flags.set(_lock_in_xy_plane_held, false);
+    m_flags.set(_panning_enabled, false);
     m_velocity[0] = 0.0f;
     m_velocity[1] = 0.0f;
 }

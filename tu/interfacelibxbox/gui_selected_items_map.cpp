@@ -381,7 +381,7 @@ static __forceinline long gui_selected_items_map_autosave_queue_read_file(
 {
     char file_path[256];
     file_location_get_full_path(file->location, file->path, file_path, sizeof(file_path));
-    return async_read_entire_file(file_path, buffer, buffer_size, 0, _async_category_saved_games, _async_priority_blocking_generic, success, done);
+    return async_read_entire_file(file_path, buffer, buffer_size, 0, _async_category_saved_games, _async_priority_important_non_blocking, success, done);
 }
 
 bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const

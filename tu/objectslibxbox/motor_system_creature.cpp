@@ -96,7 +96,7 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
     bool b7 = test_bit(creature->object.physics_flags, 7);
     character_physics_update_input_datum_initialize(object_index, input, component, &definition->physics,
         creature->object.havok_component_index, animation_manager,
-        1.0f, _havok_group_giant, b7, false, true, false,
+        1.0f, _havok_group_creatures, b7, false, true, false,
         b9, b5, b10, b8,
         false, bd3, false, false, global_gravity_get(), 1.0f,
         &creature->creature.control.throttle, &origin, &creature->object.forward, &creature->object.up,
@@ -120,7 +120,7 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
         component->get_mode_dead()->snap_facing(&creature->object.forward, &creature->object.up, input);
         break;
     case c_character_physics_component::_mode_sentinel:
-    case c_character_physics_component::_mode_sentinel_b:
+    case c_character_physics_component::_mode_climbing:
     case c_character_physics_component::_mode_melee:
         break;
     default:

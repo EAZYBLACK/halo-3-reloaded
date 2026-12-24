@@ -627,7 +627,7 @@ extern "C" long saved_game_files_delete(
     task.completion = completion;
     task.done = done;
     task.content_item_index = content_item_index;
-    return ::async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task, _async_category_saved_games,
+    return ::async_task_add_ex(_async_priority_important_non_blocking, (s_async_task *)&task, _async_category_saved_games,
         saved_game_files_delete_callback, done, true);
 }
 
@@ -647,7 +647,7 @@ extern "C" long saved_game_files_update_metadata(long catalogue_index, long cont
     task.description = description;
     task.completion = completion;
     task.done = done;
-    return ::async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task, _async_category_saved_games,
+    return ::async_task_add_ex(_async_priority_important_non_blocking, (s_async_task *)&task, _async_category_saved_games,
         saved_game_files_update_metadata_callback, done, true);
 }
 
@@ -720,7 +720,7 @@ extern "C" long saved_game_files_create(
     task.done = p4;
     task.status = p5;
     saved_game_files_delete_ustrnzcpy(destination, source, 128);
-    return ::async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task, _async_category_saved_games,
+    return ::async_task_add_ex(_async_priority_important_non_blocking, (s_async_task *)&task, _async_category_saved_games,
         saved_game_files_create_callback, p4, true);
 }
 
@@ -2625,7 +2625,7 @@ extern "C" bool saved_game_files_start_async_autosave_commit(const void *hashed_
 
     s_async_task task;
     memset(&task, 0, sizeof(task));
-    long task_id = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_saved_games,
+    long task_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_saved_games,
         saved_game_files_commit_async_autosave_callback, &g_saved_game_async_autosave_state.done, true);
     if (task_id == -1) {
         saved_game_files_commit_async_autosave_callback(&task);
@@ -2973,7 +2973,7 @@ static long saved_game_forge_io(const char *path, void *buffer, unsigned long si
     io->size = size;
     io->writing = writing;
     io->completion = completion;
-    return async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_saved_games,
+    return async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_saved_games,
         saved_game_forge_io_callback, done, true);
 }
 #endif
@@ -2991,7 +2991,7 @@ extern "C" long saved_game_files_read(long catalogue_index, long content_item_in
             if (content_catalogue_content_item_get_game_content_type(catalogue, content_item_index) == _game_content_type_map)
                 return saved_game_forge_io(path, buffer, size, false, completion, done);
 #endif
-            result = async_read_entire_file(path, buffer, size, 0, _async_category_saved_games, _async_priority_blocking_generic, completion, done);
+            result = async_read_entire_file(path, buffer, size, 0, _async_category_saved_games, _async_priority_important_non_blocking, completion, done);
         } else {
             content_catalogue_content_item_unmount(catalogue, content_item_index, true);
         }
@@ -3479,7 +3479,7 @@ extern "C" long async_perform_operation_between_files(const char *source_path, c
                 *destination_handle = destination.handle;
                 if (*destination_handle != 0) {
                     if (saved_game_files_valid_handle(*source_handle) && saved_game_files_valid_handle(*destination_handle)) {
-                        result = ::async_task_add_ex(_async_priority_blocking_below_sound, task, _async_category_saved_games, work_callback,
+                        result = ::async_task_add_ex(_async_priority_blocking_generic, task, _async_category_saved_games, work_callback,
                             done, true);
                         if (result != -1)
                             return result;

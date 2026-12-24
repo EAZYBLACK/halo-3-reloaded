@@ -88,7 +88,7 @@ bool biped_vehicle_activate(long object_index)
 e_motor_result biped_vehicle_board_submit(long object_index, const c_motor_request *motor_request)
 {
     e_motor_result result = _motor_result_none;
-    if (motor_task_start_animation(object_index, _motor_task_board, (e_action)motor_request->action, 184, 226, _unit_weapon_config_none, 0,
+    if (motor_task_start_animation(object_index, _motor_task_board, (e_action)motor_request->action, 184, 226, k_unit_animation_current_weapon_config, 0,
             0.0f, motor_request->force()) != 0)
     {
         result = _motor_persistent;

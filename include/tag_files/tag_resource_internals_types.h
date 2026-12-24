@@ -19,10 +19,10 @@ struct s_tag_resource_fixup_setup
 
 enum e_tag_resource_fixup_type
 {
-    _tag_resource_fixup_type_value = 0,
-    _tag_resource_fixup_type_data,
-    _tag_resource_fixup_type_cache_data,
-    _tag_resource_fixup_type_optional_data,
+    _tag_resource_fixup_value = 0,
+    _tag_resource_fixup_control_offset,
+    _tag_resource_fixup_cache_offset,
+    _tag_resource_fixup_optional_offset,
 };
 
 class c_tag_resource_interop_verifier

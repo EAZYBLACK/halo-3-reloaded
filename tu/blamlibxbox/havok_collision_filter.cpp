@@ -365,23 +365,23 @@ extern "C" bool group_filter_is_phantom_shape_versus_phantom_collision(const c_g
 e_soft_surface_sink_class havok_group_soft_surface_sink_class_get(e_havok_group type)
 {
   switch (type) {
-  case _havok_group_biped:
+  case _havok_group_bipeds:
     return (e_soft_surface_sink_class)1;
-  case 3:
-  case 5:
-  case _havok_group_vehicle_physics:
-  case 16:
-  case 20:
+  case _havok_group_crates:
+  case _havok_group_super_collidable_crates:
+  case _havok_group_vehicles:
+  case _havok_group_huge_vehicles:
+  case _havok_group_vehicle_friction_points:
     return (e_soft_surface_sink_class)3;
-  case _havok_group_dead_biped:
-  case _havok_group_recently_dead_biped:
-  case _havok_group_ragdoll_biped:
+  case _havok_group_dead_bipeds:
+  case _havok_group_super_collidable_ragdoll_bipeds:
+  case _havok_group_ragdoll_bipeds:
     return (e_soft_surface_sink_class)2;
-  case 4:
-  case _havok_group_vehicle:
-  case 7:
-  case 8:
-  case _havok_group_giant:
+  case _havok_group_small_crates:
+  case _havok_group_item:
+  case _havok_group_collidable_item:
+  case _havok_group_gravity_lift:
+  case _havok_group_creatures:
     return (e_soft_surface_sink_class)4;
   default:
     return _soft_surface_sink_class_default;

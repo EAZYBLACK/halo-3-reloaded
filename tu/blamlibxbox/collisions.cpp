@@ -977,7 +977,7 @@ extern "C" c_global_material_type collision_calculate_structure_global_material_
                 float best_weight = 0.0f;
                 short best_material = k_global_material_type_invalid.m_index;
                 if (((const s_render_method_postprocess_definition *)definition->shader.postprocess.address)->sample_texture(
-                    s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_weights, texcoord, 1, &color)) {
+                    s_render_method_postprocess_definition::_query_blend_map, texcoord, 1, &color)) {
                     short invalid_material = k_global_material_type_invalid.m_index;
                     short default_material = k_global_material_type_default.m_index;
                     if (color.red > best_weight) {

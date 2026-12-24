@@ -352,7 +352,7 @@ void actor_handle_bump(long actor_index, long object_index)
  if (enemy) {
   prop_perceive(actor_index, object_index, 5, _prop_stimulus_bump, (short)game_seconds_to_ticks_round(1.0f), NONE,
       NONE, NONE);
-  long prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_none);
+  long prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_ignore);
   if (prop_ref_index != NONE) {
    prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
    prop_view *view = prop_view_get(prop_ref);

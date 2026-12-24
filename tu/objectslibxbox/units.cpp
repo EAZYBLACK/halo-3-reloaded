@@ -5965,7 +5965,7 @@ bool unit_update_weapons(long unit_index)
                 {
                     c_animation_manager *manager = (c_animation_manager *)object_header_block_get(
                         object_get(unit_index), &unit->object.animation);
-                    if (manager->get_mixing_board_slider(3)->get_target() != _slider_target_position_one)
+                    if (manager->get_mixing_board_slider(3)->get_target() != _slider_target_off)
                     {
                         long held = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_index);
                         if (held != NONE)
@@ -6985,7 +6985,7 @@ bool unit_fix_position(long unit_index, long p1, real_point3d const *point, real
                     for (short tries = 0; tries < 3; tries++)
                     {
                         if (component->rigid_body_calculate_fixed_position(rigid_body_index,
-                            (header->object_type ? _havok_group_vehicle_physics : _havok_group_biped),
+                            (header->object_type ? _havok_group_vehicles : _havok_group_bipeds),
                                 &center, &velocity, &origin, &location, minimum_search_radius, search_radius, search_everywhere,
                                 override_point, p1))
                         {
@@ -8123,7 +8123,7 @@ void unit_toss_item(long unit_index, long object_index, long marker_name, float 
     object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
     if (!((((item_datum *)unit_get(object_index))->inventory_flags >> 2) & 1))
         object_apply_acceleration(object_index, NONE, 0, &toss_velocity, 0);
-    if (!simple_fix_havok_object_position(object_index, unit_index, 0.0f, _havok_group_vehicle) &&
+    if (!simple_fix_havok_object_position(object_index, unit_index, 0.0f, _havok_group_item) &&
         !simulation_query_object_is_predicted(object_index) && game_globals->options.game_mode == 1)
         object_delete(object_index);
 }

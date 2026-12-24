@@ -1060,7 +1060,7 @@ void recursive_clump_consider_object(long object_index,long clump_index,temp_pro
  clump_datum *clump=datum_get<clump_datum>(clump_data, clump_index);
  while(object_index!=-1 && *count<100) {
   object_datum *object=clump_recursive_object_get(object_index);
-  float weight=clump_consider_object(object_index,clump_index,-1,&temp[*count],_clump_importance_none);
+  float weight=clump_consider_object(object_index,clump_index,-1,&temp[*count],_clump_importance_ignore);
   if(weight>clump->importance_threshold) ++*count;
   if(object->first_child_object_index!=-1) recursive_clump_consider_object(object->first_child_object_index,clump_index,temp,count);
   object_index=object->next_object_index;
@@ -1356,7 +1356,7 @@ void clump_perception_update(long index)
     while ((prop = clump_prop_iterator_next(&prop_iterator)) != 0)
     {
         long object_index = prop->object_index;
-        if (clump_consider_object(object_index, index, prop_iterator.index, &temp[count], _clump_importance_none) <= clump->importance_threshold)
+        if (clump_consider_object(object_index, index, prop_iterator.index, &temp[count], _clump_importance_ignore) <= clump->importance_threshold)
             clump_delete_prop((clump_datum *)clump, prop_iterator.index);
         else
             count++;

@@ -922,15 +922,15 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
         if (progress && (progress->type == 1 || progress->type == 2 || progress->type == 3))
             criteria = &progress->search_criteria;
         switch (parse_xml_stat) {
-        case _xml_stat_playlist_name:
+        case _xml_stat_their_skill_minimum:
             if (criteria)
                 text.print(game_engine_number_format(), criteria->searching_skill_range_min);
             break;
-        case _xml_stat_current_players:
+        case _xml_stat_their_skill_range:
             if (criteria)
                 text.print(L"%d-%d", criteria->searching_skill_range_min, criteria->searching_skill_range_max);
             break;
-        case _xml_stat_veto_countdown_seconds:
+        case _xml_stat_their_skill_dynamic:
             if (criteria) {
                 long total = criteria->searching_skill_range_max;
                 long current = criteria->searching_skill_range_min;
@@ -940,15 +940,15 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
                     text.print(L"%d-%d", current, total);
             }
             break;
-        case _xml_stat_current_veto_count:
+        case _xml_stat_their_size_minimum:
             if (criteria)
                 text.print(game_engine_number_format(), criteria->searching_party_size_min);
             break;
-        case _xml_stat_max_veto_count:
+        case _xml_stat_their_size_range:
             if (criteria)
                 text.print(L"%d-%d", criteria->searching_party_size_min, criteria->searching_party_size_max);
             break;
-        case _xml_stat_local_veto_indicators:
+        case _xml_stat_their_size_dynamic:
             if (criteria) {
                 long total = criteria->searching_party_size_max;
                 long current = criteria->searching_party_size_min;
@@ -958,11 +958,11 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
                     text.print(L"%d-%d", current, total);
             }
             break;
-        case _xml_stat_game_start_countdown_seconds:
+        case _xml_stat_hopper_name:
             if (progress)
                 text.set(progress->hopper_name_wide);
             break;
-        case _xml_stat_game_start_map_load_progress_percentage:
+        case _xml_stat_hopper_population:
             if (progress) {
                 long population;
                 const s_hopper_statistics *statistics = screen->get_hopper_statistics();
@@ -973,31 +973,31 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
                 text.print(game_engine_number_format(), population);
             }
             break;
-        case _xml_stat_game_variant_name:
+        case _xml_stat_current_players:
             if (progress)
                 text.print(game_engine_number_format(), progress->current_group_player_count);
             break;
-        case _xml_stat_map_variant_name:
+        case _xml_stat_games_found:
             if (progress->type == 1)
                 text.print(game_engine_number_format(), progress->search_statistics.contacted_session_count);
             break;
-        case _xml_stat_party_leader:
+        case _xml_stat_possible_matches:
             if (progress->type == 1)
                 text.print(game_engine_number_format(), progress->search_statistics.potential_session_count);
             break;
-        case _parse_xml_need_players:
+        case _xml_stat_need_more_player_count:
             if (progress->type == 2)
                 text.print(game_engine_number_format(), MAX(0, progress->search_criteria.hopper_required_player_count - progress->current_group_player_count));
             break;
-        case _parse_xml_want_players:
+        case _xml_stat_want_more_player_count:
             if (progress->type == 2)
                 text.print(game_engine_number_format(), MAX(0, progress->search_criteria.hopper_preferred_player_count - progress->current_group_player_count));
             break;
-        case _parse_xml_give_up_time:
+        case _xml_stat_give_up_timer:
             if (progress->type == 2)
                 user_interface_get_timespan_string(progress->give_up_time, 2, false, &text);
             break;
-        case _parse_xml_search_preference:
+        case _xml_stat_search_preference:
             if (progress->search_preference != 1) {
                 if (progress->search_preference != 2) {
                     if (progress->search_preference == 3)
@@ -1009,7 +1009,7 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
                 screen->get_string_by_string_id(_matchmaking_searching_string_search_preference_skill, &text);
             }
             break;
-        case _parse_xml_party_leader:
+        case _xml_stat_party_leader:
             if (user_interface_squad_exists()) {
                 long leader_player_index = ::user_interface_squad_get_leader_player_index();
                 if (leader_player_index != -1) {
@@ -1036,7 +1036,7 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
 // @address 0x4f1898 ?parse_xml_their_skill_minimum@@YA_NPAXPA_WJ@Z
 bool parse_xml_their_skill_minimum(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_matchmaking_searching_callback(_xml_stat_playlist_name, context, buffer, buffer_length);
+    return parse_xml_matchmaking_searching_callback(_xml_stat_their_skill_minimum, context, buffer, buffer_length);
 }
 
 class c_game_results;

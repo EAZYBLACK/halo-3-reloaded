@@ -381,9 +381,9 @@ bool c_gui_screen_widget::process_message(const c_message *message)
 {
     bool result = false;
     e_ui_message_type message_type = message->get_type();
-    if (message_type != _ui_controller_input)
+    if (message_type != _message_type_controller_input)
     {
-        if (message_type == _message_type_screen_custom)
+        if (message_type == _message_type_dialog_result)
             return handle_dialog_result((const c_dialog_result_message *)message);
     }
     else

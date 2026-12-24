@@ -52,7 +52,7 @@ long g_gui_last_dialog_name;
 
 __forceinline c_dialog_result_message::c_dialog_result_message(long screen_name,
     e_controller_index controller, e_window_index window, long dialog_name, e_gui_dialog_choice choice)
-    : c_message(_message_type_screen_custom, screen_name, controller, window), m_dialog_result(choice), m_dialog_name(dialog_name)
+    : c_message(_message_type_dialog_result, screen_name, controller, window), m_dialog_result(choice), m_dialog_name(dialog_name)
 {
 }
 

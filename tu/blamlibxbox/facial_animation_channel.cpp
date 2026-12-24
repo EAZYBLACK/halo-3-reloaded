@@ -65,9 +65,9 @@ struct s_facial_animation_emotion_table
 bool c_facial_animation_channel::facial_animation_in_progress() const
 {
     // match: 0x16b510: valid_bit materializes both state flags before branching.
-    bool emotion_in_progress = m_state_flags.valid_bit(_facial_animation_state_emotion_bit) && m_state_flags.test(_facial_animation_state_emotion_bit);
-    bool gesture_in_progress = m_state_flags.valid_bit(_facial_animation_state_gesture_bit) && m_state_flags.test(_facial_animation_state_gesture_bit);
-    return emotion_in_progress || gesture_in_progress || lipsync_in_progress() || m_sound_index != -1;
+    bool lipsync_weights_nonzero = m_state_flags.valid_bit(k_facial_animation_state_lipsync_weights_nonzero_bit) && m_state_flags.test(k_facial_animation_state_lipsync_weights_nonzero_bit);
+    bool emotion_weights_nonzero = m_state_flags.valid_bit(k_facial_animation_state_emotion_weights_nonzero_bit) && m_state_flags.test(k_facial_animation_state_emotion_weights_nonzero_bit);
+    return lipsync_weights_nonzero || emotion_weights_nonzero || lipsync_in_progress() || m_sound_index != -1;
 }
 
 
@@ -266,8 +266,8 @@ void c_facial_animation_channel::apply_node_orientations(
             bool in_progress = facial_animation_in_progress();
             if (in_progress) {
                 if (!secondary_animation
-                    && (m_state_flags.m_storage & (1 << _facial_animation_state_emotion_bit)) == 0
-                    && (m_state_flags.m_storage & (1 << _facial_animation_state_gesture_bit)) == 0
+                    && (m_state_flags.m_storage & (1 << k_facial_animation_state_lipsync_weights_nonzero_bit)) == 0
+                    && (m_state_flags.m_storage & (1 << k_facial_animation_state_emotion_weights_nonzero_bit)) == 0
                     && m_sound_index == -1
                     && lipsync_in_progress()) {
                     float lipsync_weight = m_blink_weight.export_real();
@@ -298,7 +298,7 @@ void c_facial_animation_channel::apply_node_orientations(
                         }
                     }
                     float blend = m_speaking_scale;
-                    if ((m_state_flags.m_storage & (1 << _facial_animation_state_gesture_bit)) != 0)
+                    if ((m_state_flags.m_storage & (1 << k_facial_animation_state_emotion_weights_nonzero_bit)) != 0)
                         blend = 1.0f;
                     internal_apply_weighted_node_orientations(
                         animation_id, 0.0f, render_model, blend, static_flags, node_count, orientations, 0, user_data, false);

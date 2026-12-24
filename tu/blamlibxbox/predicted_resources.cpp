@@ -247,12 +247,12 @@ void predicted_resources_add_resources_from_surface_material_type(c_visitor *vis
         {
             for (long effect_type = 0; effect_type < 23; effect_type++)
             {
-                long resolved_effect_type = material_effect_resolve_effect_type(tag_index, _material_effect_search_second, effect_type);
+                long resolved_effect_type = material_effect_resolve_effect_type(tag_index, _material_effect_search_effects, effect_type);
                 if (resolved_effect_type != -1)
                 {
                     s_material_effects_definition *effects_def = TAG_GET('foot', s_material_effects_definition, tag_index);
                     s_material_effect *effect = TAG_BLOCK_GET_ELEMENT(&effects_def->material_effects, resolved_effect_type, s_material_effect);
-                    s_material_effect_material *found_material = material_effect_find_material_internal(effect, _material_effect_search_second, material_type);
+                    s_material_effect_material *found_material = material_effect_find_material_internal(effect, _material_effect_search_effects, material_type);
                     if (found_material)
                     {
                         visitor->visit(found_material->tag.index);

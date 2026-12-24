@@ -629,7 +629,7 @@ float c_impact::calculate_score(const real_point3d *point, e_states state)
 float c_impact::get_impact_state_score_scale(e_states state)
 {
     switch (state) {
-    case state2: return 1.0f;
+    case _state_rolling: return 1.0f;
     case _state_grinding: return 1.0f;
     case _state_collision: return 1.0f;
     case _state_contact: return 1.0f;

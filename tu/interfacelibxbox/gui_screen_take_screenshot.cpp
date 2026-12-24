@@ -468,7 +468,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
             task.file = &m_destination_file;
             task.content_item_index = &m_screenshot_content_index;
             task.success = &m_save_screenshot_success;
-            m_save_screenshot_task = async_task_add_ex((e_async_priority)_async_priority_blocking_generic,
+            m_save_screenshot_task = async_task_add_ex((e_async_priority)_async_priority_important_non_blocking,
                 (s_async_task *)&task,
                 (e_async_category)_async_category_saved_games,
                 (e_async_completion (*)(s_async_task *))create_and_copy_to_content_item_callback,

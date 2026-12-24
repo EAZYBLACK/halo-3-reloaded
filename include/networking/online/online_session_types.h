@@ -22,9 +22,9 @@ enum e_online_session_flags
 
 enum e_online_session_player_flags
 {
-    _online_session_player_valid = 0,
-    _online_session_player_private_slot,
-    _online_session_player_joined
+    _online_session_player_valid_bit = 0,
+    _online_session_player_occupies_private_slot_bit,
+    _online_session_player_is_online_enabled_bit
 };
 
 // The online session is the 0x160-byte state copied between a managed

@@ -198,7 +198,7 @@ static __forceinline bool voice_xenon_lifecycle_in_game(void) {
     bool in_game = false;
     if (g_voice_interface_globals.initialized) {
         e_voice_lifecycle lifecycle = voice_get_lifecycle();
-        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_pending) in_game = true;
+        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_team_only) in_game = true;
     }
     return in_game;
 }
@@ -1311,7 +1311,7 @@ static __forceinline bool voice_xenon_game_lifecycle(bool initialized) {
     e_voice_lifecycle lifecycle = g_voice_interface_globals.lifecycle;
     bool result = false;
     if (initialized) {
-        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_pending) result = true;
+        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_team_only) result = true;
     }
     return result;
 }
@@ -1330,7 +1330,7 @@ extern "C" bool voice_players_can_communicate(long player_index, long other_play
     bool observer_initialized = g_voice_observer.m_initialized;
     if (player_index == other_player_index) communication = true;
     else if (voice_xenon_lifecycle_in_game()) {
-        if (g_voice_interface_globals.initialized && g_voice_interface_globals.lifecycle == _voice_lifecycle_in_game_pending) {
+        if (g_voice_interface_globals.initialized && g_voice_interface_globals.lifecycle == _voice_lifecycle_in_game_team_only) {
             unsigned long player_mask = voice_xenon_team_mask(player_index, observer_initialized);
             unsigned long other_mask = voice_xenon_team_mask(other_player_index, observer_initialized);
             communication = (player_mask & (1 << other_player_index)) != 0 && (other_mask & (1 << player_index)) != 0;

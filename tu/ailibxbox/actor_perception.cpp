@@ -1899,7 +1899,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
             }
         }
         if (marker_index != -1) {
-            long new_prop_ref_index = prop_ref_get_by_object_index(marker_index, prop_ref->object_index, false, _clump_importance_none);
+            long new_prop_ref_index = prop_ref_get_by_object_index(marker_index, prop_ref->object_index, false, _clump_importance_ignore);
             if (new_prop_ref_index != -1) {
             prop_ref_datum *new_prop_ref = datum_get_typed<prop_ref_datum>(prop_ref_data, new_prop_ref_index);
             prop_view *new_view = prop_view_get(new_prop_ref);
@@ -2242,7 +2242,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
     }
     if (refresh) {
         if (known_state->dangerous_vehicle_driver) {
-            long parent_prop_ref_index = prop_ref_get_by_object_index(actor_index, known_state->vehicle_index, false, _clump_importance_none);
+            long parent_prop_ref_index = prop_ref_get_by_object_index(actor_index, known_state->vehicle_index, false, _clump_importance_ignore);
             if (parent_prop_ref_index != NONE) {
                 prop_ref_datum *parent_prop_ref = datum_get_typed<prop_ref_datum>(prop_ref_data, parent_prop_ref_index);
                 real_point3d origin;

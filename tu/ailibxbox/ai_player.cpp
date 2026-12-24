@@ -60,7 +60,7 @@ __declspec(thread) ai_player_state *g_ai_players;
 
 static __forceinline long ai_player_get_prop_ref(long actor_index, long object_index)
 {
-    return prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_none);
+    return prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_ignore);
 }
 
 void ai_players_reset(void)

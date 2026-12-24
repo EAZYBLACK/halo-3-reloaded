@@ -2925,7 +2925,7 @@ void main_loop_body()
     {
         s_async_task task;
         memset(&task, 0, sizeof(task));
-        g_global_preferences_close_state.task = async_task_add_ex(_async_priority_blocking_generic, &task,
+        g_global_preferences_close_state.task = async_task_add_ex(_async_priority_important_non_blocking, &task,
             _async_category_none, shell_flush_utility_drive_callback,
             &g_global_preferences_close_state.done, true);
         if (g_global_preferences_close_state.task != -1)

@@ -29,6 +29,7 @@
 #include "cache/cache_files.h"
 #include "physics/havok_component.h"
 #include "physics/havok_contact_point_iterator.h"
+#include "physics/havok_group_types.h"
 #include "physics/havok_utilities.h"
 #include "effects/effect_vector_types.h"
 #include "effects/effect_deterministic_types.h"
@@ -366,7 +367,7 @@ extern "C" void item_fix_position(long object_index)
                     start_matrix.position.z -= cast_vector.k;
                     long hit_index;
                     real_matrix4x3 hit_matrix;
-                    if (component->fix_rigid_body_position_along_vector(0, (e_havok_group)2, &start_matrix, &cast_vector, 3, &hit_index, &hit_matrix) && hit_index > best_index)
+                    if (component->fix_rigid_body_position_along_vector(0, _havok_group_only_collide_with_environment, &start_matrix, &cast_vector, 3, &hit_index, &hit_matrix) && hit_index > best_index)
                     {
                         best_index = hit_index;
                         best_matrix = hit_matrix;

@@ -96,7 +96,7 @@ void c_patchy_fog::set_rasterizer_state(const s_tag_reference *tag_reference)
         D3DDevice_SetRenderState_SrcBlend(device, 1);
         D3DDevice_SetRenderState_DestBlend(device, 7);
     }
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
     c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);

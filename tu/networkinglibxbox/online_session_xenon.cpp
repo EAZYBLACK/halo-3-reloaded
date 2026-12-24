@@ -48,9 +48,9 @@ void calculate_slot_counts(s_online_session *session, long private_slots, long p
     long public_player_count = 0;
     for (unsigned long player_index = 0; player_index < k_maximum_players; player_index++)
     {
-        if (session->players[player_index].flags.test(_online_session_player_valid))
+        if (session->players[player_index].flags.test(_online_session_player_valid_bit))
         {
-            if (session->players[player_index].flags.test(_online_session_player_private_slot))
+            if (session->players[player_index].flags.test(_online_session_player_occupies_private_slot_bit))
                 private_player_count++;
             else
                 public_player_count++;
@@ -64,10 +64,10 @@ void calculate_slot_counts(s_online_session *session, long private_slots, long p
         (available_public_slots - private_player_count > 0 ? available_public_slots - private_player_count : 0) + public_player_count;
     for (unsigned long player_index = 0; player_index < k_maximum_players; player_index++)
     {
-        if (session->players[player_index].flags.test(_online_session_player_valid) &&
-            !session->players[player_index].flags.test(_online_session_player_joined))
+        if (session->players[player_index].flags.test(_online_session_player_valid_bit) &&
+            !session->players[player_index].flags.test(_online_session_player_is_online_enabled_bit))
         {
-            if (session->players[player_index].flags.test(_online_session_player_private_slot))
+            if (session->players[player_index].flags.test(_online_session_player_occupies_private_slot_bit))
                 new_private_slot_count--;
             else
                 new_public_slot_count--;

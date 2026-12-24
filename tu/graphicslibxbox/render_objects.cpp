@@ -779,7 +779,7 @@ void c_object_renderer::render_unattached_widgets(e_entry_point entry_point)
 // @address 0x1808f8 ?render_albedo@c_object_renderer@@SAXJ@Z
 void c_object_renderer::render_albedo(long p1)
 {
-  c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+  c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
   if ((unsigned int)g_render_hiz_stencil_enabled != 0) {
     if (g_rasterizer_alpha_blend_mode != 0) {
       g_rasterizer_alpha_blend_mode = 0;
@@ -1439,12 +1439,12 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
     D3DDevice_SetRenderState_ColorWriteEnable1(g_rasterizer_device, 15);
     if (active_camo_value < 255)
     {
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
         object_renderer_render_object_context(context_index, 8, 4, 1);
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     }
     else
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     real_vector4d constants;
     constants.x = (float)active_camo_value / 255.0f;
     constants.y = g_tiled_render_x_scale;
@@ -1461,7 +1461,7 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
         D3DDevice_SetRenderState_DestBlend(device, 7);
     }
     object_renderer_render_object_context(context_index, 12, 4, 0);
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
 }
 
 // 0x165998 support (kept after all accepted bodies so sibling numbering never shifts)

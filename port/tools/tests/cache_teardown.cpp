@@ -29,7 +29,7 @@ static struct {
         ++drained;
     }
 } g_asynchronous_io_arena;
-static constexpr int _async_category_none = 0, _async_priority_blocking_below_sound = 1;
+static constexpr int _async_category_none = 0, _async_priority_blocking_generic = 1;
 static constexpr int simple_yield_function = 0;
 static void cache_files_windows_async_close_file(void *h, int, int, c_synchronized_long *done)
 {

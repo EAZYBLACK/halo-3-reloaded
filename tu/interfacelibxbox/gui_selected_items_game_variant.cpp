@@ -721,7 +721,7 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
         char file_path[256];
         const s_file_reference *reference = &file;
         file_location_get_full_path(reference->location, reference->path, file_path, sizeof(file_path));
-        if (async_read_entire_file(file_path, &blf_file, sizeof(blf_file), 0, _async_category_saved_games, _async_priority_blocking_generic,
+        if (async_read_entire_file(file_path, &blf_file, sizeof(blf_file), 0, _async_category_saved_games, _async_priority_important_non_blocking,
                 &success, &done) != -1)
         {
             gui_selected_items_game_variant_internal_async_yield_until_done(&done, false, false, 0, 0);

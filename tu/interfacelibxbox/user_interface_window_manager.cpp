@@ -509,7 +509,7 @@ bool c_window_manager::is_screen_queued_to_be_loaded(long screen_name, e_window_
             has_message = user_interface_messaging_get_next_message(-1, k_any_controller, window_index, &message);
             if (has_message)
             {
-                if (message->get_type() == _ui_load_screen && message->get_screen_name() == screen_name)
+                if (message->get_type() == _message_type_load_screen && message->get_screen_name() == screen_name)
                 {
                     result = true;
                     break;
@@ -2015,7 +2015,7 @@ void c_window_manager::process_unhandled_events(unsigned long current_millisecon
         more = user_interface_messaging_get_next_message(-1, k_any_controller, k_any_window, &next);
         switch (type)
         {
-        case _ui_controller_input:
+        case _message_type_controller_input:
         {
             bool handled = false;
             bool allow = true;
@@ -2036,11 +2036,11 @@ void c_window_manager::process_unhandled_events(unsigned long current_millisecon
             remove = true;
             break;
         }
-        case _ui_load_screen:
+        case _message_type_load_screen:
             g_window_manager.load_screen(controller, false, (const c_load_screen_message *)current, current->get_window());
             remove = true;
             break;
-        case _message_type_screen_custom:
+        case _message_type_dialog_result:
             remove = window_manager_handle_dialog_result_message((const c_dialog_result_message *)current);
             break;
         }

@@ -335,7 +335,7 @@ static e_motor_result animation_task_submit(long object_index, const c_motor_req
             long animation = motor_request->m_animation.animation;
             float scale = motor_request->m_animation.interpolation;
             if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)motor_request->action, animation, state,
-                    _unit_weapon_config_none, 0, scale, motor_request->force()))
+                    k_unit_animation_current_weapon_config, 0, scale, motor_request->force()))
             {
                 if (motor_request->m_animation.alignment_valid && biped_ground_unit_get(object_index)->object.parent_object_index == -1)
                     unit_align_facing2d(object_index, &motor_request->m_animation.alignment_2d);
@@ -952,7 +952,7 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
     {
         result = true;
         if (biped->biped.physics.m_mode != c_character_physics_component::_mode_melee &&
-            biped->biped.physics.m_mode != c_character_physics_component::_mode_sentinel_b)
+            biped->biped.physics.m_mode != c_character_physics_component::_mode_climbing)
         {
             bool climbing = false;
             bool melee = false;
@@ -1606,7 +1606,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
         s_state_changes_requested changes;
         if (!current_settings.compare_settings(settings, &changes))
         {
-            if ((changes.goals.test(_comparison_goal_field_0_bit) || changes.goals.test(_comparison_goal_field_3_bit))
+            if ((changes.goals.test(_new_mode) || changes.goals.test(_new_state))
                 && current_settings.transition.m_animation_id.valid())
             {
                 const s_animation_goal_settings *previous_goal = animation_manager->get_previous_goal();
@@ -1645,7 +1645,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
                     settings.transition.m_playback_ratio = PIN(1.0f - current_settings.transition.m_playback_ratio, 0.0f, 1.0f);
                 }
             }
-            if (changes.goals.test(_comparison_goal_field_3_bit) && (unsigned short)biped_ground_state_get(biped)->landing != 0xffff)
+            if (changes.goals.test(_new_state) && (unsigned short)biped_ground_state_get(biped)->landing != 0xffff)
                 settings.interpolation_time = 0.13333334f;
         }
         else

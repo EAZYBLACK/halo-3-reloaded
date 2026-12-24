@@ -45,10 +45,10 @@ class object_overlay_iterator;
 struct s_animation_state_change_settings;
 
 enum e_goal_settings_comparison_bits {
-    _comparison_goal_field_0_bit,
-    _comparison_goal_field_1_bit,
-    _comparison_goal_field_2_bit,
-    _comparison_goal_field_3_bit,
+    _new_mode,
+    _new_weapon_class,
+    _new_weapon_type,
+    _new_state,
 };
 
 enum e_foot_tracking_state {

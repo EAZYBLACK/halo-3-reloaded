@@ -168,7 +168,7 @@ void user_interface_messaging_pop(const c_message *message)
 // @address 0x49a408 ??0c_controller_input_message@@QAA@JW4e_controller_index@@W4e_window_index@@W4e_event_type@@W4e_controller_component@@J@Z
 c_controller_input_message::c_controller_input_message(long screen_name, e_controller_index controller, e_window_index window,
     e_event_type event_type, e_controller_component component, long event_value)
-    : c_message(_ui_controller_input, screen_name, controller, window)
+    : c_message(_message_type_controller_input, screen_name, controller, window)
 {
     m_event_type = event_type;
     m_component = component;
@@ -185,7 +185,7 @@ c_xenon_message::c_xenon_message(e_controller_index controller, e_xenon_message_
 }
 
 c_load_screen_message::c_load_screen_message(long screen_name, e_controller_index controller, e_window_index window, long layered_position)
-    : c_message(_ui_load_screen, screen_name, controller, window)
+    : c_message(_message_type_load_screen, screen_name, controller, window)
 {
     m_transition_type = _screen_transition_normal;
     m_respond_to_controller_events = true;

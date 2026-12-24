@@ -148,7 +148,7 @@ bool game_engine_biped_can_spawn_at_location_unobstructed(long unit_definition_i
       matrix4x3_identity(&matrix);
       matrix.position = *location;
       matrix.position.z += 0.2f;
-      if (!havok_world_shape_collides(shape, -1, &matrix, _havok_group_biped)) {
+      if (!havok_world_shape_collides(shape, -1, &matrix, _havok_group_bipeds)) {
         test_point = *location;
         test_point.z += definition->physics.height_standing * 0.5f;
         s_collision_test_flags flags = k_placement_test_collision_flags;

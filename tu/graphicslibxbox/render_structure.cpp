@@ -1582,7 +1582,7 @@ extern "C" void structure_renderer_render_static_lighting()
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     g_render_method_submit_cached_state_enabled = g_render_method_submit_cache_bypass == 0;
@@ -1594,7 +1594,7 @@ extern "C" void structure_renderer_render_static_lighting()
 // @address 0x185360 ?render_albedo@c_structure_renderer@@SAXXZ
 void c_structure_renderer::render_albedo()
 {
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 15);
@@ -2255,7 +2255,7 @@ void c_structure_renderer::render_decorators()
         wind->update(&g_wind_values);
 
     D3DDevice *device = c_rasterizer::get_device();
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_ColorWriteEnable(device, 0xF);
     decorator_set_wind(wind);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_decorators);

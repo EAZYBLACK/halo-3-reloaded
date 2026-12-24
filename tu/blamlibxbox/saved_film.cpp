@@ -1744,7 +1744,7 @@ extern "C" void saved_film_manager_memory_initialize(e_map_memory_configuration 
         g_saved_film_scratch_memory.m_systems[0].reference_count = count;
         if (count == 0)
             g_saved_film_scratch_memory.m_systems[0].state = count;
-        buffer->open_file("cache1:\\sf_history.blob", _async_buffer_file_access_write, _async_buffer_disposition_create);
+        buffer->open_file("cache1:\\sf_history.blob", _async_buffer_file_access_read_write, _async_buffer_disposition_create);
         if (saved_film_snippet_globals.camera_file.allocate_storage(&g_saved_film_allocator, 0x1000))
         {
             saved_film_snippet_globals.destination_film.reset_internal_state();
@@ -2061,7 +2061,7 @@ extern "C" bool saved_film_snippet_start_recording(void)
     long tick = g_universal_saved_film_tick;
     bool result = false;
     if (saved_film_snippet_globals.camera_file.open_file(
-            "cache1:\\sf_camera.blob", _async_buffer_file_access_write, _async_buffer_disposition_create) &&
+            "cache1:\\sf_camera.blob", _async_buffer_file_access_read_write, _async_buffer_disposition_create) &&
         saved_film_open_for_write(&saved_film_snippet_globals.destination_film, "cache1:\\sf_snippet.film",
                                  &game_globals->options, controller_get_first_signed_in_non_guest()) &&
         saved_film_manager_rewind_and_seek_to_film_tick(tick, 0))
@@ -2629,7 +2629,7 @@ static __forceinline void saved_film_network_build_identifiers(long *network_ver
 // @address 0x28fb90 saved_film_open_for_write
 extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_path, const s_game_options *options, e_controller_index controller_index)
 {
-    bool success = film->m_async_double_buffer.open_file(file_path, _async_buffer_file_access_read_write, _async_buffer_disposition_create);
+    bool success = film->m_async_double_buffer.open_file(file_path, _async_buffer_file_access_write, _async_buffer_disposition_create);
     if (success)
     {
         s_blf_saved_film *header = &film->m_film_header;
@@ -2836,7 +2836,7 @@ extern "C" unsigned char saved_film_snippet_update()
             }
             if (cancelled) {
                 if (saved_film_snippet_globals.camera_file.open_file("cache1:\\sf_camera.blob",
-                                                                          _async_buffer_file_access_write,
+                                                                          _async_buffer_file_access_read_write,
                                                                           _async_buffer_disposition_open))
                 {
                     saved_film_snippet_dispose_virtual_keyboard_task();
@@ -2897,7 +2897,7 @@ extern "C" unsigned char saved_film_snippet_update()
             }
             if (cancelled) {
                 if (!saved_film_snippet_globals.camera_file.open_file("cache1:\\sf_camera.blob",
-                                                                           _async_buffer_file_access_write,
+                                                                           _async_buffer_file_access_read_write,
                                                                            _async_buffer_disposition_open))
                 {
                     result = false;

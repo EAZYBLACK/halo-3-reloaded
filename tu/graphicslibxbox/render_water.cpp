@@ -149,8 +149,8 @@ enum e_cull_mode {
 };
 
 enum e_z_buffer_mode {
-    _z_buffer_mode_normal = 0,
-    _z_buffer_mode_read_only,
+    _z_buffer_mode_write = 0,
+    _z_buffer_mode_read,
     _z_buffer_mode_off,
 };
 
@@ -534,12 +534,12 @@ static __forceinline void water_renderer_set_z_buffer_mode(e_z_buffer_mode z_buf
         g_rasterizer_current_z_buffer_floating_point = g_rasterizer_use_floating_point_z_buffer;
 
         switch (z_buffer_mode) {
-        case _z_buffer_mode_normal:
+        case _z_buffer_mode_write:
             D3DDevice_SetRenderState_ZEnable(g_rasterizer_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_rasterizer_device, 1);
             D3DDevice_SetRenderState_ZFunc(g_rasterizer_device, z_function);
             break;
-        case _z_buffer_mode_read_only:
+        case _z_buffer_mode_read:
             D3DDevice_SetRenderState_ZEnable(g_rasterizer_device, 1);
             D3DDevice_SetRenderState_ZWriteEnable(g_rasterizer_device, 0);
             D3DDevice_SetRenderState_ZFunc(g_rasterizer_device, z_function);
@@ -1331,7 +1331,7 @@ void c_water_renderer::render_shading()
     render_water_set_pixel_shader_constant_f(g_rasterizer_device, 221, underwater_color.n, 1);
 #endif
 
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     if (g_water_camera_in_water)
         D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 6);
     else

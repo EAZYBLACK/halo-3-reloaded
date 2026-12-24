@@ -1603,10 +1603,10 @@ extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *f
 
 // @address 0x74d348 ?g_stimulus_clump_importance@@3PAW4e_clump_importance@@A
 e_clump_importance g_stimulus_clump_importance[] = {
-    _clump_importance_none,
-    _clump_importance_none,
+    _clump_importance_ignore,
+    _clump_importance_ignore,
     _clump_importance_critical,
-    _clump_importance_none
+    _clump_importance_ignore
 };
 
 static __forceinline void prop_dialogue_heard(long actor_index, long prop_ref_index, short dialogue_index)
@@ -1631,7 +1631,7 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
         if (source_prop_ref_index != -1)
             source_prop_ref = props_prop_ref_get(source_prop_ref_index);
         if (prop_ref_index == -1) {
-            e_clump_importance importance = stimulus == _prop_stimulus_none ? _clump_importance_none : g_stimulus_clump_importance[stimulus];
+            e_clump_importance importance = stimulus == _prop_stimulus_none ? _clump_importance_ignore : g_stimulus_clump_importance[stimulus];
             bool create = importance > 0;
             prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, create, importance);
         }
@@ -1732,7 +1732,7 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
         if (owner_object_index != NONE && object_try_and_get_and_verify_type(owner_object_index, NONE) &&
             game_team_is_enemy((e_game_team)actor->team, (e_game_team)object->damage_owner.team))
         {
-            long owner_prop_ref_index = prop_ref_get_by_object_index(actor_index, owner_object_index, false, _clump_importance_none);
+            long owner_prop_ref_index = prop_ref_get_by_object_index(actor_index, owner_object_index, false, _clump_importance_ignore);
             if (owner_prop_ref_index != NONE)
             {
                 bool perceive = false;

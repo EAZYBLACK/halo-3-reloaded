@@ -256,7 +256,7 @@ e_motor_result vehicle_animation_task_submit(long object_index, const c_motor_re
     e_motor_result result = _motor_result_none;
     vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
     s_vehicle_motor_state *state = vehicle_motor_program_state_get(datum);
-    if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)action, impulse, mode, _unit_weapon_config_none, 0,
+    if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)action, impulse, mode, k_unit_animation_current_weapon_config, 0,
         interpolation_time, force)) {
         result = _motor_persistent;
         state->vehicle_state = 4;

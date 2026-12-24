@@ -1210,7 +1210,7 @@ bool simple_fix_havok_object_position(long object_index, long raycast_object_ind
                     long origin_object = use_raycast ? raycast_object_index : -1;
                     const real_point3d *origin = use_raycast ? raycast_origin : 0;
                     fixed = component->rigid_body_calculate_fixed_position(component->get_object_postion_controlling_rigid_body_index(),
-                                    _havok_group_vehicle, &position, &velocity,
+                                    _havok_group_item, &position, &velocity,
                                     &fixed_position, &location, 0.0f, (float)(__int64)(attempt + 1) * step, true, origin, origin_object);
                 }
             }

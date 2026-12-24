@@ -280,7 +280,7 @@ static __forceinline bool default_voice_lifecycle_in_game()
     bool in_game = false;
     if (g_voice_interface_globals.initialized) {
         e_voice_lifecycle lifecycle = default_voice_get_lifecycle();
-        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_pending)
+        if (lifecycle > _voice_lifecycle_none && lifecycle <= _voice_lifecycle_in_game_team_only)
             in_game = true;
     }
     return in_game;

@@ -4,9 +4,9 @@
 enum e_material_effect_search
 {
     _material_effect_search_sounds = 0,
-    _material_effect_search_second,
-    _material_effect_search_effects = _material_effect_search_sounds,
-    _material_effect_search_sweeteners = _material_effect_search_second,
+    _material_effect_search_effects,
+
+    k_number_of_material_effect_search_types
 };
 
 #endif // EFFECTS_MATERIAL_EFFECT_SEARCH_TYPES_H

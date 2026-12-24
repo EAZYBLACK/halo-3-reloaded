@@ -210,7 +210,7 @@ bool giant_update_movement_speed(long object_index)
             if (s->m_target_position != 3)
             {
                 float time = MAX(definition->acceleration_time, 0.0001f);
-                s->move_to_target(_slider_target_position_full, _slider_movement_pattern_none, time);
+                s->move_to_target(_slider_target_on, _movement_pattern_linear, time);
             }
         }
         else if (s->m_target_position != 1)
@@ -220,7 +220,7 @@ bool giant_update_movement_speed(long object_index)
             if (remaining <= time)
             {
                 time = MAX(remaining, 0.001f);
-                s->move_to_target(_slider_target_position_one, _slider_movement_pattern_none, time);
+                s->move_to_target(_slider_target_off, _movement_pattern_linear, time);
             }
         }
     }
@@ -374,11 +374,11 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
             {
                 giant->buckling_state = k_giant_buckle_state_descending;
                 giant_setup_buckling_parameters(object_index);
-                slider->snap_to_target(_slider_target_position_one);
+                slider->snap_to_target(_slider_target_off);
                 if (!(fabsf(giant->buckling_slider_start) < k_real_epsilon))
                     slider->snap_to_position(giant->buckling_slider_start);
                 if (!settled)
-                    slider->move_to_target(_slider_target_position_full, (e_slider_movement_pattern)variant->buckle_lower_curve_type, buckle_duration);
+                    slider->move_to_target(_slider_target_on, (e_slider_movement_pattern)variant->buckle_lower_curve_type, buckle_duration);
                 long impulse = variant->descending_overlay_animation;
                 if (impulse != -1 && variant->descending_overlay_scale != 0.0f)
                 {
@@ -386,8 +386,8 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                     if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
                         manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
                     c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
-                    impulse_slider->snap_to_target(_slider_target_position_full);
-                    impulse_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, buckle_duration);
+                    impulse_slider->snap_to_target(_slider_target_on);
+                    impulse_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, buckle_duration);
                     manager->get_mixing_board_slider(8)->snap_to_position(variant->descending_overlay_scale);
                     giant_update_buckle_animation_frame(object_index, (s_giant_datum *)giant, &slider->m_value, manager, true);
                 }
@@ -422,8 +422,8 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                         if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
                             manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
                         c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
-                        impulse_slider->snap_to_target(_slider_target_position_full);
-                        impulse_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, buckled_duration);
+                        impulse_slider->snap_to_target(_slider_target_on);
+                        impulse_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, buckled_duration);
                         manager->get_mixing_board_slider(8)->snap_to_position(variant->paused_overlay_scale);
                     }
                     else
@@ -447,7 +447,7 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                     if (giant->buckling_timeout < 0.0f)
                     {
                         giant->buckling_timeout = 0.0f;
-                        slider->move_to_target(_slider_target_position_one, (e_slider_movement_pattern)variant->buckle_raise_curve_type, rise_duration);
+                        slider->move_to_target(_slider_target_off, (e_slider_movement_pattern)variant->buckle_raise_curve_type, rise_duration);
                         giant->buckling_state = k_giant_buckle_state_ascending;
                         manager->get_mixing_board_animation_channel(3)->reset();
                     }
@@ -549,11 +549,11 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
             if (filled)
             {
                 float time = MAX(definition->acceleration_time, 0.0001f);
-                slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_none, time);
+                slider->move_to_target(_slider_target_on, _movement_pattern_linear, time);
             }
             else
             {
-                slider->snap_to_target(_slider_target_position_full);
+                slider->snap_to_target(_slider_target_on);
             }
         }
         result = true;
@@ -583,8 +583,8 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
                     float state_time = ((const c_animation_manager *)manager)->get_authored_state_time();
                     float remaining = authored - state_time;
                     c_mixing_board_slider *duration_slider = manager->get_mixing_board_slider(7);
-                    duration_slider->snap_to_target(_slider_target_position_one);
-                    duration_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_ease_in, remaining);
+                    duration_slider->snap_to_target(_slider_target_off);
+                    duration_slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_out, remaining);
                     manager->get_mixing_board_slider(8)->snap_to_position(entry->descending_overlay_scale);
                 }
             }

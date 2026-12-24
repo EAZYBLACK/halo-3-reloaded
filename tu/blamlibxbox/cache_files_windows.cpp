@@ -729,7 +729,7 @@ extern "C" bool cached_map_file_open(s_cached_map_file *file, const char *path)
     c_synchronized_long done(0);
     s_create_file_task task;
     async_create_file(path, access, disposition, attributes, _async_category_none,
-            _async_priority_blocking_below_sound, (s_file_handle
+            _async_priority_blocking_generic, (s_file_handle
         *)&file->handle, &task);
     while (async_create_file_callback((s_async_task *)&task) != _async_completion_done)
         ;
@@ -753,7 +753,7 @@ extern "C" bool cached_map_file_open(s_cached_map_file *file, const char *path)
         }
 #endif
         async_create_file(path, access, _file_open_disposition_open_existing, attributes | 8, _async_category_none,
-            _async_priority_blocking_below_sound,
+            _async_priority_blocking_generic,
             (s_file_handle *)&file->overlapped_handle, &task);
         while (async_create_file_callback((s_async_task *)&task) != _async_completion_done)
             ;
@@ -802,14 +802,14 @@ extern "C" void cached_map_file_close(long index)
         g_asynchronous_io_arena.close_file(slot);
         c_synchronized_long done(0);
         cache_files_windows_async_close_file(handle, _async_category_none,
-            _async_priority_blocking_below_sound, &done);
+            _async_priority_blocking_generic, &done);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
     }
     if (cache_files_windows_file_handle_valid(overlapped) && overlapped != handle)
     {
         c_synchronized_long done(0);
         cache_files_windows_async_close_file(overlapped, _async_category_none,
-            _async_priority_blocking_below_sound, &done);
+            _async_priority_blocking_generic, &done);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
     }
 #else
@@ -817,12 +817,12 @@ extern "C" void cached_map_file_close(long index)
     {
         c_synchronized_long done(0);
         cache_files_windows_async_close_file(file->handle, _async_category_none,
-            _async_priority_blocking_below_sound, &done);
+            _async_priority_blocking_generic, &done);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         file->handle = (void *)-1;
         g_asynchronous_io_arena.close_file(file->bulk_read_handle);
         cache_files_windows_async_close_file(file->overlapped_handle, _async_category_none,
-            _async_priority_blocking_below_sound, &done);
+            _async_priority_blocking_generic, &done);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         file->overlapped_handle = (void *)-1;
     }
@@ -1201,7 +1201,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
                     unsigned long async_size;
                     async_get_file_size(cache_files_windows_handle_from_slot((void *)file->handle), &async_size,
                                         _async_category_none,
-            _async_priority_blocking_below_sound, &size_done);
+            _async_priority_blocking_generic, &size_done);
                     internal_async_yield_until_done(&size_done, simple_yield_function, 0, 0, 0, 0);
                     if (async_size != cached_map_file_get_size((e_map_file_index)index))
                         valid = false;
@@ -1719,7 +1719,7 @@ extern "C" bool cache_file_copy_do_action()
         if (cache_files_windows_file_handle_valid(g_cache_files_windows_pending_load.source_file_handle))
             g_cache_files_windows_pending_load.task_id = cache_files_windows_async_close_source(
                 g_cache_files_windows_pending_load.source_file_handle, _async_category_none,
-            _async_priority_blocking_below_sound,
+            _async_priority_blocking_generic,
                 (c_synchronized_long *)&g_cache_files_windows_pending_load.task_done);
         next_state = _cache_file_copy_finish;
         break;
@@ -1796,7 +1796,7 @@ void cache_files_windows_stop_copying()
     {
         if (!load.task_done.peek())
         {
-            async_task_change_priority(load.task_id, _async_priority_blocking_below_sound);
+            async_task_change_priority(load.task_id, _async_priority_blocking_generic);
             internal_async_yield_until_done(&load.task_done, simple_yield_function, 0, 0, 0, 0);
         }
         load.finish_reason = _cache_file_copy_cancelled;

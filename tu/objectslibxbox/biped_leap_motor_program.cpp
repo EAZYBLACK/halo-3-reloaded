@@ -213,7 +213,7 @@ void leap_animation_update(long object_index, s_animation_control_data *control)
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
         c_mixing_board_slider *slider = animation->get_mixing_board_slider(0);
         c_mixing_board_slider *overlay_slider = animation->get_mixing_board_slider(3);
-        overlay_slider->snap_to_target(_slider_target_position_one);
+        overlay_slider->snap_to_target(_slider_target_off);
         slider->snap_to_position(overlay);
     }
 }

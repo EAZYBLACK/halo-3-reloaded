@@ -468,7 +468,7 @@ void c_rasterizer::draw_textured_transparent_quad(const rasterizer_vertex_transp
             g_current_alpha_blend_mode = _alpha_blend_alpha_blend;
             rasterizer_set_alpha_blend_mode(g_device, _alpha_blend_alpha_blend);
         }
-        c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read_only);
+        c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(g_device, 0);
         D3DDevice_SetVertexDeclaration(
             g_device, rasterizer_get_vertex_declaration(_vertex_type_transparent, _transfer_vector_vertex_none, _entry_point_default));
@@ -489,7 +489,7 @@ void c_rasterizer::draw_textured_screen_quad(const rasterizer_vertex_screen *ver
     D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
     D3DDevice_SetIndices(g_device, 0);
     D3DDevice_DrawVerticesUP(g_device, (D3DPRIMITIVETYPE)5, 4, vertices, 20);
-    c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read);
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
@@ -1153,7 +1153,7 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
                 D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(),
                     rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
                 c_rasterizer::draw_textured_screen_triangle_list(vertices, vertex_count / 3);
-                c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+                c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
                 return;
             }
 #endif
@@ -1252,7 +1252,7 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
             c_rasterizer::set_pixel_shader_constant(168, 4, transforms.transform2);
         }
         rasterizer_draw_screen_grid();
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
         c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
         c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);

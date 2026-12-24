@@ -427,8 +427,8 @@ void vehicle_hover(long vehicle_index, bool hover)
 {
     if (vehicle_index != NONE) {
         vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
-        bool was_hovering = vehicle->vehicle.m_flags.test(_vehicle_hover_bit);
-        vehicle->vehicle.m_flags.set(_vehicle_hover_bit, hover);
+        bool was_hovering = vehicle->vehicle.m_flags.test(_vehicle_hovering_bit);
+        vehicle->vehicle.m_flags.set(_vehicle_hovering_bit, hover);
         if (was_hovering != hover) {
             if (vehicle->object.havok_component_index != NONE) {
                 c_havok_component *havok_component = vehicles_hover_havok_component_get(vehicle->object.havok_component_index);

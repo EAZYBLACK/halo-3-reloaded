@@ -667,7 +667,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
             real_matrix4x3 matrix;
             object_get_world_matrix(object_index, &matrix);
             matrix.position = *position;
-            collides = havok_world_shape_collides(&capsule, biped->object.havok_component_index, &matrix, _havok_group_biped);
+            collides = havok_world_shape_collides(&capsule, biped->object.havok_component_index, &matrix, _havok_group_bipeds);
         }
         if (collides)
             result = _simulation_game_position_update_result_adjust_velocity;

@@ -1159,7 +1159,7 @@ bool c_simulation_object_entity_definition::object_update_encode(bool initial_up
                         packet->write_integer("node", state_data->parent_node_index, 8);
                         packet->write_bool("initial-attachment", state_data->initial_attachment);
                         simulation_write_quantized_node_space_position(packet, &state_data->position_at_attachment_time,
-                            _simulation_node_space_encoding_type_world, 16);
+                            _simulation_node_space_encoding_default, 16);
                         packet->write_axes("attachment-axes", &state_data->forward_at_attachment_time, &state_data->up_at_attachment_time);
                     }
                 }
@@ -1178,7 +1178,7 @@ bool c_simulation_object_entity_definition::object_update_encode(bool initial_up
                     packet->write_integer("node", state_data->parent_node_index, 8);
                     packet->write_bool("initial-attachment", state_data->initial_attachment);
                     simulation_write_quantized_node_space_position(packet, &state_data->position_at_attachment_time,
-                        _simulation_node_space_encoding_type_world, 16);
+                        _simulation_node_space_encoding_default, 16);
                     packet->write_axes("attachment-axes", &state_data->forward_at_attachment_time, &state_data->up_at_attachment_time);
                 }
             }

@@ -82,7 +82,12 @@ const long k_achievement_name_ids[k_number_of_achievements] = {
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/logic/port_matchmaking_search.h"
 #endif
-enum e_life_cycle_matchmaking_find_match_role { _life_cycle_matchmaking_find_match_role_none = 1, _life_cycle_matchmaking_find_match_role_gather = 2 };
+enum e_life_cycle_matchmaking_find_match_role
+{
+    _life_cycle_matchmaking_find_match_role_client = 0,
+    _life_cycle_matchmaking_find_match_role_search,
+    _life_cycle_matchmaking_find_match_role_search_gather
+};
 
 namespace {
 static __forceinline const c_hopper_configuration *matchmaking_start_get_current_hopper_configuration()
@@ -193,7 +198,7 @@ bool c_life_cycle_state_handler_matchmaking_start::squad_allowed_to_start_matchm
 }
 e_life_cycle_matchmaking_find_match_role c_life_cycle_state_handler_matchmaking_start::determine_matchmaking_find_match_role(bool force_gather)
 {
-    e_life_cycle_matchmaking_find_match_role role = _life_cycle_matchmaking_find_match_role_none;
+    e_life_cycle_matchmaking_find_match_role role = _life_cycle_matchmaking_find_match_role_search;
     if (online_get_nat_type() != _online_nat_type_strict)
     {
 #if !defined(_XBOX) || defined(__clang__)
@@ -204,7 +209,7 @@ e_life_cycle_matchmaking_find_match_role c_life_cycle_state_handler_matchmaking_
 #endif
         if (force_gather)
         {
-            role = _life_cycle_matchmaking_find_match_role_gather;
+            role = _life_cycle_matchmaking_find_match_role_search_gather;
         }
         else
         {
@@ -215,7 +220,7 @@ e_life_cycle_matchmaking_find_match_role c_life_cycle_state_handler_matchmaking_
             float random = _real_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
             float gather_chance = matchmaking_start_compute_gather_chance(player_count);
             if (random <= gather_chance)
-                role = _life_cycle_matchmaking_find_match_role_gather;
+                role = _life_cycle_matchmaking_find_match_role_search_gather;
         }
     }
     return role;
@@ -610,7 +615,7 @@ void c_life_cycle_state_handler_matchmaking_start::update()
                 {
                     if (session_has_minimum_player_count_to_start_game_in_hopper(squad_session))
                     {
-                        m_search_count = _life_cycle_matchmaking_find_match_role_gather;
+                        m_search_count = _life_cycle_matchmaking_find_match_role_search_gather;
                     }
                     else
                     {

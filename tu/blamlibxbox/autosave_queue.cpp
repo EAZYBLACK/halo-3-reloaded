@@ -312,7 +312,7 @@ extern "C" void levels_begin_dlc_enumeration(void)
     task.enumeration.stage = 0;
     task.enumeration.content_item_index = -1;
     task.enumeration.enumeration_data = &g_level_globals.enumeration_file_data;
-    g_level_globals.enumeration_task_id = async_task_add_ex(_async_priority_blocking_generic,
+    g_level_globals.enumeration_task_id = async_task_add_ex(_async_priority_important_non_blocking,
         &task.async_task, _async_category_saved_games,
         reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_dlc_enumeration_callback),
         &g_level_globals.enumeration_complete, true);
@@ -559,7 +559,7 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
                         queue->m_screenshot_load_content_item_index = content_item;
                         if (content_item != -1 && content_catalogue_content_item_mount(catalogue, content_item, true)) {
                             long task = async_read_entire_file(path, queue->m_screenshot_load_buffer, queue->m_screenshot_load_buffer_length, &queue->m_screenshot_load_file_size,
-                                                     _async_category_saved_games, _async_priority_blocking_generic, &queue->m_task_success,
+                                                     _async_category_saved_games, _async_priority_important_non_blocking, &queue->m_task_success,
                                                      &queue->m_task_done);
                             queue->m_screenshot_async_task = task;
                             if (task != -1) {
@@ -916,7 +916,7 @@ extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long 
         queue->category = category;
         queue->cancel.set(0);
         queue->state.set(_autosave_queue_purge_state_start);
-        queue->thread_id = async_task_add_ex(_async_priority_blocking_generic,
+        queue->thread_id = async_task_add_ex(_async_priority_important_non_blocking,
         &task.async_task, _async_category_saved_games,
         reinterpret_cast<e_async_completion (*)(s_async_task *)>(autosave_queue_enumerator_async_do_enumerate),
         &queue->done, true);

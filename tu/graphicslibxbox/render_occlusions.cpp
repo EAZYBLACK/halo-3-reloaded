@@ -133,7 +133,7 @@ static __forceinline void render_occlusions_pop_object_marker()
 
 static __forceinline void render_occlusions()
 {
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     long first = g_render_structure_globals.cluster_markers[g_render_structure_globals.depth];

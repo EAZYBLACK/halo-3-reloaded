@@ -2096,9 +2096,9 @@ static __forceinline e_simulation_node_space_encoding_type simulation_game_actio
     switch (((s_object_header *)headers->data)[datum_index_to_absolute_index(object_index)].object_type)
     {
     case 0:
-        return _simulation_node_space_encoding_type_object;
+        return _simulation_node_space_encoding_biped;
     default:
-        return _simulation_node_space_encoding_type_world;
+        return _simulation_node_space_encoding_default;
     }
 }
 // @address 0x3c0e20 simulation_action_weapon_fire

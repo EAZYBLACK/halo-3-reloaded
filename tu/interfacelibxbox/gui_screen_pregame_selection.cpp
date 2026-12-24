@@ -925,7 +925,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
         desc.task.content_item_index = -1;
         desc.task.file_size = 0;
         desc.task.completion = &screen->m_async_task_success;
-        copy_task_id = async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&desc, _async_category_saved_games,
+        copy_task_id = async_task_add_ex(_async_priority_important_non_blocking, (s_async_task *)&desc, _async_category_saved_games,
             (e_async_completion (*)(s_async_task *))autosave_queue_copy_to_content_item_callback, &screen->m_async_task_signal, true);
         screen->m_copy_to_autosave_task = copy_task_id;
         if (!((copy_task_id == -1))) {

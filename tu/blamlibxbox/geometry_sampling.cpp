@@ -835,7 +835,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
         const s_render_method_postprocess_definition *definition = (const s_render_method_postprocess_definition *)method->postprocess.address;
         real_argb_color weights;
         real_argb_color color;
-        if (definition->sample_texture(s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_weights, geometry->texcoord, 3, &weights))
+        if (definition->sample_texture(s_render_method_postprocess_definition::_query_blend_map, geometry->texcoord, 3, &weights))
         {
             float weight = weights.red;
             float blue = 0.0f;
@@ -844,7 +844,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
             float total = 0.0f;
             if (weight > 0.0f)
             {
-                if (definition->sample_texture(s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_map, geometry->texcoord, 0, &color))
+                if (definition->sample_texture(s_render_method_postprocess_definition::_query_albedo_base_map_0, geometry->texcoord, 0, &color))
                 {
                     total = weight;
                     red = color.red * weight;
@@ -855,7 +855,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
             weight = weights.green;
             if (weight > 0.0f)
             {
-                if (definition->sample_texture(s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_map_green,
+                if (definition->sample_texture(s_render_method_postprocess_definition::_query_albedo_base_map_1,
                     geometry->texcoord, 0, &color))
                 {
                     total += weight;
@@ -867,7 +867,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
             weight = weights.blue;
             if (weight > 0.0f)
             {
-                if (definition->sample_texture(s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_map_blue,
+                if (definition->sample_texture(s_render_method_postprocess_definition::_query_albedo_base_map_2,
                     geometry->texcoord, 0, &color))
                 {
                     total += weight;
@@ -879,7 +879,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
             weight = weights.alpha;
             if (weight > 0.0f)
             {
-                if (definition->sample_texture(s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_map_alpha,
+                if (definition->sample_texture(s_render_method_postprocess_definition::_query_albedo_base_map_3,
                     geometry->texcoord, 0, &color))
                 {
                     total += weight;
@@ -900,7 +900,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
             color.red = 1.0f;
             color.green = 1.0f;
             color.blue = 1.0f;
-            definition->sample_texture(s_render_method_postprocess_definition::_runtime_queryable_property_diffuse_map, geometry->texcoord, 0, &color);
+            definition->sample_texture(s_render_method_postprocess_definition::_query_albedo_base_map_0, geometry->texcoord, 0, &color);
             real_vector4d constant;
             if (geometry_sampling_query_real_constant(definition, 4, &constant))
             {

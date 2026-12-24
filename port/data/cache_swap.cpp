@@ -668,7 +668,7 @@ static int lookup_resource_slice_target(const s_swap_ctx *ctx, const uint8_t *fi
             uint32_t fval = ctx->res_fixups[i].value;
             uint32_t ftype = fval >> 29;
             uint32_t foff  = fval & 0x1fffffffu;
-            /* _tag_resource_fixup_type_data (1): offset inside this resource's control_data slice */
+            /* _tag_resource_fixup_control_offset (1): offset inside this resource's control_data slice */
             if (ftype == 1u) {
                 if ((uint64_t)foff + byte_len > (uint64_t)ctx->res_size) {
                     return -1;

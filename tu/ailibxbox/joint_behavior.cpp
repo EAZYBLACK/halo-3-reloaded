@@ -169,7 +169,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
                     break;
                 }
                 if (actor->combat_status < 4) {
-                    long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_none);
+                    long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
                     if (prop_ref_index != -1) {
                         prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
                         desire = joint->participants[actor->invitations[iterator.index].slot].joint_priority;

@@ -763,7 +763,7 @@ static __forceinline bool notifications_kill_unit_is_action(s_object_header *hea
     unit_datum *unit = (unit_datum *)header->datum;
     return unit &&
         ((biped_datum *)unit)->biped.physics.get_mode() == c_character_physics_component::_mode_melee &&
-        ((biped_datum *)unit)->biped.physics.get_mode_melee()->is_fast();
+        ((biped_datum *)unit)->biped.physics.get_mode_melee()->is_uber_dash();
 }
 static __forceinline long notifications_kill_shared_lives(e_game_team team)
 {

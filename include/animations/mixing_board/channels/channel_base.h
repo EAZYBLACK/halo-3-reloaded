@@ -51,16 +51,16 @@ enum e_mixing_board_parent_slider_type {
 
 // Which fields two channel settings differ in (names from motor_animation.cpp, the owner of the comparisons).
 enum e_channel_settings_comparison_bits {
-    _comparison_channel_graph_bit,
-    _comparison_channel_definition_bit,
-    _comparison_channel_animation_bit,
-    _comparison_channel_playback_flags_bit,
-    _comparison_channel_location_bit,
-    _comparison_channel_flags_bit,
-    _comparison_playback_ratio_bit,
-    _comparison_playback_rate_bit,
-    _comparison_blend_ids_bit,
-    _comparison_blend_ratios_bit,
+    _new_graph_index,
+    _new_impulse_name,
+    _new_primary_animation_id,
+    _new_playback_flags,
+    _new_graph_location,
+    _new_pause_setting,
+    _new_playback_ratio,
+    _new_playback_speed,
+    _new_blend_id,
+    _new_blend_weight,
 };
 
 typedef void (*animation_node_orientations_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float);

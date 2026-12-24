@@ -63,12 +63,14 @@ struct s_render_method_postprocess_definition
 {
     enum e_runtime_queryable_property
     {
-        _runtime_queryable_property_diffuse_weights,
-        _runtime_queryable_property_diffuse_map,
-        _runtime_queryable_property_diffuse_map_green,
-        _runtime_queryable_property_diffuse_map_blue,
-        _runtime_queryable_property_diffuse_color,
-        _runtime_queryable_property_diffuse_map_alpha
+        _query_blend_map,
+        _query_albedo_base_map_0,
+        _query_albedo_base_map_1,
+        _query_albedo_base_map_2,
+        _query_albedo_color,
+        _query_albedo_base_map_3,
+        _query_alpha_map,
+        _query_pad
     };
     __forceinline bool query_sprite_bitmap(const s_render_method_texture **reference) const;
     bool sample_texture(e_runtime_queryable_property property, real_point2d point, long sampler, real_argb_color *color) const;

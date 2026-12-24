@@ -456,7 +456,7 @@ void biped_initialize_character_physics_move_input(long object_index, s_characte
         motor_system_biped_input_initialize_dead(input, physics, b3);
         break;
     case c_character_physics_component::_mode_sentinel:
-    case c_character_physics_component::_mode_sentinel_b: {
+    case c_character_physics_component::_mode_climbing: {
         unsigned short component_index = (unsigned short)biped->object.havok_component_index;
         const c_havok_component *component =
             datum_get<c_havok_component>(g_havok_component_data, component_index);
@@ -485,7 +485,7 @@ static __forceinline bool motor_system_biped_is_sentinel_mode(const c_character_
 {
     c_character_physics_component::e_mode mode = physics->get_mode();
     return mode == c_character_physics_component::_mode_sentinel
-        || mode == c_character_physics_component::_mode_sentinel_b;
+        || mode == c_character_physics_component::_mode_climbing;
 }
 
 static __forceinline bool motor_system_biped_is_physics_model_havok_component(const c_havok_component *component)
@@ -1030,7 +1030,7 @@ static __forceinline void motor_system_biped_input_snap_facing(c_character_physi
         component->get_mode_dead()->snap_facing(forward, up, input);
         break;
     case c_character_physics_component::_mode_sentinel:
-    case c_character_physics_component::_mode_sentinel_b:
+    case c_character_physics_component::_mode_climbing:
     case c_character_physics_component::_mode_melee:
         break;
     default:
@@ -1136,7 +1136,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
     arguments.position = &origin;
     c_character_physics_component *component = motor_system_biped_initialize_component_input(
         biped_index, input, arguments, biped, &definition->physics, biped->object.havok_component_index, animation_manager,
-        scale, _havok_group_biped,
+        scale, _havok_group_bipeds,
         motor_system_biped_initialize_flag_test(&biped->object.physics_flags, 7),
         facing_constrained,
         biped_flags,
@@ -1193,7 +1193,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         break;
     }
     case c_character_physics_component::_mode_sentinel:
-    case c_character_physics_component::_mode_sentinel_b: {
+    case c_character_physics_component::_mode_climbing: {
         real_point3d position;
         real_vector3d velocity;
         biped_get_sentinel_animation_node_position_and_velocity(biped_index, &position, &velocity);
@@ -1265,7 +1265,7 @@ bool motor_system_biped_physics_preupdate_moving(long object_index, s_character_
                 physics->get_mode_dead()->snap_facing(&biped->object.forward, &biped->object.up, input);
                 break;
             case c_character_physics_component::_mode_sentinel:
-            case c_character_physics_component::_mode_sentinel_b:
+            case c_character_physics_component::_mode_climbing:
             case c_character_physics_component::_mode_melee:
                 break;
             default:

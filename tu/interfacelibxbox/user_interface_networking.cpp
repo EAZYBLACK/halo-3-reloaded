@@ -1189,7 +1189,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
     c_start_menu_screen_widget *self = this;
     const c_start_menu_custom_message *message = (const c_start_menu_custom_message *)input_message;
     bool result = false;
-    if (message->m_message_type == _message_type_start_menu_custom) {
+    if (message->m_message_type == _message_type_screen_custom) {
         unsigned long state = (unsigned long)message->m_start_menu_message_type;
         if (state >= c_start_menu_custom_message::_message_type_replace_current_pane) {
             if (state != c_start_menu_custom_message::_message_type_replace_current_pane) {

@@ -164,7 +164,7 @@ extern "C" int animated_task_submit(long object_index, long task, const c_motor_
         long mode = request->m_animation.mode_name;
         long impulse = request->m_animation.animation;
         float speed = request->m_animation.interpolation;
-        if (motor_task_start_animation(object_index, (e_motor_task)task, request->action, impulse, mode, _unit_weapon_config_none, 0, speed, request->force()))
+        if (motor_task_start_animation(object_index, (e_motor_task)task, request->action, impulse, mode, k_unit_animation_current_weapon_config, 0, speed, request->force()))
         {
             if (request->m_animation.alignment_valid && object_get(object_index)->parent_object_index == -1)
                 unit_align_facing(object_index, &request->m_animation.alignment);
@@ -528,7 +528,7 @@ e_motor_result weapon_draw_submit(long object_index, const c_motor_request *requ
                     ::unit_animation_set_weapon(object_index, weapon_class, weapon_type, true);
                     if (!request->m_weapon_draw.immediate)
                         task = motor_task_start_animation(object_index, request->m_task, request->action, animation, mode,
-                            _unit_weapon_config_secondary, 12, k_standard_interpolation_time, true);
+                            k_unit_animation_primary_weapon_only, 12, k_standard_interpolation_time, true);
                     if (task)
                     {
                         result = _motor_persistent;
@@ -708,7 +708,7 @@ e_motor_result posture_animation_task_submit(long object_index, const c_motor_re
         long animation = request->m_animation.animation;
         e_action action = request->action;
         c_motor_task *task = motor_task_start_animation(
-            object_index, _motor_task_animation, action, animation, mode, _unit_weapon_config_none, 0, playback_speed, force);
+            object_index, _motor_task_animation, action, animation, mode, k_unit_animation_current_weapon_config, 0, playback_speed, force);
         if (task)
         {
             task->program = (e_motor_program)previous_program;
@@ -739,15 +739,15 @@ e_motor_result leap_recovery_task_submit(long object_index, const c_motor_reques
 
 static __forceinline c_motor_task *motor_tasks_common_throw_first(long object_index, e_motor_task type, e_action action, float speed, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 112, 226, _unit_weapon_config_none, 0, speed, force);
+    return motor_task_start_animation(object_index, type, action, 112, 226, k_unit_animation_current_weapon_config, 0, speed, force);
 }
 static __forceinline c_motor_task *motor_tasks_common_throw_second(long object_index, e_motor_task type, e_action action, float speed, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 34, 226, _unit_weapon_config_none, 0, speed, force);
+    return motor_task_start_animation(object_index, type, action, 34, 226, k_unit_animation_current_weapon_config, 0, speed, force);
 }
 static __forceinline c_motor_task *motor_tasks_common_throw_third(long object_index, e_motor_task type, e_action action, float speed, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 34, 138, _unit_weapon_config_none, 0, speed, force);
+    return motor_task_start_animation(object_index, type, action, 34, 138, k_unit_animation_current_weapon_config, 0, speed, force);
 }
 
 // @address 0x3ac6b0 ?throw_grenade_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -780,7 +780,7 @@ e_motor_result throw_grenade_submit(long object_index, const c_motor_request *re
 
 static __forceinline c_motor_task *motor_tasks_common_start_stand(long object_index, e_motor_task type, e_action action, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 35, 226, _unit_weapon_config_none, 0, 0.13333334f, force);
+    return motor_task_start_animation(object_index, type, action, 35, 226, k_unit_animation_current_weapon_config, 0, 0.13333334f, force);
 }
 
 // @address 0x3ac850 throw_equipment_submit
@@ -795,7 +795,7 @@ extern "C" int throw_equipment_submit(long object_index, const c_motor_request *
     if (motor_tasks_common_start_stand(object_index, request->m_task, request->action, request->force()) != 0
         || (((motor_program = mover_get_motor_program(object_index)) == _motor_program_ground || motor_program == _motor_program_climb) &&
             ::motor_animation_get_mode_and_state(object_index, (long *)(&mode), (long *)(&state)) && mode != 138
-            && motor_task_start_animation(object_index, request->m_task, request->action, 35, 138, _unit_weapon_config_none, 0, speed, request->force()) != 0))
+            && motor_task_start_animation(object_index, request->m_task, request->action, 35, 138, k_unit_animation_current_weapon_config, 0, speed, request->force()) != 0))
     {
         result = _motor_persistent;
         if (object->parent_object_index == -1)
@@ -883,7 +883,7 @@ e_motor_result melee_task_submit(long object_index, const c_motor_request *reque
     const long animation = request->m_melee.melee_animation;
     const e_action action = request->action;
     e_motor_result result = _motor_result_failed;
-    c_motor_task *task = motor_task_start_animation(object_index, _motor_task_melee, action, animation, 226, _unit_weapon_config_none, 0, 0.0f, false);
+    c_motor_task *task = motor_task_start_animation(object_index, _motor_task_melee, action, animation, 226, k_unit_animation_current_weapon_config, 0, 0.0f, false);
     if (task)
     {
         result = _motor_persistent;

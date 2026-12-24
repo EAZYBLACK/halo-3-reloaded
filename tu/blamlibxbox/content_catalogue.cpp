@@ -1013,7 +1013,7 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
             task.controller_index = controller_index;
             task.content_item_index = content_catalogue_first_content_item_index(content_catalogue_get((e_controller_index)controller_index));
             catalogue->m_lock.set(0);
-            catalogue->last_content_index = async_task_add_ex(_async_priority_content_enumeration, (s_async_task *)&task,
+            catalogue->last_content_index = async_task_add_ex(_async_priority_background_important_user_task, (s_async_task *)&task,
                 _async_category_saved_games, (e_async_completion (*)(s_async_task *))content_catalogue_retrieve_content_item_metadata_callback,
                 &catalogue->m_lock, true);
             if (catalogue->last_content_index == -1)

@@ -629,7 +629,7 @@ extern "C" void levels_update(void)
             {
                 task.enumerate_levels.stage = 0;
                 task.enumerate_levels.enumeration_data = &g_level_globals.enumeration_file_data;
-                handle = async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_saved_games,
+                handle = async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_saved_games,
                     reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_dvd_enumeration_callback),
                     &g_level_globals.enumeration_complete, true);
                 g_level_globals.enumeration_task_id = handle;

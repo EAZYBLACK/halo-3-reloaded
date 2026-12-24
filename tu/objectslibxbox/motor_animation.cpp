@@ -299,10 +299,10 @@ c_goal_settings_comparison_flags s_animation_goal_settings::compare_goals(const 
 {
     c_goal_settings_comparison_flags result;
     result.clear();
-    result.set(_comparison_goal_field_0_bit, mode != other.mode);
-    result.set(_comparison_goal_field_1_bit, weapon_class != other.weapon_class);
-    result.set(_comparison_goal_field_2_bit, weapon_type != other.weapon_type);
-    result.set(_comparison_goal_field_3_bit, state != other.state);
+    result.set(_new_mode, mode != other.mode);
+    result.set(_new_weapon_class, weapon_class != other.weapon_class);
+    result.set(_new_weapon_type, weapon_type != other.weapon_type);
+    result.set(_new_state, state != other.state);
     return result;
 }
 
@@ -311,11 +311,11 @@ inline c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_base_cha
 {
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> result;
     result.clear();
-    result.set(_comparison_channel_graph_bit, m_graph_index != other.m_graph_index);
-    result.set(_comparison_channel_definition_bit, m_impulse_name != other.m_impulse_name);
-    result.set(_comparison_channel_animation_bit, m_animation_id != other.m_animation_id);
-    result.set(_comparison_channel_playback_flags_bit, m_playback_flags.get_unsafe() != other.m_playback_flags.get_unsafe());
-    result.set(_comparison_channel_location_bit, m_location != other.m_location);
+    result.set(_new_graph_index, m_graph_index != other.m_graph_index);
+    result.set(_new_impulse_name, m_impulse_name != other.m_impulse_name);
+    result.set(_new_primary_animation_id, m_animation_id != other.m_animation_id);
+    result.set(_new_playback_flags, m_playback_flags.get_unsafe() != other.m_playback_flags.get_unsafe());
+    result.set(_new_graph_location, m_location != other.m_location);
     return result;
 }
 
@@ -323,15 +323,15 @@ inline c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_base_cha
 c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_animation_channel_settings::compare_settings(const c_animation_channel_settings &other) const
 {
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> result = compare_base_settings(other);
-    result.set(_comparison_channel_flags_bit, m_flags.test(_channel_settings_paused_bit) != other.m_flags.test(_channel_settings_paused_bit));
-    result.set(_comparison_playback_ratio_bit, (float)fabs(m_playback_ratio - other.m_playback_ratio) >= 0.0001f);
-    result.set(_comparison_playback_rate_bit, (float)fabs(m_playback_speed - other.m_playback_speed) >= 0.0001f);
+    result.set(_new_pause_setting, m_flags.test(_channel_settings_paused_bit) != other.m_flags.test(_channel_settings_paused_bit));
+    result.set(_new_playback_ratio, (float)fabs(m_playback_ratio - other.m_playback_ratio) >= 0.0001f);
+    result.set(_new_playback_speed, (float)fabs(m_playback_speed - other.m_playback_speed) >= 0.0001f);
     for (long i = 0; i < 2; i++)
     {
         if (m_blended_animation_id[i] != other.m_blended_animation_id[i])
-            result.set(_comparison_blend_ids_bit, true);
+            result.set(_new_blend_id, true);
         if (m_blended_animation_weight[i] != other.m_blended_animation_weight[i])
-            result.set(_comparison_blend_ratios_bit, true);
+            result.set(_new_blend_weight, true);
     }
     return result;
 }
@@ -1337,7 +1337,7 @@ static __forceinline unsigned long motor_animation_start_playback_flags(long obj
 {
     unsigned long flags = k_motor_animation_start_default_flags;
     if (weapon_class == 486 || (weapon_class == 226 && motor_animation_start_unit_has_weapons(object_index))) {
-        if (unit_weapon_config == _unit_weapon_config_primary || unit_weapon_config == _unit_weapon_config_dual)
+        if (unit_weapon_config == k_unit_animation_dual_weapon_only || unit_weapon_config == k_unit_animation_secondary_weapon_only)
             flags |= k_motor_animation_start_flag_dual;
         else
             flags |= k_motor_animation_start_flag_single;
@@ -1356,14 +1356,14 @@ c_motor_task *motor_task_start_animation(long object_index, e_motor_task motor_t
     long weapon_type = 226;
     c_motor_task *result = 0;
     short retained_resources = 0;
-    e_motor_resource resource = (e_motor_resource)((unit_weapon_config == _unit_weapon_config_dual) + 2);
+    e_motor_resource resource = (e_motor_resource)((unit_weapon_config == k_unit_animation_secondary_weapon_only) + 2);
     c_animation_channel *channel = motor_animation_resource_get_channel(object_index, resource);
     if ((1 << object_header_get(object_index)->object_type & 0x1003) != 0) {
         s_motor_animation_start_weapons *weapons = (s_motor_animation_start_weapons *)((char *)object + object->unit.animation_storage.offset);
-        if (unit_weapon_config == _unit_weapon_config_primary || unit_weapon_config == _unit_weapon_config_dual) {
+        if (unit_weapon_config == k_unit_animation_dual_weapon_only || unit_weapon_config == k_unit_animation_secondary_weapon_only) {
             weapon_class = 486;
             weapon_type = weapons->weapon_type;
-        } else if (unit_weapon_config == _unit_weapon_config_secondary && block->m_current_goal.weapon_class == 486) {
+        } else if (unit_weapon_config == k_unit_animation_primary_weapon_only && block->m_current_goal.weapon_class == 486) {
             weapon_class = weapons->weapon_class;
             weapon_type = 226;
         }
@@ -1421,7 +1421,7 @@ bool motor_task_recursive_start_animation(long object_index, e_motor_task motor_
     object_datum *object = (object_datum *)object_header_get(object_index)->datum;
     c_animation_manager *block = (c_animation_manager *)((char *)object + object->animation.offset);
     if (block->m_current_goal.state != impulse &&
-        motor_task_start_animation(object_index, motor_task, action, impulse, 226, _unit_weapon_config_none, 0, 0.0f, ignore_allow) != 0)
+        motor_task_start_animation(object_index, motor_task, action, impulse, 226, k_unit_animation_current_weapon_config, 0, 0.0f, ignore_allow) != 0)
     {
         result = true;
         long child_index = object->first_child_object_index;

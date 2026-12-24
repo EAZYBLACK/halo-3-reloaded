@@ -671,7 +671,7 @@ void c_online_file_manager::stop()
     if (m_task_id != -1)
     {
         online_files_synchronized_set(&m_task_cancelled, 1);
-        async_task_change_priority(m_task_id, _async_priority_blocking_generic);
+        async_task_change_priority(m_task_id, _async_priority_important_non_blocking);
         internal_async_yield_until_done(&m_task_done, simple_yield_function, true, false, 0, 0);
         online_files_synchronized_set(&m_task_done.value, -1);
     }
@@ -857,7 +857,7 @@ void c_online_file_manager::start_enumerate_files()
     online_files_synchronized_set(&m_task_done.value, 0);
     online_files_synchronized_set(&m_task_succeeded, 0);
     online_files_synchronized_set(&m_task_cancelled, 0);
-    m_task_id = ::async_task_add_ex(_async_priority_predicted, &task, _async_category_online_files, async_do_enumerate_and_or_cleanup_files,
+    m_task_id = ::async_task_add_ex(_async_priority_background_user_task, &task, _async_category_online_files, async_do_enumerate_and_or_cleanup_files,
         &m_task_done, true);
     m_state = _transfer_state_enumerating_files;
 }
@@ -1011,7 +1011,7 @@ void c_online_file_manager::start_compressing_file(const s_queued_work_item_stat
     task.compress_file.writer = &m_writer;
     online_files_initialize_buffered_writer(task.compress_file.writer, task.compress_file.transfer.destination_file);
     task.compress_file.state = 0;
-    m_task_id = ::async_task_add_ex(_async_priority_predicted, &task, _async_category_online_files, async_do_compression, &m_task_done, true);
+    m_task_id = ::async_task_add_ex(_async_priority_background_user_task, &task, _async_category_online_files, async_do_compression, &m_task_done, true);
     m_state = 2;
 }
 
@@ -1035,7 +1035,7 @@ void c_online_file_manager::start_uploading_file(const s_queued_work_item_status
     task.upload_file.work_item = &m_transfer_data.upload.work_item;
     task.upload_file.url = m_transfer_data.upload.url;
     task.upload_file.url_size = sizeof(m_transfer_data.upload.url);
-    m_task_id = ::async_task_add_ex(_async_priority_predicted, &task, _async_category_online_files, async_do_upload, &m_task_done, true);
+    m_task_id = ::async_task_add_ex(_async_priority_background_user_task, &task, _async_category_online_files, async_do_upload, &m_task_done, true);
     m_state = 3;
 }
 
@@ -1062,7 +1062,7 @@ void c_online_file_manager::start_downloading_file(const s_queued_work_item_stat
     task.download_file.writer = &m_writer;
     task.download_file.start_time = GetTickCount();
     online_files_initialize_buffered_writer(task.download_file.writer, task.download_file.transfer.destination_file);
-    m_task_id = ::async_task_add_ex(_async_priority_predicted, &task, _async_category_online_files, async_do_download, &m_task_done, true);
+    m_task_id = ::async_task_add_ex(_async_priority_background_user_task, &task, _async_category_online_files, async_do_download, &m_task_done, true);
     m_state = 4;
 }
 
@@ -1091,7 +1091,7 @@ void c_online_file_manager::start_decompressing_file(const s_queued_work_item_st
     task.decompress_file.stream = &m_transfer_data.compression.stream;
     task.decompress_file.bytes_written = 0;
     task.decompress_file.bytes_read = 0;
-    m_task_id = ::async_task_add_ex(_async_priority_predicted, &task, _async_category_online_files, async_do_decompression, &m_task_done, true);
+    m_task_id = ::async_task_add_ex(_async_priority_background_user_task, &task, _async_category_online_files, async_do_decompression, &m_task_done, true);
     m_state = 5;
 }
 
@@ -1178,7 +1178,7 @@ void c_online_files_active_transfer_tracker::start_enumerate_files()
     m_transfers_list_changed = false;
     online_files_synchronized_set(&m_task_done, 0);
     online_files_synchronized_set(&m_enumeration_done, 0);
-    m_task_id = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_online_files, async_do_enumerate_files,
+    m_task_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_online_files, async_do_enumerate_files,
         (c_synchronized_long *)&m_task_done, true);
     m_state = 1;
 }
@@ -3299,7 +3299,7 @@ void c_online_files_enqueuer::update(bool *changed)
                     task.enqueue_transfer.filename[255] = 0;
                     task.enqueue_transfer.success = &m_success.value;
                     online_files_synchronized_set(&m_success.value, 0);
-                    m_task_id = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_online_files,
+                    m_task_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_online_files,
                         c_online_files_enqueuer::enqueue_callback(), &m_enqueue_for_transfer_async_task_signal, true);
                 }
             }
@@ -3318,7 +3318,7 @@ extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1)
     if (control->m_task_id != -1)
     {
         online_files_synchronized_set(&control->m_task_cancelled, 1);
-        async_task_change_priority(control->m_task_id, _async_priority_blocking_generic);
+        async_task_change_priority(control->m_task_id, _async_priority_important_non_blocking);
         internal_async_yield_until_done(&control->m_task_done, simple_yield_function, 1, 0, 0, 0);
         control->m_task_id = -1;
     }
@@ -3326,7 +3326,7 @@ extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1)
     s_async_task task;
     memset(&task, 0, sizeof(task));
     strncpy(task.delete_transfer_files.filename, p1, sizeof(task.delete_transfer_files.filename));
-    control->m_download_id = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_online_files,
+    control->m_download_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_online_files,
         online_file_manager_async_do_cancel_transfer, &control->m_download_status, true);
 }
 
@@ -3346,7 +3346,7 @@ void c_online_file_manager::bump_transfer_priority(char const *p0)
     this->m_upstream_quota = this->m_upstream_quota + 1;
     task.bump_transfer_priority.priority = this->m_upstream_quota;
 
-    this->m_upload_id = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_online_files,
+    this->m_upload_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_online_files,
         c_online_file_manager::async_do_bump_transfer_priority, &m_upload_status, true);
 }
 

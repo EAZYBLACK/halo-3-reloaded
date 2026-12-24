@@ -1278,12 +1278,12 @@ static __forceinline bool animation_manager_facial_has_frames(const c_facial_ani
 }
 static __forceinline bool animation_manager_facial_needs_update(const c_facial_animation_channel *channel)
 {
-    // match: 0x2a0de8: the guarded flag tests extract the gesture bit before the branch on the emotion bit.
-    bool emotion_in_progress = channel->m_state_flags.valid_bit(_facial_animation_state_emotion_bit) &&
-        channel->m_state_flags.test(_facial_animation_state_emotion_bit);
-    bool gesture_in_progress = channel->m_state_flags.valid_bit(_facial_animation_state_gesture_bit) &&
-        channel->m_state_flags.test(_facial_animation_state_gesture_bit);
-    return emotion_in_progress || gesture_in_progress || animation_manager_facial_has_frames(channel) || channel->m_sound_index != -1;
+    // match: 0x2a0de8: the guarded flag tests extract the emotion bit before the branch on the lipsync bit.
+    bool lipsync_weights_nonzero = channel->m_state_flags.valid_bit(k_facial_animation_state_lipsync_weights_nonzero_bit) &&
+        channel->m_state_flags.test(k_facial_animation_state_lipsync_weights_nonzero_bit);
+    bool emotion_weights_nonzero = channel->m_state_flags.valid_bit(k_facial_animation_state_emotion_weights_nonzero_bit) &&
+        channel->m_state_flags.test(k_facial_animation_state_emotion_weights_nonzero_bit);
+    return lipsync_weights_nonzero || emotion_weights_nonzero || animation_manager_facial_has_frames(channel) || channel->m_sound_index != -1;
 }
 
 #ifdef HALO3_64BIT

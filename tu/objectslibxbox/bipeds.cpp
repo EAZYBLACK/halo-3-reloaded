@@ -797,7 +797,7 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
                 result = false;
                 break;
         }
-        if (unit_animation_allows_playback_adjustment(unit_index, _animation_playback_complete_bit))
+        if (unit_animation_allows_playback_adjustment(unit_index, _disable_mode_ik))
             result = false;
     }
     return result;
@@ -1415,7 +1415,7 @@ void biped_enter_posture_physics(long biped_index, const real_point3d *position,
 void biped_enter_climbing_physics(long biped_index, const real_point3d *position)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
-    biped->biped.physics.set_mode(c_character_physics_component::_mode_sentinel_b);
+    biped->biped.physics.set_mode(c_character_physics_component::_mode_climbing);
     object_set_position_direct(biped_index, position, 0, 0, 0, false);
 }
 
@@ -1472,7 +1472,7 @@ void biped_exit_invisible_crouched_uber_melee(long biped_index)
             {
                 long ending_iteration_index;
                 const phys_shape *shape = (const phys_shape *)&((s_character_physics_capsule *)definition->physics.pills.address)->shape;
-                if (component->rigid_body_calculate_fixed_position_along_z(rigid_body_index, _havok_group_biped, shape,
+                if (component->rigid_body_calculate_fixed_position_along_z(rigid_body_index, _havok_group_bipeds, shape,
                         bipeds_biped_calculate_uber_melee_z_offset_per_tick(), melee->get_exit_invisible_crouched_uber_melee_offset(),
                         &ending_iteration_index))
                 {
@@ -2929,7 +2929,7 @@ static __forceinline bool bipeds_sight_suppressed_camera(long unit_index)
     c_character_physics_component *physics = &((biped_datum *)object_get_and_verify_type(unit_index, 1))->biped.physics;
     bool result = false;
     if (physics->get_mode() == c_character_physics_component::_mode_melee &&
-        physics->get_mode_melee()->has_suppressed_camera())
+        physics->get_mode_melee()->is_running_invisible_crouched_uber_melee())
         result = true;
     return result;
 }
@@ -3219,7 +3219,7 @@ void biped_postprocess_node_matrices(long biped_index, long node_count, real_mat
     {
         bool vehicle_ik = unit_animation_allows_vehicle_ik(biped_index);
         bool weapon_ik = unit_animation_allows_weapon_ik(biped_index);
-        bool interpolate = !unit_animation_allows_playback_adjustment(biped_index, _animation_playback_flag_none);
+        bool interpolate = !unit_animation_allows_playback_adjustment(biped_index, _disable_interpolation_in);
         if (bipeds_unit_is_dual_wielding(biped_index))
             weapon_ik = false;
         c_mixing_board_slider *vehicle_slider = animation->get_mixing_board_slider(6);
@@ -3228,16 +3228,16 @@ void biped_postprocess_node_matrices(long biped_index, long node_count, real_mat
         c_mixing_board_slider *weapon_slider = animation->get_mixing_board_slider(5);
         if (weapon_ik)
         {
-            weapon_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_full_ease_in, 0.13333334f);
+            weapon_slider->move_to_target(_slider_target_on, _movement_pattern_full_ease_in, 0.13333334f);
             mixing_board_slider_update(weapon_slider);
         }
         else if (interpolate)
         {
-            weapon_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, 0.06666667f);
+            weapon_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, 0.06666667f);
             mixing_board_slider_update(weapon_slider);
         }
         else
-            weapon_slider->snap_to_target(_slider_target_position_one);
+            weapon_slider->snap_to_target(_slider_target_off);
         process_weapon_ik(biped_index, biped->object.parent_object_index, node_count, node_matrices);
         if (biped->unit.current_weapon_index != NONE && bipeds_weapon_is_valid(animation))
         {
@@ -3259,10 +3259,10 @@ void biped_postprocess_node_matrices(long biped_index, long node_count, real_mat
         c_mixing_board_slider *aiming_slider = animation->get_mixing_board_slider(7);
         if (aiming_ik)
         {
-            aiming_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_light_ease_in_and_out, interpolation_time);
+            aiming_slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_in_and_out, interpolation_time);
             return;
         }
-        aiming_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_light_ease_in_and_out, 0.06666667f);
+        aiming_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_in_and_out, 0.06666667f);
     }
 }
 
@@ -3271,16 +3271,16 @@ static __forceinline float bipeds_update_vehicle_ik_slider(c_mixing_board_slider
 {
     if (enabled)
     {
-        slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_light_ease_in_and_out, interpolation_time);
+        slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_in_and_out, interpolation_time);
         mixing_board_slider_update(slider);
     }
     else if (interpolate)
     {
-        slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_light_ease_in_and_out, 0.06666667f);
+        slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_in_and_out, 0.06666667f);
         mixing_board_slider_update(slider);
     }
     else
-        slider->snap_to_target(_slider_target_position_one);
+        slider->snap_to_target(_slider_target_off);
     return interpolation_time;
 }
 

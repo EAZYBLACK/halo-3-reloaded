@@ -10,10 +10,12 @@
 
 enum e_facial_animation_state_flags
 {
-    _facial_animation_state_emotion_bit,
-    _facial_animation_state_gesture_bit,
-    _facial_animation_state_lipsync_bit,
-    k_facial_animation_state_flags
+    k_facial_animation_state_lipsync_weights_nonzero_bit,
+    k_facial_animation_state_emotion_weights_nonzero_bit,
+    k_facial_animation_state_switching_on_bit,
+    k_facial_animation_state_cinematic_bit,
+
+    k_number_of_facial_animation_state_bits
 };
 
 #include "animations/mixing_board/channels/facial_animation_value.h"
@@ -90,7 +92,7 @@ public:
     t_short_fixed<8> m_blink_countdown_limit;
     t_short_fixed<8> m_blink_weight;
     c_flags_no_init<e_facial_animation_settings_flags, unsigned char, 3> m_settings_flags;
-    c_flags_no_init<e_facial_animation_state_flags, unsigned char, k_facial_animation_state_flags> m_state_flags;
+    c_flags_no_init<e_facial_animation_state_flags, unsigned char, k_number_of_facial_animation_state_bits> m_state_flags;
 
 protected:
     bool update();

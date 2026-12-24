@@ -141,7 +141,7 @@ bool clump_dialogue_event_allowed(
     long clump_index, long prop_index, bool flag, e_prop_dialogue_event event, short *dialogue_index, e_dialogue_state *dialogue_state)
 {
  clump_datum *clump=datum_get<clump_datum>(tls_clump_data(),clump_index);
- e_dialogue_state next_state=dialogue_state_none;
+ e_dialogue_state next_state=_prop_dialogue_state_none;
  bool allowed=false;
  switch(event) {
  case _prop_dialogue_event_sighted:
@@ -175,8 +175,8 @@ bool clump_dialogue_event_allowed(
   }
   break;
  case _prop_dialogue_event_died:
-  if(clump->dialogue_state!=dialogue_state_6) {
-   next_state=dialogue_state_6;
+  if(clump->dialogue_state!=_prop_dialogue_state_dead) {
+   next_state=_prop_dialogue_state_dead;
    allowed=true;
   }
   break;
@@ -253,11 +253,11 @@ bool actor_dialogue_event(long actor_index,short event,long target,e_dialogue_st
  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(),actor_index);
  if(actor->unit_index!=-1) {
   bool allowed;
-  if(state!=dialogue_state_none) {
+  if(state!=_prop_dialogue_state_none) {
    allowed=false;
    if(actor->clump_index!=-1) allowed=clump_dialogue_allowed(actor->clump_index,-1,state);
   }
-  if(state==dialogue_state_none || allowed) {
+  if(state==_prop_dialogue_state_none || allowed) {
    c_dialogue_event dialogue_event(event,actor->unit_index,target,-1,-1,0);
    dialogue_event.required_state=(int)state;
    result=::ai_dialogue_event(&dialogue_event);
@@ -299,7 +299,7 @@ void clump_dialogue_update(long clump_index) {
  if(!globals) return;
  clump_datum *clump=datum_get<clump_datum>(tls_clump_data(),clump_index);
  e_prop_dialogue_event event=prop_dialogue_event_none;
- e_dialogue_state next_state=dialogue_state_none;
+ e_dialogue_state next_state=_prop_dialogue_state_none;
  clump_actor_iterator actors;
  clump_actor_iterator_new(&actors,datum_get<clump_datum>(tls_clump_data(),clump_index));
  while(actor_datum *actor=prop_dialogue_actor_iterator_next(&actors)) {
@@ -309,7 +309,7 @@ void clump_dialogue_update(long clump_index) {
    if(ref->dialogue_ticks && --ref->dialogue_ticks==0) {
     ref->m_flags.set(_prop_ref_process_event_bit,true);
     if(ref->dialogue_event>event) {
-     e_dialogue_state state=dialogue_state_none;
+     e_dialogue_state state=_prop_dialogue_state_none;
      if(clump_dialogue_event_allowed(clump_index,ref->prop_index,false,(e_prop_dialogue_event)ref->dialogue_event,0,&state)) {
       event=(e_prop_dialogue_event)ref->dialogue_event;
       next_state=state;
