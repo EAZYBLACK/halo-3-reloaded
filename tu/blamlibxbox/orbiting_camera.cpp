@@ -100,7 +100,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         {
             observer_command->timer = 0.0f;
         }
-        observer_command->field_of_view = g_observer_default_field_of_view;
+        observer_command->horizontal_field_of_view = g_observer_default_field_of_view;
         observer_command->flags = 1;
         long controller_index = user_interface_controller_get_rumble_enabled(user_index);
         if (controller_index != -1 && camera_responding_gate((e_controller_index)controller_index) == 0)

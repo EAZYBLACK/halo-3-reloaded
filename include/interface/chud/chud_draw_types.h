@@ -112,11 +112,11 @@ struct s_widget_geometry
     real_point3d offset;
     real_euler_angles3d rotation;
     long texture_handle;
-    long render_type;
+    long texture_address_mode;
     union { struct { float x0, x1, y0, y1; }; real_rectangle2d bounds; };
     real_rectangle2d texture_bounds;
-    long character_count;
-    s_widget_geometry_character characters[96];
+    long quad_count;
+    s_widget_geometry_character quads[96];
 };
 struct s_chud_widget_render_data
 {
@@ -191,7 +191,7 @@ private:
 struct s_chud_cortana_effect_basis
 {
     real_point2d position;
-    real_vector2d velocity;
+    real_vector2d vec0;
 };
 
 class c_chud_cortana_effect;
@@ -212,7 +212,7 @@ public:
     void update(long user_index);
 
 private:
-    long object_index;
+    long m_suck_object_index;
     long m_suck_marker_id;
     bool m_suck_enabled;
     float m_range_multiplier;
@@ -236,7 +236,7 @@ private:
     };
     union
     {
-        struct { long m_state0; long m_far_config_flags; };
+        struct { long m_near_config_flags; long m_far_config_flags; };
         long m_states[2];
     };
     // The blended heading config contains twelve bounds followed by its sound reference.

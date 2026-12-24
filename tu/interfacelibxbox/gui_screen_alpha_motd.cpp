@@ -174,8 +174,8 @@ bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_con
             if (m_save_as) {
                 c_start_menu_game_editor *editor = m_editor;
                 start_menu_game_editor_request_save_variant_as(editor, message->get_controller());
-                editor->m_save_state = -1;
-                editor->m_dialog_action = 0;
+                editor->m_confirmation_action = -1;
+                editor->m_confirmation_result = 0;
             }
             else {
                 start_menu_game_editor_request_save_variant(m_editor, message);

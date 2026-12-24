@@ -199,7 +199,7 @@ bool c_active_transfers_datasource::get_string_id_value(long element_handle, lon
             {
             case _start_menu_string_status:
                 *value = -1;
-                switch (transfer->state)
+                switch (transfer->status_state)
                 {
                 case 1: *value = _start_menu_string_upload_pending; break;
                 case 2: *value = _start_menu_string_preparing_before_upload; break;
@@ -333,12 +333,12 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
             s_queued_work_item_status status;
             bool valid = transfers->get_transfer_status(item->get_element_handle(), &status);
             item->set_child_visible(_gui_bitmap_widget, _start_menu_string_transfers, valid);
-            long frame = valid && gui_start_menu_hq_transfers_is_in_progress(status.state);
+            long frame = valid && gui_start_menu_hq_transfers_is_in_progress(status.status_state);
             c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)item->get_child_widget(
                 _gui_bitmap_widget, _start_menu_string_transfers);
             if (icon != 0)
                 icon->set_sprite_frame(frame);
-            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap_widget, _start_menu_string_transfers, valid && status.state != 1 && status.state != 5);
+            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap_widget, _start_menu_string_transfers, valid && status.status_state != 1 && status.status_state != 5);
             if (progress_bitmap != 0)
                 gui_start_menu_hq_service_record_file_share_set_map_image(progress_bitmap, data, item->get_element_handle(), 1);
         }

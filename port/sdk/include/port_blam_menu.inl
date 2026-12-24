@@ -250,7 +250,7 @@ public:
     {
         m_slot_count = m_enumerator->get_quota_slot_count();
         for (long i = 0; i < m_slot_count; ++i) {
-            m_slots[i].type = 2;
+            m_slots[i].state = 2;
             m_slots[i].file = m_enumerator->get_file_share_slot(i)->description;
         }
     }
@@ -260,7 +260,7 @@ public:
         if (index < 0 || index >= m_slot_count) return false;
         if (browser->state <= 0 || (unsigned)index >= browser->page.count) {
             out->set(column == _start_menu_string_filename || column == _start_menu_string_name ?
-                     m_slots[index].file.metadata.name : L"");
+                     m_slots[index].file.metadata.display_name : L"");
             return true;
         }
         // The details panel uses the second metadata line for every file type.
@@ -311,10 +311,10 @@ public:
     {
         browser = &browsers[get_any_responding_controller()];
         m_owner_xuid = 0;
-        m_player_xuid = m_enumerator.m_share_xuid = (unsigned __int64)-256;
+        m_share_xuid = m_enumerator.m_share_xuid = (unsigned __int64)-256;
         m_quota_used = NONE;
-        m_content_available = true;
-        m_content_busy = false;
+        m_meets_file_share_requirements = true;
+        m_enumeration_failed = false;
         populate();
         c_gui_start_menu_hq_service_record_pane::initialize();
     }
@@ -383,16 +383,16 @@ public:
         for (unsigned i = 0; i < count; ++i) {
             auto &slot = m_enumerator.m_online_files[i];
             const auto &file = browser->page.files[i];
-            slot.state = 2;
+            slot.file_state = 2;
             auto &md = slot.description.metadata;
             md.unique_id = file.unique;
             md.file_type = file.type <= 13 ? file.type : 0;
             md.size_in_bytes = file.size;
             md.map_id = file.map;
-            md.game_engine_type = file.engine <= 10 ? file.engine : 0;
+            md.game_engine_index = file.engine <= 10 ? file.engine : 0;
             md.length_seconds = file.seconds;
             md.campaign_id = md.campaign_difficulty = NONE;
-            blam_text(file.name[0] ? file.name : "Untitled", md.name, 16);
+            blam_text(file.name[0] ? file.name : "Untitled", md.display_name, 16);
             csnzprintf(md.author, sizeof(md.author), "%s", file.author);
             csnzprintf(md.description, sizeof(md.description), "%s", file.description);
         }
@@ -403,16 +403,16 @@ public:
             if (browser->number > 1) marker(previous = count++, "Previous Page");
             if (browser->number < browser->page.pages) marker(next = count++, "Next Page");
         }
-        m_file_count = m_enumerator.m_visible_slots = m_enumerator.m_quota_slots = count;
+        m_slots_used = m_enumerator.m_visible_slots = m_enumerator.m_quota_slots = count;
     }
 
     void marker(long index, const char *name)
     {
         auto &slot = m_enumerator.m_online_files[index];
-        slot.state = 2;
+        slot.file_state = 2;
         auto &md = slot.description.metadata;
         md.map_id = md.campaign_id = NONE;
-        blam_text(name, md.name, 16);
+        blam_text(name, md.display_name, 16);
         csnzprintf(md.description, sizeof(md.description), "%s", name);
     }
 
@@ -491,7 +491,7 @@ public:
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, false);
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, false);
                 auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text_widget, _start_menu_string_display_name);
-                if (label && index < m_file_count) {
+                if (label && index < m_slots_used) {
                     label->set_visible(true);
                     label->set_text(index == next ? L">>" : index == previous ? L"<<" :
                                     browser->state < 0 ? L"!" : L"...");

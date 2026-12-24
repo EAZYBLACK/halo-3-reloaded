@@ -177,7 +177,7 @@ bool measure_text_ink(c_gui_text_widget *label, const pointer_hit &hit, rectangl
     draw.m_flags.set(c_draw_string::_text_flag_align_bottom, data.align_vertically);
     draw.m_bounds = data.bounds;
     draw.m_clip_bounds = data.clip_bounds;
-    draw.set_scale(data.scale);
+    draw.set_scale(data.glyph_scale);
     draw.m_tab_count = data.tab_count;
     memcpy(draw.m_tab_stops, data.tabs, data.tab_count * sizeof(data.tabs[0]));
 
@@ -614,7 +614,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
     if (!parent || parent->get_name() != _start_menu_string_start_menu)
         return false;
     auto *start = static_cast<c_start_menu_screen_widget *>(parent);
-    if (!start->m_root_pane_shown || start->m_breadcrumbs.count() != 1)
+    if (!start->m_is_rooted || start->m_breadcrumbs.count() != 1)
         return false;
     auto *tabs = start->get_child_list_widget(_start_menu_string_start_menu_sidebar);
     if (!tabs || !tabs->get_data())

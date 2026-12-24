@@ -25,10 +25,10 @@ struct s_matchmaking_session_properties
     long minimum_adjusted_skill_level;
     float average_mu;
     long average_experience;
-    union { unsigned long preferred_party_size_mask; c_flags_no_init<long, unsigned long, 32> preferred_party_sizes; };
-    union { unsigned long acceptable_party_size_mask; c_flags_no_init<long, unsigned long, 32> acceptable_party_sizes; };
+    union { unsigned long party_needed_mask; c_flags_no_init<long, unsigned long, 32> party_needed_flags; };
+    union { unsigned long party_can_join_mask; c_flags_no_init<long, unsigned long, 32> party_can_join_flags; };
     long good_host_count;
-    union { long maximum_peer_nat_type; long most_restrictive_nat_type; };
+    long most_restrictive_nat_type;
     long gamer_zone;
     long gamer_region;
     long language;
@@ -59,7 +59,7 @@ struct s_matchmaking_search_party_properties
 };
 
 typedef char matchmaking_good_host_count_offset[(offsetof(s_matchmaking_session_properties, good_host_count) == 0xa8) ? 1 : -1];
-typedef char matchmaking_maximum_peer_nat_type_offset[(offsetof(s_matchmaking_session_properties, maximum_peer_nat_type) == 0xac) ? 1 : -1];
+typedef char matchmaking_most_restrictive_nat_type_offset[(offsetof(s_matchmaking_session_properties, most_restrictive_nat_type) == 0xac) ? 1 : -1];
 
 typedef char matchmaking_session_properties_size[(sizeof(s_matchmaking_session_properties) == 196) ? 1 : -1];
 typedef char matchmaking_session_properties_player_count[(offsetof(s_matchmaking_session_properties, player_count) == 4) ? 1 : -1];

@@ -265,9 +265,9 @@ extern "C" void lens_flares_update(void)
     if (!((flare_index == -1))) {
         while ((flare_index != -1)) {
             if (current_frame - g_lens_flare_globals.entries[flare_index].frame > 1) {
-                g_lens_flare_globals.buckets[g_lens_flare_globals.links[flare_index]]--;
-                g_lens_flare_globals.links[flare_index] = -1;
-                g_lens_flare_globals.entry_count--;
+                g_lens_flare_globals.hash_entry_count[g_lens_flare_globals.original_hash_entry[flare_index]]--;
+                g_lens_flare_globals.original_hash_entry[flare_index] = -1;
+                g_lens_flare_globals.total_count--;
             }
             flare_index = ((c_lens_flare_hash_table *)&g_lens_flare_globals)->iterator_next(flare_index);
         }
@@ -576,9 +576,9 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
             const c_function_definition *function = &color_function->function;
             real_rgb_color color;
             float scalar = function->evaluate_scalar(current_time, 0.0f);
-            if (flare->element_type == 2 && flare->element_key1 != NONE && color_function->input_variable != _string_id_empty_string)
+            if (flare->element_type == 2 && flare->element_key1 != NONE && color_function->input_string_id != _string_id_empty_string)
             {
-                scalar = object_get_function_value_simple(flare->element_key1, color_function->input_variable, flare->tag_index);
+                scalar = object_get_function_value_simple(flare->element_key1, color_function->input_string_id, flare->tag_index);
             }
             function->evaluate_color(scalar, 1.0f, &color);
             modulation_color.red *= color.red;
@@ -593,9 +593,9 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
             const c_function_definition *function = &color_function->function;
             real_rgb_color color;
             float scalar = function->evaluate_scalar(flare->scale, 0.0f);
-            if (flare->element_type == 2 && flare->element_key1 != NONE && color_function->input_variable != _string_id_empty_string)
+            if (flare->element_type == 2 && flare->element_key1 != NONE && color_function->input_string_id != _string_id_empty_string)
             {
-                scalar = object_get_function_value_simple(flare->element_key1, color_function->input_variable, flare->tag_index);
+                scalar = object_get_function_value_simple(flare->element_key1, color_function->input_string_id, flare->tag_index);
             }
             function->evaluate_color(scalar, 1.0f, &color);
             modulation_color.red *= color.red;

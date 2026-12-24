@@ -95,8 +95,8 @@ struct boid_perch_entry_b {
 static __forceinline boid_state *flock_boid_link_block(creature_datum *creature)
 {
   boid_state *result = 0;
-  if (creature->creature.link_type == 1)
-    result = (boid_state *)((char *)creature + creature->creature.creature_reference.offset);
+  if (creature->creature.ai_state_type == 1)
+    result = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
   return result;
 }
 static __forceinline creature_datum *flock_boid_iterator_advance(flock_boid_iterator *iterator)
@@ -181,8 +181,8 @@ bool flock_remove_creature(long owner_index, long object_index)
     long current_index = *reference;
     creature_datum *object = (creature_datum *)((s_object_header *)tls_object_header_data()->data)[(unsigned short)current_index].datum;
     boid_state *link;
-    if (object->creature.link_type == 1)
-      link = (boid_state *)((char *)object + object->creature.creature_reference.offset);
+    if (object->creature.ai_state_type == 1)
+      link = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);
     else
       link = 0;
     if (current_index == object_index) {
@@ -209,7 +209,7 @@ void flock_update_bounding_box(long index)
   while ((c = flock_boid_iterator_advance(&it)) != 0) {
     object_datum *boid = (object_datum *)c;
     if (boid->parent_object_index == -1) {
-      real_point3d *p = &boid->position;
+      real_point3d *p = &boid->relative_position;
       bounds.x0 = bounds.x0 > p->x ? p->x : bounds.x0;
       bounds.x1 = bounds.x1 > p->x ? bounds.x1 : p->x;
       bounds.y0 = bounds.y0 > p->y ? p->y : bounds.y0;
@@ -507,7 +507,7 @@ bool flock_update_activation_status(long index)
   creature_datum *boid;
   while ((boid = flock_boid_iterator_advance(&it)) != 0) {
     object_header_datum *h = object_header_get(it.current_object_index);
-    boid_state *ai = boid->creature.link_type == 1 ? (boid_state *)((char *)boid + boid->creature.creature_reference.offset) : 0;
+    boid_state *ai = boid->creature.ai_state_type == 1 ? (boid_state *)((char *)boid + boid->creature.ai_state_storage.offset) : 0;
     bool active = (bool)(h->flags & 1);
     result |= active;
     if (ai) ai->active = active;
@@ -537,7 +537,7 @@ extern "C" void flock_reset_boid_update_timers(long flock_index)
   iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
   creature_datum *creature;
   while ((creature = flock_boid_iterator_advance(&iterator)) != 0) {
-    boid_state *link = creature->creature.link_type == 1 ? (boid_state *)((char *)creature + creature->creature.creature_reference.offset) : 0;
+    boid_state *link = creature->creature.ai_state_type == 1 ? (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset) : 0;
     if (link->perched && link->want_to_move_ticks == 0) {
       link->want_to_move_ticks = (short)ai_flocks_seconds_to_ticks_round(
           _real_random_range(tls_random_seed(), 0.0f, 1.0f));
@@ -876,8 +876,8 @@ void flock_update(long index)
     if (creature == 0)
         return;
     do {
-        if (creature->creature.link_type == 1) {
-            boid_state *link = (boid_state *)((char *)creature + creature->creature.creature_reference.offset);
+        if (creature->creature.ai_state_type == 1) {
+            boid_state *link = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
             if (link != 0) {
                 if (link->erase) {
                     object_delete(iterator.current_object_index);
@@ -962,8 +962,8 @@ extern "C" void flock_update_oldest_boid_target(long flock_index)
   if (selected != -1) {
     creature = (creature_datum *)object_get_and_verify_type(selected, NONE);
     boid_state *link;
-    if (creature->creature.link_type == 1)
-      link = (boid_state *)((char *)creature + creature->creature.creature_reference.offset);
+    if (creature->creature.ai_state_type == 1)
+      link = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
     else
       link = 0;
     link->target_update_ticks = 0;
@@ -1067,7 +1067,7 @@ extern "C" void boid_update_target(long flock_index, long object_index)
     flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
     creature_datum *object = (creature_datum *)object_get_and_verify_type(object_index, NONE);
     boid_flock_definition *definition = (boid_flock_definition *)tag_get(NONE, flock->definition_index);
-    boid_state *link = object->creature.link_type == 1 ? (boid_state *)((char *)object + object->creature.creature_reference.offset) : 0;
+    boid_state *link = object->creature.ai_state_type == 1 ? (boid_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
     scenario *scenario = global_scenario;
     s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->flocks.address)[flock->instance_index];
     if (instance->enemy_flock == -1) return;
@@ -1103,7 +1103,7 @@ extern "C" void boid_update_target(long flock_index, long object_index)
             } else distance = k_flock_zero;
             float dot = forward.i*direction.i + (forward.k*direction.k + forward.j*direction.j);
             float weight = k_flock_zero;
-            float limit = definition->attraction_distance;
+            float limit = definition->target_distance_max;
             float inner = limit * k_real_third;
             if (distance < limit || (previous && distance < limit * ai_flocks_target_hysteresis_scale())) {
                 if (distance > limit) weight = k_flock_zero;
@@ -1174,9 +1174,9 @@ void boid_update(long flock_index, long boid_index)
   creature_datum *object = (creature_datum *)object_get_and_verify_type(boid_index, NONE);
   boid_flock_definition *definition = (boid_flock_definition *)tag_get(NONE, flock->definition_index);
   s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)global_scenario->flocks.address)[flock->instance_index];
-  if (object->creature.link_type != 1)
+  if (object->creature.ai_state_type != 1)
     return;
-  boid_state *state = (boid_state *)((char *)object + object->creature.creature_reference.offset);
+  boid_state *state = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);
   if (!state)
     return;
   if (object->object.parent_object_index != -1)
@@ -1229,15 +1229,15 @@ void boid_update(long flock_index, long boid_index)
       scale = 0.005f;
     object_set_scale(boid_index, state->scale * scale, 0.0f, false);
   }
-  float steering = definition->fallback_weight;
+  float steering = definition->ave_throttle;
   float neighbor_radius = definition->neighbor_radius;
   float half_radius = neighbor_radius * 0.5f;
   short neighbor_count = 0;
   real_vector3d velocity;
   const real_vector3d *forward = &object->object.forward;
-  velocity.i = forward->i * definition->speed_factor;
-  velocity.j = forward->j * definition->speed_factor;
-  velocity.k = forward->k * definition->speed_factor;
+  velocity.i = forward->i * definition->forward_scale;
+  velocity.j = forward->j * definition->forward_scale;
+  velocity.k = forward->k * definition->forward_scale;
   real_point3d average = *global_origin3d;
   real_vector3d alignment = *global_zero_vector3d;
   real_vector3d separation = *global_zero_vector3d;
@@ -1254,7 +1254,7 @@ void boid_update(long flock_index, long boid_index)
     for (creature_datum *other = flock_boid_iterator_next(&boids); other; other = flock_boid_iterator_next(&boids)) {
       if ((creature_datum *)other == object)
         continue;
-      boid_state *other_state = other->creature.link_type == 1 ? (boid_state *)((char *)other + other->creature.creature_reference.offset) : 0;
+      boid_state *other_state = other->creature.ai_state_type == 1 ? (boid_state *)((char *)other + other->creature.ai_state_storage.offset) : 0;
       if (other_state->perched != 0)
         continue;
       real_point3d other_position;
@@ -1268,22 +1268,22 @@ void boid_update(long flock_index, long boid_index)
         visible = true;
       } else {
         float facing = ai_flocks_boid_dot(&to_neighbor, &object->object.forward);
-        visible = facing > flock_cosine(definition->view_angle);
+        visible = facing > flock_cosine(definition->perception_angle);
       }
       if (!visible)
         continue;
       if (distance < neighbor_radius && distance > 0.0f) {
         float distance_squared = distance * distance;
-        float weight = definition->separation_force / distance_squared;
+        float weight = definition->alignment_scale / distance_squared;
         creature_datum *neighbor = (creature_datum *)other;
         alignment_weight += weight;
         alignment.i += neighbor->object.forward.i * weight;
         alignment.j += neighbor->object.forward.j * weight;
         alignment.k += neighbor->object.forward.k * weight;
-        if (distance_squared < definition->separation_radius * definition->separation_radius) {
-          float push = 1.0f - distance_squared / (definition->separation_radius * definition->separation_radius);
+        if (distance_squared < definition->avoidance_radius * definition->avoidance_radius) {
+          float push = 1.0f - distance_squared / (definition->avoidance_radius * definition->avoidance_radius);
           push = PIN(push, 0.0f, 1.0f);
-          float push_weight = definition->separation_multiplier * push;
+          float push_weight = definition->avoidance_scale * push;
           separation_weight += push_weight;
           float repel = -push_weight;
           separation.i += repel * neighbor_i;
@@ -1306,8 +1306,8 @@ void boid_update(long flock_index, long boid_index)
       real_point3d perlin_point;
       real_vector3d perlin_offset;
     };
-    perlin_state_update(&state->perlin, definition->perlin_magnitude, definition->perlin_minimum,
-        definition->perlin_maximum, planar, &perlin_point);
+    perlin_state_update(&state->perlin, definition->random_offset_scale, definition->random_offset_period_min,
+        definition->random_offset_period_max, planar, &perlin_point);
     if (planar) {
       float magnitude = normalize3d(&perlin_offset);
       if (magnitude > 0.0f) {
@@ -1333,7 +1333,7 @@ void boid_update(long flock_index, long boid_index)
     if (boundary_weight > 0.0f) {
       boid_state_clamp_perlin(state, &direction);
     } else if (!planar) {
-      velocity.k -= object->object.forward.k * definition->sink_factor;
+      velocity.k -= object->object.forward.k * definition->leveling_force_scale;
     }
   }
   real_vector3d direction;
@@ -1370,7 +1370,7 @@ void boid_update(long flock_index, long boid_index)
       to_target.j *= reverse;
       to_target.k *= reverse;
     }
-    float range = definition->attraction_distance;
+    float range = definition->target_distance_max;
     float closeness;
     float inner = range * k_real_third;
     if (distance > inner)
@@ -1381,7 +1381,7 @@ void boid_update(long flock_index, long boid_index)
     } else {
       closeness = 1.0f;
     }
-    attraction = (definition->target_base - ai_flocks_boid_target_minimum) * closeness + ai_flocks_boid_target_minimum;
+    attraction = (definition->target_scale - ai_flocks_boid_target_minimum) * closeness + ai_flocks_boid_target_minimum;
     if (total_weight < ai_flocks_boid_force_limit) {
       if (attraction + total_weight > ai_flocks_boid_force_limit)
         attraction = ai_flocks_boid_force_limit - total_weight;
@@ -1390,9 +1390,9 @@ void boid_update(long flock_index, long boid_index)
       total_weight += attraction;
     }
     if (facing > 0.96f) {
-      float duration = definition->attack_duration;
-      float chance = definition->attack_chance;
-      control.flags |= 0x20;
+      float duration = definition->target_delay_time;
+      float chance = definition->target_kill_chance;
+      control.control_flags |= 0x20;
       if (chance <= 0.0f)
         chance = 0.25f;
       if (duration <= 0.0f)
@@ -1429,13 +1429,13 @@ void boid_update(long flock_index, long boid_index)
           scale_point3d(&average, inverse, &average);
           real_vector3d to_center;
           vector_from_points3d(&position, &average, &to_center);
-          float cohesion = definition->cohesion_weight;
+          float cohesion = definition->position_scale;
           float centroid_distance = normalize3d(&to_center);
-          float cohesion_minimum = definition->cohesion_minimum;
+          float cohesion_minimum = definition->position_min_radius;
           if (centroid_distance > cohesion_minimum) {
-            if (centroid_distance < definition->cohesion_maximum)
+            if (centroid_distance < definition->position_max_radius)
               cohesion = (centroid_distance - cohesion_minimum) /
-                  (definition->cohesion_maximum - cohesion_minimum) * cohesion;
+                  (definition->position_max_radius - cohesion_minimum) * cohesion;
             if (cohesion + total_weight > ai_flocks_boid_force_limit)
               cohesion = ai_flocks_boid_force_limit - total_weight;
             normalize3d(&to_center);
@@ -1443,9 +1443,9 @@ void boid_update(long flock_index, long boid_index)
             total_weight += cohesion;
           }
           if (centroid_distance > definition->neighbor_radius) {
-            steering = definition->far_weight;
+            steering = definition->max_throttle;
           } else if (centroid_distance > half_radius) {
-            steering = (definition->far_weight - steering) * (centroid_distance - half_radius) /
+            steering = (definition->max_throttle - steering) * (centroid_distance - half_radius) /
                     (definition->neighbor_radius - half_radius) + steering;
           }
         }
@@ -1457,11 +1457,11 @@ void boid_update(long flock_index, long boid_index)
       direction.j = closest_position.y - position.y;
       direction.k = closest_position.z - position.z;
       normalize3d(&direction);
-      cohesion = definition->cohesion_weight;
+      cohesion = definition->position_scale;
       ai_flocks_vector_from_line3d(&velocity, &direction, cohesion, &velocity);
-      steering = definition->far_weight;
+      steering = definition->max_throttle;
     } else {
-      steering = definition->fallback_weight;
+      steering = definition->ave_throttle;
     }
   }
   short perch_target = state->sink_index;
@@ -1480,7 +1480,7 @@ void boid_update(long flock_index, long boid_index)
       if (perch_distance < radius) {
         state->erase = 1;
       } else {
-        pull = definition->perch_weight;
+        pull = definition->sink_scale;
         if (total_weight < ai_flocks_boid_force_limit) {
           if (pull + total_weight > ai_flocks_boid_force_limit)
             pull = ai_flocks_boid_force_limit - total_weight;
@@ -1497,7 +1497,7 @@ void boid_update(long flock_index, long boid_index)
     throttle.k = 0.0f;
     velocity.k = 0.0f;
   }
-  float maximum_speed = definition->max_speed;
+  float maximum_speed = definition->weight_movement_threshold;
   bool moving;
   if (state->moving != 0)
     moving = total_weight >= maximum_speed * 0.7f;

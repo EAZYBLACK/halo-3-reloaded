@@ -58,7 +58,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
 // @address 0x8e64d8 g_network_time_globals
 static __forceinline int select_host_system_milliseconds()
 {
-    return g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    return g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
 }
 
 void c_life_cycle_state_handler_matchmaking_select_host::exit(c_life_cycle_state_handler *next)
@@ -87,7 +87,7 @@ inline void c_life_cycle_state_handler_matchmaking_select_host::update_progress(
     c_network_session_parameters *parameters = group->get_session_parameters();
     s_replicated_life_cycle_matchmaking_progress progress;
     memset(&progress, 0, sizeof(progress));
-    progress.type = 3;
+    progress.progress_type = 3;
     parameters->m_parameters.matchmaking_progress.set(&progress);
 }
 
@@ -118,8 +118,8 @@ void c_life_cycle_state_handler_matchmaking_select_host::enter(c_life_cycle_stat
     c_life_cycle_state_handler::enter(previous, 0, 0);
     this->require_random_delegation = group->is_host();
     unsigned long time;
-    if (g_network_time_globals.enabled)
-        time = g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        time = g_network_time_globals.time_locked_timestamp;
     else
         time = GetTickCount();
     this->start_time = time;

@@ -37,10 +37,10 @@
 #include "physics/havok_component_class.h"
 #include "memory/data_typed_access.h"
 struct s_water_physics_instance {
-    short material_index;
+    short group_index;
     short pad;
-    real_vector3d flow_direction;
-    float flow_velocity;
+    real_vector3d direction;
+    float angle;
     s_tag_block water_planes;
     s_tag_block water_debug_triangles;
 };
@@ -48,7 +48,7 @@ struct s_water_physics_material { long name; };
 #include "structures/structure_design_types.h"
 #include "scenario/scenario_structure_bsp_reference.h"
 #include "scenario/scenario_tag.h"
-struct s_water_physics_interaction { real_vector3d velocity; real_vector3d direction; };
+struct s_water_physics_interaction { real_vector3d water_velocity; real_vector3d water_interaction_velocity; };
 #include "render/water_renderer.h"
 
 #include "phys/phys_bvh_ray_vm.h"
@@ -98,7 +98,7 @@ extern "C" bool water_physics_try_and_get_material(const real_point3d *point, c_
             const s_structure_design *design = design_index != -1 ?
                 (const s_structure_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition : 0;
             *material_name = TAG_BLOCK_GET_ELEMENT(&design->water_groups, TAG_BLOCK_GET_ELEMENT(&design->water_instances,
-                result.water_instance_index, const s_water_physics_instance)->material_index, const s_water_physics_material)->name;
+                result.water_instance_index, const s_water_physics_instance)->group_index, const s_water_physics_material)->name;
         }
     }
     return found;
@@ -125,7 +125,7 @@ extern "C" void water_physics_handle_impact_effects(long material_effects_index,
         effect_type, sweetener_size, effects);
     if (effects[6] != NONE && interaction &&
         active_user_close_to_point_not_deterministic(position, 40.0f, _adjust_for_fov_scale_none) && g_restricted_address[1])
-        c_water_renderer::game_interation_event_add(effects[6], position, &interaction->direction, &interaction->velocity);
+        c_water_renderer::game_interation_event_add(effects[6], position, &interaction->water_interaction_velocity, &interaction->water_velocity);
 #ifdef HALO3_64BIT
     effect_spawn_impact_effects(effects, position, normal, direction, location, (const void *)(uintptr_t)(unsigned long)flags);
 #else
@@ -300,9 +300,9 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
         const s_structure_design *design = water_physics_structure_design_get(result->structure_bsp_index);
         const s_water_physics_instance *instance = TAG_BLOCK_GET_ELEMENT(
             &design->water_instances, result->water_instance_index, const s_water_physics_instance);
-        float flow_speed = instance->flow_velocity * 0.63661975f;
+        float flow_speed = instance->angle * 0.63661975f;
         float velocity = flow_speed * g_water_physics_flow_maximum + g_water_physics_flow_minimum;
-        scale_vector3d(&instance->flow_direction, velocity, &result->water_velocity);
+        scale_vector3d(&instance->direction, velocity, &result->water_velocity);
     }
     return found;
 }
@@ -419,8 +419,8 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
                     result->normal = normal;
                     result->point = intersection;
                     result->material_type.m_index = global_game_globals->water_material_type.m_index;
-                    result->velocity = *global_zero_vector3d;
-                    real_vector3d *flow = &result->flow;
+                    result->water_interaction_velocity = *global_zero_vector3d;
+                    real_vector3d *flow = &result->water_velocity;
                     water_physics_instance_get_flow(instance, flow);
                     found = true;
                 }
@@ -434,7 +434,7 @@ static __forceinline void water_physics_instance_get_flow(s_water_physics_instan
 {
     const float *minimum = &g_water_physics_flow_minimum;
     const float *maximum = &g_water_physics_flow_maximum;
-    scale_vector3d(&instance->flow_direction, *minimum + *maximum * (instance->flow_velocity / 1.5707964f), flow);
+    scale_vector3d(&instance->direction, *minimum + *maximum * (instance->angle / 1.5707964f), flow);
 }
 
 #define real_rectangle3d real_rectangle3d_legacy_union
@@ -596,7 +596,7 @@ static const float k_water_physics_update_ripple_radius = 40.0f;
 
 static __forceinline long water_physics_impact_index(const c_havok_component *component, long index)
 {
-    return datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indices[index];
+    return datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
 }
 static __forceinline void water_physics_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *result)
 {
@@ -710,7 +710,7 @@ bool water_physics_update(long object_index)
                         const long &sphere_count = water_rigid_body->spheres.count_reference();
                         // match: 0xee5b0: keep the density-derived factor first in the surface-scale multiplication.
                         long density_index = (long)_rotl(water_rigid_body->water_density_type, 0);
-                        float in_water_time = TLS_GAME_TIME_GLOBALS->tick_length * (float)MAX(object->physics_reconnect_time, 0);
+                        float in_water_time = TLS_GAME_TIME_GLOBALS->tick_length * (float)MAX(object->in_water_ticks, 0);
                         if (in_water_time > k_water_physics_update_density_delay)
                             density_index = (long)((in_water_time - k_water_physics_update_density_delay) / 3.0f + (float)density_index +
                                 k_water_physics_update_one);
@@ -741,10 +741,10 @@ bool water_physics_update(long object_index)
                                     if (material)
                                     {
                                         long property_index = object_get_water_properties_index(object_index);
-                                        property_index = MIN(property_index, material->water_properties.count() - 1);
+                                        property_index = MIN(property_index, material->drag_block.count() - 1);
                                         const water_physics_material_properties *properties = property_index >= 0 &&
-                                                property_index < material->water_properties.count()
-                                            ? &material->water_properties[property_index]
+                                                property_index < material->drag_block.count()
+                                            ? &material->drag_block[property_index]
                                             : 0;
                                         if (properties)
                                         {
@@ -802,8 +802,8 @@ bool water_physics_update(long object_index)
                                                 water_physics_update_assign_material(result.material_type, material_type);
                                                 effect_normal = result.plane.n;
                                                 effect_position = surface_position;
-                                                interaction.direction = surface_velocity;
-                                                interaction.velocity = result.water_velocity;
+                                                interaction.water_interaction_velocity = surface_velocity;
+                                                interaction.water_velocity = result.water_velocity;
                                                 in_water = true;
                                                 water_physics_update_set_flag(&object->physics_flags, 10, true);
                                                 long effects[7];
@@ -833,16 +833,16 @@ bool water_physics_update(long object_index)
             }
             if (in_water)
             {
-                if (TLS_GAME_TIME_GLOBALS->tick_length * (float)-object->physics_reconnect_time > k_water_physics_update_effect_period)
+                if (TLS_GAME_TIME_GLOBALS->tick_length * (float)-object->in_water_ticks > k_water_physics_update_effect_period)
                 {
-                    float scale = water_physics_update_magnitude3d(&object->linear_velocity) * k_water_physics_update_effect_period;
+                    float scale = water_physics_update_magnitude3d(&object->translational_velocity) * k_water_physics_update_effect_period;
                     scale = PIN(scale, zero, k_water_physics_update_one);
                     water_physics_handle_impact_effects(definition->material_effects.index, object_index,
                         (e_effect_type)(sweetener_size + 10), (e_sweetener_size)PIN((unsigned char)definition->sweetener_size, 0,
                             2), material_type, false,
                         &effect_position, &effect_normal, &effect_normal, (const long *)&object->location, scale, &interaction, 0);
                 }
-                object->physics_reconnect_time = (short)(PIN(object->physics_reconnect_time, 0, 32766) + 1);
+                object->in_water_ticks = (short)(PIN(object->in_water_ticks, 0, 32766) + 1);
                 c_impact::s_contact_description contact;
                 real_point3d center_of_mass;
                 object_get_center_of_mass(object_index, &center_of_mass);
@@ -886,7 +886,7 @@ bool water_physics_update(long object_index)
                     if (impact->type == 3 && impact->physics_reference_count != 0)
                         impact->remove_reference(impact_index, false);
                 }
-                object->physics_reconnect_time = (short)(PIN(object->physics_reconnect_time, -32767, 0)-1);
+                object->in_water_ticks = (short)(PIN(object->in_water_ticks, -32767, 0)-1);
             }
             }
         }

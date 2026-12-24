@@ -41,7 +41,7 @@ struct s_global_material_definition
     float friction;
     float restitution;
     float density;
-    c_typed_tag_block<water_physics_material_properties> water_properties;
+    c_typed_tag_block<water_physics_material_properties> drag_block;
     s_tag_reference breakable_surface;
     union
     {
@@ -49,14 +49,14 @@ struct s_global_material_definition
         struct
         {
             s_tag_reference effect_sounds[3];
-            s_tag_reference effect_looping_sound;
+            s_tag_reference rolling_sound;
             s_tag_reference sound_sweetener_grinding;
             s_tag_reference sound_sweetener_melee[3];
-            s_tag_reference sweetener_sounds[3];
-            s_tag_reference rolling_looping_sound;
-            s_tag_reference grinding_looping_sound;
+            s_tag_reference sweetener_effect[3];
+            s_tag_reference rolling_effect;
+            s_tag_reference grinding_effect;
             s_tag_reference effect_sweetener_melee;
-            s_tag_reference default_sounds[3];
+            s_tag_reference water_ripple[3];
         };
     };
     unsigned long sweetener_inheritance_flags;
@@ -104,9 +104,9 @@ typedef char global_material_definition_sounds[
 typedef char global_material_definition_effect_sounds[
     (sizeof(void *) != 4 || offsetof(s_global_material_definition, effect_sounds) == 0x40) ? 1 : -1];
 typedef char global_material_definition_sweetener_sounds[
-    (sizeof(void *) != 4 || offsetof(s_global_material_definition, sweetener_sounds) == 0xc0) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_global_material_definition, sweetener_effect) == 0xc0) ? 1 : -1];
 typedef char global_material_definition_default_sounds[
-    (sizeof(void *) != 4 || offsetof(s_global_material_definition, default_sounds) == 0x120) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_global_material_definition, water_ripple) == 0x120) ? 1 : -1];
 typedef char global_material_definition_material_effects[
     (sizeof(void *) != 4 || offsetof(s_global_material_definition, material_effects) == 0x154) ? 1 : -1];
 typedef char global_material_definition_underwater_proxies[

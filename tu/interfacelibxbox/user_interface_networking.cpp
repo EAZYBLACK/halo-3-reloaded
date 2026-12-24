@@ -163,7 +163,7 @@ extern "C" bool user_interface_networking_is_throttled(void)
     else
     {
         long last_request_time = g_user_interface_networking_globals.last_request_time;
-        long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+        long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
         if (now - last_request_time < 500)
             result = true;
     }
@@ -397,7 +397,7 @@ extern "C" void user_interface_networking_post_error_message(s_saved_game_item_m
 {
     c_static_wchar_string<1024> global_string;
     c_static_wchar_string<1024> message;
-    message.set(error->name);
+    message.set(error->display_name);
     user_interface_global_string_get(string_id, (unsigned short *)global_string.m_string);
     message.append(global_string.get_string());
     g_gui_error_manager.post_error_with_custom_message(string_id, 0, message.get_string(), k_any_controller, false, false);
@@ -531,13 +531,13 @@ extern "C" void user_interface_networking_reset_theater_campaign(void)
 
 static __forceinline long uinl_ui_get_local_user_state(long user)
 {
-    return g_network_session_interface_globals.users[user].state;
+    return g_network_session_interface_globals.users[user].user_state;
 }
 static __forceinline void uinl_ui_set_local_user_state(long user, long state)
 {
     if ((user != -1 || state != _network_session_interface_user_state_none) &&
-        g_network_session_interface_globals.users[user].state != _network_session_interface_user_state_exists)
-        g_network_session_interface_globals.users[user].state = state;
+        g_network_session_interface_globals.users[user].user_state != _network_session_interface_user_state_exists)
+        g_network_session_interface_globals.users[user].user_state = state;
 }
 static __forceinline bool uinl_network_life_cycle_in_target_session(c_network_session **session)
 {
@@ -830,9 +830,9 @@ bool user_interface_networking_should_show_teams(void)
         uinl_matchmaking_get_matchmaking_progress(&progress);
         if (progress.type == 0)
             result = uinl_networking_globals_from_progress()->show_teams;
-        else if (progress.teams) {
+        else if (progress.hopper_is_team_value) {
             result = (progress.type == 4);
-            result |= (progress.type == 5 && progress.game_found);
+            result |= (progress.type == 5 && progress.hopper_is_ranked_value);
         }
         uinl_networking_globals_from_progress()->show_teams = result;
     } else {
@@ -852,7 +852,7 @@ extern "C" int user_interface_networking_has_found_game(void)
     if (network_life_cycle_in_matchmaking()) {
         s_life_cycle_matchmaking_progress progress;
         uinl_matchmaking_get_matchmaking_progress(&progress);
-        result = progress.game_found;
+        result = progress.hopper_is_ranked_value;
     } else if (user_interface_squad_exists() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) == 1) {
         unsigned short hopper = network_squad_session_get_hopper();
         unsigned char ranked_hopper;
@@ -1212,7 +1212,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
                 float rotation = widget && start_menu_pane_is_valid_type(widget) != 0
                     ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_rotation
                     : 0.0f;
-                bool clear = self->m_root_pane_shown && self->m_breadcrumbs.count() == 1;
+                bool clear = self->m_is_rooted && self->m_breadcrumbs.count() == 1;
                 if (!self->m_breadcrumbs.empty())
                     self->m_breadcrumbs.pop();
                 self->load_pane(pane_index, clear, _screen_transition_type_custom1, -1, -1, translation, rotation);
@@ -1239,7 +1239,7 @@ static __forceinline bool user_interface_networking_dialog_game_in_progress()
 }
 static __forceinline unsigned long user_interface_networking_dialog_time()
 {
-    return g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    return g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
 }
 static __forceinline bool user_interface_networking_dialog_is_active(s_user_interface_networking_globals &globals)
 {
@@ -1271,8 +1271,8 @@ void user_interface_network_dialogs_update()
     if (globals.error != -1 &&
         !gui_error_manager_find_queued_error(g_gui_error_manager.errors, k_any_controller, globals.error, 0)) {
         for (long user_index = 0; user_index < k_number_of_controllers; ++user_index) {
-            if (session_interface.users[user_index].state >= _network_session_interface_user_state_error_first)
-                session_interface.users[user_index].state = _network_session_interface_user_state_zombie;
+            if (session_interface.users[user_index].user_state >= _network_session_interface_user_state_error_first)
+                session_interface.users[user_index].user_state = _network_session_interface_user_state_zombie;
         }
         globals.error = -1;
         globals.local_user_state = _network_session_interface_user_state_none;
@@ -1290,7 +1290,7 @@ void user_interface_network_dialogs_update()
     e_controller_index controller_index = k_no_controller;
     long user_index = 0;
     do {
-        long current_state = session_interface.users[user_index].state;
+        long current_state = session_interface.users[user_index].user_state;
         if (current_state != _network_session_interface_user_state_none &&
             current_state != _network_session_interface_user_state_zombie)
             ++active_controller_count;

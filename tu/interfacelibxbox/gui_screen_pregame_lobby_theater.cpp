@@ -157,7 +157,7 @@ bool gui_screen_pregame_lobby_theater_get_film_name(void *context, wchar_t *outp
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film && film->category != 0 && film->category != 6)
     {
-        string.set(film->name);
+        string.set(film->film_name);
     }
     string.copy_to(output, capacity);
     return true;

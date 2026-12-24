@@ -55,7 +55,7 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
             if ((unsigned int)form == 2)
                 actor_morph_impl(actor_index, _pureform_stalker, actor->morph.pending_form_propagate, true);
         }
-        else if (actor->uncovering)
+        else if (actor->pathfinding_timeslice)
         {
             result = 3;
         }
@@ -92,7 +92,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *state)
     {
         reached = true;
     }
-    else if (actor->uncovering)
+    else if (actor->pathfinding_timeslice)
     {
         if (pureform_pathfind_to_firing_position(actor_index, target_form, &reached, &failed, &distance, true, true)
             && (failed || distance > 5.0f))
@@ -120,13 +120,13 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
     if (actor_executing_layer(actor_index, 38) == NONE && morph != 0)
     {
         bool path_executing = false;
-        if (actor->path.valid != 0 && actor->path_state == 1)
+        if (actor->path.valid != 0 && actor->path_status == 1)
             path_executing = true;
         if (path_executing && actor->target_prop_index != NONE)
         {
             float far_distance = 5.0f;
             float near_distance = 3.0f;
-            float distance = ai_distance3d(&actor->path.destination, &actor->position.body);
+            float distance = ai_distance3d(&actor->path.destination_point, &actor->position.body);
 
             if (morph->throttle_control_distance_outer > 0.0f)
                 far_distance = morph->throttle_control_distance_outer;
@@ -140,7 +140,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
             else if (!close && distance < near_distance)
                 close = true;
 
-            actor->throttle_close = close;
+            actor->walk = close;
             if (close)
                 actor->flags |= FLAG(31);
             else
@@ -166,7 +166,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
             float seconds = morph->tank_protect_time;
             if (!(seconds > 0.0f))
                 seconds = 3.0f;
-            actor->throttle_ticks = (short)game_seconds_to_ticks_round(seconds);
+            actor->protecting = (short)game_seconds_to_ticks_round(seconds);
         }
     }
     return -1;

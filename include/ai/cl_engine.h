@@ -76,25 +76,25 @@ struct s_atom_control
     short atom_type;
     short timer;
     short status;
-    short flags;
+    short simple_control_flags;
     union
     {
         struct
         {
-            short index;
+            short jump_delay_ticks;
             short spare_after_index;
-            real_vector3d direction;
+            real_vector3d directmovement_vector;
         };
         c_ai_point3d point;
         long object_index;                        // the target atoms
     };
-    real_point3d origin;
+    real_point3d directmovement_start_position;
 };
 
 typedef char cs_command_size_must_be_0x2c[(sizeof(cs_command) == 0x2c) ? 1 : -1];
 typedef char cs_command_offset_point_ref[((offsetof(cs_command, point_ref)) == 0x24) ? 1 : -1];
 typedef char atom_control_size_must_be_0x24[(sizeof(s_atom_control) == 0x24) ? 1 : -1];
-typedef char atom_control_offset_origin[((offsetof(s_atom_control, origin)) == 0x18) ? 1 : -1];
+typedef char atom_control_offset_directmovement_start_position[((offsetof(s_atom_control, directmovement_start_position)) == 0x18) ? 1 : -1];
 
 
 // Functions defined in tu/ailibxbox/cl_engine.cpp that other units call.

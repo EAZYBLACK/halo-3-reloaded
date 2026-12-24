@@ -65,14 +65,14 @@ class c_periodic_function_compact
 public:
     float evaluate(float value) const
     {
-        return periodic_function_evaluate(m_type, m_frequency * value + m_phase) * (m_upper - m_lower) + m_lower;
+        return periodic_function_evaluate(m_function_index, m_frequency * value + m_phase) * (m_amplitude_max - m_amplitude_min) + m_amplitude_min;
     }
 private:
-    unsigned char m_type;
+    unsigned char m_function_index;
     float m_frequency;
     float m_phase;
-    float m_lower;
-    float m_upper;
+    float m_amplitude_min;
+    float m_amplitude_max;
 };
 }
 

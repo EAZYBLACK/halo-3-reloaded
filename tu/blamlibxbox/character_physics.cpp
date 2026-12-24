@@ -243,10 +243,10 @@ static __forceinline s_melee_magnitude_threshold melee_magnitude_threshold_make(
 static __forceinline void character_physics_melee_animation(
     s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input)
 {
-    if (input->melee_movement == 0)
+    if (input->has_target == 0)
         return;
     
-    if (input->movement_magnitude >= melee_magnitude_threshold_make(character_physics_tenth_float()).value)
+    if (input->target_distance >= melee_magnitude_threshold_make(character_physics_tenth_float()).value)
         character_physics_set_animation(output, 4);
 }
 
@@ -346,7 +346,7 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
     s_character_physics_move_output_datum * __restrict out = output;
     out->flags = 0;
     out->contact = k_invalid_contact_point_reference;
-    out->material = -1;
+    out->bumped_object_index = -1;
     out->object_index = -1;
     out->flags |= 1;
     switch (m_mode) {
@@ -585,11 +585,11 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
     const real_matrix4x3 *support_matrix = component->get_mode_ground()->get_support_havok_component_matrix();
     memcpy(&input->support_matrix, support_matrix, sizeof(real_matrix4x3));
     input->ground_plane = *component->get_mode_ground()->get_ground_plane();
-    input->ground_friction = friction;
-    input->ground_adhesion = k_character_physics_ground_zero;
-    input->ground_contact = ground_contact;
+    input->stun_fraction = friction;
+    input->adhesion_velocity_scale = k_character_physics_ground_zero;
+    input->affected_by_phantom_this_tick = ground_contact;
     input->sub_initialized = true;
-    input->desired_velocity = input->forward;
+    input->movement_forward = input->forward;
     if (input->flags & 4)
         crouch = k_character_physics_ground_zero;
     bool player_control = character_physics_uses_player_control(input->definition) && !disable_player_control;
@@ -622,7 +622,7 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
         }
         input->acceleration.i *= movement.i;
         input->acceleration.j *= movement.j;
-        input->desired_velocity = input->facing;
+        input->movement_forward = input->facing;
     }
     else if (!(input->flags & 16) && !(input->flags & 4))
         input->acceleration_maximum = k_character_physics_ground_max;
@@ -635,7 +635,7 @@ static __forceinline void character_physics_projection_distance(float distance, 
 void character_physics_update_input_datum_initialize_flying(
     long node_count, s_character_physics_update_input_datum *input, c_character_physics_component *component, float friction, float boost)
 {
-    input->flying_friction = friction;
+    input->bank = friction;
     const s_character_physics_definition *definition = input->definition;
     input->sub_initialized = true;
     float throttle = 1.0f - MIN(character_physics_magnitude(&input->throttle), 1.0f);
@@ -706,9 +706,9 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
     output->velocity = *global_zero_vector3d;
     output->animation_state = s_character_physics_update_output_datum::_animation_state_none;
     output->animation_state_valid = false;
-    output->origin_valid = false;
+    output->is_origin_translated_flag = false;
     output->origin = *global_origin3d;
-    output->previous_external_velocity = *global_zero_vector3d;
+    output->surface_velocity = *global_zero_vector3d;
     if (m_collision_damage_immunity_counter != 0)
         m_collision_damage_immunity_counter += 255;
     switch (m_mode - 1) {

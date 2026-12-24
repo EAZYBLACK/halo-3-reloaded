@@ -5,7 +5,7 @@
 // and mouse"): the keyboard and mouse as a second device of the input abstraction.
 //
 // On the console each controller has 16 buttons (s_game_input_state::buttons) and the profile's button preset maps
-// Halo 3's 28 game actions onto them (abstract_buttons: several actions share a button, which the access contexts
+// Halo 3's 28 game actions onto them (button_remap: several actions share a button, which the access contexts
 // arbitrate); player_control reads an action through get_button. The keyboard instead has a button of its own per
 // action (input_abstraction.cpp, controller 0's: the keyboard is controller 0's), pressed by its bindings
 // (port/sdk/input/kbm_bindings.h) and never by the preset, and player_control reads each action as both: the

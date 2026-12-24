@@ -312,7 +312,7 @@ void network_message_queue_send_connect_establish(c_network_message_queue *queue
     ) {
         c_network_message_queue::s_outgoing_fragment_record *fragment = queue->m_outgoing_fragment_list_head;
         c_bitstream packet;
-        bitstream_construct(&packet, g_network_connect_establish_buffer.data, sizeof(g_network_connect_establish_buffer.data));
+        bitstream_construct(&packet, g_network_connect_establish_buffer.encoded_message_storage, sizeof(g_network_connect_establish_buffer.encoded_message_storage));
         packet.begin_writing(1, 0, false);
         queue->m_message_types->encode_message(&packet, _network_message_type_connect_establish, sizeof(s_network_message_connect_establish), args);
         packet.finish_writing(0);
@@ -332,7 +332,7 @@ void network_message_queue_send_connect_establish(c_network_message_queue *queue
 }
 void c_network_message_queue::send_message(e_network_message_type network_message_type, long size, const void *message) {
     c_bitstream packet;
-    bitstream_construct(&packet, g_network_message_send_buffer.data, sizeof(g_network_message_send_buffer.data));
+    bitstream_construct(&packet, g_network_message_send_buffer.encoded_message_storage, sizeof(g_network_message_send_buffer.encoded_message_storage));
     bool message_sent = false;
     network_message_queue_begin_writing(&packet);
     m_second_fragment_sent = true;
@@ -471,7 +471,7 @@ bool c_network_message_queue::retrieve_message(
     }
     if (result) {
         c_bitstream packet;
-        bitstream_construct(&packet, g_network_message_receive_buffer.data, sizeof(g_network_message_receive_buffer.data));
+        bitstream_construct(&packet, g_network_message_receive_buffer.encoded_message_storage, sizeof(g_network_message_receive_buffer.encoded_message_storage));
         long message_size = 0;
         long fragment_count = 0;
         bool last_fragment_found = false;
@@ -495,7 +495,7 @@ bool c_network_message_queue::retrieve_message(
         g_network_message_receive_buffer.crc = crc_checksum_buffer(-1, &g_network_message_receive_buffer, message_size);
         if (expected_crc == g_network_message_receive_buffer.crc) {
             long packet_size = message_size - 4;
-            packet.m_data = g_network_message_receive_buffer.data;
+            packet.m_data = g_network_message_receive_buffer.encoded_message_storage;
             packet.m_data_max = packet.m_data + packet_size;
             packet.m_data_size_bytes = packet_size;
             packet.reset(0);
@@ -539,7 +539,7 @@ bool c_network_message_queue::handle_fragment(
     if (fragment_sequence_number == 1 && last_fragment) {
         const s_network_message_queue_buffer *message = (const s_network_message_queue_buffer *)fragment_data;
         c_bitstream packet;
-        bitstream_initialize(&packet, message->data, sizeof(message->data));
+        bitstream_initialize(&packet, message->encoded_message_storage, sizeof(message->encoded_message_storage));
         packet.begin_reading();
         e_network_message_type message_type;
         long message_size;

@@ -95,9 +95,9 @@ extern const aim_assist_parameters *g_aim_assist_parameters;
 __forceinline void aim_assist_targeting_clear(s_aim_assist_targeting_result *targeting)
 {
     memset(targeting, 0, sizeof(*targeting));
-    targeting->target_object_index = NONE;
+    targeting->object_index = NONE;
     targeting->model_target = NONE;
-    targeting->target_player_index = NONE;
+    targeting->player_index = NONE;
 }
 
 #endif // GAME_AIM_ASSIST_H

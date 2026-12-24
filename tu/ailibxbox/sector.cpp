@@ -119,7 +119,7 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterat
 bool sector_broken(short structure_bsp_index, pathfinding_data *data, pathfinding_sector *sector)
 {
     bool result = false;
-    short node_index = sector->first_hint_index;
+    short node_index = sector->hint_data;
     while (node_index != -1)
     {
         pathfinding_hint *node = &((pathfinding_hint *)data->hints.address)[node_index];
@@ -127,7 +127,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *data, pathfindin
         {
             s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource;
             s_structure_bsp_resources *resources;
-            if (resource->use_resource_items)
+            if (resource->use_tag_resource)
                 resources = resource->collision_resource_interface.get_resources();
             else
                 resources = (s_structure_bsp_resources *)resource->raw_resources.address;

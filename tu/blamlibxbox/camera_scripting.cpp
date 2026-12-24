@@ -131,25 +131,25 @@ bool c_camera_pan_navigator::set_parameters(float duration, float acceleration_t
     short total_ticks = (short)game_seconds_to_ticks_round(duration);
     short acceleration_ticks = (short)game_seconds_to_ticks_round(acceleration_time);
     short deceleration_ticks = (short)game_seconds_to_ticks_round(deceleration_time);
-    m_valid = false;
+    m_initialized = false;
     if (total_ticks > 0) {
         float divisor = (initial_scale - 1.0f) * (float)acceleration_ticks
             + (final_scale - 1.0f) * (float)deceleration_ticks + (float)(total_ticks * 2);
         if (divisor > k_real_one_thousandth_storage) {
-            m_velocity = 2.0f / divisor;
-            m_initial_velocity = m_velocity * initial_scale;
+            m_x = 2.0f / divisor;
+            m_a = m_x * initial_scale;
             if (acceleration_ticks > 0)
-                m_acceleration = (m_velocity - m_initial_velocity) / (2.0f * (float)acceleration_ticks);
+                m_magic_a = (m_x - m_a) / (2.0f * (float)acceleration_ticks);
             else
-                m_acceleration = 0.0f;
+                m_magic_a = 0.0f;
             if (deceleration_ticks > 0)
-                m_deceleration = m_velocity * (final_scale - 1.0f) / (2.0f * (float)deceleration_ticks);
+                m_magic_b = m_x * (final_scale - 1.0f) / (2.0f * (float)deceleration_ticks);
             else
-                m_deceleration = 0.0f;
-            m_acceleration_ticks = acceleration_ticks;
-            m_deceleration_ticks = deceleration_ticks;
+                m_magic_b = 0.0f;
+            m_ease_in_ticks = acceleration_ticks;
+            m_ease_out_ticks = deceleration_ticks;
             m_total_ticks = total_ticks;
-            m_valid = true;
+            m_initialized = true;
             result = true;
         }
     }
@@ -174,13 +174,13 @@ static __forceinline float camera_pan_dot_product3d(const real_vector3d *a, cons
 float c_camera_pan_navigator::evaluate(long ticks)
 {
     float result = 1.0f;
-    if (m_valid) {
-        real_vector3d linear = { m_initial_velocity, m_velocity, m_velocity };
-        real_vector3d quadratic = { m_acceleration, 0.0f, m_deceleration };
+    if (m_initialized) {
+        real_vector3d linear = { m_a, m_x, m_x };
+        real_vector3d quadratic = { m_magic_a, 0.0f, m_magic_b };
         real_vector3d time;
-        time.i = (float)CAMERA_PIN(ticks, 0, m_acceleration_ticks);
-        time.j = (float)CAMERA_PIN(ticks - m_acceleration_ticks, 0, m_total_ticks - m_deceleration_ticks - m_acceleration_ticks);
-        time.k = (float)CAMERA_PIN(ticks - (m_total_ticks - m_deceleration_ticks), 0, m_deceleration_ticks);
+        time.i = (float)CAMERA_PIN(ticks, 0, m_ease_in_ticks);
+        time.j = (float)CAMERA_PIN(ticks - m_ease_in_ticks, 0, m_total_ticks - m_ease_out_ticks - m_ease_in_ticks);
+        time.k = (float)CAMERA_PIN(ticks - (m_total_ticks - m_ease_out_ticks), 0, m_ease_out_ticks);
         real_vector3d squared = { time.i * time.i, time.j * time.j, time.k * time.k };
         result = camera_pan_dot_product3d(&linear, &time) + camera_pan_dot_product3d(&quadratic, &squared);
     }
@@ -224,10 +224,10 @@ void scripted_camera_set_animation_relative(long graph_index, long animation_nam
                 duration *= playback_scale;
                 state->graph_index = graph_index;
                 state->animation_name = animation_name;
-                state->flag_index = flag_index;
-                state->playback_scale = playback_scale;
+                state->relative_cutscene_flag_index = flag_index;
+                state->animation_playback_speed = playback_scale;
                 state->start_tick = (long)((float)camera_scripting_get_game_time() - (float)game_seconds_to_ticks_round(duration) * start_fraction);
-                state->looping = looping;
+                state->animation_loops = looping;
                 g_camera_script_globals->animation_duration = game_seconds_to_ticks_round(duration);
                 if (object_index != -1 && object_try_and_get_and_verify_type(object_index, 0x1003)
                     && unit_is_playing_custom_animation(object_index))
@@ -349,7 +349,7 @@ void scripted_camera_set_pan(short point_index, short ticks)
         float duration = hs_ticks_to_seconds(ticks);
         camera_scripting_activate_pan();
         s_camera_scripting_pan *pan = camera_scripting_get_pan();
-        pan->position = point->position;
+        pan->target_point = point->position;
         real_matrix4x3 matrix;
         matrix4x3_rotation_from_angles(&matrix, point->orientation.yaw, point->orientation.pitch, point->orientation.roll);
         real_matrix3x3 rotation;
@@ -357,7 +357,7 @@ void scripted_camera_set_pan(short point_index, short ticks)
         rotation.up = matrix.up;
         rotation.left = matrix.left;
         matrix3x3_rotation_to_quaternion(&rotation, &pan->orientation);
-        pan->time = camera_scripting_get_game_time();
+        pan->start_time = camera_scripting_get_game_time();
         pan->navigator.set_parameters(duration, 0.0f, 0.0f, 1.0f, 1.0f);
     } else {
         scripted_camera_set(point_index, ticks, -1);
@@ -376,11 +376,11 @@ void scripted_camera_pan(short set_index, short point_index, short duration_tick
         scenario_cutscene_camera_point *location = &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[point_index];
         s_camera_scripting_pan *pan = camera_scripting_get_pan();
         camera_scripting_activate_pan();
-        pan->position = location->position;
+        pan->target_point = location->position;
         real_matrix4x3 matrix;
         matrix4x3_rotation_from_angles(&matrix, location->orientation.yaw, location->orientation.pitch, location->orientation.roll);
         matrix3x3_rotation_to_quaternion(&matrix.rotation, &pan->orientation);
-        pan->time = camera_scripting_get_game_time();
+        pan->start_time = camera_scripting_get_game_time();
         return;
     }
     scripted_camera_set_pan(point_index, duration_ticks);
@@ -411,7 +411,7 @@ static __forceinline long camera_scripting_first_active_user()
 {
     long result = -1;
     for (long user_index = 0; user_index < 4; ++user_index) {
-        if (player_mapping_globals->player_indices[user_index] != -1) {
+        if (player_mapping_globals->output_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -596,7 +596,7 @@ bool scripted_camera_is_object_valid_for_players(long cinematic_index, long scen
             if (game_globals->options.game_mode == 1) {
                 player_count = players_get_active_and_in_game_count(true);
             }
-            result = ((1 << (player_count - 1)) & object->player_flags) == 0;
+            result = ((1 << (player_count - 1)) & object->override_creation_flags) == 0;
         }
     }
     return result;
@@ -650,7 +650,7 @@ s_cluster_reference scripted_camera_get_deterministic_cluster_reference(void)
         result = scenario_cluster_reference_from_point(&state->position);
         break;
     case 1:
-        result = scenario_cluster_reference_from_point(&state->pan.position);
+        result = scenario_cluster_reference_from_point(&state->pan.target_point);
         break;
     case 2:
         if (scripted_camera_get_deterministic_animated_camera_matrix(&matrix, &time))
@@ -695,10 +695,10 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
                 animation_time = animation_manager->get_authored_state_time();
             } else {
                 animation_time = (float)(camera_scripting_get_game_time() - animation_state->start_tick) * game_time_globals->tick_length *
-                    animation_state->playback_scale;
+                    animation_state->animation_playback_speed;
             }
             float last_frame = (float)(animation->get_frame_count() - 1);
-            if (animation_state->looping)
+            if (animation_state->animation_loops)
                 animation_time = (float)fmod(animation_time, last_frame * (1.0f / 30.0f));
             animation_time = CAMERA_PIN(animation_time, 0.0f, animation_time);
             *time = animation_time;
@@ -731,7 +731,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
             }
             if (!valid_world_real_point3d(&root_matrix.position))
                 root_matrix.position = *global_origin3d;
-            const long &flag_index = animation_state->flag_index;
+            const long &flag_index = animation_state->relative_cutscene_flag_index;
             transform_into_flag_space(&root_matrix, flag_index);
             memcpy(matrix, &root_matrix, sizeof(*matrix));
             result = true;
@@ -960,12 +960,12 @@ extern "C" void scripted_camera_start_shot_sound(long cinematic_index, long scen
         if (shot && sound_index >= 0 && sound_index < shot->music.count) {
             s_cinematic_scene_music *sound = (s_cinematic_scene_music *)tag_block_get_element_with_size(
                 &shot->music, sound_index, sizeof(s_cinematic_scene_music));
-            if (sound->sound.group_tag == 'snd!') {
-                scripted_sound_new_internal(sound->sound.index, -1, 1.0f, k_scripted_sound_default_gain, k_scripted_sound_default_gain, -1, 0);
+            if (sound->music.group_tag == 'snd!') {
+                scripted_sound_new_internal(sound->music.index, -1, 1.0f, k_scripted_sound_default_gain, k_scripted_sound_default_gain, -1, 0);
                 return;
             }
-            if (sound->sound.group_tag == 'lsnd')
-                scripted_looping_sound_start_with_effect(sound->sound.index, -1, 1.0f, 0);
+            if (sound->music.group_tag == 'lsnd')
+                scripted_looping_sound_start_with_effect(sound->music.index, -1, 1.0f, 0);
         }
     }
 }
@@ -1080,7 +1080,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     bool valid = true;
     float speed = camera_scripting_update_get_speed();
     command->flags = 0;
-    command->field_of_view = scripted_camera_get_field_of_view();
+    command->horizontal_field_of_view = scripted_camera_get_field_of_view();
     command->flags |= 8;
     if (game_time_is_paused())
         command->flags |= 128;
@@ -1154,7 +1154,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     }
     case 2: {
         s_camera_scripting_pan *pan = &state->pan;
-        float scale = pan->navigator.evaluate(camera_scripting_update_get_time() - pan->time);
+        float scale = pan->navigator.evaluate(camera_scripting_update_get_time() - pan->start_time);
         command->timer = 0.0f;
         scale = CAMERA_PIN(scale, 0.0f, 1.0f);
         real_quaternion orientation;
@@ -1169,7 +1169,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
         matrix4x3_from_point_and_quaternion(&matrix, global_origin3d, &orientation);
         command->forward = matrix.forward;
         command->up = matrix.up;
-        camera_scripting_update_points_interpolate(&g_camera_script_globals->position, &pan->position,
+        camera_scripting_update_points_interpolate(&g_camera_script_globals->position, &pan->target_point,
             CAMERA_PIN(scale, 0.0f, 1.0f), &command->focus_position);
         command->flags |= 1;
         break;
@@ -1213,7 +1213,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                         command->up = matrix.up;
                         command->focus_position = matrix.position;
                     }
-                    command->field_of_view = calculate_field_of_view(frame->focal_length);
+                    command->horizontal_field_of_view = calculate_field_of_view(frame->focal_length);
                     if (frame->depth_of_field)
                         command->depth_of_field.flags |= 1;
                     else
@@ -1285,7 +1285,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                                 command->forward = matrix.forward;
                                 command->up = matrix.up;
                                 command->focus_position = matrix.position;
-                                command->field_of_view = calculate_field_of_view(frame->camera.focal_length);
+                                command->horizontal_field_of_view = calculate_field_of_view(frame->camera.focal_length);
                                 if (frame->camera.depth_of_field)
                                     command->depth_of_field.flags |= 1;
                                 else
@@ -1303,7 +1303,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
         if (track->easing != 2) {
             long user_index = camera_scripting_first_active_user();
             if (user_index != -1) {
-                const real_point3d *position = &g_observer_globals->blocks[user_index].camera_result.position;
+                const real_point3d *position = &g_observer_globals->observers[user_index].camera_result.position;
                 track->velocity.i = position->x - command->focus_position.x;
                 track->velocity.j = position->y - command->focus_position.y;
                 track->velocity.k = position->z - command->focus_position.z;

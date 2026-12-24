@@ -264,7 +264,7 @@ static bool saved_film_compress_snapshot(s_game_state_compressed_buffer &state, 
 
 static bool saved_film_load_compressed_snapshot(s_game_state_compressed_buffer &state)
 {
-    if (state.extra <= k_saved_film_snapshot_prefix_size)
+    if (state.compressed_game_state_size <= k_saved_film_snapshot_prefix_size)
         return false;
 
     unsigned long uncompressed_size;
@@ -281,8 +281,8 @@ static bool saved_film_load_compressed_snapshot(s_game_state_compressed_buffer &
         return false;
 
     s_game_state_compressed_buffer snapshot = state;
-    snapshot.buffer = scratch;
-    snapshot.buffer_size = scratch_size;
+    snapshot.scratch_buffer = scratch;
+    snapshot.scratch_buffer_size = scratch_size;
     bool loaded = game_state_load_from_compressed_buffer(&snapshot, 1, 1, 0) != 0;
     free(scratch);
     return loaded;
@@ -322,10 +322,10 @@ struct s_saved_film_game_state_header
 struct s_saved_film_screenshot_camera_chunk
 {
     s_blf_header header;
-    long data_size;
+    long dummy_data_size;
     char camera_data[0x158];
     long game_time;
-    long film_storage_used;
+    long film_tick;
 };
 
 struct s_saved_film_screenshot_header
@@ -485,10 +485,10 @@ s_saved_film_recording_globals g_saved_film_recording_globals;
 // 0x1e0dc0
 void saved_film_close(void)
 {
-    if (g_saved_film_recording_globals.async_buffer.current_buffer == 1)
+    if (g_saved_film_recording_globals.camera_file.current_buffer == 1)
         saved_film_update_buffer_padding();
-    g_saved_film_recording_globals.async_buffer.close_file();
-    g_saved_film_recording_globals.async_buffer.release_storage(&g_saved_film_allocator);
+    g_saved_film_recording_globals.camera_file.close_file();
+    g_saved_film_recording_globals.camera_file.release_storage(&g_saved_film_allocator);
     g_saved_film_recording_globals.film.close();
 #if defined(_XBOX) && !defined(__clang__)
     g_saved_film_recording_globals.film.close();
@@ -497,7 +497,7 @@ void saved_film_close(void)
     saved_film_reset_recording_state();
     if (g_saved_film_slots.initialized)
     {
-        s_saved_film_async_state *slots = g_saved_film_slots.streams;
+        s_saved_film_async_state *slots = g_saved_film_slots.systems;
         for (long i = 0; i < 2; i++)
             async_double_buffer_flush(&slots[i].async_buffer);
 #if !defined(_XBOX) || defined(__clang__)
@@ -506,25 +506,25 @@ void saved_film_close(void)
         slots[0].async_buffer.close_file();
 #else
         c_async_double_buffer *buffer = saved_film_get_async_buffer();
-        long count = g_saved_film_slots.streams[0].count - 1;
-        g_saved_film_slots.streams[0].count = count;
+        long count = g_saved_film_slots.systems[0].count - 1;
+        g_saved_film_slots.systems[0].count = count;
         if (count == 0)
-            g_saved_film_slots.streams[0].state = count;
+            g_saved_film_slots.systems[0].state = count;
         buffer->close_file();
 #endif
     }
     if (g_saved_film_work_globals.buffer)
     {
         async_double_buffer_flush(g_saved_film_work_globals.buffer);
-        long count = g_saved_film_slots.streams[0].count - 1;
-        g_saved_film_slots.streams[0].count = count;
+        long count = g_saved_film_slots.systems[0].reference_count - 1;
+        g_saved_film_slots.systems[0].reference_count = count;
         if (count == 0)
-            g_saved_film_slots.streams[0].state = count;
+            g_saved_film_slots.systems[0].state = count;
         g_saved_film_work_globals.buffer = 0;
     }
     if (g_saved_film_slots.initialized)
     {
-        s_saved_film_async_state *slot = g_saved_film_slots.streams;
+        s_saved_film_async_state *slot = g_saved_film_slots.systems;
         unsigned long remaining = 2;
         do
         {
@@ -533,7 +533,7 @@ void saved_film_close(void)
             slot++;
         } while (remaining != 0);
         g_saved_film_slots.memory_blocks[0] = 0;
-        g_saved_film_slots.memory_size = 0;
+        g_saved_film_slots.buffer_length = 0;
         g_saved_film_slots.initialized = false;
     }
 }
@@ -545,18 +545,18 @@ extern "C" void saved_film_initialize(void)
 
     g_saved_film_timer_globals.film.initialize();
     g_saved_film_timer_globals.film.allocate_storage();
-    g_saved_film_timer_globals.initialized = false;
-    g_saved_film_timer_globals.unknown_10201 = true;
-    g_saved_film_timer_globals.unknown_10251 = false;
-    g_saved_film_timer_globals.ignore_version = false;
+    g_saved_film_timer_globals.has_saved_film_name = false;
+    g_saved_film_timer_globals.show_timestamp = true;
+    g_saved_film_timer_globals.automatic_debug_saving_enabled = false;
+    g_saved_film_timer_globals.disable_version_checking = false;
     g_saved_film_timer_globals.game_state_load_pending = false;
-    g_saved_film_timer_globals.game_state_stream_position = -1;
-    g_saved_film_timer_globals.dispose_in_progress = false;
-    g_saved_film_timer_globals.scoreboard_message_shown = false;
+    g_saved_film_timer_globals.gamestate_file_position = -1;
+    g_saved_film_timer_globals.film_close_in_progress = false;
+    g_saved_film_timer_globals.ui_screen_active = false;
     saved_film_reset_playback_state();
     if (file_reference_create_from_path(&reference, k_saved_game_autosave_directory, true) && !file_exists(&reference))
         file_create_parent_directories_if_not_present(&reference);
-    g_saved_film_timer_globals.delete_on_level_load = true;
+    g_saved_film_timer_globals.initialized = true;
     g_saved_film_work_globals.buffer = 0;
     saved_film_reset_work_globals();
     saved_film_reset_recording_state();
@@ -584,13 +584,13 @@ bool saved_film_can_record(const s_game_options *options)
 // @address 0x1f10d8 saved_film_dispose
 extern "C" void saved_film_dispose(void)
 {
-    if (!g_saved_film_timer_globals.dispose_in_progress) {
-        g_saved_film_timer_globals.dispose_in_progress = true;
+    if (!g_saved_film_timer_globals.film_close_in_progress) {
+        g_saved_film_timer_globals.film_close_in_progress = true;
         g_saved_film_timer_globals.film.close();
         saved_film_reset_playback_state();
         g_saved_film_timer_globals.game_state_load_pending = false;
-        g_saved_film_timer_globals.game_state_stream_position = -1;
-        g_saved_film_timer_globals.dispose_in_progress = false;
+        g_saved_film_timer_globals.gamestate_file_position = -1;
+        g_saved_film_timer_globals.film_close_in_progress = false;
     }
 }
 
@@ -634,13 +634,13 @@ long saved_film_get_current_tick(void)
 bool saved_film_try_and_get_timer_elapsed(float *elapsed_seconds)
 {
     bool result = false;
-    if (game_in_progress() && game_is_playback() && g_saved_film_timer_globals.timer_active)
+    if (game_in_progress() && game_is_playback() && g_saved_film_timer_globals.film_ended)
     {
         result = true;
         if (elapsed_seconds)
         {
             unsigned long now = GetTickCount();
-            *elapsed_seconds = (float)(now - g_saved_film_timer_globals.timer_start) * k_real_one_thousandth_storage;
+            *elapsed_seconds = (float)(now - g_saved_film_timer_globals.film_ended_system_milliseconds) * k_real_one_thousandth_storage;
         }
     }
     return result;
@@ -650,29 +650,29 @@ bool saved_film_try_and_get_timer_elapsed(float *elapsed_seconds)
 extern "C" void saved_film_set_pending_seek(int mode)
 {
     if (saved_film_can_control_playback() && saved_film_find_seek_entry(mode) != -1)
-        g_saved_film_timer_globals.timer_pending = mode;
+        g_saved_film_timer_globals.desired_revert_type = mode;
 }
 
 // @address 0x1f17c0 saved_film_handle_save_with_profile_name
 extern "C" void saved_film_handle_save_with_profile_name(long controller_index)
 {
-    if (saved_film_is_recording() && g_saved_film_recording_globals.state == 4)
+    if (saved_film_is_recording() && g_saved_film_recording_globals.current_state == 4)
     {
         bool success = false;
-        if (g_saved_film_recording_globals.async_buffer.current_buffer == 1)
+        if (g_saved_film_recording_globals.camera_file.current_buffer == 1)
             saved_film_update_buffer_padding();
-        if (g_saved_film_recording_globals.async_buffer.close_file())
+        if (g_saved_film_recording_globals.camera_file.close_file())
         {
-            g_saved_film_recording_globals.slot_index_a = controller_index;
-            saved_film_get_unique_name(controller_index, &g_saved_film_recording_globals.film_name);
-            saved_film_get_default_description(g_saved_film_recording_globals.slot_index_a, &g_saved_film_recording_globals.film_description);
+            g_saved_film_recording_globals.controller_index = controller_index;
+            saved_film_get_unique_name(controller_index, &g_saved_film_recording_globals.snippet_name);
+            saved_film_get_default_description(g_saved_film_recording_globals.controller_index, &g_saved_film_recording_globals.snippet_description);
             success = true;
-            g_saved_film_recording_globals.state = _saved_film_recording_copy;
+            g_saved_film_recording_globals.current_state = _saved_film_recording_copy;
         }
-        if (!success && !g_saved_film_timer_globals.request_pending)
+        if (!success && !g_saved_film_timer_globals.playback_aborted)
         {
-            g_saved_film_timer_globals.request_pending = true;
-            g_saved_film_timer_globals.requested_state = 9;
+            g_saved_film_timer_globals.playback_aborted = true;
+            g_saved_film_timer_globals.playback_abort_reason = 9;
         }
     }
 }
@@ -680,23 +680,23 @@ extern "C" void saved_film_handle_save_with_profile_name(long controller_index)
 // @address 0x1f19d0 saved_film_handle_resume_without_save
 extern "C" void saved_film_handle_resume_without_save(void)
 {
-    if (saved_film_is_recording() && g_saved_film_recording_globals.state == 4)
+    if (saved_film_is_recording() && g_saved_film_recording_globals.current_state == 4)
     {
         bool success = false;
-        if (saved_film_set_playback_limit(g_saved_film_recording_globals.first_tick, 1))
+        if (saved_film_set_playback_limit(g_saved_film_recording_globals.recording_start_tick, 1))
         {
-            if (g_saved_film_recording_globals.async_buffer.current_buffer == 1)
+            if (g_saved_film_recording_globals.camera_file.current_buffer == 1)
                 saved_film_update_buffer_padding();
-            if (g_saved_film_recording_globals.async_buffer.close_file())
+            if (g_saved_film_recording_globals.camera_file.close_file())
             {
                 success = true;
-                g_saved_film_recording_globals.state = _saved_film_recording_waiting_for_playback;
+                g_saved_film_recording_globals.current_state = _saved_film_recording_waiting_for_playback;
             }
         }
-        if (!success && !g_saved_film_timer_globals.request_pending)
+        if (!success && !g_saved_film_timer_globals.playback_aborted)
         {
-            g_saved_film_timer_globals.request_pending = true;
-            g_saved_film_timer_globals.requested_state = 8;
+            g_saved_film_timer_globals.playback_aborted = true;
+            g_saved_film_timer_globals.playback_abort_reason = 8;
         }
     }
 }
@@ -707,8 +707,8 @@ extern "C" unsigned char saved_film_set_playback_limit(int limit, unsigned char 
     bool result = false;
     if ((unsigned char)saved_film_is_recording() != 0 && (unsigned char)saved_film_is_update_pending() == 0 && limit <= g_saved_film_playback_tick) {
         saved_film_set_playback_rate(1.0f, 1);
-        g_saved_film_timer_globals.timer_limit = limit;
-        g_saved_film_timer_globals.playback_sub_flag = flag;
+        g_saved_film_timer_globals.seek_film_tick = limit;
+        g_saved_film_timer_globals.seek_and_stop = flag;
         result = 1;
     }
     return result;
@@ -719,7 +719,7 @@ extern "C" int saved_film_get_save_state(void)
 {
     int result = 0;
     if (saved_film_is_recording())
-        result = g_saved_film_recording_globals.state;
+        result = g_saved_film_recording_globals.current_state;
     return result;
 }
 
@@ -727,11 +727,11 @@ static __forceinline bool saved_film_get_slot_buffer_index(long *index)
 {
     *index = -1;
     bool found = false;
-    long count = g_saved_film_recording_globals.state;
+    long count = g_saved_film_recording_globals.current_state;
     if (count > 0 && (count <= 6 || count == 15))
     {
         found = true;
-        *index = g_saved_film_recording_globals.first_tick;
+        *index = g_saved_film_recording_globals.recording_start_tick;
     }
     return found;
 }
@@ -742,7 +742,7 @@ int saved_film_get_target_tick(void)
     int result = -1;
     if (game_in_progress() && game_is_playback())
     {
-        result = g_saved_film_timer_globals.timer_target;
+        result = g_saved_film_timer_globals.snippet_start_tick;
         if (saved_film_is_recording() && saved_film_get_save_state())
         {
             long index;
@@ -762,14 +762,14 @@ void saved_film_get_player_views(void *output)
     for (int i = 0; i < 4; i++) {
         bool valid = false;
         if (i != -1)
-            valid = player_mapping_globals->player_indices[i] != -1;
+            valid = player_mapping_globals->output_user_player_mapping[i] != -1;
         if (valid) {
             c_observer_director *p = (c_observer_director *)&tls_director_globals()->directors[i];
             if (p->get_type() == 1) {
                 p = (c_observer_director *)&tls_director_globals()->directors[i];
                 {
                     s_saved_film_snippet_camera *o = &out[i];
-                    o->camera_result = g_observer_globals->blocks[i].camera_result;
+                    o->camera_result = g_observer_globals->observers[i].camera_result;
                     o->mode = p->get_camera()->get_type();
                     o->camera_index = p->m_camera_mode;
                     o->player.absolute_index = (unsigned short)p->watched_player_index;
@@ -811,12 +811,12 @@ void saved_film_notify_game_state_load(void)
 extern "C" bool saved_film_try_and_get_game_state(void)
 {
     bool result = false;
-    if (g_saved_film_timer_globals.film.get_mode() == 0 && g_saved_film_timer_globals.game_state_stream_position != -1
-        && game_state_globals.compressed.active)
+    if (g_saved_film_timer_globals.film.get_mode() == 0 && g_saved_film_timer_globals.gamestate_file_position != -1
+        && game_state_globals.compressed.locked)
     {
         long position = g_saved_film_timer_globals.film.m_async_buffer.get_position();
         bool seek_success = false;
-        if (g_saved_film_timer_globals.film.m_async_buffer.set_position(g_saved_film_timer_globals.game_state_stream_position))
+        if (g_saved_film_timer_globals.film.m_async_buffer.set_position(g_saved_film_timer_globals.gamestate_file_position))
             seek_success = true;
         if (seek_success)
         {
@@ -830,7 +830,7 @@ extern "C" bool saved_film_try_and_get_game_state(void)
                         game_state_globals.compressed.compressed_size, header, extra))
                 {
                     result = true;
-                    game_state_globals.compressed.extra = header[0];
+                    game_state_globals.compressed.compressed_game_state_size = header[0];
                 }
             }
         }
@@ -840,10 +840,10 @@ extern "C" bool saved_film_try_and_get_game_state(void)
         if (!restore_success)
             result = false;
     }
-    if (!result && !g_saved_film_timer_globals.request_pending)
+    if (!result && !g_saved_film_timer_globals.playback_aborted)
     {
-        g_saved_film_timer_globals.request_pending = true;
-        g_saved_film_timer_globals.requested_state = 14;
+        g_saved_film_timer_globals.playback_aborted = true;
+        g_saved_film_timer_globals.playback_abort_reason = 14;
     }
     return result;
 }
@@ -851,10 +851,10 @@ extern "C" bool saved_film_try_and_get_game_state(void)
 // @address 0x1f2630 saved_film_set_replay_metadata
 extern "C" void saved_film_set_replay_metadata(int flags, const s_film_replay_metadata *metadata)
 {
-    g_saved_film_timer_globals.replay_flags = flags;
-    memset(&g_saved_film_timer_globals.replay_metadata, 0, sizeof(s_film_replay_metadata));
+    g_saved_film_timer_globals.valid_camera_mask = flags;
+    memset(&g_saved_film_timer_globals.camera_updates, 0, sizeof(s_film_replay_metadata));
     if ((unsigned int)(flags & 1) != 0)
-        memcpy(&g_saved_film_timer_globals.replay_metadata, metadata, sizeof(s_film_replay_metadata));
+        memcpy(&g_saved_film_timer_globals.camera_updates, metadata, sizeof(s_film_replay_metadata));
 }
 // match: 0x2216b8: opaque memcpy calls; intrinsic knowledge reschedules call setup
 #pragma function(memset, memcpy)
@@ -870,9 +870,9 @@ extern "C" bool saved_film_can_skip(int mode)
 extern "C" void saved_film_update_playback_speed(long tick)
 {
     game_globals_storage *game = game_globals;
-    if (game_in_progress() && game_is_playback() && g_saved_film_timer_globals.film.get_mode() == 0 && g_saved_film_timer_globals.timer_limit != -1)
+    if (game_in_progress() && game_is_playback() && g_saved_film_timer_globals.film.get_mode() == 0 && g_saved_film_timer_globals.seek_film_tick != -1)
     {
-        long limit = g_saved_film_timer_globals.timer_limit;
+        long limit = g_saved_film_timer_globals.seek_film_tick;
         if (tick < limit)
         {
             float speed;
@@ -884,12 +884,12 @@ extern "C" void saved_film_update_playback_speed(long tick)
         }
         else if (tick == limit || tick == limit - 1)
         {
-            if (g_saved_film_timer_globals.playback_sub_flag)
+            if (g_saved_film_timer_globals.seek_and_stop)
                 saved_film_set_playback_rate(0.0f, 0);
             else
                 saved_film_set_playback_rate(1.0f, 0);
-            g_saved_film_timer_globals.timer_limit = -1;
-            g_saved_film_timer_globals.playback_sub_flag = 0;
+            g_saved_film_timer_globals.seek_film_tick = -1;
+            g_saved_film_timer_globals.seek_and_stop = 0;
         }
     }
 }
@@ -899,11 +899,11 @@ bool saved_film_has_pending_seek(void)
 {
     bool result = false;
     long now = g_saved_film_playback_tick;
-    if (!g_saved_film_timer_globals.timer_active && ::simulation_in_progress())
+    if (!g_saved_film_timer_globals.film_ended && ::simulation_in_progress())
     {
-        if ((g_saved_film_timer_globals.timer_limit != -1 && g_saved_film_timer_globals.timer_limit <= now) || g_saved_film_timer_globals.timer_pending != 0)
+        if ((g_saved_film_timer_globals.seek_film_tick != -1 && g_saved_film_timer_globals.seek_film_tick <= now) || g_saved_film_timer_globals.desired_revert_type != 0)
             result = true;
-        else if (g_saved_film_timer_globals.timer_other != -1)
+        else if (g_saved_film_timer_globals.desired_revert_index != -1)
             result = true;
     }
     return result;
@@ -913,7 +913,7 @@ bool saved_film_has_pending_seek(void)
 extern "C" void saved_film_set_playback_rate(float value, unsigned char flag)
 {
     g_saved_film_timer_globals.playback_speed = value > 0.0f ? (value < 3.0f ? value : 3.0f) : 0.0f;
-    g_saved_film_timer_globals.playback_flag = flag;
+    g_saved_film_timer_globals.playback_locked = flag;
 }
 
 // match: 0x1f2d78: intrinsic memset for the playback-state reset
@@ -921,21 +921,21 @@ extern "C" void saved_film_set_playback_rate(float value, unsigned char flag)
 // @address 0x1f2d78 saved_film_reset_playback_state
 extern "C" void saved_film_reset_playback_state(void)
 {
-    g_saved_film_timer_globals.replay_flags = 0;
-    memset(&g_saved_film_timer_globals.replay_metadata, 0, sizeof(g_saved_film_timer_globals.replay_metadata));
+    g_saved_film_timer_globals.valid_camera_mask = 0;
+    memset(&g_saved_film_timer_globals.camera_updates, 0, sizeof(g_saved_film_timer_globals.camera_updates));
     g_saved_film_timer_globals.playback_speed = 1.0f;
-    g_saved_film_timer_globals.timer_active = false;
-    g_saved_film_timer_globals.sound_fade_complete = false;
-    g_saved_film_timer_globals.playback_flag = 0;
-    g_saved_film_timer_globals.timer_pending = 0;
-    g_saved_film_timer_globals.timer_other = -1;
-    g_saved_film_timer_globals.timer_target = -1;
-    g_saved_film_timer_globals.timer_limit = -1;
-    g_saved_film_timer_globals.playback_sub_flag = 0;
+    g_saved_film_timer_globals.film_ended = false;
+    g_saved_film_timer_globals.film_ended_sound_disabled = false;
+    g_saved_film_timer_globals.playback_locked = 0;
+    g_saved_film_timer_globals.desired_revert_type = 0;
+    g_saved_film_timer_globals.desired_revert_index = -1;
+    g_saved_film_timer_globals.snippet_start_tick = -1;
+    g_saved_film_timer_globals.seek_film_tick = -1;
+    g_saved_film_timer_globals.seek_and_stop = 0;
     g_saved_film_timer_globals.authored_camera_users.clear();
     g_saved_film_playback_tick.set(0);
-    g_saved_film_timer_globals.request_pending = false;
-    g_saved_film_timer_globals.requested_state = 0;
+    g_saved_film_timer_globals.playback_aborted = false;
+    g_saved_film_timer_globals.playback_abort_reason = 0;
 }
 
 
@@ -943,9 +943,9 @@ extern "C" void saved_film_reset_playback_state(void)
 bool saved_film_can_control_playback(void)
 {
     bool result = false;
-    if (!g_saved_film_timer_globals.playback_flag && game_is_film_playback_active() && !g_saved_film_timer_globals.timer_active && !saved_film_get_save_state())
+    if (!g_saved_film_timer_globals.playback_locked && game_is_film_playback_active() && !g_saved_film_timer_globals.film_ended && !saved_film_get_save_state())
     {
-        long target = g_saved_film_timer_globals.timer_target;
+        long target = g_saved_film_timer_globals.snippet_start_tick;
         if (target == -1 || g_saved_film_playback_tick >= target)
             result = true;
     }
@@ -971,7 +971,7 @@ extern "C" bool saved_film_is_recording(void)
 {
     game_globals_storage *game = game_globals;
     bool result = false;
-    if (game_in_progress() && game->options.game_playback == 1 && g_saved_film_timer_globals.film.get_mode() == 0 && !g_saved_film_timer_globals.timer_active)
+    if (game_in_progress() && game->options.game_playback == 1 && g_saved_film_timer_globals.film.get_mode() == 0 && !g_saved_film_timer_globals.film_ended)
         result = true;
     return result;
 }
@@ -1005,9 +1005,9 @@ extern "C" wchar_t *saved_film_get_map_display_name(wchar_t *destination, long s
             iterator.iterator.index = -1;
             while ((iterator.datum = (s_datum *)::data_iterator_next(&iterator.iterator)) != 0)
             {
-                if (iterator.datum->unique_id == selected_map)
+                if (iterator.datum->map_id == selected_map)
                 {
-                    ustrnzcpy(destination, iterator.datum->display_name, size);
+                    ustrnzcpy(destination, iterator.datum->name, size);
                     break;
                 }
             }
@@ -1057,18 +1057,18 @@ bool saved_film_initialize_from_name(long controller_index, const char *name)
             path.print("%s.film", name);
         }
         bool success = saved_film_initialize_from_file(&g_saved_film_timer_globals.film, path.m_string,
-                                                       controller_index, g_saved_film_timer_globals.ignore_version);
+                                                       controller_index, g_saved_film_timer_globals.disable_version_checking);
         if (success)
         {
-            strncpy(g_saved_film_timer_globals.name, name, sizeof(g_saved_film_timer_globals.name));
-            g_saved_film_timer_globals.name[sizeof(g_saved_film_timer_globals.name) - 1] = 0;
+            strncpy(g_saved_film_timer_globals.saved_film_name, name, sizeof(g_saved_film_timer_globals.saved_film_name));
+            g_saved_film_timer_globals.saved_film_name[sizeof(g_saved_film_timer_globals.saved_film_name) - 1] = 0;
             g_saved_film_timer_globals.game_state_load_pending = g_saved_film_timer_globals.film.contains_gamestate();
-            g_saved_film_timer_globals.game_state_stream_position = g_saved_film_timer_globals.film.m_async_buffer.get_position();
+            g_saved_film_timer_globals.gamestate_file_position = g_saved_film_timer_globals.film.m_async_buffer.get_position();
             return success;
         }
-        g_saved_film_timer_globals.name[0] = 0;
+        g_saved_film_timer_globals.saved_film_name[0] = 0;
         g_saved_film_timer_globals.game_state_load_pending = false;
-        g_saved_film_timer_globals.game_state_stream_position = -1;
+        g_saved_film_timer_globals.gamestate_file_position = -1;
         result = success;
     }
     return result;
@@ -1079,27 +1079,27 @@ bool saved_film_initialize_from_name(long controller_index, const char *name)
 // @address 0x1f18c0 saved_film_handle_keyboard_save
 extern "C" void saved_film_handle_keyboard_save(e_controller_index controller_index)
 {
-    if (saved_film_is_recording() && g_saved_film_recording_globals.state == 4)
+    if (saved_film_is_recording() && g_saved_film_recording_globals.current_state == 4)
     {
         bool success = false;
-        if (g_saved_film_recording_globals.async_buffer.current_buffer == 1)
+        if (g_saved_film_recording_globals.camera_file.current_buffer == 1)
             saved_film_update_buffer_padding();
-        if (g_saved_film_recording_globals.async_buffer.close_file())
+        if (g_saved_film_recording_globals.camera_file.close_file())
         {
             c_virtual_keyboard_task *task = c_virtual_keyboard_task::get_instance(
                 "..\\saved_games\\saved_film_snippet.cpp", 343, controller_index, 0, 0, 0, 256, 0);
-            g_saved_film_recording_globals.overlapped_task = (c_overlapped_task *)task;
+            g_saved_film_recording_globals.virtual_keyboard_task = (c_overlapped_task *)task;
             if (task)
             {
                 success = true;
-                g_saved_film_recording_globals.slot_index_a = controller_index;
-                g_saved_film_recording_globals.state = 7;
+                g_saved_film_recording_globals.controller_index = controller_index;
+                g_saved_film_recording_globals.current_state = 7;
             }
         }
-        if (!success && !g_saved_film_timer_globals.request_pending)
+        if (!success && !g_saved_film_timer_globals.playback_aborted)
         {
-            g_saved_film_timer_globals.request_pending = true;
-            g_saved_film_timer_globals.requested_state = 9;
+            g_saved_film_timer_globals.playback_aborted = true;
+            g_saved_film_timer_globals.playback_abort_reason = 9;
         }
     }
 }
@@ -1120,11 +1120,11 @@ extern "C" void saved_film_new_playback(e_map_memory_configuration configuration
         __assume(&downloader != 0);
         new (&downloader) c_http_stored_buffer_downloader<1024>();
         playback->state = 0;
-        playback->url.name[0] = 0;
+        playback->url.url_string[0] = 0;
         playback->url.service_type = 0;
-        playback->url.cache_mode = 0;
+        playback->url.cachable_type = 0;
         playback->url.lifetime_seconds = 0x258;
-        playback->url.queue_type = 0;
+        playback->url.request_type = 0;
         s_saved_film_playback **slot = &g_saved_film_playback;
         *slot = playback;
         playback->content_item_index = -1;
@@ -1182,11 +1182,11 @@ extern "C" int saved_film_initialize_upload(
                         blf_name.m_string[0] = 0;
                         headers.m_string[0] = 0;
                         s_network_http_buffer_url *upload = &playback->url;
-                        ((c_static_string<256> *)upload->name)->print("/gameapi/FilesUploadBlind.ashx");
+                        ((c_static_string<256> *)upload->url_string)->print("/gameapi/FilesUploadBlind.ashx");
                         result = 1;
                         upload->service_type = 2;
-                        upload->cache_mode = 0;
-                        upload->queue_type = result;
+                        upload->cachable_type = 0;
+                        upload->request_type = result;
                         file_reference_get_name(&playback->file, 4, file_name, 256);
                         blf_name.print(k_custom_map_image_filename_format, file_name);
                         c_http_buffer_downloader *downloader = &playback->downloader;
@@ -1317,7 +1317,7 @@ void c_saved_film::initialize()
 extern "C" bool saved_film_encode_game_state(long zone_set_index, const void *data, long data_size)
 {
     bool result = false;
-    if (g_saved_film_recording_globals.state == 1)
+    if (g_saved_film_recording_globals.current_state == 1)
     {
         bool written = false;
         game_state_update_hash(0, 0);
@@ -1338,7 +1338,7 @@ extern "C" bool saved_film_encode_game_state(long zone_set_index, const void *da
             g_saved_film_recording_globals.film.m_fatal_error_encountered_during_write = true;
         if (written)
         {
-            g_saved_film_recording_globals.state = 2;
+            g_saved_film_recording_globals.current_state = 2;
             result = true;
         }
     }
@@ -1517,7 +1517,7 @@ bool c_saved_film::write_finish()
                 seconds = (float)ticks * (1.0f / 30.0f);
             film->m_start.m_content_header.metadata.length_seconds = (long)seconds;
             film->m_start.m_content_header.metadata.map_id = film->m_header.options.map_id;
-            film->m_start.m_content_header.metadata.game_engine_type = film->m_header.options.multiplayer_variant.get_game_engine_index();
+            film->m_start.m_content_header.metadata.game_engine_index = film->m_header.options.multiplayer_variant.get_game_engine_index();
             film->m_start.m_content_header.metadata.size_in_bytes = file_size;
             film->m_start.m_content_header.metadata.file_type = (film->m_header.is_snippet != 0) + 11;
             film->m_data.header.chunk_size = current_offset - m_start_of_film_data_offset + 12;
@@ -1563,7 +1563,7 @@ bool c_saved_film::header_valid(const s_blf_saved_film *film, bool ignore_versio
     if (payload_size < 0 || payload_size + sizeof(s_blf_saved_film) > 0x6400000)
         valid = false;
     if (valid && !ignore_version) {
-        if (film->m_header.network_version != 5 || !saved_film_determinism_version_compatible(film->m_header.options.determinism_version))
+        if (film->m_header.executable_type != 5 || !saved_film_determinism_version_compatible(film->m_header.options.determinism_version))
             valid = false;
     }
     char error_string[512];
@@ -1641,12 +1641,12 @@ s_saved_film_async_state::s_saved_film_async_state() :
 // @address 0x290910 saved_film_initialize_memory
 extern "C" void saved_film_initialize_memory(s_saved_film_slot_globals *memory)
 {
-    memory->memory_size = 0x128f000;
+    memory->buffer_length = 0x128f000;
     memory->memory_blocks[0] = g_saved_film_memory_allocator.allocate(0x128f000, (char const *)(0));
     if (memory->memory_blocks[0] != 0) {
         for (long stream_index = 0; stream_index < 2; stream_index++) {
-            c_async_double_buffer *stream = &memory->streams[stream_index].async_buffer;
-            long block_size = memory->memory_size;
+            c_async_double_buffer *stream = &memory->systems[stream_index].async_buffer;
+            long block_size = memory->buffer_length;
             for (long block_index = 0; block_index < stream->buffer_count; block_index++) {
                 s_async_buffer *block = &stream->buffers[block_index];
                 block->data = memory->memory_blocks[block_index];
@@ -1664,28 +1664,28 @@ extern "C" long *saved_film_try_and_get_slot(s_saved_film_slot_globals *globals,
 {
     long *result = 0;
     if (globals->initialized) {
-        if (globals->streams[index].state == 1) {
-            long count = globals->streams[index].count;
-            globals->streams[index].memory = globals->memory_blocks[0];
-            long memory_size = globals->memory_size;
-            globals->streams[index].count = count + 1;
-            globals->streams[index].memory_size = memory_size;
-            result = &globals->streams[index].state;
+        if (globals->systems[index].state == 1) {
+            long count = globals->systems[index].reference_count;
+            globals->systems[index].buffer = globals->memory_blocks[0];
+            long memory_size = globals->buffer_length;
+            globals->systems[index].reference_count = count + 1;
+            globals->systems[index].buffer_length = memory_size;
+            result = &globals->systems[index].state;
         } else {
             bool busy = false;
             for (long i = 0; i < 2; i++) {
-                if (globals->streams[i].state != 0) {
+                if (globals->systems[i].state != 0) {
                     busy = true;
                     break;
                 }
             }
             if (!busy) {
-                globals->streams[index].memory = globals->memory_blocks[0];
-                long memory_size = globals->memory_size;
-                globals->streams[index].count = 1;
-                globals->streams[index].state = 1;
-                globals->streams[index].memory_size = memory_size;
-                result = &globals->streams[index].state;
+                globals->systems[index].buffer = globals->memory_blocks[0];
+                long memory_size = globals->buffer_length;
+                globals->systems[index].reference_count = 1;
+                globals->systems[index].state = 1;
+                globals->systems[index].buffer_length = memory_size;
+                result = &globals->systems[index].state;
             }
         }
     }
@@ -1697,10 +1697,10 @@ extern "C" bool saved_film_test_slot_available(void)
 {
     bool result = false;
     if (saved_film_try_and_get_slot(&g_saved_film_slots, 0)) {
-        long count = g_saved_film_slots.streams[0].count - 1;
-        g_saved_film_slots.streams[0].count = count;
+        long count = g_saved_film_slots.systems[0].reference_count - 1;
+        g_saved_film_slots.systems[0].reference_count = count;
         if (count == 0)
-            g_saved_film_slots.streams[0].state = count;
+            g_saved_film_slots.systems[0].state = count;
         result = true;
     }
     return result;
@@ -1717,7 +1717,7 @@ extern "C" c_async_double_buffer *saved_film_get_async_buffer(void)
     }
     else
     {
-        s_saved_film_async_state *slots = g_saved_film_slots.streams;
+        s_saved_film_async_state *slots = g_saved_film_slots.systems;
         for (long i = 0; i < 2; i++)
             async_double_buffer_flush(&slots[i].async_buffer);
         slot = (s_saved_film_async_state *)saved_film_try_and_get_slot(&g_saved_film_slots, 0);
@@ -1740,12 +1740,12 @@ extern "C" void saved_film_initialize_history_storage(e_map_memory_configuration
         if (!buffer)
             return;
 #endif
-        long count = g_saved_film_slots.streams[0].count - 1;
-        g_saved_film_slots.streams[0].count = count;
+        long count = g_saved_film_slots.systems[0].reference_count - 1;
+        g_saved_film_slots.systems[0].reference_count = count;
         if (count == 0)
-            g_saved_film_slots.streams[0].state = count;
+            g_saved_film_slots.systems[0].state = count;
         buffer->open_file("cache1:\\sf_history.blob", _async_buffer_file_access_write, _async_buffer_disposition_create);
-        if (g_saved_film_recording_globals.async_buffer.allocate_storage(&g_saved_film_allocator, 0x1000))
+        if (g_saved_film_recording_globals.camera_file.allocate_storage(&g_saved_film_allocator, 0x1000))
         {
             g_saved_film_recording_globals.film.initialize();
             g_saved_film_recording_globals.film.m_async_buffer.allocate_storage(&g_saved_film_allocator, 0x10000);
@@ -1802,10 +1802,10 @@ extern "C" void saved_film_update_state_checkpoint(void)
         }
         if (!success)
         {
-            if (!g_saved_film_timer_globals.request_pending)
+            if (!g_saved_film_timer_globals.playback_aborted)
             {
-                g_saved_film_timer_globals.request_pending = true;
-                g_saved_film_timer_globals.requested_state = 10;
+                g_saved_film_timer_globals.playback_aborted = true;
+                g_saved_film_timer_globals.playback_abort_reason = 10;
             }
         }
         else
@@ -2022,16 +2022,16 @@ extern "C" int saved_film_find_evictable_work_entry(s_saved_film_work_entry *ent
 // @address 0x292a50 saved_film_reset_recording_state
 extern "C" void saved_film_reset_recording_state(void)
 {
-    memset(g_saved_film_recording_globals.buffer, 0, sizeof(g_saved_film_recording_globals.buffer));
-    g_saved_film_recording_globals.first_tick = -1;
-    g_saved_film_recording_globals.last_tick = -1;
-    g_saved_film_recording_globals.slot_index_a = -1;
-    g_saved_film_recording_globals.slot_index_b = -1;
-    g_saved_film_recording_globals.slot_index_c = -1;
-    g_saved_film_recording_globals.completion_a.set(0);
-    g_saved_film_recording_globals.completion_b.set(0);
-    g_saved_film_recording_globals.state = 0;
-    g_saved_film_recording_globals.film_name.m_string[0] = 0;
+    memset(g_saved_film_recording_globals.start_recording_director_state_bytes, 0, sizeof(g_saved_film_recording_globals.start_recording_director_state_bytes));
+    g_saved_film_recording_globals.recording_start_tick = -1;
+    g_saved_film_recording_globals.recording_stop_tick = -1;
+    g_saved_film_recording_globals.controller_index = -1;
+    g_saved_film_recording_globals.snippet_save_task_id = -1;
+    g_saved_film_recording_globals.snippet_content_item_index = -1;
+    g_saved_film_recording_globals.snippet_save_done.set(0);
+    g_saved_film_recording_globals.snippet_save_success.set(0);
+    g_saved_film_recording_globals.current_state = 0;
+    g_saved_film_recording_globals.snippet_name.m_string[0] = 0;
     saved_film_handle_pending_screen_update();
     saved_film_reset_overlapped_task();
 }
@@ -2044,7 +2044,7 @@ static __forceinline long saved_film_first_active_user()
     long slot = 0;
     do
     {
-        if (players->player_indices[slot] != -1)
+        if (players->output_user_player_mapping[slot] != -1)
         {
             user_index = slot;
             break;
@@ -2060,15 +2060,15 @@ extern "C" bool saved_film_initialize_recording(void)
 {
     long tick = g_saved_film_playback_tick;
     bool result = false;
-    if (g_saved_film_recording_globals.async_buffer.open_file(
+    if (g_saved_film_recording_globals.camera_file.open_file(
             "cache1:\\sf_camera.blob", _async_buffer_file_access_write, _async_buffer_disposition_create) &&
         saved_film_new_recording(&g_saved_film_recording_globals.film, "cache1:\\sf_snippet.film",
                                  &game_globals->options, controller_get_first_signed_in_non_guest()) &&
         saved_film_set_playback_limit(tick, 0))
     {
-        saved_film_get_player_views((s_saved_film_snippet_camera *)g_saved_film_recording_globals.buffer);
-        g_saved_film_recording_globals.first_tick = tick;
-        g_saved_film_recording_globals.state = 1;
+        saved_film_get_player_views((s_saved_film_snippet_camera *)g_saved_film_recording_globals.start_recording_director_state_bytes);
+        g_saved_film_recording_globals.recording_start_tick = tick;
+        g_saved_film_recording_globals.current_state = 1;
         result = true;
     }
     return result;
@@ -2077,16 +2077,16 @@ extern "C" bool saved_film_initialize_recording(void)
 // @address 0x1f16c8 saved_film_handle_start_recording
 extern "C" void saved_film_handle_start_recording(void)
 {
-    if (saved_film_is_recording() && g_saved_film_recording_globals.state == 0 && saved_film_get_target_tick() == -1 &&
-        player_mapping_globals->local_player_count == 1 && controller_get_first_signed_in_non_guest() != -1 &&
+    if (saved_film_is_recording() && g_saved_film_recording_globals.current_state == 0 && saved_film_get_target_tick() == -1 &&
+        player_mapping_globals->active_output_user_count == 1 && controller_get_first_signed_in_non_guest() != -1 &&
         saved_film_test_slot_available())
     {
         if (!saved_film_initialize_recording())
         {
-            if (!g_saved_film_timer_globals.request_pending)
+            if (!g_saved_film_timer_globals.playback_aborted)
             {
-                g_saved_film_timer_globals.request_pending = true;
-                g_saved_film_timer_globals.requested_state = 4;
+                g_saved_film_timer_globals.playback_aborted = true;
+                g_saved_film_timer_globals.playback_abort_reason = 4;
             }
         }
         else
@@ -2101,16 +2101,16 @@ extern "C" bool saved_film_set_snippet_start_tick(void)
 {
     bool result = false;
     long tick = g_saved_film_playback_tick;
-    if (tick >= 0 && tick >= g_saved_film_recording_globals.first_tick)
+    if (tick >= 0 && tick >= g_saved_film_recording_globals.recording_start_tick)
     {
-        long start_tick = g_saved_film_recording_globals.film.get_storage_used() - tick + g_saved_film_recording_globals.first_tick;
+        long start_tick = g_saved_film_recording_globals.film.get_storage_used() - tick + g_saved_film_recording_globals.recording_start_tick;
         if (start_tick >= 0)
         {
             g_saved_film_recording_globals.film.set_snippet_start_tick(start_tick);
-            g_saved_film_recording_globals.last_tick = tick;
+            g_saved_film_recording_globals.recording_stop_tick = tick;
             if (g_saved_film_recording_globals.film.close() && saved_film_update_buffer_padding())
             {
-                g_saved_film_recording_globals.state = 4;
+                g_saved_film_recording_globals.current_state = 4;
                 result = true;
             }
         }
@@ -2122,12 +2122,12 @@ extern "C" bool saved_film_set_snippet_start_tick(void)
 extern "C" bool saved_film_reset_cameras_to_authored(void)
 {
     bool result = false;
-    if (g_saved_film_recording_globals.async_buffer.set_position(0) && saved_film_set_playback_limit(g_saved_film_recording_globals.first_tick, 0))
+    if (g_saved_film_recording_globals.camera_file.set_position(0) && saved_film_set_playback_limit(g_saved_film_recording_globals.recording_start_tick, 0))
     {
         for (long user_index = saved_film_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index))
             tls_director_globals()->directors[user_index].get_director()->set_camera_mode(_camera_mode_authored, 0.0f, 0);
 
-        g_saved_film_recording_globals.state = 5;
+        g_saved_film_recording_globals.current_state = 5;
         result = true;
     }
     return result;
@@ -2142,7 +2142,7 @@ extern "C" void saved_film_get_replay_metadata(s_film_replay_metadata *film_repl
     long slot = 0;
     do
     {
-        if (players->player_indices[slot] != -1)
+        if (players->output_user_player_mapping[slot] != -1)
         {
             player_index = slot;
             break;
@@ -2152,7 +2152,7 @@ extern "C" void saved_film_get_replay_metadata(s_film_replay_metadata *film_repl
 
     for (long word_index = 0; word_index < 9; word_index = word_index + 1)
         film_replay_metadata->words[word_index] = 0;
-    film_replay_metadata->type = 0;
+    film_replay_metadata->camera_type = 0;
 
     if (player_index != -1)
     {
@@ -2173,20 +2173,20 @@ extern "C" void saved_film_get_replay_metadata(s_film_replay_metadata *film_repl
                         unit_player = (unsigned short)unit_player;
                 }
             }
-            film_replay_metadata->player_index = unit_player;
+            film_replay_metadata->target_absolute_player_index = unit_player;
 
             if (view_state == _camera_mode_first_person)
             {
-                film_replay_metadata->type = 1;
+                film_replay_metadata->camera_type = 1;
                 return;
             }
 
-            s_observer_result *camera = &g_observer_globals->blocks[player_index].camera_result;
-            film_replay_metadata->type = 2;
+            s_observer_result *camera = &g_observer_globals->observers[player_index].camera_result;
+            film_replay_metadata->camera_type = 2;
             film_replay_metadata->forward = camera->forward;
             film_replay_metadata->position = camera->position;
             if (view_state == _camera_mode_flying)
-                film_replay_metadata->following = (bool)(controller->m_camera.m_flags & 1);
+                film_replay_metadata->zoomed = (bool)(controller->m_camera.m_flags & 1);
         }
     }
 }
@@ -2194,20 +2194,20 @@ extern "C" void saved_film_get_replay_metadata(s_film_replay_metadata *film_repl
 // @address 0x292cd0 saved_film_reset_overlapped_task
 extern "C" void saved_film_reset_overlapped_task(void)
 {
-    if (g_saved_film_recording_globals.overlapped_task != 0) {
-        overlapped_task_block_until_finished(g_saved_film_recording_globals.overlapped_task);
-        g_saved_film_recording_globals.overlapped_task = 0;
+    if (g_saved_film_recording_globals.virtual_keyboard_task != 0) {
+        overlapped_task_block_until_finished(g_saved_film_recording_globals.virtual_keyboard_task);
+        g_saved_film_recording_globals.virtual_keyboard_task = 0;
     }
 }
 
 // @address 0x292eb8 saved_film_handle_pending_screen_update
 extern "C" void saved_film_handle_pending_screen_update(void)
 {
-    if (g_saved_film_recording_globals.pending_screen_update != 0) {
+    if (g_saved_film_recording_globals.progress_spinner_active != 0) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x100b4);
         if (screen != 0)
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
-        g_saved_film_recording_globals.pending_screen_update = 0;
+        g_saved_film_recording_globals.progress_spinner_active = 0;
     }
 }
 // @address 0x295078 content_catalogue_get_first_item_index
@@ -2227,10 +2227,10 @@ extern "C" int content_catalogue_get_first_item_index(const c_content_catalogue 
 // @address 0x1f2fd0 saved_film_initialize_timer
 extern "C" void saved_film_initialize_timer(void)
 {
-    if (!g_saved_film_timer_globals.timer_active)
+    if (!g_saved_film_timer_globals.film_ended)
     {
-        g_saved_film_timer_globals.timer_active = true;
-        g_saved_film_timer_globals.timer_start = GetTickCount();
+        g_saved_film_timer_globals.film_ended = true;
+        g_saved_film_timer_globals.film_ended_system_milliseconds = GetTickCount();
         if (game_is_film_playback_active())
         {
             if (game_in_progress())
@@ -2428,9 +2428,9 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     header.camera.header.major_version = 2;
     header.camera.header.minor_version = 1;
     memcpy(header.camera.camera_data, camera_data, sizeof(header.camera.camera_data));
-    header.camera.data_size = p1;
+    header.camera.dummy_data_size = p1;
     header.camera.game_time = game_time_get();
-    header.camera.film_storage_used = g_saved_film_timer_globals.film.m_current_tick;
+    header.camera.film_tick = g_saved_film_timer_globals.film.m_current_tick;
     header.screenshot.chunk_size = p1 + 16;
     strncpy(header.file.m_start_of_file.file_type, "halo 3 saved screenshot", 32);
     int tr31 = p1 + (int)sizeof(s_saved_film_screenshot_header);
@@ -2453,7 +2453,7 @@ extern "C" void saved_film_get_unique_name(long controller_index, c_static_wchar
         metadata = g_saved_film_timer_globals.film.get_metadata();
 
     wchar_t name[16];
-    const wchar_t *rf_source_0 = metadata->name;
+    const wchar_t *rf_source_0 = metadata->display_name;
     long index = 0;
     do
     {
@@ -2493,14 +2493,14 @@ extern "C" void saved_film_get_default_description(long controller_index, c_stat
 unsigned char saved_film_update_buffer_padding(void)
 {
     unsigned char result = false;
-    if (g_saved_film_recording_globals.async_buffer.current_buffer == 1) {
-        long position = g_saved_film_recording_globals.async_buffer.get_position();
+    if (g_saved_film_recording_globals.camera_file.current_buffer == 1) {
+        long position = g_saved_film_recording_globals.camera_file.get_position();
         long bytes_written = 0;
         result = true;
         long zero_word = 0;
         unsigned long padding = ((position + 0xfff) & ~0xfff) - position;
         for (long i = 0; i < (long)(padding / sizeof(zero_word)); i++) {
-            g_saved_film_recording_globals.async_buffer.write(&zero_word, sizeof(zero_word), &bytes_written);
+            g_saved_film_recording_globals.camera_file.write(&zero_word, sizeof(zero_word), &bytes_written);
             if (bytes_written != sizeof(zero_word)) {
                 result = false;
                 break;
@@ -2508,7 +2508,7 @@ unsigned char saved_film_update_buffer_padding(void)
         }
         char zero_byte = 0;
         for (long i = 0; i < (long)(padding % sizeof(zero_word)); i++) {
-            g_saved_film_recording_globals.async_buffer.write(&zero_byte, sizeof(zero_byte), &bytes_written);
+            g_saved_film_recording_globals.camera_file.write(&zero_byte, sizeof(zero_byte), &bytes_written);
             if (bytes_written != sizeof(zero_byte)) {
                 result = false;
                 break;
@@ -2521,18 +2521,18 @@ unsigned char saved_film_update_buffer_padding(void)
 // @address 0x1f1208 saved_film_set_player_remap
 extern "C" void saved_film_set_player_remap(bool value)
 {
-    if (g_saved_film_timer_globals.player_remap_enabled != value) {
-        g_saved_film_timer_globals.player_remap_enabled = value;
+    if (g_saved_film_timer_globals.reproduction_mode_enabled != value) {
+        g_saved_film_timer_globals.reproduction_mode_enabled = value;
         if (game_is_in_progress() && game_is_playback()) {
             s_user_globals *globals = player_mapping_globals;
             for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
-                long player_index = globals->player_indices[input_user_index];
+                long player_index = globals->output_user_player_mapping[input_user_index];
                 if (player_index != -1) {
                     players_set_user_unit(input_user_index, -1);
                     globals = player_mapping_globals;
-                    globals->player_masks.masks[datum_index_to_absolute_index(player_index)] &= ~(1 << input_user_index);
-                    globals->player_indices[input_user_index] = -1;
-                    globals->local_player_count--;
+                    globals->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(player_index)] &= ~(1 << input_user_index);
+                    globals->output_user_player_mapping[input_user_index] = -1;
+                    globals->active_output_user_count--;
                 }
             }
             if (game_is_playback())
@@ -2646,10 +2646,10 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
             variant_name = saved_film_get_map_display_name(map_name, 64);
             break;
         case 1: case 2: case 3:
-            variant_name = options->map_variant.metadata.name;
+            variant_name = options->map_variant.metadata.display_name;
             break;
         default:
-            variant_name = options->map_variant.metadata.name;
+            variant_name = options->map_variant.metadata.display_name;
             break;
         }
         wchar_t name[16];
@@ -2670,23 +2670,23 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
             (s_saved_game_item_metadata_record *)(&content_header->metadata), controller_index, 11,
             name, description, 0);
         saved_film_copy_header_string(header->m_start.m_start_of_file.file_type, "halo 3 saved film", 32);
-        saved_film_copy_header_string(header->m_author.build_name, "", 16);
-        header->m_author.build_identifier = 0x100002e4fui64;
+        saved_film_copy_header_string(header->m_author.program_name, "", 16);
+        header->m_author.program_build_number = 0x100002e4fui64;
         saved_film_copy_header_string(header->m_author.build_string, "12070.08.09.05.2031.halo3_ship", 28);
-        saved_film_copy_header_string(header->m_author.author_name, "", 16);
-        saved_film_copy_header_string(header->m_header.build_string, "12070.08.09.05.2031.halo3_ship", 32);
-        saved_film_network_build_identifiers(&header->m_header.network_version, &header->m_header.build_number, &header->m_header.compatible_version);
+        saved_film_copy_header_string(header->m_author.user, "", 16);
+        saved_film_copy_header_string(header->m_header.build_compatibility, "12070.08.09.05.2031.halo3_ship", 32);
+        saved_film_network_build_identifiers(&header->m_header.executable_type, &header->m_header.network_executable_version, &header->m_header.compatible_version);
         unsigned long content_name_size = 0;
         const void *content_name = 0;
-        header->m_header.content_name_size = 0;
-        memset(header->m_header.content_name, 0, sizeof(header->m_header.content_name));
+        header->m_header.map_signature_size = 0;
+        memset(header->m_header.map_signature_bytes, 0, sizeof(header->m_header.map_signature_bytes));
         if (cache_file_try_and_get_map_digest(&content_name_size, &content_name))
         {
             unsigned long size = content_name_size;
-            if (size > sizeof(header->m_header.content_name))
-                size = sizeof(header->m_header.content_name);
-            header->m_header.content_name_size = size;
-            memcpy(header->m_header.content_name, content_name, size);
+            if (size > sizeof(header->m_header.map_signature_bytes))
+                size = sizeof(header->m_header.map_signature_bytes);
+            header->m_header.map_signature_size = size;
+            memcpy(header->m_header.map_signature_bytes, content_name, size);
         }
         long language = 0;
         if (global_scenario && global_game_globals->language >= 0 &&
@@ -2701,9 +2701,9 @@ extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_pa
         if (global_scenario)
             tracked_version = cache_files_get_header()->minor_version;
         header->m_header.minor_version_tracked = tracked_version != -1;
-        header->m_header.system_seconds = (unsigned long)_time64(0);
+        header->m_header.recorded_time = (unsigned long)_time64(0);
         header->m_header.length_in_ticks = 0;
-        header->m_header.authoritative = saved_film_options_valid() && !saved_film_is_authoritative();
+        header->m_header.is_host_film = saved_film_options_valid() && !saved_film_is_authoritative();
         header->m_header.contains_gamestate = false;
         header->m_header.is_snippet = false;
         header->m_header.snippet_start_tick = -1;
@@ -2742,7 +2742,7 @@ extern "C" void saved_film_handle_game_state_load()
                 &g_saved_film_timer_globals.film, update_header, game_state_globals.compressed.compressed_buffer,
                 game_state_globals.compressed.compressed_size, update_header, game_state_tick) != 0)
         {
-            game_state_globals.compressed.extra = update_header[0];
+            game_state_globals.compressed.compressed_game_state_size = update_header[0];
 #ifdef HALO3_64BIT
             if (saved_film_load_compressed_snapshot(game_state_globals.compressed))
 #else
@@ -2771,16 +2771,16 @@ extern "C" void saved_film_handle_game_state_load()
 // @address 0x1f26f8 saved_film_handle_game_state_load
 static __forceinline void saved_film_post_save_error()
 {
-    g_gui_error_manager.post_error_with_custom_message(0x20052, 0, 0, (e_controller_index)g_saved_film_recording_globals.slot_index_a, false, true);
+    g_gui_error_manager.post_error_with_custom_message(0x20052, 0, 0, (e_controller_index)g_saved_film_recording_globals.controller_index, false, true);
 }
 // The string lookups stay at the call sites: passing a buffer through an inline helper stops the four 1024-wchar locals sharing two stack slots.
 // @address 0x291cb8 saved_film_update_save_flow
 extern "C" unsigned char saved_film_update_save_flow()
 {
     bool result = false;
-    switch (g_saved_film_recording_globals.state) {
+    switch (g_saved_film_recording_globals.current_state) {
     case 7: {
-        if (!g_saved_film_recording_globals.overlapped_task->busy() && !g_message_globals.flag
+        if (!g_saved_film_recording_globals.virtual_keyboard_task->busy() && !g_message_globals.flag
             && !gui_error_manager_find_queued_error(&g_gui_error_manager, k_any_controller, 0x20005, 0)
             && !gui_error_manager_find_queued_error(&g_gui_error_manager, k_any_controller, 0x20088, 0)) {
             c_static_wchar_string<16> name;
@@ -2794,19 +2794,19 @@ extern "C" unsigned char saved_film_update_save_flow()
             globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
                 text_group_get_string(globals->ui_string_list.index, 0x10574, &description);
-            saved_film_get_unique_name(g_saved_film_recording_globals.slot_index_a, &name);
-            g_saved_film_recording_globals.overlapped_task->reset();
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_controller_index =
-                (e_controller_index)g_saved_film_recording_globals.slot_index_a;
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->set_default_text(name.m_string);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->set_title_text(title.string);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->set_description_text(description.string);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_maximum_input_characters = 16;
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_character_flags = 0x4000;
-            g_saved_film_recording_globals.film_name.m_string[0] = 0;
-            g_saved_film_recording_globals.film_description.m_string[0] = 0;
-            if (overlapped_task_start_internal(g_saved_film_recording_globals.overlapped_task, "..\\saved_games\\saved_film_snippet.cpp", 0x1d1)) {
-                g_saved_film_recording_globals.state = 8;
+            saved_film_get_unique_name(g_saved_film_recording_globals.controller_index, &name);
+            g_saved_film_recording_globals.virtual_keyboard_task->reset();
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_controller_index =
+                (e_controller_index)g_saved_film_recording_globals.controller_index;
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_default_text(name.m_string);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_title_text(title.string);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_description_text(description.string);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_maximum_input_characters = 16;
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_character_flags = 0x4000;
+            g_saved_film_recording_globals.snippet_name.m_string[0] = 0;
+            g_saved_film_recording_globals.snippet_description.m_string[0] = 0;
+            if (overlapped_task_start_internal(g_saved_film_recording_globals.virtual_keyboard_task, "..\\saved_games\\saved_film_snippet.cpp", 0x1d1)) {
+                g_saved_film_recording_globals.current_state = 8;
                 result = true;
                 break;
             }
@@ -2816,42 +2816,42 @@ extern "C" unsigned char saved_film_update_save_flow()
     }
     case 8: {
         result = true;
-        c_virtual_keyboard_task *task = (c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task;
+        c_virtual_keyboard_task *task = (c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task;
         if (!task->busy()) {
             bool valid_name = false;
             bool cancelled = false;
             if (task->get_task_state() == _overlapped_task_state_success) {
-                g_saved_film_recording_globals.film_name.set(task->m_result_text);
-                g_saved_film_recording_globals.film_name.trim();
-                c_content_catalogue *catalogue = &content_catalogues().catalogues[(e_controller_index)g_saved_film_recording_globals.slot_index_a];
+                g_saved_film_recording_globals.snippet_name.set(task->m_result_text);
+                g_saved_film_recording_globals.snippet_name.trim();
+                c_content_catalogue *catalogue = &content_catalogues().catalogues[(e_controller_index)g_saved_film_recording_globals.controller_index];
                 if (content_catalogue_has_storage_device(catalogue) &&
                     content_catalogue_is_item_name_valid(
-                        catalogue, (e_controller_index)g_saved_film_recording_globals.slot_index_a, g_saved_film_recording_globals.film_name.m_string, 13))
+                        catalogue, (e_controller_index)g_saved_film_recording_globals.controller_index, g_saved_film_recording_globals.snippet_name.m_string, 13))
                 {
                     valid_name = true;
-                    g_saved_film_recording_globals.state = 9;
+                    g_saved_film_recording_globals.current_state = 9;
                 }
             } else if (task->get_task_state() == _overlapped_task_state_failure) {
                 cancelled = true;
             }
             if (cancelled) {
-                if (g_saved_film_recording_globals.async_buffer.open_file("cache1:\\sf_camera.blob",
+                if (g_saved_film_recording_globals.camera_file.open_file("cache1:\\sf_camera.blob",
                                                                           _async_buffer_file_access_write,
                                                                           _async_buffer_disposition_open))
                 {
                     saved_film_reset_overlapped_task();
-                    g_saved_film_recording_globals.state = 4;
+                    g_saved_film_recording_globals.current_state = 4;
                 }
                 else
                     result = false;
             } else if (!valid_name) {
-                g_saved_film_recording_globals.state = 7;
+                g_saved_film_recording_globals.current_state = 7;
             }
         }
         break;
     }
     case 9: {
-        if (!g_saved_film_recording_globals.overlapped_task->busy() && !g_message_globals.flag) {
+        if (!g_saved_film_recording_globals.virtual_keyboard_task->busy() && !g_message_globals.flag) {
             c_static_wchar_string<128> description;
             c_static_wchar_string_1024 title;
             title.string[0] = 0;
@@ -2863,17 +2863,17 @@ extern "C" unsigned char saved_film_update_save_flow()
             globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
                 text_group_get_string(globals->ui_string_list.index, 0x10576, &message);
-            saved_film_get_default_description(g_saved_film_recording_globals.slot_index_a, &description);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_controller_index =
-                (e_controller_index)g_saved_film_recording_globals.slot_index_a;
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->set_default_text(description.m_string);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->set_title_text(title.string);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->set_description_text(message.string);
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_maximum_input_characters = 128;
-            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task)->m_character_flags = 0x4000;
-            g_saved_film_recording_globals.film_description.m_string[0] = 0;
-            if (overlapped_task_start_internal(g_saved_film_recording_globals.overlapped_task, "..\\saved_games\\saved_film_snippet.cpp", 0x237)) {
-                g_saved_film_recording_globals.state = _saved_film_recording_waiting_for_description;
+            saved_film_get_default_description(g_saved_film_recording_globals.controller_index, &description);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_controller_index =
+                (e_controller_index)g_saved_film_recording_globals.controller_index;
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_default_text(description.m_string);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_title_text(title.string);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->set_description_text(message.string);
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_maximum_input_characters = 128;
+            ((c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task)->m_character_flags = 0x4000;
+            g_saved_film_recording_globals.snippet_description.m_string[0] = 0;
+            if (overlapped_task_start_internal(g_saved_film_recording_globals.virtual_keyboard_task, "..\\saved_games\\saved_film_snippet.cpp", 0x237)) {
+                g_saved_film_recording_globals.current_state = _saved_film_recording_waiting_for_description;
                 result = true;
                 break;
             }
@@ -2883,20 +2883,20 @@ extern "C" unsigned char saved_film_update_save_flow()
     }
     case _saved_film_recording_waiting_for_description: {
         result = true;
-        c_virtual_keyboard_task *task = (c_virtual_keyboard_task *)g_saved_film_recording_globals.overlapped_task;
+        c_virtual_keyboard_task *task = (c_virtual_keyboard_task *)g_saved_film_recording_globals.virtual_keyboard_task;
         if (!task->busy()) {
             bool got_description = false;
             bool cancelled = false;
             if (task->get_task_state() == _overlapped_task_state_success) {
                 got_description = true;
-                g_saved_film_recording_globals.film_description.set(task->m_result_text);
+                g_saved_film_recording_globals.snippet_description.set(task->m_result_text);
                 saved_film_reset_overlapped_task();
-                g_saved_film_recording_globals.state = _saved_film_recording_copy;
+                g_saved_film_recording_globals.current_state = _saved_film_recording_copy;
             } else if (task->get_task_state() == _overlapped_task_state_failure) {
                 cancelled = true;
             }
             if (cancelled) {
-                if (!g_saved_film_recording_globals.async_buffer.open_file("cache1:\\sf_camera.blob",
+                if (!g_saved_film_recording_globals.camera_file.open_file("cache1:\\sf_camera.blob",
                                                                            _async_buffer_file_access_write,
                                                                            _async_buffer_disposition_open))
                 {
@@ -2905,10 +2905,10 @@ extern "C" unsigned char saved_film_update_save_flow()
                 else
                 {
                     saved_film_reset_overlapped_task();
-                    g_saved_film_recording_globals.state = 4;
+                    g_saved_film_recording_globals.current_state = 4;
                 }
             } else if (!got_description) {
-                g_saved_film_recording_globals.state = 9;
+                g_saved_film_recording_globals.current_state = 9;
             }
         }
         break;
@@ -2920,32 +2920,32 @@ extern "C" unsigned char saved_film_update_save_flow()
             c_saved_film_load_in_progress_screen_message *message =
                 new (storage) c_saved_film_load_in_progress_screen_message(0x100b4, k_any_controller, _console_window, 0x100f3, 0x100f4, 0, 1);
             ::user_interface_messaging_post(message);
-            g_saved_film_recording_globals.pending_screen_update = 1;
+            g_saved_film_recording_globals.progress_spinner_active = 1;
         }
-        long controller = g_saved_film_recording_globals.slot_index_a;
+        long controller = g_saved_film_recording_globals.controller_index;
         long request = -1;
-        g_saved_film_recording_globals.completion_b.set(0);
-        g_saved_film_recording_globals.completion_a.set(0);
-        if (g_saved_film_recording_globals.film_name.m_string[0])
+        g_saved_film_recording_globals.snippet_save_success.set(0);
+        g_saved_film_recording_globals.snippet_save_done.set(0);
+        if (g_saved_film_recording_globals.snippet_name.m_string[0])
             request =
-                saved_game_files_copy_screenshot(controller, 13, g_saved_film_recording_globals.film_name.m_string,
+                saved_game_files_copy_screenshot(controller, 13, g_saved_film_recording_globals.snippet_name.m_string,
                                                  "cache1:\\sf_snippet.film",
-                                                 &g_saved_film_recording_globals.completion_b,
-                                                 &g_saved_film_recording_globals.completion_a,
-                                                 &g_saved_film_recording_globals.slot_index_c);
-        g_saved_film_recording_globals.slot_index_b = request;
-        if (request != -1 && g_saved_film_recording_globals.slot_index_c != -1) {
-            g_saved_film_recording_globals.state = _saved_film_recording_waiting_for_copy;
+                                                 &g_saved_film_recording_globals.snippet_save_success,
+                                                 &g_saved_film_recording_globals.snippet_save_done,
+                                                 &g_saved_film_recording_globals.snippet_content_item_index);
+        g_saved_film_recording_globals.snippet_save_task_id = request;
+        if (request != -1 && g_saved_film_recording_globals.snippet_content_item_index != -1) {
+            g_saved_film_recording_globals.current_state = _saved_film_recording_waiting_for_copy;
             result = true;
         }
         break;
     }
     case _saved_film_recording_waiting_for_copy:
         result = true;
-        if (g_saved_film_recording_globals.completion_a.peek() == 1) {
-            if (g_saved_film_recording_globals.completion_b.peek() == 1) {
-                g_saved_film_recording_globals.state = _saved_film_recording_update_metadata;
-                g_saved_film_recording_globals.slot_index_b = -1;
+        if (g_saved_film_recording_globals.snippet_save_done.peek() == 1) {
+            if (g_saved_film_recording_globals.snippet_save_success.peek() == 1) {
+                g_saved_film_recording_globals.current_state = _saved_film_recording_update_metadata;
+                g_saved_film_recording_globals.snippet_save_task_id = -1;
             } else {
                 saved_film_post_save_error();
                 result = false;
@@ -2953,26 +2953,26 @@ extern "C" unsigned char saved_film_update_save_flow()
         }
         break;
     case _saved_film_recording_update_metadata:
-        g_saved_film_recording_globals.slot_index_b = saved_game_files_update_metadata_async(
-            g_saved_film_recording_globals.slot_index_a, g_saved_film_recording_globals.slot_index_c,
-            g_saved_film_recording_globals.film_name.m_string,
-            g_saved_film_recording_globals.film_description.m_string,
-            &g_saved_film_recording_globals.completion_b,
-            &g_saved_film_recording_globals.completion_a);
-        if (g_saved_film_recording_globals.slot_index_b != -1) {
-            g_saved_film_recording_globals.state = _saved_film_recording_waiting_for_metadata;
+        g_saved_film_recording_globals.snippet_save_task_id = saved_game_files_update_metadata_async(
+            g_saved_film_recording_globals.controller_index, g_saved_film_recording_globals.snippet_content_item_index,
+            g_saved_film_recording_globals.snippet_name.m_string,
+            g_saved_film_recording_globals.snippet_description.m_string,
+            &g_saved_film_recording_globals.snippet_save_success,
+            &g_saved_film_recording_globals.snippet_save_done);
+        if (g_saved_film_recording_globals.snippet_save_task_id != -1) {
+            g_saved_film_recording_globals.current_state = _saved_film_recording_waiting_for_metadata;
             result = true;
         }
         break;
     case _saved_film_recording_waiting_for_metadata:
         result = true;
-        if (g_saved_film_recording_globals.completion_a.peek() == 1) {
-            if (g_saved_film_recording_globals.completion_b.peek() != 1) {
+        if (g_saved_film_recording_globals.snippet_save_done.peek() == 1) {
+            if (g_saved_film_recording_globals.snippet_save_success.peek() != 1) {
                 saved_film_post_save_error();
                 result = false;
-            } else if (saved_film_set_playback_limit(g_saved_film_recording_globals.first_tick, 1)) {
+            } else if (saved_film_set_playback_limit(g_saved_film_recording_globals.recording_start_tick, 1)) {
                 saved_film_handle_pending_screen_update();
-                g_saved_film_recording_globals.state = _saved_film_recording_waiting_for_playback;
+                g_saved_film_recording_globals.current_state = _saved_film_recording_waiting_for_playback;
             } else {
                 result = false;
             }
@@ -3033,34 +3033,34 @@ extern "C" void saved_film_update(void)
         {
             if (!saved_film_async_buffer_busy(g_saved_film_work_globals.buffer))
             {
-                long count = g_saved_film_slots.streams[0].count - 1;
-                g_saved_film_slots.streams[0].count = count;
+                long count = g_saved_film_slots.systems[0].reference_count - 1;
+                g_saved_film_slots.systems[0].reference_count = count;
                 if (count == 0)
-                    g_saved_film_slots.streams[0].state = count;
+                    g_saved_film_slots.systems[0].state = count;
                 g_saved_film_work_globals.buffer = 0;
             }
         }
-        if (saved_film_is_recording() && !saved_film_update_save_flow() && !g_saved_film_timer_globals.request_pending)
+        if (saved_film_is_recording() && !saved_film_update_save_flow() && !g_saved_film_timer_globals.playback_aborted)
         {
-            g_saved_film_timer_globals.request_pending = true;
-            g_saved_film_timer_globals.requested_state = 2;
+            g_saved_film_timer_globals.playback_aborted = true;
+            g_saved_film_timer_globals.playback_abort_reason = 2;
         }
         if (game_is_film_playback_active())
         {
-            long target = g_saved_film_timer_globals.timer_target;
-            if (target != -1 && g_saved_film_playback_tick < target && g_saved_film_timer_globals.timer_limit == -1)
+            long target = g_saved_film_timer_globals.snippet_start_tick;
+            if (target != -1 && g_saved_film_playback_tick < target && g_saved_film_timer_globals.seek_film_tick == -1)
             {
-                g_saved_film_timer_globals.timer_limit = target;
+                g_saved_film_timer_globals.seek_film_tick = target;
                 bool stopped = g_saved_film_timer_globals.playback_speed == 0.0f;
-                g_saved_film_timer_globals.playback_sub_flag = stopped;
+                g_saved_film_timer_globals.seek_and_stop = stopped;
                 saved_film_set_playback_rate(1.0f, 1);
             }
         }
         if (game_is_film_playback_active() && g_saved_film_timer_globals.film.get_current_tick() == 0 &&
-            g_saved_film_timer_globals.timer_limit == -1 && g_saved_film_timer_globals.timer_other == -1)
+            g_saved_film_timer_globals.seek_film_tick == -1 && g_saved_film_timer_globals.desired_revert_index == -1)
             g_saved_film_timer_globals.playback_speed = 0.0f;
         float elapsed_seconds;
-        if (saved_film_try_and_get_timer_elapsed(&elapsed_seconds) && !g_saved_film_timer_globals.sound_fade_complete)
+        if (saved_film_try_and_get_timer_elapsed(&elapsed_seconds) && !g_saved_film_timer_globals.film_ended_sound_disabled)
         {
             float gain = 1.0f - PIN(elapsed_seconds * 0.5f, 0.0f, 1.0f);
             for (short class_index = 0; class_index < 54; ++class_index)
@@ -3074,7 +3074,7 @@ extern "C" void saved_film_update(void)
             if (elapsed_seconds + 2.0f >= k_saved_film_fade_seconds)
             {
                 game_sound_disable_at_game_finish();
-                g_saved_film_timer_globals.sound_fade_complete = true;
+                g_saved_film_timer_globals.film_ended_sound_disabled = true;
             }
         }
         if (game_is_film_playback_active() && saved_film_sound_classes_available())
@@ -3131,10 +3131,10 @@ extern "C" bool saved_film_load_game_state(long index)
     if (!buffer)
         return false;
 #endif
-    long count = g_saved_film_slots.streams[0].count - 1;
-    g_saved_film_slots.streams[0].count = count;
+    long count = g_saved_film_slots.systems[0].reference_count - 1;
+    g_saved_film_slots.systems[0].reference_count = count;
     if (count == 0)
-        g_saved_film_slots.streams[0].state = count;
+        g_saved_film_slots.systems[0].state = count;
     main_set_idle_recursion(1);
     long storage_used = entry->value;
     long film_offset = entry->pad0;
@@ -3241,10 +3241,10 @@ extern "C" bool saved_film_load_game_state(long index)
     }
     if (!success)
     {
-        if (!g_saved_film_timer_globals.request_pending)
+        if (!g_saved_film_timer_globals.playback_aborted)
         {
-            g_saved_film_timer_globals.request_pending = true;
-            g_saved_film_timer_globals.requested_state = 12;
+            g_saved_film_timer_globals.playback_aborted = true;
+            g_saved_film_timer_globals.playback_abort_reason = 12;
             main_set_idle_recursion(0);
             return success;
         }

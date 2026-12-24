@@ -80,7 +80,7 @@ static __forceinline bool network_join_session_disconnected(const c_network_sess
 static __forceinline void network_join_session_disconnect(c_network_session *session)
 {
   if (!network_join_session_disconnected(session)) {
-    session->m_disconnect_reestablish_state = 1;
+    session->m_disconnection_policy = 1;
     session->disconnect();
   }
 }
@@ -231,7 +231,7 @@ void network_join_update()
   bool can_start_join = data->join_status == 0
     && (!squad_host_join_data || squad_host_join_data->join_state == 0)
     && (!group_host_join_data || group_host_join_data->join_state == 0)
-    && (network_join_session_disconnected(target_session) || data->request_group_disband);
+    && (network_join_session_disconnected(target_session) || data->request_leave_group);
   if (join_disabled || get_alpha_is_locked_down() || !network_join_alpha_allowed())
     can_start_join = false;
   if (can_start_join && online_local_xuid_is_online_enabled()) {
@@ -242,15 +242,15 @@ void network_join_update()
     target_session->m_join_refuse_reason = _network_join_refuse_reason_none;
     data->peer_join_started = false;
     data->join_start_time = 0;
-    if (data->request_group_disband) {
+    if (data->request_leave_group) {
       if (group_parameters) {
         s_network_session_remote_session_join_data new_join_data;
         memset(&new_join_data, 0, sizeof(new_join_data));
         new_join_data.join_state = 6;
-        new_join_data.join_from = data->group_disband_type;
+        new_join_data.join_from = data->requested_group_to_leave;
         new_join_data.join_result = 0;
         group_parameters->m_parameters.remote_join_data.set(&new_join_data);
-        if (data->group_disband_type == 1) {
+        if (data->requested_group_to_leave == 1) {
           if (network_join_session_established(target_session) && target_session->is_host())
             target_session->get_session_parameters()->m_parameters.remote_join_data.set(&new_join_data);
         }
@@ -258,7 +258,7 @@ void network_join_update()
         data->join_start_time = network_join_time_get();
         data->group_join_result = 1;
       }
-      data->request_group_disband = false;
+      data->request_leave_group = false;
     } else if (data->remote_join_data.nonce != 0) {
       if (!user_interface_networking_is_throttled() &&
           ::managed_session_can_create_session(data->remote_join_data.session_class))
@@ -438,7 +438,7 @@ void network_join_update()
               (e_transport_platform)active_join_data->timestamp, &active_join_data->identifier,
               &active_join_data->key, &active_join_data->address, active_join_data->nonce,
               &source_session->m_session_membership,
-              group ? (const s_network_session_join_request_payload *)data->join_payload : 0,
+              group ? (const s_network_session_join_request_payload *)data->requested_payload : 0,
               contexts, 2, active_join_data->join_as_friend);
           }
           new_join_state = 2;
@@ -842,8 +842,8 @@ extern "C" {
 }
 static __forceinline unsigned long network_join_time_get(void)
 {
-  if (g_network_time_globals.enabled)
-    return g_network_time_globals.time;
+  if (g_network_time_globals.time_locked)
+    return g_network_time_globals.time_locked_timestamp;
   return GetTickCount();
 }
 static __forceinline long network_join_time_since(unsigned long time)
@@ -876,17 +876,17 @@ void network_join_queue_update(void)
   long queue_index = 0;
   while (queue_index < join_data->join_queue_entry_count) {
     s_networking_join_queue_entry *entry = &join_data->join_queue[queue_index];
-    if (network_join_time_since(entry->time_received) > g_network_configuration.join_queue_timeout) {
+    if (network_join_time_since(entry->time_inserted_into_the_queue) > g_network_configuration.join_queue_timeout) {
       if (session)
         session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_host_time_out);
       network_join_remove_join_from_queue_internal(entry);
-    } else if (entry->time_last_acknowledged != -1
-        && network_join_time_since(entry->time_last_acknowledged) <= g_network_configuration.join_queue_acknowledge_period) {
+    } else if (entry->time_client_was_last_notified != -1
+        && network_join_time_since(entry->time_client_was_last_notified) <= g_network_configuration.join_queue_acknowledge_period) {
       queue_index++;
     } else {
       if (session)
         session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_holding_in_queue);
-      entry->time_last_acknowledged = network_join_time_get();
+      entry->time_client_was_last_notified = network_join_time_get();
       queue_index++;
     }
   }
@@ -969,8 +969,8 @@ void network_join_add_join_to_queue(c_network_session *session, const transport_
       memset(entry, 0, sizeof(s_networking_join_queue_entry));
       entry->address = *address;
       memcpy(&entry->join_nonce, join_request, sizeof(*join_request));
-      entry->time_received = network_join_time_get();
-      entry->time_last_acknowledged = -1;
+      entry->time_inserted_into_the_queue = network_join_time_get();
+      entry->time_client_was_last_notified = -1;
       data->join_queue_entry_count++;
       data->membership_peer_count = -1;
       if (data->join_queue_entry_count == 32) {
@@ -984,10 +984,10 @@ void network_join_add_join_to_queue(c_network_session *session, const transport_
           if (queued->desirability > worst_desirability) {
             entry_to_delete = queued;
             worst_desirability = queued->desirability;
-            oldest_time = queued->time_received;
-          } else if (queued->desirability == worst_desirability && oldest_time > queued->time_received) {
+            oldest_time = queued->time_inserted_into_the_queue;
+          } else if (queued->desirability == worst_desirability && oldest_time > queued->time_inserted_into_the_queue) {
             entry_to_delete = queued;
-            oldest_time = queued->time_received;
+            oldest_time = queued->time_inserted_into_the_queue;
           }
         }
         network_join_acknowledge_join_request(session, &entry_to_delete->address, _network_join_refuse_reason_rejected_by_host);

@@ -34,7 +34,7 @@ struct s_recorded_animation_codec
 {
     void (*initialize)(animation_playback_controller *controller, unit_control_data *control, unsigned char **event_stream,
         unsigned char unit_control_data_version);
-    bool (*update)(animation_playback_controller *controller, unit_control_data *control, long *relative_ticks,
+    bool (*apply_event_stream)(animation_playback_controller *controller, unit_control_data *control, long *relative_ticks,
         unsigned char **event_stream);
 };
 
@@ -223,7 +223,7 @@ void recorded_animations_update()
                 bool finished;
                 unit_control_data *control = &thread->controler;
                 thread->ticks = thread->ticks - 1;
-                finished = k_recorded_animation_codecs[thread->version]->update(
+                finished = k_recorded_animation_codecs[thread->version]->apply_event_stream(
                                &thread->animation_state, control, &thread->relative_ticks, &thread->event_stream) == 0;
                 thread->relative_ticks = thread->relative_ticks + 1;
                 unit_control(thread->unit_index, control);

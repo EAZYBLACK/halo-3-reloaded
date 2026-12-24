@@ -3,7 +3,7 @@
 
 struct s_ai_scratch_block {
     unsigned char in_use;
-    void *address;
+    void *buffer;
     int size;
 };
 typedef char ai_scratch_block_size[(sizeof(void *) != 4 || ((sizeof(s_ai_scratch_block) == 12))) ? 1 : -1];

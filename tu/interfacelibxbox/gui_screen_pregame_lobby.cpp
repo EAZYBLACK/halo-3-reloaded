@@ -183,7 +183,7 @@ static void lobby_fit_option(c_gui_list_widget *list)
     gui_widget_append_child(list, items[n]);
     items[n]->set_list_item_index(n);
     items[n]->initialize(block);
-    items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_definition_index,
+    items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_collection_reference_index,
         (short)items[n]->get_core_definition()->render_depth_bias);
     if (list->m_definition.rows == n) ++list->m_definition.rows;
     for (long i = 0; i <= n; ++i)
@@ -1079,15 +1079,15 @@ extern "C" void gui_pregame_lobby_commit_team_change(long player_index, c_gui_ro
 {
     long controller_index = user_interface_session_get_controller_index(player_index);
     if ((unsigned long)controller_index <= 3) {
-        long team_index = roster_list->m_teams[player_index].color;
+        long team_index = roster_list->m_teams[player_index].desired_team;
         unsigned long milliseconds = g_user_interface_globals.milliseconds.peek();
-        if (roster_list->m_teams[player_index].display_until >= milliseconds)
-            team_index = roster_list->m_teams[player_index].color;
+        if (roster_list->m_teams[player_index].lying_end_time >= milliseconds)
+            team_index = roster_list->m_teams[player_index].desired_team;
         network_session_interface_set_controller_desired_team(controller_index, team_index);
         user_interface_controller_update_network_properties((e_controller_index)controller_index);
-        roster_list->m_teams[player_index].display_until = (unsigned long)timestamp;
+        roster_list->m_teams[player_index].lying_end_time = (unsigned long)timestamp;
         roster_list->m_teams[player_index].active = false;
-        roster_list->m_teams[player_index].change_start_time = 0;
+        roster_list->m_teams[player_index].set_time = 0;
     }
 }
 
@@ -1255,10 +1255,10 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
                 s_roster_team *entry = ((c_gui_roster_list_widget *)roster_list)->m_teams;
                 for (; i < 16; i++, entry++) {
                     if (entry->active) {
-                        long team_index = entry->color;
+                        long team_index = entry->desired_team;
                         unsigned long now = g_user_interface_globals.milliseconds.peek();
-                        if (entry->display_until >= now)
-                            team_index = entry->color;
+                        if (entry->lying_end_time >= now)
+                            team_index = entry->desired_team;
                         teams_changed = true;
                         if (team_index < 0 || team_index >= max_teams) {
                             long clamped = team_index > 0 ? team_index : 0;
@@ -1269,15 +1269,15 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
                                 team_index = max_teams - 1;
                             }
                             entry->active = true;
-                            entry->color = team_index;
-                            entry->change_start_time = milliseconds;
+                            entry->desired_team = team_index;
+                            entry->set_time = milliseconds;
                         }
-                        if ((unsigned long)(milliseconds - entry->change_start_time) >= (unsigned long)period) {
+                        if ((unsigned long)(milliseconds - entry->set_time) >= (unsigned long)period) {
                             gui_pregame_lobby_commit_team_change(i, (c_gui_roster_list_widget *)roster_list, timeout + milliseconds);
                         } else if (in_countdown) {
                             entry->active = false;
-                            entry->change_start_time = 0;
-                            entry->display_until = 0;
+                            entry->set_time = 0;
+                            entry->lying_end_time = 0;
                         }
                     }
                 }
@@ -1470,8 +1470,8 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                     if (player != -1 && ((c_gui_roster_list_widget *)roster)->m_teams[player].active) {
                         ((c_gui_roster_list_widget *)roster)->m_teams[player].active = false;
                         handled = true;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].change_start_time = 0;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].display_until = 0;
+                        ((c_gui_roster_list_widget *)roster)->m_teams[player].set_time = 0;
+                        ((c_gui_roster_list_widget *)roster)->m_teams[player].lying_end_time = 0;
                     }
                 }
             }
@@ -1530,14 +1530,14 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                             if (!((c_gui_roster_list_widget *)roster)->m_teams[player].active
                                 && (now = g_user_interface_globals.milliseconds.value,
                                     __lwsync(),
-                                    ((c_gui_roster_list_widget *)roster)->m_teams[player].display_until < now))
+                                    ((c_gui_roster_list_widget *)roster)->m_teams[player].lying_end_time < now))
                                 team_index = configuration->host.team_index;
                             else {
-                                team_index = ((c_gui_roster_list_widget *)roster)->m_teams[player].color;
+                                team_index = ((c_gui_roster_list_widget *)roster)->m_teams[player].desired_team;
                                 // match: 0x50bdf8: volatile pointer cast preserves memory access order
                                 now = g_user_interface_globals.milliseconds.peek();
-                                if (((c_gui_roster_list_widget *)roster)->m_teams[player].display_until >= now)
-                                    team_index = ((c_gui_roster_list_widget *)roster)->m_teams[player].color;
+                                if (((c_gui_roster_list_widget *)roster)->m_teams[player].lying_end_time >= now)
+                                    team_index = ((c_gui_roster_list_widget *)roster)->m_teams[player].desired_team;
                             }
                         }
                         long selected_team = (team_index > 0 ? team_index : 0) < max_teams - 1 ? (team_index > 0 ? team_index : 0) : max_teams - 1;
@@ -1548,8 +1548,8 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                         // match: 0x50bdf8: volatile pointer cast preserves memory access order
                         unsigned long now = g_user_interface_globals.milliseconds.peek();
                         ((c_gui_roster_list_widget *)roster)->m_teams[player].active = true;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].color = desired_team;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].change_start_time = now;
+                        ((c_gui_roster_list_widget *)roster)->m_teams[player].desired_team = desired_team;
+                        ((c_gui_roster_list_widget *)roster)->m_teams[player].set_time = now;
                         handled = true;
                     }
                 }
@@ -1595,5 +1595,5 @@ extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *output, l
     return result;
 }
 
-typedef char pregame_roster_team_index_offset[(offsetof(s_roster_team, color) == 4) ? 1 : -1];
+typedef char pregame_roster_team_index_offset[(offsetof(s_roster_team, desired_team) == 4) ? 1 : -1];
 typedef char pregame_roster_team_size[(sizeof(s_roster_team) == 0x10) ? 1 : -1];

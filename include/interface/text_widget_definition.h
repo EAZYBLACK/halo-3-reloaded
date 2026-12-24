@@ -12,7 +12,7 @@ struct s_text_widget_definition
     s_core_widget_definition core;
     long value_override_list;
     long value_identifier;
-    long color_name;
+    long text_color_preset;
     short font;
     short pad3a;
 };

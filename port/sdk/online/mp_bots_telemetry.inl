@@ -728,7 +728,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
 
     long self_handle = NONE;
     for (int u = 0; u < 4 && self_handle == NONE; u++)
-        self_handle = player_mapping_globals->player_indices[u];
+        self_handle = player_mapping_globals->output_user_player_mapping[u];
     s_data_array *players = tls_player_data();
     long self_abs = self_handle & 0xFFFF;
     if (self_handle == NONE || self_abs >= 16 || !players || !players->data)
@@ -808,7 +808,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
     }
 
     g_bt.alive_ticks++;
-    real_point3d pos = my_unit->object.position;
+    real_point3d pos = my_unit->object.relative_position;
     bool in_vehicle = (my_unit->object.parent_object_index != NONE);
     if (in_vehicle)
         object_get_origin(me->unit_index, &pos);
@@ -823,7 +823,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
         const player_action &pa = actions[self_abs];
         if (pa.primary > 0.1f)
             firing = true;
-        melee_btn = ((pa.flags & (1ul << 5)) != 0);
+        melee_btn = ((pa.control_flags & (1ul << 5)) != 0);
         move_y = pa.move.y;
     }
     if (firing && !g_bt.prev_firing)
@@ -859,7 +859,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
             unit_datum *eu = (unit_datum *)object_try_and_get_unsafe_and_verify_type(pl->unit_index, _object_mask_unit);
             if (!eu)
                 continue;
-            real_point3d ep = eu->object.position;
+            real_point3d ep = eu->object.relative_position;
             if (eu->object.parent_object_index != NONE)
                 object_get_origin(pl->unit_index, &ep);
             float d2 = vec_dist_sq(pos, ep);

@@ -68,9 +68,9 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
   while((other=bugger_clump_actor_iterator_next(&iterator))!=0) {
    if(other!=actor) {
     short layer=actor_executing_layer(iterator.actor_index,140);
-    if(layer>=0&&layer<=other->layer_count) {
+    if(layer>=0&&layer<=other->leaf_layer) {
      c_bugger_group_uncover_data *other_state=0;
-     if(layer<8) other_state=(c_bugger_group_uncover_data*)(other->behavior_state_data+other->state_offsets[layer]);
+     if(layer<8) other_state=(c_bugger_group_uncover_data*)(other->behavior_state_data+other->behavior_state_offsets[layer]);
      short timer=(short)other_state->timer;
      if(timer>(short)state->timer) state->timer=timer;
     }

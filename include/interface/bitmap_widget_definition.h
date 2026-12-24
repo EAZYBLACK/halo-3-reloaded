@@ -12,7 +12,7 @@ struct s_bitmap_widget_definition
     s_core_widget_definition core;
     s_gui_tag_reference bitmap;
     s_tag_reference shader;
-    unsigned short blend_method;
+    unsigned short render_blend_mode;
     unsigned short initial_sprite_sequence;
     unsigned short initial_sprite_frame;
     short pad52;

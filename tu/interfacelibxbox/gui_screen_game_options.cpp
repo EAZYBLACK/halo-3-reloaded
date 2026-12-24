@@ -200,8 +200,8 @@ struct s_game_variant_option_tag
 // @address 0x276df8 gui_screen_game_options_set_variant_name
 void gui_screen_game_options_set_variant_name(c_game_engine_base_variant *variant, const wchar_t *source)
 {
-    memset(variant->m_metadata.name, 0, sizeof(variant->m_metadata.name));
-    ustrnzcpy_inline(variant->m_metadata.name, source, NUMBEROF(variant->m_metadata.name));
+    memset(variant->m_metadata.display_name, 0, sizeof(variant->m_metadata.display_name));
+    ustrnzcpy_inline(variant->m_metadata.display_name, source, NUMBEROF(variant->m_metadata.display_name));
 }
 
 
@@ -348,12 +348,12 @@ bool c_game_options_category_datasource::get_string_id_value(long index, long va
     if (reference && index >= 0 && index < reference->options.count)
     {
         const s_variant_setting_option *option = &((const s_variant_setting_option *)reference->options.address)[index];
-        const void *category = option->category.index != NONE
-            ? tag_get(option->category.group_tag, option->category.index) : NULL;
-        const void *template_category = option->template_category.index != NONE
-            ? tag_get(option->template_category.group_tag, option->template_category.index) : NULL;
-        const s_game_options_parameter_definition *parameter = option->parameter.index != NONE
-            ? (const s_game_options_parameter_definition *)tag_get(option->parameter.group_tag, option->parameter.index)
+        const void *category = option->subcategory_tag.index != NONE
+            ? tag_get(option->subcategory_tag.group_tag, option->subcategory_tag.index) : NULL;
+        const void *template_category = option->player_trait_template_tag.index != NONE
+            ? tag_get(option->player_trait_template_tag.group_tag, option->player_trait_template_tag.index) : NULL;
+        const s_game_options_parameter_definition *parameter = option->value_pair_tag.index != NONE
+            ? (const s_game_options_parameter_definition *)tag_get(option->value_pair_tag.group_tag, option->value_pair_tag.index)
             : NULL;
         switch (value_name)
         {
@@ -388,7 +388,7 @@ bool c_game_options_category_datasource::get_string_id_value(long index, long va
             break;
         case _game_options_string_name:
             if (category || template_category)
-                *value = option->name;
+                *value = option->category_name;
             else if (parameter)
                 *value = parameter->name;
             else
@@ -439,8 +439,8 @@ bool c_game_options_category_datasource::get_element(long index, void *element, 
     {
         s_variant_setting_option *bot = (s_variant_setting_option *)element;
         memset(bot, 0, sizeof(*bot));
-        bot->category.index = bot->template_category.index = bot->parameter.index = NONE;
-        bot->name = custom_game_bots::name;
+        bot->subcategory_tag.index = bot->player_trait_template_tag.index = bot->value_pair_tag.index = NONE;
+        bot->category_name = custom_game_bots::name;
         return true;
     }
 #endif
@@ -559,7 +559,7 @@ c_gui_screen_game_options::c_gui_screen_game_options(long name) :
     m_variant_file(),
     m_asynchronous_operation_controller(_controller_none),
     m_keyboard_task(0),
-    m_variant_name(),
+    m_virtual_keyboard_results_buffer(),
     m_string_verify_task("..\\interface\\gui_screens\\game_options\\gui_screen_game_options.cpp" /* __FILE__ */, 0x190),
     m_variant_title(),
     m_variant_description(),
@@ -629,7 +629,7 @@ void c_gui_screen_game_options::initialize_datasource(void)
 #if !defined(_XBOX) || defined(__clang__)
                 if (!datasource->get_element(index, &element, sizeof(element)))
                     continue;
-                if (element.name == custom_game_bots::name)
+                if (element.category_name == custom_game_bots::name)
                 {
                     void *storage = user_interface_malloc_tracked(sizeof(c_game_options_parameter_datasource), 0, 0);
                     if (storage)
@@ -649,12 +649,12 @@ void c_gui_screen_game_options::initialize_datasource(void)
 #else
                 datasource->get_element(index, &element, 60);
 #endif
-                if (element.category.index == -1 && element.template_category.index == -1)
+                if (element.subcategory_tag.index == -1 && element.player_trait_template_tag.index == -1)
                 {
-                    if (element.parameter.index != -1)
+                    if (element.value_pair_tag.index != -1)
                     {
                         const s_text_value_pair_definition *definition =
-                            TAG_GET(element.parameter.group_tag, const s_text_value_pair_definition, element.parameter.index);
+                            TAG_GET(element.value_pair_tag.group_tag, const s_text_value_pair_definition, element.value_pair_tag.index);
                         void *parameter_memory = user_interface_malloc_tracked(sizeof(c_game_options_parameter_datasource), 0, 0);
                         if (parameter_memory)
                         {
@@ -771,7 +771,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
         return;
     const s_gui_game_setup_storage *setup = global_preferences_get_game_setup_storage();
     memcpy(&m_saved_setup, &setup->multiplayer_settings.game_variant.flags, sizeof(m_saved_setup));
-    long engine_type = m_original_variant.engine_type;
+    long engine_type = m_original_variant.m_game_engine_index;
     c_static_wchar_string<1024> title_text;
     c_static_wchar_string<1024> description_text;
     descriptor.zero4 = 0;
@@ -782,11 +782,11 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     descriptor.index = user_index;
 #ifdef HALO3_64BIT
     // The descriptor mirrors s_saved_game_files_context's 32-bit layout (index, first, second, third, difficulty);
-    // with 8-byte string pointers its name would land on third_string's upper half and its zeroes and -1 on
+    // with 8-byte string pointers its name would land on campaign_map_name's upper half and its zeroes and -1 on
     // second_string, which the <game_variant_name> parser then copies from (0xffffffff00000000).
     s_saved_game_files_context descriptor_context = {};
     descriptor_context.user_index = descriptor.index;
-    descriptor_context.second_string = m_original_variant.name;
+    descriptor_context.game_variant_name = m_original_variant.name;
     descriptor_context.campaign_difficulty = descriptor.handle;
     saved_game_files_set_text_parse_context(&descriptor_context);
 #else
@@ -835,7 +835,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     s_blffile_game_variant *blf, const wchar_t *name, const c_game_variant *variant, bool use_string_table)
 {
     long controller = get_any_responding_controller();
-    long engine_type = variant->engine_type;
+    long engine_type = variant->m_game_engine_index;
     wchar_t name_buffer[128];
 
     if (use_string_table)
@@ -876,7 +876,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     // key mirrors s_saved_game_files_context's 32-bit layout: build the real one (8-byte string pointers)
     s_saved_game_files_context key_context = {};
     key_context.user_index = key.f_0;
-    key_context.second_string = key.f_8;
+    key_context.game_variant_name = key.f_8;
     key_context.campaign_difficulty = key.f_10;
     saved_game_files_set_text_parse_context(&key_context);
 #else
@@ -904,7 +904,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     unsigned __int64 identifier = game_variant_compute_unique_id(variant);
     saved_game_files_initialize_metadata((s_saved_game_item_metadata_record *)&blf->get_metadata(), controller,
         game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), name, description, identifier, 956);
-    blf->get_metadata().game_engine_type = engine_type;
+    blf->get_metadata().game_engine_index = engine_type;
 #ifdef HALO3_64BIT
     game_variant_encode_blf(&blf->game_variant.game_variant, variant);
 #else
@@ -991,7 +991,7 @@ void c_gui_screen_game_options::begin_save_current_edited_variant(e_controller_i
     memcpy(&m_saved_setup, &setup->multiplayer_settings, sizeof(m_saved_setup));
     if (m_saved_setup.settings.game_variant.delete_pending != 0 && m_saved_setup.settings.game_variant.delete_type == 1)
     {
-        long engine_type = m_original_variant.engine_type;
+        long engine_type = m_original_variant.m_game_engine_index;
         c_game_variant *variant = &m_original_variant;
         s_file_reference file;
         s_file_reference *reference = file_reference_create_from_path(&file, m_saved_setup.settings.game_variant.path, false);
@@ -1095,13 +1095,13 @@ typedef long (__cdecl *gui_screen_game_options_delete_async_abi)(int controller_
 // @address 0x4ecec8 ?delete_variant_file@c_gui_screen_game_options@@IAA_NPB_W@Z
 bool c_gui_screen_game_options::delete_variant_file(const wchar_t *path)
 {
-    int file_type = game_engine_index_to_saved_game_file_type((e_game_engine_type)m_original_variant.engine_type);
+    int file_type = game_engine_index_to_saved_game_file_type((e_game_engine_type)m_original_variant.m_game_engine_index);
     if (file_type != -1)
     {
         c_game_variant *variant = &m_original_variant;
         c_game_engine_base_variant *base_variant = (c_game_engine_base_variant *)variant->get_active_variant();
         base_variant->set_built_in(false);
-        gui_screen_game_options_set_variant_name(base_variant, m_variant_name);
+        gui_screen_game_options_set_variant_name(base_variant, m_virtual_keyboard_results_buffer);
         c_synchronized_long *completion = &m_variant_success;
         c_synchronized_long *done = &m_variant_done;
         c_synchronized_long *status = &m_variant_content_item;
@@ -1143,7 +1143,7 @@ static __forceinline c_content_catalogue *gui_screen_game_options_get_catalogue(
 static __forceinline bool gui_screen_game_options_variant_file_exists(c_gui_screen_game_options *screen, e_controller_index controller)
 {
     c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(controller);
-    e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_original_variant.engine_type);
+    e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_original_variant.m_game_engine_index);
     long item = catalogue->try_and_get_personal_storage_item(screen->m_original_variant.get_name(), (e_content_item_status)type);
     return item != -1;
 }
@@ -1166,7 +1166,7 @@ static bool gui_screen_game_options_saved_game_variant_file_already_exists(c_gui
     if (message)
     {
         c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(message->m_controller);
-        e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_original_variant.engine_type);
+        e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_original_variant.m_game_engine_index);
         result = catalogue->try_and_get_personal_storage_item(
                      screen->m_original_variant.get_name(), (e_content_item_status)type) != -1;
     }
@@ -1386,7 +1386,7 @@ void c_gui_screen_game_options::update(unsigned long current_milliseconds)
     c_gui_group_widget *display_group = m_current_display_group_widgets[1];
     if (display_group != 0)
     {
-        long name = global_preferences_get_last_game_setup(m_original_variant.engine_type)
+        long name = global_preferences_get_last_game_setup(m_original_variant.m_game_engine_index)
             ? _game_options_string_button_key_game_options_party_leader
             : _game_options_string_button_key_game_options_non_party_leader;
         if (display_group->m_name != name)
@@ -1464,12 +1464,12 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
         description[0] = 0;
         utf8_string_to_wchar_string((const utf8 *)m_original_variant.get_active_variant()->m_metadata.description, description, 256, NULL);
 
-        long engine_type = m_original_variant.engine_type;
+        long engine_type = m_original_variant.m_game_engine_index;
         unsigned __int64 unique_id = game_variant_compute_unique_id(&m_original_variant);
         s_saved_game_item_metadata record;
         saved_game_files_initialize_metadata(&record, controller, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
             m_original_variant.get_name(), description, unique_id, 956);
-        record.game_engine_type = m_original_variant.engine_type;
+        record.game_engine_index = m_original_variant.m_game_engine_index;
 
         s_gui_selected_items_block metadata;
         gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)(&record));
@@ -1566,7 +1566,7 @@ bool c_gui_screen_game_options::handle_controller_input_message(class c_controll
                 handled = back_out_from_current_editing_category(message->get_controller());
             break;
         case 2:
-            if (((unsigned char)::global_preferences_get_last_game_setup(m_original_variant.engine_type)))
+            if (((unsigned char)::global_preferences_get_last_game_setup(m_original_variant.m_game_engine_index)))
             {
                 s_gui_game_setup_storage *setup = global_preferences_get_game_setup_storage();
                 bool existing = false;
@@ -1669,7 +1669,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
             if (data->get_element(element_handle, &option, sizeof(option)))
             {
 #if !defined(_XBOX) || defined(__clang__)
-                if (option.name == custom_game_bots::name)
+                if (option.category_name == custom_game_bots::name)
                 {
                     c_gui_list_widget *list = gui_widget_get_parent_list_widget(item);
                     if (list && gui_screen_game_options_can_edit() && !port_config_custom_bots_locked() &&
@@ -1684,12 +1684,12 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                     break;
                 }
 #endif
-                if (option.template_category.index != -1)
+                if (option.player_trait_template_tag.index != -1)
                 {
-                    const s_game_variant_option_tag *definition = option.template_category.index != NONE
-                        ? (const s_game_variant_option_tag *)tag_get(option.template_category.group_tag, option.template_category.index)
+                    const s_game_variant_option_tag *definition = option.player_trait_template_tag.index != NONE
+                        ? (const s_game_variant_option_tag *)tag_get(option.player_trait_template_tag.group_tag, option.player_trait_template_tag.index)
                         : NULL;
-                    long template_setting = option.flags;
+                    long template_setting = option.player_trait_category;
                     long category = definition->item_count > 0 ? definition->entries[0].category : -1;
                     if (category != -1 && m_history_depth >= 0 && (unsigned long)m_history_depth < 16)
                     {
@@ -1717,10 +1717,10 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                 }
                 if (!handled)
                 {
-                    if (option.category.index != -1)
+                    if (option.subcategory_tag.index != -1)
                     {
-                        const s_game_variant_option_tag *definition = option.category.index != NONE
-                            ? (const s_game_variant_option_tag *)tag_get(option.category.group_tag, option.category.index)
+                        const s_game_variant_option_tag *definition = option.subcategory_tag.index != NONE
+                            ? (const s_game_variant_option_tag *)tag_get(option.subcategory_tag.group_tag, option.subcategory_tag.index)
                             : NULL;
                         long template_setting = gui_screen_game_options_get_template_setting(this);
                         long category = definition->item_count > 0 ? definition->entries[0].category : -1;
@@ -1748,12 +1748,12 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                             }
                         }
                     }
-                    else if (option.parameter.index != -1)
+                    else if (option.value_pair_tag.index != -1)
                     {
                         if (gui_screen_game_options_can_edit())
                         {
-                            const s_game_variant_option_tag *definition = option.parameter.index != NONE
-                                ? (const s_game_variant_option_tag *)tag_get(option.parameter.group_tag, option.parameter.index)
+                            const s_game_variant_option_tag *definition = option.value_pair_tag.index != NONE
+                                ? (const s_game_variant_option_tag *)tag_get(option.value_pair_tag.group_tag, option.value_pair_tag.index)
                                 : NULL;
                             long parameter = gui_screen_game_options_get_template_setting(this) != -1
                                 ? get_player_trait_parameter_from_template_parameter(
@@ -1860,12 +1860,12 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_keyboard_task->get_controller_index());
                 ((c_static_wchar_string<256> *)variant_name)->set(m_keyboard_task->get_keyboard_results());
                 content_catalogue_trim_whitespace((unsigned short *)variant_name);
-                long engine_type = m_original_variant.engine_type;
+                long engine_type = m_original_variant.m_game_engine_index;
                 if (content_catalogue_has_storage_device(catalogue)
                     && content_catalogue_is_item_name_valid(catalogue, m_keyboard_task->get_controller_index(), variant_name,
                     game_engine_type_to_game_content_type((e_game_engine_type)engine_type)))
                 {
-                    wchar_t *name_buffer = (wchar_t *)m_variant_name;
+                    wchar_t *name_buffer = (wchar_t *)m_virtual_keyboard_results_buffer;
                     ustrnzcpy(name_buffer, variant_name, 256);
                     if (network_squad_session_get_session_class() == _network_session_class_xbox_live)
                     {
@@ -1895,14 +1895,14 @@ void c_gui_screen_game_options::update_save_as_new_operation()
             m_keyboard_task = 0;
         }
     }
-    else if (m_string_verify_task.m_result_count > 0)
+    else if (m_string_verify_task.m_strings_to_verify_count > 0)
     {
         c_overlapped_task *verify_task = &m_string_verify_task;
         if (!verify_task->busy())
         {
-            if (m_string_verify_task.m_string_verified[0])
+            if (m_string_verify_task.m_results[0])
             {
-                finished = delete_variant_file((const wchar_t *)m_variant_name);
+                finished = delete_variant_file((const wchar_t *)m_virtual_keyboard_results_buffer);
             }
             else if (!(unsigned long)m_variant_progress.value)
             {
@@ -1952,7 +1952,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 {
                     copy_edited = true;
                     s_blffile_game_variant *blf = &m_variant_file;
-                    setup_game_variant_for_write(blf, (const wchar_t *)m_variant_name, &m_original_variant, true);
+                    setup_game_variant_for_write(blf, (const wchar_t *)m_virtual_keyboard_results_buffer, &m_original_variant, true);
                     long write_handle = saved_game_files_write_content_item(m_asynchronous_operation_controller, m_variant_content_item.peek(),
                         m_variant_file.get_metadata().file_type, blf, 0x3bc, &m_variant_success, &m_variant_done);
                     m_write_request = write_handle;
@@ -2046,8 +2046,8 @@ void c_gui_screen_game_options::update_rename_operation()
         {
             if (m_keyboard_task->get_task_state() == _overlapped_task_state_success)
             {
-                ustrnzcpy_inline((wchar_t *)m_variant_name, m_keyboard_task->get_keyboard_results(), 256);
-                finished = delete_variant_file((const wchar_t *)m_variant_name);
+                ustrnzcpy_inline((wchar_t *)m_virtual_keyboard_results_buffer, m_keyboard_task->get_keyboard_results(), 256);
+                finished = delete_variant_file((const wchar_t *)m_virtual_keyboard_results_buffer);
             }
             else
             {
@@ -2068,8 +2068,8 @@ void c_gui_screen_game_options::update_rename_operation()
                 {
                     copy_edited = true;
                     s_blffile_game_variant *blf = &m_variant_file;
-                    setup_game_variant_for_write(blf, (const wchar_t *)m_variant_name, &m_original_variant, false);
-                    long engine_type = m_original_variant.engine_type;
+                    setup_game_variant_for_write(blf, (const wchar_t *)m_virtual_keyboard_results_buffer, &m_original_variant, false);
+                    long engine_type = m_original_variant.m_game_engine_index;
                     long write_handle = saved_game_files_write_content_item(m_asynchronous_operation_controller, m_variant_content_item.peek(),
                         (long)game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), blf, 0x3bc, &m_variant_success, &m_variant_done);
                     m_write_request = write_handle;

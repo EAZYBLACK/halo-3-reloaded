@@ -5,7 +5,7 @@
 #include "memory/data_types.h"
 
 struct s_object_acceleration_info {
-    real_point3d point;
+    real_point3d epicenter;
     real_vector3d acceleration;
     long object_index;
     short node_index;

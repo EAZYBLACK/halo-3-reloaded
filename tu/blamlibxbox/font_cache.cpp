@@ -289,7 +289,7 @@ extern "C" void font_cache_reset(void)
 extern "C" void font_cache_handle_failure(void)
 {
     bool failed = g_font_globals.has_failed;
-    if (g_font_globals.file.done.peek() != 0 && g_font_globals.file.reserved_140.peek() != 0 && !failed)
+    if (g_font_globals.file.finished.peek() != 0 && g_font_globals.file.failed.peek() != 0 && !failed)
         failed = true;
     if (failed) {
         if (g_font_globals.cached_to_hard_drive) {
@@ -360,7 +360,7 @@ void c_font_cache::character_data_touch(e_character_data_index handle_enum)
         s_font_cache_globals *globals = g_font_cache_globals;
         s_lruv_cache *cache = globals->character_cache;
         s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, handle);
-        ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->frame_index = globals->time;
+        ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time = globals->time;
         lruv_block_touch(globals->character_cache, handle);
     }
 }
@@ -388,7 +388,7 @@ extern "C" unsigned char font_cache_pixel_block_is_locked(unsigned long handle)
     s_font_cache_globals *globals = g_font_cache_globals;
     s_lruv_cache *cache = globals->character_cache;
     s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, handle);
-    long value = ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->frame_index;
+    long value = ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time;
     return (unsigned char)((globals->time - value) > 1 ? 0 : 1);
 }
 
@@ -453,10 +453,10 @@ enum e_character_data_index character_data_allocate(class c_font_cache *font_cac
             long flags = g_font_cache_globals->time;
             memset(pixel + sizeof(short), 0, sizeof(font_cache_character_data) - sizeof(short));
             ((font_cache_character_data *)pixel)->key = ((long)character_key);
-            ((font_cache_character_data *)pixel)->frame_index = flags;
+            ((font_cache_character_data *)pixel)->last_used_time = flags;
             ((font_cache_character_data *)pixel)->hardware_block_index = -1;
             if (metrics) {
-                ((font_cache_character_data *)pixel)->metrics = *metrics;
+                ((font_cache_character_data *)pixel)->character = *metrics;
                 memcpy(pixel + sizeof(font_cache_character_data), pixels, pixel_count);
             }
             if (!hash_table_insert(g_font_cache_globals->hash_table.m_hash_table, pixel, &allocated)) {
@@ -476,7 +476,7 @@ static __forceinline bool font_cache_pixel_block_current(long block_index)
     s_font_cache_globals *globals = g_font_cache_globals;
     s_lruv_cache *cache = globals->character_cache;
     s_lruv_block *block = datum_get<s_lruv_block>((s_data_array *)cache->header.block_data, block_index);
-    long age = ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->frame_index;
+    long age = ((font_cache_character_data *)(globals->character_base_address + (block->page_index << cache->page_size_bits)))->last_used_time;
     return (globals->time - age) > 1 ? false : true;
 }
 
@@ -526,13 +526,13 @@ extern "C" void font_cache_initialize_channels(void)
     unsigned int remaining = 8;
     s_font_cache_channel *channel = g_font_cache_channels.channels;
     do {
-        channel->handle = -1;
-        channel->state = 0;
-        channel->pending = -1;
-        channel->read_count.set(0);
-        channel->write_count.set(0);
+        channel->package_index = -1;
+        channel->package_last_used_time = 0;
+        channel->async_task = -1;
+        channel->async_task_bytes_read.set(0);
+        channel->async_task_complete.set(0);
         --remaining;
-        channel->size = 0;
+        channel->status = 0;
         ++channel;
     } while (remaining != 0);
     g_font_cache_channels.active.set(1);
@@ -552,18 +552,18 @@ static __forceinline bool font_cache_get_file_handle(void **file)
 // @address 0x2026d8 font_cache_update_channel
 extern "C" void font_cache_update_channel(unsigned char flag, s_font_cache_channel *channel)
 {
-    c_synchronized_long *done = &channel->write_count;
+    c_synchronized_long *done = &channel->async_task_complete;
     bool finished = done->peek() != 0;
-    if (channel->handle != -1) {
-        if (channel->pending == -1 && !finished) {
-            unsigned long offset = (channel->handle + 1) * 0x8000;
+    if (channel->package_index != -1) {
+        if (channel->async_task == -1 && !finished) {
+            unsigned long offset = (channel->package_index + 1) * 0x8000;
             long priority = flag ? _async_priority_blocking_below_sound : _async_priority_blocking_generic;
             void *file;
             if (font_cache_get_file_handle(&file)) {
-                channel->pending = async_read_position(
-                    file, channel->data, 0x8000, offset, 7, priority, &channel->read_count, done);
-                if (channel->pending != -1) {
-                    channel->size = 2;
+                channel->async_task = async_read_position(
+                    file, channel->package, 0x8000, offset, 7, priority, &channel->async_task_bytes_read, done);
+                if (channel->async_task != -1) {
+                    channel->status = 2;
                 }
                 else {
                     done->set(1);
@@ -575,26 +575,26 @@ extern "C" void font_cache_update_channel(unsigned char flag, s_font_cache_chann
                 finished = true;
             }
         }
-        if (flag && channel->pending != -1) {
-            async_task_change_priority(channel->pending, _async_priority_blocking_below_sound);
+        if (flag && channel->async_task != -1) {
+            async_task_change_priority(channel->async_task, _async_priority_blocking_below_sound);
             async_block_until_done(done, simple_yield_function, 0, 0, 0, 4);
             finished = true;
         }
-        if (channel->pending != -1 && finished) {
-            long bytes_read = channel->read_count.peek();
-            channel->pending = -1;
+        if (channel->async_task != -1 && finished) {
+            long bytes_read = channel->async_task_bytes_read.peek();
+            channel->async_task = -1;
             if (bytes_read == 0x8000) {
-                if (font_cache_is_page_valid(channel->data)) {
-                    channel->size = 3;
-                    channel->read_complete_frame = g_font_cache_channels.reserved;
+                if (font_cache_is_page_valid(channel->package)) {
+                    channel->status = 3;
+                    channel->package_loaded_time = g_font_cache_channels.reserved;
                 }
                 else {
-                    channel->size = 0;
+                    channel->status = 0;
                     done->set(1);
                 }
             }
             else {
-                channel->size = 0;
+                channel->status = 0;
                 done->set(1);
             }
         }
@@ -608,11 +608,11 @@ extern "C" void font_cache_reset_channels(void)
     unsigned int remaining = 8;
     s_font_cache_channel *channel = g_font_cache_channels.channels;
     do {
-        if (channel->pending != -1)
+        if (channel->async_task != -1)
             font_cache_update_channel(1, channel);
-        channel->handle = -1;
+        channel->package_index = -1;
         --remaining;
-        channel->size = 0;
+        channel->status = 0;
         ++channel;
     } while (remaining != 0);
 }
@@ -640,11 +640,11 @@ static __forceinline int font_cache_abs(int x) { return x < 0 ? -x : x; }
 extern "C" int font_cache_is_metrics_valid(s_font_cache_character_metrics *metrics)
 {
     bool valid = true;
-    valid &= font_cache_abs(metrics->advance) <= 0x100;
-    valid &= metrics->pixel_count != 0 && metrics->pixel_count <= 0x2000;
+    valid &= font_cache_abs(metrics->character_width) <= 0x100;
+    valid &= metrics->packed_size != 0 && metrics->packed_size <= 0x2000;
     valid &= metrics->width > 0 && metrics->width <= 0x100;
     valid &= metrics->height > 0 && metrics->height <= 64;
-    valid &= font_cache_abs(metrics->origin_x) < 0x100;
+    valid &= font_cache_abs(metrics->initial_offset) < 0x100;
     return valid & (font_cache_abs(metrics->origin_y) < 64);
 }
 
@@ -656,47 +656,47 @@ extern "C" long font_cache_try_and_get_page(long key, unsigned long flags, long 
     s_font_cache_channel *selected = 0;
     unsigned char block = flags & 1;
     long result;
-    if (g_font_globals.package && key >= 0 && key < g_font_globals.package->character_count) {
+    if (g_font_globals.package && key >= 0 && key < g_font_globals.package->package_table_count) {
         for (unsigned long i = 0; i < 8; i++) {
             s_font_cache_channel *channel = &g_font_cache_channels.channels[i];
-            if (channel->handle == key) {
+            if (channel->package_index == key) {
                 selected = channel;
                 break;
             }
             bool replace_allowed = ((flags >> 1) & 1) != 0;
             if (replace_allowed) {
                 bool available = true;
-                if (!block && channel->handle != -1) {
-                    if (channel->pending != -1 || (channel->read_complete_frame != -1 && g_font_cache_channels.reserved - channel->read_complete_frame < 2))
+                if (!block && channel->package_index != -1) {
+                    if (channel->async_task != -1 || (channel->package_loaded_time != -1 && g_font_cache_channels.reserved - channel->package_loaded_time < 2))
                         available = false;
                 }
                 if (available) {
-                    if (!selected || (channel->pending == -1 && selected->pending != -1) || channel->state < selected->state)
+                    if (!selected || (channel->async_task == -1 && selected->async_task != -1) || channel->package_last_used_time < selected->package_last_used_time)
                         selected = channel;
                 }
             }
         }
         if (selected) {
-            if (selected->handle != key) {
-                if (selected->pending != -1)
+            if (selected->package_index != key) {
+                if (selected->async_task != -1)
                     font_cache_update_channel(block, selected);
-                selected->state = 0;
-                selected->handle = -1;
-                selected->pending = -1;
-                selected->read_count.set(0);
-                selected->write_count.set(0);
-                selected->size = 0;
-                selected->handle = key;
+                selected->package_last_used_time = 0;
+                selected->package_index = -1;
+                selected->async_task = -1;
+                selected->async_task_bytes_read.set(0);
+                selected->async_task_complete.set(0);
+                selected->status = 0;
+                selected->package_index = key;
                 long frame = g_font_cache_channels.reserved;
-                selected->read_complete_frame = -1;
-                selected->size = 0;
-                selected->creation_frame = frame;
+                selected->package_loaded_time = -1;
+                selected->status = 0;
+                selected->package_allocation_time = frame;
             }
             font_cache_update_channel(block, selected);
-            result = selected->size;
-            selected->state = g_font_cache_channels.reserved;
+            result = selected->status;
+            selected->package_last_used_time = g_font_cache_channels.reserved;
             if (result == 3) {
-                *out_data = selected->data;
+                *out_data = selected->package;
             }
         } else {
             result = 1;
@@ -812,7 +812,7 @@ static __forceinline long font_cache_read_page(
                 if (offset + sizeof(s_font_cache_character_metrics) <= end) {
                     const s_font_cache_character_metrics *character = (const s_font_cache_character_metrics *)((const char *)page + offset);
                     if ((unsigned char)font_cache_is_metrics_valid((s_font_cache_character_metrics *)character) &&
-                        offset + sizeof(s_font_cache_character_metrics) + character->pixel_count <= end)
+                        offset + sizeof(s_font_cache_character_metrics) + character->packed_size <= end)
                     {
                         *out_character = character;
                         *out_pixels = character + 1;
@@ -860,8 +860,8 @@ extern "C" long font_cache_try_and_get_metrics(
                 }
             }
 #endif
-            const void *ranges = (const char *)table + table->package_size;
-            long page_index = bsearch_elements((const void *)(uintptr_t)key, ranges, table->character_count, 8,
+            const void *ranges = (const char *)table + table->package_table_offset;
+            long page_index = bsearch_elements((const void *)(uintptr_t)key, ranges, table->package_table_count, 8,
                 (long (*)(const void *, const void *, const void *))font_cache_compare_range, 0);
             if (page_index != -1) {
                 result = font_cache_read_page(page_index, key, flags, out_character, out_pixels);
@@ -983,8 +983,8 @@ static __forceinline unsigned char font_cache_validate_page(s_font_cache_page_he
             {
                 s_font_cache_character_metrics *metrics = (s_font_cache_character_metrics *)((char *)page + offset);
                 font_cache_swap(&font_cache_get_swap_storage()->metrics.type, metrics);
-                if (!(unsigned char)font_cache_is_metrics_valid(metrics) || metrics->pixel_count == 0 ||
-                    (long)offset + metrics->pixel_count > page->data_offset + page->data_size)
+                if (!(unsigned char)font_cache_is_metrics_valid(metrics) || metrics->packed_size == 0 ||
+                    (long)offset + metrics->packed_size > page->data_offset + page->data_size)
                     valid = false;
             }
             else
@@ -1009,7 +1009,7 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
 {
     long font_index = -1;
     if (g_font_globals.package && font_id >= 0 && (unsigned long)font_id < 16)
-        font_index = g_font_globals.package->font_indices[font_id];
+        font_index = g_font_globals.package->font_mapping[font_id];
 
     const s_font_cache_character_metrics *cached_character = 0;
     const void *pixels;
@@ -1028,10 +1028,10 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
             if (index != -1)
             {
                 font_cache_character_data *data = font_cache_character_data_get(index);
-                if (data->metrics.pixel_count)
+                if (data->character.packed_size)
                 {
                     result = 2;
-                    cached_character = &data->metrics;
+                    cached_character = &data->character;
                 }
                 else
                     result = 0;
@@ -1049,9 +1049,9 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
                 if (result == 2)
                 {
                     index = character_data_allocate((c_font_cache *)font_cache, (e_font_index)key,
-                        (s_font_cache_character_metrics *)metrics, metrics->pixel_count, pixels);
+                        (s_font_cache_character_metrics *)metrics, metrics->packed_size, pixels);
                     if (index != -1)
-                        cached_character = &font_cache_character_data_get(index)->metrics;
+                        cached_character = &font_cache_character_data_get(index)->character;
                     else
                         result = 0;
                 }
@@ -1059,7 +1059,7 @@ extern "C" long font_cache_try_and_get_character(void *font_cache, long font_id,
                     index = character_data_allocate((c_font_cache *)font_cache, (e_font_index)key, 0, 0, 0);
             }
             if (index != -1) {
-                font_cache_character_data_get(index)->frame_index = g_font_cache_globals->time;
+                font_cache_character_data_get(index)->last_used_time = g_font_cache_globals->time;
                 lruv_block_touch(g_font_cache_globals->character_cache, index);
             }
         }

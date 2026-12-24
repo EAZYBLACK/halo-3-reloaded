@@ -66,12 +66,12 @@
 #include "scenario/cluster_reference_helpers.h"
 
 static __forceinline void event_handling_stimulus_environmental_noise(long index, long object) {
- if (datum_get<actor_datum>(actor_data, index)->attention_level <= 0) {
-  datum_get<actor_datum>(actor_data, index)->attention_ticks = (short)game_seconds_to_ticks_round(4.0f);
+ if (datum_get<actor_datum>(actor_data, index)->glance_priority <= 0) {
+  datum_get<actor_datum>(actor_data, index)->glance_timer = (short)game_seconds_to_ticks_round(4.0f);
   actor_datum *actor = datum_get<actor_datum>(actor_data, index);
-  actor->attention_direction.type = 7;
-  actor->attention_direction.object_index = object;
-  datum_get<actor_datum>(actor_data, index)->attention_level = 0;
+  actor->glance_direction.direction_type = 7;
+  actor->glance_direction.object_index = object;
+  datum_get<actor_datum>(actor_data, index)->glance_priority = 0;
  }
 }
 
@@ -123,7 +123,7 @@ bool actor_handle_speech(long actor_index, long other_actor_index, ai_informatio
  if (other_actor_index != NONE) {
   actor_datum *other = datum_get<actor_datum>(actor_data, other_actor_index);
   if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)other->team)) {
-   switch (information->type) {
+   switch (information->information_type) {
     case 1:
      handled = false;
      break;
@@ -139,7 +139,7 @@ bool actor_handle_speech(long actor_index, long other_actor_index, ai_informatio
      handled = true;
      break;
     case 5:
-     actor_stimulus_prop_just_killed(actor_index, information->pref_index, other_actor_index);
+     actor_stimulus_prop_just_killed(actor_index, information->prop_ref_index, other_actor_index);
      handled = true;
      break;
    }
@@ -155,7 +155,7 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
  ai_information_data *information = &sound->information_data;
  bool handle = true;
  if (sound->type == 0) {
-  switch (information->type) {
+  switch (information->information_type) {
   case 1:
    game_allegiance_incident((e_game_team)information->allegiance_incident.team,
        (e_game_team)information->allegiance_incident.other_team, information->allegiance_incident.incident);
@@ -207,7 +207,7 @@ s_game_cluster_bit_vectors *calculate_pas(s_cluster_reference cluster_reference)
   actor_perception_initialize_audibility_table(&table, global_scenario_index, global_zone_set_index);
   unsigned long active_mask = g_active_structure_bsp_mask;
   const ::scenario *scenario = global_scenario;
-  memset(&ai_globals->pas, 0, sizeof(ai_globals->pas));
+  memset(&ai_globals->bit_vectors, 0, sizeof(ai_globals->bit_vectors));
   for (long bsp_index = 0; bsp_index < scenario->structure_bsps.count; bsp_index++) {
    if ((1 << bsp_index) & active_mask) {
     s_cluster_reference other_cluster;
@@ -223,14 +223,14 @@ s_game_cluster_bit_vectors *calculate_pas(s_cluster_reference cluster_reference)
          {
       s_cluster_reference hit_cluster;
       cluster_reference_set(&hit_cluster, bsp_index, other_cluster.cluster_index);
-      ai_globals->pas.bit_vectors[hit_cluster.bsp_index].set(hit_cluster.cluster_index, true);
+      ai_globals->bit_vectors.bit_vectors[hit_cluster.bsp_index].set(hit_cluster.cluster_index, true);
      }
     }
    }
   }
   ai_globals->pas_cluster_reference = cluster_reference;
  }
- return &ai_globals->pas;
+ return &ai_globals->bit_vectors;
 }
 
 
@@ -325,7 +325,7 @@ void handle_intuition(long actor_index, long object_index, long prop_index, shor
  sound.type = 0;
  sound.volume = 1;
  ai_information_data *information = (ai_information_data *)sound.information;
- information->type = 3;
+ information->information_type = 3;
  information->object_index = object_index;
  handle_sound(actor_index, object_index, 1, false, &sound);
 }
@@ -334,7 +334,7 @@ void handle_intuition(long actor_index, long object_index, long prop_index, shor
 static __forceinline void event_handling_stimulus_bumped(prop_ref_datum *prop_ref)
 {
  prop_ref->perception = 3;
- prop_ref->awareness = 3;
+ prop_ref->line_of_sight = 3;
 }
 
 // @address 0x535be0 ?actor_handle_bump@@YAXJJ@Z

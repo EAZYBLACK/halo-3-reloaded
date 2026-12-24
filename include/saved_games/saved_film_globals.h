@@ -8,11 +8,11 @@ struct s_film_replay_metadata
     union {
         unsigned long words[9];
         struct {
-            long type;
-            long player_index;
+            long camera_type;
+            long target_absolute_player_index;
             real_point3d position;
             real_vector3d forward;
-            bool following;
+            bool zoomed;
         };
     };
 };
@@ -23,35 +23,35 @@ struct s_saved_film_timer_globals
     ~s_saved_film_timer_globals() {}
 
     union {
-        unsigned char initialized;
-        char name[64];
+        unsigned char has_saved_film_name;
+        char saved_film_name[64];
     };
     c_saved_film film;
     bool game_state_load_pending;
-    long game_state_stream_position;
-    bool dispose_in_progress;
-    bool player_remap_enabled;
+    long gamestate_file_position;
+    bool film_close_in_progress;
+    bool reproduction_mode_enabled;
     float playback_speed;
-    unsigned char playback_flag;
-    bool unknown_10201;
-    bool timer_active;
-    bool sound_fade_complete;
-    unsigned long timer_start;
-    long timer_limit;
-    unsigned char playback_sub_flag;
-    long timer_pending;
-    long timer_other;
-    long timer_target;
+    unsigned char playback_locked;
+    bool show_timestamp;
+    bool film_ended;
+    bool film_ended_sound_disabled;
+    unsigned long film_ended_system_milliseconds;
+    long seek_film_tick;
+    unsigned char seek_and_stop;
+    long desired_revert_type;
+    long desired_revert_index;
+    long snippet_start_tick;
     c_static_flags<32> authored_camera_users;
-    unsigned long replay_flags;
-    s_film_replay_metadata replay_metadata;
-    bool request_pending;
-    long requested_state;
-    bool ignore_version;
-    bool unknown_10251;
-    bool scoreboard_message_shown;
+    unsigned long valid_camera_mask;
+    s_film_replay_metadata camera_updates;
+    bool playback_aborted;
+    long playback_abort_reason;
+    bool disable_version_checking;
+    bool automatic_debug_saving_enabled;
+    bool ui_screen_active;
     bool screen_saver_enabled;
-    bool delete_on_level_load;
+    bool initialized;
 };
 
 typedef char saved_film_globals_playback_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_timer_globals, playback_speed) == 0x101fc))) ? 1 : -1];

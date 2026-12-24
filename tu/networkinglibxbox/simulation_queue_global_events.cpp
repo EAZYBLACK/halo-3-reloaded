@@ -44,14 +44,14 @@
 static __forceinline bool simulation_queue_global_events_is_distributed(const game_globals_storage *options)
 {
     bool result = false;
-    if ((unsigned int)(options->options.simulation_type - 2) <= 1)
+    if ((unsigned int)(options->options.game_simulation - 2) <= 1)
         result = true;
     return result;
 }
 static __forceinline bool simulation_queue_global_events_is_authority(const game_globals_storage *options)
 {
     bool result = true;
-    if (options->options.simulation_type == 2 || options->options.simulation_type == 4)
+    if (options->options.game_simulation == 2 || options->options.game_simulation == 4)
         result = false;
     return result;
 }
@@ -413,41 +413,41 @@ extern "C" void simulation_queue_editor_action_insert(game_engine_sandbox_editor
         c_bitstream packet;
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
-        packet.write_integer("editor-action-type", action->action, 4);
-        switch (action->action)
+        packet.write_integer("editor-action-type", action->type, 4);
+        switch (action->type)
         {
         case 0:
-            packet.write_integer("player-index", action->player_index + 1, 5);
-            simulation_write_definition_index("object-definition-index", &packet, action->definition_index);
+            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
+            simulation_write_definition_index("object-definition-index", &packet, action->object_definition_index);
             simulation_write_quantized_position(&packet, &action->position, 16, false, 0);
             break;
         case 6:
-            packet.write_integer("player-index", action->player_index + 1, 5);
-            simulation_write_definition_index("object-definition-index", &packet, action->definition_index);
-            packet.write_integer("maximum-count", action->maximum_count, 8);
-            packet.write_integer("minimum-count", action->minimum_count, 8);
+            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
+            simulation_write_definition_index("object-definition-index", &packet, action->object_definition_index);
+            packet.write_integer("maximum-count", action->quota_max, 8);
+            packet.write_integer("minimum-count", action->quota_min, 8);
             break;
         case 1:
         case 3:
-            packet.write_integer("player-index", action->player_index + 1, 5);
-            packet.write_integer("owner-index", action->owner_index, 32);
+            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
+            packet.write_integer("owner-index", action->map_variant_index, 32);
             break;
         case 4:
         {
-            packet.write_integer("owner-index", action->owner_index, 32);
-            packet.write_quantized_real("editing-progress", action->value, 0.0f, 1.0f, 8, false, false);
+            packet.write_integer("owner-index", action->map_variant_index, 32);
+            packet.write_quantized_real("editing-progress", action->throw_force, 0.0f, 1.0f, 8, false, false);
             break;
         }
         case 2:
-            packet.write_integer("player-index", action->player_index + 1, 5);
+            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
             break;
         case 7:
-            packet.write_integer("player-index", action->player_index + 1, 5);
-            packet.write_integer("subtype", action->subtype, 32);
+            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
+            packet.write_integer("subtype", action->selected_gametype, 32);
             break;
         case 5:
-            packet.write_integer("player-index", action->player_index + 1, 5);
-            packet.write_integer("owner-index", action->owner_index, 16);
+            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
+            packet.write_integer("owner-index", action->map_variant_index, 16);
             packet.write_integer("game-engine-flags", action->properties.game_engine_flags, 16);
             packet.write_integer("spawn-rate", action->properties.spawn_time_in_seconds, 8);
             packet.write_integer("spare-clips", action->properties.shared_storage, 8);
@@ -484,47 +484,47 @@ static __forceinline float simulation_queue_global_events_read_quantized_real(
 static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *packet, game_engine_sandbox_editor_action *action)
 {
     memset(action, 0, sizeof(*action));
-    action->player_index = -1;
+    action->player_absolute_index = -1;
     long encoded_player_index;
-    action->action = packet->read_integer("editor-action-type", 4);
-    switch (action->action)
+    action->type = packet->read_integer("editor-action-type", 4);
+    switch (action->type)
     {
     case 0:
         encoded_player_index = packet->read_integer("player-index", 5);
-        action->player_index = encoded_player_index - 1;
-        action->definition_index = simulation_read_definition_index("object-definition-index", packet);
+        action->player_absolute_index = encoded_player_index - 1;
+        action->object_definition_index = simulation_read_definition_index("object-definition-index", packet);
         simulation_read_quantized_position(packet, &action->position, 16, 0);
         break;
     case 6:
         encoded_player_index = packet->read_integer("player-index", 5);
-        action->player_index = encoded_player_index - 1;
-        action->definition_index = simulation_read_definition_index("object-definition-index", packet);
-        action->maximum_count = (unsigned char)packet->read_integer("maximum-count", 8);
-        action->minimum_count = (unsigned char)packet->read_integer("minimum-count", 8);
+        action->player_absolute_index = encoded_player_index - 1;
+        action->object_definition_index = simulation_read_definition_index("object-definition-index", packet);
+        action->quota_max = (unsigned char)packet->read_integer("maximum-count", 8);
+        action->quota_min = (unsigned char)packet->read_integer("minimum-count", 8);
         break;
     case 1:
     case 3:
         encoded_player_index = packet->read_integer("player-index", 5);
-        action->player_index = encoded_player_index - 1;
-        action->owner_index = packet->read_integer("owner-index", 32);
+        action->player_absolute_index = encoded_player_index - 1;
+        action->map_variant_index = packet->read_integer("owner-index", 32);
         break;
     case 4:
-        action->owner_index = packet->read_integer("owner-index", 32);
-        action->value = simulation_queue_global_events_read_quantized_real(packet, "editing-progress", 0.0f, 1.0f, 8, false);
+        action->map_variant_index = packet->read_integer("owner-index", 32);
+        action->throw_force = simulation_queue_global_events_read_quantized_real(packet, "editing-progress", 0.0f, 1.0f, 8, false);
         break;
     case 2:
         encoded_player_index = packet->read_integer("player-index", 5);
-        action->player_index = encoded_player_index - 1;
+        action->player_absolute_index = encoded_player_index - 1;
         break;
     case 7:
         encoded_player_index = packet->read_integer("player-index", 5);
-        action->player_index = encoded_player_index - 1;
-        action->subtype = packet->read_integer("subtype", 32);
+        action->player_absolute_index = encoded_player_index - 1;
+        action->selected_gametype = packet->read_integer("subtype", 32);
         break;
     case 5:
         encoded_player_index = packet->read_integer("player-index", 5);
-        action->player_index = encoded_player_index - 1;
-        action->owner_index = packet->read_integer("owner-index", 16);
+        action->player_absolute_index = encoded_player_index - 1;
+        action->map_variant_index = packet->read_integer("owner-index", 16);
         action->properties.game_engine_flags = (unsigned short)packet->read_integer("game-engine-flags", 16);
         action->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
         action->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
@@ -538,36 +538,36 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
 }
 static __forceinline void simulation_queue_sandbox_event_execute(const game_engine_sandbox_editor_action *action)
 {
-    if (action->player_index != -1)
+    if (action->player_absolute_index != -1)
     {
-        long player_index = player_try_and_get_player_index_from_absolute_player_index(action->player_index);
+        long player_index = player_try_and_get_player_index_from_absolute_player_index(action->player_absolute_index);
         if (player_index != -1)
         {
             if (((player_datum *)player_data->data)[datum_index_to_absolute_index(player_index)].unit_index != -1)
             {
-                switch (action->action)
+                switch (action->type)
                 {
                 case 0:
-                    game_engine_sandbox_spawn_object_for_player(action->definition_index, player_index, &action->position);
+                    game_engine_sandbox_spawn_object_for_player(action->object_definition_index, player_index, &action->position);
                     break;
                 case 1:
                     if (game_engine_sandbox_is_active())
                     {
                         tls_game_engine_globals()->sandbox.handle_slots[datum_index_to_absolute_index(player_index)] = -1;
-                        c_sandbox_engine::player_delete_object(player_index, action->owner_index);
+                        c_sandbox_engine::player_delete_object(player_index, action->map_variant_index);
                     }
                     break;
                 case 3:
-                    game_engine_sandbox_start_editing_object(player_index, action->owner_index);
+                    game_engine_sandbox_start_editing_object(player_index, action->map_variant_index);
                     break;
                 case 2:
                     game_engine_sandbox_toggle_player_mode(player_index);
                     break;
                 case 5:
-                    game_engine_sandbox_set_variant_object_properties(player_index, action->owner_index, &action->properties);
+                    game_engine_sandbox_set_variant_object_properties(player_index, action->map_variant_index, &action->properties);
                     break;
                 case 6:
-                    game_engine_sandbox_update_budget_quotas(player_index, action->definition_index, action->maximum_count, action->minimum_count);
+                    game_engine_sandbox_update_budget_quotas(player_index, action->object_definition_index, action->quota_max, action->quota_min);
                     break;
                 case 7:
                     break;
@@ -578,12 +578,12 @@ static __forceinline void simulation_queue_sandbox_event_execute(const game_engi
                     __assume(0);
                 }
             }
-            if (action->action == 7)
-                game_engine_sandbox_end_round_with_value(player_index, action->subtype);
+            if (action->type == 7)
+                game_engine_sandbox_end_round_with_value(player_index, action->selected_gametype);
         }
     }
-    if (action->action == 4)
-        game_engine_sandbox_stop_editing_object(action->owner_index, action->value, 0);
+    if (action->type == 4)
+        game_engine_sandbox_stop_editing_object(action->map_variant_index, action->throw_force, 0);
 }
 void simulation_queue_sandbox_event_apply(const s_simulation_queue_element *element)
 {

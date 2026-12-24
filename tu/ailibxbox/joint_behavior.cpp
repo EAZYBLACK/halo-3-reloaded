@@ -165,14 +165,14 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
                 joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitations[iterator.index].handle);
                 if (target && joint->object_index == target->object_index) {
                     prop_ref = target;
-                    desire = joint->participants[actor->invitations[iterator.index].slot].desire;
+                    desire = joint->participants[actor->invitations[iterator.index].slot].joint_priority;
                     break;
                 }
                 if (actor->combat_status < 4) {
                     long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_none);
                     if (prop_ref_index != -1) {
                         prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
-                        desire = joint->participants[actor->invitations[iterator.index].slot].desire;
+                        desire = joint->participants[actor->invitations[iterator.index].slot].joint_priority;
                         break;
                     }
                 }
@@ -182,7 +182,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
         } else if (actor->clump_index != -1 && target) {
             desire = 3;
             prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-            if (prop_ref->awareness < 2)
+            if (prop_ref->line_of_sight < 2)
                 desire = 0;
         }
     }
@@ -192,7 +192,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
         real_vector3d velocity;
         object_get_velocities(prop_ref->object_index, &velocity, 0);
         if (!view || prop_ref->distance <= 1.6f || magnitude3d(&velocity) >= 1.0f || view->awareness_of_me >= 0.31f ||
-            actor->situation.highest_prop_class >= 9 || prop_ref->distance > 15.0f || state->dead || pref_unreachable(actor->target_prop_index))
+            actor->situation.highest_prop_class >= 9 || prop_ref->distance > 15.0f || state->flying || pref_unreachable(actor->target_prop_index))
             desire = 0;
     } else {
         desire = 0;
@@ -216,8 +216,8 @@ short actor_find_empty_invitation_index(long actor_index, short invitation_type)
       break;
     }
     joint_state_datum *jstate = datum_get<joint_state_datum>(joint_state_data(), invitation->handle);
-    if (jstate->participants[invitation->slot].desire < lowest_invitation_type) {
-      lowest_invitation_type = jstate->participants[invitation->slot].desire;
+    if (jstate->participants[invitation->slot].joint_priority < lowest_invitation_type) {
+      lowest_invitation_type = jstate->participants[invitation->slot].joint_priority;
       lowest_invitation_index = i;
     }
   }
@@ -241,8 +241,8 @@ bool invite_actor(long inviter_index, long actor_index, long joint_index, short 
             for (participant = 0; participant < 10 && joint->participants[participant].actor_index != -1; participant++) {}
             if (participant < 10) {
                 joint->participants[participant].actor_index = actor_index;
-                joint->participants[participant].weight = weight;
-                joint->participants[participant].desire = 3;
+                joint->participants[participant].grade = weight;
+                joint->participants[participant].joint_priority = 3;
                 success = true;
             }
         }
@@ -259,7 +259,7 @@ void joint_submit_invitation_all(long actor_index, invitation_data *invitation)
         long participant_actor = joint->participants[participant].actor_index;
         if (participant_actor != -1 && participant_actor != actor_index) {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), participant_actor);
-            short invitation_index = actor_find_empty_invitation_index(participant_actor, joint->participants[participant].desire);
+            short invitation_index = actor_find_empty_invitation_index(participant_actor, joint->participants[participant].joint_priority);
             if (invitation_index != -1) {
                 actor->invitations[invitation_index] = *source;
                 actor->invitations[invitation_index].slot = participant;
@@ -477,8 +477,8 @@ void choose_participants(long joint_index, short minimum_participants, short max
         short lowest_participant = -1;
         for (short participant = 1; participant < 10; participant++) {
             joint_member *slot = &joint->participants[participant];
-            if (slot->actor_index != -1 && slot->status == 3 && slot->weight < lowest_weight) {
-                lowest_weight = slot->weight;
+            if (slot->actor_index != -1 && slot->status == 3 && slot->grade < lowest_weight) {
+                lowest_weight = slot->grade;
                 lowest_participant = participant;
             }
         }
@@ -702,7 +702,7 @@ static __forceinline c_joint_behavior_data *grow_actor_behavior_state_get(actor_
 {
     c_joint_behavior_data *result = 0;
     if (layer >= 0 && layer < 8)
-        result = (c_joint_behavior_data *)(actor->behavior_state_data + actor->state_offsets[layer]);
+        result = (c_joint_behavior_data *)(actor->behavior_state_data + actor->behavior_state_offsets[layer]);
     return result;
 }
 // @address 0x5729a0 ?joint_mutex_group_decide@@YAFJFPAVc_behavior_state@@@Z

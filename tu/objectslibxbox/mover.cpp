@@ -65,7 +65,7 @@ bool mover_is_in_entering_state(long object_index)
 void mover_move(long object_index)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
-    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     if (state->program != _motor_program_none) {
 #ifdef HALO3_64BIT
         if ((unsigned long)state->program >= 16)
@@ -80,9 +80,9 @@ void mover_move(long object_index)
                 // program->move() can trigger object deletion or g_object_memory_pool compaction,
                 // invalidating the pre-call object and state pointers.
                 object = (mover_datum *)object_try_and_get_and_verify_type(object_index, NONE);
-                if (object == 0 || object->motor_program.size <= 0)
+                if (object == 0 || object->motor_state.size <= 0)
                     return;
-                state = (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+                state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
 #endif
                 state->set_program(object_index, next_program);
                 if (request.valid())
@@ -96,8 +96,8 @@ void mover_move(long object_index)
 void mover_delete(long object_index)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
-    if (object->motor_program.size > 0) {
-        c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+    if (object->motor_state.size > 0) {
+        c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
         if (state->program != _motor_program_none) {
             c_motor_program_definition *definition = g_program_definition[state->program];
             if (definition != 0) {
@@ -118,21 +118,21 @@ bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_
     c_mover_definition_data *data = definition->mover_definition_data;
     bool success = true;
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->task_count * sizeof(c_motor_task)), 2);
-    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_program), data->allocation_size, data->alignment_bits);
+    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_state), data->allocation_size, data->alignment_bits);
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action), sizeof(mover_state), 2);
     if (success) {
-        c_motor_program_state *program = (c_motor_program_state *)object_header_block_get(mover, &mover->motor_program);
+        c_motor_program_state *program = (c_motor_program_state *)object_header_block_get(mover, &mover->motor_state);
         c_motor_task *tasks = (c_motor_task *)object_header_block_get(mover, &mover->motor_tasks);
         program->initialize();
         for (short i = 0; i < definition->mover_definition_data->task_count; ++i)
             tasks[i].clear();
         mover_state *state = (mover_state *)object_header_block_get(mover, &mover->action);
         memset(state, 0, sizeof(*state));
-        state->object = -1;
-        state->action = -1;
-        state->task = -1;
-        state->target = -1;
-        state->interaction.clear();
+        state->throw_object_index = -1;
+        state->throw_type_index = -1;
+        state->smash_object_index = -1;
+        state->player_melee_state = -1;
+        state->interaction_target.clear();
     } else {
         *out_of_memory = true;
     }
@@ -146,7 +146,7 @@ static __forceinline mover_datum *mover_get_object(long object_index)
 }
 static __forceinline c_motor_program_state *mover_get_program_state(mover_datum *object)
 {
-    return (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+    return (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
 }
 }
 

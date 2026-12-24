@@ -193,7 +193,7 @@ bool parse_xml_lobby_campaign_map_name(void *context, wchar_t *output, long capa
     if (network_life_cycle_session_get_map(&campaign_id, &map_id) &&
         levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
     {
-        string.set(level.display_name);
+        string.set(level.name);
     }
     string.copy_to(output, capacity);
     return true;
@@ -228,7 +228,7 @@ bool parse_xml_lobby_campaign_insertion_point(void *context, wchar_t *output, lo
         short index = (short)network_life_cycle_session_get_campaign_insertion_point();
         if (levels_try_and_get_insertion(map_id, &list) && index >= 0 && index < list.insertion_count)
         {
-            ustrnzcpy(output, list.names[index], capacity);
+            ustrnzcpy(output, list.insertion_point_names[index], capacity);
             result = true;
         }
     }

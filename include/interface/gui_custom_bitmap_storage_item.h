@@ -22,15 +22,15 @@ public:
 #ifdef HALO3_64BIT
     // The UI pool lives below 4 GiB, as required by the Xenos texture addresses.
     // Keep the allocation pointer in its four-byte slot in the datum.
-    TAG_POINTER(void) m_requested_size;
+    TAG_POINTER(void) m_bitmap_pixel_buffer_allocation;
 #else
     uintptr_t m_requested_size;
 #endif
-    unsigned long m_allocated_size;
-    long m_overhang_size;
+    unsigned long m_bitmap_pixel_buffer;
+    long m_bitmap_pixel_buffer_length;
 };
 
-typedef char gui_bitmap_storage_state_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_storage_item, m_requested_size) == 0x48) ? 1 : -1];
+typedef char gui_bitmap_storage_state_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_storage_item, m_bitmap_pixel_buffer_allocation) == 0x48) ? 1 : -1];
 typedef char gui_bitmap_storage_size[(sizeof(void *) != 4 || sizeof(c_gui_custom_bitmap_storage_item) == 0x54) ? 1 : -1];
 
 #endif

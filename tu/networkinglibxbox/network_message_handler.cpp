@@ -117,7 +117,7 @@ bool c_network_session::handle_peer_reestablish(c_network_channel *channel, cons
             observer_channel = observer - m_observer->m_channel_observers;
         long peer_index = m_session_membership.get_peer_from_observer_channel(observer_channel);
         if (peer_index != -1 && peer_index != m_session_membership.local_peer_index() && peer_index != m_session_membership.host_peer_index()) {
-            m_local_state_data.host_reestablish.acknowledged_peer_mask |= 1 << peer_index;
+            m_local_state_data.host_reestablish.reestablish_acknowledged_peer_flags |= 1 << peer_index;
             m_session_membership.set_peer_needs_reestablishment(peer_index, false);
             handled = true;
         }
@@ -627,8 +627,8 @@ void c_network_message_handler::handle_channel_message(
             session->change_local_state_host_reestablish(false, 0);
             if (keep_bots && session->m_local_state == _network_session_state_host_reestablish) {
                 unsigned long bot_peer_mask = port_virtual_bot_peer_mask(session);
-                session->m_local_state_data.host_reestablish.requested_peer_mask |= bot_peer_mask;
-                session->m_local_state_data.host_reestablish.acknowledged_peer_mask |= bot_peer_mask;
+                session->m_local_state_data.host_reestablish.reestablish_sent_peer_flags |= bot_peer_mask;
+                session->m_local_state_data.host_reestablish.reestablish_acknowledged_peer_flags |= bot_peer_mask;
                 port_bots_note_host_change(session, bot_peer_mask);
             }
         }

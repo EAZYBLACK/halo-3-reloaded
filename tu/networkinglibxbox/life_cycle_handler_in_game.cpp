@@ -98,7 +98,7 @@ static __forceinline bool life_cycle_in_game_in_squad_session(c_network_session 
     return result;
 }
 static __forceinline unsigned long life_cycle_in_game_network_time_get() {
-    if (g_network_time_globals.enabled) return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long life_cycle_in_game_network_time_since(unsigned long time) {
@@ -436,7 +436,7 @@ static __forceinline bool life_cycle_in_game_load_players_get(
     bool result = false;
     if (parameter->get_allowed() && parameter->m_data.initial_participants_exist) {
         *out_machines = &parameter->m_data.initial_machines;
-        *out_players = parameter->m_data.player_options;
+        *out_players = parameter->m_data.initial_players;
         result = true;
     }
     return result;

@@ -24,7 +24,7 @@ s_network_time_override g_network_time_globals;
 long network_time_since(c_simulation_view *view)
 {
     c_simulation_view *v = view;
-    v->m_catchup_finish_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    v->m_catchup_finish_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     if (v->m_synchronous_catchup_buffer_offset != -1) {
         v->m_synchronous_catchup_buffer_offset = -1;
         v->m_synchronous_catchup_stage = 0;

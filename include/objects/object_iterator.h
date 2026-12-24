@@ -20,7 +20,7 @@ protected:
     __forceinline void object_iterator_begin_internal(unsigned long type_mask, unsigned long header_mask, unsigned long match_flags) {
         m_datum = 0;
         m_signature = 0x86868686;
-        m_type_mask = type_mask ? type_mask : 0xffffffffUL;
+        m_type_flags = type_mask ? type_mask : 0xffffffffUL;
         m_header_mask = header_mask;
         m_match_flags = match_flags;
         m_absolute_index = 0;
@@ -33,7 +33,7 @@ public:
     // Public like c_data_iterator's state: impacts_create_orphaned_impacts resumes a saved
     // absolute index by writing m_absolute_index alongside the other initial field stores.
     struct object_datum *m_datum;
-    unsigned long m_type_mask;
+    unsigned long m_type_flags;
     unsigned long m_header_mask;
     unsigned long m_match_flags;
     long m_absolute_index;

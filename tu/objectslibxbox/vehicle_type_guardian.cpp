@@ -30,8 +30,8 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     const s_vehicle_guardian_definition *definition = get_type_definition(vehicle_index);
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
     const vehicle_definition *vehicle_def = TAG_GET('vehi', const vehicle_definition, vehicle->object.definition_index);
-    float throttle_scale = vehicle->unit.seat_acceleration_fractions[0];
-    float acceleration_fraction = vehicle->unit.seat_acceleration_fractions[0];
+    float throttle_scale = vehicle->unit.seat_power[0];
+    float acceleration_fraction = vehicle->unit.seat_power[0];
     float tick_length = tls_game_time_globals()->tick_length;
     real_vector3d linear_impulse = *global_zero_vector3d;
     real_vector3d angular_impulse = *global_zero_vector3d;
@@ -126,11 +126,11 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
         s_havok_vehicle_anti_gravity_point *wheel = &instance->anti_gravity_points[index];
         const s_havok_vehicle_anti_gravity_point_definition *wheel_definition =
             &((const s_havok_vehicle_anti_gravity_point_definition *)instance->physics->anti_gravity_points.address)[index];
-        wheel->strength = throttle_scale;
+        wheel->antigrav_fraction = throttle_scale;
         if (TEST_BIT(wheel_definition->flags, 0) && VALID_INDEX(wheel_definition->damage_source_region_index, region_count))
-            wheel->oscillation = wheel_definition->runtime_damage_state_errors[regions[wheel_definition->damage_source_region_index].state];
+            wheel->antigrav_error = wheel_definition->runtime_damage_state_errors[regions[wheel_definition->damage_source_region_index].state];
         else
-            wheel->oscillation = wheel_definition->runtime_damage_state_errors[0];
+            wheel->antigrav_error = wheel_definition->runtime_damage_state_errors[0];
     }
     instance->steering = m_steering;
     real_point3d hover_position;

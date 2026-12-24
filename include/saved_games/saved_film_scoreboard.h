@@ -12,7 +12,7 @@ static __forceinline long saved_film_scoreboard_playback_tick()
 // Whether the scoreboard message has been shown.
 static __forceinline bool &saved_film_scoreboard_message_shown()
 {
-    return g_saved_film_timer_globals.scoreboard_message_shown;
+    return g_saved_film_timer_globals.ui_screen_active;
 }
 
 #endif

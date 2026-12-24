@@ -47,7 +47,7 @@ struct structure_cluster
     short mesh_index;
     short unused;
     s_tag_block seam_indices;
-    s_tag_block decorator_groups;
+    s_tag_block decorator_blocks;
     s_tag_block pvs_bound_object_identifiers;
     s_tag_block pvs_bound_object_references;
     s_tag_block cluster_cubemaps;
@@ -81,7 +81,7 @@ struct s_structure_bsp_resource
         c_structure_bsp_resource_interface collision_resource_interface;
     };
     TAG_POINTER(void) collision_resource_definition;
-    long use_resource_items;
+    long use_tag_resource;
 };
 
 // BSP tag with the collision resource interface in the trailing resource field.
@@ -153,7 +153,7 @@ typedef char structure_bsp_clusters_offset[(offsetof(structure_bsp, clusters) ==
 typedef char structure_bsp_resources_offset[(offsetof(structure_bsp, resource) == 0x370) ? 1 : -1];
 typedef char structure_bsp_resource_size[(sizeof(s_structure_bsp_resource) == 0x18) ? 1 : -1];
 typedef char structure_bsp_resource_interface_offset[(offsetof(s_structure_bsp_resource, collision_resource_handle) == 0xc) ? 1 : -1];
-typedef char structure_bsp_resource_pageable_offset[(offsetof(s_structure_bsp_resource, use_resource_items) == 0x14) ? 1 : -1];
+typedef char structure_bsp_resource_pageable_offset[(offsetof(s_structure_bsp_resource, use_tag_resource) == 0x14) ? 1 : -1];
 #endif
 
 #endif // STRUCTURES_STRUCTURE_BSP_TAG_H

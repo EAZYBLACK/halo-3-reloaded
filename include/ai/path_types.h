@@ -43,8 +43,8 @@ struct path_error_info
     short error_stage, num_thresholds;
     union
     {
-        long data[6];
-        path_step_source links[3];
+        long failed_threshold_values[6];
+        path_step_source failed_threshold[3];
     };
 };
 
@@ -64,7 +64,7 @@ struct path_link
     short sector_flags;
     short : 16;
     union { struct {
-    short hint_type;
+    short source_type;
     short structure_bsp_index;
     long index;
     }; path_step_source source; };

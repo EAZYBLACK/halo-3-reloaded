@@ -12,8 +12,8 @@ struct c_synchronized_long {
     void set(long v) { value = v; }
 };
 struct s_xenon_game_state_file {
-    long header, io_file_index;
-    void *file_handle, *overlapped_handle;
+    long header, bulk_read_handle;
+    void *handle, *overlapped_handle;
 };
 static struct {
     s_xenon_game_state_file files[k_number_of_map_files];
@@ -25,7 +25,7 @@ static bool reenter;
 extern "C" void cached_map_file_close(long index);
 static struct {
     void close_file(long slot) {
-        assert(slot == 7 + drained && file.io_file_index == NONE && file.header == 0);
+        assert(slot == 7 + drained && file.bulk_read_handle == NONE && file.header == 0);
         ++drained;
     }
 } g_asynchronous_io_arena;
@@ -105,7 +105,7 @@ static void font_cache_close_file() { assert(++stage == 2); }
 static void font_cache_delete() { assert(++stage == 3); }
 static int g_sound_initialization_count = 2, g_sound_manager_globals, g_sound_channels;
 static struct { bool valid; } *g_sound_data;
-static struct { int lruv, sounds; } g_sound_cache_globals = {1, 1};
+static struct { int cache, sounds; } g_sound_cache_globals = {1, 1};
 static void sound_manager_platform_sound_dispose() { assert(++stage == 4 && g_sound_cache_globals.sounds); }
 static void sound_manager_sound_cache_delete() { assert(++stage == 5); }
 static void sound_manager_sound_effect_manager_dispose() {}
@@ -178,13 +178,13 @@ void check_teardown()
     file = {42, 7, handles, handles + 1};
     reenter = true;
     cached_map_file_close(4);
-    assert(file.header == 99 && file.io_file_index == 8 && drained == 1);
+    assert(file.header == 99 && file.bulk_read_handle == 8 && drained == 1);
     g_synch_globals.events[5].handle = handles;
     main_loop_exit();
     assert(exit_step == 10);
     cache_files_windows_dispose_files();
     for (int count : closed) assert(count == 1);
-    assert(file.io_file_index == NONE && !file.header);
+    assert(file.bulk_read_handle == NONE && !file.header);
 
     shell_dispose_font_cache();
     assert(!stage);
@@ -193,7 +193,7 @@ void check_teardown()
     sound_dispose();
     assert(stage == 3);
     sound_dispose();
-    assert(stage == 5 && !g_sound_cache_globals.lruv && !g_sound_cache_globals.sounds);
+    assert(stage == 5 && !g_sound_cache_globals.cache && !g_sound_cache_globals.sounds);
     assert(!scenario_try_commit_zone_resources(true) && attempts == 3 && !halts);
     attempts = 0;
     succeed_at = 3;

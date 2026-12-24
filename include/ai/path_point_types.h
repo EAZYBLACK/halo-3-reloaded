@@ -7,8 +7,8 @@
 
 struct path_point
 {
-    short flags;
     short type;
+    short flags;
     c_sector_ref sector;
     c_hint_ref hint;
     c_ai_point3d point;

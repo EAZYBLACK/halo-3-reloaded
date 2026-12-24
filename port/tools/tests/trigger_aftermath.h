@@ -39,7 +39,7 @@ void data_mine_add_player_death_with_killer_data(...) {}
 struct actor_datum { int type; };
 s_data_array *actor_data;
 struct Ref { long index; };
-struct s_grenade_definition { Ref equipment; };
+struct s_grenade_definition { Ref item; };
 struct s_item_definition { Ref detonation_damage_effect, detonating_effect; };
 struct s_game_globals {
     struct {
@@ -53,11 +53,11 @@ struct s_damage_data {
     real_point3d epicenter,origin;
 };
 struct { Ref grunt_birthday_party_effect; } *chud_globals;
-struct Camera { struct { struct { real_point3d position; } camera_result; } blocks[1]; };
+struct Camera { struct { struct { real_point3d position; } camera_result; } observers[1]; };
 Camera *observer_get_globals() { std::abort(); }
 struct action_request {
     int type;
-    struct { int damage_part,type,has_direction; real_vector3d direction; } ping;
+    struct { int damage_part,ping_type,incoming_direction_valid; real_vector3d incoming_direction; } ping;
 };
 struct s_player_waypoint_data {};
 struct Nav { s_player_waypoint_data waypoints[1]; };

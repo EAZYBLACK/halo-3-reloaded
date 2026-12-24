@@ -119,11 +119,11 @@ void c_debug_director::update(float dt)
                 collision_result collision;
                 test_flags.collision_flags = k_collision_test_camera.collision_flags;
                 test_flags.object_flags = k_collision_test_camera.object_flags | 2;
-                direction.i = g_observer_globals->blocks[m_user_index].camera_result.forward.i * 100.0f;
-                direction.j = g_observer_globals->blocks[m_user_index].camera_result.forward.j * 100.0f;
-                direction.k = g_observer_globals->blocks[m_user_index].camera_result.forward.k * 100.0f;
+                direction.i = g_observer_globals->observers[m_user_index].camera_result.forward.i * 100.0f;
+                direction.j = g_observer_globals->observers[m_user_index].camera_result.forward.j * 100.0f;
+                direction.k = g_observer_globals->observers[m_user_index].camera_result.forward.k * 100.0f;
                 if (collision_test_vector(test_flags, false,
-                    &g_observer_globals->blocks[m_user_index].camera_result.position, &direction, -1, -1, -1, &collision)
+                    &g_observer_globals->observers[m_user_index].camera_result.position, &direction, -1, -1, -1, &collision)
                     && collision.object_index != -1
                     && ((s_object_header *)tls_object_header_data()->data)
                         [datum_index_to_absolute_index(collision.object_index)].object_type == 0)

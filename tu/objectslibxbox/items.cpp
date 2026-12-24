@@ -87,7 +87,7 @@ bool dangerous_items_near_player(long *result_index)
     c_object_iterator<item_datum> iterator;
     iterator.begin(12, 1);
     while (iterator.next()) {
-        if (iterator.get_datum()->remaining_count > 0) {
+        if (iterator.get_datum()->detonation_ticks > 0) {
             *result_index = iterator.get_index();
             found_item = true;
             break;
@@ -173,12 +173,12 @@ void item_adjust_scale(long item_index, long unit_index)
     s_item_definition *definition = (s_item_definition *)items_tag_definition_get(item->object.definition_index);
     long scale_index = -1;
     if (unit_index != -1 && unit_index != items_scale_parent_get(item)) {
-        unsigned char relation = item->owner_relation;
+        unsigned char relation = item->inventory_state;
         if (relation != 0) {
-            item_datum *unit = items_scale_datum_get(item->unit_object_index);
+            item_datum *unit = items_scale_datum_get(item->inventory_unit_index);
             unit_definition *carrier_definition = (unit_definition *)items_tag_definition_get(unit->object.definition_index);
             unsigned char is_third = relation == 3;
-            switch (carrier_definition->scale_class) {
+            switch (carrier_definition->item_owner_size) {
             case 0: scale_index = 2 + (is_third != 0); break;
             case 1: scale_index = 4 + (is_third != 0); break;
             case 2: scale_index = 6 + (is_third != 0); break;
@@ -190,7 +190,7 @@ void item_adjust_scale(long item_index, long unit_index)
     }
     float scale;
     if (scale_index != -1) {
-        scale = definition->scale[scale_index];
+        scale = definition->item_scale_settings[scale_index];
         if (scale <= 0.0f) {
             scale = 1.0f;
         }
@@ -211,7 +211,7 @@ static __forceinline void items_flags_set(unsigned long *flags, long bit, bool v
 static __forceinline void items_mark_relevance(long item_index)
 {
     item_datum *item = items_object_datum_get(item_index);
-    item->relevance_time = TLS_GAME_TIME_GLOBALS->time;
+    item->last_relevant_time = TLS_GAME_TIME_GLOBALS->time;
 }
 
 // @address 0x372048 ?item_new@@YA_NJPAUobject_placement_data@@PA_N@Z
@@ -219,9 +219,9 @@ bool item_new(long item_index, object_placement_data *placement, bool *out_of_me
 {
     item_datum *item = items_object_datum_get(item_index);
     items_flags_set(&item->object.object_flags, 12, true);
-    item->toss_unit_index = -1;
-    item->unit_object_index = -1;
-    item->last_unit_object_index = -1;
+    item->ignore_object_index = -1;
+    item->inventory_unit_index = -1;
+    item->last_inventory_unit_index = -1;
     items_mark_relevance(item_index);
     item_adjust_scale(item_index, -1);
     return true;
@@ -245,7 +245,7 @@ void item_maintain_z_up(long item_index)
         if (normalize3d(&item->object.forward) == 0.0f) {
             item->object.forward = *global_forward3d;
         }
-        object_set_position_direct(item_index, &item->object.position, &item->object.forward, &item->object.up, &item->object.location, false);
+        object_set_position_direct(item_index, &item->object.relative_position, &item->object.forward, &item->object.up, &item->object.location, false);
     }
 }
 
@@ -286,7 +286,7 @@ void item_unstow_inventory(long item_index, long parent_object_index, long paren
     if (item->object.parent_object_index != -1) {
         object_detach(item_index);
     }
-    item->owner_relation = 1;
+    item->inventory_state = 1;
     if (parent_marker_name != 0) {
         object_attach_to_marker_with_type(parent_object_index, parent_marker_name, item_index, child_marker_name);
     }
@@ -389,7 +389,7 @@ void item_hide_inventory(long item_index)
     if (item->object.parent_object_index != -1) {
         object_detach(item_index);
     }
-    item->owner_relation = 2;
+    item->inventory_state = 2;
     ::object_set_hidden(item_index, true);
     object_set_in_limbo(item_index, true);
     object_activate(item_index);
@@ -399,7 +399,7 @@ void item_hide_inventory(long item_index)
 void item_show_inventory_unattached(long item_index, long unit_index)
 {
     item_datum *item = items_object_datum_get(item_index);
-    item->owner_relation = 1;
+    item->inventory_state = 1;
     object_set_in_limbo(item_index, false);
     ::object_set_hidden(item_index, false);
 }
@@ -422,14 +422,14 @@ void item_detonate(long item_index)
 {
     item_datum *item = items_object_datum_get(item_index);
     const s_item_definition *definition = (const s_item_definition *)items_tag_definition_get(item->object.definition_index);
-    if (item->remaining_count == 0) {
+    if (item->detonation_ticks == 0) {
         float seconds = _real_random_range(tls_random_seed(), definition->detonation_time_lower, definition->detonation_time_upper);
         s_damage_owner damage_owner;
         items_object_get_damage_owner(item_index, &damage_owner);
         long effect_storage;
         c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonation_effect.index);
         effect_new_from_object(*effect, &damage_owner, 0, item_index, 0.0f, 0.0f, 0, 0, 1);
-        item->remaining_count = (short)game_seconds_to_ticks_round(seconds);
+        item->detonation_ticks = (short)game_seconds_to_ticks_round(seconds);
     }
 }
 
@@ -483,11 +483,11 @@ bool item_update(long item_index)
         if (havok_object_has_contact_points(item_index) ||
             item->object.m_physics_flags.test(_object_physics_in_water_bit) ||
             item->object.m_physics_flags.test(_object_at_rest_bit))
-            item->toss_unit_index = -1;
+            item->ignore_object_index = -1;
         object_in_early_mover_physics_update(item_index);
-        if (item->remaining_count > 0) {
-            item->remaining_count--;
-            if (!item_update_game_is_predicted() && item->remaining_count == 0) {
+        if (item->detonation_ticks > 0) {
+            item->detonation_ticks--;
+            if (!item_update_game_is_predicted() && item->detonation_ticks == 0) {
                 s_damage_owner damage_owner;
                 items_object_get_damage_owner(item_index, &damage_owner);
                 if (definition->detonation_damage_effect.index != -1) {
@@ -592,9 +592,9 @@ void item_in_unit_inventory(long item_index, long unit_index)
         if ((bool)((item->object.object_flags >> 29) & 1))
             object_freeze_node_orientations(item_index, false);
         items_inventory_flags_set(&item->inventory_flags, 0, true);
-        item->owner_relation = 1;
-        item->unit_object_index = unit_index;
-        item->last_unit_object_index = unit_index;
+        item->inventory_state = 1;
+        item->inventory_unit_index = unit_index;
+        item->last_inventory_unit_index = unit_index;
         object_set_hidden(item_index, false);
         object_set_garbage(item_index, false, -1);
         items_inventory_flags_set(&item->inventory_flags, 2, false);
@@ -605,7 +605,7 @@ void item_in_unit_inventory(long item_index, long unit_index)
     }
     else
     {
-    long previous_unit_index = item->unit_object_index;
+    long previous_unit_index = item->inventory_unit_index;
     if (game_is_campaign())
     {
         long garbage_time = game_seconds_to_ticks_round(30.0f);
@@ -619,8 +619,8 @@ void item_in_unit_inventory(long item_index, long unit_index)
     }
     items_mark_relevance(item_index);
     items_inventory_flags_set(&item->inventory_flags, 1, false);
-    item->owner_relation = 0;
-    item->unit_object_index = -1;
+    item->inventory_state = 0;
+    item->inventory_unit_index = -1;
     if (item->object.scenario_datum_index == -1 && item->object.map_variant_index != -1)
     {
         s_variant_object_datum variant;

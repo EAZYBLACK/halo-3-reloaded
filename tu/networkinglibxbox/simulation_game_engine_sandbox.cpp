@@ -144,7 +144,7 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
     unsigned long mask;
     if (success) {
         if (stream->read_bool("player-roles-exist")) {
-            state->player_roles = (unsigned short)stream->read_integer("player-roles", 16);
+            state->player_role_bit_array = (unsigned short)stream->read_integer("player-roles", 16);
             mask = decoded_mask | 64;
         } else {
             mask = decoded_mask;
@@ -162,7 +162,7 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
             mask |= 128;
         }
         if (stream->read_bool("total-budget-exists")) {
-            state->total_budget = (unsigned short)stream->read_integer("total-budget", 16);
+            state->currently_spent_budget = (unsigned short)stream->read_integer("total-budget", 16);
             mask |= 256;
         }
         if (stream->read_bool("variant-object-count-exists")) {
@@ -225,7 +225,7 @@ bool c_simulation_map_variant_group_entity_definition::create_game_entity(
     s_game_engine_globals *globals = tls_game_engine_globals();
     s_simulation_gamestate_entity_datum *data_block = (s_simulation_gamestate_entity_datum *)tls_simulation_gamestate_entity_data()->data;
     data_block[datum_index_to_absolute_index(handle)].object_index = entity_data;
-    globals->runtime_map_variant.m_simulation_indices[entity_data] = handle;
+    globals->runtime_map_variant.m_gamestate_indices[entity_data] = handle;
     if (update_mask != 0) {
         update_game_entity(handle, update_mask, state_data_size, state_data);
     }

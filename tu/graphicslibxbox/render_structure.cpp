@@ -1540,7 +1540,7 @@ extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_i
                     if (object_cluster >= 0 && object_cluster < object_lighting->per_instance_lightmap_texcoords.count)
                     {
                         long sample_index =
-                            ((const s_object_lighting_cluster *)object_lighting->per_instance_lightmap_texcoords.address)[object_cluster].sample_index;
+                            ((const s_object_lighting_cluster *)object_lighting->per_instance_lightmap_texcoords.address)[object_cluster].scenario_cubemap_index;
                         if (sample_index != -1)
                         {
                             c_rasterizer::set_vertex_stream(render_geometry_get_vertex_buffer(object_lighting, sample_index));
@@ -1717,7 +1717,7 @@ static __forceinline real_plane3d *render_structure_matrix4x3_transform_plane(co
 }
 static __forceinline bool render_part_has_render_method(const s_render_part *part, const geometry_material *materials)
 {
-    return part->part_type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
+    return part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
 }
 }
 
@@ -2235,7 +2235,7 @@ static const long k_decorator_explicit_shaders[] = { 0x2f, 0x46, 0x47, 0x48, 0x4
 
 void c_structure_renderer::render_decorators()
 {
-    const float distance_scale = g_player_render_tuning.decorator_distance_scale;
+    const float distance_scale = g_player_render_tuning.decorator_fade_distance_scale;
     if (distance_scale == 0.0f)
         return;
     const float draw_distance_scale = port_config_draw_distance();
@@ -2279,7 +2279,7 @@ void c_structure_renderer::render_decorators()
 
         const structure_bsp *bsp = global_structure_bsp_get(bsp_index);
         const structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, const structure_cluster);
-        if (cluster->decorator_groups.count > 0)
+        if (cluster->decorator_blocks.count > 0)
         {
             const long sky_index = scenario_zone_set_structure_bsp_cluster_visible_sky_index_get(
                 scenario_definition, global_zone_set_index, bsp_index, cluster_index);
@@ -2299,9 +2299,9 @@ void c_structure_renderer::render_decorators()
             }
         }
 
-        const s_decorator_group *groups = static_cast<const s_decorator_group *>(cluster->decorator_groups.address);
+        const s_decorator_group *groups = static_cast<const s_decorator_group *>(cluster->decorator_blocks.address);
         const s_tag_reference *sets = static_cast<const s_tag_reference *>(bsp->decorator_sets.address);
-        for (long group_index = 0; group_index < cluster->decorator_groups.count; ++group_index)
+        for (long group_index = 0; group_index < cluster->decorator_blocks.count; ++group_index)
         {
             rasterizer_set_alpha_test_enabled(true, group_index);
             const s_decorator_group &group = groups[group_index];

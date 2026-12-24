@@ -13,7 +13,7 @@ void start(bool teams=true) {
     rules.team_scoring_method=_team_scoring_method_sum;
     slayer.initialize();
     logbook={};
-    for (auto &cache:g_game_engine_score_cache) cache.time=NONE;
+    for (auto &cache:g_game_engine_score_cache) cache.last_ranking_calculation_tick=NONE;
 }
 int points(int i) { return game_engine_get_player_score_for_display(handle(i),false); }
 int total(int t) { return game_engine_get_scores_player_score(t,false); }
@@ -45,7 +45,7 @@ void attribution() {
     slayer.m_headshot_points=4; hit(2,50); finish(1);
     assert(points(1)==7 && points(2)==2 && points(0)==-1);
     assert(total(blue)==9 && total(red)==-1 && logbook.custom==3);
-    start(); slayer.m_assist_points=2; hit(2,50); units[1].unit.driver_object_index=2;
+    start(); slayer.m_assist_points=2; hit(2,50); units[1].unit.motion_control_unit_index=2;
     finish(1); assert(points(2)==2 && total(blue)==3 && logbook.player[2][9]==1);
     start(); slayer.m_death_points=-2; slayer.m_betrayal_points=-3;
     finish(4); assert(points(4)==-3 && points(0)==-2 && total(red)==-5);
@@ -92,7 +92,7 @@ void gates() {
     start(); assert(!game_engine_adjust_player_score(NONE,1));
     roster[1].configuration.host.team_index=NONE; award();
     assert(points(1)==1 && !total(blue) && logbook.requested==2);
-    assert(g_game_engine_score_cache[0].time==NONE && g_game_engine_score_cache[1].time==NONE && (globals.flags&1));
+    assert(g_game_engine_score_cache[0].last_ranking_calculation_tick==NONE && g_game_engine_score_cache[1].last_ranking_calculation_tick==NONE && (globals.flags&1));
 }
 void team_rules() {
     start(); game_engine_adjust_team_score_for_composition(blue);
@@ -157,35 +157,35 @@ void updates() {
     tracker.players[1].round_locked=1;
     tracker.teams[blue].round_locked=1;
     assert(build(flags_only,0x1ffffff)==0x20002);
-    assert(flags_only.players[1].flag && flags_only.teams[blue].flag && !build(flags_only,0x1ffffff));
+    assert(flags_only.player_data[1].flag && flags_only.teams[blue].flag && !build(flags_only,0x1ffffff));
     start(); hit(2,50); finish(1);
     s_statborg_update snapshot{};
     unsigned long requested=logbook.requested;
     assert(build(snapshot,requested)==0x30007 && !build(snapshot,requested));
-    assert(snapshot.players[0].values[3]==1 && snapshot.players[1].values[0]==1 &&
-           snapshot.players[1].values[2]==1 && snapshot.players[2].values[6]==1);
+    assert(snapshot.player_data[0].values[3]==1 && snapshot.player_data[1].values[0]==1 &&
+           snapshot.player_data[1].values[2]==1 && snapshot.player_data[2].values[6]==1);
     assert(snapshot.teams[red].values[3]==1 && snapshot.teams[blue].values[0]==1);
     tracker.stats[1].killing_spree=17;
     assert(!build(snapshot,requested)); // eleven entries, not a full player row
     game.game_finished=1; tracker.stats_reset_for_round_switch(); tracker.m_finalized=true;
     unsigned long delta=build(snapshot,0x1ffffff);
-    assert(delta==0x1020002 && snapshot.flag && snapshot.players[1].flag && snapshot.teams[blue].flag);
+    assert(delta==0x1020002 && snapshot.finalized && snapshot.player_data[1].flag && snapshot.teams[blue].flag);
     assert(build(snapshot,0x1ffffff)==0);
     start(); game.options.game_simulation=4;
-    for (auto &cache:g_game_engine_score_cache) cache.time=tick;
+    for (auto &cache:g_game_engine_score_cache) cache.last_ranking_calculation_tick=tick;
     assert(!stats_entity.update_game_entity(41,requested,sizeof(snapshot),&snapshot));
-    assert(!points(1) && !tracker.update_mask && g_game_engine_score_cache[0].time==tick);
+    assert(!points(1) && !tracker.m_stats_valid_mask && g_game_engine_score_cache[0].last_ranking_calculation_tick==tick);
     assert(stats_entity.update_game_entity(42,1<<1,sizeof(snapshot),&snapshot));
-    assert(points(1)==1 && !total(blue) && tracker.update_mask==2 && !tracker.m_finalized);
+    assert(points(1)==1 && !total(blue) && tracker.m_stats_valid_mask==2 && !tracker.m_finalized);
     assert(!tracker.stats[1].killing_spree && !logbook.changes);
-    assert(g_game_engine_score_cache[0].time==NONE && g_game_engine_score_cache[1].time==NONE);
+    assert(g_game_engine_score_cache[0].last_ranking_calculation_tick==NONE && g_game_engine_score_cache[1].last_ranking_calculation_tick==NONE);
     assert(stats_entity.update_game_entity(42,requested|delta,sizeof(snapshot),&snapshot));
-    assert(total(blue)==1 && tracker.m_finalized && tracker.update_mask==(requested|delta));
+    assert(total(blue)==1 && tracker.m_finalized && tracker.m_stats_valid_mask==(requested|delta));
     assert(tracker.get_player_stat(2,_statborg_entry_assists)==1 && tracker.teams[blue].round_locked);
     assert(game_engine_get_scores_player_score(blue,true)==1 && game_engine_get_player_score_for_display(handle(1),true)==1);
     start(false);
     assert(stats_entity.update_game_entity(42,requested,sizeof(snapshot),&snapshot));
-    assert(points(1)==1 && !total(blue) && !tracker.update_mask);
+    assert(points(1)==1 && !total(blue) && !tracker.m_stats_valid_mask);
     s_statborg_update solo{};
     assert(build(solo,requested)==7);
 }
@@ -222,14 +222,14 @@ void delivery() {
     board_start(true,3); game.options.game_simulation=4; game.game_finished=1;
     assert(!transfer(snapshot,0,2048));
     assert(!transfer(snapshot,mask,24) && !transfer(snapshot,mask,25));
-    assert(!tracker.m_finalized && !tracker.update_mask);
+    assert(!tracker.m_finalized && !tracker.m_stats_valid_mask);
     unsigned long partial=transfer(snapshot,mask,210);
     assert(partial==1 && !tracker.m_finalized && points(0)==-2 && !points(1) && !total(red));
     auto interim=rows_for();
     assert(row(interim,0).score==-2 && row(interim,1).score==0);
     // Explicitly supply remaining fields. Scheduling is outside this fixture.
     assert(transfer(snapshot,mask&~partial,2048)==(mask&~partial));
-    assert(tracker.m_finalized && tracker.update_mask==mask && !logbook.requested);
+    assert(tracker.m_finalized && tracker.m_stats_valid_mask==mask && !logbook.requested);
     const auto client=rows_for();
     assert(client.count==host.count);
     for (int i=0;i<host.count;++i) {

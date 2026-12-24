@@ -8,15 +8,15 @@
 #pragma pack(push, 1)
 struct s_font_cache_file
 {
-    char name[32];
+    char debug_filename[32];
     long font_index;
     bool open;
     s_file_reference reference;
     unsigned char alignment[3];
     long task_id;
     c_synchronized_long started;
-    c_synchronized_long reserved_140;
-    c_synchronized_long done;
+    c_synchronized_long failed;
+    c_synchronized_long finished;
 };
 #pragma pack(pop)
 

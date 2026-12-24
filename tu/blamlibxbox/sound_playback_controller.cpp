@@ -58,11 +58,11 @@ long g_bink_allocation_count;
 
 static __forceinline bool sound_playback_controller_sound_is_active()
 {
-    return g_sound_manager_globals->initialized && g_sound_manager_globals->enabled && g_sound_manager_globals->active;
+    return g_sound_manager_globals->fully_initialized && g_sound_manager_globals->active && g_sound_manager_globals->game_active;
 }
 static __forceinline bool sound_playback_controller_manager_is_active(s_sound_manager_globals *manager)
 {
-    return manager->initialized && manager->enabled && manager->active;
+    return manager->fully_initialized && manager->active && manager->game_active;
 }
 static __forceinline unsigned char sound_playback_controller_sound_manager_get_flip_flop()
 {
@@ -111,7 +111,7 @@ static __forceinline long sound_playback_controller_first_active_user()
     long result = NONE;
     for (long user_index = 0; user_index < 4; user_index++)
     {
-        if (tls_player_mapping_globals()->player_indices[user_index] != NONE)
+        if (tls_player_mapping_globals()->output_user_player_mapping[user_index] != NONE)
         {
             result = user_index;
             break;

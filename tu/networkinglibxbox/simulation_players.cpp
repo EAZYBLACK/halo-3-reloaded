@@ -126,8 +126,8 @@ void simulation_player_collection_clear(s_player_collection *collection)
         s_player_entry *player = &collection->players[player_index];
         player->left_game = false;
         player->left_game_time = -1;
-        player->machine_user_index = -1;
-        player->machine_index = -1;
+        player->controller_index = -1;
+        player->user_index = -1;
     }
 }
 
@@ -145,14 +145,14 @@ void simulation_player_collection_build(s_player_collection *collection)
             entry->left_game = true;
             entry->left_game_time = player->left_game_time;
             memset(&entry->machine_identifier, 0, sizeof(entry->machine_identifier));
-            entry->machine_user_index = -1;
-            entry->machine_index = -1;
+            entry->controller_index = -1;
+            entry->user_index = -1;
         } else {
             entry->left_game = false;
             entry->left_game_time = -1;
             entry->machine_identifier = player->machine_identifier;
-            entry->machine_user_index = player->controller_index;
-            entry->machine_index = player->user_index;
+            entry->controller_index = player->controller_index;
+            entry->user_index = player->user_index;
             entry->configuration = player->desired_configuration;
         }
     }
@@ -182,8 +182,8 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
         player->left_game = true;
         player->left_game_time = game_time_get();
         memset(&player->machine_identifier, 0, sizeof(player->machine_identifier));
-        player->machine_index = -1;
-        player->machine_user_index = -1;
+        player->user_index = -1;
+        player->controller_index = -1;
         break;
     case 1: {
         s_player_entry *swap_player = &collection->players[update->swap_player_index];
@@ -228,8 +228,8 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
             }
         }
         player->machine_identifier = update->machine_identifier;
-        player->machine_index = update->machine_user_index;
-        player->machine_user_index = update->machine_controller_index;
+        player->user_index = update->machine_user_index;
+        player->controller_index = update->machine_controller_index;
         player->configuration = update->player_data;
         break;
     case 4:
@@ -344,7 +344,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
         s_players_globals *machine_globals = tls_players_globals();
         unsigned long machine_valid_mask = machine_globals->machine_valid_mask;
         s_machine_identifier machine_identifiers[16];
-        memcpy(machine_identifiers, machine_globals->machines, sizeof(machine_identifiers));
+        memcpy(machine_identifiers, machine_globals->machine_identifiers, sizeof(machine_identifiers));
         for (long index = 0; index < 16; index++) {
             if ((machine_valid_mask & (1 << index)) != 0 &&
                 memcmp(&update->machine_identifier, &machine_identifiers[index], sizeof(s_machine_identifier)) == 0)

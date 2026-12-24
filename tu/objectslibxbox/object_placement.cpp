@@ -423,20 +423,20 @@ extern "C" void object_activation_regions_update_for_object(int activating_objec
     object_header = datum_get<s_object_header>(object_header_data, activating_object);
     if (((1 << object_header->object_type) & 0x1cdf) == 0) return;
     if (((object_datum *)object_header->datum)->parent_object_index != -1) return;
-    local.filter_info = havok_get_object_bounds_and_group(activating_object, &local.bounds);
+    local.havok_group = havok_get_object_bounds_and_group(activating_object, &local.bounds);
     object_get_location(activating_object, &local.location);
     location_bsp = local.location.cluster_reference.bsp_index;
     region_timestamp = game_time_globals->time;
     local.creation_time = region_timestamp;
     if (location_bsp == 255) return;
     if (!allocate_region && g_havok_world) {
-        havok_update_bodies_in_bounds(local.filter_info, &local.bounds);
+        havok_update_bodies_in_bounds(local.havok_group, &local.bounds);
         return;
     }
     new_region_index = datum_new(g_object_activation_regions);
     if (new_region_index != -1) {
         new_region_entry = datum_get<object_placement_activation_region>(g_object_activation_regions, new_region_index);
-        new_region_entry->filter_info = local.filter_info;
+        new_region_entry->havok_group = local.havok_group;
         new_region_entry->bounds = local.bounds;
         s_location packed_location = local.location;
         new_region_entry->creation_time = region_timestamp;
@@ -454,8 +454,8 @@ static __forceinline long object_new_from_scenario_bypass_simulation_object_plac
 // @address 0x424638 object_placement_create_from_simulation
 extern "C" long object_placement_create_from_simulation(const s_simulation_object_creation_data *creation)
 {
-    s_object_definition *object = ((s_object_definition *)tag_get(0, creation->definition_index));
-    long type = object->object_type;
+    s_object_definition *object = ((s_object_definition *)tag_get(0, creation->object_definition_index));
+    long type = object->type;
     object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
     long result = -1;
     if ((unsigned short)definition->scenario_datums_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff)
@@ -470,7 +470,7 @@ extern "C" long object_placement_create_from_simulation(const s_simulation_objec
             s_tag_block *palette = scenario_get_object_type_scenario_palette(s, (e_object_type)type);
             if (datum->palette_index != -1 && datum->palette_index >= 0 && datum->palette_index < palette->count)
                 result = object_new_from_scenario_bypass_simulation_object_placement_test(
-                    (e_object_type)type, creation->scenario_datum_index, datum, palette, creation->definition_index, false);
+                    (e_object_type)type, creation->scenario_datum_index, datum, palette, creation->object_definition_index, false);
         }
     }
     return result;
@@ -499,7 +499,7 @@ void object_placement_deactivate_on_zone_set_switch(long object_index, long zone
                 {
                     object_datum *child = object_get(child_index);
                     long next_index = child->next_object_index;
-                    if ((bool)((child->flags >> 26) & 1) && child->marker == region_index && !simulation_query_object_is_predicted(child_index))
+                    if ((bool)((child->flags >> 26) & 1) && child->child_variant_index == region_index && !simulation_query_object_is_predicted(child_index))
                         ::object_destroy_internal(child_index, -1, -1, 0, 0);
                     child_index = next_index;
                 }
@@ -517,7 +517,7 @@ signed char g_object_placement_sky_objects_enabled;
 extern "C" void object_placement_deactivate_zone_object(int object_index)
 {
     object_datum *object = (object_datum *)object_get(object_index);
-    bool should_remain = object->object_name_index != -1 ||
+    bool should_remain = object->name_index != -1 ||
         (object->object_identifier.m_source == 4 && g_object_placement_sky_objects_enabled == 0) ||
         object_definition_has_persistent_state((e_object_type)(signed char)object->object_type, object->definition_index);
     int object_index_copy = object_index;
@@ -545,7 +545,7 @@ static __forceinline s_variant_object_datum *object_placement_variant_placement_
 {
     s_variant_object_datum *result = 0;
     if ((unsigned long)index <= 639)
-        result = &variants->objects[index];
+        result = &variants->m_variant_objects[index];
     return result;
 }
 
@@ -557,9 +557,9 @@ extern "C" void object_placement_update_multiplayer_item_flags(long object_index
         s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
         object_datum *object = (object_datum *)header->datum;
         bool result = false;
-        if (object->name_index != -1)
+        if (object->scenario_datum_index != -1)
         {
-            const s_scenario_object *placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->name_index);
+            const s_scenario_object *placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->scenario_datum_index);
             result = scenario_object_get_palette_entry(global_scenario, placement)->object.index != object->definition_index;
         }
         else if (object->map_variant_index != -1)
@@ -602,20 +602,20 @@ static __forceinline bool object_placement_cinematic_suppressing_bsp_object_crea
 void object_placement_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     progress_new("placing objects on bsp");
-    ++g_havok_monitor_globals.lock_count_4c;
+    ++g_havok_monitor_globals.can_modify_state;
     bool cinematic_in_progress = false;
     if (cinematic_globals)
         cinematic_in_progress = cinematic_globals->in_progress;
     object_placement_create_active_zone_set_objects(
         cinematic_in_progress && object_placement_cinematic_suppressing_bsp_object_creation() ? 2 : 1);
-    --g_havok_monitor_globals.lock_count_4c;
+    --g_havok_monitor_globals.can_modify_state;
     progress_done();
 }
 
 // @address 0x346bf0 ?object_placement_prepare_for_new_zone_set@@YAXKK@Z
 void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned long new_mask)
 {
-    ++g_havok_monitor_globals.lock_count_4c;
+    ++g_havok_monitor_globals.can_modify_state;
     if (new_mask != old_mask)
     {
         c_object_iterator<object_datum> iterator;
@@ -627,7 +627,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
             {
                 long index = iterator.get_index();
                 const s_scenario_object *scenario_object = ((1L << object->object_identifier.m_source) & 3)
-                    ? object_placement_scenario_object_get(object->object_type, object->name_index)
+                    ? object_placement_scenario_object_get(object->object_type, object->scenario_datum_index)
                     : 0;
                 bool in_limbo = test_bit(object->flags, 7);
                 bool pending = test_bit(object->flags, 27);
@@ -642,7 +642,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
                         break;
                     case 1:
                     case 2:
-                        result = (scenario_object->bsp_mask & new_mask) != 0;
+                        result = (scenario_object->can_connect_to_bsp_flags & new_mask) != 0;
                         break;
                     case -1:
                         result = false;
@@ -674,7 +674,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
             }
         }
     }
-    --g_havok_monitor_globals.lock_count_4c;
+    --g_havok_monitor_globals.can_modify_state;
 }
 
 
@@ -693,7 +693,7 @@ void object_placement_prepare_for_designer_zone_set_switch(
 {
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);
-    ++g_havok_monitor_globals.lock_count_4c;
+    ++g_havok_monitor_globals.can_modify_state;
     while (iterator.next())
     {
         object_datum *object = iterator.get_datum();
@@ -704,7 +704,7 @@ void object_placement_prepare_for_designer_zone_set_switch(
             objects_purge_deleted_object(object_index);
         }
     }
-    --g_havok_monitor_globals.lock_count_4c;
+    --g_havok_monitor_globals.can_modify_state;
 }
 
 // @address 0xe5d48 object_activation_regions_update
@@ -721,7 +721,7 @@ extern "C" void object_activation_regions_update()
         {
             structure_bsp *structure_bsp = object_placement_structure_bsp_definition_get(region->location.cluster_reference.bsp_index);
             if (region->location.cluster_reference.cluster_index < structure_bsp->clusters.count)
-                havok_update_bodies_in_bounds(region->filter_info, &region->bounds);
+                havok_update_bodies_in_bounds(region->havok_group, &region->bounds);
             datum_delete(g_object_activation_regions, iterator.get_index());
         }
         else if (region->creation_time < oldest_creation_time)
@@ -872,9 +872,9 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                 bool symmetric = object_placement_rules_symmetric(object_placement_options_get());
                 bool asymmetric = game_engine_has_asymmetric_rules();
                 if (!game_engine_sandbox_is_active()) {
-                    if (properties.placement_mode) {
-                        if (symmetric) allowed &= properties.placement_mode == 1;
-                        if (asymmetric) allowed &= properties.placement_mode == 2;
+                    if (properties.game_engine_symmetric_placement) {
+                        if (symmetric) allowed &= properties.game_engine_symmetric_placement == 1;
+                        if (asymmetric) allowed &= properties.game_engine_symmetric_placement == 2;
                     }
                 }
                 if (allowed && (properties.engine_flags & 0x3ff))
@@ -952,7 +952,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                 if (index != -1) {
                     const s_variant_object_datum *variant_object = 0;
                     if (index >= 0 && index < 640)
-                        variant_object = &globals->options.map_variant.objects[index];
+                        variant_object = &globals->options.map_variant.m_variant_objects[index];
                     if (variant_object->flags.test(_variant_object_placement_edited_bit) &&
                         !variant_object->flags.test(_variant_object_placement_spawn_from_object_bit))
                     {
@@ -1026,10 +1026,10 @@ static __forceinline void object_placement_variant_object_flag_set(s_variant_obj
 __forceinline void c_map_variant::register_scenario_object(e_object_type type, long scenario_index)
 {
     if (object_placement_map_variant_collect_object_type(type)) {
-        long variant_object_index = object_type_start[type] + scenario_index;
+        long variant_object_index = m_object_type_start_index[type] + scenario_index;
         if (game_is_authoritative()) {
-            object_placement_variant_object_flag_set(&objects[variant_object_index], _map_variant_scenario_object_bit, true);
-            object_placement_variant_object_flag_set(&objects[variant_object_index], _map_variant_never_created_scenario_object, true);
+            object_placement_variant_object_flag_set(&m_variant_objects[variant_object_index], _map_variant_scenario_object_bit, true);
+            object_placement_variant_object_flag_set(&m_variant_objects[variant_object_index], _map_variant_never_created_scenario_object, true);
         }
     }
 }
@@ -1105,7 +1105,7 @@ static __forceinline bool scenario_object_placed_globally(unsigned long placemen
 }
 static __forceinline bool scenario_object_placed_in_structure_bsps(const s_scenario_object *scenario_object, unsigned long structure_bsp_mask)
 {
-    const bool &in_active_structure_bsp = (scenario_object->bsp_mask & structure_bsp_mask) != 0;
+    const bool &in_active_structure_bsp = (scenario_object->can_connect_to_bsp_flags & structure_bsp_mask) != 0;
     const bool &placed_automatically = scenario_object_placed_automatically(scenario_object);
     return in_active_structure_bsp && placed_automatically;
 }
@@ -1128,7 +1128,7 @@ void object_placement_create_active_zone_set_objects(long mode)
             while (iterator.next()) {
                 object_datum *object = iterator.get_datum();
                 if ((1L << object->object_identifier.m_source) & 3)
-                    existing_objects.set(g_scenario_object_offsets[object->object_type] + object->name_index, true);
+                    existing_objects.set(g_scenario_object_offsets[object->object_type] + object->scenario_datum_index, true);
             }
         }
         for (e_object_type type = _object_type_first; type < k_object_type_count; type = (e_object_type)(type + 1)) {

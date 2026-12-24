@@ -19,9 +19,9 @@ struct s_director_storage
 
 struct s_director_slot
 {
-    int director_type;
+    int mode;
     int perspective;
-    int camera_type;
+    int camera_mode;
 };
 
 struct s_controllers

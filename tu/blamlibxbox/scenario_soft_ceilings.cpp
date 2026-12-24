@@ -44,20 +44,20 @@ typedef unsigned int uint;
 
 struct s_soft_ceiling_contact_point {
   long bsp_index;
-  unsigned short plane_index;
-  unsigned short record_index;
+  unsigned short triangle_index;
+  unsigned short ceiling_index;
   s_soft_ceiling_triangle *triangle;
-  float depth;
-  float height;
+  float plane_distance;
+  float distance;
   real_point3d position;
 };
 
 struct s_soft_ceiling_contacts {
-  long closest_index;
-  float closest_height;
-  real_point3d closest_position;
+  long best_point_index;
+  float best_point_distance;
+  real_point3d best_point_position;
 #ifdef HALO3_64BIT
-  long count;
+  long contact_point_count;
   s_soft_ceiling_contact_point contact_points[256];
 #else
   c_static_stack<s_soft_ceiling_contact_point, 512> contact_points;
@@ -66,28 +66,28 @@ struct s_soft_ceiling_contacts {
 
 struct s_soft_ceiling_query_hit {
   long bsp_index;
-  unsigned short plane_index;
-  unsigned short record_index;
-  s_soft_ceiling_triangle *plane;
+  unsigned short triangle_index;
+  unsigned short ceiling_index;
+  s_soft_ceiling_triangle *triangle;
   float plane_distance;
-  float clearance;
+  float distance;
   real_point3d point;
 };
 
 struct s_soft_ceiling_query_results {
   long best_index;
-  float best_clearance;
+  float best_point_distance;
   real_point3d best_point;
-  long count;
-  s_soft_ceiling_query_hit hits[256];
+  long contact_point_count;
+  s_soft_ceiling_query_hit contact_points[256];
 };
 
 #ifdef HALO3_64BIT
 typedef char soft_ceiling_contacts_size_check[(sizeof(s_soft_ceiling_contacts) == sizeof(s_soft_ceiling_query_results)) ? 1 : -1];
-typedef char soft_ceiling_contacts_count_offset_check[(offsetof(s_soft_ceiling_contacts, count) == offsetof(s_soft_ceiling_query_results, count)) ? 1 : -1];
-typedef char soft_ceiling_contacts_points_offset_check[(offsetof(s_soft_ceiling_contacts, contact_points) == offsetof(s_soft_ceiling_query_results, hits)) ? 1 : -1];
+typedef char soft_ceiling_contacts_count_offset_check[(offsetof(s_soft_ceiling_contacts, contact_point_count) == offsetof(s_soft_ceiling_query_results, contact_point_count)) ? 1 : -1];
+typedef char soft_ceiling_contacts_points_offset_check[(offsetof(s_soft_ceiling_contacts, contact_points) == offsetof(s_soft_ceiling_query_results, contact_points)) ? 1 : -1];
 typedef char soft_ceiling_contact_point_size_check[(sizeof(s_soft_ceiling_contact_point) == sizeof(s_soft_ceiling_query_hit)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_triangle_offset_check[(offsetof(s_soft_ceiling_contact_point, triangle) == offsetof(s_soft_ceiling_query_hit, plane)) ? 1 : -1];
+typedef char soft_ceiling_contact_point_triangle_offset_check[(offsetof(s_soft_ceiling_contact_point, triangle) == offsetof(s_soft_ceiling_query_hit, triangle)) ? 1 : -1];
 typedef char soft_ceiling_contact_point_position_offset_check[(offsetof(s_soft_ceiling_contact_point, position) == offsetof(s_soft_ceiling_query_hit, point)) ? 1 : -1];
 #endif
 
@@ -208,10 +208,10 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
 {
   const float height_tolerance = 0.1f;
   bool result = false;
-  long closest_index = contact->closest_index;
-  float closest_height = contact->closest_height;
+  long closest_index = contact->best_point_index;
+  float closest_height = contact->best_point_distance;
 #ifdef HALO3_64BIT
-  long count = contact->count;
+  long count = contact->contact_point_count;
 #else
   long count = contact->contact_points.count();
 #endif
@@ -219,9 +219,9 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
     bool found_penetrating = false;
     c_static_stack<long, 3> stack;
     for (long i = 0; i < count; i++) {
-      if (contact->contact_points[i].height < closest_height + height_tolerance &&
+      if (contact->contact_points[i].distance < closest_height + height_tolerance &&
           scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, i) &&
-          contact->contact_points[i].depth < 0.0f) {
+          contact->contact_points[i].plane_distance < 0.0f) {
         found_penetrating = true;
         break;
       }
@@ -238,7 +238,7 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
           float best_distance = 3.4028234663852886e+38f;
           long best_index = -1;
           for (long i = 0; i < count; i++) {
-            if (contact->contact_points[i].height < closest_height + height_tolerance &&
+            if (contact->contact_points[i].distance < closest_height + height_tolerance &&
                 scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, i))
             {
               const real_vector3d *triangle_normal = &contact->contact_points[i].triangle->plane.normal;
@@ -280,7 +280,7 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
           real_vector3d nearest_normal = contact->contact_points[stack[0]].triangle->plane.normal;
           for (long j = 0; j < stack.count(); j++) {
             long index = stack[j];
-            if (contact->contact_points[index].height < closest_height + height_tolerance &&
+            if (contact->contact_points[index].distance < closest_height + height_tolerance &&
                 scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, index))
             {
               float distance = dot_product3d(&offset, &contact->contact_points[index].triangle->plane.normal);
@@ -291,7 +291,7 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
               }
             }
           }
-          *height = contact->contact_points[stack[0]].height;
+          *height = contact->contact_points[stack[0]].distance;
           if (stack.count() != 1) {
             const real_vector3d *normal_a = &contact->contact_points[stack[0]].triangle->plane.normal;
             const real_vector3d *normal_b = &contact->contact_points[stack[1]].triangle->plane.normal;
@@ -609,8 +609,8 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
   point_quad.m_simd_quad.v[1] = point->y;
   point_quad.m_simd_quad.v[2] = point->z;
   *hit_mask = 0;
-  results->count = 0;
-  results->best_clearance = FLT_MAX;
+  results->contact_point_count = 0;
+  results->best_point_distance = FLT_MAX;
   point_quad.m_simd_quad.v[3] = 0.0f;
   results->best_index = -1;
   float max_dist = max_distance;
@@ -692,17 +692,17 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
             if (clearance >= max_dist)
               continue;
             const real_point3d *closest_point = &closest;
-            long slot = results->count;
+            long slot = results->contact_point_count;
             if ((unsigned)slot < 256) {
-              results->count = slot + 1;
+              results->contact_point_count = slot + 1;
             }
             else {
               long worst_slot = -1;
               float worst = -FLT_MAX;
-              for (long i = 0; i < results->count; i++) {
-                if (results->hits[i].clearance > worst) {
+              for (long i = 0; i < results->contact_point_count; i++) {
+                if (results->contact_points[i].distance > worst) {
                   worst_slot = i;
-                  worst = results->hits[i].clearance;
+                  worst = results->contact_points[i].distance;
                 }
               }
               if (clearance >= worst)
@@ -711,16 +711,16 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
             }
             if (slot == -1)
               continue;
-            s_soft_ceiling_query_hit *hit = &results->hits[slot];
+            s_soft_ceiling_query_hit *hit = &results->contact_points[slot];
             hit->plane_distance = plane_distance;
             hit->bsp_index = bsp;
-            hit->clearance = clearance;
-            hit->plane_index = key_lo;
-            hit->record_index = (unsigned short)key_hi;
-            hit->plane = plane;
+            hit->distance = clearance;
+            hit->triangle_index = key_lo;
+            hit->ceiling_index = (unsigned short)key_hi;
+            hit->triangle = plane;
             hit->point = *closest_point;
-            if (clearance < results->best_clearance) {
-              results->best_clearance = clearance;
+            if (clearance < results->best_point_distance) {
+              results->best_point_distance = clearance;
               results->best_index = slot;
               results->best_point = *closest_point;
               float tightened = clearance + k_soft_ceiling_clearance_margin;

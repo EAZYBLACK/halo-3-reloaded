@@ -5,16 +5,16 @@
 
 struct s_cortana_effect_postprocessing
 {
-    s_tag_block field_of_view;
-    s_tag_block hue;
-    s_tag_block saturation;
+    s_tag_block fov_effect;
+    s_tag_block hsv_effect;
+    s_tag_block color_scale_effect;
     s_tag_block rumble;
-    s_tag_block hud_brightness;
-    s_tag_block hud_shake_amount;
+    s_tag_block chud_alpha_effect;
+    s_tag_block shake_effect;
 };
 struct s_cortana_effect_sound
 {
-    long time;
+    long start_tick;
     s_tag_reference sound;
 };
 
@@ -23,8 +23,8 @@ struct s_cortana_effect_definition
     long script_activation_name;
     long effect_length_ticks;
     c_typed_tag_block<s_cortana_effect_sound> sounds;
-    s_tag_data data1;
-    s_tag_data data2;
+    s_tag_data header_script;
+    s_tag_data footer_script;
     s_tag_reference cinematic_scene;
     long anchor_name;
     c_typed_tag_block<s_cortana_effect_postprocessing> postprocessing;

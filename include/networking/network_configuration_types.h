@@ -46,29 +46,29 @@ struct s_simulation_entity_configuration
 };
 struct s_matchmaking_desirability_configuration
 {
-    long base_desirability;
+    long add_to_match_desirability_bonus;
     long desirability_per_player;
-    long minimum_player_count_reached_desirability;
-    long preferred_party_size_desirability;
+    long fill_out_match_desirability_bonus;
+    long needed_party_size_desirability_bonus;
     long gather_seconds_threshold;
-    long gather_seconds_desirability;
+    long gather_time_desirability_bonus;
     long search_seconds_threshold;
-    long search_seconds_desirability;
-    long skill_difference_maximum;
-    long skill_difference_desirability;
-    float experience_difference_maximum;
-    long experience_difference_desirability;
-    long rank_difference_maximum;
-    long rank_difference_desirability;
-    long single_guest_desirability;
-    long region_desirability;
-    long country_desirability;
-    long language_desirability;
-    long composition_flag_desirability;
-    long unused_desirability;
-    long latency_maximum;
-    long latency_divisor;
-    long latency_scale;
+    long search_time_desirability_bonus;
+    long average_skill_range_for_desirability_bonus;
+    long average_skill_desirability_bonus_factor;
+    float average_mu_range_for_desirability_bonus;
+    long average_mu_desirability_bonus_factor;
+    long average_experience_rank_range_for_desirability_bonus;
+    long average_experience_rank_desirability_bonus_factor;
+    long good_host_desirability_bonus;
+    long language_match_desirability_bonus;
+    long gamer_region_match_desirability_bonus;
+    long gamer_zone_match_desirability_bonus;
+    long quitter_match_desirability_bonus;
+    long dlc_match_desirability_bonus;
+    long maximum_ping_for_desirability_bonus;
+    long ping_desirability_bonus_interval;
+    long desirability_bonus_per_ping_interval;
 };
 struct s_simulation_range { long first; long second; };
 struct s_entity_relevance_configuration
@@ -78,26 +78,26 @@ struct s_entity_relevance_configuration
 };
 struct s_position_relevance_configuration
 {
-    float minimum_distance;
-    float maximum_cosine;
-    float minimum_cosine;
-    float minimum_view_distance;
+    float distance_to_player_threshold;
+    float aiming_vector_high_tolerance;
+    float aiming_vector_medium_tolerance;
+    float distance_to_player_medium_tolerance;
 };
 struct s_bandwidth_host_preference_weights
 {
     unsigned long connectivity;
-    unsigned long local_host;
-    unsigned long peer_capacity;
-    unsigned long machine_capacity;
-    unsigned long player_capacity;
+    unsigned long host_bonus;
+    unsigned long desired_hostable_peers_multiplier;
+    unsigned long maximum_hostable_peers_multiplier;
+    unsigned long unbounded_hostable_peers_multiplier;
     unsigned long latency;
     unsigned long gamestate;
     unsigned long open_nat;
-    unsigned long flagged;
-    unsigned long player_count;
-    unsigned long quality_tier;
-    unsigned long latency_tier;
-    unsigned long bandwidth_capacity;
+    unsigned long hard_drive_bonus;
+    unsigned long local_user_table_multiplier;
+    unsigned long host_rating_multiplier;
+    unsigned long connectivity_rating_multiplier;
+    unsigned long synchronous_hostable_peers_multiplier;
 };
 struct s_bandwidth_configuration
 {
@@ -141,9 +141,9 @@ struct s_online_lsp_configuration
 {
     long port;
     long port_count;
-    long minimum_score;
-    long search_timeout;
-    long idle_timeout;
+    long server_retry_count;
+    long search_results_fresh_milliseconds;
+    long recent_activity_milliseconds;
 };
 
 struct s_network_configuration
@@ -628,19 +628,19 @@ typedef char network_configuration_host_preference_connectivity_offset[(offsetof
 typedef char network_configuration_host_preference_local_host_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, local_host) == 0x110) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, host_bonus) == 0x110) ? 1 : -1];
 typedef char network_configuration_host_preference_peer_capacity_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, peer_capacity) == 0x114) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, desired_hostable_peers_multiplier) == 0x114) ? 1 : -1];
 typedef char network_configuration_host_preference_machine_capacity_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, machine_capacity) == 0x118) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, maximum_hostable_peers_multiplier) == 0x118) ? 1 : -1];
 typedef char network_configuration_host_preference_player_capacity_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, player_capacity) == 0x11c) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, unbounded_hostable_peers_multiplier) == 0x11c) ? 1 : -1];
 typedef char network_configuration_host_preference_latency_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
@@ -656,23 +656,23 @@ typedef char network_configuration_host_preference_open_nat_offset[(offsetof(s_n
 typedef char network_configuration_host_preference_flagged_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, flagged) == 0x12c) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, hard_drive_bonus) == 0x12c) ? 1 : -1];
 typedef char network_configuration_host_preference_player_count_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, player_count) == 0x130) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, local_user_table_multiplier) == 0x130) ? 1 : -1];
 typedef char network_configuration_host_preference_quality_tier_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, quality_tier) == 0x134) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, host_rating_multiplier) == 0x134) ? 1 : -1];
 typedef char network_configuration_host_preference_latency_tier_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, latency_tier) == 0x138) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, connectivity_rating_multiplier) == 0x138) ? 1 : -1];
 typedef char network_configuration_host_preference_bandwidth_capacity_offset[(offsetof(s_network_configuration, bandwidth)
     + offsetof(s_bandwidth_configuration, host_preference_weights)
     + 3 * sizeof(s_bandwidth_host_preference_weights)
-    + offsetof(s_bandwidth_host_preference_weights, bandwidth_capacity) == 0x13c) ? 1 : -1];
+    + offsetof(s_bandwidth_host_preference_weights, synchronous_hostable_peers_multiplier) == 0x13c) ? 1 : -1];
 typedef char network_configuration_minimum_bandwidth_bps_offset[(offsetof(s_network_configuration, minimum_bandwidth_bps) == 0x234) ? 1 : -1];
 typedef char network_configuration_request_migration_start_rety_interval_msec_offset[
     (offsetof(s_network_configuration, request_migration_start_rety_interval_msec) == 0x244) ? 1 : -1];

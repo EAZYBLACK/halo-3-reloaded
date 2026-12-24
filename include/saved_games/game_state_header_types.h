@@ -12,22 +12,22 @@ struct game_state_digest_payload {
     long tail;
 };
 struct s_game_state_scenario {
-    s_scenario_game_state state;
+    s_scenario_game_state scenario_game_state;
     // Bytes 0x1c-0x2b are named by no March game_state assert and read by no in-tree scenario consumer.
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;
-    unsigned char hash_salt[20];
+    unsigned char random_salt[20];
     union {
-        s_network_http_request_hash digest;
+        s_network_http_request_hash gamestate_hash;
         game_state_digest_payload digest_payload;
     };
 };
 struct s_game_state_header_layout {
-    long size;
+    long allocation_size_checksum;
     unsigned long base_address;     // game_state_globals.base_address when the state was written
-    char scenario_name[256];
+    char map_name[256];
     char build[32];
     unsigned long checksum;
     game_options game_options;
@@ -47,7 +47,7 @@ typedef char game_state_header_scenario_offset[(offsetof(s_game_state_header_lay
 typedef char game_state_header_digest_offset[
     (offsetof(s_game_state_header_layout, scenario) + offsetof(s_game_state_scenario, digest_payload) == 0xf980) ? 1 : -1];
 
-typedef char game_state_scenario_state_offset[(offsetof(s_game_state_scenario, state) == 0) ? 1 : -1];
-typedef char game_state_scenario_salt_offset[(offsetof(s_game_state_scenario, hash_salt) == 0x2c) ? 1 : -1];
+typedef char game_scenario_game_state_scenario_scenario_game_state_offset[(offsetof(s_game_state_scenario, scenario_game_state) == 0) ? 1 : -1];
+typedef char game_state_scenario_salt_offset[(offsetof(s_game_state_scenario, random_salt) == 0x2c) ? 1 : -1];
 
 #endif

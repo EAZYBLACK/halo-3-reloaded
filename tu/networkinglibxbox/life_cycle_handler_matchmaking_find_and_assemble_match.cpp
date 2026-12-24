@@ -88,8 +88,8 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
 
 static __forceinline unsigned long find_assemble_network_time_get()
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long find_assemble_network_time_since(unsigned long time)
@@ -204,8 +204,8 @@ static __forceinline s_networking_join_data *life_cycle_handler_matchmaking_find
 static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match_leave_group(long reason)
 {
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
-    join->request_group_disband = true;
-    join->group_disband_type = reason;
+    join->request_leave_group = true;
+    join->requested_group_to_leave = reason;
     join->request_join_squad_to_group = false;
     join->request_join_squad_to_target_group = false;
     join->request_join_group_to_group = false;

@@ -12,7 +12,7 @@
 union s_prop_search_area
 {
     struct { short zone_index; short area_index; };
-    long value;
+    long pursuit_area;
 };
 #pragma pack(pop)
 

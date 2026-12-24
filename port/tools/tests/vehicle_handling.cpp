@@ -37,7 +37,7 @@ void reset(int rate) {
     car = {};
     car.object.forward = forward_axis;
     car.unit.throttle_scale = 1;
-    car.unit.driver_object_index = 7;
+    car.unit.motion_control_unit_index = 7;
     world = {};
     world.mass = 2;
     world.world_matrix.rotation.up = up_axis;
@@ -108,7 +108,7 @@ void reverse(int rate) {
     car.unit.control_flags = 0;
     linear.i = 1;
     jeep.update_physics(0,&world);
-    assert(jeep.braking_counter.m_ticks == 0);
+    assert(jeep.braking_ticks.m_braking_ticks == 0);
     assert(near(world.friction_points[0].ground_friction_velocity,-5));
 }
 
@@ -140,30 +140,30 @@ void shifts(int rate) {
     engine.ticks_in_gear = rate+1;
     jeep.update_physics(0,&world);
     assert(engine.gear == 1);
-    car.unit.driver_object_index = -1;
+    car.unit.motion_control_unit_index = -1;
     jeep.update_physics(0,&world);
     assert(engine.gear == -1 && near(engine.engine_angular_velocity,47.5f));
 }
 
 void stops(int rate) {
     reset(rate);
-    auto &counter = jeep.stop_counter;
+    auto &counter = jeep.stop_ticks;
     linear = car.object.translational_velocity = {1,0,4};
     car.object.translational_velocity.k = 0;
     world.friction_points[0].sliding = true;
     world.friction_points[2].grounded = false;
     const int delay = rate == 30 ? 14 : 27;
     for (int i = 0; i <= delay; ++i) jeep.update_physics(0,&world);
-    assert(car.vehicle.slipping_wheels_bit_vector == 5 && counter.m_ticks == delay+1);
+    assert(car.vehicle.slipping_wheels_bit_vector == 5 && counter.m_stop_ticks == delay+1);
     assert(written_linear.i == 1);
     jeep.update_physics(0,&world);
     assert(written_linear.i < 1 && written_linear.k == 4);
     car.object.translational_velocity.i = 1.75f;
     jeep.update_physics(0,&world);
-    assert(counter.m_ticks == delay+3 && counter.calculate_fraction(0) == 0);
+    assert(counter.m_stop_ticks == delay+3 && counter.calculate_fraction(0) == 0);
     for (auto &p : world.friction_points) p.sliding = true;
     jeep.update_physics(0,&world);
-    assert(counter.m_ticks == 0 && car.vehicle.slipping_wheels_bit_vector == 15);
+    assert(counter.m_stop_ticks == 0 && car.vehicle.slipping_wheels_bit_vector == 15);
 }
 
 void velocity(int rate) {

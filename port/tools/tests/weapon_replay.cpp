@@ -49,28 +49,28 @@ struct Profile {
         in>>def.magazines.count>>def.magazines.data[0].rounds_loaded_maximum
           >>def.magazines.data[0].rounds_reload>>def.m_flags.bits
           >>def.heat_recovery_threshold>>def.overheated_threshold>>def.heat_detonation_threshold
-          >>def.heat_detonation_fraction>>def.heat_loss_per_second>>def.heat_loss_age_scale>>def.heat_rate_scale
-          >>def.misfire_start>>def.misfire_chance>>def.reload_interrupt_mode>>def.trigger_count;
+          >>def.overheated_explosion_fraction>>def.heat_loss_per_second>>def.age_heat_recovery_penalty>>def.age_rate_of_fire_penalty
+          >>def.misfire_start>>def.misfire_chance>>def.weapon_type>>def.trigger_count;
         for (int i=0;i<def.trigger_count;++i) {
             auto &t=def.triggers[i];
             in>>t.flags>>t.input>>t.behavior>>t.primary_barrel>>t.barrel_index>>t.prediction_type
-              >>t.autofire_time>>t.autofire_threshold>>t.secondary_action>>t.primary_action
+              >>t.autofire_time>>t.autofire_throw>>t.secondary_action>>t.primary_action
               >>t.charging_time>>t.charged_time>>t.overcharged_action>>t.cancelled_trigger_throw
-              >>t.release_time>>t.lock_time>>t.locked_time>>t.tracking_time;
+              >>t.spew_time>>t.lock_time>>t.lock_on_acquire_time>>t.lock_on_grace_period;
         }
         in>>def.barrel_count;
         for (int i=0;i<def.barrel_count;++i) {
             auto &x=def.barrels[i];
             int kind,present;
-            in>>x.flags>>x.rounds_per_second_lower>>x.rounds_per_second_upper>>x.shots_minimum
+            in>>x.flags>>x.initial_rate_of_fire>>x.final_rate_of_fire>>x.shots_minimum
               >>x.shots_maximum>>x.recovery_time>>x.recovery_fraction>>x.magazine_index
-              >>x.minimum_rounds>>x.rounds_per_shot>>x.tracer_frequency>>x.prediction_type
-              >>x.direction_error_lower>>x.direction_error_upper>>x.dual_error_rate>>x.dual_error_decay_rate
-              >>x.dual_error_minimum>>x.dual_error_lower>>x.dual_error_upper>>x.dual_damage_scale
-              >>x.distribution_function>>x.projectile_count>>x.spread_angle>>x.error_minimum
-              >>x.error_lower>>x.error_upper>>kind>>x.heat_recovery_threshold>>x.amount_a>>x.amount_b
-              >>x.error_rate>>x.error_decay_rate>>x.illumination_recovery_rate>>x.ejection_port_recovery_rate
-              >>x.rate_of_fire_acceleration>>x.rate_of_fire_deceleration>>x.error_rate_b>>x.error_decay_rate_b
+              >>x.rounds_per_shot>>x.minimum_rounds_loaded_per_shot>>x.rounds_between_tracers>>x.prediction_type
+              >>x.damage_error_lower_bound>>x.damage_error_upper_bound>>x.dual_error_rate>>x.runtime_dual_error_deceleration_rate
+              >>x.projectile_dual_error_inner_cone_angle>>x.dual_error_lower>>x.dual_error_upper>>x.dual_damage_scale
+              >>x.distribution_function>>x.projectiles_per_shot>>x.projectile_distribution_angle>>x.projectile_error_inner_cone_angle
+              >>x.error_lower>>x.error_upper>>kind>>x.heat_generated_per_round>>x.age_generated_per_round>>x.age_generated_per_round_campaign
+              >>x.runtime_angle_change_acceleration_rate>>x.runtime_angle_change_deceleration_rate>>x.illumination_recovery_rate>>x.ejection_port_recovery_rate
+              >>x.rate_of_fire_acceleration>>x.rate_of_fire_deceleration>>x.runtime_error_acceleration_rate>>x.runtime_error_deceleration_rate
               >>present;
             x.damage_reporting_type=kind;
             if (present) in>>flags[i]>>report[i]>>speed[i];
@@ -89,7 +89,7 @@ struct Profile {
         identifiers.next_shot_identifier=701;
         shooters[1]={};
         def=data;
-        mag.predicted_rounds_loaded=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum;
+        mag.rounds_loaded_delayed=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum;
         for(int i=0;i<def.barrel_count;++i) {
             auto &projectile=i ? other_projectile_def : projectile_def;
             projectile={};
@@ -128,9 +128,9 @@ void barrels(const fire::Profile &p) {
             int debit=before-fire::mag.rounds_loaded;
             std::cout<<' '<<debit<<'/'<<l.updates<<'/'<<l.events;
             assert(l.updates==l.spawned);
-            assert(debit==(x.magazine_index<0 ? 0 : x.minimum_rounds));
+            assert(debit==(x.magazine_index<0 ? 0 : x.rounds_per_shot));
             bool local=mode==1 || x.prediction_type==1 || (mode==4 && x.prediction_type==2);
-            assert(l.spawned==(local && x.projectile_index!=fire::NONE ? x.projectile_count : 0));
+            assert(l.spawned==(local && x.projectile_index!=fire::NONE ? x.projectiles_per_shot : 0));
             assert(l.events==(mode!=1 && x.prediction_type!=1));
         }
         std::cout<<'\n';
@@ -276,7 +276,7 @@ void burst(const fire::Profile &p,int hz) {
 void pistol(const fire::Profile &p,int hz) {
     for(int duration:{1,hz/2,hz,hz+1}) for(bool shield:{false,true}) {
         p.start(hz,1);
-        fire::world.unit.unit.targeting={{4},{0},1};
+        fire::world.unit.unit.aim_assist_data={4,{0},1};
         fire::world.parent.object.shield_vitality=shield;
         fire::world.parent.object.maximum_shield_vitality=1;
         fire::world.obj_def.autoaim_flags=2;
@@ -307,7 +307,7 @@ void reload_cases(const fire::Profile &p,int hz) {
         fire::mag.rounds_loaded=0;
         fire::mag.rounds_inventory=36;
         assert(fire::weapon_magazine_start_or_continue_reload(fire::gun,0));
-        fire::mag.fire_id=hz/10+offset;
+        fire::mag.reload_timer=hz/10+offset;
         r.deliver(changed);
         bool transfer=!changed && !offset;
         assert(seen.interrupts==!changed && seen.dispatches==!changed);
@@ -329,13 +329,13 @@ void hands(const Profile &p,int hz) {
     assert(launch.updates==1);
     assert(std::fabs(launch.initial[0].damage_scale-bd.dual_damage_scale)<.00001f);
     std::cout<<"paired "<<p.name<<' '<<hz<<' '<<launch.initial[0].damage_scale<<'\n';
-    if(!def.magazines.count || !bd.minimum_rounds) return;
+    if(!def.magazines.count || !bd.rounds_per_shot) return;
     for(bool melee:{false,true}) {
         p.start(hz,1);
         mag.rounds_loaded=0;
         mag.rounds_inventory=def.magazines.data[0].rounds_loaded_maximum;
         assert(weapon_magazine_start_or_continue_reload(gun,0));
-        mag.fire_id=1;
+        mag.reload_timer=1;
         world.other=w;
         auto &unit=world.unit.unit;
         unit.current_weapon_indices[1]=1;

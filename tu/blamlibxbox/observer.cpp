@@ -113,7 +113,7 @@ struct s_observer_update {
     bool valid;
     unsigned char updated_for_frame;
     unsigned char is_relative;
-    real_point3d position;
+    real_vector3d forward;
     real_vector3d up;
     __int64 sample_time;
 };
@@ -137,7 +137,7 @@ static __forceinline s_player_globals *observer_globals_get()
 static __forceinline s_player_block *observer_get(long user_index)
 {
     s_player_globals *globals = observer_globals_get();
-    return &globals->blocks[user_index];
+    return &globals->observers[user_index];
 }
 static __forceinline __int64 main_time_get_input_collection_time()
 {
@@ -145,13 +145,13 @@ static __forceinline __int64 main_time_get_input_collection_time()
 }
 static __forceinline void rasterizer_lag_timing_mark_input_adjustment(__int64 input_time)
 {
-    g_rasterizer_timing_globals.current_record.input_adjustment_time = input_time;
+    g_rasterizer_timing_globals.next_time_set.input_adjustment_time = input_time;
 }
 static __forceinline long players_first_active_user()
 {
     long result = -1;
     for (long user_index = 0; user_index < 4; ++user_index) {
-        if (player_mapping_globals->player_indices[user_index] != -1) {
+        if (player_mapping_globals->output_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -198,7 +198,7 @@ const s_observer_result *observer_try_and_get_camera(long user_index)
         bool player_valid = players_user_is_active(user_index);
         if (player_valid) {
             if (g_active_structure_bsp_mask != 0) {
-                s_player_block *block = &g_observer_globals->blocks[user_index];
+                s_player_block *block = &g_observer_globals->observers[user_index];
                 if (block->camera_result.location.cluster_reference.bsp_index != -1)
                     result = &block->camera_result;
             }
@@ -273,9 +273,9 @@ extern "C" bool observer_valid_camera_command(s_observer_command *command)
             || (valid_real_vector3d_axes2(&command->forward, &command->up)
                 && valid_world_real_point3d(&command->focus_position)
                 && valid_world_real_point3d(&command->focus_offset)
-                && valid_real_point3d(&command->velocity_as_point)
+                && valid_real_point3d(&command->focus_velocity_as_point)
                 && observer_command_in_range(command->focus_distance, k_real_zero_storage, k_observer_command_focus_distance_max)
-                && observer_command_in_range(command->field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum)
+                && observer_command_in_range(command->horizontal_field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum)
                 && observer_command_in_range(command->timer, k_real_zero_storage, 3600.0f)));
 }
 
@@ -287,10 +287,10 @@ void observer_post_global_update_list()
         s_player_block *observer = observer_get(user_index);
         global_observer_update_list[user_index].valid = false;
         if (observer) {
-            global_observer_update_list[user_index].is_relative = observer->command_id;
-            global_observer_update_list[user_index].updated_for_frame = observer->flags;
-            global_observer_update_list[user_index].position = observer->position;
-            global_observer_update_list[user_index].up = observer->forward;
+            global_observer_update_list[user_index].is_relative = observer->is_relative;
+            global_observer_update_list[user_index].updated_for_frame = observer->updated_for_frame;
+            global_observer_update_list[user_index].forward = observer->forward;
+            global_observer_update_list[user_index].up = observer->up;
             global_observer_update_list[user_index].valid = true;
             global_observer_update_list[user_index].sample_time = main_time_get_input_collection_time();
         }
@@ -304,9 +304,9 @@ void observer_adopt_global_update_list()
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (global_observer_update_list[user_index].valid) {
             s_player_block *observer = observer_get(user_index);
-            if (observer && observer->command_id == global_observer_update_list[user_index].is_relative) {
-                observer->position = global_observer_update_list[user_index].position;
-                observer->forward = global_observer_update_list[user_index].up;
+            if (observer && observer->is_relative == global_observer_update_list[user_index].is_relative) {
+                observer->forward = global_observer_update_list[user_index].forward;
+                observer->up = global_observer_update_list[user_index].up;
                 rasterizer_lag_timing_mark_input_adjustment(global_observer_update_list[user_index].sample_time);
             }
         }
@@ -397,7 +397,7 @@ static __forceinline bool game_is_networked()
 static __forceinline void observer_block_for_one_frame()
 {
     s_player_globals *globals = observer_globals_get();
-    globals->block_one_frame = true;
+    globals->full_block_requested_for_next_tick = true;
 }
 }
 // 0x202e88
@@ -420,7 +420,7 @@ void observer_initialize_for_new_structure_bsp(unsigned long structure_bsp_index
     if (cinematic_globals)
         cinematic_in_progress = cinematic_globals->in_progress;
     if (!cinematic_in_progress && game_time_globals->time > 0)
-        g_observer_globals->flag = true;
+        g_observer_globals->bsp_lightmap_block_requested_for_next_tick = true;
 }
 
 
@@ -611,56 +611,56 @@ static __forceinline real_point3d *observer_update_matrix4x3_transform_point(con
 void observer_update_command(long observer_index)
 {
     s_observer *observer = (s_observer *)observer_get(observer_index);
-    float *previous_values = observer->previous.parameter_timers;
-    float *values = observer->command->parameter_timers;
-    unsigned char *value_flags = observer->command->parameter_flags;
+    float *previous_values = observer->last_command.parameter_timers;
+    float *values = observer->pending_command->parameter_timers;
+    unsigned char *value_flags = observer->pending_command->parameter_flags;
     s_observer_command *command;
 
-    observer_validate_camera_command(observer->command);
+    observer_validate_camera_command(observer->pending_command);
 
-    if ((observer->command->flags & 1) != 0) {
+    if ((observer->pending_command->flags & 1) != 0) {
         for (short i = 0; i < 6; i++) {
             if ((*value_flags & 1) != 0) {
                 if ((*value_flags & 2) == 0 && *values < *previous_values)
                     *values = observer_update_pin_to_maximum(*previous_values);
-            } else if (observer->command->timer < *previous_values && (observer->command->flags & 8) == 0) {
+            } else if (observer->pending_command->timer < *previous_values && (observer->pending_command->flags & 8) == 0) {
                 *values = observer_update_pin_to_maximum(*previous_values);
             } else {
-                *values = observer->command->timer;
+                *values = observer->pending_command->timer;
             }
             values++;
             previous_values++;
             value_flags++;
         }
 
-        bool previous_using_matrix = observer->using_matrix;
-        if (previous_using_matrix || ((command = observer->command)->flags & 0x100) != 0) {
-            if (((observer->command->flags & 0x100) != 0) != previous_using_matrix
-                || observer->command->relative_space_identifier != observer->previous.relative_space_identifier) {
+        bool previous_using_matrix = observer->is_relative;
+        if (previous_using_matrix || ((command = observer->pending_command)->flags & 0x100) != 0) {
+            if (((observer->pending_command->flags & 0x100) != 0) != previous_using_matrix
+                || observer->pending_command->relative_space_identifier != observer->last_command.relative_space_identifier) {
                 real_matrix4x3 matrix;
-                if ((observer->command->flags & 0x100) != 0)
-                    matrix4x3_inverse(&observer->command->focus_space, &matrix);
+                if ((observer->pending_command->flags & 0x100) != 0)
+                    matrix4x3_inverse(&observer->pending_command->focus_space, &matrix);
                 else
                     memcpy(&matrix, &k_real_math_identity_matrix_storage, sizeof(matrix));
                 if (previous_using_matrix)
-                    matrix4x3_compute_product(&matrix, &observer->matrix, &matrix);
+                    matrix4x3_compute_product(&matrix, &observer->focus_space, &matrix);
                 observer_update_matrix4x3_transform_point(&matrix, &observer->focus_point, &observer->focus_point);
-                matrix4x3_transform_vector(&matrix, &observer->motion_forward, &observer->motion_forward);
-                matrix4x3_transform_vector(&matrix, &observer->motion_up, &observer->motion_up);
+                matrix4x3_transform_vector(&matrix, &observer->forward, &observer->forward);
+                matrix4x3_transform_vector(&matrix, &observer->up, &observer->up);
                 matrix4x3_transform_vector(&matrix, &observer->velocities.linear, &observer->velocities.linear);
-                matrix4x3_transform_vector(&matrix, &observer->velocities.angular, &observer->velocities.angular);
+                matrix4x3_transform_vector(&matrix, &observer->velocities.rotation, &observer->velocities.rotation);
                 matrix4x3_transform_vector(&matrix, &observer->accelerations.linear, &observer->accelerations.linear);
-                matrix4x3_transform_vector(&matrix, &observer->accelerations.angular, &observer->accelerations.angular);
+                matrix4x3_transform_vector(&matrix, &observer->accelerations.rotation, &observer->accelerations.rotation);
                 matrix4x3_transform_vector(&matrix, &observer->displacements.linear, &observer->displacements.linear);
-                matrix4x3_transform_vector(&matrix, &observer->displacements.angular, &observer->displacements.angular);
+                matrix4x3_transform_vector(&matrix, &observer->displacements.rotation, &observer->displacements.rotation);
             }
-            command = observer->command;
-            observer->using_matrix = (command->flags & 0x100) != 0;
-            if (observer->using_matrix)
-                observer->matrix = command->focus_space;
+            command = observer->pending_command;
+            observer->is_relative = (command->flags & 0x100) != 0;
+            if (observer->is_relative)
+                observer->focus_space = command->focus_space;
         }
-        observer->focus_offset_in_view_space = (command->flags & 0x200) != 0;
-        memcpy(&observer->previous, command, sizeof(s_observer_command));
+        observer->variable_up = (command->flags & 0x200) != 0;
+        memcpy(&observer->last_command, command, sizeof(s_observer_command));
     }
 }
 
@@ -749,7 +749,7 @@ void observer_initialize_for_new_map()
 #if !defined(_XBOX) || defined(__clang__)
     memset(g_observer_weapon_cameras, 0, sizeof(g_observer_weapon_cameras));
 #endif
-    observer_globals_get()->initialized = true;
+    observer_globals_get()->first_call = true;
     for (long user_index = 0; user_index < 4; ++user_index)
         observer_clear((s_observer *)observer_get(user_index));
     observer_clear_global_update_list();
@@ -779,7 +779,7 @@ void observer_initialize_for_saved_game(long game_state)
 #if !defined(_XBOX) || defined(__clang__)
     memset(g_observer_weapon_cameras, 0, sizeof(g_observer_weapon_cameras));
 #endif
-    observer_globals_get()->initialized = true;
+    observer_globals_get()->first_call = true;
     for (long user_index = 0; user_index < 4; ++user_index)
         observer_clear((s_observer *)observer_get(user_index));
     observer_clear_global_update_list();
@@ -814,8 +814,8 @@ void observer_validate_camera_command(s_observer_command *command)
         command->focus_offset.y = PIN(command->focus_offset.y, k_observer_world_minimum, k_observer_world_maximum);
         command->focus_offset.z = PIN(command->focus_offset.z, k_observer_world_minimum, k_observer_world_maximum);
         // match: 0x13b2b0: valid_real_vector3d is folded into valid_real_point3d, so the velocity goes through the point helper.
-        observer_validate_point(&command->velocity_as_point);
-        command->field_of_view = PIN(command->field_of_view, k_observer_field_of_view_minimum,
+        observer_validate_point(&command->focus_velocity_as_point);
+        command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, k_observer_field_of_view_minimum,
             k_observer_field_of_view_maximum);
         command->focus_distance = PIN(command->focus_distance, 0.0f, k_observer_command_focus_distance_max);
         valid = observer_valid_camera_command(command);
@@ -824,7 +824,7 @@ void observer_validate_camera_command(s_observer_command *command)
         memset(command, 0, sizeof(*command));
         command->forward = global_identity4x3->forward;
         command->up = global_identity4x3->up;
-        command->field_of_view = g_observer_default_field_of_view;
+        command->horizontal_field_of_view = g_observer_default_field_of_view;
     }
 }
 
@@ -851,28 +851,28 @@ void observer_result_clear(s_observer_result *observer_result)
 // @address 0x213a38 ?observer_clear@@YAXPAUs_observer@@@Z
 void observer_clear(s_observer *observer)
 {
-    observer->motion_forward = *global_forward3d;
-    observer->motion_up = *global_up3d;
-    observer->field_of_view = g_observer_default_field_of_view;
+    observer->forward = *global_forward3d;
+    observer->up = *global_up3d;
+    observer->horizontal_field_of_view = g_observer_default_field_of_view;
     memset(observer->velocities.all, 0, k_observer_state_count * sizeof(float));
     memset(observer->accelerations.all, 0, k_observer_state_count * sizeof(float));
     observer->result_valid = false;
     observer_result_clear((s_observer_result *)&observer->result);
-    s_observer_command *previous = &observer->previous;
+    s_observer_command *previous = &observer->last_command;
     memset(previous, 0, sizeof(*previous));
     previous->forward = *global_forward3d;
     previous->up = *global_up3d;
-    previous->field_of_view = g_observer_default_field_of_view;
-    observer->interpolation = 1.0f;
-    observer->interpolation_rate = 0.0f;
+    previous->horizontal_field_of_view = g_observer_default_field_of_view;
+    observer->geometry_anticipation_buffer_scale = 1.0f;
+    observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
     observer->trailer_signature = 'rad!';
     observer->header_signature = 'rad!';
-    observer->updated = true;
-    observer->pending = false;
-    observer->using_matrix = false;
-    observer->focus_offset_in_view_space = false;
-    observer->parent_object_index = -1;
-    observer->parent_unit_index = -1;
+    observer->updated_for_frame = true;
+    observer->first_command = false;
+    observer->is_relative = false;
+    observer->variable_up = false;
+    observer->collision_ignore_object_a = -1;
+    observer->collision_ignore_object_b = -1;
 }
 
 static __forceinline const real_matrix4x3 *observer_camera_effect_get_weapon_matrix(long user_index)
@@ -915,7 +915,7 @@ static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_
     }
 
     // The gameplay aim already includes the full recoil. Undo the unshown fraction in camera space.
-    if (slot.camera_type == _camera_mode_first_person && camera.recoil_pitch != 0.0f &&
+    if (slot.camera_mode == _camera_mode_first_person && camera.recoil_pitch != 0.0f &&
         camera.recoil_tick == tick && camera.recoil_unit_index == first_person.unit_index) {
         real_matrix4x3 correction;
         matrix4x3_rotation_from_angles(&correction, 0.0f, (1.0f - leftover) * camera.recoil_pitch, 0.0f);
@@ -1045,37 +1045,37 @@ extern "C" void observer_update_collision_distance(long user_index, const real_p
     s_observer *observer = (s_observer *)observer_get(user_index);
     real_vector3d forward = *direction;
     normalize3d(&forward);
-    if (TEST_BIT(observer->command->flags, 12))
+    if (TEST_BIT(observer->pending_command->flags, 12))
     {
         collision_plane planes[16];
-        if (observer->interpolation * *distance > 0.35f && observer_collision_test_planes(point, &forward, (*distance - 0.35f) *
+        if (observer->geometry_anticipation_buffer_scale * *distance > 0.35f && observer_collision_test_planes(point, &forward, (*distance - 0.35f) *
             -1.0f, planes) > 0)
         {
             const collision_plane *plane = &planes[0];
             float offset = *distance > 0.0f ? 0.315f / *distance : 0.0f;
             float facing = 1.0f - fabsf(observer_plane_dot_product3d(&plane->plane.normal, &forward));
             float target = PIN(plane->t + offset, 0.0f, 1.0f);
-            float interpolation = observer->interpolation;
-            observer->interpolation = (target - interpolation) * facing * dt * k_observer_interpolation_speed + interpolation;
-            observer->interpolation_rate = observer->interpolation - interpolation;
+            float interpolation = observer->geometry_anticipation_buffer_scale;
+            observer->geometry_anticipation_buffer_scale = (target - interpolation) * facing * dt * k_observer_interpolation_speed + interpolation;
+            observer->geometry_anticipation_buffer_scale_velocity = observer->geometry_anticipation_buffer_scale - interpolation;
         }
-        else if (observer->interpolation < 1.0f)
+        else if (observer->geometry_anticipation_buffer_scale < 1.0f)
         {
-            observer->interpolation_rate = (dt * k_observer_interpolation_speed - observer->interpolation_rate) * dt +
-                observer->interpolation_rate;
-            observer->interpolation = PIN(observer->interpolation_rate + observer->interpolation, 0.0f, 1.0f);
+            observer->geometry_anticipation_buffer_scale_velocity = (dt * k_observer_interpolation_speed - observer->geometry_anticipation_buffer_scale_velocity) * dt +
+                observer->geometry_anticipation_buffer_scale_velocity;
+            observer->geometry_anticipation_buffer_scale = PIN(observer->geometry_anticipation_buffer_scale_velocity + observer->geometry_anticipation_buffer_scale, 0.0f, 1.0f);
         }
         else
         {
-            observer->interpolation_rate = 0.0f;
-            observer->interpolation = 1.0f;
+            observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
+            observer->geometry_anticipation_buffer_scale = 1.0f;
         }
-        *distance *= observer->interpolation;
+        *distance *= observer->geometry_anticipation_buffer_scale;
     }
     else
     {
-        observer->interpolation_rate = 0.0f;
-        observer->interpolation = 1.0f;
+        observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
+        observer->geometry_anticipation_buffer_scale = 1.0f;
     }
     scale_vector3d(&forward, *distance * -1.0f, vector);
     observer_point_add_vector3d(point, vector, position);
@@ -1258,20 +1258,20 @@ void observer_update_polynomial(long user_index)
     float *accelerations = observer->accelerations.all;
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
-    float *coefficients_a = observer->coefficients_a;
+    float *coefficients_a = observer->a;
     float *coefficients_b = observer->coefficients_b;
     float *coefficients_c = observer->coefficients_c;
     float *coefficients_d = observer->coefficients_d;
     float *coefficients_e = observer->coefficients_e;
     float *coefficients_f = observer->coefficients_f;
-    float *parameter_timers = observer->previous.parameter_timers;
-    observer_validate_camera_command((s_observer_command *)&observer->previous.flags);
+    float *parameter_timers = observer->last_command.parameter_timers;
+    observer_validate_camera_command((s_observer_command *)&observer->last_command.flags);
     *accelerations = *accelerations;
     short parameter_index = 0;
     while (parameter_index < 6) {
-        if ((observer->previous.flags & 1) != 0) {
+        if ((observer->last_command.flags & 1) != 0) {
             float time = *parameter_timers;
-            if (time > globals->phase) {
+            if (time > globals->dtime) {
                 float t1 = 1.0f / time;
                 float t2 = t1 * t1;
                 float t3 = t2 * t1;
@@ -1291,8 +1291,8 @@ void observer_update_polynomial(long user_index)
                         coefficients_d[component_index] = 0.0f;
                         coefficients_e[component_index] = 0.0f;
                         coefficients_f[component_index] = displacements[component_index];
-                        if (parameter_index == 0 && block->command_id == 0) {
-                            float adjust = ((s_observer_command *)&observer->previous.flags)->focus_velocity.n[component_index];
+                        if (parameter_index == 0 && block->is_relative == 0) {
+                            float adjust = ((s_observer_command *)&observer->last_command.flags)->focus_velocity.n[component_index];
                             coefficients_a[component_index] = coefficients_a[component_index] - adjust * t4 * 3.0f;
                             coefficients_b[component_index] = adjust * t3 * 8.0f + coefficients_b[component_index];
                             coefficients_c[component_index] = coefficients_c[component_index] - adjust * t2 * 6.0f;
@@ -1329,16 +1329,16 @@ void observer_update_accelerations(long user_index)
     float *accelerations = observer->accelerations.all;
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
-    float *a = observer->coefficients_a;
+    float *a = observer->a;
     float *b = observer->coefficients_b;
     float *c = observer->coefficients_c;
     float *d = observer->coefficients_d;
     float *e = observer->coefficients_e;
-    float *times = observer->previous.parameter_timers;
+    float *times = observer->last_command.parameter_timers;
     const float *limits = k_observer_acceleration_limits;
     for (long parameter = 0; parameter < 6; ++parameter)
     {
-        float time = *times - globals->phase;
+        float time = *times - globals->dtime;
         if (time > 0.0f)
         {
             float time2 = time * time;
@@ -1350,8 +1350,8 @@ void observer_update_accelerations(long user_index)
                 {
                     for (short j = 0; j < 6; ++j)
                     {
-                        if (j != parameter && observer->previous.parameter_timers[j] == *times)
-                            observer->previous.parameter_timers[j] = 0.0f;
+                        if (j != parameter && observer->last_command.parameter_timers[j] == *times)
+                            observer->last_command.parameter_timers[j] = 0.0f;
                     }
                     *times = 0.0f;
                 }
@@ -1382,18 +1382,18 @@ void observer_update_velocities(long user_index)
 {
     s_player_globals *globals = (s_player_globals *)observer_globals_get();
     s_player_block *observer = (s_player_block *)observer_get(user_index);
-    float inverse_dtime = (float)(1.0 / globals->phase);
+    float inverse_dtime = (float)(1.0 / globals->dtime);
     float *velocities = observer->velocities.all;
     float *displacements = observer->displacements.all;
-    float *coefficients_a = observer->coefficients_a;
+    float *coefficients_a = observer->a;
     float *coefficients_b = observer->coefficients_b;
     float *coefficients_c = observer->coefficients_c;
     float *coefficients_d = observer->coefficients_d;
     float *coefficients_e = observer->coefficients_e;
-    float *parameter_times = observer->previous.parameter_timers;
-    unsigned char *parameter_flags = observer->previous.parameter_flags;
+    float *parameter_times = observer->last_command.parameter_timers;
+    unsigned char *parameter_flags = observer->last_command.parameter_flags;
     for (short parameter = 0; parameter < 6; parameter++) {
-        float t = *parameter_times - globals->phase;
+        float t = *parameter_times - globals->dtime;
         if (t > 0.0f) {
             float t2 = t * t;
             float t3 = t2 * t;
@@ -1402,9 +1402,9 @@ void observer_update_velocities(long user_index)
                 velocities[index] = 5.0f * coefficients_a[index] * t4 + 4.0f * coefficients_b[index] * t3
                     + 3.0f * coefficients_c[index] * t2 + 2.0f * coefficients_d[index] * t + coefficients_e[index];
             }
-        } else if (TEST_BIT(observer->previous.flags, 0) && (TEST_BIT(*parameter_flags, 1) || TEST_BIT(observer->previous.flags, 3))) {
+        } else if (TEST_BIT(observer->last_command.flags, 0) && (TEST_BIT(*parameter_flags, 1) || TEST_BIT(observer->last_command.flags, 3))) {
             memset(velocities, 0, observer_parameter_count(parameter) * sizeof(float));
-        } else if (TEST_BIT(observer->previous.flags, 0)) {
+        } else if (TEST_BIT(observer->last_command.flags, 0)) {
             for (short index = 0; index < observer_parameter_count(parameter); index++)
                 velocities[index] = -(displacements[index] * inverse_dtime);
         }
@@ -1541,20 +1541,20 @@ extern "C" void observer_update_interpolation(long user_index)
     float *positions = observer->focus_point.n;
     float *delta = deltas;
     float *velocities = observer->velocities.all;
-    float *targets = observer->previous.focus_position.n;
-    float *a = observer->coefficients_a;
+    float *targets = observer->last_command.focus_position.n;
+    float *a = observer->a;
     float *b = observer->coefficients_b;
     float *c = observer->coefficients_c;
     float *d = observer->coefficients_d;
     float *e = observer->coefficients_e;
     float *f = observer->coefficients_f;
-    float *times = observer->previous.parameter_timers;
+    float *times = observer->last_command.parameter_timers;
     short parameter;
     for (parameter = 0; parameter < 13; parameter++)
         ;
     for (parameter = 0; parameter < 6; parameter++) {
-        float t = *times - globals->phase;
-        if (t > 0.0f || !(observer->previous.flags & 1)) {
+        float t = *times - globals->dtime;
+        if (t > 0.0f || !(observer->last_command.flags & 1)) {
             short i;
             if (t > 0.0f) {
                 float t2 = t * t;
@@ -1566,7 +1566,7 @@ extern "C" void observer_update_interpolation(long user_index)
             }
             else {
                 for (i = 0; i < k_observer_parameter_motion_counts[parameter]; i++)
-                    delta[i] = -velocities[i] * globals->phase;
+                    delta[i] = -velocities[i] * globals->dtime;
             }
             if (parameter < 5) {
                 for (i = 0; i < k_observer_parameter_motion_counts[parameter]; i++)
@@ -1627,22 +1627,22 @@ extern "C" void observer_update_result(long user_index, float *effect)
     s_player_block *observer = (s_player_block *)observer_get(user_index);
     real_point3d focus_position = observer->focus_point;
     float focus_distance = PIN(observer->focus_distance, 0.0f, k_observer_focus_distance_maximum);
-    observer_validate_axes(&observer->motion_forward, &observer->motion_up);
-    observer->field_of_view = PIN(observer->field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum);
+    observer_validate_axes(&observer->forward, &observer->up);
+    observer->horizontal_field_of_view = PIN(observer->horizontal_field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum);
     focus_position.x = PIN(focus_position.x, k_observer_world_minimum, k_observer_world_maximum);
     focus_position.y = PIN(focus_position.y, k_observer_world_minimum, k_observer_world_maximum);
     focus_position.z = PIN(focus_position.z, k_observer_world_minimum, k_observer_world_maximum);
     focus_distance = PIN(focus_distance, 0.0f, k_observer_command_focus_distance_max);
-    if (observer->focus_offset_in_view_space) {
+    if (observer->variable_up) {
         real_vector3d left;
-        cross_product3d(&observer->motion_up, &observer->motion_forward, &left);
-        point_from_line3d(&focus_position, &observer->motion_forward, observer->focus_offset.i, &focus_position);
+        cross_product3d(&observer->up, &observer->forward, &left);
+        point_from_line3d(&focus_position, &observer->forward, observer->focus_offset.i, &focus_position);
         point_from_line3d(&focus_position, &left, observer->focus_offset.j, &focus_position);
-        point_from_line3d(&focus_position, &observer->motion_up, observer->focus_offset.k, &focus_position);
+        point_from_line3d(&focus_position, &observer->up, observer->focus_offset.k, &focus_position);
     } else {
         real_vector2d forward;
-        forward.i = observer->motion_forward.i;
-        forward.j = observer->motion_forward.j;
+        forward.i = observer->forward.i;
+        forward.j = observer->forward.j;
         normalize2d(&forward);
         focus_position.x += observer->focus_offset.i * forward.i + observer->focus_offset.j * forward.j;
         focus_position.y += observer->focus_offset.i * forward.j - observer->focus_offset.j * forward.i;
@@ -1651,29 +1651,29 @@ extern "C" void observer_update_result(long user_index, float *effect)
     observer->result.velocity.i = -observer->velocities.linear.i;
     observer->result.velocity.j = -observer->velocities.linear.j;
     observer->result.velocity.k = -observer->velocities.linear.k;
-    observer->result.angular_velocity.i = observer->velocities.angular.i;
-    observer->result.angular_velocity.j = observer->velocities.angular.j;
-    observer->result.angular_velocity.k = observer->velocities.angular.k;
-    observer->result.forward = observer->motion_forward;
-    observer->result.up = observer->motion_up;
-    if ((observer->command->flags & 0x800) == 0) {
-        observer->field_of_view = g_observer_default_field_of_view;
-        observer->command->field_of_view = g_observer_default_field_of_view;
-        observer->result.horizontal_field_of_view = observer->command->field_of_view;
-        observer->command->parameter_flags[4] = 0;
+    observer->result.rotation.i = observer->velocities.rotation.i;
+    observer->result.rotation.j = observer->velocities.rotation.j;
+    observer->result.rotation.k = observer->velocities.rotation.k;
+    observer->result.forward = observer->forward;
+    observer->result.up = observer->up;
+    if ((observer->pending_command->flags & 0x800) == 0) {
+        observer->horizontal_field_of_view = g_observer_default_field_of_view;
+        observer->pending_command->horizontal_field_of_view = g_observer_default_field_of_view;
+        observer->result.horizontal_field_of_view = observer->pending_command->horizontal_field_of_view;
+        observer->pending_command->parameter_flags[4] = 0;
     }
-    observer->result.horizontal_field_of_view = observer->field_of_view;
+    observer->result.horizontal_field_of_view = observer->horizontal_field_of_view;
     observer->result.view_offset = observer->view_offset;
     observer->result.aspect_ratio = k_observer_default_aspect_ratio;
-    observer->result.depth_of_field = observer->command->depth_of_field;
+    observer->result.depth_of_field = observer->pending_command->depth_of_field;
     observer_result_compute_parameters(&observer->camera_result);
-    if (observer->using_matrix) {
-        matrix4x3_transform_point(&observer->matrix, &focus_position, &focus_position);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.velocity, &observer->result.velocity);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.angular_velocity, &observer->result.angular_velocity);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.forward, &observer->result.forward);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.up, &observer->result.up);
-        add_vectors3d(&observer->result.velocity, &observer->previous.focus_velocity, &observer->result.velocity);
+    if (observer->is_relative) {
+        matrix4x3_transform_point(&observer->focus_space, &focus_position, &focus_position);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.velocity, &observer->result.velocity);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.rotation, &observer->result.rotation);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.forward, &observer->result.forward);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.up, &observer->result.up);
+        add_vectors3d(&observer->result.velocity, &observer->last_command.focus_velocity, &observer->result.velocity);
     }
     effect[3] = focus_distance;
     memcpy(effect, &focus_position, sizeof(real_point3d));
@@ -1692,10 +1692,10 @@ static __forceinline bool observer_result_valid(long user_index)
 extern "C" void observer_update_collision(long user_index, float *effect, float elapsed)
 {
     s_player_block *observer = (s_player_block *)observer_get(user_index);
-    if (observer_result_valid(user_index) && !TEST_BIT(observer->previous.flags, 4)) {
+    if (observer_result_valid(user_index) && !TEST_BIT(observer->last_command.flags, 4)) {
         float radius = observer_compute_collision_radius(observer->result.horizontal_field_of_view,
             observer->result.vertical_field_of_view);
-        const real_point3d *parent_position = TEST_BIT(observer->command->flags, 10) ? &observer->command->safe_position : NULL;
+        const real_point3d *parent_position = TEST_BIT(observer->pending_command->flags, 10) ? &observer->pending_command->safe_position : NULL;
         real_point3d focus_position;
         memcpy(&focus_position, effect, sizeof(real_point3d));
         real_vector3d forward;
@@ -1703,29 +1703,29 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
         forward.j = focus_position.y - observer->result.position.y;
         forward.k = focus_position.z - observer->result.position.z;
         float focus_distance = normalize3d(&forward);
-        const s_observer_command *command = observer->command;
+        const s_observer_command *command = observer->pending_command;
         s_player_block *current = (s_player_block *)observer_get(user_index);
         long first_ignore_object_index = NONE;
         long second_ignore_object_index = NONE;
         if (TEST_BIT(command->flags, 6)) {
-            first_ignore_object_index = current->parent_object_index;
-            second_ignore_object_index = current->parent_unit_index;
+            first_ignore_object_index = current->collision_ignore_object_a;
+            second_ignore_object_index = current->collision_ignore_object_b;
         }
         if (TEST_BIT(command->flags, 5)) {
-            current->parent_object_index = NONE;
-            current->parent_unit_index = NONE;
+            current->collision_ignore_object_a = NONE;
+            current->collision_ignore_object_b = NONE;
             if (command->ignore_object_count > 0) {
                 first_ignore_object_index = command->collision_ignore_objects[0];
-                current->parent_object_index = first_ignore_object_index;
+                current->collision_ignore_object_a = first_ignore_object_index;
             }
             if (command->ignore_object_count > 1) {
                 second_ignore_object_index = command->collision_ignore_objects[1];
-                current->parent_unit_index = second_ignore_object_index;
+                current->collision_ignore_object_b = second_ignore_object_index;
             }
         }
         bool inside = false;
-        if (TEST_BIT(current->previous.flags, 13)) {
-            const s_observer_command *capsule = current->command;
+        if (TEST_BIT(current->last_command.flags, 13)) {
+            const s_observer_command *capsule = current->pending_command;
             real_point3d camera_position;
             point_from_line3d(&focus_position, &forward, -focus_distance, &camera_position);
             real_vector3d height;
@@ -1735,7 +1735,7 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
             inside = fast_vector_intersects_sphere(&capsule->pill_base, &height, &camera_position, capsule->pill_width * 0.95f);
         }
         if (!inside) {
-            if (TEST_BIT(observer->command->flags, 10))
+            if (TEST_BIT(observer->pending_command->flags, 10))
                 observer_fix_focus_position_to_safe_position(
                     user_index, &focus_position, first_ignore_object_index, second_ignore_object_index, parent_position);
             observer_handle_camera_collision(user_index, &focus_position, &forward, &observer->result.up, parent_position, radius,
@@ -1749,24 +1749,24 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
 void observer_update(float elapsed)
 {
     s_player_globals *globals = observer_globals_get();
-    globals->phase = elapsed;
+    globals->dtime = elapsed;
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
             s_player_globals *update_globals = observer_globals_get();
             s_player_globals *block = update_globals;
-            block->blocks[user_index].updated = true;
+            block->observers[user_index].updated_for_frame = true;
             observer_update_command(user_index);
-            if (globals->phase != 0.0f) {
-                s_player_block *observer = &block->blocks[user_index];
-                float *timer = observer->previous.parameter_timers;
-                if ((observer->command->flags & 0x80) == 0) {
-                    observer_compute_motion_delta(observer->focus_point.n, observer->previous.focus_position.n, observer->displacements.all);
+            if (globals->dtime != 0.0f) {
+                s_player_block *observer = &block->observers[user_index];
+                float *timer = observer->last_command.parameter_timers;
+                if ((observer->pending_command->flags & 0x80) == 0) {
+                    observer_compute_motion_delta(observer->focus_point.n, observer->last_command.focus_position.n, observer->displacements.all);
                     observer_update_polynomial(user_index);
                     observer_update_accelerations(user_index);
                     observer_update_velocities(user_index);
                     observer_update_interpolation(user_index);
                     for (short parameter = 0; parameter < 6; ++parameter, ++timer) {
-                        float remaining = *timer - update_globals->phase;
+                        float remaining = *timer - update_globals->dtime;
                         *timer = remaining > 0.0f ? remaining : 0.0f;
                     }
                 }
@@ -1783,9 +1783,9 @@ void observer_update(float elapsed)
         }
 #endif
     }
-    if (!globals->initialized)
+    if (!globals->first_call)
         observer_post_global_update_list();
-    globals->initialized = false;
+    globals->first_call = false;
 }
 
 // @address 0x1e2898 map_variant_new_object
@@ -1798,12 +1798,12 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
     bool can_place = false;
     if (placement_index == -1) {
         for (long index = map_variant->m_number_of_scenario_objects; index < 640; ++index) {
-            if (map_variant->objects[index].flags.is_empty()) {
+            if (map_variant->m_variant_objects[index].flags.is_empty()) {
                 can_place = true;
                 break;
             }
         }
-    } else if (map_variant->objects[placement_index].object_index == -1) {
+    } else if (map_variant->m_variant_objects[placement_index].object_index == -1) {
         can_place = true;
     }
     if (can_place && definition_index != -1) {
@@ -1849,13 +1849,13 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
             if (placement_index != -1) {
                 if (owner_index) {
                     const unsigned long owner_flags = (unsigned short)owner_index;
-                    map_variant->objects[placement_index].flags.set_unsafe(map_variant->objects[placement_index].flags.get_unsafe() | owner_flags);
+                    map_variant->m_variant_objects[placement_index].flags.set_unsafe(map_variant->m_variant_objects[placement_index].flags.get_unsafe() | owner_flags);
                 }
-                map_variant->objects[placement_index].flags.set(_variant_object_placement_occupied_slot_bit, false);
+                map_variant->m_variant_objects[placement_index].flags.set(_variant_object_placement_occupied_slot_bit, false);
             }
             c_map_variant::find_definition_index(object_index, placement_index, count);
             if (object->map_variant_index != -1) {
-                s_variant_object_datum *variant_object = &map_variant->objects[object->map_variant_index];
+                s_variant_object_datum *variant_object = &map_variant->m_variant_objects[object->map_variant_index];
                 if (properties) {
                     if (scenario_index == -1) {
                         map_variant->apply_multiplayer_properties(properties, object_index);

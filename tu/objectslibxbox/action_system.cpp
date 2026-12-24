@@ -208,7 +208,7 @@ bool action_submit(long index, const action_request *request)
                     }
                     s_recent_action *slot = &slots[best];
                     slot->time = tls_game_time_globals()->time;
-                    slot->type = (short)type;
+                    slot->action = (short)type;
                     slot->result = (unsigned char)result;
                 }
             }
@@ -293,12 +293,12 @@ extern "C" bool action_submit_initial_animation(long object_index)
             if (definition->reanimation_character.index != -1) {
                 action_request request;
                 event_new(&request, _action_hostile_morph);
-                request.initial_animation.animation = definition->reanimation_character.index;
-                request.initial_animation.animation_index = definition->reanimation_morph_muffins.index;
-                request.initial_animation.flag_a = false;
-                request.initial_animation.flag_b = false;
-                request.initial_animation.animation_mode = -1;
-                request.initial_animation.flag_c = true;
+                request.initial_animation.character_definition_index = definition->reanimation_character.index;
+                request.initial_animation.muffin_definition_index = definition->muffin_reference.index;
+                request.initial_animation.propagate = false;
+                request.initial_animation.morph_to_pending = false;
+                request.initial_animation.target_form = -1;
+                request.initial_animation.hostile = true;
                 action_submit(object_index, &request);
             }
         }

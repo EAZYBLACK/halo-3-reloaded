@@ -39,7 +39,7 @@ static __forceinline c_simulation_world *simulation_game_events_get_world()
 
 static __forceinline const s_machine_identifier *simulation_game_events_machine_identifier(long machine_index)
 {
-    return &players_globals->machines[machine_index];
+    return &players_globals->machine_identifiers[machine_index];
 }
 
 // 0x40a4d8: queue a simulation event with its entity reference indices and, when the

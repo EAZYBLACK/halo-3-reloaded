@@ -51,7 +51,7 @@ struct s_upload_response
 // 0x95f68
 void network_webstats_update_upload_state(void)
 {
-  if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_state != 0) {
+  if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_ready != 0) {
     upload_failed(false);
   }
 }
@@ -61,13 +61,13 @@ void network_webstats_initialize(void)
 {
     g_webstats_enabled = true;
     g_webstats_globals.upload_queued = false;
-    g_webstats_globals.upload_queue_count = 0;
+    g_webstats_globals.upload_buffer_count = 0;
     memset(&g_webstats_globals.upload_file, 0, sizeof(g_webstats_globals.upload_file));
-    g_webstats_globals.upload_state = 0;
-    g_webstats_globals.server_token = -1;
-    g_webstats_globals.failure_count = 0;
-    g_webstats_globals.step_timeout_seconds = 0;
-    g_webstats_globals.step_deadline_tick = 0;
+    g_webstats_globals.upload_ready = 0;
+    g_webstats_globals.connection_token = -1;
+    g_webstats_globals.upload_fail_count = 0;
+    g_webstats_globals.initial_timeout_seconds = 0;
+    g_webstats_globals.timeout_time = 0;
 }
 
 // 0x3a7840
@@ -109,25 +109,25 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
 {
     bool success = false;
     if (g_webstats_enabled) {
-        if (g_webstats_globals.upload_state == 0 && !g_webstats_globals.upload_queued) {
+        if (g_webstats_globals.upload_ready == 0 && !g_webstats_globals.upload_queued) {
             long scratch_size = 307200;
             char scratch_buffer[307200];
             if (network_webstats_runtime_data_compress(buffer, buffer_size, &g_webstats_globals.upload_buffer,
-                (unsigned long *)&g_webstats_globals.upload_queue_count, 40952, _zlib_compression_level_fast, scratch_size, scratch_buffer)) {
+                (unsigned long *)&g_webstats_globals.upload_buffer_count, 40952, _zlib_compression_level_fast, scratch_size, scratch_buffer)) {
                 c_http_post_source source;
                 s_webstats_upload_buffer *upload = &g_webstats_globals.upload_buffer;
-                upload->size = g_webstats_globals.upload_queue_count + 8;
+                upload->size = g_webstats_globals.upload_buffer_count + 8;
                 upload->version = 1;
-                g_webstats_globals.upload_queue_count += 8;
-                source.set_source_as_buffer((const char *)upload, g_webstats_globals.upload_queue_count);
+                g_webstats_globals.upload_buffer_count += 8;
+                source.set_source_as_buffer((const char *)upload, g_webstats_globals.upload_buffer_count);
                 source.set_content_type(content_type);
-                g_webstats_globals.http_stream.set_source(&source);
+                g_webstats_globals.upload_input_stream.set_source(&source);
                 g_webstats_globals.failure_callback = 0;
-                g_webstats_globals.failure_count = 0;
-                g_webstats_globals.step_timeout_seconds = -1;
-                g_webstats_globals.step_deadline_tick = -1;
+                g_webstats_globals.upload_fail_count = 0;
+                g_webstats_globals.initial_timeout_seconds = -1;
+                g_webstats_globals.timeout_time = -1;
                 g_webstats_globals.service_type = 3;
-                g_webstats_globals.upload_state = 1;
+                g_webstats_globals.upload_ready = 1;
                 success = true;
             } else {
                 success = true;
@@ -162,9 +162,9 @@ void do_uploading_work(void)
         return;
     }
     upload_complete();
-    if (g_webstats_globals.server_token != -1) {
-        g_online_lsp_manager.disconnect_from_server(g_webstats_globals.server_token, true);
-        g_webstats_globals.server_token = -1;
+    if (g_webstats_globals.connection_token != -1) {
+        g_online_lsp_manager.disconnect_from_server(g_webstats_globals.connection_token, true);
+        g_webstats_globals.connection_token = -1;
     }
     if (g_webstats_globals.failure_callback) {
         g_webstats_globals.failure_callback(1);
@@ -175,25 +175,25 @@ void do_uploading_work(void)
 // 0x3a7ce0
 void upload_failed(bool immediate)
 {
-  g_webstats_globals.failure_count++;
+  g_webstats_globals.upload_fail_count++;
   g_webstats_globals.http_client.stop();
-  if (g_webstats_globals.server_token != -1) {
-    g_online_lsp_manager.disconnect_from_server(g_webstats_globals.server_token, false);
-    g_webstats_globals.server_token = -1;
+  if (g_webstats_globals.connection_token != -1) {
+    g_online_lsp_manager.disconnect_from_server(g_webstats_globals.connection_token, false);
+    g_webstats_globals.connection_token = -1;
   }
   if (upload_step_is_taking_too_long()) {
     unsigned int deadline;
-    if (g_webstats_globals.step_timeout_seconds == -1) {
+    if (g_webstats_globals.initial_timeout_seconds == -1) {
       deadline = 0xffffffff;
     } else {
       unsigned int now = GetTickCount();
-      deadline = g_webstats_globals.step_timeout_seconds * 1000 + now;
+      deadline = g_webstats_globals.initial_timeout_seconds * 1000 + now;
     }
-    g_webstats_globals.step_deadline_tick = deadline;
+    g_webstats_globals.timeout_time = deadline;
   }
   if (immediate) {
     upload_complete();
-  } else if (g_webstats_globals.failure_count >= 3) {
+  } else if (g_webstats_globals.upload_fail_count >= 3) {
     upload_complete();
     if (g_webstats_globals.failure_callback) {
       g_webstats_globals.failure_callback(0);
@@ -204,36 +204,36 @@ void upload_failed(bool immediate)
 
 void upload_complete(void)
 {
-  if (g_webstats_globals.upload_state == 4) {
+  if (g_webstats_globals.upload_ready == 4) {
     file_close(&g_webstats_globals.upload_file);
   }
-  g_webstats_globals.upload_state = 0;
+  g_webstats_globals.upload_ready = 0;
 }
 
 bool upload_step_is_taking_too_long(void)
 {
-  return (g_webstats_globals.step_deadline_tick != 0xffffffff) && (GetTickCount() >= g_webstats_globals.step_deadline_tick);
+  return (g_webstats_globals.timeout_time != 0xffffffff) && (GetTickCount() >= g_webstats_globals.timeout_time);
 }
 
 // @address 0x3bde68 ?update_lsp@@YA_NXZ
 bool update_lsp(void)
 {
     bool success = false;
-    if (g_webstats_globals.upload_state != 0) {
-        if (g_webstats_globals.upload_state == 1 || g_webstats_globals.upload_state == 4) {
+    if (g_webstats_globals.upload_ready != 0) {
+        if (g_webstats_globals.upload_ready == 1 || g_webstats_globals.upload_ready == 4) {
             if (upload_step_is_taking_too_long()) {
                 upload_failed(false);
-            } else if (g_webstats_globals.server_token == -1) {
+            } else if (g_webstats_globals.connection_token == -1) {
                 bool acquired = false;
                 long ip_address;
                 unsigned short port;
                 e_online_lsp_server_acquire_result result = g_online_lsp_manager.acquire_server(
                     (e_online_lsp_service_type)g_webstats_globals.service_type,
-                    &g_webstats_globals.server_token, &ip_address, &port, "webstats");
+                    &g_webstats_globals.connection_token, &ip_address, &port, "webstats");
                 if (result == acquire_pending) {
                     acquired = true;
                 } else if (result == acquire_success) {
-                    if (g_webstats_globals.http_client.start(&g_webstats_globals.http_stream,
+                    if (g_webstats_globals.http_client.start(&g_webstats_globals.upload_input_stream,
                         ip_address, port, "/upload_server/stats.ashx", false)) {
                         acquired = true;
                     }
@@ -244,7 +244,7 @@ bool update_lsp(void)
             } else {
                 bool connected = g_webstats_globals.http_client.online_files_is_connected();
                 if (connected) {
-                    g_online_lsp_manager.server_connected(g_webstats_globals.server_token);
+                    g_online_lsp_manager.server_connected(g_webstats_globals.connection_token);
                 }
                 do_uploading_work();
             }

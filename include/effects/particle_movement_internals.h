@@ -107,7 +107,7 @@ public:
     const c_editable_property<c_particle_state_list> *get_property_by_index(long type, long index) const;
     void update_particles(const c_particle_system *system, const c_particle_location *location, long particle_count, float dt) const;
 
-    char m_definition_header[16];
+    char m_template[16];
     unsigned long m_flags;
     s_tag_block m_controllers;
 };
@@ -134,7 +134,7 @@ typedef char particle_movement_effect_event_size[(sizeof(s_particle_movement_eff
 
 __forceinline const c_particle_system_definition *c_particle_system::get_particle_system_definition() const
 {
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, m_tag_index);
+    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, m_definition_index);
     const effect_event_definition *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, m_event_block_index, const effect_event_definition);
     return TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, m_particle_system_definition_index, const c_particle_system_definition);
 }

@@ -18,11 +18,11 @@ public:
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
         c_gui_list_item_widget *list_item_widget, c_gui_data *data);
     virtual void update_render_state(unsigned long current_milliseconds);
-    __int64 m_a;
-    __int64 m_b;
-    long m_c;
-    long m_d;
-    long m_e;
+    __int64 m_user_xuid;
+    __int64 m_share_xuid;
+    long m_slot_index;
+    long m_quota_used;
+    long m_quota_total;
 };
 
 bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_text(

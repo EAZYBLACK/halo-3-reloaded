@@ -153,12 +153,12 @@ struct s_damage_seat_region_state_setting;
 
 
 struct s_damage_model_constraint {
-    long name;
-    long group_name;
-    long key8;
-    float weight;
-    short type;
-    short index;
+    long physics_model_constraint_name;
+    long constraint_name;
+    long constraint_group_name;
+    float group_probability_scale;
+    short runtime_constraint_type;
+    short runtime_constraint_index;
 };
 struct s_damage_seat_info;
 
@@ -308,9 +308,9 @@ inline long c_runtime_node_to_physics_model_rigid_body_index_mapping::get_rigid_
 {
     long result;
     if (node_index == -1)
-        result = entries[256].count;
+        result = entries[256].rigid_body_count;
     else
-        result = entries[node_index].count;
+        result = entries[node_index].rigid_body_count;
     return result;
 }
 
@@ -354,8 +354,8 @@ bool object_constraint_is_broken(long object_index, e_physics_model_constraint_t
     if (damage_info) {
         for (long index = 0; index < damage_info->constraints.count; index++) {
             const s_damage_model_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&damage_info->constraints, index, s_damage_model_constraint);
-            if (constraint->index == constraint_index && constraint->type == constraint_type) {
-                result = (object->broken_constraints & (1 << index)) != 0;
+            if (constraint->runtime_constraint_index == constraint_index && constraint->runtime_constraint_type == constraint_type) {
+                result = (object->destroyed_constraints & (1 << index)) != 0;
                 break;
             }
         }
@@ -372,7 +372,7 @@ bool object_constraint_is_loosened(long object_index, e_physics_model_constraint
     if (damage_info) {
         for (long index = 0; index < damage_info->constraints.count; index++) {
             const s_damage_model_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&damage_info->constraints, index, s_damage_model_constraint);
-            if (constraint->index == constraint_index && constraint->type == constraint_type) {
+            if (constraint->runtime_constraint_index == constraint_index && constraint->runtime_constraint_type == constraint_type) {
                 result = (object->loosened_constraints & (1 << index)) != 0;
                 break;
             }
@@ -384,7 +384,7 @@ bool object_constraint_is_loosened(long object_index, e_physics_model_constraint
 static __forceinline bool game_uses_predicted_simulation()
 {
     bool result = false;
-    if (game_globals->options.simulation_type == 4)
+    if (game_globals->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -401,7 +401,7 @@ void object_damage_handle_resurrection(long object_index)
             for (long section_index = 0; section_index < damage_info->sections.count; section_index++) {
                 const s_damage_section *section = TAG_BLOCK_GET_ELEMENT(&damage_info->sections, section_index, s_damage_section);
                 if (section->flags & 16) {
-                    states[section_index].flags = 0;
+                    states[section_index].response_flags = 0;
                     if (section->model_state != -1)
                         ::object_set_model_state(object_index, section->model_state, 0, true);
                 }
@@ -456,16 +456,16 @@ void damage_section_damage_one_constraint(struct s_model_damage_info const *_sym
     long i;
     for (i = 0; i < _sym_p0->constraints.count; i++) {
         s_damage_model_constraint *choice = TAG_BLOCK_GET_ELEMENT(&_sym_p0->constraints, i, s_damage_model_constraint);
-        if (((1 << i) & mask) == 0 && choice->key8 == _sym_p1->constraint_name)
-            total += choice->weight;
+        if (((1 << i) & mask) == 0 && choice->constraint_group_name == _sym_p1->constraint_name)
+            total += choice->group_probability_scale;
     }
     float sum = 0.0f;
     opfix_c = total;
     float threshold = (float)(random_seed_next(TLS_RANDOM_SEED) >> 16) * k_random_word_normalization * opfix_c;
     for (i = 0; i < _sym_p0->constraints.count; i++) {
         s_damage_model_constraint *choice = TAG_BLOCK_GET_ELEMENT(&_sym_p0->constraints, i, s_damage_model_constraint);
-        if (((1 << i) & mask) == 0 && choice->key8 == _sym_p1->constraint_name) {
-            sum += choice->weight;
+        if (((1 << i) & mask) == 0 && choice->constraint_group_name == _sym_p1->constraint_name) {
+            sum += choice->group_probability_scale;
             if (sum >= threshold) {
                 *chosen |= 1 << i;
                 return;
@@ -598,10 +598,10 @@ bool damage_section_response_is_valid(const s_model_damage_info *model_damage_in
     ::object_get_region_information(object_index, &region_count, &region_a, &region_b,
         &regions);
     if (response->region_a >= 0 && response->region_a < region_count &&
-        regions[response->region_a].state >= response->state_a)
+        regions[response->region_a].state >= response->transition_region_new_state)
         valid = false;
-    if (response->region_b >= 0 && response->region_b < region_count &&
-        regions[response->region_b].state >= response->state_b)
+    if (response->secondary_region_runtime_index >= 0 && response->secondary_region_runtime_index < region_count &&
+        regions[response->secondary_region_runtime_index].state >= response->secondary_region_new_state)
         valid = false;
     return valid;
 }
@@ -613,7 +613,7 @@ void damage_section_damage_all_constraints(const s_model_damage_info *model_dama
 {
     for (long index = 0; index < model_damage_info->constraints.count; index++) {
         const s_damage_model_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&model_damage_info->constraints, index, s_damage_model_constraint);
-        if (constraint->key8 == instantaneous_damage_response->constraint_name) {
+        if (constraint->constraint_group_name == instantaneous_damage_response->constraint_name) {
             long bit = 1 << index;
             if (((unsigned short)mask & bit) == 0)
                 *chosen = (unsigned short)(*chosen | bit);
@@ -659,7 +659,7 @@ long hs_object_list_get_element(long list_index, short count)
     if (list_index != -1) {
         long absolute = list_index & 0xffff;
         s_object_list_header *header = &((s_object_list_header *)g_object_list_header_data->data)[absolute];
-        iterator = header->first_list_reference;
+        iterator = header->first_reference_index;
         first = object_list_get_first(list_index, &iterator);
     }
     long result = first;
@@ -807,27 +807,27 @@ static __forceinline float damage_proximity_saturate(float value) {
 // @address 0x3541e0 damage_proximity_find_nearest
 extern "C" bool damage_proximity_find_nearest(damage_proximity_object *object, const real_point3d *point, real_point3d *nearest_point, float *out_weight) {
     bool result = false;
-    if (object->selected >= 0 && object->selected < object->limit) {
+    if (object->flush_batch_index >= 0 && object->flush_batch_index < object->batch_count) {
         float nearest_distance = 1000.0f;
         float total_weight = 0.0f;
-        for (long i = 0; i < object->count; i++) {
-            if (object->entries[i].index == object->selected) {
-                float dx = point->x - object->entries[i].position.x;                float dy = point->y - object->entries[i].position.y;
+        for (long i = 0; i < object->instance_count; i++) {
+            if (object->instances[i].batch_index == object->flush_batch_index) {
+                float dx = point->x - object->instances[i].position.x;                float dy = point->y - object->instances[i].position.y;
 
-                float dz = point->z - object->entries[i].position.z;
+                float dz = point->z - object->instances[i].position.z;
                 float squared = dx * dx;
                 squared = dz * dz + squared;
                 squared = dy * dy + squared;
                 float distance = sqrtf(squared);
-                if (distance < object->max_distance) {
+                if (distance < object->flush_batch_cutoff) {
                     if (distance < nearest_distance) {
                         nearest_distance = distance;
-                        *nearest_point = object->entries[i].position;
+                        *nearest_point = object->instances[i].position;
                     }
-                    float range = object->max_distance - object->min_distance;
+                    float range = object->flush_batch_cutoff - object->flush_batch_falloff;
                     float weight;
                     if (range > 0.0f) {
-                        weight = 1.0f - (distance - object->min_distance) / range;
+                        weight = 1.0f - (distance - object->flush_batch_falloff) / range;
                         weight = damage_proximity_saturate(weight);
                     } else {
                         weight = 1.0f;
@@ -855,7 +855,7 @@ static __forceinline float damage_magnitude_squared3d(const real_vector3d *const
 }
 static __forceinline s_variant_object_datum *damage_variant_object_get(long index) {
     s_variant_object_datum *result = 0;
-    if ((unsigned long)index <= 639) result = &game_engine_globals->runtime_map_variant.objects[index];
+    if ((unsigned long)index <= 639) result = &game_engine_globals->runtime_map_variant.m_variant_objects[index];
     return result;
 }
 
@@ -864,7 +864,7 @@ static __forceinline s_variant_object_datum *damage_variant_object_get(long inde
 // 0x338d48: matched with its callee tree (ltcg_component record)
 void object_set_damage_taking_internal(long owner, unsigned char flag) {
     if (owner == -1) return;
-    long iterator = datum_get<s_object_list_header>(g_object_list_header_data, owner)->first_list_reference;
+    long iterator = datum_get<s_object_list_header>(g_object_list_header_data, owner)->first_reference_index;
     for (long object_index = object_list_get_first(owner, &iterator); object_index != -1; object_index = object_list_get_next(owner, &iterator)) {
         s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
         if (flag == 0) object->damage_flags |= 0x100; else object->damage_flags &= 0xfffffeff;
@@ -1018,10 +1018,10 @@ namespace {
 static __forceinline void damage_destroy_unit_grenades(long object_index)
 {
     s_damage_object_datum *unit = OBJECT_GET(object_index, s_damage_object_datum, 0x1003);
-    if (unit->unit.berserk_charges > 0) {
+    if (unit->unit.weapon_drop_delay_ticks > 0) {
         action_submit_event(object_index, 47);
         action_submit_event(object_index, 46);
-        unit->unit.berserk_charges = 0;
+        unit->unit.weapon_drop_delay_ticks = 0;
     }
 }
 static __forceinline void damage_destroy_biped_children(long object_index)
@@ -1032,7 +1032,7 @@ static __forceinline void damage_destroy_biped_children(long object_index)
     if (effect != -1 && (unsigned char)((definition->flags >> 8) & 1)) {
         real_point3d origin;
         object_get_origin(object_index, &origin);
-        actor_new_child_from_object(object_index, -1, effect, definition->death_spawn_marker, true, &origin);
+        actor_new_child_from_object(object_index, -1, effect, definition->death_spawn_count, true, &origin);
     }
 }
 }
@@ -1197,7 +1197,7 @@ extern "C" void object_submit_acceleration(
     bool queued = false;
     info.object_index = object_index;
     info.node_index = node_index;
-    memcpy(&info.point, point, sizeof(info.point));
+    memcpy(&info.epicenter, point, sizeof(info.epicenter));
     memcpy(&info.acceleration, acceleration, sizeof(info.acceleration));
     bool valid_type = ((1 << object_header_get(object_index)->object_type) & 0x1003) != 0;
     if (ignore_node_index)
@@ -1608,9 +1608,9 @@ static __forceinline long damage_mapping_body_count(const c_runtime_node_to_phys
 {
     long count;
     if (node == -1)
-        count = mapping->entries[256].count;
+        count = mapping->entries[256].rigid_body_count;
     else
-        count = mapping->entries[node].count;
+        count = mapping->entries[node].rigid_body_count;
     return count;
 }
 static __forceinline long damage_mapping_body_index(const c_runtime_node_to_physics_model_rigid_body_index_mapping *mapping, const long &node, long index)
@@ -1742,7 +1742,7 @@ extern "C" float damage_compute_amount(s_damage_data *data, const s_damage_effec
             if (owner)
             {
                 s_damage_object_datum *object = (s_damage_object_datum *)object_header_get(object_index)->datum;
-                if (owner->unit.gunner_object_index != -1) owner = (unit_datum *)object_header_get(owner->unit.gunner_object_index)->datum;
+                if (owner->unit.weapon_control_unit_index != -1) owner = (unit_datum *)object_header_get(owner->unit.weapon_control_unit_index)->datum;
                 unit_datum *unit = (unit_datum *)object;
                 if (((1 << object->object_type) & 0x1003) && (bool)((unit->unit.unit_flags >> 29) & 1) && owner->unit.team != 1)
                     damage = 0.0f;
@@ -1874,7 +1874,7 @@ void object_damage_constraints(long object_index, unsigned short broken_constrai
         for (long index = 0; index < constraint_count; index++) {
             long bit = 1 << index;
             if ((broken_constraints & bit) != 0)
-                object->broken_constraints = (unsigned short)(object->broken_constraints | bit);
+                object->destroyed_constraints = (unsigned short)(object->destroyed_constraints | bit);
             if ((loosened_constraints & bit) != 0)
                 object->loosened_constraints = (unsigned short)(object->loosened_constraints | bit);
         }
@@ -1930,7 +1930,7 @@ void object_damage_constraints(long object_index, unsigned short broken_constrai
                         placement.forward = ((object_datum *)object)->forward;
                         object_get_velocities(object_index, &placement.translational_velocity, &placement.angular_velocity);
                         placement.unconnected_region_mask = ~remaining;
-                        placement.destroyed_constraints = object->broken_constraints;
+                        placement.destroyed_constraints = object->destroyed_constraints;
                         placement.loosened_constraints = object->loosened_constraints;
                         long new_object = object_new(&placement);
                         if (new_object != -1) {
@@ -1956,7 +1956,7 @@ void damage_effect_new_on_weapon(long weapon_index, long damage_effect)
 {
     s_damage_object_datum *weapon = OBJECT_GET(weapon_index, s_damage_object_datum, 4);
     long unit_index = -1;
-    if (((const item_datum *)weapon)->owner_relation)
+    if (((const item_datum *)weapon)->inventory_state)
         unit_index = weapon->unit.actor_index;
     if (damage_effect != -1 && unit_index != -1)
     {
@@ -2127,7 +2127,7 @@ extern "C" void damage_handle_area_effect(s_damage_data *damage, long object_ind
                 bool cinematic_owner = false;
                 if (owner_index != -1 && object_try_and_get_and_verify_type(owner_index, ~0u) != 0) {
                     const s_damage_object_datum *owner = (const s_damage_object_datum *)object_header_get(owner_index)->datum;
-                    cinematic_owner = (owner->flags_d6 >> 1) & 1;
+                    cinematic_owner = (owner->simulation_flags >> 1) & 1;
                 }
                 float final_weight = damage->area_of_effect_intensity;
                 if (final_weight > 0.0f) {
@@ -2250,7 +2250,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
     {
         object->body_damage = (object->body_damage + body_damage > 1.0f) ? 1.0f : object->body_damage + body_damage;
         object->current_body_damage = (object->current_body_damage + body_damage > 1.0f) ? 1.0f : object->current_body_damage + body_damage;
-        object->body_damage_reset = 0;
+        object->body_damage_decay_timer = 0;
     }
 
     if (game_uses_predicted_simulation())
@@ -2296,7 +2296,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
                             }
                         }
                         if (is_enemy)
-                            damage_owner->damage_recharge_flags = 0;
+                            damage_owner->shield_stun_ticks_unsigned = 0;
                     }
                 }
             }
@@ -2315,7 +2315,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
         object->shield_damage = (object->shield_damage + shield_damage_value > 1.0f) ? 1.0f : object->shield_damage + shield_damage_value;
         object->current_shield_damage =
             (object->current_shield_damage + shield_damage_value > 1.0f) ? 1.0f : object->current_shield_damage + shield_damage_value;
-        object->shield_damage_reset = 0;
+        object->shield_damage_decay_timer = 0;
     }
 
     if (!game_uses_predicted_simulation() && (result->flags & (1UL << 11)) == 0)
@@ -2351,7 +2351,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
     if (((1 << object->object_type) & 0x1003) != 0)
     {
         if (result->shield_damage > 0.0f || result->body_damage > 0.0f)
-            OBJECT_GET(object_index, s_damage_object_datum, ~0u)->unit.last_damage_time = game_time_globals->time;
+            OBJECT_GET(object_index, s_damage_object_datum, ~0u)->unit.last_damaged_tick = game_time_globals->time;
     }
 
     simulation_action_damage_aftermath(object_index, result);
@@ -2834,11 +2834,11 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
     if (((damage_data->flags) & (1 << 0)) && object->object_type == 0 && !damage_response_data->suppress_damage_effects)
     {
         const biped_definition *definition = (const biped_definition *)tag_get('bipd', object->definition_index);
-        if (definition->death_effect.index != -1 &&
+        if (definition->area_damage_effect.index != -1 &&
             (!(unsigned char)((object->damage_flags >> 2) & 1) && body_damage > 10.0f ||
              ((damage_response_data->flags) & (1 << 0)) || ((damage_response_data->flags) & (1 << 6))))
         {
-            effect_new_from_object(definition->death_effect.index, &damage_data->owner_data, 0, object_index, 0.0f, 0.0f, 0, 0, 1);
+            effect_new_from_object(definition->area_damage_effect.index, &damage_data->owner_data, 0, object_index, 0.0f, 0.0f, 0, 0, 1);
         }
     }
 
@@ -2972,7 +2972,7 @@ void handle_vehicle_damage_transfer(s_damage_data *damage_data, long vehicle_ind
 
 static __forceinline unsigned long damage_response_simulation_get()
 {
-    return (unsigned char)game_globals->options.simulation_type;
+    return (unsigned char)game_globals->options.game_simulation;
 }
 
 static __forceinline bool damage_response_is_predicted()
@@ -3057,11 +3057,11 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
     }
     for (long index = 0; index < 2; ++index) {
         const damage_region_state *state = index ? &instantaneous_response->region_states[1] : &instantaneous_response->region_states[0];
-        if (state->region != NONE && state->state != NONE) {
+        if (state->region != NONE && state->new_state != NONE) {
             if (!response->suppress_damage_effects)
                 object_set_at_rest(object_index, false);
-            object_set_model_state(object_index, state->region, state->state, false);
-            if ((FLAG(object->object_type) & 0x1003) && state->state >= 3) {
+            object_set_model_state(object_index, state->region, state->new_state, false);
+            if ((FLAG(object->object_type) & 0x1003) && state->new_state >= 3) {
                 const unit_definition *definition = (const unit_definition *)tag_get('unit', object->definition_index);
                 unit_passenger_iterator iterator;
                 damage_transfer_iterator_new(object_index, &iterator);
@@ -3149,7 +3149,7 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
         long constraint_index = NONE;
         for (long i = 0; i < constraints.count; ++i) {
             const s_damage_model_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&constraints, i, s_damage_model_constraint);
-            if (constraint->group_name == instantaneous_response->constraint_name) {
+            if (constraint->constraint_name == instantaneous_response->constraint_name) {
                 constraint_index = i;
                 break;
             }
@@ -3167,7 +3167,7 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
             case 0: break;
             case 2:
             damage_section_damage_all_constraints(model_damage_info, (const s_instantaneous_damage_response *)instantaneous_response,
-                object->broken_constraints, &response->first_constraint);
+                object->destroyed_constraints, &response->first_constraint);
             break;
             case 4:
             damage_section_damage_all_constraints(model_damage_info, (const s_instantaneous_damage_response *)instantaneous_response,
@@ -3175,7 +3175,7 @@ extern "C" void damage_handle_section_response(const s_model_damage_info *model_
             break;
             case 1:
             damage_section_damage_one_constraint(model_damage_info, (const s_instantaneous_damage_response *)instantaneous_response,
-                object->broken_constraints, &response->first_constraint);
+                object->destroyed_constraints, &response->first_constraint);
             break;
             case 3:
             damage_section_damage_one_constraint(model_damage_info, (const s_instantaneous_damage_response *)instantaneous_response,
@@ -3240,7 +3240,7 @@ extern "C" void damage_update_section_damage(const s_model_damage_info *info, lo
         for (index = 0; index < section->responses.count; ++index) {
             const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(
                     &section->responses, index, s_instantaneous_damage_response);
-            if (!(state->flags & FLAG(index))) {
+            if (!(state->response_flags & FLAG(index))) {
                 next_threshold = instantaneous_response->threshold;
                 break;
             } else {
@@ -3264,7 +3264,7 @@ extern "C" void damage_update_section_damage(const s_model_damage_info *info, lo
             state->damage = 0;
             for (index = 0; index < section->responses.count; ++index) {
                 long response_bit = FLAG(index);
-                if (state->flags & response_bit)
+                if (state->response_flags & response_bit)
                     continue;
                 const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(
                     &section->responses, index, s_instantaneous_damage_response);
@@ -3334,11 +3334,11 @@ extern "C" void damage_update_section_damage(const s_model_damage_info *info, lo
                     if (instantaneous_response->delay > 0.0f) {
                         if (state->delayed_response & 0xfff) {
                             long delayed_index = state->delayed_response >> 12;
-                            if (delayed_index != index && !(state->flags & FLAG(delayed_index)))
+                            if (delayed_index != index && !(state->response_flags & FLAG(delayed_index)))
                                 damage_handle_section_response(
-                                    info, object_index, owner, state->response_index, section_index, delayed_index, damage_response_data);
+                                    info, object_index, owner, state->timed_response_damage_info, section_index, delayed_index, damage_response_data);
                         }
-                        state->response_index = reporting_info;
+                        state->timed_response_damage_info = reporting_info;
                         state->delayed_response = (state->delayed_response & 0xfff) | (index << 12);
                         object_wake(object_index);
                         if (!(state->delayed_response & 0xfff)) {
@@ -3351,11 +3351,11 @@ extern "C" void damage_update_section_damage(const s_model_damage_info *info, lo
                             }
                         }
                     } else {
-                        state->flags |= response_bit;
+                        state->response_flags |= response_bit;
                         responses_to_fire |= response_bit;
                     }
                 } else if (skip_response) {
-                    state->flags |= response_bit;
+                    state->response_flags |= response_bit;
                     if ((state->delayed_response & 0xfff) && (state->delayed_response >> 12) == index &&
                         !TEST_BIT(instantaneous_response->flags, 0) && !TEST_BIT(instantaneous_response->flags, 16))
                         state->delayed_response = 0;
@@ -3379,7 +3379,7 @@ void damage_section_deplete(const s_model_damage_info *model_damage_info, long o
     s_damage_object_section_state *state = &((s_damage_object_section_state *)((char *)object + object->damage_sections.offset))[section_index];
     for (long index = 0; index < section->responses.count; ++index) {
         long response_bit = 1 << index;
-        if (state->flags & response_bit)
+        if (state->response_flags & response_bit)
             continue;
         const s_instantaneous_damage_response *instantaneous_response = TAG_BLOCK_GET_ELEMENT(
                     &section->responses, index, s_instantaneous_damage_response);
@@ -3412,12 +3412,12 @@ void damage_section_deplete(const s_model_damage_info *model_damage_info, long o
         if (!(instantaneous_response->delay <= 0.0f) && !(response->flags & (1 << 10))) {
             if (state->delayed_response & 0xfff) {
                 long delayed_index = state->delayed_response >> 12;
-                if (delayed_index != index && !(state->flags & (1 << delayed_index))) {
-                    state->flags |= response_bit;
-                    damage_handle_section_response(model_damage_info, object_index, owner, state->response_index, section_index, delayed_index, response);
+                if (delayed_index != index && !(state->response_flags & (1 << delayed_index))) {
+                    state->response_flags |= response_bit;
+                    damage_handle_section_response(model_damage_info, object_index, owner, state->timed_response_damage_info, section_index, delayed_index, response);
                 }
             }
-            state->response_index = (unsigned char)response_index;
+            state->timed_response_damage_info = (unsigned char)response_index;
             state->delayed_response = (state->delayed_response & 0xfff) | (index << 12);
             object_wake(object_index);
             if (!(state->delayed_response & 0xfff)) {
@@ -3431,7 +3431,7 @@ void damage_section_deplete(const s_model_damage_info *model_damage_info, long o
                 }
             }
         } else {
-            state->flags |= response_bit;
+            state->response_flags |= response_bit;
             damage_handle_section_response(model_damage_info, object_index, owner, response_index, section_index, index, response);
         }
     }
@@ -3636,8 +3636,8 @@ void object_damage_shield(long p0, const damage_definition *damage_definition_pa
                         }
                     }
                 }
-                if (object->damage_recharge_flags != 0x7fff)
-                    object->damage_recharge_flags = (long)(game_time_globals->ticks_per_second * fv12 + 0.5f);
+                if (object->shield_stun_ticks_unsigned != 0x7fff)
+                    object->shield_stun_ticks_unsigned = (long)(game_time_globals->ticks_per_second * fv12 + 0.5f);
             }
             }
         }
@@ -4098,22 +4098,22 @@ void object_damage_new(long object_index)
             for (long response_index = 0; response_index < section->responses.count; ++response_index)
             {
                 const s_instantaneous_damage_response *response = TAG_BLOCK_GET_ELEMENT(&section->responses, response_index, s_instantaneous_damage_response);
-                if (!TEST_BIT(state->flags, response_index) && TEST_BIT(response->flags, 18))
+                if (!TEST_BIT(state->response_flags, response_index) && TEST_BIT(response->flags, 18))
                 {
                     if (!(response->delay <= 0.0f))
                     {
                         if (state->delayed_response & 0xfff)
                         {
                             long delayed_index = state->delayed_response >> 12;
-                            if (delayed_index != response_index && !TEST_BIT(state->flags, delayed_index))
+                            if (delayed_index != response_index && !TEST_BIT(state->response_flags, delayed_index))
                             {
-                                state->flags |= FLAG(response_index);
-                                damage_handle_section_response(damage_info, object_index, &damage_owner, state->response_index,
+                                state->response_flags |= FLAG(response_index);
+                                damage_handle_section_response(damage_info, object_index, &damage_owner, state->timed_response_damage_info,
                                     section_index, delayed_index, &damage_response);
                             }
                         }
                         state->delayed_response = (state->delayed_response & 0xfff) | (response_index << 12);
-                        state->response_index = 0;
+                        state->timed_response_damage_info = 0;
                         long ticks = damage_seconds_to_ticks_round(response->delay, 0.5f);
                         state->delayed_response = (ticks & 0xfff) | (state->delayed_response & 0xf000);
                         object_wake(object_index);
@@ -4126,7 +4126,7 @@ void object_damage_new(long object_index)
                     }
                     else
                     {
-                        state->flags |= FLAG(response_index);
+                        state->response_flags |= FLAG(response_index);
                         damage_handle_section_response(damage_info, object_index, &damage_owner, 0, section_index, response_index, &damage_response);
                     }
                 }
@@ -4168,15 +4168,15 @@ static __forceinline void damage_update_kill_instantly(long object_index, unsign
         long player_index = NONE;
         unsigned long best_age = 1024;
         const unit_datum *unit = (const unit_datum *)object;
-        const s_unit_damage_record *record = unit->unit.damage_records;
+        const s_unit_damage_record *record = unit->unit.attackers;
         for (long i = 0; i < 4; ++i, ++record)
         {
-            if (record->player_index != NONE)
+            if (record->damage_owner_player_index != NONE)
             {
-                unsigned long age = game_time_globals->time - record->time;
+                unsigned long age = game_time_globals->time - record->game_time_stamp;
                 if (age < best_age)
                 {
-                    player_index = record->player_index;
+                    player_index = record->damage_owner_player_index;
                     best_age = age;
                 }
             }
@@ -4229,10 +4229,10 @@ bool object_damage_update(long object_index)
                         long response_index = states[section_index].delayed_response >> 12;
                         if (damage_section_response_is_valid(damage_info, object_index, &owner, section_index, response_index))
                         {
-                            unsigned char reporting_info = states[section_index].response_index;
+                            unsigned char reporting_info = states[section_index].timed_response_damage_info;
                             s_damage_response_data response;
                             memset(&response, 0, sizeof(response));
-                            states[section_index].flags |= FLAG(response_index);
+                            states[section_index].response_flags |= FLAG(response_index);
                             damage_handle_section_response(damage_info, object_index, &owner, reporting_info, section_index, response_index, &response);
                             if (response.first_constraint || response.loosened_constraints)
                                 object_damage_constraints(object_index, response.first_constraint, response.loosened_constraints);
@@ -4466,7 +4466,7 @@ bool object_damage_update(long object_index)
             }
         }
         update |= object_damage_update_decay(vitality, object->m_damage_flags.test(_object_dead_bit), &object->current_body_damage,
-            &object->body_damage, (char *)&object->body_damage_reset);
+            &object->body_damage, (char *)&object->body_damage_decay_timer);
         if (object->m_damage_flags.test(_object_shield_damage_scripted_bit))
         {
             if (object->shield_decay_timer > 0)
@@ -4478,7 +4478,7 @@ bool object_damage_update(long object_index)
         }
         else
             update |= object_damage_update_decay(vitality, object->m_damage_flags.test(_object_shield_depleted_bit),
-                &object->current_shield_damage, &object->shield_damage, (char *)&object->shield_damage_reset);
+                &object->current_shield_damage, &object->shield_damage, (char *)&object->shield_damage_decay_timer);
     }
     return update;
 }

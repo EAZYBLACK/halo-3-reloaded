@@ -469,8 +469,8 @@ const s_font_header *font_get_header(long font_id)
 {
     long font_index = -1;
     const s_font_package *package = g_font_globals.package;
-    if (package && font_id >= 0 && font_id < sizeof(package->font_indices) / sizeof(package->font_indices[0]))
-        font_index = package->font_indices[font_id];
+    if (package && font_id >= 0 && font_id < sizeof(package->font_mapping) / sizeof(package->font_mapping[0]))
+        font_index = package->font_mapping[font_id];
     return draw_string_font_get_header_internal(font_index);
 }
 
@@ -505,7 +505,7 @@ bool c_draw_string::precache_utf32_string_for_font(c_font_cache *font_cache, con
         do
         {
             parse_string(&parse_state);
-            token = parse_state.token;
+            token = parse_state.result;
             if (token == _parse_token_character)
                 result &= predict_character(font_cache, font, parse_state.character);
         } while (token != _parse_token_end);
@@ -683,8 +683,8 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
         parse_state->previous_character.character = 0;
         break;
     }
-    parse_state->previous_result = parse_state->token;
-    parse_state->token = token;
+    parse_state->previous_result = parse_state->result;
+    parse_state->result = token;
     parse_state->character = character;
 }
 
@@ -705,7 +705,7 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
     {
         bool backed_up = false;
         parse_string(parse_state);
-        switch (parse_state->token)
+        switch (parse_state->result)
         {
         case _parse_token_justification:
         case _parse_token_style:
@@ -750,7 +750,7 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
                     {
                         line_index = break_index;
                         line_width = break_width;
-                        parse_state->token = _parse_token_new_line;
+                        parse_state->result = _parse_token_new_line;
                         if (utf32_in_list(parse_state->string[break_index], k_unicode_line_break_ranges, 12))
                             line_index++;
                         backed_up = true;
@@ -922,7 +922,7 @@ void c_draw_string::draw_partial(c_font_cache *font_cache, s_parse_string_state 
             long character_code = parse_state->character.character;
             if (character_code == 0)
                 break;
-            if (parse_state->token == _parse_token_character && draw_string_utf32_isprint(character_code))
+            if (parse_state->result == _parse_token_character && draw_string_utf32_isprint(character_code))
             {
                 utf32 character_arg = { character_code };
                 if (precache_character(font_cache, m_font_id, character_arg, &font_character))
@@ -1110,7 +1110,7 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
                 m_bounds = saved_bounds;
             }
 
-            long token = parse_state.token;
+            long token = parse_state.result;
             switch (token)
             {
             case _parse_token_character:
@@ -1145,7 +1145,7 @@ bool c_draw_string::draw_internal(c_font_cache *font_cache, const utf32 *string)
             }
 
             bounds = m_bounds;
-        } while (parse_state.token != _parse_token_end);
+        } while (parse_state.result != _parse_token_end);
 
         memcpy(&m_saved_parse_state, &parse_state, sizeof(parse_state));
         result = true;

@@ -6,7 +6,7 @@
 struct s_impact_array {
     unsigned short identifier;
     short impact_count;
-    long impact_indices[32];
+    long impact_indexes[32];
     long object_index;
 };
 

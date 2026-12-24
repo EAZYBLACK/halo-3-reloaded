@@ -13,7 +13,7 @@ extern "C" void network_message_queue_send_connect_establish(c_network_message_q
 struct s_network_message_queue_buffer
 {
     unsigned long crc;
-    unsigned char data[0x10000];
+    unsigned char encoded_message_storage[0x10000];
 };
 
 extern s_network_message_queue_buffer g_network_connect_establish_buffer;

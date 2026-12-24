@@ -116,8 +116,8 @@ struct cache_file_tag_group {
 };
 
 struct global_tag_index {
-    unsigned long group;
-    long index;
+    unsigned long group_tag;
+    long tag_index;
 };
 
 struct tag_iterator {

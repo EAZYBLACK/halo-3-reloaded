@@ -4,8 +4,8 @@
 struct s_scenario_object_name
 {
     char name[32];
-    short object_type;
-    short placement_index;
+    short runtime_object_type;
+    short runtime_scenario_datum_index;
 };
 
 typedef char s_scenario_object_name_size_assert[(sizeof(s_scenario_object_name) == 0x24) ? 1 : -1];

@@ -38,7 +38,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     info.valid = true;
     float speed = projectile->initial_velocity;
     if (!(speed > 0.5f && speed < 100.0f))
-        speed = projectile->single_player_velocity;
+        speed = projectile->ai_velocity_scale_normal;
     info.speed = clampf(speed > 0.5f && speed < 100.0f ? speed : 8.2f, 5.5f, 14.0f);
     info.gravity_scale = (projectile->air_gravity_scale > 0.05f && projectile->air_gravity_scale < 5.0f)
         ? projectile->air_gravity_scale : 1.0f;

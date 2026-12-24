@@ -80,14 +80,14 @@ void online_url_set_base_path(c_online_url_string *url)
     char name[256];
     const char *source;
     size_t count;
-    if (g_online_url_name_globals.base_path[0] != 0) {
-        source = g_online_url_name_globals.base_path;
+    if (g_online_url_name_globals.current_hopper_directory[0] != 0) {
+        source = g_online_url_name_globals.current_hopper_directory;
         count = 64;
         strncpy_s(name, 256, source, count);
         url->m_string.print(k_online_url_base_path_format, name);
         return;
-    } else if (g_online_url_name_globals.name[0] != 0) {
-        source = g_online_url_name_globals.name;
+    } else if (g_online_url_name_globals.current_user_override_hopper_directory[0] != 0) {
+        source = g_online_url_name_globals.current_user_override_hopper_directory;
         count = 64;
     } else {
         source = k_online_default_hopper_name;

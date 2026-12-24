@@ -10,8 +10,8 @@ struct s_tag_block;
 
 struct actor_type_pureform_preference
 {
-    float maximum_distance;
-    e_pureform forms[3];
+    float distance;
+    e_pureform preferences[3];
 };
 
 extern "C" {

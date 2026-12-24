@@ -214,7 +214,7 @@ class phys_world_object;
 /* ---- object and tag data ---- */
 
 
-typedef char bipeds_weapon_reload_interrupt_offset[(offsetof(weapon_definition, reload_interrupt_mode) == 0x406) ? 1 : -1];
+typedef char bipeds_weapon_reload_interrupt_offset[(offsetof(weapon_definition, weapon_type) == 0x406) ? 1 : -1];
 
 
 typedef char bipeds_bsp_instance_count_offset[(offsetof(structure_bsp, instanced_geometry_instances.count) == 0x1b0) ? 1 : -1];
@@ -362,8 +362,8 @@ bool biped_compute_function_value(long biped_index, long function_type, long unu
         float speed = definition->physics.flying.flying_velocity;
         if (speed > zero)
         {
-            value = sqrt(biped->object.linear_velocity.k * biped->object.linear_velocity.k + (biped->object.linear_velocity.i *
-                biped->object.linear_velocity.i + biped->object.linear_velocity.j * biped->object.linear_velocity.j)) / speed;
+            value = sqrt(biped->object.translational_velocity.k * biped->object.translational_velocity.k + (biped->object.translational_velocity.i *
+                biped->object.translational_velocity.i + biped->object.translational_velocity.j * biped->object.translational_velocity.j)) / speed;
             handled = true;
         }
     }
@@ -402,7 +402,7 @@ bool unit_animation_eye_tracking_in_progress(long unit_index)
     if (!(bool)((definition->flags >> 11) & 1) && ((c_animation_manager *)object_header_block_get(object_get(unit_index),
         &unit->object.animation))->valid()
         && ((unit->unit.control_flags & 0x8000) != 0 || (bool)((unit->unit.unit_flags >> 23) & 1))
-        && (unit->unit.left_eye_marker != NONE || unit->unit.right_eye_marker != NONE))
+        && (unit->unit.left_eye_node != NONE || unit->unit.right_eye_node != NONE))
     {
         result = true;
     }
@@ -495,7 +495,7 @@ bool biped_verify_surface_reference(short structure_bsp_index, long surface_inde
         else
         {
             s_structure_bsp_resource *resource = &structure_bsp->resource;
-            s_structure_bsp_resources *resources = resource->use_resource_items ?
+            s_structure_bsp_resources *resources = resource->use_tag_resource ?
                 resource->collision_resource_interface.get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
             collision_bsp *collision_bsp = &resources->collision_bsp[0];
             valid = surface_index >= 0 && surface_index < collision_bsp->surfaces.count;
@@ -653,7 +653,7 @@ long biped_get_current_weapon(long unit_index)
         unit_datum *parent = (unit_datum *)object_get_and_verify_type(unit->object.parent_object_index, NONE);
         if (((1 << parent->object.object_type) & 0x1003) != 0)
         {
-            if (parent->unit.gunner_object_index == unit_index)
+            if (parent->unit.weapon_control_unit_index == unit_index)
                 weapon_index = unit_get_active_primary_weapon(unit->object.parent_object_index, 0);
         }
     }
@@ -714,7 +714,7 @@ bool weapon_is_energy_blade(long weapon_index)
     {
         object_datum *weapon = (object_datum *)object_get_and_verify_type(weapon_index, 4);
         weapon_definition *definition = (weapon_definition *)tag_get(2003132784, weapon->definition_index);
-        result = definition->reload_interrupt_mode - 6 == 0;
+        result = definition->weapon_type - 6 == 0;
     }
     return result;
 }
@@ -862,7 +862,7 @@ static __forceinline short bipeds_position_controlling_rigid_body_index(const c_
 }
 __forceinline unsigned char *c_havok_component::get_stretched_counter(long constraint_index)
 {
-    return (unsigned char *)&m_component_constraints[constraint_index].m_header.pad3;
+    return (unsigned char *)&m_component_constraints[constraint_index].m_header.stretched_counter;
 }
 __forceinline void c_havok_component::c_constraint::get_connected_rigid_bodies(phys_rigid_body **a, phys_rigid_body **b)
 {
@@ -985,9 +985,9 @@ extern "C" void biped_adjust_camera_position(long biped_index, real_point3d *cam
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     biped_definition *definition = (biped_definition *)tag_get('bipd', biped->object.definition_index);
     float weight = 0.0f;
-    if (definition->camera_angle_min < definition->camera_angle_max)
+    if (definition->fp_camera_interpolation_start_angle < definition->fp_camera_interpolation_end_angle)
     {
-        float range = definition->camera_angle_max - definition->camera_angle_min;
+        float range = definition->fp_camera_interpolation_end_angle - definition->fp_camera_interpolation_start_angle;
         float z = forward->k;
         float angle;
         if (!(z > -1.0f))
@@ -996,7 +996,7 @@ extern "C" void biped_adjust_camera_position(long biped_index, real_point3d *cam
             angle = 1.5707964f - (float)acos((double)-z);
         else
             angle = 0.0f;
-        float t = (angle - definition->camera_angle_min) / range;
+        float t = (angle - definition->fp_camera_interpolation_start_angle) / range;
         t = PIN(t, 0.0f, 1.0f);
         weight = transition_function_evaluate(5, t);
     }
@@ -1014,13 +1014,13 @@ extern "C" void biped_adjust_camera_position(long biped_index, real_point3d *cam
             offset.j = dot_product2d(&delta.xy, &left2d);
             offset.k = delta.k;
             real_vector3d lean = biped->biped.camera_offset;
-            if (!(lean.i > definition->camera_min_value))
-                lean.i = definition->camera_min_value;
+            if (!(lean.i > definition->fp_camera_exclusion_distance))
+                lean.i = definition->fp_camera_exclusion_distance;
             real_vector3d scaled;
             subtract_vectors3d(&lean, &offset, &scaled);
-            scaled.i *= definition->camera_scale_x * weight;
-            scaled.j *= definition->camera_scale_y * weight;
-            scaled.k *= definition->camera_scale_z * weight;
+            scaled.i *= definition->fp_camera_forward_move_amount * weight;
+            scaled.j *= definition->fp_camera_side_move_amount * weight;
+            scaled.k *= definition->fp_camera_vertical_move_amount * weight;
             point_from_line2d(&camera_position->xy, &forward2d, scaled.i, &camera_position->xy);
             point_from_line2d(&camera_position->xy, &left2d, scaled.j, &camera_position->xy);
             camera_position->z += scaled.k;
@@ -1098,10 +1098,10 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type impu
             switch (impulse_type)
             {
             case _biped_seat_impulse_exit:
-                impulse = vehicle_definition->seat_exit_impulse;
+                impulse = vehicle_definition->seat_exit_acceleration_scale;
                 break;
             case _biped_seat_impulse_enter:
-                impulse = vehicle_definition->seat_entrance_impulse;
+                impulse = vehicle_definition->seat_entrance_acceleration_scale;
                 break;
             default:
                 // match: 0x35d200: unreachable hint omits dead branch check
@@ -1513,13 +1513,13 @@ void biped_reset(long biped_index)
     biped_enter_default_physics(biped_index);
     if (!(bool)((biped->object.damage_flags >> 2) & 1))
     {
-        c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_program.offset);
+        c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
         if ((bool)((definition->physics.flags >> 4) & 1))
             motor->set_program(biped_index, _motor_program_flying);
         else
             motor->set_program(biped_index, _motor_program_ground);
     }
-    biped->biped.following_camera_offset = *global_origin3d;
+    biped->biped.root_offset = *global_origin3d;
     biped->biped.ground_fit_normal = *global_up3d;
     biped->biped.pivot_on_foot_scale = 1.0f;
     biped->biped.pivot_on_foot_scale_boost = 0.0f;
@@ -1863,7 +1863,7 @@ void biped_vehicle_speech(long biped_index, long vehicle_index)
             if (!biped_find_surface(biped_index, 8.0f, &down, &collision1))
             {
                 real_vector3d predicted;
-                scale_vector3d(&vehicle->object.linear_velocity, 2.0f, &predicted);
+                scale_vector3d(&vehicle->object.translational_velocity, 2.0f, &predicted);
                 predicted.k -= 2.0f * g_physics_constants->gravity;
                 if (normalize3d(&predicted) > 0.0f)
                 {
@@ -2049,7 +2049,7 @@ void biped_handle_footfall_events(long biped_index, const s_animation_event_data
     if (animation_event_data->event_type == 0 && object_has_animation_manager(biped_index))
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
-        bool stationary = magnitude_squared3d(&biped->object.linear_velocity) <= 2.25f;
+        bool stationary = magnitude_squared3d(&biped->object.translational_velocity) <= 2.25f;
         float volume = 1.0f;
         long footstep_volume = (long)(volume * 127.0f);
         biped->biped.last_known_speed_scale = (signed char)MIN(MAX(footstep_volume, 0), 127);
@@ -2060,7 +2060,7 @@ void biped_handle_footfall_events(long biped_index, const s_animation_event_data
             effect_type = _effect_type_biped_sprint;
         else
             effect_type = _effect_type_run;
-        switch (animation_event_data->frame_event_type)
+        switch (animation_event_data->keyframe_type)
         {
         case _animation_frame_event_type_left_foot:
             biped_make_footstep(biped_index, effect_type, _contact_point_left_foot, volume);
@@ -2494,14 +2494,14 @@ void biped_update_moving_turn_constraints(long biped_index)
                 matrix4x3_inverse_transform_point(&ground, &second_marker.matrix.position, &second);
                 bool use_second = true;
                 float difference = second.z - first.z;
-                if (difference > definition->moving_turn_height_threshold
-                    || (difference > -definition->moving_turn_height_threshold && fabsf(first.x) < fabsf(second.x)))
+                if (difference > definition->pivot_min_foot_delta
+                    || (difference > -definition->pivot_min_foot_delta && fabsf(first.x) < fabsf(second.x)))
                     use_second = false;
                 if (use_second)
                     selected = second;
                 else
                     selected = first;
-                float width = definition->moving_turn_width_scale * height;
+                float width = definition->pivot_stride_length_scale * height;
                 float ratio = MIN(MAX(selected.x / (width * bipeds_turn_half), bipeds_turn_negative_one), 1.0f);
                 float turn_scale = 1.0f - ratio * ratio * ratio;
                 float attenuation;
@@ -2520,7 +2520,7 @@ void biped_update_moving_turn_constraints(long biped_index)
                 biped->biped.pivot_on_foot_scale = MIN(MAX(attenuation * turn_scale, 0.25f), 1.0f);
                 if (biped->unit.player_index == NONE)
                 {
-                    float scale = (1.0f - definition->moving_turn_minimum) * (1.0f - biped->biped.pivot_on_foot_scale) + biped->biped.pivot_on_foot_scale;
+                    float scale = (1.0f - definition->pivot_on_foot_scale) * (1.0f - biped->biped.pivot_on_foot_scale) + biped->biped.pivot_on_foot_scale;
                     biped->biped.pivot_on_foot_scale = scale;
                     biped->biped.pivot_on_foot_scale = MIN(MAX(biped->biped.pivot_on_foot_scale, 0.0f), 1.0f);
                 }
@@ -2534,7 +2534,7 @@ void biped_update_moving_turn_constraints(long biped_index)
                 real_vector3d displacement;
                 vector_from_points3d(&biped->biped.pivot_point, &selected, &displacement);
                 point_from_line3d(&biped->biped.pivot_point, &displacement,
-                    definition->moving_turn_smoothing, &biped->biped.pivot_point);
+                    definition->pivot_offset_scale, &biped->biped.pivot_point);
                 real_point3d *moving_turn_position = &biped->biped.pivot_point;
                 moving_turn_position->z = 0.0f;
                 flags->set(_biped_turn_on_pivot_point, true);
@@ -2689,8 +2689,8 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
                 real_euler_angles3d angles;
                 matrix4x3_rotation_to_angles(&rotation, &angles);   // quaternion_to_euler_angles
                 angles.yaw = 0.0f;
-                angles.roll = PIN(angles.roll, -definition->foot_roll_maximum, definition->foot_roll_maximum);
-                angles.pitch = PIN(angles.pitch, -definition->foot_pitch_maximum, definition->foot_pitch_maximum);
+                angles.roll = PIN(angles.roll, -definition->max_foot_roll_adjustment, definition->max_foot_roll_adjustment);
+                angles.pitch = PIN(angles.pitch, -definition->max_foot_pitch_adjustment, definition->max_foot_pitch_adjustment);
                 matrix4x3_rotation_from_angles(&rotation, angles.yaw, angles.pitch, angles.roll);
                 real_quaternion orientation;
                 matrix3x3_rotation_to_quaternion(&rotation.rotation, &orientation);
@@ -2765,20 +2765,20 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
         float adjusted_z = biped->biped.landing_recovery_offset + root_offset.k;
         root_offset.k = PIN(adjusted_z, -limit, limit);
     }
-    scale_point3d(&biped->biped.following_camera_offset, definition->root_offset_dampening, &biped->biped.following_camera_offset);
-    point_from_line3d(&biped->biped.following_camera_offset, &root_offset, 1.0f - definition->root_offset_dampening,
-        &biped->biped.following_camera_offset);
-    scale_point3d(&biped->biped.following_camera_offset, 1.0f - biped->unit.crouch_amount, &biped->biped.following_camera_offset);
-    biped->biped.following_camera_offset.z = PIN(biped->biped.following_camera_offset.z, -limit, limit);
-    if (fabs(biped->biped.following_camera_offset.x) >= bipeds_turn_epsilon || fabsf(biped->biped.following_camera_offset.y) >=
+    scale_point3d(&biped->biped.root_offset, definition->root_offset_dampening, &biped->biped.root_offset);
+    point_from_line3d(&biped->biped.root_offset, &root_offset, 1.0f - definition->root_offset_dampening,
+        &biped->biped.root_offset);
+    scale_point3d(&biped->biped.root_offset, 1.0f - biped->unit.crouch_amount, &biped->biped.root_offset);
+    biped->biped.root_offset.z = PIN(biped->biped.root_offset.z, -limit, limit);
+    if (fabs(biped->biped.root_offset.x) >= bipeds_turn_epsilon || fabsf(biped->biped.root_offset.y) >=
         bipeds_turn_epsilon ||
-        fabsf(biped->biped.following_camera_offset.z) >= bipeds_turn_epsilon)
+        fabsf(biped->biped.root_offset.z) >= bipeds_turn_epsilon)
     {
         adjusted = true;
         for (long node_index = 0; node_index < node_matrices_count; node_index++)
         {
             for (long k = 0; k < 3; k++)
-                node_matrices[node_index].position.n[k] += biped->biped.following_camera_offset.n[k];
+                node_matrices[node_index].position.n[k] += biped->biped.root_offset.n[k];
         }
     }
     memcpy(&biped->biped.left_foot_target, &target_matrices[0], sizeof(real_matrix4x3));
@@ -2917,7 +2917,7 @@ static const float bipeds_sight_collision_margin = 0.05f;
 static __forceinline bool bipeds_sight_has_variable_up(long unit_index)
 {
     biped_datum *object = (biped_datum *)object_get_and_verify_type(unit_index, 0x3003);
-    short offset = object->unit.motor_program.offset;
+    short offset = object->unit.motor_state.offset;
     long program = *(long *)((char *)object + offset);
     bool result = false;
     if (program == 7 || program == 8)
@@ -3102,10 +3102,10 @@ void biped_get_autoaim_pill(long biped_index, union real_point3d *position, unio
 {
     biped_datum *object = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     biped_definition *definition = (biped_definition *)tag_get('bipd', object->object.definition_index);
-    if (definition->autoaim_node_a != NONE && definition->autoaim_node_b != NONE)
+    if (definition->runtime_pelvis_node_index != NONE && definition->runtime_head_node_index != NONE)
     {
-        real_matrix4x3 *matrix_a = bipeds_object_get_node_matrix(biped_index, definition->autoaim_node_a);
-        real_matrix4x3 *matrix_b = bipeds_object_get_node_matrix(biped_index, definition->autoaim_node_b);
+        real_matrix4x3 *matrix_a = bipeds_object_get_node_matrix(biped_index, definition->runtime_pelvis_node_index);
+        real_matrix4x3 *matrix_b = bipeds_object_get_node_matrix(biped_index, definition->runtime_head_node_index);
         bool fixed = (definition->physics.flags >> 1) & 1;
         if (fixed)
         {
@@ -3123,7 +3123,7 @@ void biped_get_autoaim_pill(long biped_index, union real_point3d *position, unio
             *position = matrix_a->position;
             vector_from_points3d(&matrix_a->position, &matrix_b->position, vector);
         }
-        *radius = definition->autoaim_radius;
+        *radius = definition->autoaim_width;
     }
     else
     {
@@ -3132,7 +3132,7 @@ void biped_get_autoaim_pill(long biped_index, union real_point3d *position, unio
         biped_get_physics_pill_from_definition(biped_index, position, &height, &offset);
         position->z += 0.5f * height;
         scale_vector3d(global_up3d, height * 0.5f, vector);
-        *radius = definition->autoaim_radius;
+        *radius = definition->autoaim_width;
     }
 }
 
@@ -3306,11 +3306,11 @@ static __forceinline bool bipeds_actor_handle_kill_volume(long actor_index)
     bool handled = false;
     for (short squad_index = 0; squad_index < 8; squad_index++)
     {
-        if (tls_actor_globals()->mission_critical[squad_index].unit_index == actor->unit_index)
+        if (tls_actor_globals()->mission_critical[squad_index].object_index == actor->unit_index)
         {
             tls_actor_globals()->mission_critical[squad_index].flags |= 2;
-            tls_actor_globals()->mission_critical[squad_index].bring_forward_ticks = NONE;
-            tls_actor_globals()->mission_critical[squad_index].bring_forward_value = 0.0f;
+            tls_actor_globals()->mission_critical[squad_index].teleport_ticks = NONE;
+            tls_actor_globals()->mission_critical[squad_index].teleport_range = 0.0f;
             handled = true;
             break;
         }
@@ -3332,7 +3332,7 @@ template<typename t_type> static __forceinline void bipeds_xchg(t_type *a, t_typ
 static __forceinline bool bipeds_game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -3466,9 +3466,9 @@ bool biped_update(long biped_index)
     real_matrix4x3 *node_matrices = (real_matrix4x3 *)((char *)biped + biped->object.node_matrices.offset);
     if (node_matrices && (long)(biped->object.node_matrices.size / sizeof(real_matrix4x3)) > 0)
     {
-        for (long i = NUMBEROF(biped->biped.node_matrix_history) - 1; i > 0; i--)
-            biped->biped.node_matrix_history[i] = biped->biped.node_matrix_history[i - 1];
-        biped->biped.node_matrix_history[0] = node_matrices[0];
+        for (long i = NUMBEROF(biped->biped.root_matrix_history) - 1; i > 0; i--)
+            biped->biped.root_matrix_history[i] = biped->biped.root_matrix_history[i - 1];
+        biped->biped.root_matrix_history[0] = node_matrices[0];
     }
     return result;
 }

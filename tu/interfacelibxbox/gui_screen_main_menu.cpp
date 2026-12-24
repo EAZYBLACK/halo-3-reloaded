@@ -556,7 +556,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     (c_load_campaign_select_difficulty_screen_message *)::user_interface_malloc_tracked(
                                         sizeof(c_load_campaign_select_difficulty_screen_message), (char const *)(0), 0);
                                 if (load) {
-                                    long difficulty = profile->campaign.look_sensitivity;
+                                    long difficulty = profile->campaign.current_difficulty;
                                     long name = this->m_name;
                                     e_controller_index controller = message->m_controller;
                                     e_window_index window = this->get_render_window();

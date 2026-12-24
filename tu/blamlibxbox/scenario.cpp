@@ -257,7 +257,7 @@ struct bsp3d * global_bsp3d_get(long structure_bsp_index)
 {
     structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
     s_structure_bsp_resource *resource = &bsp->resource;
-    if (resource->use_resource_items)
+    if (resource->use_tag_resource)
         return (bsp3d *)((c_structure_bsp_resource_interface *)&resource->collision_resource_handle)->get_resources()->collision_bsp;
     return (bsp3d *)((s_structure_bsp_resources *)resource->raw_resources.address)->collision_bsp;
 }
@@ -541,14 +541,14 @@ extern "C" void scenario_dispose_old_zones(s_scenario_bits_state *state, bool fo
         {
             delta.cinematic_zone_mask = state->previous[1] & ~state->current[1];
             delta.designer_zone_mask = state->previous[0] & ~state->current[0];
-            (&g_havok_monitor_globals)->lock_count_4c++;
+            (&g_havok_monitor_globals)->can_modify_state++;
             for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
             {
                 if (g_game_systems[system_index].dispose_from_old_non_bsp_zone_set)
                     g_game_systems[system_index].dispose_from_old_non_bsp_zone_set(&delta);
             }
             ::objects_purge_deleted_objects();
-            (&g_havok_monitor_globals)->lock_count_4c--;
+            (&g_havok_monitor_globals)->can_modify_state--;
             game_globals_storage *globals = game_globals;
             globals->active_designer_zone_mask = 0;
             globals->active_cinematic_zone_mask = 0;
@@ -566,7 +566,7 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
     unsigned long b = g_active_designer_zone_mask;
     unsigned long c = g_active_cinematic_zone_mask;
     long index = global_zone_set_index;
-    out->valid = true;
+    out->using_designer_zones = true;
     out->touched_structure_bsp_mask = a;
     out->active_designer_zone_mask = b;
     out->active_cinematic_zone_mask = c;
@@ -574,16 +574,16 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
     {
         s_scenario_zone_set *entry = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[index];
         out->active_structure_bsp_mask = g_active_structure_bsp_mask;
-        out->required_designer_zone_mask = entry->designer_zone_required_mask | out->active_designer_zone_mask;
-        out->required_cinematic_zone_mask = entry->cinematic_zones & ~g_touched_cinematic_zone_mask;
-        out->required_structure_bsp_mask = entry->bsp_zone_flags;
+        out->pending_designer_zone_mask = entry->designer_zone_required_mask | out->active_designer_zone_mask;
+        out->pending_cinematic_zone_mask = entry->cinematic_zones & ~g_touched_cinematic_zone_mask;
+        out->pending_bsp_zone_mask = entry->bsp_zone_flags;
     }
     else
     {
         out->active_structure_bsp_mask = 0;
-        out->required_designer_zone_mask = 0;
-        out->required_cinematic_zone_mask = 0;
-        out->required_structure_bsp_mask = 0;
+        out->pending_designer_zone_mask = 0;
+        out->pending_cinematic_zone_mask = 0;
+        out->pending_bsp_zone_mask = 0;
     }
 }
 
@@ -621,7 +621,7 @@ extern "C" long cinematic_tag_reference_get_music(long cinematic_index, long sce
                     {
                         s_cinematic_scene_music *entry = (s_cinematic_scene_music *)tag_block_get_element_with_size(
                             &shot->music, entry_index, sizeof(s_cinematic_scene_music));
-                        result = entry->sound.index;
+                        result = entry->music.index;
                     }
                 }
             }
@@ -670,14 +670,14 @@ extern "C" bool scenario_apply_zone_set_change(long zone_set_index, unsigned lon
         if (old_structure_bsp_mask != new_structure_bsp_mask)
         {
             long lock_token = ::tag_resources_lock_game();
-            (&g_havok_monitor_globals)->lock_count_4c++;
+            (&g_havok_monitor_globals)->can_modify_state++;
             for (unsigned int system_index = 0; system_index < 92; ++system_index)
             {
                 if (g_game_systems[system_index].prepare_for_new_zone_set)
                     g_game_systems[system_index].prepare_for_new_zone_set(old_structure_bsp_mask, new_structure_bsp_mask);
             }
             ::objects_purge_deleted_objects();
-            (&g_havok_monitor_globals)->lock_count_4c--;
+            (&g_havok_monitor_globals)->can_modify_state--;
             if (old_structure_bsp_mask != 0)
             {
                 main_game_dispose_from_old_structure_bsp(old_structure_bsp_mask & ~new_structure_bsp_mask);
@@ -687,9 +687,9 @@ extern "C" bool scenario_apply_zone_set_change(long zone_set_index, unsigned lon
         }
         if (!changed && global_zone_set_index != NONE)
         {
-            (&g_havok_monitor_globals)->lock_count_4c++;
+            (&g_havok_monitor_globals)->can_modify_state++;
             portal_activation_clear_portals();
-            (&g_havok_monitor_globals)->lock_count_4c--;
+            (&g_havok_monitor_globals)->can_modify_state--;
         }
         cache_file_tag_resource_reset_active_state();
         global_zone_set_index = zone_set_index;
@@ -730,9 +730,9 @@ extern "C" bool scenario_apply_zone_set_change(long zone_set_index, unsigned lon
             if (!updated && zone_set_index != NONE)
             {
                 long portal_lock_token = ::tag_resources_lock_game();
-                (&g_havok_monitor_globals)->lock_count_4c++;
+                (&g_havok_monitor_globals)->can_modify_state++;
                 portal_activation_initialize_for_new_structure_bsp(0);
-                (&g_havok_monitor_globals)->lock_count_4c--;
+                (&g_havok_monitor_globals)->can_modify_state--;
                 ::tag_resources_unlock_game(portal_lock_token);
             }
         }

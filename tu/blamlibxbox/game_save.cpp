@@ -161,7 +161,7 @@ bool game_safe_to_save_internal(bool unused)
         result = false;
     if (result && ::vehicle_about_to_detonate_near_any_player((long *)(&g_game_save_globals->unsafe_object_index)))
         result = false;
-    if (result && tls_players_globals()->suppressed)
+    if (result && tls_players_globals()->reading_terminal)
         return false;
     return result;
 }

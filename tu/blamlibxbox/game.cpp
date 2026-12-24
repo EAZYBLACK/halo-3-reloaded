@@ -879,7 +879,7 @@ extern "C" void game_dispose_from_old_structure_bsp(const game_options *options)
 {
     memcpy(&game_globals->options, options, sizeof(game_options));
     game_globals->options.load_level_only = false;
-    if (game_is_multiplayer_inline() || options->multiplayer_variant.engine_type != _game_engine_base_variant)
+    if (game_is_multiplayer_inline() || options->multiplayer_variant.m_game_engine_index != _game_engine_base_variant)
     {
         game_globals->options.multiplayer_variant.copy_from_and_validate(&options->multiplayer_variant);
         game_engine_variant_validate(&game_globals->options.multiplayer_variant);
@@ -899,11 +899,11 @@ void game_initialize_for_new_map(const game_options *options)
 {
 #if !defined(_XBOX) || defined(__clang__)
     PD_ADD(PM_MAP_LOADS, 1);
-    if (port_diag_enabled()) port_diag_game(options->game_instance, options->map_id, options->simulation_type);
+    if (port_diag_enabled()) port_diag_game(options->game_instance, options->map_id, options->game_simulation);
     if (options->game_mode == 1)
         PD_EVENT(PD_MISSION, options->map_id, options->campaign_insertion_point,
                  options->campaign_difficulty, options->initial_zone_set_index);
-    PD_EVENT(PD_MAP, options->map_id, options->game_mode, options->simulation_type, options->game_tick_rate);
+    PD_EVENT(PD_MAP, options->map_id, options->game_mode, options->game_simulation, options->game_tick_rate);
     if (port_diag_enabled()) {
         // Fingerprints of the map this machine loaded, its header and its data: co-op machines whose data differ
         // go out of sync.
@@ -1013,7 +1013,7 @@ extern "C" void game_options_initialize_default(game_options *options)
     if (p != 0)
         *p = g_network_configuration.determinism_version;
 
-    transport_secure_random(8, options->random_data);
+    transport_secure_random(8, options->game_instance_bytes);
     options->random_seed = 0x78a8;
     options->multiplayer_variant.set_game_engine_index(_game_engine_base_variant);
     options->map_variant.create_default(_map_id_none);
@@ -1183,7 +1183,7 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_integer("game-simulation", options->game_simulation, 3);
     packet->write_integer("game-network-type", options->game_network_type, 2);
     packet->write_integer("game-tick-rate", options->game_tick_rate, 6);
-    packet->write_raw_data("game-instance", options->random_data, 64);
+    packet->write_raw_data("game-instance", options->game_instance_bytes, 64);
     packet->write_integer("random-seed", options->random_seed, 32);
     packet->write_integer("language", options->language, 4);
     packet->write_integer("determinism-version", options->determinism_version, 8);
@@ -1210,8 +1210,8 @@ extern "C" void game_options_encode(c_bitstream *packet, const game_options *opt
     packet->write_integer("secondary-skulls", options->secondary_skulls, 32);
     packet->write_bool("matchmade-game", options->matchmade_game);
     packet->write_raw_data("campaign-progress", &options->matchmaking_options, 736);
-    packet->write_bool("game-variant-present", options->multiplayer_variant.engine_type != 0);
-    if (options->multiplayer_variant.engine_type != 0)
+    packet->write_bool("game-variant-present", options->multiplayer_variant.m_game_engine_index != 0);
+    if (options->multiplayer_variant.m_game_engine_index != 0)
         options->multiplayer_variant.encode(packet);
     options->map_variant.encode(packet);
     packet->write_raw_data("machines", &options->machine_valid_mask, 864);
@@ -1551,7 +1551,7 @@ static __forceinline long game_pvs_first_active_user()
 {
     long user = 0;
     do {
-        if (player_mapping_globals->player_indices[user] != -1)
+        if (player_mapping_globals->output_user_player_mapping[user] != -1)
             return user;
         user++;
     } while (user < 4);
@@ -1559,7 +1559,7 @@ static __forceinline long game_pvs_first_active_user()
 }
 static __forceinline const s_observer_result *game_pvs_observer_get(long user)
 {
-    return &TLS_OBSERVER_GLOBALS->blocks[user].camera_result;
+    return &TLS_OBSERVER_GLOBALS->observers[user].camera_result;
 }
 
 static __forceinline const s_scenario_zone_set *game_pvs_zone_get(const s_tag_block &block, const long &index)
@@ -1747,11 +1747,11 @@ void game_tick_pulse_random_seed_deterministic(struct simulation_update const * 
             {
                 const player_action *action = &update->actions[player_index];
                 long pulses = 0;
-                if (action->facing.pitch > 0.0f)
+                if (action->desired_facing_angles.pitch > 0.0f)
                     pulses |= 1;
-                else if (action->facing.pitch < 0.0f)
+                else if (action->desired_facing_angles.pitch < 0.0f)
                     pulses |= 2;
-                if (action->facing.yaw > 0.0f)
+                if (action->desired_facing_angles.yaw > 0.0f)
                     pulses |= 4;
                 else
                     pulses |= 8;
@@ -2010,7 +2010,7 @@ extern "C" void game_saved_film_reset_playback_speed(void)
 {
     if (game_saved_film_in_progress_inline() && game_is_playback() && game_is_film_playback_active() && saved_film_test_slot_available())
     {
-        g_saved_film_timer_globals.timer_other = 0;
+        g_saved_film_timer_globals.desired_revert_index = 0;
         saved_film_set_playback_rate(1.0f, 0);
     }
 }
@@ -2143,7 +2143,7 @@ static __forceinline s_campaing_metagame_globals *game_won_metagame_globals_get(
 static __forceinline s_campaign_metagame_player_globals *game_won_slot_globals_get(void)
 {
     s_campaign_metagame_player_globals *result = 0;
-    if (g_campaign_metagame_player_globals.active)
+    if (g_campaign_metagame_player_globals.initialized)
         result = &g_campaign_metagame_player_globals;
     return result;
 }
@@ -2224,7 +2224,7 @@ static inline long game_tick_user_unit(long user)
 {
     long unit = -1;
     if (user != -1)
-        unit = player_mapping_globals->unit_indices[user];
+        unit = player_mapping_globals->output_user_unit_mapping[user];
     return unit;
 }
 static __forceinline void game_tick_destroy_update(simulation_update *update)
@@ -2255,9 +2255,9 @@ void game_tick()
         simulation_build_game_update(1, &update, &metadata);
         saved_film_update_recording(&update);
         g_water_interaction_event_count = 0;
-        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->count = 0;
+        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
         for (unsigned long index = 0; index < 128; ++index)
-            g_water_interaction_events[index].type = -1;
+            g_water_interaction_events[index].water_ripple_definition_index = -1;
         g_tracked_object_globals->active = true;
         simulation_apply_before_game(&update);
         levels_update();
@@ -2270,7 +2270,7 @@ void game_tick()
                 unsigned long count = 8;
                 do
                 {
-                    slot->active = false;
+                    slot->updated_this_tick = false;
                     ++slot;
                 } while (--count);
             }
@@ -2351,8 +2351,8 @@ void game_tick()
                     first_person_weapon_update(user);
             player_effect_update();
             s_player_globals *observer = observer_get_globals();
-            if (observer->flag) observer->flag = false;
-            if (observer->block_one_frame) observer->block_one_frame = false;
+            if (observer->bsp_lightmap_block_requested_for_next_tick) observer->bsp_lightmap_block_requested_for_next_tick = false;
+            if (observer->full_block_requested_for_next_tick) observer->full_block_requested_for_next_tick = false;
             scripted_camera_game_tick();
         }
         else
@@ -2382,7 +2382,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     options->game_simulation = (signed char)packet->read_integer("game-simulation", 3);
     options->game_network_type = (signed char)packet->read_integer("game-network-type", 2);
     options->game_tick_rate = (short)packet->read_integer("game-tick-rate", 6);
-    packet->read_raw_data("game-instance", options->random_data, 64);
+    packet->read_raw_data("game-instance", options->game_instance_bytes, 64);
     options->random_seed = packet->read_integer("random-seed", 32);
     options->language = packet->read_integer("language", 4);
     options->determinism_version = packet->read_integer("determinism-version", 8);
@@ -2413,7 +2413,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *
     if (packet->read_bool("game-variant-present"))
     {
         success = success && game_variant_decode(&options->multiplayer_variant, packet);
-        success = success && options->multiplayer_variant.engine_type != 0;
+        success = success && options->multiplayer_variant.m_game_engine_index != 0;
         success = success && game_engine_variant_is_valid(&options->multiplayer_variant);
     }
     else

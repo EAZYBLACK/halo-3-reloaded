@@ -8,7 +8,7 @@
 // unit_dialogue reads the vocalizations block; AI dialogue reads the designator.
 struct dialogue_definition
 {
-    s_tag_reference global_dialogue_info;
+    s_tag_reference global_dialogue_reference;
     unsigned long flags;
     s_tag_block vocalizations;
     long mission_dialogue_designator;

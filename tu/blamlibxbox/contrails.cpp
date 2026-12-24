@@ -151,7 +151,7 @@ static __forceinline float contrail_real_random_range(unsigned long *seed, float
 }
 __forceinline float c_contrail::real_internal_random_range(float minimum, float maximum) const
 {
-    return contrail_real_random_range(&random_seed, minimum, maximum);
+    return contrail_real_random_range(&random_seed_starter, minimum, maximum);
 }
 
 
@@ -203,10 +203,10 @@ void c_contrail_system::frame_advance_all(float delta_time)
 static __forceinline s_contrails_property_row *contrails_property_row_get(const s_particle_instance *instance)
 {
     const s_effect_contrail_location *entry = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-    const s_effect_contrail_profile *location = datum_get<s_effect_contrail_profile>(g_particle_instance_owner_data, entry->owner_index);
+    const s_effect_contrail_profile *location = datum_get<s_effect_contrail_profile>(g_particle_instance_owner_data, entry->parent_system_index);
     const s_contrails_property_block *block =
-        (const s_contrails_property_block *)((void *)tag_get(0, location->effect_index));
-    return &block->rows[instance->definition_index];
+        (const s_contrails_property_block *)((void *)tag_get(0, location->definition_index));
+    return &block->rows[instance->definition_block_index];
 }
 static __forceinline void contrails_property_evaluate(s_contrails_property_row *row, long property_index, long *value, s_object_14 *states)
 {
@@ -293,7 +293,7 @@ long c_contrail_system::create(unsigned char type, long definition_index, long o
 {
     long result = -1;
     if (g_contrail_system_data->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_contrail_system_budget].limits[type].maximum_count) {
+        g_effect_budget_limits->table->blocks[_contrail_system_budget].limits[type].budget) {
         long index = datum_new(g_contrail_system_data);
         c_contrail_system *system = get(index);
         system->definition_index = definition_index;
@@ -383,7 +383,7 @@ long c_contrail_location::create(unsigned char type, long parent, const real_mat
 {
     long result = -1;
     if (g_contrail_location_data->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_contrail_location_budget].limits[type].maximum_count) {
+        g_effect_budget_limits->table->blocks[_contrail_location_budget].limits[type].budget) {
         result = datum_new(g_contrail_location_data);
         c_contrail_location *location = get(result);
         location->sibling = -1;
@@ -500,7 +500,7 @@ extern "C" void contrail_set_base_address(void *object)
 long c_contrail::create(unsigned char type, long parent, long definition_index, unsigned long seed)
 {
     long index = -1;
-    if (g_contrail_data_array->actual_count + 1 <= g_effect_budget_limits->table->blocks[_contrail_budget].limits[type].maximum_count) {
+    if (g_contrail_data_array->actual_count + 1 <= g_effect_budget_limits->table->blocks[_contrail_budget].limits[type].budget) {
         index = datum_new(g_contrail_data_array);
         c_contrail *contrail = get(index);
         contrail->location_index = parent;
@@ -511,14 +511,14 @@ long c_contrail::create(unsigned char type, long parent, long definition_index, 
         const c_contrail_definition *definition = contrail_get_definition(contrail);
         contrail->flags = 0;
         contrail->set_should_frame_advance(false);
-        contrail->random_seed = seed;
+        contrail->random_seed_starter = seed;
         for (long random_index = 0; random_index < 2; ++random_index)
-            contrail->random[random_index] = contrail->real_internal_random_range(0.0f, 1.0f);
+            contrail->random_seed[random_index] = contrail->real_internal_random_range(0.0f, 1.0f);
         contrail->profile_accumulator = 0.0f;
         contrail->length = 0.0f;
         contrail->previous_profile_position = *global_origin3d;
-        contrail->initial0 = (bool)((definition->flags >> 3) & 1) ? contrail->random[0] : 0.0f;
-        contrail->initial1 = (bool)((definition->flags >> 4) & 1) ? contrail->random[1] : 0.0f;
+        contrail->initial0 = (bool)((definition->flags >> 3) & 1) ? contrail->random_seed[0] : 0.0f;
+        contrail->initial1 = (bool)((definition->flags >> 4) & 1) ? contrail->random_seed[1] : 0.0f;
         contrail->property0 = -1;
         contrail->property1 = -1;
         g_contrail_creation_enabled[type] = true;
@@ -839,7 +839,7 @@ extern "C" void contrail_update_system_instances(s_effect_contrail_profile *prof
                 states.location = location;
                 contrail_states_update_values((char *)&states, 0);
             }
-            location_index = location->first_instance_index;
+            location_index = location->first_light_volume_index;
             if (location_index != -1) {
                 do {
                     s_particle_instance *instance = datum_get<s_particle_instance>((s_data_array *)g_particle_instance_data, location_index);

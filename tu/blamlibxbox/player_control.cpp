@@ -381,10 +381,10 @@ extern "C" void player_control_update_debug_toggles(void)
             user_button_state = &input_abstraction_globals.input_states[mapped_user_index];
             if ((user_button_state == 0))
                 continue;
-            first_modifier_slot = user_button_state->abstract_buttons[_input_action_crouch];
+            first_modifier_slot = user_button_state->button_remap[_input_action_crouch];
             modifier_down_frames = 0;
             user_button_state->buttons[first_modifier_slot].m_button_index = 13;
-            first_modifier_reload = user_button_state->abstract_buttons[_input_action_crouch];
+            first_modifier_reload = user_button_state->button_remap[_input_action_crouch];
             first_modifier_button = &user_button_state->buttons[first_modifier_reload];
             if (((unsigned int)(first_modifier_button->m_flags & 1) == 0))
             {
@@ -395,15 +395,15 @@ extern "C" void player_control_update_debug_toggles(void)
             }
             if ((((unsigned char)modifier_down_frames) == 0))
                 continue;
-            second_modifier_slot = user_button_state->abstract_buttons[_input_action_zoom];
+            second_modifier_slot = user_button_state->button_remap[_input_action_zoom];
             user_button_state->buttons[second_modifier_slot].m_button_index = 14;
-            second_modifier_reload = user_button_state->abstract_buttons[_input_action_zoom];
+            second_modifier_reload = user_button_state->button_remap[_input_action_zoom];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->buttons[second_modifier_reload])
                          ->down_frames()) == 0))
                 continue;
-            first_toggle_slot = user_button_state->abstract_buttons[_input_action_unknown22];
+            first_toggle_slot = user_button_state->button_remap[_input_action_unknown22];
             user_button_state->buttons[first_toggle_slot].m_button_index = 22;
-            first_toggle_reload = user_button_state->abstract_buttons[_input_action_unknown22];
+            first_toggle_reload = user_button_state->button_remap[_input_action_unknown22];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->buttons[first_toggle_reload])
                          ->down_frames()) == 1))
             {
@@ -411,9 +411,9 @@ extern "C" void player_control_update_debug_toggles(void)
                 first_toggle_globals->machinima_camera_old_controls = (first_toggle_globals->machinima_camera_old_controls == 0);
                 ::user_interface_play_sound(_ui_sound_dialog, -1);
             }
-            second_toggle_slot = user_button_state->abstract_buttons[_input_action_unknown23];
+            second_toggle_slot = user_button_state->button_remap[_input_action_unknown23];
             user_button_state->buttons[second_toggle_slot].m_button_index = 23;
-            second_toggle_reload = user_button_state->abstract_buttons[_input_action_unknown23];
+            second_toggle_reload = user_button_state->button_remap[_input_action_unknown23];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->buttons[second_toggle_reload])
                          ->down_frames()) != 1))
                 continue;
@@ -498,9 +498,9 @@ extern "C" void player_control_set_user_unit(long input_user_index, long unit_in
 void player_control_set_external_action(long player_index, const player_action *action)
 {
     control *state = &player_control_get_state(player_index)->action;
-    state->look = action->facing;
+    state->look = action->desired_facing_angles;
     state->action_flags = action->action_flags;
-    state->flags = action->flags;
+    state->flags = action->control_flags;
     state->weapons = action->weapons;
     state->grenade = action->grenade;
     state->zoom = action->zoom;
@@ -613,7 +613,7 @@ static __forceinline long player_control_first_active_input_user()
 {
     long result = -1;
     for (long user_index = 0; user_index < 4; user_index++) {
-        if (player_mapping_globals->player_user_mapping[user_index] != -1) {
+        if (player_mapping_globals->input_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -706,9 +706,9 @@ extern "C" void player_control_set_look_point(long player_index, long point_refe
 static __forceinline void player_control_aim_assist_clear(s_aim_assist_targeting_result *result)
 {
     memset(result, 0, sizeof(*result));
-    result->target_object_index = -1;
+    result->object_index = -1;
     result->model_index = -1;
-    result->target_player_index = -1;
+    result->player_index = -1;
 }
 
 // @address 0x2275a8 player_control_clear_action
@@ -731,10 +731,10 @@ extern "C" void player_control_clear_action(control *action)
 extern "C" void player_control_build_action(const control *input, player_action *out)
 {
     player_action_clear(out);
-    out->facing = input->look;
+    out->desired_facing_angles = input->look;
     out->move = input->move;
     out->action_flags = input->action_flags;
-    out->flags = input->flags;
+    out->control_flags = input->flags;
     out->weapons = input->weapons;
     out->grenade = input->grenade;
     out->zoom = input->zoom;
@@ -835,14 +835,14 @@ extern "C" unsigned char player_control_is_input_inhibited(
         if ((flags & (1 << 1)) != 0)
             globals_inhibited = (flags & (1 << 3)) != 0;
     }
-    return players_globals->suppressed | globals_inhibited | inhibited;
+    return players_globals->reading_terminal | globals_inhibited | inhibited;
 }
 
 static __forceinline long player_index_from_user_index_inline(long user_index)
 {
     long player_index = -1;
     if (user_index != -1)
-        player_index = player_mapping_globals->player_user_mapping[user_index];
+        player_index = player_mapping_globals->input_user_player_mapping[user_index];
     return player_index;
 }
 static __forceinline void player_control_simulation_process_input(unsigned long mask, const player_action *actions, unsigned long flags)
@@ -916,9 +916,9 @@ static __forceinline bool player_control_object_get_early_mover_transform(long o
 {
     long mover_index = object_early_mover_local_space_index(object_index);
     bool result = false;
-    if (mover_index != -1 && g_object_early_movers_globals->movers[mover_index].valid1)
+    if (mover_index != -1 && g_object_early_movers_globals->meta[mover_index].valid_frame_transform)
     {
-        memcpy(transform, &g_object_early_movers_globals->movers[mover_index].transform, sizeof(*transform));
+        memcpy(transform, &g_object_early_movers_globals->meta[mover_index].transform, sizeof(*transform));
         result = true;
     }
     return result;
@@ -1033,7 +1033,7 @@ static bool player_control_modern_look_rates(e_controller_index controller_index
             (float *)constants->look_function.address, amount) / amount;
     *yaw_rate = yaw * rate * yaw_speed;
     *pitch_rate = pitch * rate * pitch_speed;
-    if (amount >= constants->look_acceleration_threshold && constants->look_yaw_acceleration_time > 0.0f &&
+    if (amount >= constants->look_pegging_threshold && constants->look_yaw_acceleration_time > 0.0f &&
         constants->look_pitch_acceleration_time > 0.0f)
     {
         float yaw_t = state->yaw_acceleration_time / constants->look_yaw_acceleration_time;
@@ -1060,7 +1060,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     s_player_control_user_state *state = player_control_get_input_user_state(input_user_index);
     long player_index = -1;
     if (input_user_index != -1)
-        player_index = player_mapping_globals->player_user_mapping[input_user_index];
+        player_index = player_mapping_globals->input_user_player_mapping[input_user_index];
     s_game_input_state *input_state = NULL;
     bool input_state_valid = false;
 
@@ -1176,7 +1176,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         float yaw_rate;
         float pitch_rate;
         float look_pitch = user_currently_piloting_aircraft(input_user_index) ? input_state->aircraft_pitch : input_state->look.j;
-        if (input_state->raw_look)
+        if (input_state->aim_instantaneously)
         {
             float yaw;
             float pitch;
@@ -1234,7 +1234,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             pitch_rate = evaluate_piecewise_linear_function((short)constants->look_function.count,
                 (float *)constants->look_function.address, pitch) * pitch_speed;
             ASSERT(constants->look_yaw_acceleration_time > 0.0f);
-            if (fabsf(yaw) >= constants->look_acceleration_threshold)
+            if (fabsf(yaw) >= constants->look_pegging_threshold)
             {
                 float t = state->yaw_acceleration_time / constants->look_yaw_acceleration_time;
                 yaw_rate *= 1.0f + PIN(t, 0.0f, 1.0f) * (constants->look_yaw_acceleration_scale - 1.0f);
@@ -1245,7 +1245,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 state->yaw_acceleration_time = 0.0f;
             }
             ASSERT(constants->look_pitch_acceleration_time > 0.0f);
-            if (fabsf(pitch) >= constants->look_acceleration_threshold)
+            if (fabsf(pitch) >= constants->look_pegging_threshold)
             {
                 float t = state->pitch_acceleration_time / constants->look_pitch_acceleration_time;
                 pitch_rate *= 1.0f + PIN(t, 0.0f, 1.0f) * (constants->look_pitch_acceleration_scale - 1.0f);
@@ -1266,7 +1266,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         if (state->unit_index != -1)
         {
             unit_datum *unit = ((unit_datum *)object_get(state->unit_index));
-            float factor = 1.0f - unit->unit.look_difficulty_scale * global_game_globals->player_information.begin()->stun_turning_penalty;
+            float factor = 1.0f - unit->unit.movement_stun * global_game_globals->player_information.begin()->stun_turning_penalty;
             yaw_rate = factor * yaw_rate;
             pitch_rate = factor * pitch_rate;
         }
@@ -1281,7 +1281,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             player_build_aiming_vector_from_facing(player_index, &state->action.look, &aiming_vector);
             aim_assist_compute_control(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
                 (real_euler_angles2d *)&aim_angles, &input->aim_assist);
-            if ((::game_globals->options.game_mode == 2) && input->aim_assist.target_object_index == -1)
+            if ((::game_globals->options.game_mode == 2) && input->aim_assist.object_index == -1)
             {
                 player_control_aim_assist_clear(&input->aim_assist);
                 s_aim_assist_targeting_result secondary;
@@ -1289,9 +1289,9 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 aim_assist_flags.set(_aim_assist_compute_only_for_target_lead_vector_bit, true);
                 aim_assist_compute_control(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
                     (real_euler_angles2d *)&secondary_angles, &secondary);
-                if (secondary.target_object_index != -1)
+                if (secondary.object_index != -1)
                 {
-                    input->aim_assist.target_object_index = secondary.target_object_index;
+                    input->aim_assist.object_index = secondary.object_index;
                     input->aim_assist.model_index = secondary.model_index;
                     input->aim_assist.flags = secondary.flags;
                     input->aim_assist.lead_vector = secondary.lead_vector;
@@ -1301,7 +1301,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             bool aim_assist_active = aim_angles.scale > 0.0f;
             state->aim_assist_valid = aim_assist_active;
 #if !defined(_XBOX) || defined(__clang__)
-            if (aim_assist_active && world_seconds_elapsed > 0.0f && !input_state->raw_look &&
+            if (aim_assist_active && world_seconds_elapsed > 0.0f && !input_state->aim_instantaneously &&
                 !port_input_mouse_aiming(controller_index) &&
 #else
             if (aim_assist_active && world_seconds_elapsed > 0.0f &&
@@ -1309,8 +1309,8 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 (fabsf(yaw_rate) > 0.0001f || fabsf(pitch_rate) > 0.0001f || fabsf(input->throttle.x) > 0.0001f || fabsf(input->throttle.y) > 0.0001f))
             {
                 float time_scale = game_seconds_elapsed / world_seconds_elapsed;
-                float magnetism = 1.0f - PIN(constants->magnetism_scale, 0.0f, 1.0f) * aim_angles.scale;
-                float limit = PIN(constants->magnetism_limit, 0.0f, 1.0f) * aim_angles.scale;
+                float magnetism = 1.0f - PIN(constants->magnetism_friction, 0.0f, 1.0f) * aim_angles.scale;
+                float limit = PIN(constants->magnetism_adhesion, 0.0f, 1.0f) * aim_angles.scale;
                 float yaw_delta = aim_angles.yaw * time_scale;
                 float pitch_delta = aim_angles.pitch * time_scale;
                 yaw_delta = PIN(yaw_delta, -3.1415927f, 3.1415927f);
@@ -1330,7 +1330,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
 
         input->yaw_delta = yaw_rate * world_seconds_elapsed;
         input->pitch_delta = pitch_rate * world_seconds_elapsed;
-        input->vehicle_pitch = input_state->vehicle_pitch;
+        input->vehicle_pitch = input_state->lookstick_pitch;
 
         long unit_index = state->unit_index;
         if (unit_index != -1)
@@ -1458,10 +1458,10 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         if (weapon_index != -1 && weapon_rotate_zoom_level(weapon_index, -1) == -1)
         {
             float deadzone;
-            if (global_game_globals->player_control.begin()->crouch_look_deadzone == 0.0f)
+            if (global_game_globals->player_control.begin()->pegged_zoom_suppression_threshold == 0.0f)
                 deadzone = 0.8f;
             else
-                deadzone = global_game_globals->player_control.begin()->crouch_look_deadzone;
+                deadzone = global_game_globals->player_control.begin()->pegged_zoom_suppression_threshold;
             float yaw = input_state->look.i;
             float pitch = input_state->look.j;
             if (yaw * yaw + pitch * pitch > deadzone * deadzone)
@@ -1515,7 +1515,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 skip.set_locked();
             }
         }
-        if (players_globals->suppressed)
+        if (players_globals->reading_terminal)
         {
             player_control_action button = actions->get_button(_input_action_unknown19);
             if (button.down_frames())
@@ -1684,8 +1684,8 @@ void player_control_update(float world_seconds_elapsed, float game_seconds_elaps
             s_player_control_user_state *user = &player_control_globals->users[user_index];
             player_control_build_action(&user->action, action);
             if (user->unit_index != -1) {
-                action->unit_valid = 1;
-                action->unit_flags = ((unit_datum *)object_get(user->unit_index))->unit.unit_input_flags;
+                action->control_context = 1;
+                action->control_context_identifier = ((unit_datum *)object_get(user->unit_index))->unit.control_context_identifier;
             }
 #if !defined(_XBOX) || defined(__clang__)
             // PC: a Campaign bot's action replaces its controller's (game/campaign_bots_hooks.h).
@@ -1823,7 +1823,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
             magnitude = MIN(magnitude, 3.0f);
             magnitude *= frame_time;
             if (neutral != 0.0f) interpolate_scalar(&state->action.look.pitch, neutral, magnitude * error * 0.08f);
-            else interpolate_scalar(&state->action.look.pitch, neutral, tuning->recenter_scale * magnitude * error);
+            else interpolate_scalar(&state->action.look.pitch, neutral, tuning->look_autolevel_scale * magnitude * error);
         }
     }
     if (camera.weapon_index != -1) {
@@ -1831,9 +1831,9 @@ static void player_control_modify_desired_angles_internal(long user_index, float
         if (weapon->definition_index != -1) {
             weapon_definition *definition =
                 (weapon_definition *)tag_get(0, weapon->definition_index);
-            if (definition->third_person_pitch_bounds.lower != 0.0f || definition->third_person_pitch_bounds.upper != 0.0f) {
-                lower = MAX(lower, definition->third_person_pitch_bounds.lower*k_radians_per_degree);
-                float maximum = definition->third_person_pitch_bounds.upper*k_radians_per_degree;
+            if (definition->support_third_person_camera_bounds.lower != 0.0f || definition->support_third_person_camera_bounds.upper != 0.0f) {
+                lower = MAX(lower, definition->support_third_person_camera_bounds.lower*k_radians_per_degree);
+                float maximum = definition->support_third_person_camera_bounds.upper*k_radians_per_degree;
                 if (upper > maximum) upper = maximum;
                 lower = PIN(lower, -1.492256522f, 1.492256522f);
                 upper = PIN(upper, -1.492256522f, 1.492256522f);
@@ -2186,7 +2186,7 @@ extern "C" void player_control_update_player(
             if (flight_inverted && fabsf(user->action.move.x) > 0.5f && input.pitch_delta < k_real_epsilon && !user->aim_assist_valid)
             {
                 float autolevel_time = user->autolevel_time + world_seconds_elapsed;
-                float maximum_time = game_time_globals->tick_length * (float)constants->minimum_autolevelling_ticks;
+                float maximum_time = game_time_globals->tick_length * (float)constants->minimum_autolevel_enabled_ticks;
                 autolevel_time = PIN(autolevel_time, 0.0f, maximum_time);
                 user->autolevel_time = autolevel_time;
                 user->autolevel = autolevel_time == maximum_time;

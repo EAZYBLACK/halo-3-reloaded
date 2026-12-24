@@ -48,14 +48,14 @@ struct s_simulation_projectile_impact_effect_event_data
 
 struct s_simulation_projectile_object_impact_effect_event_data
 {
-    long definition_index;
-    float scale;
+    long projectile_definition_index;
+    float material_effect_scale;
     float error;
-    real_vector3d direction;
-    real_point3d position;
+    real_vector3d impact_direction_normal;
+    real_point3d collision_point;
     real_vector3d normal;
     long material_index;
-    bool extra;
+    bool generated_from_impact;
     char extra_padding[3];
     bool detonation_timer_started;
     long node_index;

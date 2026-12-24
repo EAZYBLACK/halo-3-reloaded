@@ -393,13 +393,13 @@ void network_configuration_initialize_simulation_constants(void)
     block->ranges[1].first = 20;
     block->control_maximum_growth_shift = 0.6f;
     block->ranges[1].second = 2;
-    block->position_relevance.minimum_distance = 1.0f;
+    block->position_relevance.distance_to_player_threshold = 1.0f;
     block->ranges[2].first = 30;
-    block->position_relevance.maximum_cosine = 0.99f;
+    block->position_relevance.aiming_vector_high_tolerance = 0.99f;
     block->ranges[2].second = 6;
-    block->position_relevance.minimum_cosine = 0.5f;
+    block->position_relevance.aiming_vector_medium_tolerance = 0.5f;
     block->ranges[3].first = 0;
-    block->position_relevance.minimum_view_distance = 5.0f;
+    block->position_relevance.distance_to_player_medium_tolerance = 5.0f;
     block->ranges[3].second = 20;
     block->game_results_update_interval = 10000;
     block->simulation_actor_control_timeout = 2.0f;
@@ -784,18 +784,18 @@ static void network_configuration_byte_swap(t_scalar &value)
 static void network_configuration_byte_swap(s_bandwidth_host_preference_weights &configuration)
 {
     network_configuration_byte_swap(configuration.connectivity);
-    network_configuration_byte_swap(configuration.local_host);
-    network_configuration_byte_swap(configuration.peer_capacity);
-    network_configuration_byte_swap(configuration.machine_capacity);
-    network_configuration_byte_swap(configuration.player_capacity);
+    network_configuration_byte_swap(configuration.host_bonus);
+    network_configuration_byte_swap(configuration.desired_hostable_peers_multiplier);
+    network_configuration_byte_swap(configuration.maximum_hostable_peers_multiplier);
+    network_configuration_byte_swap(configuration.unbounded_hostable_peers_multiplier);
     network_configuration_byte_swap(configuration.latency);
     network_configuration_byte_swap(configuration.gamestate);
     network_configuration_byte_swap(configuration.open_nat);
-    network_configuration_byte_swap(configuration.flagged);
-    network_configuration_byte_swap(configuration.player_count);
-    network_configuration_byte_swap(configuration.quality_tier);
-    network_configuration_byte_swap(configuration.latency_tier);
-    network_configuration_byte_swap(configuration.bandwidth_capacity);
+    network_configuration_byte_swap(configuration.hard_drive_bonus);
+    network_configuration_byte_swap(configuration.local_user_table_multiplier);
+    network_configuration_byte_swap(configuration.host_rating_multiplier);
+    network_configuration_byte_swap(configuration.connectivity_rating_multiplier);
+    network_configuration_byte_swap(configuration.synchronous_hostable_peers_multiplier);
 }
 
 static void network_configuration_byte_swap(s_bandwidth_configuration &configuration)
@@ -826,29 +826,29 @@ static void network_configuration_byte_swap(s_bandwidth_configuration &configura
 
 static void network_configuration_byte_swap(s_matchmaking_desirability_configuration &configuration)
 {
-    network_configuration_byte_swap(configuration.base_desirability);
+    network_configuration_byte_swap(configuration.add_to_match_desirability_bonus);
     network_configuration_byte_swap(configuration.desirability_per_player);
-    network_configuration_byte_swap(configuration.minimum_player_count_reached_desirability);
-    network_configuration_byte_swap(configuration.preferred_party_size_desirability);
+    network_configuration_byte_swap(configuration.fill_out_match_desirability_bonus);
+    network_configuration_byte_swap(configuration.needed_party_size_desirability_bonus);
     network_configuration_byte_swap(configuration.gather_seconds_threshold);
-    network_configuration_byte_swap(configuration.gather_seconds_desirability);
+    network_configuration_byte_swap(configuration.gather_time_desirability_bonus);
     network_configuration_byte_swap(configuration.search_seconds_threshold);
-    network_configuration_byte_swap(configuration.search_seconds_desirability);
-    network_configuration_byte_swap(configuration.skill_difference_maximum);
-    network_configuration_byte_swap(configuration.skill_difference_desirability);
-    network_configuration_byte_swap(configuration.experience_difference_maximum);
-    network_configuration_byte_swap(configuration.experience_difference_desirability);
-    network_configuration_byte_swap(configuration.rank_difference_maximum);
-    network_configuration_byte_swap(configuration.rank_difference_desirability);
-    network_configuration_byte_swap(configuration.single_guest_desirability);
-    network_configuration_byte_swap(configuration.region_desirability);
-    network_configuration_byte_swap(configuration.country_desirability);
-    network_configuration_byte_swap(configuration.language_desirability);
-    network_configuration_byte_swap(configuration.composition_flag_desirability);
-    network_configuration_byte_swap(configuration.unused_desirability);
-    network_configuration_byte_swap(configuration.latency_maximum);
-    network_configuration_byte_swap(configuration.latency_divisor);
-    network_configuration_byte_swap(configuration.latency_scale);
+    network_configuration_byte_swap(configuration.search_time_desirability_bonus);
+    network_configuration_byte_swap(configuration.average_skill_range_for_desirability_bonus);
+    network_configuration_byte_swap(configuration.average_skill_desirability_bonus_factor);
+    network_configuration_byte_swap(configuration.average_mu_range_for_desirability_bonus);
+    network_configuration_byte_swap(configuration.average_mu_desirability_bonus_factor);
+    network_configuration_byte_swap(configuration.average_experience_rank_range_for_desirability_bonus);
+    network_configuration_byte_swap(configuration.average_experience_rank_desirability_bonus_factor);
+    network_configuration_byte_swap(configuration.good_host_desirability_bonus);
+    network_configuration_byte_swap(configuration.language_match_desirability_bonus);
+    network_configuration_byte_swap(configuration.gamer_region_match_desirability_bonus);
+    network_configuration_byte_swap(configuration.gamer_zone_match_desirability_bonus);
+    network_configuration_byte_swap(configuration.quitter_match_desirability_bonus);
+    network_configuration_byte_swap(configuration.dlc_match_desirability_bonus);
+    network_configuration_byte_swap(configuration.maximum_ping_for_desirability_bonus);
+    network_configuration_byte_swap(configuration.ping_desirability_bonus_interval);
+    network_configuration_byte_swap(configuration.desirability_bonus_per_ping_interval);
 }
 
 static void network_configuration_byte_swap(s_entity_relevance_configuration &configuration)
@@ -861,10 +861,10 @@ static void network_configuration_byte_swap(s_entity_relevance_configuration &co
 
 static void network_configuration_byte_swap(s_position_relevance_configuration &configuration)
 {
-    network_configuration_byte_swap(configuration.minimum_distance);
-    network_configuration_byte_swap(configuration.maximum_cosine);
-    network_configuration_byte_swap(configuration.minimum_cosine);
-    network_configuration_byte_swap(configuration.minimum_view_distance);
+    network_configuration_byte_swap(configuration.distance_to_player_threshold);
+    network_configuration_byte_swap(configuration.aiming_vector_high_tolerance);
+    network_configuration_byte_swap(configuration.aiming_vector_medium_tolerance);
+    network_configuration_byte_swap(configuration.distance_to_player_medium_tolerance);
 }
 
 static void network_configuration_byte_swap(s_simulation_range &configuration)
@@ -1123,9 +1123,9 @@ static void network_configuration_byte_swap(s_online_lsp_configuration &configur
 {
     network_configuration_byte_swap(configuration.port);
     network_configuration_byte_swap(configuration.port_count);
-    network_configuration_byte_swap(configuration.minimum_score);
-    network_configuration_byte_swap(configuration.search_timeout);
-    network_configuration_byte_swap(configuration.idle_timeout);
+    network_configuration_byte_swap(configuration.server_retry_count);
+    network_configuration_byte_swap(configuration.search_results_fresh_milliseconds);
+    network_configuration_byte_swap(configuration.recent_activity_milliseconds);
 }
 
 static void network_configuration_byte_swap(s_network_configuration_map_entry &configuration)
@@ -1468,15 +1468,15 @@ extern "C" void network_configuration_update(void)
     }
     if (changed) {
         s_network_http_buffer_url url;
-        url.name[0] = 0;
+        url.url_string[0] = 0;
         url.service_type = 0;
-        url.cache_mode = 0;
-        url.queue_type = 0;
+        url.cachable_type = 0;
+        url.request_type = 0;
         url.lifetime_seconds = 0x258;
         online_url_set_base_path((c_online_url_string *)&url);
-        ((c_static_string<256> *)url.name)->append_print("network_configuration_%03u.bin", 135);
-        url.queue_type = 0;
-        url.cache_mode = 1;
+        ((c_static_string<256> *)url.url_string)->append_print("network_configuration_%03u.bin", 135);
+        url.request_type = 0;
+        url.cachable_type = 1;
         http_buffer_downloader_set_url(&g_network_configuration_state.download.m_downloader, &url);
     }
     g_network_configuration_state.download.m_downloader.get_data();
@@ -1567,57 +1567,57 @@ void network_configuration_initialize_private(bool unused)
     block->bandwidth.player_count_scores[2] = 1;
     block->bandwidth.player_count_scores[3] = 0;
     block->bandwidth.host_preference_weights[0].connectivity = 0x10000000;
-    block->bandwidth.host_preference_weights[0].local_host = 1;
-    block->bandwidth.host_preference_weights[0].peer_capacity = 0;
-    block->bandwidth.host_preference_weights[0].machine_capacity = 0;
-    block->bandwidth.host_preference_weights[0].player_capacity = 0;
+    block->bandwidth.host_preference_weights[0].host_bonus = 1;
+    block->bandwidth.host_preference_weights[0].desired_hostable_peers_multiplier = 0;
+    block->bandwidth.host_preference_weights[0].maximum_hostable_peers_multiplier = 0;
+    block->bandwidth.host_preference_weights[0].unbounded_hostable_peers_multiplier = 0;
     block->bandwidth.host_preference_weights[0].latency = 0;
     block->bandwidth.host_preference_weights[0].gamestate = 0;
     block->bandwidth.host_preference_weights[0].open_nat = 0x100000;
-    block->bandwidth.host_preference_weights[0].flagged = 0x10000;
-    block->bandwidth.host_preference_weights[0].player_count = 0;
-    block->bandwidth.host_preference_weights[0].quality_tier = 0;
-    block->bandwidth.host_preference_weights[0].latency_tier = 0x1000000;
-    block->bandwidth.host_preference_weights[0].bandwidth_capacity = 0;
+    block->bandwidth.host_preference_weights[0].hard_drive_bonus = 0x10000;
+    block->bandwidth.host_preference_weights[0].local_user_table_multiplier = 0;
+    block->bandwidth.host_preference_weights[0].host_rating_multiplier = 0;
+    block->bandwidth.host_preference_weights[0].connectivity_rating_multiplier = 0x1000000;
+    block->bandwidth.host_preference_weights[0].synchronous_hostable_peers_multiplier = 0;
     block->bandwidth.host_preference_weights[1].connectivity = 0x10000000;
-    block->bandwidth.host_preference_weights[1].local_host = 1;
-    block->bandwidth.host_preference_weights[1].peer_capacity = 0x1000000;
-    block->bandwidth.host_preference_weights[1].machine_capacity = 256;
-    block->bandwidth.host_preference_weights[1].player_capacity = 16;
+    block->bandwidth.host_preference_weights[1].host_bonus = 1;
+    block->bandwidth.host_preference_weights[1].desired_hostable_peers_multiplier = 0x1000000;
+    block->bandwidth.host_preference_weights[1].maximum_hostable_peers_multiplier = 256;
+    block->bandwidth.host_preference_weights[1].unbounded_hostable_peers_multiplier = 16;
     block->bandwidth.host_preference_weights[1].latency = 0x1000;
     block->bandwidth.host_preference_weights[1].gamestate = 4;
     block->bandwidth.host_preference_weights[1].open_nat = 0;
-    block->bandwidth.host_preference_weights[1].flagged = 2;
-    block->bandwidth.host_preference_weights[1].player_count = 0x10000;
-    block->bandwidth.host_preference_weights[1].quality_tier = 0x100000;
-    block->bandwidth.host_preference_weights[1].latency_tier = 0;
-    block->bandwidth.host_preference_weights[1].bandwidth_capacity = 0;
+    block->bandwidth.host_preference_weights[1].hard_drive_bonus = 2;
+    block->bandwidth.host_preference_weights[1].local_user_table_multiplier = 0x10000;
+    block->bandwidth.host_preference_weights[1].host_rating_multiplier = 0x100000;
+    block->bandwidth.host_preference_weights[1].connectivity_rating_multiplier = 0;
+    block->bandwidth.host_preference_weights[1].synchronous_hostable_peers_multiplier = 0;
     block->bandwidth.host_preference_weights[2].connectivity = 0x10000000;
-    block->bandwidth.host_preference_weights[2].local_host = 1;
-    block->bandwidth.host_preference_weights[2].peer_capacity = 0x1000000;
-    block->bandwidth.host_preference_weights[2].machine_capacity = 2048;
-    block->bandwidth.host_preference_weights[2].player_capacity = 128;
+    block->bandwidth.host_preference_weights[2].host_bonus = 1;
+    block->bandwidth.host_preference_weights[2].desired_hostable_peers_multiplier = 0x1000000;
+    block->bandwidth.host_preference_weights[2].maximum_hostable_peers_multiplier = 2048;
+    block->bandwidth.host_preference_weights[2].unbounded_hostable_peers_multiplier = 128;
     block->bandwidth.host_preference_weights[2].latency = 0x8000;
     block->bandwidth.host_preference_weights[2].gamestate = 4;
     block->bandwidth.host_preference_weights[2].open_nat = 8;
-    block->bandwidth.host_preference_weights[2].flagged = 2;
-    block->bandwidth.host_preference_weights[2].player_count = 0x80000;
-    block->bandwidth.host_preference_weights[2].quality_tier = 0x200000;
-    block->bandwidth.host_preference_weights[2].latency_tier = 16;
-    block->bandwidth.host_preference_weights[2].bandwidth_capacity = 0;
+    block->bandwidth.host_preference_weights[2].hard_drive_bonus = 2;
+    block->bandwidth.host_preference_weights[2].local_user_table_multiplier = 0x80000;
+    block->bandwidth.host_preference_weights[2].host_rating_multiplier = 0x200000;
+    block->bandwidth.host_preference_weights[2].connectivity_rating_multiplier = 16;
+    block->bandwidth.host_preference_weights[2].synchronous_hostable_peers_multiplier = 0;
     block->bandwidth.host_preference_weights[3].connectivity = 0x10000000;
-    block->bandwidth.host_preference_weights[3].local_host = 1;
-    block->bandwidth.host_preference_weights[3].peer_capacity = 0;
-    block->bandwidth.host_preference_weights[3].machine_capacity = 0;
-    block->bandwidth.host_preference_weights[3].player_capacity = 16;
+    block->bandwidth.host_preference_weights[3].host_bonus = 1;
+    block->bandwidth.host_preference_weights[3].desired_hostable_peers_multiplier = 0;
+    block->bandwidth.host_preference_weights[3].maximum_hostable_peers_multiplier = 0;
+    block->bandwidth.host_preference_weights[3].unbounded_hostable_peers_multiplier = 16;
     block->bandwidth.host_preference_weights[3].latency = 0x1000;
     block->bandwidth.host_preference_weights[3].gamestate = 4;
     block->bandwidth.host_preference_weights[3].open_nat = 0;
-    block->bandwidth.host_preference_weights[3].flagged = 2;
-    block->bandwidth.host_preference_weights[3].player_count = 0x10000;
-    block->bandwidth.host_preference_weights[3].quality_tier = 0x100000;
-    block->bandwidth.host_preference_weights[3].latency_tier = 0;
-    block->bandwidth.host_preference_weights[3].bandwidth_capacity = 0x1000000;
+    block->bandwidth.host_preference_weights[3].hard_drive_bonus = 2;
+    block->bandwidth.host_preference_weights[3].local_user_table_multiplier = 0x10000;
+    block->bandwidth.host_preference_weights[3].host_rating_multiplier = 0x100000;
+    block->bandwidth.host_preference_weights[3].connectivity_rating_multiplier = 0;
+    block->bandwidth.host_preference_weights[3].synchronous_hostable_peers_multiplier = 0x1000000;
     block->bandwidth.latency_tier_delta = 5;
     block->bandwidth.quality_tier_delta = 10;
     for (long i = 0; i <= 16; i++)
@@ -1658,7 +1658,7 @@ void network_configuration_initialize_private(bool unused)
     block->matchmaking_host_minimum_downstream_bandwidth = 0x20000;
     block->matchmaking_strict_nat_host_percentage = 0.25f;
     block->matchmaking_host_minimum_upstream_bandwidth = 0x20000;
-    block->matchmaking_desirability.experience_difference_maximum = 0.5f;
+    block->matchmaking_desirability.average_mu_range_for_desirability_bonus = 0.5f;
     block->matchmaking_host_downstream_bandwidth_improvement = 0x2800;
     block->strict_mu_delta_start = 0.05f;
     block->matchmaking_good_host_downstream_bandwidth = 0x40000;
@@ -1703,28 +1703,28 @@ void network_configuration_initialize_private(bool unused)
     block->qos_timeout = 5000;
     block->maximum_qos_target_count = 1;
     block->session_qos_target_limit = 5;
-    block->matchmaking_desirability.base_desirability = 10;
+    block->matchmaking_desirability.add_to_match_desirability_bonus = 10;
     block->matchmaking_desirability.desirability_per_player = 15;
-    block->matchmaking_desirability.minimum_player_count_reached_desirability = 75;
-    block->matchmaking_desirability.preferred_party_size_desirability = 50;
+    block->matchmaking_desirability.fill_out_match_desirability_bonus = 75;
+    block->matchmaking_desirability.needed_party_size_desirability_bonus = 50;
     block->matchmaking_desirability.gather_seconds_threshold = 30;
-    block->matchmaking_desirability.gather_seconds_desirability = 25;
+    block->matchmaking_desirability.gather_time_desirability_bonus = 25;
     block->matchmaking_desirability.search_seconds_threshold = 30;
-    block->matchmaking_desirability.search_seconds_desirability = 25;
-    block->matchmaking_desirability.skill_difference_maximum = 2;
-    block->matchmaking_desirability.skill_difference_desirability = 50;
-    block->matchmaking_desirability.experience_difference_desirability = 50;
-    block->matchmaking_desirability.rank_difference_maximum = 3;
-    block->matchmaking_desirability.rank_difference_desirability = 50;
-    block->matchmaking_desirability.single_guest_desirability = 10;
-    block->matchmaking_desirability.region_desirability = 10;
-    block->matchmaking_desirability.country_desirability = 10;
-    block->matchmaking_desirability.language_desirability = 10;
-    block->matchmaking_desirability.composition_flag_desirability = 10;
-    block->matchmaking_desirability.unused_desirability = 10;
-    block->matchmaking_desirability.latency_maximum = 400;
-    block->matchmaking_desirability.latency_divisor = 50;
-    block->matchmaking_desirability.latency_scale = 50;
+    block->matchmaking_desirability.search_time_desirability_bonus = 25;
+    block->matchmaking_desirability.average_skill_range_for_desirability_bonus = 2;
+    block->matchmaking_desirability.average_skill_desirability_bonus_factor = 50;
+    block->matchmaking_desirability.average_mu_desirability_bonus_factor = 50;
+    block->matchmaking_desirability.average_experience_rank_range_for_desirability_bonus = 3;
+    block->matchmaking_desirability.average_experience_rank_desirability_bonus_factor = 50;
+    block->matchmaking_desirability.good_host_desirability_bonus = 10;
+    block->matchmaking_desirability.language_match_desirability_bonus = 10;
+    block->matchmaking_desirability.gamer_region_match_desirability_bonus = 10;
+    block->matchmaking_desirability.gamer_zone_match_desirability_bonus = 10;
+    block->matchmaking_desirability.quitter_match_desirability_bonus = 10;
+    block->matchmaking_desirability.dlc_match_desirability_bonus = 10;
+    block->matchmaking_desirability.maximum_ping_for_desirability_bonus = 400;
+    block->matchmaking_desirability.ping_desirability_bonus_interval = 50;
+    block->matchmaking_desirability.desirability_bonus_per_ping_interval = 50;
     block->search_start_delay = 1000;
     block->search_stage_timeout = 5000;
     block->search_final_delay = 10000;
@@ -1969,9 +1969,9 @@ void network_configuration_initialize_private(bool unused)
     block->crash_minidump_mode = 2;
     block->online_lsp.port = 1001;
     block->online_lsp.port_count = 2;
-    block->online_lsp.minimum_score = 3;
-    block->online_lsp.search_timeout = 300000;
-    block->online_lsp.idle_timeout = 60000;
+    block->online_lsp.server_retry_count = 3;
+    block->online_lsp.search_results_fresh_milliseconds = 300000;
+    block->online_lsp.recent_activity_milliseconds = 60000;
     {
         s_network_configuration_map_entry *entry = block->map_table;
         for (long i = 0; i < 32; i++, entry++)

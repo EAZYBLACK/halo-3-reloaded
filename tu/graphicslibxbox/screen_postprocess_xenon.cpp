@@ -53,16 +53,16 @@ struct s_range_source {
 };
 
 struct s_postprocess_color_settings {
-    float pad0;
-    float hue_start;
-    float hue_end;
-    float saturation_end;
-    float saturation_start;
-    float brightness;
-    float exposure_offset;
-    float exposure_bias;
+    float ex_positionure_boost;
+    float hue_left;
+    float hue_right;
+    float saturate;
+    float desaturate;
+    float contrast_enhance;
+    float gamma_enhance;
+    float gamma_reduce;
     real_rgb_color filter;
-    real_rgb_color offset;
+    real_rgb_color color_floor;
 };
 
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
@@ -954,9 +954,9 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     c_rasterizer::end_high_quality_blend();
-    rasterizer_set_hue_saturation_constants(g_screenshot_hue_saturation, color->hue_end - color->hue_start,
-        color->saturation_end - color->saturation_start, color->brightness, &color->filter, &color->offset);
-    float exposure_scale = PIN(color->exposure_offset + 1.0f - color->exposure_bias, 0.01f, 10.0f);
+    rasterizer_set_hue_saturation_constants(g_screenshot_hue_saturation, color->hue_right - color->hue_left,
+        color->saturate - color->desaturate, color->contrast_enhance, &color->filter, &color->color_floor);
+    float exposure_scale = PIN(color->gamma_enhance + 1.0f - color->gamma_reduce, 0.01f, 10.0f);
     real_vector4d exposure_constant;
     exposure_constant.i = exposure_constant.j = exposure_constant.k = exposure_constant.l = exposure_scale;
     set_pixel_shader_constant_inline(232, 1, &exposure_constant);
@@ -1022,7 +1022,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
             c_rasterizer::set_render_target(0, extract);
             c_rasterizer::clear(15, 0, 0.0f, 0);
         }
-        if ((c_screen_postprocess::x_editable_settings.bloom_source & 1) && !(g_player_render_tuning.flags & 1))
+        if ((c_screen_postprocess::x_editable_settings.bloom_source & 1) && !(g_player_render_tuning.throttle_flags & 1))
         {
             c_rasterizer::resolve_surface(extract, 0, 0, 0, 0);
             c_screen_postprocess::apply_binary_op_ex(67, extract, screen_postprocess_xenon_get_surface_accum(13), extract,
@@ -1219,7 +1219,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     main_render_get_view_layout(&layout);
     const unsigned long &motion_blur_enabled = g_motion_blur_enabled;
     bool motion_blur = motion_blur_enabled && (!cinematic_in_progress_inline() || g_effect_render_globals->enabled) &&
-        !rasterizer_tiling_get_state()->enabled && layout.view_count <= g_motion_blur_max_view_count;
+        !rasterizer_tiling_get_state()->enabled && layout.window_count <= g_motion_blur_max_view_count;
     if (motion_blur)
     {
         real_vector3d delta;

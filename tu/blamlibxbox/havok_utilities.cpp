@@ -108,11 +108,11 @@ struct s_havok_sphere_test_cache {
     real_point3d center;
     real_plane3d plane;
     c_global_material_type material_type;
-    unsigned char flags;
-    bool valid;
+    unsigned char is_moving_surface;
+    bool hit;
     long rigid_body_index;
     long object_index;
-    long surface_index;
+    long surface_flags;
 };
 // match: 0x26d690: retain the POD squared value and scalar wrapper lifetimes for matching stack packing.
 struct hu_simd_real {
@@ -184,8 +184,8 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
             s_physics_model_definition *physics = (s_physics_model_definition *)tag_get('phmo', model->physics_model_index);
             m_node_count = physics->nodes.count;
             for (long node_index = 0; node_index < m_node_count; ++node_index)
-                entries[node_index].count = 0;
-            entries[256].count = 0;
+                entries[node_index].rigid_body_count = 0;
+            entries[256].rigid_body_count = 0;
             long model_region_index;
             long model_permutation_index;
             for (long body_index = 0; body_index < physics->rigid_bodies.count(); ++body_index)
@@ -203,8 +203,8 @@ c_runtime_node_to_physics_model_rigid_body_index_mapping::c_runtime_node_to_phys
                 }
                 if (include)
                 {
-                    mapping->indices[mapping->count] = (signed char)body_index;
-                    ++mapping->count;
+                    mapping->indices[mapping->rigid_body_count] = (signed char)body_index;
+                    ++mapping->rigid_body_count;
                 }
             }
         }
@@ -1366,7 +1366,7 @@ extern "C" int havok_get_object_collision_group(long object_index, long state)
     } else if (type_mask & 1) {
         object = (object_datum *)object_get_and_verify_type(object_index, -1);
         if (havok_utilities_group_test(object->damage_flags, 2)) {
-            long program_index = *(long *)((char *)object + ((unit_datum *)object)->unit.motor_program_offset);
+            long program_index = *(long *)((char *)object + ((unit_datum *)object)->unit.motor_state_offset);
             c_motor_program_definition *program = program_index != -1 ? g_program_definition[program_index] : 0;
             bool dynamic = false;
             // Ask the unit's motor program whether it moves dynamically.
@@ -1449,7 +1449,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
             const s_havok_sphere_test_cache *entry = &cache[i];
             const s_havok_sphere_query *query = &queries[i];
             s_havok_sphere_test *test = &tests[i];
-            bool valid = entry->valid;
+            bool valid = entry->hit;
             if (valid && entry->object_index != -1) {
                 object_datum *object = (object_datum *)object_try_and_get_and_verify_type(entry->object_index, -1);
                 if (!object || object->havok_component_index == -1 || entry->rigid_body_index < 0 ||
@@ -1457,13 +1457,13 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                     valid = false;
             }
             if (valid) {
-                test->hit_found = entry->valid;
+                test->hit_found = entry->hit;
                 test->distance = havok_utilities_plane3d_distance_to_point(&entry->plane, &query->marker_position);
                 test->object_index = entry->object_index;
                 test->rigid_body_index = entry->rigid_body_index;
                 test->material = entry->material_type;
-                test->is_moving_surface = entry->flags;
-                test->surface_flags = entry->surface_index;
+                test->is_moving_surface = entry->is_moving_surface;
+                test->surface_flags = entry->surface_flags;
                 test->normal = entry->plane.n;
                 test->moving_surface_velocity = *global_zero_vector3d;
                 havok_utilities_sphere_point_from_line(&query->marker_position, &entry->plane.n, -test->distance, &test->collision_point);
@@ -1477,7 +1477,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 havok_utilities_deallocate_collector(p, sizeof(phys_hit_collector));
             }
             inline c_point_collector(long component, float minimum_k, s_havok_sphere_test *sphere_tests, long sphere_count)
-                : m_tests(sphere_tests), m_minimum_normal_k(minimum_k), m_test_count(sphere_count), m_component_index(component) {}
+                : m_tests(sphere_tests), m_minimum_normal_k(minimum_k), m_test_count(sphere_count), m_havok_component_to_ignore(component) {}
             virtual ~c_point_collector() {}
             // @address 0x26c8d8 ?add_hit@c_point_collector@?BD@??havok_calculate_features_in_simple_shape_phantom@@9@UAAXABUphys_hit_point@@@Z
             virtual void add_hit(const phys_hit_point &point)
@@ -1494,7 +1494,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                     long rigid_body_index;
                     long unknown;
                     long surface_index;
-                    if (havok_try_and_get_cd_point_hit(false, true, true, m_component_index, point, m_tests[index].distance,
+                    if (havok_try_and_get_cd_point_hit(false, true, true, m_havok_component_to_ignore, point, m_tests[index].distance,
                             &distance, &flags, &velocity, &position,
                             &normal, &material_type, &hit_component_index, &rigid_body_index, &unknown, &surface_index) &&
                         normal.k > m_minimum_normal_k) {
@@ -1529,7 +1529,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
             s_havok_sphere_test *m_tests;
             float m_minimum_normal_k;
             long m_test_count;
-            long m_component_index;
+            long m_havok_component_to_ignore;
         };
         c_point_collector collector(component_index, radius, tests, count);
         phantom->get_closest_points(collector);
@@ -1538,15 +1538,15 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 const s_havok_sphere_query *query = &queries[i];
                 s_havok_sphere_test_cache *entry = &cache[i];
                 const s_havok_sphere_test &test = tests[i];
-                entry->valid = test.hit_found;
+                entry->hit = test.hit_found;
                 entry->center = query->marker_position;
                 if (test.hit_found) {
                     havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.collision_point, &test.normal);
                     entry->object_index = tests[i].object_index;
                     entry->rigid_body_index = test.rigid_body_index;
                     entry->material_type = test.material;
-                    entry->flags = test.is_moving_surface;
-                    cache[i].surface_index = test.surface_flags;
+                    entry->is_moving_surface = test.is_moving_surface;
+                    cache[i].surface_flags = test.surface_flags;
                 }
             }
         }
@@ -1629,7 +1629,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                     const phys_material *entity_surface = &entity->get_body_material();
                     *friction = entity_surface->get_friction();
                     *restitution = entity_surface->get_restitution();
-                    const short &biped_material = damaged ? biped->physics.dead_global_material_index : biped->physics.living_global_material_index;
+                    const short &biped_material = damaged ? biped->physics.dead_collision_global_material_type : biped->physics.collision_global_material_type;
                     material->m_index = biped_material;
                     return;
                 }
@@ -1640,7 +1640,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                     const phys_material *entity_surface = &entity->get_body_material();
                     *friction = entity_surface->get_friction();
                     *restitution = entity_surface->get_restitution();
-                    const short &creature_material = damaged ? creature->physics.dead_global_material_index : creature->physics.living_global_material_index;
+                    const short &creature_material = damaged ? creature->physics.dead_collision_global_material_type : creature->physics.collision_global_material_type;
                     material->m_index = creature_material;
                     return;
                 }

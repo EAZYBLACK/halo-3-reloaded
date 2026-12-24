@@ -439,7 +439,7 @@ bool c_voice_observer::player_is_alive_or_wounded(long player_index)
                 result = true;
             } else if (player->dead_unit_index != -1) {
                 const unit_datum *unit = (const unit_datum *)object_try_and_get_and_verify_type(player->dead_unit_index, 0x1003);
-                if (unit && game_ticks_to_seconds((float)(game_time_get() - unit->unit.last_active_time)) <= 1.0f)
+                if (unit && game_ticks_to_seconds((float)(game_time_get() - unit->unit.time_of_death)) <= 1.0f)
                     result = true;
             }
         }
@@ -903,7 +903,7 @@ void c_voice_observer::update_voice_repeater_mask()
         if (voice_observer_matchmaking_in_progress()) {
             if (voice_observer_lifecycle_in_game()) {
                 s_voice_hopper_settings settings;
-                if (voice_try_and_get_hopper_settings(&settings) && settings.voice_option_48)
+                if (voice_try_and_get_hopper_settings(&settings) && settings.restrict_open_channel)
                     clear_mask = true;
             }
         }
@@ -1249,9 +1249,9 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
     const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);
     bool user_interface_active = window_manager_is_controller_ui_active(&g_window_manager, controller_index);
     if (gamepad) {
-        bool button_remapped = input_state->abstract_buttons[26] != 2;
-        input_state->buttons[input_state->abstract_buttons[26]].m_button_index = 26;
-        c_abstract_button *button = &input_state->buttons[input_state->abstract_buttons[26]];
+        bool button_remapped = input_state->button_remap[26] != 2;
+        input_state->buttons[input_state->button_remap[26]].m_button_index = 26;
+        c_abstract_button *button = &input_state->buttons[input_state->button_remap[26]];
         unsigned long time = network_time_get();
         bool push_to_talk_active = m_player_push_to_talk_start_time[player_index] != 0;
 #if !defined(_XBOX) || defined(__clang__)

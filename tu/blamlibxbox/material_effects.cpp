@@ -276,7 +276,7 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
                 {
                 case _effect_type_grinding:
                 case _effect_type_rolling:
-                    out_values[1] = material_definition->effect_looping_sound.index;
+                    out_values[1] = material_definition->rolling_sound.index;
                     break;
                 }
             }
@@ -297,15 +297,15 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
                 switch (effect_type)
                 {
                 case _effect_type_grinding:
-                    out_values[4] = material_definition->grinding_looping_sound.index;
+                    out_values[4] = material_definition->grinding_effect.index;
                     break;
                 case _effect_type_rolling:
-                    out_values[4] = material_definition->rolling_looping_sound.index;
+                    out_values[4] = material_definition->rolling_effect.index;
                     break;
                 }
             }
             else
-                out_values[4] = material_definition->sweetener_sounds[sweetener_size].index;
+                out_values[4] = material_definition->sweetener_effect[sweetener_size].index;
         }
         long sweetener_effect_index = sweetener_material->tag.index;
         long sweetener_second_effect_index = sweetener_material->secondary_tag.index;
@@ -313,7 +313,7 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
         out_values[3] = sweetener_effect_index;
     }
     if (material_definition && sweetener_size != NONE)
-        out_values[6] = material_definition->default_sounds[sweetener_size].index;
+        out_values[6] = material_definition->water_ripple[sweetener_size].index;
     probe_mfx_trace(skip_proximity_check, point, material_effects_index, material_type, target_material_type, underwater,
         (long)effect_type, (long)sweetener_size, out_values, effect_material, sweetener_material);
 }

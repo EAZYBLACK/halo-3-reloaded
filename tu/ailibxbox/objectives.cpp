@@ -303,10 +303,10 @@ void task_update_group_state(short objective_index, short task_index)
         record->group.flags |= 1;
     s_task_group *group = &record->group;
     short new_state = task_group_compute_next_state(group, state_fractions, cumulative_fractions);
-    if (new_state != NONE && (new_state >= group->state || record->current_count <= 0 || group->state != 1))
+    if (new_state != NONE && (new_state >= group->current_state || record->current_count <= 0 || group->current_state != 1))
     {
-        group->state = new_state;
-        group->time = task_update_group_state_game_time_get();
+        group->current_state = new_state;
+        group->state_timer = task_update_group_state_game_time_get();
         if (new_state == 0)
             group->flags &= ~1;
     }
@@ -321,7 +321,7 @@ void task_update_behaviors(long objective_index, short task_index)
     {
         if (record->flags.test(_task_record_engage_allowed))
         {
-            if (record->group.state <= 1)
+            if (record->group.current_state <= 1)
             {
                 record->flags.set(_task_record_engage_allowed, false);
                 record->engage_time = NONE;
@@ -347,7 +347,7 @@ void task_update_behaviors(long objective_index, short task_index)
 #endif
             {
                 record->flags.set(_task_record_engage_allowed, true);
-                unsigned short state = (unsigned short)record->group.state;
+                unsigned short state = (unsigned short)record->group.current_state;
                 record->engage_time = NONE;
                 if (state == 3)
                 {
@@ -373,13 +373,13 @@ void task_update_behaviors(long objective_index, short task_index)
         {
             if (record->flags.test(_task_record_search_allowed))
             {
-                if (record->group.state != 2)
+                if (record->group.current_state != 2)
                 {
                     record->flags.set(_task_record_search_allowed, false);
                     record->flags.set(_task_record_search_requested, false);
                 }
             }
-            else if (record->flags.test(_task_record_search_requested) && record->group.state <= 2)
+            else if (record->flags.test(_task_record_search_requested) && record->group.current_state <= 2)
             {
                 record->flags.set(_task_record_search_allowed, true);
                 record->flags.set(_task_record_search_requested, false);
@@ -391,7 +391,7 @@ void task_update_behaviors(long objective_index, short task_index)
         }
 
     }
-    if (record->current_count > 0 || record->group.state > 0)
+    if (record->current_count > 0 || record->group.current_state > 0)
         task_update_group_state((short)objective_index, task_index);
 }
 
@@ -495,14 +495,14 @@ s_group_state_definition k_task_group_state_definitions[] =
 extern "C" short task_group_compute_next_state(s_task_group *group, float *a, float *b)
 {
     short new_state = NONE;
-    for (long state = 3; state > group->state; state--) {
+    for (long state = 3; state > group->current_state; state--) {
         if (k_task_group_state_definitions[state].override && k_task_group_state_definitions[state].override(a, b)) {
             new_state = (short)state;
             break;
         }
     }
-    if (new_state == NONE && k_task_group_state_definitions[group->state].next_state)
-        return k_task_group_state_definitions[group->state].next_state(group, a, b);
+    if (new_state == NONE && k_task_group_state_definitions[group->current_state].next_state)
+        return k_task_group_state_definitions[group->current_state].next_state(group, a, b);
     return new_state;
 }
 
@@ -2142,10 +2142,10 @@ extern "C" bool test_vehicle_filter(long squad,s_task *task,void *info,void *rec
  while((actor=::squad_actor_iterator_next(&iterator))!=0) {
   bool match=false;
   long vehicle=-1;
-  if(actor->attached_vehicle_index!=-1 && actor->vehicle_desire>=2) vehicle=actor->attached_vehicle_index;
+  if(actor->attached_vehicle_index!=-1 && actor->attachment_status>=2) vehicle=actor->attached_vehicle_index;
   if(vehicle==-1 && actor->type==15 && actor->unit_index!=-1) vehicle=object_get_root_object(actor->unit_index);
   if(vehicle==-1) {
-   if(allow) match=actor->seeking_squad;
+   if(allow) match=actor->squad_limbo;
   } else {
    object_datum *object=(object_datum *)object_get_and_verify_type(vehicle,2);
    vehicle_definition *definition=(vehicle_definition *)tag_get('vehi',object->definition);
@@ -2266,7 +2266,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
       }
       break;
      case _task_filter_player_in_vehicle:
-      match=actor->friendly_player_in_vehicle;
+      match=actor->carrying_player;
       break_on_match=true;
       break;
      case _task_filter_elite:
@@ -2690,9 +2690,9 @@ void task_record_new(short objective_index, short task_index)
  record->body_count=0;
  record->lifetime_count=0;
  record->current_count=0;
- rfS0->state=0;
+ rfS0->current_state=0;
  rfS0->flags=0;
- rfS0->time=objective_game_time_get();
+ rfS0->state_timer=objective_game_time_get();
  record->flags.clear();
  if ((_rotl(task->flags, 28) & 1) == 0)
   record->flags.set(_task_record_engage_allowed,true);

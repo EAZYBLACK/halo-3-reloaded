@@ -949,7 +949,7 @@ s_motor_task_definition *c_motor_program_definition::find_task_definition(e_moto
 void motor_program_update(long object_index)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, ~0UL);
-    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     c_motor_program_definition *definition = state->definition_get();
     if (definition && definition->handle_deleted_object)
         reinterpret_cast<object_handler>(definition->handle_deleted_object)(object_index);
@@ -960,7 +960,7 @@ e_motor_result generic_motor_program_submit(long object_index, const c_motor_req
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, 0x3003);
     e_motor_result result = _motor_result_none;
-    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     c_motor_program_definition *definition = state->definition_get();
     s_motor_task_definition *task_definition = definition->find_task_definition(request->m_task);
     if (task_definition && task_definition->submit)
@@ -980,9 +980,9 @@ bool c_motor_program_state::set_program(long object_index, e_motor_program new_p
     }
     // deactivate() may relocate or delete the object in g_object_memory_pool; re-fetch state.
     mover_datum *object = (mover_datum *)object_try_and_get_and_verify_type(object_index, ~0UL);
-    if (object == 0 || object->motor_program.size <= 0)
+    if (object == 0 || object->motor_state.size <= 0)
         return false;
-    c_motor_program_state *target = (c_motor_program_state *)object_header_block_get(object, &object->motor_program);
+    c_motor_program_state *target = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     target->program = new_program;
     if (new_program != _motor_program_none && (unsigned long)new_program < k_program_count) {
         c_motor_program_definition *definition = g_program_definition[new_program];

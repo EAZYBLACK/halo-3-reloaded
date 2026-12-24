@@ -19,7 +19,7 @@
 #pragma clang diagnostic pop
 
 void role(int mode) {
-    game.options={mode,mode,2};
+    game.options={mode,2};
     world={mode==5 ? 7 : 8,&distributed,&watcher};
 }
 void reset(int mode=4) {
@@ -27,13 +27,13 @@ void reset(int mode=4) {
     seen={}; PM_QUEUE_REJECTIONS=0;
     input={}; input.local=input.ready=true;
     player.machine_index=3;
-    weapon={}; weapon.item.owner_relation=true; weapon.item.unit_object_index=1;
+    weapon={}; weapon.item.inventory_state=true; weapon.item.inventory_unit_index=1;
     weapon.tracked_object_index=NONE;
     definition={}; definition.barrel_count=1;
     definition.barrels[0].prediction_type=2; definition.barrels[0].damage_reporting_type=11;
-    owner={}; owner.unit.player_index=6; owner.unit.gunner_object_index=NONE;
+    owner={}; owner.unit.player_index=6; owner.unit.weapon_control_unit_index=NONE;
     owner.unit.weapon_object_indices[0]=2; owner.unit.aiming_vector.i=1;
-    owner.unit.targeting.target_object_index=NONE;
+    owner.unit.aim_assist_data.object_index=NONE;
     gunner=owner;
     target.node_matrices={sizeof(target.nodes),offsetof(object_datum,nodes)};
     target.nodes[0].dx=10; target.gamestate_index=13;
@@ -69,7 +69,7 @@ void routing() {
     reset(); definition.barrels[0].prediction_type=1; send(); assert(!seen.sent);
     reset(); input.local=false; send(); assert(!seen.sent);
     reset(); owner.unit.player_index=NONE; send(); assert(!seen.sent);
-    owner.unit.gunner_object_index=4; send();
+    owner.unit.weapon_control_unit_index=4; send();
     assert(seen.sent && seen.reference==101 && seen.mask==0xffffffff && seen.delay==17);
     assert(receive() && seen.unit==4 && !seen.predicted && seen.debits==1 && seen.recovery==1);
     reset(5); input.local=false; send();
@@ -82,7 +82,7 @@ void routing() {
         reset(5); input.missing_ref=true; send(queue); assert(!seen.sent && !seen.queued);
         reset(5); world.m_world_type=6; send(queue); assert(!seen.sent && !seen.queued);
     }
-    reset(5); weapon.item.owner_relation=false; input.inventory=NONE; send(true);
+    reset(5); weapon.item.inventory_state=false; input.inventory=NONE; send(true);
     assert(seen.reference==12 && receive() && !seen.facing);
 }
 
@@ -128,7 +128,7 @@ void hints() {
         reset(mode);
         definition.barrels[0].flags=1<<13;
         weapon.tracked_object_index=3; weapon.tracked_model_target_index=2;
-        owner.unit.targeting.target_object_index=3;
+        owner.unit.aim_assist_data.object_index=3;
         s_simulation_action_projectile_fire_result r[6]{};
         for (int i=0;i<6;++i) {
             r[i].projectile_id=i; r[i].impact_object_index=3; r[i].impact_valid=true;
@@ -148,11 +148,11 @@ void hints() {
             assert(seen.event.impact_targets[0].gamestate_index==(lost ? NONE : 13));
             assert(seen.event.tracked_gamestate_index==(lost ? NONE : 13));
         }
-        weapon.tracked_object_index=NONE; owner.unit.targeting.target_object_index=NONE;
+        weapon.tracked_object_index=NONE; owner.unit.aim_assist_data.object_index=NONE;
         assert(receive() && seen.dispatches==1 && seen.count==(lost ? 1 : 2));
         assert(seen.report.predicted_count==seen.count && seen.report.projectile_count==4);
         assert(weapon.tracked_object_index==(lost ? NONE : 3));
-        assert(owner.unit.targeting.target_object_index==3);
+        assert(owner.unit.aim_assist_data.object_index==3);
         if (!lost) assert(seen.hints[0].projectile_id==0 && seen.hints[0].impact_position.x==12);
         const auto &p=seen.hints[seen.count-1];
         assert(p.projectile_id==2 && p.conical_valid && p.conical_random_seed==125);
@@ -173,12 +173,12 @@ void presentation() {
         reset();
         s_simulation_projectile_impact_effect_event_data a{};
         s_simulation_projectile_object_impact_effect_event_data b{};
-        a.collision_point.x=b.position.x=2; a.material_index=b.material_index=7;
+        a.collision_point.x=b.collision_point.x=2; a.material_index=b.material_index=7;
         long ref=13;
         switch(i) {
-        case 1: a.definition_index=b.definition_index=NONE; break;
-        case 2: a.definition_index=b.definition_index=1; break;
-        case 3: a.material_effect_scale=b.scale=-.1f; break;
+        case 1: a.definition_index=b.projectile_definition_index=NONE; break;
+        case 2: a.definition_index=b.projectile_definition_index=1; break;
+        case 3: a.material_effect_scale=b.material_effect_scale=-.1f; break;
         case 4: a.error=b.error=1.1f; break;
         case 5: a.material_index=b.material_index=9; break;
         case 6: b.node_index=1; break;
@@ -280,7 +280,7 @@ void impact_reports() {
         role(4);
         target.nodes[0].dx=15;
         if (seen.attached_reports) {
-            assert(seen.attached.position.x==2 && seen.attached.position_encoding_type==1);
+            assert(seen.attached.collision_point.x==2 && seen.attached.position_encoding_type==1);
             long ref=13;
             assert(object_effect.apply_game_event(1,&ref,sizeof(seen.attached),&seen.attached));
             assert(seen.effects==1 && seen.effect_ids[0]==42 && seen.x==17);

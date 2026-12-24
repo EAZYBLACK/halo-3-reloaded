@@ -137,10 +137,10 @@ void *implicit_geometry_new_primitive(int object_index, const void *color, const
 {
     void *result = 0;
     s_implicit_geometry_globals *globals = (s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
-    int count = globals->count;
+    int count = globals->implicit_object_count;
     if (count < 64) {
-        s_implicit_geometry_primitive *primitive = &globals->primitives[count];
-        globals->count = count + 1;
+        s_implicit_geometry_primitive *primitive = &globals->implicit_objects[count];
+        globals->implicit_object_count = count + 1;
         primitive->render_method_index = object_index;
         primitive->color = *(const real_argb_color *)color;
         primitive->transform = *(const real_matrix4x3 *)transform;

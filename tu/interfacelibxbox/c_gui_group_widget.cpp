@@ -241,11 +241,11 @@ void c_gui_list_widget::add_definition_fields(const s_list_widget_definition *de
     }
     if (definition->previous.index != -1 && definition->previous.index != 0)
     {
-        m_definition.more_items_preceeding_bitmap_index = definition->previous.index;
+        m_definition.previous_indicator_bitmap_reference_index = definition->previous.index;
     }
     if (definition->next.index != -1 && definition->next.index != 0)
     {
-        m_definition.more_items_following_bitmap_index = definition->next.index;
+        m_definition.next_indicator_bitmap_reference_index = definition->next.index;
     }
 }
 

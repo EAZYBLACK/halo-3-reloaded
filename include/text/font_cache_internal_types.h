@@ -5,15 +5,15 @@
 #include "memory/byte_swapping_types.h"
 struct s_font_cache_channel
 {
-    int handle;
-    long creation_frame;
-    long read_complete_frame;
-    int state;
-    int pending;
-    c_synchronized_long read_count;
-    c_synchronized_long write_count;
-    int size;
-    char data[32768];
+    int package_index;
+    long package_allocation_time;
+    long package_loaded_time;
+    int package_last_used_time;
+    int async_task;
+    c_synchronized_long async_task_bytes_read;
+    c_synchronized_long async_task_complete;
+    int status;
+    char package[32768];
 };
 struct s_font_cache_channel_block { c_synchronized_long active; long reserved; s_font_cache_channel channels[8]; };
 

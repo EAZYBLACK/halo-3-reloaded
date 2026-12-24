@@ -107,9 +107,9 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
     d.ranked_won = bot_profile_pin(s.ranked_won, 0, 0x1ffff);
     d.unranked_played = bot_profile_pin(s.unranked_played, 0, 0x1ffff);
     d.unranked_completed = bot_profile_pin(s.unranked_completed, 0, 0x1ffff);
-    d.unranked_won = bot_profile_pin(s.unranked_won, 0, 0x1ffff);
+    d.hopper_experience_base = bot_profile_pin(s.unranked_won, 0, 0x1ffff);
     d.custom_completed = bot_profile_pin(s.custom_completed, 0, 0x1ffff);
-    d.custom_won = bot_profile_pin(s.custom_won, 0, 0x1ffff);
+    d.hopper_experience_penalty = bot_profile_pin(s.custom_won, 0, 0x1ffff);
     d.first_played = s.first_played > 0 ? s.first_played : now;
     d.last_played = s.last_played > 0 ? s.last_played : now;
 

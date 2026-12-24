@@ -151,12 +151,12 @@ static __forceinline void vehicle_type_alien_scout_initialize_creation_data(s_ef
   creation_data->definition_index = definition_index;
   creation_data->effect_vector_count = vector_count;
   creation_data->effect_vectors = vectors;
-  creation_data->plane = plane;
+  creation_data->location_constraint_plane = plane;
   alien_scout_clear_creation_flags(&creation_data->flags);
   if (deterministic == _effect_deterministic)
     alien_scout_set_creation_flag(&creation_data->flags, _effect_creation_deterministic_bit, true);
   if (hint)
-    creation_data->location_hint = *hint;
+    creation_data->location = *hint;
 }
 
 static __forceinline void vehicle_type_alien_scout_create_effect(c_tag_index definition_index, const s_damage_owner *damage_owner,
@@ -170,13 +170,13 @@ static __forceinline void vehicle_type_alien_scout_create_effect(c_tag_index def
   if (damage_owner)
     creation_data.damage_owner = *damage_owner;
   if (velocity)
-    creation_data.velocity = *velocity;
+    creation_data.translational_velocity = *velocity;
   creation_data.scale_a = scale;
-  creation_data.parent_effect_index = parent_effect_index;
+  creation_data.input_marker_name = parent_effect_index;
   creation_data.scale_b = boost;
-  creation_data.reserved58 = (long)(ptrdiff_t)field;
-  creation_data.reserved54 = (long)(ptrdiff_t)color;
-  creation_data.region_permutation_index = region_permutation_index;
+  creation_data.impulse_field = (long)(ptrdiff_t)field;
+  creation_data.color = (long)(ptrdiff_t)color;
+  creation_data.overload_behavior_flags = region_permutation_index;
   effect_new_from_creation_data(&creation_data);
 }
 
@@ -185,7 +185,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
 {
   unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, 2);
   const vehicle_definition *definition = (const vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
-  if (definition->effect.index != -1 && vehicle->unit.seat_acceleration_fractions[0] > 0.0f)
+  if (definition->effect.index != -1 && vehicle->unit.seat_power[0] > 0.0f)
   {
     object_marker markers[16];
     long marker_count = internal_object_get_markers_by_string_id(vehicle_index, 175, markers, 16, false);
@@ -201,7 +201,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
       scale_vector3d(&random_direction, 1.0f, &velocity);
       if (collision_test_vector(k_collision_test_structure_and_water, false, &marker->matrix.position, &velocity, vehicle_index, -1, -1, &collision))
       {
-        float scale = PIN((0.0f - marker->matrix.forward.k) * (1.0f - collision.fraction) * vehicle->unit.seat_acceleration_fractions[0], 0.0f, 1.0f);
+        float scale = PIN((0.0f - marker->matrix.forward.k) * (1.0f - collision.fraction) * vehicle->unit.seat_power[0], 0.0f, 1.0f);
         if (scale > 0.0f)
         {
           effect_vector_field field;
@@ -520,11 +520,11 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   for (long index = 0; index < physics->anti_gravity_points.count; ++index) {
     const s_havok_vehicle_anti_gravity_point_definition *point =
         TAG_BLOCK_GET_ELEMENT(&physics->anti_gravity_points, index, s_havok_vehicle_anti_gravity_point_definition);
-    instance->anti_gravity_points[index].strength = physics_scale;
+    instance->anti_gravity_points[index].antigrav_fraction = physics_scale;
     if (TEST_BIT(point->flags, 0) && point->damage_source_region_index >= 0 && point->damage_source_region_index < region_count)
-      instance->anti_gravity_points[index].oscillation = point->runtime_damage_state_errors[region_information[point->damage_source_region_index].state];
+      instance->anti_gravity_points[index].antigrav_error = point->runtime_damage_state_errors[region_information[point->damage_source_region_index].state];
     else
-      instance->anti_gravity_points[index].oscillation = 0.0f;
+      instance->anti_gravity_points[index].antigrav_error = 0.0f;
   }
   instance->steering = m_steering;
   havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &force, &torque, 0);

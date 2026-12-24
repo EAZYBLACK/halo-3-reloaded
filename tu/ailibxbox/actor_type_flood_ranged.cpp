@@ -63,7 +63,7 @@ static __forceinline bool flood_ranged_stimulus_clear(long index, long stimulus)
     bool result = false;
     for (short i = 0; i < 5; i++)
     {
-        s_stimulus *entry = &actor->stimuli[i];
+        s_stimulus *entry = &actor->behavior_stimulus[i];
         if (entry->type == stimulus)
         {
             flood_ranged_stimulus_remove(actor, entry);
@@ -117,7 +117,7 @@ bool ranged_morph_perform(long actor_index, c_behavior_state *state)
     {
         reached = true;
     }
-    else if (actor->uncovering)
+    else if (actor->pathfinding_timeslice)
     {
         if (pureform_pathfind_to_firing_position(actor_index, target_form, &reached, &failed, &distance, true, true) && !reached)
         {
@@ -228,9 +228,9 @@ void ranged_turtle_control(long actor_index, c_behavior_state *behavior_state)
 static __forceinline char *flood_ranged_prop_view_get(const prop_ref_datum *ref)
 {
     char *result = 0;
-    if (ref->view_index != -1)
+    if (ref->tracking_index != -1)
     {
-        tracking_datum *view = (tracking_datum *)(tls_prop_data()->data + (ref->view_index & 0xffff) * sizeof(tracking_datum));
+        tracking_datum *view = (tracking_datum *)(tls_prop_data()->data + (ref->tracking_index & 0xffff) * sizeof(tracking_datum));
         if (view)
             result = view->view;
     }
@@ -263,7 +263,7 @@ short ranged_morph_get_desire(long actor_index, const s_behavior_input *input, c
             if ((unsigned int)form == 2)
                 ::actor_morph_impl(actor_index, _pureform_stalker, actor->morph.pending_form_propagate, true);
         }
-        else if (actor->uncovering)
+        else if (actor->pathfinding_timeslice)
         {
             result = 3;
         }
@@ -276,7 +276,7 @@ bool pureform_ranged_uncover_perform(long actor_index, c_behavior_state *state)
     actor_datum *actor = flood_ranged_actor_get(actor_index);
     bool result = true;
 
-    if (actor->uncovering)
+    if (actor->pathfinding_timeslice)
     {
         if (pureform_pathfind_to_firing_position(actor_index, _pureform_ranged, 0, 0, 0, false, false))
         {

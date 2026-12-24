@@ -94,11 +94,11 @@ private:
 };
 
 typedef char terminal_flags_offset[(offsetof(s_terminal_datum, flags) == 0x228) ? 1 : -1];
-typedef char terminal_state_ticks_offset[(offsetof(s_terminal_datum, state_ticks) == 0x22c) ? 1 : -1];
-typedef char terminal_screen_state_ticks_offset[(offsetof(s_terminal_datum, screen_state_ticks) == 0x230) ? 1 : -1];
-typedef char terminal_reading_ticks_offset[(offsetof(s_terminal_datum, reading_ticks) == 0x25a) ? 1 : -1];
-typedef char terminal_seek_start_position_offset[(offsetof(s_terminal_datum, seek_start_position) == 0x284) ? 1 : -1];
-typedef char terminal_final_screen_state_offset[(offsetof(s_terminal_datum, final_screen_state) == 0x29c) ? 1 : -1];
+typedef char terminal_state_timer_offset[(offsetof(s_terminal_datum, state_timer) == 0x22c) ? 1 : -1];
+typedef char terminal_screen_state_timer_offset[(offsetof(s_terminal_datum, screen_state_timer) == 0x230) ? 1 : -1];
+typedef char terminal_reading_mode_transition_ticks_offset[(offsetof(s_terminal_datum, reading_mode_transition_ticks) == 0x25a) ? 1 : -1];
+typedef char terminal_seek_initial_position_offset[(offsetof(s_terminal_datum, seek_initial_position) == 0x284) ? 1 : -1];
+typedef char terminal_can_exit_offset[(offsetof(s_terminal_datum, can_exit) == 0x29c) ? 1 : -1];
 
 void c_load_terminal_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
@@ -128,35 +128,35 @@ bool terminal_new(long terminal_index, object_placement_data *placement, bool *)
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     terminal->flags = 0;
     terminal->state = _terminal_state_default;
-    terminal->state_ticks = 0;
-    terminal->hidden_object_index = -1;
+    terminal->state_timer = 0;
+    terminal->reader_unit_index = -1;
     terminal->screen_state = 0;
-    float *orientation = &terminal->orientation.i;
+    float *orientation = &terminal->activation_error_and_frame_color_values.i;
     orientation[0] = 0.0f;
     orientation[1] = 0.0f;
-    terminal->screen_state_ticks = 0;
+    terminal->screen_state_timer = 0;
     orientation[2] = 0.0f;
-    terminal->velocity = *global_zero_vector2d;
+    terminal->scroll_velocity = *global_zero_vector2d;
     real_point2d origin = *global_origin2d;
-    terminal->reading_transition = 0.0f;
+    terminal->reading_mode = 0.0f;
     terminal->overlay_intensity = 0.0f;
-    terminal->reading_mode = false;
-    terminal->hex_intensity_limit = 1.0f;
-    terminal->reading_ticks = 0;
-    terminal->reading_duration = 0;
-    terminal->seeking = false;
-    terminal->position = origin;
-    terminal->seek_finished = false;
-    terminal->seeking_zero = false;
+    terminal->desired_reading_mode = false;
+    terminal->hex_intensity = 1.0f;
+    terminal->reading_mode_transition_ticks = 0;
+    terminal->reading_mode_max_transition_ticks = 0;
+    terminal->currently_seeking = false;
+    terminal->scroll_position = origin;
+    terminal->finished_seek = false;
+    terminal->seek_transitioning_to_zero = false;
+    terminal->seek_transition_ticks = 0;
+    terminal->seek_transition_max_ticks = 0;
     terminal->seek_ticks = 0;
-    terminal->seek_duration = 0;
-    terminal->seek_end_duration = 0;
-    terminal->seek_velocity = *global_zero_vector2d;
-    terminal->seek_start_velocity = *global_zero_vector2d;
-    terminal->seek_acceleration = *global_zero_vector2d;
+    terminal->seek_desired_velocity = *global_zero_vector2d;
+    terminal->seek_original_velocity = *global_zero_vector2d;
+    terminal->seek_b = *global_zero_vector2d;
     real_vector2d jerk = *global_zero_vector2d;
-    terminal->final_screen_state = false;
-    terminal->seek_jerk = jerk;
+    terminal->can_exit = false;
+    terminal->seek_c = jerk;
     return true;
 }
 
@@ -168,7 +168,7 @@ extern "C" void terminal_close(long terminal_index)
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_terminal_screen);
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
-    players_globals->suppressed = false;
+    players_globals->reading_terminal = false;
     player_control_globals->action_test_flags &= ~0x4000000;
     float value_a = camera_fx_globals->current_a;
     camera_fx_animate_exposure(value_a, value_a, camera_fx_globals->current_b, 0.0f, 0.5f);
@@ -176,12 +176,12 @@ extern "C" void terminal_close(long terminal_index)
     if (sound_index != -1)
         scripted_sound_new_internal(sound_index, terminal_index, 1.0f, k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, -1, 0);
     director_script_camera(false);
-    g_chud_scripting_globals->scripting.enabled = true;
-    if (terminal->hidden_object_index != -1)
-        object_set_hidden(terminal->hidden_object_index, false);
+    g_chud_scripting_globals->scripting.show_all = true;
+    if (terminal->reader_unit_index != -1)
+        object_set_hidden(terminal->reader_unit_index, false);
     terminal = (s_terminal_datum *)object_get(terminal_index);
     terminal->screen_state = 0;
-    terminal->screen_state_ticks = 0;
+    terminal->screen_state_timer = 0;
 }
 
 // @address 0x37bd20 terminal_is_unread
@@ -198,29 +198,29 @@ extern "C" unsigned char terminal_is_unread(int terminal_index)
 void terminal_seek(long terminal_index, float time, float speed, float end_time)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
-    device_terminals_seek_direction(speed, &terminal->seek_velocity);
-    terminal->seek_start_velocity = terminal->velocity;
-    terminal->seek_ticks = 0;
-    terminal->seek_duration = (short)game_seconds_to_ticks_round(time);
-    terminal->seek_end_duration = (short)game_seconds_to_ticks_round(end_time);
-    terminal->seeking = true;
-    terminal->seek_finished = false;
-    terminal->seeking_zero = false;
+    device_terminals_seek_direction(speed, &terminal->seek_desired_velocity);
+    terminal->seek_original_velocity = terminal->scroll_velocity;
+    terminal->seek_transition_ticks = 0;
+    terminal->seek_transition_max_ticks = (short)game_seconds_to_ticks_round(time);
+    terminal->seek_ticks = (short)game_seconds_to_ticks_round(end_time);
+    terminal->currently_seeking = true;
+    terminal->finished_seek = false;
+    terminal->seek_transitioning_to_zero = false;
 }
 
 void terminal_seek_to_zero(long terminal_index, float time)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
-    terminal->seek_start_velocity = terminal->velocity;
-    terminal->seek_velocity = *global_zero_vector2d;
+    terminal->seek_original_velocity = terminal->scroll_velocity;
+    terminal->seek_desired_velocity = *global_zero_vector2d;
+    terminal->seek_transition_ticks = 0;
+    terminal->seek_transition_max_ticks = (short)game_seconds_to_ticks_round(time);
     terminal->seek_ticks = 0;
-    terminal->seek_duration = (short)game_seconds_to_ticks_round(time);
-    terminal->seek_end_duration = 0;
-    terminal->seek_finished = false;
-    terminal->seeking_zero = true;
-    time = (float)terminal->seek_duration * tls_game_time_globals()->tick_length;
-    bool negative_x = terminal->velocity.i < 0.0f;
-    bool negative_y = terminal->velocity.j < 0.0f;
+    terminal->finished_seek = false;
+    terminal->seek_transitioning_to_zero = true;
+    time = (float)terminal->seek_transition_max_ticks * tls_game_time_globals()->tick_length;
+    bool negative_x = terminal->scroll_velocity.i < 0.0f;
+    bool negative_y = terminal->scroll_velocity.j < 0.0f;
     float offset_x = negative_x ? -0.625f : 0.375f;
     float offset_y = negative_y ? -0.625f : 0.375f;
 #if defined(PORT_MACOS_ARM64)
@@ -231,34 +231,34 @@ void terminal_seek_to_zero(long terminal_index, float time)
     short turns_x = (short)PIN(wide_turns_x, -32768L, 32767L);
     short turns_y = (short)PIN(wide_turns_y, -32768L, 32767L);
 #else
-    short turns_x = (short)(terminal->velocity.i * time * 0.75f);
-    short turns_y = (short)(terminal->velocity.j * time * 0.75f);
+    short turns_x = (short)(terminal->scroll_velocity.i * time * 0.75f);
+    short turns_y = (short)(terminal->scroll_velocity.j * time * 0.75f);
 #endif
     if (negative_x) turns_x = -turns_x;
     if (negative_y) turns_y = -turns_y;
     real_point2d destination = { (float)turns_x + offset_x, (float)turns_y + offset_y };
-    terminal->seek_start_position = terminal->position;
+    terminal->seek_initial_position = terminal->scroll_position;
     float time_squared = time * time;
     float time_cubed = time_squared * time;
     real_vector2d displacement;
-    vector_from_points2d(&terminal->seek_start_position, &destination, &displacement);
-    float jerk_x = terminal->seek_start_velocity.i / time_squared - displacement.i / time_cubed * 2.0f;
-    float acceleration_x = terminal->seek_start_velocity.i / time * -0.5f - jerk_x * time * 1.5f;
-    terminal->seek_acceleration.i = acceleration_x;
-    terminal->seek_jerk.i = jerk_x;
-    float jerk_y = terminal->seek_start_velocity.j / time_squared - displacement.j / time_cubed * 2.0f;
-    float acceleration_y = terminal->seek_start_velocity.j / time * -0.5f - jerk_y * time * 1.5f;
-    terminal->seek_acceleration.j = acceleration_y;
-    terminal->seek_jerk.j = jerk_y;
+    vector_from_points2d(&terminal->seek_initial_position, &destination, &displacement);
+    float jerk_x = terminal->seek_original_velocity.i / time_squared - displacement.i / time_cubed * 2.0f;
+    float acceleration_x = terminal->seek_original_velocity.i / time * -0.5f - jerk_x * time * 1.5f;
+    terminal->seek_b.i = acceleration_x;
+    terminal->seek_c.i = jerk_x;
+    float jerk_y = terminal->seek_original_velocity.j / time_squared - displacement.j / time_cubed * 2.0f;
+    float acceleration_y = terminal->seek_original_velocity.j / time * -0.5f - jerk_y * time * 1.5f;
+    terminal->seek_b.j = acceleration_y;
+    terminal->seek_c.j = jerk_y;
 }
 
 bool terminal_get_reading_mode(long terminal_index)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
-    if (terminal->reading_duration == terminal->reading_ticks)
-        return terminal->reading_mode;
+    if (terminal->reading_mode_max_transition_ticks == terminal->reading_mode_transition_ticks)
+        return terminal->desired_reading_mode;
     else
-        return !terminal->reading_mode;
+        return !terminal->desired_reading_mode;
 }
 
 static __forceinline bool device_terminals_controller_flag_test(const c_controller_interface *controller, long bit)
@@ -312,16 +312,16 @@ bool terminal_compute_function_value(long terminal_index, long function_index, l
     switch (function_index)
     {
     case _string_id_terminal_error:
-        result = terminal->orientation.j;
+        result = terminal->activation_error_and_frame_color_values.j;
         break;
     case _string_id_activation:
-        result = terminal->orientation.i;
+        result = terminal->activation_error_and_frame_color_values.i;
         break;
     case _string_id_layer0_x:
-        result = terminal->position.x;
+        result = terminal->scroll_position.x;
         break;
     case _string_id_layer0_y:
-        result = terminal->position.y;
+        result = terminal->scroll_position.y;
         break;
     case _string_id_layer1_x:
         result = g_terminal_layer1_x;
@@ -330,19 +330,19 @@ bool terminal_compute_function_value(long terminal_index, long function_index, l
         result = g_terminal_layer1_y;
         break;
     case _string_id_hex_intensity:
-        result = terminal->orientation.i <= terminal->hex_intensity_limit ? terminal->orientation.i : terminal->hex_intensity_limit;
+        result = terminal->activation_error_and_frame_color_values.i <= terminal->hex_intensity ? terminal->activation_error_and_frame_color_values.i : terminal->hex_intensity;
         break;
     case _string_id_overlay_intensity:
         result = terminal->overlay_intensity;
         break;
     case _string_id_reading_mode:
-        result = terminal->reading_transition;
+        result = terminal->reading_mode;
         break;
     case _string_id_frame_color:
-        result = terminal->orientation.k;
+        result = terminal->activation_error_and_frame_color_values.k;
         break;
     case _string_id_scroll_speed:
-        result = sqrtf(terminal->velocity.i * terminal->velocity.i + terminal->velocity.j * terminal->velocity.j) * 0.16666667f;
+        result = sqrtf(terminal->scroll_velocity.i * terminal->scroll_velocity.i + terminal->scroll_velocity.j * terminal->scroll_velocity.j) * 0.16666667f;
         break;
     default:
         valid = false;
@@ -452,26 +452,26 @@ static __forceinline long device_terminals_get_label(const long *const &labels, 
 static __forceinline void device_terminals_set_reading_mode(long terminal_index, bool reading, short duration)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
-    if (terminal->reading_mode != reading)
+    if (terminal->desired_reading_mode != reading)
     {
-        terminal->reading_mode = reading;
-        terminal->reading_duration = duration;
-        terminal->reading_ticks = 0;
+        terminal->desired_reading_mode = reading;
+        terminal->reading_mode_max_transition_ticks = duration;
+        terminal->reading_mode_transition_ticks = 0;
     }
     if (reading)
-        terminal->seeking = false;
+        terminal->currently_seeking = false;
 }
 
 static __forceinline void device_terminals_set_screen_state(long terminal_index, short state)
 {
     s_terminal_datum *terminal = (s_terminal_datum *)object_get(terminal_index);
     terminal->screen_state = state;
-    terminal->screen_state_ticks = 0;
+    terminal->screen_state_timer = 0;
 }
 
 static __forceinline void device_terminals_stop_seeking(long terminal_index)
 {
-    ((s_terminal_datum *)object_get(terminal_index))->seeking = false;
+    ((s_terminal_datum *)object_get(terminal_index))->currently_seeking = false;
 }
 
 static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_terminal *terminal)
@@ -495,16 +495,16 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     if (difficulty >= 0 && difficulty < 4)
         display = &definition->displays[difficulty];
     terminal->m_state = 3;
-    terminal->m_selected_index = 0;
-    terminal->m_state_ticks = 0;
+    terminal->m_screen_index = 0;
+    terminal->m_state_timer = 0;
     gui_screen_terminal_set_selected_string(terminal, 0);
-    terminal->m_countdown = (short)game_seconds_to_ticks_round(1.0f);
+    terminal->m_prescreen_delay_ticks = (short)game_seconds_to_ticks_round(1.0f);
     child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, 0x104ce);
     child->set_visible(false);
     child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104db);
     icon_flags = 0;
     if (display)
-        icon_flags = display->visible_images_b;
+        icon_flags = display->story_content_flags;
     if (child)
         child->set_visible(true);
     for (i = 0; i < 3; ++i)
@@ -533,7 +533,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
         return;
     image_widget = (c_gui_custom_bitmap_widget *)child;
     image_index = -1;
-    image_id = display->image_b;
+    image_id = display->story_image_frame_index;
     if (image_id != 0xffff)
         image_index = (short)image_id;
     else
@@ -617,7 +617,7 @@ bool terminal_update(long terminal_index)
         }
         break;
     case 1:
-        if (terminal->state_ticks > device_terminals_update_seconds_to_ticks_round(device_terminals_activation_seconds, half_tick))
+        if (terminal->state_timer > device_terminals_update_seconds_to_ticks_round(device_terminals_activation_seconds, half_tick))
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_load_terminal_screen_message), 0, 0);
             c_load_terminal_screen_message *message =
@@ -629,7 +629,7 @@ bool terminal_update(long terminal_index)
         }
         break;
     case 2:
-        if (terminal->state_ticks > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->action_test_flags, 26))
+        if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->action_test_flags, 26))
         {
             terminal_close(terminal_index);
             new_state = 0;
@@ -639,33 +639,33 @@ bool terminal_update(long terminal_index)
     if (new_state != old_state)
     {
         terminal->state = (e_terminal_state)new_state;
-        terminal->state_ticks = 0;
+        terminal->state_timer = 0;
     }
-    else if (terminal->state_ticks < 0x7fff)
-        ++terminal->state_ticks;
+    else if (terminal->state_timer < 0x7fff)
+        ++terminal->state_timer;
 
     switch (terminal->state)
     {
     case 0:
-        if (terminal->orientation.i > 0.0f)
+        if (terminal->activation_error_and_frame_color_values.i > 0.0f)
         {
             short duration = (short)device_terminals_update_seconds_to_ticks_round(k_real_two, half_tick);
-            if (terminal->state_ticks > duration)
-                terminal->orientation.i = 0.0f;
+            if (terminal->state_timer > duration)
+                terminal->activation_error_and_frame_color_values.i = 0.0f;
             else
-                terminal->orientation.i = k_real_one - (float)terminal->state_ticks / (float)duration;
+                terminal->activation_error_and_frame_color_values.i = k_real_one - (float)terminal->state_timer / (float)duration;
         }
         else
-            terminal->orientation.i = 0.0f;
-        terminal->orientation.k = 0.0f;
+            terminal->activation_error_and_frame_color_values.i = 0.0f;
+        terminal->activation_error_and_frame_color_values.k = 0.0f;
         break;
     case 1:
-        terminal->orientation.i = (float)terminal->state_ticks /
+        terminal->activation_error_and_frame_color_values.i = (float)terminal->state_timer /
             (float)device_terminals_update_seconds_to_ticks_round(device_terminals_activation_seconds, half_tick);
-        terminal->orientation.k = (k_real_one - terminal->orientation.i) * k_real_third + 0.666f;
+        terminal->activation_error_and_frame_color_values.k = (k_real_one - terminal->activation_error_and_frame_color_values.i) * k_real_third + 0.666f;
         break;
     case 2:
-        terminal->orientation.i = k_real_one;
+        terminal->activation_error_and_frame_color_values.i = k_real_one;
         break;
     }
 
@@ -684,18 +684,18 @@ bool terminal_update(long terminal_index)
             device_terminals_set_reading_mode(terminal_index, false, (short)device_terminals_update_seconds_to_ticks_round(k_real_one, half_tick));
             break;
         case 1:
-            if (terminal->screen_state_ticks < device_terminals_update_seconds_to_ticks_round(device_terminals_activation_seconds, half_tick))
+            if (terminal->screen_state_timer < device_terminals_update_seconds_to_ticks_round(device_terminals_activation_seconds, half_tick))
             {
-                if (!terminal->seeking || terminal->seek_finished)
+                if (!terminal->currently_seeking || terminal->finished_seek)
                 {
                     float time = device_terminals_update_random_range(tls_random_seed(), device_terminals_seek_seconds, 3.5f, random_scale);
                     float speed = device_terminals_update_random_range(tls_random_seed(), device_terminals_seek_speed, 0.5f, random_scale);
                     terminal_seek(terminal_index, time, speed, 0.0f);
                 }
             }
-            else if (terminal->seek_finished)
+            else if (terminal->finished_seek)
             {
-                if (!terminal->seeking_zero)
+                if (!terminal->seek_transitioning_to_zero)
                 {
                     float time = device_terminals_update_random_range(tls_random_seed(), device_terminals_seek_seconds, 3.5f, random_scale);
                     terminal_seek_to_zero(terminal_index, time);
@@ -710,7 +710,7 @@ bool terminal_update(long terminal_index)
             if (terminal_get_reading_mode(terminal_index) && screen)
                 gui_screen_terminal_set_state(screen, 1);
             if (!device_terminals_update_flag_test(terminal->flags, 3) &&
-                terminal->screen_state_ticks > device_terminals_update_seconds_to_ticks_round(device_terminals_reading_delay_seconds, half_tick))
+                terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(device_terminals_reading_delay_seconds, half_tick))
             {
                 new_screen_state = 3;
                 if (definition->reading_sound.index != -1)
@@ -719,8 +719,8 @@ bool terminal_update(long terminal_index)
                         definition->reading_sound.index, terminal_index, *(const real_decibel *)&device_terminals_zero_decibels);
                 }
             }
-            terminal->orientation.j = 0.0f;
-            terminal->orientation.k = terminal->reading_transition * orientation_scale + 0.666f;
+            terminal->activation_error_and_frame_color_values.j = 0.0f;
+            terminal->activation_error_and_frame_color_values.k = terminal->reading_mode * orientation_scale + 0.666f;
             break;
         case 3:
         {
@@ -732,17 +732,17 @@ bool terminal_update(long terminal_index)
             }
             else
                 duration = device_terminals_scroll_seconds;
-            terminal->orientation.j = k_real_one;
-            terminal->orientation.k = orientation_scale;
+            terminal->activation_error_and_frame_color_values.j = k_real_one;
+            terminal->activation_error_and_frame_color_values.k = orientation_scale;
             if (!terminal_is_unread(terminal_index))
             {
-                if (terminal->screen_state_ticks > device_terminals_update_half_seconds_to_ticks_round(duration, half_tick))
+                if (terminal->screen_state_timer > device_terminals_update_half_seconds_to_ticks_round(duration, half_tick))
                 {
                     new_screen_state = 2;
                     terminal->flags |= 8;
                 }
             }
-            else if (terminal->screen_state_ticks > device_terminals_update_seconds_to_ticks_round(duration, half_tick))
+            else if (terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(duration, half_tick))
                 new_screen_state = 4;
             break;
         }
@@ -752,11 +752,11 @@ bool terminal_update(long terminal_index)
             device_terminals_set_reading_mode(terminal_index, false, (short)device_terminals_update_seconds_to_ticks_round(k_real_one, half_tick));
             if (!terminal_get_reading_mode(terminal_index))
             {
-                if (!terminal->seeking)
+                if (!terminal->currently_seeking)
                     terminal_seek(terminal_index, device_terminals_exit_seek_seconds, device_terminals_exit_seek_speed, device_terminals_activation_seconds);
-                else if (terminal->seek_finished)
+                else if (terminal->finished_seek)
                 {
-                    if (!terminal->seeking_zero)
+                    if (!terminal->seek_transitioning_to_zero)
                         terminal_seek_to_zero(terminal_index, device_terminals_exit_seek_seconds);
                     else
                     {
@@ -765,8 +765,8 @@ bool terminal_update(long terminal_index)
                     }
                 }
             }
-            terminal->orientation.j = terminal->reading_transition;
-            terminal->orientation.k = (k_real_one - terminal->reading_transition + k_real_one) * orientation_scale;
+            terminal->activation_error_and_frame_color_values.j = terminal->reading_mode;
+            terminal->activation_error_and_frame_color_values.k = (k_real_one - terminal->reading_mode + k_real_one) * orientation_scale;
             break;
         case 5:
             device_terminals_set_reading_mode(
@@ -775,9 +775,9 @@ bool terminal_update(long terminal_index)
             {
                 if (screen)
                     device_terminals_screen_set_final_state(screen);
-                terminal->final_screen_state = true;
+                terminal->can_exit = true;
             }
-            terminal->orientation.k = terminal->reading_transition * orientation_scale + 0.666f;
+            terminal->activation_error_and_frame_color_values.k = terminal->reading_mode * orientation_scale + 0.666f;
             break;
         }
         if (new_screen_state != old_screen_state)
@@ -785,76 +785,76 @@ bool terminal_update(long terminal_index)
             device_terminals_set_screen_state(terminal_index, new_screen_state);
             update_screen = true;
         }
-        else if (terminal->screen_state_ticks < 0x7fff)
-            ++terminal->screen_state_ticks;
+        else if (terminal->screen_state_timer < 0x7fff)
+            ++terminal->screen_state_timer;
     }
 
     if (terminal->state == _terminal_state_activating || terminal->state == _terminal_state_ui)
     {
-        if (terminal->seek_ticks < terminal->seek_duration)
+        if (terminal->seek_transition_ticks < terminal->seek_transition_max_ticks)
         {
-            ++terminal->seek_ticks;
-            if (terminal->seeking_zero)
+            ++terminal->seek_transition_ticks;
+            if (terminal->seek_transitioning_to_zero)
             {
-                float time = (float)terminal->seek_ticks * tls_game_time_globals()->tick_length;
+                float time = (float)terminal->seek_transition_ticks * tls_game_time_globals()->tick_length;
                 float time_squared = time * time;
                 float time_cubed = time_squared * time;
-                float acceleration_i = terminal->seek_acceleration.i;
-                float jerk_i = terminal->seek_jerk.i;
-                float start_x = terminal->seek_start_position.x;
-                float start_velocity_i = terminal->seek_start_velocity.i;
-                float acceleration_j = terminal->seek_acceleration.j;
-                float jerk_j = terminal->seek_jerk.j;
-                float start_y = terminal->seek_start_position.y;
-                float start_velocity_j = terminal->seek_start_velocity.j;
-                terminal->velocity.i = jerk_i * time_squared * 3.0f + acceleration_i * time * 2.0f + start_velocity_i;
-                terminal->velocity.j = jerk_j * time_squared * 3.0f + acceleration_j * time * 2.0f + start_velocity_j;
-                terminal->position.x = (acceleration_i * time_squared + (jerk_i * time_cubed + start_velocity_i * time)) + start_x;
-                terminal->position.y = (acceleration_j * time_squared + (jerk_j * time_cubed + start_velocity_j * time)) + start_y;
+                float acceleration_i = terminal->seek_b.i;
+                float jerk_i = terminal->seek_c.i;
+                float start_x = terminal->seek_initial_position.x;
+                float start_velocity_i = terminal->seek_original_velocity.i;
+                float acceleration_j = terminal->seek_b.j;
+                float jerk_j = terminal->seek_c.j;
+                float start_y = terminal->seek_initial_position.y;
+                float start_velocity_j = terminal->seek_original_velocity.j;
+                terminal->scroll_velocity.i = jerk_i * time_squared * 3.0f + acceleration_i * time * 2.0f + start_velocity_i;
+                terminal->scroll_velocity.j = jerk_j * time_squared * 3.0f + acceleration_j * time * 2.0f + start_velocity_j;
+                terminal->scroll_position.x = (acceleration_i * time_squared + (jerk_i * time_cubed + start_velocity_i * time)) + start_x;
+                terminal->scroll_position.y = (acceleration_j * time_squared + (jerk_j * time_cubed + start_velocity_j * time)) + start_y;
             }
             else
             {
-                float seek_fraction = (float)terminal->seek_ticks / (float)terminal->seek_duration;
+                float seek_fraction = (float)terminal->seek_transition_ticks / (float)terminal->seek_transition_max_ticks;
                 real_vector2d velocity_change;
-                subtract_vectors2d(&terminal->seek_velocity, &terminal->seek_start_velocity, &velocity_change);
-                point_from_line2d(&terminal->seek_start_velocity, &velocity_change, seek_fraction, &terminal->velocity);
+                subtract_vectors2d(&terminal->seek_desired_velocity, &terminal->seek_original_velocity, &velocity_change);
+                point_from_line2d(&terminal->seek_original_velocity, &velocity_change, seek_fraction, &terminal->scroll_velocity);
             }
         }
         else
         {
-            terminal->velocity = terminal->seek_velocity;
-            if (terminal->seek_end_duration > 0)
-                --terminal->seek_end_duration;
-            if (terminal->seek_end_duration <= 0)
-                terminal->seek_finished = true;
+            terminal->scroll_velocity = terminal->seek_desired_velocity;
+            if (terminal->seek_ticks > 0)
+                --terminal->seek_ticks;
+            if (terminal->seek_ticks <= 0)
+                terminal->finished_seek = true;
         }
-        point_from_line2d(&terminal->position, &terminal->velocity, tls_game_time_globals()->tick_length, &terminal->position);
-        float x = fmod(terminal->position.x, k_real_one);
-        float y = fmod(terminal->position.y, k_real_one);
+        point_from_line2d(&terminal->scroll_position, &terminal->scroll_velocity, tls_game_time_globals()->tick_length, &terminal->scroll_position);
+        float x = fmod(terminal->scroll_position.x, k_real_one);
+        float y = fmod(terminal->scroll_position.y, k_real_one);
         if (x < 0.0f)
             x += 1.0f;
         if (y < 0.0f)
             y += 1.0f;
-        terminal->position.x = PIN(x, 0.0f, 1.0f);
-        terminal->position.y = PIN(y, 0.0f, 1.0f);
+        terminal->scroll_position.x = PIN(x, 0.0f, 1.0f);
+        terminal->scroll_position.y = PIN(y, 0.0f, 1.0f);
     }
     else
-        terminal->velocity = *global_zero_vector2d;
+        terminal->scroll_velocity = *global_zero_vector2d;
 
     float reading_fraction;
-    if ((short)terminal->reading_ticks < (short)terminal->reading_duration)
+    if ((short)terminal->reading_mode_transition_ticks < (short)terminal->reading_mode_max_transition_ticks)
     {
-        ++terminal->reading_ticks;
-        reading_fraction = (float)(short)terminal->reading_ticks / (float)(short)terminal->reading_duration;
-        if (!terminal->reading_mode)
+        ++terminal->reading_mode_transition_ticks;
+        reading_fraction = (float)(short)terminal->reading_mode_transition_ticks / (float)(short)terminal->reading_mode_max_transition_ticks;
+        if (!terminal->desired_reading_mode)
             reading_fraction = 1.0f - reading_fraction;
     }
     else
-        reading_fraction = terminal->reading_mode ? 1.0f : 0.0f;
-    terminal->reading_transition = (1.0f - (float)cos(reading_fraction * 3.1415927f)) * 0.5f;
+        reading_fraction = terminal->desired_reading_mode ? 1.0f : 0.0f;
+    terminal->reading_mode = (1.0f - (float)cos(reading_fraction * 3.1415927f)) * 0.5f;
     terminal->overlay_intensity = reading_fraction;
-    terminal->hex_intensity_limit = 1.0f - reading_fraction * 0.25f;
-    terminal->orientation.i = PIN(terminal->orientation.i, 0.0f, 1.0f);
+    terminal->hex_intensity = 1.0f - reading_fraction * 0.25f;
+    terminal->activation_error_and_frame_color_values.i = PIN(terminal->activation_error_and_frame_color_values.i, 0.0f, 1.0f);
     return true;
 }
 

@@ -253,11 +253,11 @@ void network_receive(void)
     if (network_globals.initialized)
     {
         network_globals.entered = true;
-        g_network_time_globals.enabled = true;
-        g_network_time_globals.time = GetTickCount();
+        g_network_time_globals.time_locked = true;
+        g_network_time_globals.time_locked_timestamp = GetTickCount();
         network_link_process_incoming_packets(reinterpret_cast<void *>(g_network_link));
-        g_network_time_globals.enabled = false;
-        g_network_time_globals.time = GetTickCount();
+        g_network_time_globals.time_locked = false;
+        g_network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -276,8 +276,8 @@ void network_send(void)
 {
     if (network_globals.initialized) {
         network_globals.entered = true;
-        g_network_time_globals.enabled = 1;
-        g_network_time_globals.time = GetTickCount();
+        g_network_time_globals.time_locked = 1;
+        g_network_time_globals.time_locked_timestamp = GetTickCount();
 #if defined(_XBOX) && !defined(__clang__)
         s_network_send_state &interfaces = g_network_send_state;
         for (int i = 0; i < 3; i++)
@@ -302,8 +302,8 @@ void network_send(void)
         g_network_link->process_all_channels();
         network_globals_gateway_storage()->send_all_pending_messages();
 #endif
-        g_network_time_globals.enabled = 0;
-        g_network_time_globals.time = GetTickCount();
+        g_network_time_globals.time_locked = 0;
+        g_network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -526,8 +526,8 @@ extern "C" void network_update(void)
     if (network_globals.initialized)
     {
         network_globals.entered = true;
-        g_network_time_globals.enabled = true;
-        g_network_time_globals.time = GetTickCount();
+        g_network_time_globals.time_locked = true;
+        g_network_time_globals.time_locked_timestamp = GetTickCount();
         network_configuration_update();
         network_bandwidth_update();
         network_broadcast_search_update();
@@ -598,7 +598,7 @@ extern "C" void network_update(void)
         g_rich_presence_manager.update();
         g_online_file_manager.update();
         long last_time = g_network_request_cache_globals.first_entry_time;
-        unsigned long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+        unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
         if ((long)(now - last_time) > g_network_configuration.request_cache_clear_interval)
             memset(&g_network_request_cache_globals, 0, sizeof(g_network_request_cache_globals));
         network_banhammer_update_user_download(&g_online_service_record_manager);
@@ -611,8 +611,8 @@ extern "C" void network_update(void)
         }
         else if (g_game_state_pending_request.state != 0)
             g_game_state_pending_request.state = 0;
-        g_network_time_globals.enabled = false;
-        g_network_time_globals.time = GetTickCount();
+        g_network_time_globals.time_locked = false;
+        g_network_time_globals.time_locked_timestamp = GetTickCount();
         network_globals.entered = false;
     }
 }
@@ -668,7 +668,7 @@ static __forceinline void network_globals_destroy_session(c_network_session *ses
         session->m_session_manager->m_sessions[session->m_session_index] = 0;
     if (session->m_local_state != -1)
     {
-        session->m_disconnect_reestablish_state = 1;
+        session->m_disconnection_policy = 1;
         session->disconnect();
     }
     session->m_local_state = static_cast<e_network_session_state>(-1);
@@ -698,8 +698,8 @@ static __forceinline void network_globals_register_message(c_network_message_typ
     s_network_message_type_definition *definition = &collection->m_message_types[index];
     definition->name = name;
     definition->flags = flags;
-    definition->minimum_size = minimum_size;
-    definition->maximum_size = maximum_size;
+    definition->message_size = minimum_size;
+    definition->message_size_maximum = maximum_size;
     definition->encode = encode;
     definition->decode = decode;
     definition->compare = compare;
@@ -789,7 +789,7 @@ static __forceinline bool network_globals_initialize_leaderboard()
     storage->playlist = 0xffff;
     storage->playlist_skill_leaderboard = k_online_leaderboard_id_invalid;
     storage->playlist_leaderboard = k_online_leaderboard_id_invalid;
-    storage->refresh_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    storage->refresh_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     return true;
 }
 static __forceinline bool network_globals_initialize_arbitration()
@@ -812,12 +812,12 @@ static __forceinline bool network_globals_initialize_bandwidth(c_network_observe
 {
     s_bandwidth_globals &storage = network_globals_online_storage().bandwidth;
     storage.observer = observer;
-    storage.settings = &g_network_configuration.bandwidth;
+    storage.configuration = &g_network_configuration.bandwidth;
     storage.online_network_environment = false;
-    storage.estimated = false;
-    storage.bandwidth = -1;
-    storage.capacity = 16;
-    storage.history = &observer->m_network_quality_statistics.bandwidth_history;
+    storage.estimate_based_on_measurement = false;
+    storage.estimated_bps = -1;
+    storage.estimated_max_machine_count = 16;
+    storage.history = &observer->m_network_quality_statistics.bandwidth_data;
     storage.initialized = true;
     return true;
 }
@@ -848,7 +848,7 @@ static s_network_observer_setup_result network_globals_observer_setup(bool initi
 }
 
 // @address 0x3dafa0 ?print@?$c_static_string@$03@@QAAPBDPBDZZ
-// TU2: new instantiation, used by network_initialize for g_online_url_name_globals.title_ids.
+// TU2: new instantiation, used by network_initialize for g_online_url_name_globals.title_strings.
 template<>
 const char *c_static_string<4>::print(const char *format, ...)
 {
@@ -980,7 +980,7 @@ void network_initialize()
                 }
                 memset(&g_online_url_name_globals, 0, sizeof(g_online_url_name_globals));
                 for (long title_index = 0; title_index < 5; ++title_index)
-                    reinterpret_cast<c_static_string<4> *>(g_online_url_name_globals.title_ids[title_index])->print("%d", title_index);
+                    reinterpret_cast<c_static_string<4> *>(g_online_url_name_globals.title_strings[title_index])->print("%d", title_index);
                 network_storage_queue_clear();
                 c_network_storage_manifest *storage_manifest = network_storage_manifest_get();
                 if (storage_manifest)

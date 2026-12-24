@@ -71,19 +71,19 @@ extern "C" s_player_slot g_network_session_interface_local_users[];
 // the first record). This is distinct from the peer-based s_player_slot above.
 struct s_network_session_interface_user_record
 {
-    long state;
-    unsigned char key[8];
+    long user_state;
+    unsigned char player_identifier[8];
     long controller_index;
-    s_player_configuration configuration;
-    long change_count;
-    char text[64];
+    s_player_configuration player_data;
+    long player_update_number;
+    char override_hopper_directory[64];
     unsigned long voice_settings;
-    long desired_team_session_id;
+    long session_to_change_teams_on;
     long desired_team_index;
-    long update_time[3];
-    long remove_time[3];
+    long user_update_timestamp[3];
+    long user_remove_timestamp[3];
 };
 typedef char session_interface_user_size[(sizeof(s_network_session_interface_user_record) == 0x188) ? 1 : -1];
-typedef char session_interface_user_configuration_offset[(offsetof(s_network_session_interface_user_record, configuration) == 0x10) ? 1 : -1];
-typedef char session_interface_user_text_offset[(offsetof(s_network_session_interface_user_record, text) == 0x124) ? 1 : -1];
+typedef char session_interface_user_player_data_offset[(offsetof(s_network_session_interface_user_record, player_data) == 0x10) ? 1 : -1];
+typedef char session_interface_user_override_hopper_directory_offset[(offsetof(s_network_session_interface_user_record, override_hopper_directory) == 0x124) ? 1 : -1];
 #endif // NETWORKING_SESSION_NETWORK_SESSION_INTERFACE_TYPES_H

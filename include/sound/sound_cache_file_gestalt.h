@@ -59,14 +59,14 @@ struct s_sound_language_permutation_sample_index
 struct s_sound_language_permutation_info
 {
     long language;
-    c_typed_tag_block<unsigned short> sample_counts;
-    c_typed_tag_block<s_sound_language_permutation_sample_index> sample_indices;
+    c_typed_tag_block<unsigned short> permutations_info;
+    c_typed_tag_block<s_sound_language_permutation_sample_index> pitch_ranges_info;
 };
 
 typedef char sound_language_block_size[
     (sizeof(s_sound_language_permutation_info) == 28) ? 1 : -1];
 typedef char sound_language_counts_offset[
-    (offsetof(s_sound_language_permutation_info, sample_counts) + offsetof(s_tag_block, address) == 8) ? 1 : -1];
+    (offsetof(s_sound_language_permutation_info, permutations_info) + offsetof(s_tag_block, address) == 8) ? 1 : -1];
 typedef char sound_dialogue_info_offset[
     (offsetof(s_sound_encoded_dialogue_section, dialogue_info) == 20) ? 1 : -1];
 
@@ -84,9 +84,9 @@ struct s_sound_promotion
 {
     c_typed_tag_block<s_sound_promotion_rule> rules;
     c_typed_tag_block<long> runtime_timers;
-    long current_rule;
-    long last_update_time;
-    long suppress_until;
+    long runtime_active_promotion_index;
+    long runtime_last_promotion_time;
+    long runtime_suppression_timeout;
 };
 struct s_sound_codec
 {
@@ -97,10 +97,10 @@ struct s_sound_codec
 
 struct s_sound_override_playback_location
 {
-    unsigned long flags;
+    unsigned long override_flags;
     float azimuth;
-    union { real_decibel gain; long gain_bits; };
-    union { float distance; long distance_bits; };
+    union { real_decibel gain; long positional_gain_db_bits; };
+    union { float first_person_gain_db; long first_person_gain_db_bits; };
 };
 
 struct s_sound_playback_parameters
@@ -110,10 +110,10 @@ struct s_sound_playback_parameters
     float attack_distance;
     float minimum_distance;
     float maximum_distance;
-    float gain;
     float skip_fraction;
+    float maximum_bend;
     real_decibel gain_base;
-    real_decibel gain_variance;
+    real_decibel gain_attenuation_range_db;
     short pitch_lower;
     short pitch_upper;
     float inner_cone_angle;
@@ -199,20 +199,20 @@ struct sound_chunk_flags_and_size
 struct sound_chunk
 {
     long file_offset;
-    sound_chunk_flags_and_size flags;
-    long runtime_offset;
-    long unknown_offset;
-    long unknown_size;
+    sound_chunk_flags_and_size chunk_size_and_flags;
+    long cache_block_index;
+    long xma2_source_buffer_sample_start;
+    long xma2_source_buffer_sample_end;
 
-    __forceinline bool test_flag(long bit) const { return (flags.get_flags() & (1 << bit)) != 0; }
+    __forceinline bool test_flag(long bit) const { return (chunk_size_and_flags.get_flags() & (1 << bit)) != 0; }
     __forceinline void set_flag(long bit, bool set)
     {
-        long value = flags.get_flags();
+        long value = chunk_size_and_flags.get_flags();
         if (set)
             value |= 1 << bit;
         else
             value &= ~(1 << bit);
-        flags.set_flags(value);
+        chunk_size_and_flags.set_flags(value);
     }
 };
 
@@ -231,7 +231,7 @@ struct s_sound_cache_file_gestalt_definition
 {
     c_typed_tag_block<s_sound_codec> codecs;
     c_typed_tag_block<s_sound_playback_parameters> playback_parameters;
-    c_typed_tag_block<s_sound_scale_modifiers> scale_modifiers;
+    c_typed_tag_block<s_sound_scale_modifiers> scale_parameters;
     s_tag_block import_names;
     c_typed_tag_block<s_sound_gestalt_pitch_parameters> pitch_parameters;
     c_typed_tag_block<s_cache_file_sound_pitch_range> pitch_ranges;
@@ -271,7 +271,7 @@ typedef char sound_codec_size[
 typedef char sound_gestalt_language_offset[
     (offsetof(s_sound_cache_file_gestalt_definition, language_permutation_info) == 0x60) ? 1 : -1];
 typedef char sound_gestalt_scale_offset[
-    (offsetof(s_sound_cache_file_gestalt_definition, scale_modifiers) == 0x18) ? 1 : -1];
+    (offsetof(s_sound_cache_file_gestalt_definition, scale_parameters) == 0x18) ? 1 : -1];
 typedef char sound_gestalt_pitch_parameters_offset[
     (offsetof(s_sound_cache_file_gestalt_definition, pitch_parameters) == 0x30) ? 1 : -1];
 typedef char sound_gestalt_promotions_offset[

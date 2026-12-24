@@ -24,11 +24,11 @@ struct s_model_region
 
 struct s_model_fade_parameters
 {
-    float disappear_distance;
-    float fade_start_distance;
-    float render_time_animation_distance;
-    float shadow_fade_start_distance;
-    float lod_distance;
+    float max_draw_distance;
+    float begin_fade_distance;
+    float animation_lod_distance;
+    float cutoff_distance;
+    float instance_max_draw_distance;
     unsigned long lod_model_group_tag;
     TAG_POINTER(const char) lod_model_name;
     long lod_model_name_length;
@@ -70,13 +70,13 @@ struct s_model_definition
     long physics_model_name_length;
     long physics_model_index;
     union {
-        s_model_fade_parameters fade;
+        s_model_fade_parameters level_of_detail;
         struct {
-            float disappear_distance;
-            float fade_start_distance;
-            float render_time_animation_distance;
-            float shadow_fade_start_distance;
-            float lod_distance;
+            float max_draw_distance;
+            float begin_fade_distance;
+            float animation_lod_distance;
+            float cutoff_distance;
+            float instance_max_draw_distance;
             unsigned long lod_model_group_tag;
             TAG_POINTER(const char) lod_model_name;
             long lod_model_name_length;
@@ -129,9 +129,9 @@ typedef char model_render_override_alternate_offset[(offsetof(s_model_definition
 
 typedef char model_fade_parameters_size[(sizeof(s_model_fade_parameters) == 0x24) ? 1 : -1];
 typedef char model_fade_render_model_offset[(offsetof(s_model_fade_parameters, render_model_index) == 0x20) ? 1 : -1];
-typedef char model_fade_offset[(offsetof(s_model_definition, fade) == 0x40) ? 1 : -1];
-typedef char model_fade_shadow_offset[(offsetof(s_model_definition, fade.shadow_fade_start_distance) == 0x4c) ? 1 : -1];
-typedef char model_fade_lod_offset[(offsetof(s_model_definition, fade.lod_distance) == 0x50) ? 1 : -1];
+typedef char model_level_of_detail_offset[(offsetof(s_model_definition, level_of_detail) == 0x40) ? 1 : -1];
+typedef char model_level_of_detail_shadow_offset[(offsetof(s_model_definition, level_of_detail.cutoff_distance) == 0x4c) ? 1 : -1];
+typedef char model_level_of_detail_lod_offset[(offsetof(s_model_definition, level_of_detail.instance_max_draw_distance) == 0x50) ? 1 : -1];
 typedef char model_collision_offset[(offsetof(s_model_definition, collision_model_index) == 0x1c) ? 1 : -1];
 typedef char model_collision_permutation_offset[(offsetof(s_model_region_permutation, collision_permutation_index) == 5) ? 1 : -1];
 typedef char model_permutation_size[(sizeof(s_model_region_permutation) == 8) ? 1 : -1];
@@ -148,7 +148,7 @@ typedef char model_flags_offset[(offsetof(s_model_definition, flags) == 0xe8) ? 
 
 typedef char model_model_occlusion_spheres_offset[(offsetof(s_model_definition, model_occlusion_spheres) == 0x15c) ? 1 : -1];
 
-typedef char model_animation_distance_offset[(offsetof(s_model_definition, render_time_animation_distance) == 0x48) ? 1 : -1];
+typedef char model_animation_distance_offset[(offsetof(s_model_definition, animation_lod_distance) == 0x48) ? 1 : -1];
 typedef char model_node_mask_offset[(offsetof(s_model_definition, node_mask) == 0xf0) ? 1 : -1];
 
 typedef char model_default_dialogue_offset[(offsetof(s_model_definition, default_dialogue.index) == 0xd4) ? 1 : -1];

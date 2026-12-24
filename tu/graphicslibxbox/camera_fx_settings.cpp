@@ -430,10 +430,10 @@ extern "C" void camera_fx_settings_initialize(c_camera_fx_settings *s, bool enab
     s->color_balance.set(1.0f, 1.0f, 1.0f, flags);
     s->color_contrast.set(1.0f, 1.0f, 1.0f, flags);
     s->color_saturation.set(1.0f, 1.0f, 1.0f, flags);
-    s->parameter144.set(1.0f, 0.05f, 0.25f, flags);
-    s->parameter160.set(250.0f, 2.0f, 0.25f, flags);
-    s->parameter176.set(45.0f, 10.0f, 0.1f, flags);
-    s->parameter192.set(3, flags);
+    s->bling_intensity.set(1.0f, 0.05f, 0.25f, flags);
+    s->bling_size.set(250.0f, 2.0f, 0.25f, flags);
+    s->bling_angle.set(45.0f, 10.0f, 0.1f, flags);
+    s->bling_count.set(3, flags);
     s->exposure_offset.set(0.0f, 0.05f, 0.2f, flags);
     s->exposure_scale.set(1.0f, 0.05f, 0.1f, flags);
 }

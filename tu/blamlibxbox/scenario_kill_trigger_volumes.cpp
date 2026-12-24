@@ -27,7 +27,7 @@ bool scenario_kill_trigger_volumes_test_object(long object_index, bool *always_k
     if (scenario->kill_trigger_volume_indices.count > 0)
     {
         long index = (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->kill_trigger_volume_indices.count;
-        if (!(g_scenario_kill_trigger_volumes_state->disabled_volumes[index >> 5] & (1 << (index & 31))))
+        if (!(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector[index >> 5] & (1 << (index & 31))))
         {
             const short *indices = (const short *)scenario->kill_trigger_volume_indices.address;
             short trigger_volume_index = indices[index];
@@ -78,7 +78,7 @@ void scenario_kill_trigger_volumes_dispose(void)
 void scenario_kill_trigger_volumes_initialize_for_new_map()
 {
     s_kill_trigger_volume_runtime_state *state = g_scenario_kill_trigger_volumes_state;
-    memset(state->disabled_volumes, 0, sizeof(state->disabled_volumes));
+    memset(state->inactive_volumes_bit_vector, 0, sizeof(state->inactive_volumes_bit_vector));
     state->map_initialized = true;
 }
 

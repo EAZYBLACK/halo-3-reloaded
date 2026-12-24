@@ -65,8 +65,8 @@ public:
 
 struct s_disabled_element
 {
-    long element_handle;
-    long reason;
+    long name;
+    long value;
 };
 enum { k_maximum_ordered_elements = 32 };
 

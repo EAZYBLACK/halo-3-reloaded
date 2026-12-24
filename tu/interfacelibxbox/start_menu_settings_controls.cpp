@@ -112,7 +112,7 @@ bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long elem
                     setting = this->profile->get_controller_look_inverted();
                     break;
                 case _string_id_look_sensitivity:
-                    setting = this->profile->controls.unknown_setting_1c;
+                    setting = this->profile->controls.look_sensitivity;
                     break;
                 case _string_id_look_centering:
                     setting = ((this->profile->flags >> 2) & 1) != 0;
@@ -502,7 +502,7 @@ void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *list_wid
                 }
                 else
                 {
-                    value = profile->controls.unknown_setting_1c;
+                    value = profile->controls.look_sensitivity;
                 }
             }
             else
@@ -558,16 +558,16 @@ bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element
                 switch (name)
                 {
                 case _string_id_voice_mute:
-                    setting = profile->voice.voice_output_setting;
+                    setting = profile->voice.mute_setting;
                     break;
                 case _string_id_voice_proximity:
-                    setting = profile->voice.voice_mask;
+                    setting = profile->voice.output_setting;
                     break;
                 case _string_id_voice_matchmaking:
-                    setting = profile->voice.unknown_setting_104;
+                    setting = profile->voice.matchmaking_setting;
                     break;
                 case _string_id_voice_guide:
-                    setting = profile->voice.xbox_voice_muted ? 0 : profile->voice.xbox_voice_output_setting + 1;
+                    setting = profile->voice.guide_voice_muted ? 0 : profile->voice.guide_voice_through_speakers + 1;
                     break;
                 }
                 for (int item = data->get_first_element_handle(); item != -1; item = data->get_next_element_handle(item))
@@ -613,13 +613,13 @@ void c_start_menu_settings_voice::submenu_invoked(c_gui_list_widget *list_widget
     switch (list_widget->m_name)
     {
     case _string_id_voice_mute:
-        value = profile->voice.voice_output_setting;
+        value = profile->voice.mute_setting;
         break;
     case _string_id_voice_matchmaking:
-        value = profile->voice.unknown_setting_104;
+        value = profile->voice.matchmaking_setting;
         break;
     case _string_id_voice_proximity:
-        value = profile->voice.voice_mask;
+        value = profile->voice.output_setting;
         break;
     default:
         return;
@@ -638,9 +638,9 @@ void c_start_menu_settings_voice::update(unsigned long current_milliseconds)
     c_player_profile_interface *profile = (c_player_profile_interface *)controller_get(
         get_any_responding_controller())
                                                         ->get_player_profile_interface();
-    bool muted_visible = profile->voice.xbox_voice_muted && profile->voice.voice_output_setting == 0;
-    long output_setting = profile->voice.xbox_voice_output_setting;
-    bool mask_visible = output_setting == 2 || (output_setting == 1 && profile->voice.voice_mask == 1);
+    bool muted_visible = profile->voice.guide_voice_muted && profile->voice.mute_setting == 0;
+    long output_setting = profile->voice.guide_voice_through_speakers;
+    bool mask_visible = output_setting == 2 || (output_setting == 1 && profile->voice.output_setting == 1);
     c_gui_widget *muted_text = get_child_widget(_gui_text_widget, _string_id_voice_guide_mismatch_muted);
     if (muted_text != 0)
         muted_text->set_visible(muted_visible);
@@ -1294,11 +1294,11 @@ bool c_start_menu_settings_film_autosave::handle_controller_input_message(const 
 
 // Typed replacements for the former controls/profile partial views. TU2 (12070) offsets.
 typedef char settings_controls_desired_service_tag_offset[(offsetof(c_player_profile_interface, customization.desired_service_tag) == 0x1ec) ? 1 : -1];
-typedef char settings_controls_voice_output_setting_offset[(offsetof(c_player_profile_interface, voice.voice_output_setting) == 0x1f8) ? 1 : -1];
-typedef char settings_controls_voice_mask_offset[(offsetof(c_player_profile_interface, voice.voice_mask) == 0x1fc) ? 1 : -1];
-typedef char settings_controls_unknown_setting_104_offset[(offsetof(c_player_profile_interface, voice.unknown_setting_104) == 0x200) ? 1 : -1];
-typedef char settings_controls_xbox_voice_output_setting_offset[(offsetof(c_player_profile_interface, voice.xbox_voice_output_setting) == 0x208) ? 1 : -1];
-typedef char settings_controls_xbox_voice_muted_offset[(offsetof(c_player_profile_interface, voice.xbox_voice_muted) == 0x20c) ? 1 : -1];
+typedef char settings_controls_mute_setting_offset[(offsetof(c_player_profile_interface, voice.mute_setting) == 0x1f8) ? 1 : -1];
+typedef char settings_controls_output_setting_offset[(offsetof(c_player_profile_interface, voice.output_setting) == 0x1fc) ? 1 : -1];
+typedef char settings_controls_matchmaking_setting_offset[(offsetof(c_player_profile_interface, voice.matchmaking_setting) == 0x200) ? 1 : -1];
+typedef char settings_controls_guide_voice_through_speakers_offset[(offsetof(c_player_profile_interface, voice.guide_voice_through_speakers) == 0x208) ? 1 : -1];
+typedef char settings_controls_guide_voice_muted_offset[(offsetof(c_player_profile_interface, voice.guide_voice_muted) == 0x20c) ? 1 : -1];
 typedef char settings_controls_unknown_bool_114_offset[(offsetof(c_player_profile_interface, unknown_bool_114) == 0x218) ? 1 : -1];
 typedef char settings_controls_unknown_bool_115_offset[(offsetof(c_player_profile_interface, unknown_bool_115) == 0x219) ? 1 : -1];
 typedef char settings_controls_unknown_bool_116_offset[(offsetof(c_player_profile_interface, unknown_bool_116) == 0x21a) ? 1 : -1];

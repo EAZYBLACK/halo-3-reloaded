@@ -10,8 +10,8 @@ enum e_sound_event_stop_reason;
 struct s_game_engine_multiplayer_sound_globals
 {
     long sound_index;
-    long sound_event_index;
-    long queued_sound_time;
+    long sound_datum_index;
+    long queued_tick;
     bool playing;
     short queued_sound_delay_ticks;
 };
@@ -25,9 +25,9 @@ struct s_recent_sound_event
 
 struct s_game_engine_multiplayer_sound_queue
 {
-    s_game_engine_multiplayer_sound_globals entries[5];
-    s_recent_sound_event slots[4];
-    long count;
+    s_game_engine_multiplayer_sound_globals sound_queue[5];
+    s_recent_sound_event saved_events[4];
+    long sound_queue_count;
 };
 
 typedef char multiplayer_sound_entry_size[(sizeof(s_game_engine_multiplayer_sound_globals) == 0x10) ? 1 : -1];

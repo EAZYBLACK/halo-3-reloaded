@@ -4,8 +4,8 @@
 #include <stddef.h>
 
 struct s_file_share_slot {
-    long state;
-    char filename[33];
+    long file_state;
+    char server_identifier[33];
     s_online_file_description description;
 };
 

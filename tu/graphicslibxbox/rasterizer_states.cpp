@@ -984,7 +984,7 @@ extern "C" void rasterizer_resolve_accumulation_targets(const s_rasterizer_scree
                 const unsigned short &entry = static_cast<unsigned short>(cache_index);
                 // Preserve the unsigned all-bits-set cache invalidation store.
                 ((s_visibility_cached_object_render_state *)g_cached_object_render_states->data)
-                    [(unsigned short)entry].shader_info.render_frame_allocated = -1;
+                    [(unsigned short)entry].render_info.render_frame_allocated = -1;
             }
         } while (iterator.next());
     }

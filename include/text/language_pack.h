@@ -33,9 +33,9 @@ public:
     long m_string_data_size;
     long m_string_references_offset;
     long m_string_data_offset;
-    s_network_http_request_hash m_string_references_digest;
-    s_network_http_request_hash m_string_data_digest;
-    long string_count;
+    s_network_http_request_hash m_string_reference_checksum;
+    s_network_http_request_hash m_string_data_checksum;
+    long m_data_loaded;
 private:
     const utf8 *get_string_utf8(long string_id, long offset, long length);
     friend bool language_pack_get_string(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<256> *);

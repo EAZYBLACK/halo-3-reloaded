@@ -10,12 +10,12 @@
 struct s_render_method_texture
 {
     s_tag_reference bitmap;
-    unsigned short index;
+    unsigned short bitmap_index;
     unsigned char address_mode;
     unsigned char filter_mode;
-    unsigned char type;
+    unsigned char extern_texture_mode;
     unsigned char transform;
-    unsigned short functions;
+    unsigned short texture_transform_overlay_index;
 };
 
 struct s_render_method_animated_parameter

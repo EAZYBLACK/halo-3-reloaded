@@ -149,7 +149,7 @@ static __forceinline long simulation_queue_entity_creation_gamestate_create_at_i
             tls_simulation_gamestate_entity_data(), index);
         datum->object_index = -1;
         datum->entity_index = -1;
-        datum->deletion_queued = 0;
+        datum->marked_for_deletion = 0;
     }
     return gamestate_index;
 }

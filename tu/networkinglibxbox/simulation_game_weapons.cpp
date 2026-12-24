@@ -252,11 +252,11 @@ namespace {
 static __forceinline void weapon_object_build_creation_data(long object_index, s_simulation_object_creation_data *creation)
 {
     weapon_datum *object = (weapon_datum *)object_header_get(object_index)->datum;
-    creation->definition_index = object->item.object.definition_index;
+    creation->object_definition_index = object->item.object.definition_index;
     creation->scenario_datum_index = object->item.object.scenario_datum_index;
     creation->map_variant_index = object->item.object.map_variant_index;
-    creation->object_respawned = (object->item.object.flags_d6 >> 2) & 1;
-    creation->child_variant_index = object->item.object.marker;
+    creation->object_respawned = (object->item.object.simulation_flags >> 2) & 1;
+    creation->child_variant_index = object->item.object.child_variant_index;
 }
 static __forceinline void weapon_item_build_creation_data(long object_index, long creation_data_size, void *creation_data)
 {
@@ -378,7 +378,7 @@ long c_simulation_weapon_entity_definition::create_object(
 {
     const s_simulation_weapon_creation_data *creation = (const s_simulation_weapon_creation_data *)creation_data;
     long object_index = -1;
-    if (creation->object.definition_index != -1 && tag_try_and_get_unsafe('weap', creation->object.definition_index))
+    if (creation->object.object_definition_index != -1 && tag_try_and_get_unsafe('weap', creation->object.object_definition_index))
     {
         object_index = c_simulation_item_entity_definition::create_object(
             sizeof(creation->object), creation_data, flags, sizeof(s_simulation_item_state_data), state_data);
@@ -608,7 +608,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
         if (projectile->impact_valid)
         {
             packet->write_integer("target-index", projectile->target_index, 4);
-            packet->write_integer("obj-node-index", projectile->object_node_index, 8);
+            packet->write_integer("obj-node-index", projectile->impact_node_index, 8);
             simulation_write_quantized_node_space_position(packet, &projectile->impact_position,
                 (e_simulation_node_space_encoding_type)data->impact_targets[projectile->target_index].encoding_type, position_bits);
         }
@@ -664,7 +664,7 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
         if (projectile->impact_valid)
         {
             projectile->target_index = packet->read_integer("target-index", 4);
-            projectile->object_node_index = packet->read_integer("obj-node-index", 8);
+            projectile->impact_node_index = packet->read_integer("obj-node-index", 8);
             simulation_read_quantized_node_space_position(
                 packet, &projectile->impact_position, data->impact_targets[projectile->target_index].encoding_type, position_bits);
         }
@@ -995,7 +995,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
     // Local rack children have different handles. Resolve the current interaction
     // on the host, then apply all ordinary weapon, mode and distance checks below.
     if (unit_index != NONE && tls_game_globals()->options.game_mode == 1 &&
-        tls_game_globals()->options.simulation_type == 5 &&
+        tls_game_globals()->options.game_simulation == 5 &&
         (weapon_index == NONE || object_header_get(weapon_index)->object_type != 2) &&
         (FLAG(object_header_get(unit_index)->object_type) & 0x1003)) {
         const unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x1003);
@@ -1024,7 +1024,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
             item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(2));
             weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->object.definition_index);
             bool dead = (unit->object.damage_flags >> 2) & 1;
-            if (!dead && weapon->toss_unit_index != unit_index && weapon->owner_relation == 0)
+            if (!dead && weapon->ignore_object_index != unit_index && weapon->inventory_state == 0)
             {
                 if (memcmp(&unit->unit.current_weapon_set, &data->weapon_set, sizeof(s_unit_weapon_set)) == 0)
                 {
@@ -1052,7 +1052,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
                         && unit_test_pickup_with_mode(unit_index, &pickup_result, (e_weapon_addition_method)data->unit_add_weapon_mode, &resource_mask)
                         && motor_task_allow(unit_index, _action_weapon_pickup, resource_mask))
                     {
-                        long weapon_class = definition->animation_weapon_class;
+                        long weapon_class = definition->weapon_class_name;
                         bool definition_must_be_readied = simulation_game_weapons_weapon_must_be_readied(weapon_index);
                         bool definition_is_support_weapon = TEST_BIT(simulation_game_weapons_weapon_get_definition(weapon_index)->flags, 13);
                         bool readied_or_support = definition_must_be_readied || definition_is_support_weapon;
@@ -1060,7 +1060,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
                             && unit->object.parent_object_index == NONE;
                         if (data->weapon_set.weapon_indices[primary ? 1 : 0] != NONE)
                             weapon_class = 486;
-                        if (unit_animation_test_weapon(unit_index, 226, weapon_class, definition->animation_weapon_type, must_be_readied))
+                        if (unit_animation_test_weapon(unit_index, 226, weapon_class, definition->weapon_name, must_be_readied))
                         {
                             if (distance_squared3d(&unit->object.bounding_center, &weapon->object.bounding_center) < 2.0f * 2.0f)
                             {
@@ -1334,7 +1334,7 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_in
                 creation_data.flags = 0;
                 effect_creation_data_initialize(&creation_data);
                 creation_data.definition_index = effect_index;
-                creation_data.plane = 0;
+                creation_data.location_constraint_plane = 0;
                 creation_data.damage_reporting_type = 0;
                 creation_data.effect_vector_count = 5;
                 creation_data.effect_vectors = vectors;
@@ -1362,7 +1362,7 @@ static __forceinline bool simulation_game_weapons_barrel_has_maximum_shots(long 
     weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->item.object.definition_index);
     short maximum_shots = definition->barrels[barrel_index].shots_maximum;
-    if (maximum_shots != 0 && weapon->barrels[barrel_index].value >= maximum_shots)
+    if (maximum_shots != 0 && weapon->barrels[barrel_index].fire_count >= maximum_shots)
         result = true;
     return result;
 }
@@ -1374,7 +1374,7 @@ static __forceinline void simulation_game_weapons_barrel_set_recovery_delay(long
     long ticks = (long)(((float)tls_game_time_globals()->ticks_per_second * 0.5f) + 0.5f);
     if (ticks > 255)
         ticks = 255;
-    barrel->recovery_delay_ticks = (unsigned char)ticks;
+    barrel->predicted_recovery_timer = (unsigned char)ticks;
 }
 
 // @address 0x44fd58
@@ -1414,7 +1414,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                     if (ready)
                     {
                         weapon_index = unit->unit.weapon_object_indices[weapon_fire_data->unit_inventory_index];
-                        gunner_unit_index = unit->unit.gunner_object_index != -1 ? unit->unit.gunner_object_index : object_index;
+                        gunner_unit_index = unit->unit.weapon_control_unit_index != -1 ? unit->unit.weapon_control_unit_index : object_index;
                     }
                 }
             }
@@ -1441,8 +1441,8 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
 #if !defined(_XBOX) || defined(__clang__)
                         evidence_player = gunner_unit->unit.player_index;
 #endif
-                        if (weapon_fire_data->aim_assist.target_object_index != -1)
-                            memcpy(&gunner_unit->unit.targeting, &weapon_fire_data->aim_assist, sizeof(gunner_unit->unit.targeting));
+                        if (weapon_fire_data->aim_assist.object_index != -1)
+                            memcpy(&gunner_unit->unit.aim_assist_data, &weapon_fire_data->aim_assist, sizeof(gunner_unit->unit.aim_assist_data));
                         const s_weapon_barrel_definition *barrel_definition =
                             simulation_game_weapons_fire_barrel_definition_get(definition, weapon_fire_data->barrel_index);
                         if (barrel_definition->barrel_flags.test(_weapon_barrel_fires_locked_projectiles_bit) && weapon_fire_data->tracked_data_valid)
@@ -1477,9 +1477,9 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                                         target_object_index, ~0UL);
                                                 long node_count = target_object->node_matrices.size / sizeof(real_matrix4x3);
                                                 real_matrix4x3 *node_matrices = (real_matrix4x3 *)((char *)target_object + target_object->node_matrices.offset);
-                                                if (projectile->object_node_index >= 0 && projectile->object_node_index < node_count)
+                                                if (projectile->impact_node_index >= 0 && projectile->impact_node_index < node_count)
                                                 {
-                                                    matrix4x3_transform_point(&node_matrices[projectile->object_node_index],
+                                                    matrix4x3_transform_point(&node_matrices[projectile->impact_node_index],
                                                         &projectile->impact_position, &predicted->impact_position);
                                                     predicted->impact_valid = true;
                                                 }
@@ -1540,7 +1540,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                             hit_evidence::record(8, tls_game_time_globals()->time, -1, -1, hit_evidence::queue{
                                 (int)weapon_index, evidence_player & 65535, def->damage_reporting_type, (int)barrel_index,
                                 ev.generated_from_host_live_fire, (int)opts.game_simulation, fired, (int)predicted_fire_count,
-                                (int)ev.projectile_count, (int)ev.impact_target_count, (int)ev.aim_assist.target_object_index,
+                                (int)ev.projectile_count, (int)ev.impact_target_count, (int)ev.aim_assist.object_index,
                                 ev.primary_trigger, (int)def->prediction_type,
                                 fired && hit_registration::barrel_already_updated(opts.game_mode, opts.game_simulation,
                                     ev.generated_from_host_live_fire, def->prediction_type, def->damage_reporting_type),

@@ -12,7 +12,7 @@ struct unit_datum {
     struct {
         long object_type = 0, parent_object_index = -1, definition_index = 0, havok_component_index = 0;
     } object;
-    struct { long last_in_phantom_volume_time = -1; bool death_state = false; } unit;
+    struct { long last_in_phantom_volume_time = -1; bool special_death_type = false; } unit;
 };
 using biped_datum = unit_datum;
 struct biped_definition {};

@@ -10,9 +10,9 @@ class c_storage_device;
 class c_storage_device_selector_overlapped_task : public c_overlapped_task {
     c_storage_device *m_storage_device;
     e_controller_index m_controller_index;
-    unsigned long m_storage_bytes;
+    unsigned long m_minimum_required_bytes;
     unsigned long *m_device_id;
-    bool m_force_selection;
+    bool m_always_show;
 public:
     __forceinline c_storage_device_selector_overlapped_task(const char *file, long line) : c_overlapped_task(file, line) {}
     virtual const char *get_context_string() const;
@@ -22,10 +22,10 @@ public:
     __forceinline void initialize(c_storage_device *device, e_controller_index controller, unsigned long bytes, unsigned long *id) {
         m_storage_device = device;
         m_controller_index = controller;
-        m_storage_bytes = bytes;
+        m_minimum_required_bytes = bytes;
         m_device_id = id;
         short controller_flags = (short)controller_get(controller)->flags;
-        m_force_selection = (bool)(_rotl(controller_flags, 29) & 1) || (bool)(_rotl(controller_flags, 28) & 1);
+        m_always_show = (bool)(_rotl(controller_flags, 29) & 1) || (bool)(_rotl(controller_flags, 28) & 1);
     }
 };
 struct s_storage_device_data {

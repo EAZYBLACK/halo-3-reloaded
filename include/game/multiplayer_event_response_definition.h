@@ -7,7 +7,7 @@
 struct s_game_engine_simulation_sound_permutation {
     unsigned short flags;
     s_tag_reference sounds[k_language_count];
-    float weight;
+    float probability;
 };
 struct s_multiplayer_event_response_definition {
     unsigned short flags;
@@ -30,7 +30,7 @@ struct s_multiplayer_event_response_definition {
     float sound_delay;
     unsigned short sound_flags;
     s_tag_reference sounds[k_language_count];
-    unsigned char spare_after_sounds[4];
+    unsigned char probability[4];
     long sound_permutation_count;
     TAG_POINTER(s_game_engine_simulation_sound_permutation) sound_permutations;
     TAG_POINTER(void) sound_permutation_definition;

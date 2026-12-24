@@ -22,7 +22,7 @@ void control_place(long object_index, s_scenario_control *placement)
         control->control_flags |= 4;
     else
         control->control_flags &= ~4UL;
-    control->custom_label_index = (short)(placement->custom_label - 1);
+    control->hud_override_index = (short)(placement->hud_override_string_list_index - 1);
 }
 
 // @address 0x3855d8 ?control_toggle@@YAXJ@Z
@@ -39,7 +39,7 @@ void control_toggle(long object_index)
         float value;
         switch (definition->type) {
         case 0:
-            if (group->actual_value > 0.5f)
+            if (group->desired_value > 0.5f)
                 value = 0.0f;
             else
                 value = 1.0f;

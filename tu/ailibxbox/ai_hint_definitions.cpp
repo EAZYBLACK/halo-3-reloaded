@@ -94,9 +94,9 @@ static __forceinline bool object_name_traversable(long name_index)
         s_machine_datum *object = (s_machine_datum *)object_get_and_verify_type(object_index, NONE);
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0xe05e0: the float loads through the constant-pool base register the function already holds
-        if (((1 << object->object_type) & 0x80) && object->device_position <= (&k_real_zero_storage)[553])
+        if (((1 << object->object_type) & 0x80) && object->position <= (&k_real_zero_storage)[553])
 #else
-        if (((1 << object->object_type) & 0x80) && object->device_position <= 0.5f)
+        if (((1 << object->object_type) & 0x80) && object->position <= 0.5f)
 #endif
           result = object->power > k_real_zero_storage && !object->machine_flags.test(_machine_flag_0);
       }

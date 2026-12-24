@@ -41,8 +41,8 @@ extern "C" void port_write_error(const char *text);
 namespace {
 static __forceinline unsigned long network_channel_time_get()
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline void network_channel_reset_activity_times(unsigned long *activity_times)
@@ -111,15 +111,15 @@ void c_network_channel::allocate(unsigned long flags, const char *name, c_networ
 void c_network_channel::open(const transport_address *remote_address, bool should_connect, unsigned long channel_identifier)
 {
     m_remote_address = *remote_address;
-    m_should_connect = should_connect;
+    m_send_connect_packets = should_connect;
     m_state = _network_channel_state_connecting;
     if (channel_identifier == (unsigned long)-1)
         channel_identifier = m_link->generate_channel_identifier();
     m_identifier = channel_identifier;
     m_remote_identifier = 0xffffffff;
-    if (m_should_connect)
+    if (m_send_connect_packets)
     {
-        m_connect_start_time = network_channel_time_get();
+        m_first_connect_packet_timestamp = network_channel_time_get();
         m_next_connect_packet_time = network_channel_time_get();
         m_connect_packet_count = 0;
         check_to_send_connect_packet();
@@ -260,7 +260,7 @@ static __forceinline long network_channel_time_since(unsigned long time)
 // @address 0x42fb70 ?check_to_send_connect_packet@c_network_channel@@AAAXXZ
 void c_network_channel::check_to_send_connect_packet()
 {
-    if (network_channel_time_since(m_connect_start_time) >= m_configuration->connect_timeout)
+    if (network_channel_time_since(m_first_connect_packet_timestamp) >= m_configuration->connect_timeout)
         close(_network_channel_closure_reason_connect_timeout);
     else if (network_channel_time_since(m_next_connect_packet_time) >= 0 && m_connect_packet_count < m_configuration->connect_packet_count)
     {
@@ -587,7 +587,7 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long size_on_wire, b
 bool c_network_channel::idle()
 {
     bool sent_packet = false;
-    if (m_state == _network_channel_state_connecting && m_should_connect)
+    if (m_state == _network_channel_state_connecting && m_send_connect_packets)
         check_to_send_connect_packet();
     if (m_state == _network_channel_state_established)
     {

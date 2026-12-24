@@ -132,7 +132,7 @@ enum {
 
 
 struct label_remap {
-    int label;
+    int placed_object_name;
     int replacement;
 };
 
@@ -294,15 +294,15 @@ bool c_animation_manager::find_next_vehicle_suspension(suspension_animation_iter
         iterator->index = suspension_index;
         const s_vehicle_suspension *suspension = &((const s_vehicle_suspension *)graph->m_vehicle_suspensions.address)[iterator->index];
         iterator->animation = suspension->animation;
-        iterator->compression_distance = suspension->rate;
-        iterator->extension_distance = suspension->compression;
+        iterator->compression_distance = suspension->compression_distance;
+        iterator->extension_distance = suspension->extension_distance;
         iterator->marker = suspension->marker;
-        iterator->offset = suspension->extension;
+        iterator->offset = suspension->offset;
         iterator->suspension_index = suspension_index;
         iterator->region = suspension->region;
-        iterator->destroyed_compression_distance = suspension->limit;
-        iterator->destroyed_extension_distance = suspension->offset;
-        iterator->destroyed_offset = suspension->scale;
+        iterator->destroyed_compression_distance = suspension->destroyed_compression_distance;
+        iterator->destroyed_extension_distance = suspension->destroyed_extension_distance;
+        iterator->destroyed_offset = suspension->destroyed_offset;
         return true;
     } else {
         return false;
@@ -340,7 +340,7 @@ void c_animation_manager::internal_determine_goal_state(long mode, long weapon_c
 
     int label = settings->weapon_class;
     label_remap *remap = (label_remap *)find_named_block_entry_with_size(&((const c_model_animation_graph *)tag_get(0,
-        m_graph_tag_index))->m_weapon_type_remaps, settings->weapon_type, sizeof(label_remap));
+        m_graph_tag_index))->m_weapon_block, settings->weapon_type, sizeof(label_remap));
     if (remap && remap->replacement != -1 && remap->replacement != 200 && label != 0x1e6)
         label = remap->replacement;
     settings->weapon_class = label;
@@ -419,9 +419,9 @@ void c_animation_manager::apply_random_permutations_to_settings(c_animation_chan
   }
   for (long blend_index = 0; blend_index < 2; ++blend_index)
   {
-   if (settings->m_blend_ids[blend_index].valid())
+   if (settings->m_blended_animation_id[blend_index].valid())
    {
-    settings->m_blend_ids[blend_index] = animation_manager_resolve_animation_id(this, settings->m_blend_ids[blend_index]);
+    settings->m_blended_animation_id[blend_index] = animation_manager_resolve_animation_id(this, settings->m_blended_animation_id[blend_index]);
    }
   }
  }
@@ -720,7 +720,7 @@ bool c_animation_manager::setup_animation_channel_by_parallel_impulse(
    settings.m_animation_id = animation;
    settings.m_location = _animation_location_overlay;
    settings.m_playback_flags.set_unsafe((unsigned short)flags);
-   settings.m_blend_ids[0] = blend_animation;
+   settings.m_blended_animation_id[0] = blend_animation;
    apply_random_permutations_to_settings(&settings);
    result = internal_setup_animation_channel(channel, &settings);
   }
@@ -1530,38 +1530,38 @@ bool c_animation_manager::get_current_foot_tracking_state(
                 for (long j = 0; j < f->cycle_count; ++j)
                 {
                     const s_foot_tracking_cycle *v = &f->cycles[j];
-                    if (animation_manager_compute_wrapped_range_fraction(position, (float)v->start, (float)v->plant, count, fraction))
+                    if (animation_manager_compute_wrapped_range_fraction(position, (float)v->begin_locking, (float)v->lock, count, fraction))
                     {
                         *state = _foot_tracking_plant;
-                        *frame = v->plant;
-                        if (v->plant < v->start && position <= v->plant)
+                        *frame = v->lock;
+                        if (v->lock < v->begin_locking && position <= v->lock)
                             *frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
-                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->plant, (float)v->unplant, count, fraction))
+                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->lock, (float)v->begin_unlocking, count, fraction))
                     {
                         *state = _foot_tracking_on;
-                        *frame = v->plant;
+                        *frame = v->lock;
                         *fraction = 1.0f;
-                        if (v->unplant < v->plant && position <= v->unplant)
+                        if (v->begin_unlocking < v->lock && position <= v->begin_unlocking)
                             *frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
-                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->unplant, (float)v->end, count, fraction))
+                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->begin_unlocking, (float)v->unlock, count, fraction))
                     {
                         *state = _foot_tracking_unplant;
-                        *frame = v->plant;
+                        *frame = v->lock;
                         *fraction = 1.0f - *fraction;
-                        if (v->end < v->unplant && position <= v->end)
+                        if (v->unlock < v->begin_unlocking && position <= v->unlock)
                             *frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
-                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->end, (float)v->start, count, fraction))
+                    else if (animation_manager_compute_wrapped_range_fraction(position, (float)v->unlock, (float)v->begin_locking, count, fraction))
                     {
                         *state = _foot_tracking_none;
-                        *frame = v->plant;
+                        *frame = v->lock;
                         *fraction = 0.0f;
-                        if (v->start < v->end && position <= v->start)
+                        if (v->begin_locking < v->unlock && position <= v->begin_locking)
                             *frame = (short)m_state_channel.get_frame_index();
                         result = true;
                     }
@@ -1730,7 +1730,7 @@ static __forceinline void animation_manager_set_id_components(c_animation_id *de
 
 static __forceinline void animation_manager_assign_blend_id(c_animation_channel_settings *settings, long blend_index, const c_animation_id &source)
 {
- animation_manager_set_id_components(&settings->m_blend_ids[blend_index], source.m_graph_index, source.m_animation_index);
+ animation_manager_set_id_components(&settings->m_blended_animation_id[blend_index], source.m_graph_index, source.m_animation_index);
 }
 
 static __forceinline bool animation_manager_channel_valid_on_graph_change(const c_animation_channel *channel)
@@ -1774,11 +1774,11 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
       (e_animation_graph_location)(signed char)settings.m_location.m_value, weapon_class, weapon_type);
   for (long blend_index = 0; blend_index < 2; ++blend_index)
   {
-   short &animation_index = settings.m_blend_ids[blend_index].m_animation_index;
+   short &animation_index = settings.m_blended_animation_id[blend_index].m_animation_index;
    if ((unsigned short)animation_index < 0x8000)
    {
     animation_manager_assign_blend_id(&settings, blend_index,
-        locate_new_animation_id_on_graph_change(settings.m_blend_ids[blend_index], settings.m_impulse_name,
+        locate_new_animation_id_on_graph_change(settings.m_blended_animation_id[blend_index], settings.m_impulse_name,
             (e_animation_graph_location)(signed char)settings.m_location.m_value, weapon_class, weapon_type));
     if ((unsigned short)animation_index >= 0x8000)
      settings.m_blended_animation_weight[blend_index] = 0.0f;
@@ -1809,16 +1809,16 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   long asymmetric = 0;
   long symmetric = 0;
   long scenario_count = map_variant->m_number_of_scenario_objects;
-  long first = map_variant->object_type_start[10];
+  long first = map_variant->m_object_type_start_index[10];
   for (long index = first; index < scenario_count; index++) {
-    s_variant_object_datum *object = &map_variant->objects[index];
+    s_variant_object_datum *object = &map_variant->m_variant_objects[index];
     if (object->properties.cached_object_type == 20 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
     }
   }
   for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
-    s_variant_object_datum *object = &map_variant->objects[index];
+    s_variant_object_datum *object = &map_variant->m_variant_objects[index];
     if (!object->flags.is_empty() && object->properties.cached_object_type == 20) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
@@ -1826,7 +1826,7 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   }
   if (!symmetric || !asymmetric) {
     for (long index = first; index < scenario_count; index++) {
-      s_variant_object_datum *object = &map_variant->objects[index];
+      s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 20) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_try_and_get_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
@@ -1854,17 +1854,17 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   {
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
-      s_variant_object_datum *object = &map_variant->objects[index];
+      s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 18 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
-        s_variant_object_datum *object = &map_variant->objects[index];
+        s_variant_object_datum *object = &map_variant->m_variant_objects[index];
         if (!object->flags.is_empty() && object->properties.cached_object_type == 18) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
-          s_variant_object_datum *object = &map_variant->objects[index];
+          s_variant_object_datum *object = &map_variant->m_variant_objects[index];
           if (object->properties.cached_object_type == 18 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             break;
@@ -1876,17 +1876,17 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   {
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
-      s_variant_object_datum *object = &map_variant->objects[index];
+      s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 14 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
-        s_variant_object_datum *object = &map_variant->objects[index];
+        s_variant_object_datum *object = &map_variant->m_variant_objects[index];
         if (!object->flags.is_empty() && object->properties.cached_object_type == 14) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
-          s_variant_object_datum *object = &map_variant->objects[index];
+          s_variant_object_datum *object = &map_variant->m_variant_objects[index];
           if (object->properties.cached_object_type == 14 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             break;
@@ -1898,17 +1898,17 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   {
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
-      s_variant_object_datum *object = &map_variant->objects[index];
+      s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 23 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
-        s_variant_object_datum *object = &map_variant->objects[index];
+        s_variant_object_datum *object = &map_variant->m_variant_objects[index];
         if (!object->flags.is_empty() && object->properties.cached_object_type == 23) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
-          s_variant_object_datum *object = &map_variant->objects[index];
+          s_variant_object_datum *object = &map_variant->m_variant_objects[index];
           if (object->properties.cached_object_type == 23 && object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             break;
@@ -1920,14 +1920,14 @@ extern "C" void map_variant_ensure_required_objects(c_map_variant *map_variant)
   asymmetric = 0;
   symmetric = 0;
 for (long index = first; index < scenario_count; index++) {
-    s_variant_object_datum *object = &map_variant->objects[index];
+    s_variant_object_datum *object = &map_variant->m_variant_objects[index];
     if (object->properties.cached_object_type == 22 && !object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
     }
   }
   for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
-    s_variant_object_datum *object = &map_variant->objects[index];
+    s_variant_object_datum *object = &map_variant->m_variant_objects[index];
     if (!object->flags.is_empty() && object->properties.cached_object_type == 22) {
       if (object->properties.placement_flags.test(_variant_placement_symmetric_bit)) symmetric++;
       if (object->properties.placement_flags.test(_variant_placement_asymmetric_bit)) asymmetric++;
@@ -1935,7 +1935,7 @@ for (long index = first; index < scenario_count; index++) {
   }
   if (!symmetric || !asymmetric) {
     for (long index = first; index < scenario_count; index++) {
-      s_variant_object_datum *object = &map_variant->objects[index];
+      s_variant_object_datum *object = &map_variant->m_variant_objects[index];
       if (object->properties.cached_object_type == 22) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_try_and_get_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
@@ -2254,7 +2254,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                 blend = locate_blend_animation(filtered.mode, filtered.weapon_class, filtered.weapon_type, filtered.state, &blend_state);
                 if (blend.valid())
                 {
-                    settings->primary.m_blend_ids[0] = blend;
+                    settings->primary.m_blended_animation_id[0] = blend;
                     float weight = 0.0f;
                     c_animation_id blended = m_state_channel.get_blended_animation_id(0, &weight);
                     if (blended.valid())
@@ -2284,7 +2284,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                     settings->transition.m_impulse_name = filtered.state;
                     settings->transition.m_location = _animation_location_transition;
                     settings->transition.m_playback_flags.set_unsafe(21);
-                    if (settings->primary.m_blend_ids[0].valid() && blend_state != -1)
+                    if (settings->primary.m_blended_animation_id[0].valid() && blend_state != -1)
                     {
                         long blend_delay;
                         c_animation_id blend_transition;
@@ -2292,7 +2292,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                             &blend_delay);
                         if (blend_transition.valid() && blend_delay == delay)
                         {
-                            settings->transition.m_blend_ids[0] = blend_transition;
+                            settings->transition.m_blended_animation_id[0] = blend_transition;
                             settings->transition.m_blended_animation_weight[0] = settings->primary.m_blended_animation_weight[0];
                         }
                     }
@@ -2311,7 +2311,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                                     filtered.state, &blend_delay);
                                 if (blend_transition.valid() && blend_delay == delay)
                                 {
-                                    settings->transition.m_blend_ids[0] = blend_transition;
+                                    settings->transition.m_blended_animation_id[0] = blend_transition;
                                     settings->transition.m_blended_animation_weight[0] = weight;
                                 }
                             }

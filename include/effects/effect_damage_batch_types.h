@@ -7,16 +7,16 @@
 #include "objects/object_types.h"
 
 struct s_effect_damage_batch_entry {
-    long definition_index;
+    long damage_effect_definition_index;
     s_damage_owner owner;
-    unsigned char type;
+    unsigned char damage_reporting_info;
     char pad11;
     short pad12;
-    long reference_count;
+    long instance_count;
     real_point3d position;
-    union { long reserved24; s_location location; };
-    short node_indices[4];
-    long node_count;
+    union { long location_value; s_location location; };
+    short valid_clusters[4];
+    long valid_cluster_count;
 };
 struct s_effect_damage_batch_record { real_point3d position; long entry_index; float radius; };
 struct c_render_batch {

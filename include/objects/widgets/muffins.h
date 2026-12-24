@@ -25,17 +25,17 @@ static __forceinline s_data_array *&tls_muffin_data() { return g_muffin_data; }
 struct s_muffin_piece
 {
     unsigned char flags;
-    unsigned char node_index;
-    unsigned char object_node_index;
+    unsigned char type_index;
+    unsigned char attached_node_index;
     unsigned char mesh_index;
-    unsigned short countdown;
+    unsigned short event_delay;
     unsigned char scale;
     long marker_name;
-    long start_time;
-    real_point3d position;
-    real_vector3d velocity;
+    long birth_time;
+    real_point3d jiggle_position;
+    real_vector3d jiggle_velocity;
     real_matrix4x3 matrix;
-    real_matrix4x3 render_matrices[2];
+    real_matrix4x3 fixed_world_to_muffin_matrices[2];
 };
 
 struct s_muffin_datum

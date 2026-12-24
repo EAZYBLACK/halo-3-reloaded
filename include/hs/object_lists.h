@@ -15,7 +15,7 @@ static __forceinline long object_list_get_first_or_none(long object_list_index, 
 {
 	long object_index = -1;
 	if (object_list_index != -1) {
-		*reference_index = datum_get<s_object_list_header>(g_object_list_header_data, object_list_index)->first_list_reference;
+		*reference_index = datum_get<s_object_list_header>(g_object_list_header_data, object_list_index)->first_reference_index;
 		object_index = object_list_get_first(object_list_index, reference_index);
 	}
 	return object_index;

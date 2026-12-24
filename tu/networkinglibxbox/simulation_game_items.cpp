@@ -299,7 +299,7 @@ void c_simulation_item_entity_definition::apply_object_update(long object_index,
             }
         }
         if ((update_mask & 0x10000) != 0 && state->equipment_activated)
-            ((equipment_datum *)object)->activation_time = game_time_get();
+            ((equipment_datum *)object)->last_use_time = game_time_get();
         if ((update_mask & 0x20000) != 0) {
             long player_index = state->equipment_creator_player_index;
             s_damage_owner owner = k_damage_owner_unknown;
@@ -329,7 +329,7 @@ long c_simulation_item_entity_definition::create_object(
     const s_simulation_object_creation_data *creation = (const s_simulation_object_creation_data *)creation_data;
     long result = -1;
     object_placement_data placement;
-    if (creation->definition_index != -1 && tag_try_and_get_unsafe(0x6974656d, creation->definition_index) != 0)
+    if (creation->object_definition_index != -1 && tag_try_and_get_unsafe(0x6974656d, creation->object_definition_index) != 0)
     {
         c_simulation_object_entity_definition::object_setup_placement_data((s_simulation_object_creation_data const *)creation_data,
             (s_simulation_object_state_data const *)state_data, (unsigned long *)(flags), (object_placement_data *)&placement);

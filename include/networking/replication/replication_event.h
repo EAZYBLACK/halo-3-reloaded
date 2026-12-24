@@ -8,8 +8,8 @@
 
 static __forceinline unsigned long replication_event_network_time_get()
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 

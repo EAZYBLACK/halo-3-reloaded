@@ -35,17 +35,17 @@ struct s_sound_source;
 struct s_sound_event_callbacks
 {
     bool (*tracking_proc)(long object_index, long definition_index, const void *parameters, s_sound_source *source);
-    void (*start_proc)(long object_index, long definition_index, long sound_index, void *parameters);
-    void (*update_proc)(long object_index, const void *event_parameters, long definition_index, long pitch_range_index,
+    void (*notify_channel_proc)(long object_index, long definition_index, long sound_index, void *parameters);
+    void (*notify_proc)(long object_index, const void *event_parameters, long definition_index, long pitch_range_index,
         const s_cache_file_sound_permutation *permutation, float channel_position);
-    bool (*spatialization_proc)(long object_index, long definition_index, const void *parameters, s_sound_output_parameters *output);
+    bool (*update_output_proc)(long object_index, long definition_index, const void *parameters, s_sound_output_parameters *output);
     void (*stop_proc)(long object_index, long sound_index, e_sound_event_stop_reason stop_reason);
-    void (*impulse_stop_proc)(long object_index, long sound_index);
+    void (*on_scripted_stop_proc)(long object_index, long sound_index);
     // The looping-sound detail table fills this slot with are_detail_sounds_equivalent (two parameter blocks -> bool).
-    bool (*reserved_proc)(const void *parameters, const void *other_parameters);
-    bool (*compare_proc)(long object_index, const void *parameters, long other_object_index, const void *other_parameters);
+    bool (*is_equivalent_track_data_proc)(const void *parameters, const void *other_parameters);
+    bool (*identifiers_are_equivalent)(long object_index, const void *parameters, long other_object_index, const void *other_parameters);
 };
 typedef char sound_event_callbacks_size[(sizeof(void *) != 4 || sizeof(s_sound_event_callbacks) == 0x20) ? 1 : -1];
-typedef char sound_event_update_offset[(sizeof(void *) != 4 || offsetof(s_sound_event_callbacks, update_proc) == 8) ? 1 : -1];
-typedef char sound_event_spatialization_offset[(sizeof(void *) != 4 || offsetof(s_sound_event_callbacks, spatialization_proc) == 12) ? 1 : -1];
+typedef char sound_event_update_offset[(sizeof(void *) != 4 || offsetof(s_sound_event_callbacks, notify_proc) == 8) ? 1 : -1];
+typedef char sound_event_spatialization_offset[(sizeof(void *) != 4 || offsetof(s_sound_event_callbacks, update_output_proc) == 12) ? 1 : -1];
 #endif

@@ -14,19 +14,19 @@ public:
     __forceinline bool test(long bit) const { return ((unsigned long)value >> bit) & 1; }
     long value;
 };
-struct group { short identifier; short count; long first; real_point3d center; };
+struct group { short identifier; short member_count; long first_member; real_point3d world_position; };
 
-struct object_recycling_group_entry { unsigned long score; long index; real_rectangle3d bounds; };
+struct object_recycling_group_entry { unsigned long score; long index; real_rectangle3d bounding_box; };
 
 struct s_recycling_workspace { bool membership_updated; long count; object_recycling_group_entry groups[128]; };
 
 struct object_recycling_method {
     const char *name;
-    long pressure;
-    long workspace_index;
-    void (*setup)(long, void *, long);
-    long (*recycle)(long, void *, long, bool *, char *, long);
-    long flags;
+    long tolerance_flags_mask;
+    long working_memory_set;
+    void (*init_function)(long, void *, long);
+    long (*function)(long, void *, long, bool *, char *, long);
+    long additional_parameter;
 };
 
 

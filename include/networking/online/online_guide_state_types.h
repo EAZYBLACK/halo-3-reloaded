@@ -24,15 +24,15 @@ struct s_compose_button
 
 struct s_compose_string
 {
-    unsigned long type;
+    unsigned long language;
     c_static_wchar_string<256> text;
 };
 
 struct s_compose_text
 {
     c_static_wchar_string<256> title;
-    c_static_wchar_string<256> text;
-    c_static_wchar_string<256> description;
+    c_static_wchar_string<256> game_message;
+    c_static_wchar_string<256> player_message;
     s_compose_string strings[12];
 };
 

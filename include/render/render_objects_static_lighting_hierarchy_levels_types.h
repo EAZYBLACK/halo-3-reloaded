@@ -3,7 +3,7 @@
 
 struct render_objects_static_lighting_hierarchy_levels
 {
-    unsigned char values[4];
+    unsigned char lod_transparency[4];
 };
 
 #endif // RENDER_RENDER_OBJECTS_STATIC_LIGHTING_HIERARCHY_LEVELS_TYPES_H

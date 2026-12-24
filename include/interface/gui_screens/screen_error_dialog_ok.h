@@ -22,7 +22,7 @@ protected:
         short index;
         long second;
     } m_1a8c;
-    long m_1a94;
+    long m_error_condition;
 };
 
 class c_error_dialog_ok_screen_widget : public c_error_dialog_screen_widget

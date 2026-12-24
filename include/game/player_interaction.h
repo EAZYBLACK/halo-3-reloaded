@@ -9,7 +9,7 @@ struct s_player_interaction
     union
     {
         short seat_index;
-        unsigned char weapon_flags;
+        unsigned char pick_up_flags;
     };
     long object_index;
 };

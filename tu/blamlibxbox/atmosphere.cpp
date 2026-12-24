@@ -299,7 +299,7 @@ extern "C" void atmosphere_query_sky_sun_parameters(long index, real_linear_rgb_
     const long &sky_offset = index * static_cast<long>(sizeof(scenario_sky_reference));
     const char *const &sky_data = static_cast<const char *>(skies->address);
     const scenario_sky_reference *sky = reinterpret_cast<const scenario_sky_reference *>(sky_data + sky_offset);
-    const datum_index sky_object_index = sky->object.index;
+    const datum_index sky_object_index = sky->sky_reference.index;
     if (sky_object_index == NONE)
         return;
 
@@ -377,7 +377,7 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
     scenario *sky_scenario = global_scenario;
     if (!sky_scenario)
         return;
-    if (tls_player_mapping_globals()->local_player_count != 1)
+    if (tls_player_mapping_globals()->active_output_user_count != 1)
         return;
     datum_index sky_index = sky_scenario->sky_parameters.index;
     if (sky_index == NONE)

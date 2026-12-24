@@ -5,8 +5,8 @@
 
 struct s_network_banhammer_repeated_play_entry
 {
-    union { unsigned short value; unsigned short hopper_identifier; };
-    union { unsigned short history[4]; unsigned short player_identifier[4]; };
+    unsigned short hopper_identifier;
+    unsigned short player_identifier[4];
 };
 typedef char banhammer_repeated_play_entry_size_check[(sizeof(s_network_banhammer_repeated_play_entry) == 10) ? 1 : -1];
 typedef char banhammer_repeated_play_identifier_offset_check[(offsetof(s_network_banhammer_repeated_play_entry, player_identifier) == 2) ? 1 : -1];

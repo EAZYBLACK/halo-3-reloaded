@@ -13,13 +13,13 @@ public:
     bool interrupted;
     union {
         struct {
-            bool posture_exit_to_ground;      // posture task
+            bool exit_to_standing;      // posture task
         };
         long object_index;                    // infection task target
     };
     union {
-        unsigned short duration;
-        short ticks_remaining;                // signed infection countdown
+        unsigned short timer_unsigned;
+        short timer;                // signed infection countdown
     };
     // Bytes 0x16-0x17: genuine unnamed gap (March methods never touch +22; resources pinned at +24 by March set/clear).
     short pad_16;
@@ -63,9 +63,9 @@ typedef char motor_task_action_offset[(offsetof(c_motor_task, action) == 0x4) ? 
 typedef char motor_task_program_offset[(offsetof(c_motor_task, program) == 0x8) ? 1 : -1];
 typedef char motor_task_interrupted_offset[(offsetof(c_motor_task, interrupted) == 0xc) ? 1 : -1];
 typedef char motor_task_object_index_offset[(offsetof(c_motor_task, object_index) == 0x10) ? 1 : -1];
-typedef char motor_task_posture_exit_offset[(offsetof(c_motor_task, posture_exit_to_ground) == 0x10) ? 1 : -1];
-typedef char motor_task_duration_offset[(offsetof(c_motor_task, duration) == 0x14) ? 1 : -1];
-typedef char motor_task_ticks_remaining_offset[(offsetof(c_motor_task, ticks_remaining) == 0x14) ? 1 : -1];
+typedef char motor_task_posture_exit_offset[(offsetof(c_motor_task, exit_to_standing) == 0x10) ? 1 : -1];
+typedef char motor_task_timer_unsigned_offset[(offsetof(c_motor_task, timer_unsigned) == 0x14) ? 1 : -1];
+typedef char motor_task_timer_offset[(offsetof(c_motor_task, timer) == 0x14) ? 1 : -1];
 typedef char motor_task_resources_offset[(offsetof(c_motor_task, resources) == 0x18) ? 1 : -1];
 typedef char motor_task_m_valid_offset[(offsetof(c_motor_task, m_valid) == 0x1a) ? 1 : -1];
 

@@ -288,16 +288,16 @@ bool async_task_change_priority(long task_id, e_async_priority priority)
 // @address 0x204b00 ?dispose@c_cache_files_pending_load_listener@@UAAXPAX@Z
 void c_cache_files_pending_load_listener::dispose(void *)
 {
-    if (g_cache_files_windows_pending_load.copy_buffer != 0)
+    if (g_cache_files_windows_pending_load.buffer != 0)
     {
         async_task_change_priority(g_cache_files_windows_pending_load.task_id, _async_priority_blocking_below_sound);
         do
         {
             __lwsync();
-            _InterlockedExchange(&g_cache_files_windows_pending_load.armed.value, 1);
+            _InterlockedExchange(&g_cache_files_windows_pending_load.copy_abort_signal.value, 1);
             g_cache_files_windows_pending_load.release_copy_buffer = 1;
             cache_files_windows_idle();
-        } while (g_cache_files_windows_pending_load.copy_buffer != 0);
+        } while (g_cache_files_windows_pending_load.buffer != 0);
     }
 }
 

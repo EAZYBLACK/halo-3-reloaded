@@ -50,14 +50,14 @@ class c_data_array_allocation_description : public c_allocation_description
 {
 public:
     __forceinline c_data_array_allocation_description(s_data_array *&data, const char *name, long maximum_count, long datum_size, long alignment_bits)
-        : m_data(&data), m_name(name), m_maximum_count(maximum_count), m_datum_size(datum_size), m_alignment_bits(alignment_bits) {}
+        : m_data(&data), m_name(name), m_maximum_count(maximum_count), m_size(datum_size), m_alignment_bits(alignment_bits) {}
     virtual unsigned long get_unaligned_size() const;
     virtual void assign_storage(c_raw_storage_buffer_iterator &iterator) const;
 private:
     s_data_array **m_data;
     const char *m_name;
     long m_maximum_count;
-    long m_datum_size;
+    long m_size;
     long m_alignment_bits;
 };
 

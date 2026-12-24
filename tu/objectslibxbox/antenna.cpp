@@ -45,16 +45,16 @@ __declspec(thread) s_data_array *g_antenna_data;
 }
 
 struct antenna_vertex_definition {
-    real_euler_angles2d angles;
-    float length;
+    real_euler_angles2d angle_to_next;
+    float length_to_next;
     short sequence_index;
     real_argb_color color;
     real_argb_color lod_color;
-    float spline_position;
+    float hermite_t;
     real_vector3d vector_to_next;
 };
 struct antenna_definition {
-    long marker_name;
+    long attachment_marker_id;
     s_tag_reference texture;
     s_tag_reference physics;
     float spring_strength_coefficient;
@@ -177,7 +177,7 @@ void antenna_update_attachment(antenna_datum *datum, antenna_definition *definit
     s_location *location, real_point3d *point, real_vector3d *vector)
 {
     object_marker marker;
-    internal_object_get_markers_by_string_id(datum->object_index, definition->marker_name, &marker, 1, false);
+    internal_object_get_markers_by_string_id(datum->object_index, definition->attachment_marker_id, &marker, 1, false);
     *point = marker.matrix.position;
     *vector = marker.matrix.forward;
     scenario_location_from_point(location, &marker.matrix.position);
@@ -354,7 +354,7 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
         real_point3d previous = base;
         for (short vertex_index = 0; vertex_index < definition->vertex_count; vertex_index++) {
             antenna_vertex_definition *vertex = &definition->vertices[vertex_index];
-            float t = vertex->spline_position;
+            float t = vertex->hermite_t;
             float t2 = t * t;
             float t3 = t2 * t;
             float h01 = (3.0f - 2.0f * t) * t * t;

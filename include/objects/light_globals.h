@@ -16,7 +16,7 @@ typedef char lights_game_globals_size[(sizeof(lights_game_globals_definition) ==
 struct s_nondeterministic_light_player_state
 {
     unsigned char fade;
-    unsigned char cooldown;
+    unsigned char fade_out_pause_frames;
 };
 
 struct s_nondeterministic_light_data

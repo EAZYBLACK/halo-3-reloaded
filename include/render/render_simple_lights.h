@@ -5,12 +5,12 @@
 
 struct simple_light {
     real_point3d position;
-    float intensity;
-    real_vector3d direction;
-    float diffuse;
+    float light_source_size;
+    real_vector3d inv_direction;
+    float sphere;
     real_rgb_color color;
-    float exponent;
-    float radius_scale, angle_scale, radius_offset, angle_offset, radius_squared;
+    float cone_smooth;
+    float distance_scale, cone_scale, distance_offset, cone_offset, bounding_radius2;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;

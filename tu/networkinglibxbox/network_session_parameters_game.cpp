@@ -225,11 +225,11 @@ bool c_network_session_parameter_initial_participants::set(const game_machine_op
         if (machine_options) {
             m_data.initial_participants_exist = true;
             memcpy(&m_data.initial_machines, machine_options, sizeof(m_data.initial_machines));
-            memcpy(m_data.player_options, player_options, sizeof(m_data.player_options));
+            memcpy(m_data.initial_players, player_options, sizeof(m_data.initial_players));
         } else {
             m_data.initial_participants_exist = false;
             memset(&m_data.initial_machines, 0, sizeof(m_data.initial_machines));
-            memset(m_data.player_options, 0, sizeof(m_data.player_options));
+            memset(m_data.initial_players, 0, sizeof(m_data.initial_players));
         }
         set_update_required();
         result = true;
@@ -250,7 +250,7 @@ void initial_participants_encode_function(c_bitstream *stream, const void *data,
                 stream->write_raw_data("machine-identifier", message->initial_machines.machines[machine_index].data, 48);
         }
         for (long player_index = 0; player_index < 16; ++player_index) {
-            const game_player_options *player = &message->player_options[player_index];
+            const game_player_options *player = &message->initial_players[player_index];
             stream->write_bool("player-valid", player->valid);
             if (player->valid) {
                 stream->write_bool("player-left-game", player->left_game);
@@ -587,48 +587,48 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
             }
         }
         for (long player_index = 0; player_index < 16; ++player_index) {
-            message->player_options[player_index].valid = stream->read_bool("player-valid");
-            if (message->player_options[player_index].valid) {
-                message->player_options[player_index].left_game = stream->read_bool("player-left-game");
-                if (message->player_options[player_index].left_game) {
-                    message->player_options[player_index].user_index = -1;
-                    message->player_options[player_index].controller_index = -1;
+            message->initial_players[player_index].valid = stream->read_bool("player-valid");
+            if (message->initial_players[player_index].valid) {
+                message->initial_players[player_index].left_game = stream->read_bool("player-left-game");
+                if (message->initial_players[player_index].left_game) {
+                    message->initial_players[player_index].user_index = -1;
+                    message->initial_players[player_index].controller_index = -1;
                 } else {
-                    read_machine_identifier(stream, &message->player_options[player_index].machine_identifier);
-                    message->player_options[player_index].user_index = (short)stream->read_integer("player-user-index", 2);
-                    message->player_options[player_index].controller_index = stream->read_integer("player-controller-index", 2);
+                    read_machine_identifier(stream, &message->initial_players[player_index].machine_identifier);
+                    message->initial_players[player_index].user_index = (short)stream->read_integer("player-user-index", 2);
+                    message->initial_players[player_index].controller_index = stream->read_integer("player-controller-index", 2);
                 }
-                stream->read_raw_data("player-identifier", message->player_options[player_index].player_identifier.data, 64);
+                stream->read_raw_data("player-identifier", message->initial_players[player_index].player_identifier.data, 64);
                 bool client_decoded = player_configuration_client_decode(stream,
-                    (s_player_configuration_from_client *)&message->player_options[player_index].configuration.client,
+                    (s_player_configuration_from_client *)&message->initial_players[player_index].configuration.client,
                     _player_configuration_encoding_full);
                 success = success && client_decoded;
                 bool host_decoded = player_configuration_host_decode(stream,
-                    (s_player_configuration_from_host *)&message->player_options[player_index].configuration.host,
+                    (s_player_configuration_from_host *)&message->initial_players[player_index].configuration.host,
                     _player_configuration_encoding_full);
                 success = success && host_decoded;
                 if (!success)
                     continue;
-                if (!message->player_options[player_index].left_game) {
+                if (!message->initial_players[player_index].left_game) {
                     long machine_index = -1;
                     for (long index = 0; index < 16; ++index)
                         if ((message->initial_machines.valid_machine_mask & (1 << index)) &&
-                            !memcmp(&message->initial_machines.machines[index], &message->player_options[player_index].machine_identifier,
+                            !memcmp(&message->initial_machines.machines[index], &message->initial_players[player_index].machine_identifier,
                                 sizeof(s_machine_identifier)))
                             machine_index = index;
                     success = success && machine_index != -1;
                 }
                 for (long prior = 0; prior < player_index; ++prior) {
-                    if (message->player_options[prior].valid) {
+                    if (message->initial_players[prior].valid) {
                         success = success &&
-                            memcmp(&message->player_options[player_index].player_identifier, &message->player_options[prior].player_identifier,
+                            memcmp(&message->initial_players[player_index].player_identifier, &message->initial_players[prior].player_identifier,
                                 sizeof(s_player_identifier)) != 0;
-                        if (!message->player_options[player_index].left_game &&
-                            !memcmp(&message->player_options[player_index].machine_identifier, &message->player_options[prior].machine_identifier,
+                        if (!message->initial_players[player_index].left_game &&
+                            !memcmp(&message->initial_players[player_index].machine_identifier, &message->initial_players[prior].machine_identifier,
                                 sizeof(s_machine_identifier)))
                         {
-                            success = success && message->player_options[player_index].user_index != message->player_options[prior].user_index;
-                            success = success && message->player_options[player_index].controller_index != message->player_options[prior].controller_index;
+                            success = success && message->initial_players[player_index].user_index != message->initial_players[prior].user_index;
+                            success = success && message->initial_players[player_index].controller_index != message->initial_players[prior].controller_index;
                         }
                     }
                 }

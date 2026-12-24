@@ -45,7 +45,7 @@ constexpr float k_predicted_aim_assist_lead_vector_minimum_magnitude=.01f;
 constexpr float k_predicted_aim_assist_lead_vector_maximum_magnitude=15;
 struct s_simulation_weapon_fire_impact_target { long encoding_type,entity_index,gamestate_index; };
 struct s_simulation_weapon_fire_projectile {
-    long projectile_id,target_index,object_node_index,conical_random_seed;
+    long projectile_id,target_index,impact_node_index,conical_random_seed;
     bool impact_valid,conical_valid;
     real_vector3d impact_position;
 };

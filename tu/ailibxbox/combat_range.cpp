@@ -141,7 +141,7 @@ __forceinline bool c_combat_range::set_target_from_actor(long actor_index)
     m_target_valid = false;
     if (actor->target_prop_index != -1) {
         prop_state *prop = (prop_state *)prop_state_get_by_index(actor->target_prop_index);
-        m_target_point = prop->position;
+        m_target_point = prop->body_position;
         m_target_valid = true;
     }
     return m_target_valid;

@@ -708,7 +708,7 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
                         {
                             s_damage_object_section_state *damage_section = &damage_sections[data->damage_section_index];
                             s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->responses.address)[data->response_index];
-                            if (!TEST_BIT(damage_section->flags, data->response_index))
+                            if (!TEST_BIT(damage_section->response_flags, data->response_index))
                             {
                                 if (data->response_type != 1 || response->delay_effect.index != -1)
                                 {
@@ -803,11 +803,11 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             if (TEST_BIT((long)result_data.flags, 1))
                 object_set_shield_depleted(object_index, true, damage_owner_unknown());
             if (((1 << object_get_type(object_index)) & 0x1003) != 0 && (shield_damage > zero || body_damage > zero))
-                ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.last_damage_time = tls_game_time_globals()->time;
+                ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.last_damaged_tick = tls_game_time_globals()->time;
             object_apply_damage_aftermath(object_index, &result_data);
             if (((1 << object_get_type(object_index)) & 1) != 0 && event_data->special_death_type != 0)
             {
-                ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.death_state =
+                ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.special_death_type =
                     (unsigned char)event_data->special_death_type;
                 biped_died(object_index, event_data->node_index, &event_data->direction, false, true);
             }

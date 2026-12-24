@@ -47,9 +47,9 @@ public:
 
     void initialize(e_language language, const wchar_t **strings, long count);
 
-    long get_strings_to_verify_count() const { return m_result_count; }
+    long get_strings_to_verify_count() const { return m_strings_to_verify_count; }
     const wchar_t *get_string_to_verify(long index) const { return m_strings[index]; }
-    bool string_verify_succeeded(long index) const { return m_string_verified[index]; }
+    bool string_verify_succeeded(long index) const { return m_results[index]; }
 
 private:
     void initialize_strings();
@@ -57,8 +57,8 @@ private:
 public:
     long m_language;
     wchar_t m_strings[4][256];
-    long m_result_count;
-    bool m_string_verified[4];
+    long m_strings_to_verify_count;
+    bool m_results[4];
     s_player_profile_string_data m_string_data[4];
     char m_verify_results[22];
 };
@@ -71,32 +71,32 @@ typedef char string_verify_task_string_data_offset[(sizeof(void *) != 4 || ((off
 // with a single memset.
 struct s_player_profile_campaign
 {
-    e_look_sensitivity look_sensitivity;
+    e_look_sensitivity current_difficulty;
     short last_campaign_played_absolute_index;
     short last_campaign_map_played_absolute_index;
-    unsigned char map_completed_flags[2][32];
+    unsigned char map_difficulties_completed[2][32];
     unsigned __int64 last_campaign_played_time[2];
-    long primary_skulls_found;
-    long secondary_skulls_found;
+    long awarded_primary_skull_bitvector;
+    long awarded_secondary_skull_bitvector;
     short terminals_read;
     short terminals_read_on_legendary;
-    unsigned long campaign_map_unlocked[1];
-    unsigned long campaign_map_completion[4];
+    unsigned long map_flags[1];
+    unsigned long insertion_point_flags[4];
 };
 
 // TU2 (12070): the rank and grade last shown for a playlist (rank * 4 + grade), one per profile slot.
 struct s_player_profile_hopper_rank
 {
     short hopper_identifier;
-    long rank_grade;
+    long best_rank_index;
 };
 
 struct s_player_profile_last_played
 {
-    short last_network_game_hopper_played;
+    short last_hopper_identifier;
     long last_custom_multiplayer_map_played;
-    long last_variant_game_engine;
-    long last_variant_played;
+    long last_variant_type;
+    long last_variant_checksum;
     e_campaign_difficulty_level campaign_difficulty;
     // TU2 (12070): 32 per-playlist ranks at 0xc4..0x1c4. TU0 (11855) kept one rank_grade here (unknown_setting_c4).
     s_player_profile_hopper_rank hopper_ranks[32];
@@ -109,7 +109,7 @@ struct s_player_profile_customization
     e_player_color_index tertiary_change_color;
     unsigned int player_model_choice;
     s_emblem_info emblem_info;
-    char model_customization_selections[2][4];
+    char model_area_selections[2][4];
     wchar_t service_tag[4];
     wchar_t desired_service_tag[4];
     bool service_tag_was_randomly_generated;
@@ -118,13 +118,13 @@ struct s_player_profile_customization
 
 struct s_player_profile_voice_settings
 {
-    e_voice_output_setting voice_output_setting;
-    e_voice_mask voice_mask;
-    int unknown_setting_104;
-    int unknown_setting_108;
+    e_voice_output_setting mute_setting;
+    e_voice_mask output_setting;
+    int matchmaking_setting;
+    int voice_mask;
     // Cached XPROFILE_OPTION_VOICE_THRU_SPEAKERS / XPROFILE_OPTION_VOICE_MUTED.
-    long xbox_voice_output_setting;
-    bool xbox_voice_muted;
+    long guide_voice_through_speakers;
+    bool guide_voice_muted;
 };
 
 // The controller presets. The profile's copy assignment moves them as one record.
@@ -133,24 +133,24 @@ struct s_player_profile_controls
     s_player_profile_controls() :
         button_preset(button_preset_default),
         joystick_preset(joystick_preset_default),
-        unknown_setting_1c(0)
+        look_sensitivity(0)
     {
     }
 
     e_button_presets button_preset;
     e_joystick_presets joystick_preset;
-    int unknown_setting_1c;
+    int look_sensitivity;
 };
 
 // The start menu camera settings: horizontal inversion, panning, look sensitivity, speed and
 // thrust. initialize_to_default_settings clears them with one memset.
 struct s_player_profile_camera_settings
 {
-    int unknown_setting_20;
-    int unknown_setting_24;
-    int unknown_setting_28;
-    int unknown_setting_2c;
-    int unknown_setting_30;
+    int attached_horizontal;
+    int panning;
+    int look_sensitivity;
+    int flying_movement;
+    int flying_thrust;
 };
 
 class c_player_profile_interface { public:
@@ -201,15 +201,15 @@ class c_player_profile_interface { public:
     __forceinline bool get_unknown_level_flag_40_inline(long table, long level, e_campaign_difficulty_level difficulty) const
     {
         bool result = false;
-        if ((level == -1 || level >= 0 && level < sizeof(campaign.map_completed_flags[table])) && difficulty >= 0 && difficulty < 4)
-            result = level != -1 ? (campaign.map_completed_flags[table][level] & (1 << difficulty)) != 0 : false;
+        if ((level == -1 || level >= 0 && level < sizeof(campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
+            result = level != -1 ? (campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
         return result;
     }
     __forceinline long get_skulls_found_count() const
     {
         long count = 0;
-        long primary = campaign.primary_skulls_found;
-        long secondary = campaign.secondary_skulls_found;
+        long primary = campaign.awarded_primary_skull_bitvector;
+        long secondary = campaign.awarded_secondary_skull_bitvector;
         for (long skull = 0; skull < 32; skull++) {
             if (primary & (1 << skull))
                 count++;
@@ -230,7 +230,7 @@ class c_player_profile_interface { public:
         return profile_controls->button_preset;
     }
     e_joystick_presets get_joystick_preset() const { return controls.joystick_preset; }
-    e_look_sensitivity get_look_sensitivity() const { return campaign.look_sensitivity; }
+    e_look_sensitivity get_look_sensitivity() const { return campaign.current_difficulty; }
     e_campaign_difficulty_level get_campaign_difficulty() const { return last_played.campaign_difficulty; }
     e_player_color_index get_primary_change_color() const { return customization.primary_change_color; }
     e_player_color_index get_secondary_change_color() const { return customization.secondary_change_color; }
@@ -240,7 +240,7 @@ class c_player_profile_interface { public:
     e_controller_index get_controller_index() const { return (e_controller_index)controller_index; }
     short get_last_campaign_played_absolute_index() const { return campaign.last_campaign_played_absolute_index; }
     short get_last_campaign_map_played_absolute_index() const { return campaign.last_campaign_map_played_absolute_index; }
-    unsigned short get_last_network_game_hopper_played() const { return last_played.last_network_game_hopper_played; }
+    unsigned short get_last_network_game_hopper_played() const { return last_played.last_hopper_identifier; }
     void set_last_campaign_played_time(e_campaign_game_mode mode, unsigned __int64 time, bool dirty)
     {
         if (mode >= 0 && mode < sizeof(campaign.last_campaign_played_time) / sizeof(campaign.last_campaign_played_time[0]))
@@ -254,7 +254,7 @@ class c_player_profile_interface { public:
     {
         bool enabled = false;
         if (index >= 0 && index < 32)
-            enabled = ((1 << (index & 31)) & campaign.campaign_map_unlocked[index >> 5]) != 0;
+            enabled = ((1 << (index & 31)) & campaign.map_flags[index >> 5]) != 0;
         return enabled;
     }
     // match: 0x4bd5c8: inline twin of the placed out-of-line getter (difficulty unchecked).
@@ -264,7 +264,7 @@ class c_player_profile_interface { public:
         if (map >= 0 && map < 32)
         {
             long bit = map * 4 + difficulty;
-            completed = (campaign.campaign_map_completion[bit >> 5] & (1 << (bit & 31))) != 0;
+            completed = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
         }
         return completed;
     }
@@ -272,8 +272,8 @@ class c_player_profile_interface { public:
     {
         if (game_engine && variant_index)
         {
-            *game_engine = last_played.last_variant_game_engine;
-            *variant_index = last_played.last_variant_played;
+            *game_engine = last_played.last_variant_type;
+            *variant_index = last_played.last_variant_checksum;
         }
     }
     __forceinline long get_player_model_choice() const
@@ -287,7 +287,7 @@ class c_player_profile_interface { public:
     __forceinline long get_model_customization_selection_inline(long model, long part) const
     {
         if (model >= 0 && (unsigned long)model < 2 && part >= 0 && (unsigned long)part < 4)
-            return customization.model_customization_selections[model][part];
+            return customization.model_area_selections[model][part];
         else
             return 0;
     }
@@ -323,15 +323,15 @@ class c_player_profile_interface { public:
     }
     void set_last_network_game_hopper_played(short hopper, bool dirty)
     {
-        dirty_or(dirty && hopper != last_played.last_network_game_hopper_played);
-        last_played.last_network_game_hopper_played = hopper;
+        dirty_or(dirty && hopper != last_played.last_hopper_identifier);
+        last_played.last_hopper_identifier = hopper;
     }
     void set_last_variant_played(long game_engine, long variant, bool dirty)
     {
         if (game_engine >= 0 && game_engine < 11) {
-            dirty_or(dirty && game_engine != last_played.last_variant_game_engine || variant != last_played.last_variant_played);
-            last_played.last_variant_game_engine = game_engine;
-            last_played.last_variant_played = variant;
+            dirty_or(dirty && game_engine != last_played.last_variant_type || variant != last_played.last_variant_checksum);
+            last_played.last_variant_type = game_engine;
+            last_played.last_variant_checksum = variant;
         }
     }
     void set_last_custom_multiplayer_map_played(long map, bool dirty)
@@ -343,8 +343,8 @@ class c_player_profile_interface { public:
     }
     void set_unknown_setting_108(int value, bool dirty)
     {
-        dirty_or(dirty && value != voice.unknown_setting_108);
-        voice.unknown_setting_108 = value;
+        dirty_or(dirty && value != voice.voice_mask);
+        voice.voice_mask = value;
     }
     // match: 0x4957c0,0x4bf678: these shared setters must inline into their callers.
     __forceinline void set_unknown_bool_114(bool value, bool dirty)
@@ -385,56 +385,56 @@ class c_player_profile_interface { public:
     __forceinline void set_unknown_setting_1c_inline(int value, bool dirty)
     {
         if (value < 10) {
-            dirty_or(dirty && value != controls.unknown_setting_1c);
-            controls.unknown_setting_1c = value;
+            dirty_or(dirty && value != controls.look_sensitivity);
+            controls.look_sensitivity = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_unknown_setting_20_inline(int value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != camera.unknown_setting_20);
-            camera.unknown_setting_20 = value;
+            dirty_or(dirty && value != camera.attached_horizontal);
+            camera.attached_horizontal = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_unknown_setting_24_inline(int value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != camera.unknown_setting_24);
-            camera.unknown_setting_24 = value;
+            dirty_or(dirty && value != camera.panning);
+            camera.panning = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_unknown_setting_28_inline(int value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != camera.unknown_setting_28);
-            camera.unknown_setting_28 = value;
+            dirty_or(dirty && value != camera.look_sensitivity);
+            camera.look_sensitivity = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_unknown_setting_2c_inline(int value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != camera.unknown_setting_2c);
-            camera.unknown_setting_2c = value;
+            dirty_or(dirty && value != camera.flying_movement);
+            camera.flying_movement = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_unknown_setting_30_inline(int value, bool dirty)
     {
         if (value < 3) {
-            dirty_or(dirty && value != camera.unknown_setting_30);
-            camera.unknown_setting_30 = value;
+            dirty_or(dirty && value != camera.flying_thrust);
+            camera.flying_thrust = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_look_sensitivity_inline(e_look_sensitivity value, bool dirty)
     {
         if (value < 4) {
-            dirty_or(dirty && value != campaign.look_sensitivity);
-            campaign.look_sensitivity = value;
+            dirty_or(dirty && value != campaign.current_difficulty);
+            campaign.current_difficulty = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
@@ -465,24 +465,24 @@ class c_player_profile_interface { public:
     __forceinline void set_voice_output_setting_inline(e_voice_output_setting value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != voice.voice_output_setting);
-            voice.voice_output_setting = value;
+            dirty_or(dirty && value != voice.mute_setting);
+            voice.mute_setting = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_voice_mask_inline(e_voice_mask value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != voice.voice_mask);
-            voice.voice_mask = value;
+            dirty_or(dirty && value != voice.output_setting);
+            voice.output_setting = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_unknown_setting_104_inline(int value, bool dirty)
     {
         if (value < 2) {
-            dirty_or(dirty && value != voice.unknown_setting_104);
-            voice.unknown_setting_104 = value;
+            dirty_or(dirty && value != voice.matchmaking_setting);
+            voice.matchmaking_setting = value;
         }
     }
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
@@ -554,17 +554,17 @@ typedef char player_profile_size_check[(sizeof(void *) != 4 || ((sizeof(c_player
 typedef char player_profile_verify_task_offset_check[(sizeof(void *) != 4 || ((offsetof(c_player_profile_interface, m_verify_task) == 0x244))) ? 1 : -1];
 typedef char player_profile_read_retry_count_offset[(offsetof(c_player_profile_interface, profile_read_retry_count) == 0x4) ? 1 : -1];
 typedef char player_profile_read_retry_time_offset[(offsetof(c_player_profile_interface, profile_read_retry_time) == 0x8) ? 1 : -1];
-typedef char player_profile_map_unlocked_offset[(offsetof(c_player_profile_interface, campaign.campaign_map_unlocked) == 0x9c) ? 1 : -1];
+typedef char player_profile_map_unlocked_offset[(offsetof(c_player_profile_interface, campaign.map_flags) == 0x9c) ? 1 : -1];
 typedef char player_profile_custom_map_offset[(offsetof(c_player_profile_interface, last_played.last_custom_multiplayer_map_played) == 0xb4) ? 1 : -1];
-typedef char player_profile_voice_output_offset[(offsetof(c_player_profile_interface, voice.voice_output_setting) == 0x1f8) ? 1 : -1];
+typedef char player_profile_voice_output_offset[(offsetof(c_player_profile_interface, voice.mute_setting) == 0x1f8) ? 1 : -1];
 typedef char player_profile_gamer_region_offset[(offsetof(c_player_profile_interface, gamer_region) == 0x21c) ? 1 : -1];
 
 // Functions defined in tu/interfacelibxbox/c_player_profile.cpp that other units call.
 
 extern "C" void player_profile_set_global_value(long value);
 
-typedef char player_profile_xbox_voice_output_offset[(offsetof(c_player_profile_interface, voice.xbox_voice_output_setting) == 0x208) ? 1 : -1];
-typedef char player_profile_xbox_voice_muted_offset[(offsetof(c_player_profile_interface, voice.xbox_voice_muted) == 0x20c) ? 1 : -1];
+typedef char player_profile_xbox_voice_output_offset[(offsetof(c_player_profile_interface, voice.guide_voice_through_speakers) == 0x208) ? 1 : -1];
+typedef char player_profile_guide_voice_muted_offset[(offsetof(c_player_profile_interface, voice.guide_voice_muted) == 0x20c) ? 1 : -1];
 typedef char player_profile_following_settings_offset[(offsetof(c_player_profile_interface, unknown_bool_114) == 0x218) ? 1 : -1];
 typedef char player_profile_hopper_ranks_offset[(offsetof(c_player_profile_interface, last_played.hopper_ranks) == 0xc4) ? 1 : -1];
 typedef char player_profile_customization_offset[(offsetof(c_player_profile_interface, customization) == 0x1c4) ? 1 : -1];

@@ -453,7 +453,7 @@ void c_life_cycle_state_handler::update_advertised_session(const s_matchmaking_s
     life_cycle_manager_set_integer_property(controller_index, 39, session_properties->gamer_region);
     life_cycle_manager_set_integer_property(controller_index, 40, (session_properties->composition_flags >> 2) & 1);
     for (long i = 0; i < 9; i++)
-        life_cycle_manager_set_integer_property(controller_index, 41 + i, (session_properties->acceptable_party_size_mask & (1 << i)) != 0);
+        life_cycle_manager_set_integer_property(controller_index, 41 + i, (session_properties->party_can_join_mask & (1 << i)) != 0);
     life_cycle_manager_set_integer_property(controller_index, 50, session_properties->worst_nat_type);
     life_cycle_manager_set_real_property(controller_index, 51, session_properties->average_mu);
 }
@@ -506,8 +506,8 @@ void c_life_cycle_state_handler::build_player_options(const s_network_session_pl
     if (adjust_skill)
     {
         s_player_matchmaking_properties *properties = &options->configuration.host.matchmaking;
-        properties->hopper_weight = multiplayer_game_hopper_compute_quality_adjusted_skill_update_weight(properties->hopper_weight, quality);
-        properties->hopper_weight = min(max(properties->hopper_weight * player->configuration.client.repeated_play_coefficient / 100, 1), 100);
+        properties->skill_update_weight = multiplayer_game_hopper_compute_quality_adjusted_skill_update_weight(properties->skill_update_weight, quality);
+        properties->skill_update_weight = min(max(properties->skill_update_weight * player->configuration.client.repeated_play_coefficient / 100, 1), 100);
     }
     if (!variant) return;
     if (variant->has_teams())
@@ -538,7 +538,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_squad_search(s_lif
         && squad_parameters->m_parameters.matchmaking_hopper.get_allowed())
     {
         const s_replicated_life_cycle_matchmaking_progress *matchmaking_progress = squad_parameters->m_parameters.matchmaking_progress.get();
-        if (matchmaking_progress->type == 1)
+        if (matchmaking_progress->progress_type == 1)
         {
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
@@ -561,9 +561,9 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_squad_search(s_lif
                     break;
                 }
             }
-            progress_out->game_found = hopper->is_ranked;
-            progress_out->teams = hopper->team_game;
-            progress_out->group_player_count = 0;
+            progress_out->hopper_is_ranked_value = hopper->is_ranked;
+            progress_out->hopper_is_team_value = hopper->team_game;
+            progress_out->current_group_player_count = 0;
             progress_out->squad_player_count = membership->get_player_count();
         }
     }
@@ -583,7 +583,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_setting_up_match(s
         && squad_parameters->m_parameters.matchmaking_progress_search_criteria.get_allowed())
     {
         const s_replicated_life_cycle_matchmaking_progress *matchmaking_progress = group_parameters->m_parameters.matchmaking_progress.get();
-        if (matchmaking_progress->type == 3)
+        if (matchmaking_progress->progress_type == 3)
         {
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
@@ -604,10 +604,10 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_setting_up_match(s
                     break;
                 }
             }
-            progress_out->game_found = hopper->is_ranked;
-            progress_out->teams = hopper->team_game;
+            progress_out->hopper_is_ranked_value = hopper->is_ranked;
+            progress_out->hopper_is_team_value = hopper->team_game;
             progress_out->squad_player_count = squad_membership->get_player_count();
-            progress_out->group_player_count = group_membership->get_player_count();
+            progress_out->current_group_player_count = group_membership->get_player_count();
         }
     }
 }
@@ -621,7 +621,7 @@ void c_life_cycle_state_handler::update_search_progress(const c_matchmaking_seek
         c_network_session_parameters *squad_parameters = squad_session->get_session_parameters();
         s_replicated_life_cycle_matchmaking_progress progress;
         memset(&progress, 0, sizeof(progress));
-        progress.type = 1;
+        progress.progress_type = 1;
         progress.searching_for_match.contacted_session_count = matchmaking_seeker->get_total_sessions_contacted_count();
         progress.searching_for_match.potential_session_count = matchmaking_seeker->get_current_sessions_joinable_count();
         progress.searching_for_match.search_stage = matchmaking_seeker->get_session_search_stage();
@@ -692,7 +692,7 @@ void get_searching_party_values(const s_network_session_matchmaking_composition 
     for (long party_size = hopper_configuration->m_configuration.minimum_party_size; party_size <=
         hopper_configuration->m_configuration.maximum_party_size; party_size++)
     {
-        if (composition->session_properties.acceptable_party_size_mask & (1 << (party_size - 1)))
+        if (composition->session_properties.party_can_join_mask & (1 << (party_size - 1)))
         {
             if (minimum == -1 || minimum > party_size)
                 minimum = party_size;
@@ -712,8 +712,8 @@ void get_searching_party_values(const s_network_session_matchmaking_composition 
 // @address 0x3f7388 life_cycle_update_session_qos_address
 extern "C" void life_cycle_update_session_qos_address(c_life_cycle_state_handler *handler, s_life_cycle_session_address_state *state)
 {
-    unsigned long last_update = state->last_update;
-    unsigned long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    unsigned long last_update = state->update_time;
+    unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     if ((long)(now - last_update) >= 1000)
     {
         s_transport_session_description description;
@@ -722,11 +722,11 @@ extern "C" void life_cycle_update_session_qos_address(c_life_cycle_state_handler
                 &description, 0) &&
             life_cycle_initialize_qos_request(&description, &address))
         {
-            if (!state->valid)
-                state->valid = true;
-            state->address = address;
+            if (!state->logged_initial)
+                state->logged_initial = true;
+            state->qos_listener_stats = address;
         }
-        state->last_update = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+        state->update_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     }
 }
 
@@ -816,7 +816,7 @@ extern "C" void life_cycle_precache_mainmenu_after_game(void)
     if (active && globals->options.game_mode == 2 && globals->game_finished_state != 0) {
         internal_critical_section_enter(22);
         path[0] = 0;
-        strncpy(path, g_level_globals.default_map.name, 128);
+        strncpy(path, g_level_globals.default_map.scenario_file, 128);
         path[127] = 0;
         internal_critical_section_leave(22);
         loading_load_map_with_progress(-1, path, 1);
@@ -1232,7 +1232,7 @@ extern "C" void life_cycle_manager_handle_game_end_errors(c_life_cycle_state_man
                         player_sequence = membership->m_current_membership.players[player].player_sequence_number;
                 }
                 if (game_end->display_cookie != manager->m_last_game_end_sequence && player_sequence < game_end->player_sequence_number) {
-                    switch (game_end->message_type) {
+                    switch (game_end->type) {
                     case 0: g_gui_error_manager.post_error_with_custom_message(0x20046, 0, 0, k_any_controller, false, true); break;
                     case 1: g_gui_error_manager.post_error_with_custom_message(0x20030, 0, 0, k_any_controller, false, true); break;
                     case 2: g_gui_error_manager.post_error_with_custom_message(0x2007f, 0, 0, k_any_controller, false, false); break;

@@ -423,14 +423,14 @@ void player_profile_interface_apply_settings(c_player_profile_interface *profile
                 break;
             case XPROFILE_OPTION_VOICE_MUTED:
                 if (setting->data.type == XUSER_DATA_TYPE_INT32)
-                    profile->voice.xbox_voice_muted = setting->data.nData != 0;
+                    profile->voice.guide_voice_muted = setting->data.nData != 0;
                 break;
             case XPROFILE_OPTION_VOICE_THRU_SPEAKERS:
                 if (setting->data.type == XUSER_DATA_TYPE_INT32) {
                     switch (setting->data.nData) {
-                    case 0: profile->voice.xbox_voice_output_setting = 0; break;
-                    case 1: profile->voice.xbox_voice_output_setting = 1; break;
-                    case 2: profile->voice.xbox_voice_output_setting = 2; break;
+                    case 0: profile->voice.guide_voice_through_speakers = 0; break;
+                    case 1: profile->voice.guide_voice_through_speakers = 1; break;
+                    case 2: profile->voice.guide_voice_through_speakers = 2; break;
                     }
                 }
                 break;
@@ -451,13 +451,13 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
     block->controller_auto_center_look = (bool)(_rotl(profile->flags, 29) & 1);
     block->button_preset = (unsigned char)profile->controls.button_preset;
     block->joystick_preset = (unsigned char)profile->controls.joystick_preset;
-    block->unknown_setting_1c = (unsigned char)profile->controls.unknown_setting_1c;
-    block->unknown_setting_20 = profile->camera.unknown_setting_20;
-    block->unknown_setting_24 = profile->camera.unknown_setting_24;
-    block->unknown_setting_28 = profile->camera.unknown_setting_28;
-    block->unknown_setting_2c = profile->camera.unknown_setting_2c;
-    block->unknown_setting_30 = profile->camera.unknown_setting_30;
-    block->look_sensitivity = profile->campaign.look_sensitivity;
+    block->unknown_setting_1c = (unsigned char)profile->controls.look_sensitivity;
+    block->unknown_setting_20 = profile->camera.attached_horizontal;
+    block->unknown_setting_24 = profile->camera.panning;
+    block->unknown_setting_28 = profile->camera.look_sensitivity;
+    block->unknown_setting_2c = profile->camera.flying_movement;
+    block->unknown_setting_30 = profile->camera.flying_thrust;
+    block->look_sensitivity = profile->campaign.current_difficulty;
     block->last_campaign_map_played_absolute_index = profile->campaign.last_campaign_map_played_absolute_index;
     for (long game_mode = 0; game_mode < 2; ++game_mode)
     {
@@ -487,11 +487,11 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
                 block->campaign_map_completion[map_index] &= ~(1 << difficulty);
         }
     }
-    block->primary_skulls_found = profile->campaign.primary_skulls_found;
-    block->secondary_skulls_found = profile->campaign.secondary_skulls_found;
+    block->primary_skulls_found = profile->campaign.awarded_primary_skull_bitvector;
+    block->secondary_skulls_found = profile->campaign.awarded_secondary_skull_bitvector;
     block->terminals_read = profile->campaign.terminals_read;
     block->terminals_read_on_legendary = profile->campaign.terminals_read_on_legendary;
-    block->last_network_game_hopper_played = (unsigned short)profile->last_played.last_network_game_hopper_played;
+    block->last_network_game_hopper_played = (unsigned short)profile->last_played.last_hopper_identifier;
     profile->get_last_variant_played(&block->last_variant_game_engine, &block->last_variant_played);
     block->last_custom_multiplayer_map_played = profile->last_played.last_custom_multiplayer_map_played;
     block->controller_crouch_lock_enabled = (bool)(_rotl(profile->flags, 28) & 1);
@@ -509,8 +509,8 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
         for (unsigned long selection = 0; selection < 4; ++selection)
             block->model_customization_selections[model][selection] = profile->get_model_customization_selection_inline(model, selection);
     }
-    block->voice_mask = profile->voice.voice_mask;
-    block->unknown_setting_108 = profile->voice.unknown_setting_108;
+    block->voice_mask = profile->voice.output_setting;
+    block->unknown_setting_108 = profile->voice.voice_mask;
     memcpy(&block->training_data, &profile->training_data, sizeof(block->training_data));
     block->unknown_bool_114 = profile->unknown_bool_114;
     block->unknown_bool_115 = profile->unknown_bool_115;
@@ -532,7 +532,7 @@ void write_player_profile_interface_to_xenon_profile(e_controller_index controll
     ranks->version = 0;
     ranks->reserved = 0;
     for (long index = 0; index < 32; index++) {
-        ranks->hopper_ranks[index].rank_grade = profile->last_played.hopper_ranks[index].rank_grade;
+        ranks->hopper_ranks[index].rank_grade = profile->last_played.hopper_ranks[index].best_rank_index;
         ranks->hopper_ranks[index].hopper_identifier = profile->last_played.hopper_ranks[index].hopper_identifier;
     }
     ranks->unknown_setting_210 = profile->unknown_setting_210;
@@ -654,8 +654,8 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
         profile->set_last_campaign_played_time((e_campaign_game_mode)mode, block->last_campaign_played_time[mode], false);
     }
     profile->dirty_or_from_gamercard(false);
-    memset(profile->campaign.campaign_map_unlocked, 0, sizeof(profile->campaign.campaign_map_unlocked));
-    memset(profile->campaign.campaign_map_completion, 0, sizeof(profile->campaign.campaign_map_completion));
+    memset(profile->campaign.map_flags, 0, sizeof(profile->campaign.map_flags));
+    memset(profile->campaign.insertion_point_flags, 0, sizeof(profile->campaign.insertion_point_flags));
     for (long map = 0; map < 32; map++) {
         short short_map = (short)map;
         profile->set_unknown_flag_9c(short_map, (((1 << map) & block->campaign_map_unlocked) != 0), false);
@@ -667,10 +667,10 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     }
     long primary_skulls_found = block->primary_skulls_found;
     profile->dirty_or_from_gamercard(false);
-    profile->campaign.primary_skulls_found = primary_skulls_found;
+    profile->campaign.awarded_primary_skull_bitvector = primary_skulls_found;
     long secondary_skulls_found = block->secondary_skulls_found;
     profile->dirty_or_from_gamercard(false);
-    profile->campaign.secondary_skulls_found = secondary_skulls_found;
+    profile->campaign.awarded_secondary_skull_bitvector = secondary_skulls_found;
     short terminals_read = block->terminals_read;
     profile->dirty_or_from_gamercard(false);
     profile->campaign.terminals_read = terminals_read;
@@ -679,13 +679,13 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     profile->campaign.terminals_read_on_legendary = terminals_read_on_legendary;
     unsigned short last_network_game_hopper_played = (unsigned short)block->last_network_game_hopper_played;
     profile->dirty_or_from_gamercard(false);
-    profile->last_played.last_network_game_hopper_played = last_network_game_hopper_played;
+    profile->last_played.last_hopper_identifier = last_network_game_hopper_played;
     long last_variant_game_engine = block->last_variant_game_engine;
     long last_variant_played = block->last_variant_played;
     if ((unsigned long)last_variant_game_engine <= 10) {
-        profile->dirty_or_from_gamercard((profile->last_played.last_variant_played - last_variant_played) != 0);
-        profile->last_played.last_variant_game_engine = last_variant_game_engine;
-        profile->last_played.last_variant_played = last_variant_played;
+        profile->dirty_or_from_gamercard((profile->last_played.last_variant_checksum - last_variant_played) != 0);
+        profile->last_played.last_variant_type = last_variant_game_engine;
+        profile->last_played.last_variant_checksum = last_variant_played;
     }
     long last_custom_multiplayer_map_played = block->last_custom_multiplayer_map_played;
     if (last_custom_multiplayer_map_played == -1 || last_custom_multiplayer_map_played >= 0) {
@@ -742,12 +742,12 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     long voice_mask = block->voice_mask;
     if (voice_mask >= 0 && voice_mask < 2) {
         profile->dirty_or_from_gamercard(false);
-        profile->voice.voice_mask = (e_voice_mask)voice_mask;
+        profile->voice.output_setting = (e_voice_mask)voice_mask;
     }
     long unknown_setting_108 = block->unknown_setting_108;
     if (unknown_setting_108 >= 0 && unknown_setting_108 < 2) {
         profile->dirty_or_from_gamercard(false);
-        profile->voice.unknown_setting_108 = unknown_setting_108;
+        profile->voice.voice_mask = unknown_setting_108;
     }
     profile->set_training_data(&block->training_data, false);
     for (long index = 0; index < 3; index++) {

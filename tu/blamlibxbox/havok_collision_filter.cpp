@@ -135,7 +135,7 @@ typedef char phys_shape_buffer[512];
 namespace {
 static __forceinline bool havok_collision_filter_is_environment_rigid_body(const phys_rigid_body *body)
 {
-    phys_rigid_body *const *environment_bodies = g_havok_monitor_globals.rigid_bodies;
+    phys_rigid_body *const *environment_bodies = g_havok_monitor_globals.environment_bodies;
     bool result = false;
     for (long i = 0; i < 16; i++) {
         if (environment_bodies[i] == body) {

@@ -27,8 +27,8 @@ public:
     float wheel_speed;
     float turn;
     float bank;
-    c_vehicle_stop_counter stop_counter;
-    c_vehicle_braking_counter braking_counter;
+    c_vehicle_stop_counter stop_ticks;
+    c_vehicle_braking_counter braking_ticks;
     bool e_braking;
     bool compute_function_value(long vehicle_index, long function_name, float *value, bool *active);
     void update_control(long vehicle_index);

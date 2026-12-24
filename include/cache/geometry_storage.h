@@ -99,14 +99,14 @@ struct s_cache_file_tag_resource_named_value
 };
 struct s_cache_file_tag_resource_active_state
 {
-    unsigned char flags;
-    unsigned long mask4;
-    unsigned long mask8;
-    unsigned long maskc;
-    unsigned long mask10;
-    unsigned long mask14;
-    unsigned long mask18;
-    unsigned long mask1c;
+    unsigned char using_designer_zones;
+    unsigned long active_bsp_mask;
+    unsigned long touched_bsp_mask;
+    unsigned long active_designer_zone_mask;
+    unsigned long active_cinematic_zone_mask;
+    unsigned long pending_bsp_zone_mask;
+    unsigned long pending_designer_zone_mask;
+    unsigned long pending_cinematic_zone_mask;
 };
 struct s_cache_file_tag_resource_zone_state
 {
@@ -114,11 +114,11 @@ struct s_cache_file_tag_resource_zone_state
         {
             for (long index = 0; index < NUMBEROF(m_state_words); index++)
                 m_state_words[index] = 0;
-            m_active_zone_handle = NONE;
+            m_prefetching_shared_file_index = NONE;
         }
 
         union { long m_state_words[8]; s_cache_file_tag_resource_active_state m_active_state; };
-        long m_active_zone_handle;
+        long m_prefetching_shared_file_index;
 };
 struct s_cache_file_tag_resource_zone_names
 {

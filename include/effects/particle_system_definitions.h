@@ -27,8 +27,8 @@ private:
     char spare_after_flags[4];
 public:
     float near_fade_range;
-    float near_fade;
-    float override_fade;
+    float near_fade_cutoff;
+    float near_fade_override;
 public:
     float lod_in_distance;
     float lod_in_feather_distance;

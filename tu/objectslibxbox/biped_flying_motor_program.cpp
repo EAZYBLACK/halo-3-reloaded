@@ -39,20 +39,20 @@
 
 
 
-// The flying program's state in the biped's motor program block (unit.motor_program). biped_flying_activate
+// The flying program's state in the biped's motor program block (unit.motor_state). biped_flying_activate
 // clears activation_flags the way biped_ground_activate and biped_vehicle_activate clear theirs;
 // angular_velocity is the turning rate character_physics_flying_update_turning keeps between ticks.
 struct biped_flying_motor_state : c_motor_program_state
 {
     unsigned short activation_flags;
-    unsigned char flying;
-    unsigned char state_changed;
-    unsigned char ticks;
-    float angular_velocity;
+    unsigned char state;
+    unsigned char last_desired_biped_state;
+    unsigned char idle_enter_ticks;
+    float bank;
 };
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char biped_flying_motor_state_flying_offset[((unsigned long)&((biped_flying_motor_state *)0)->flying == 0xa) ? 1 : -1];
-typedef char biped_flying_motor_state_angular_velocity_offset[((unsigned long)&((biped_flying_motor_state *)0)->angular_velocity == 0x10) ? 1 : -1];
+typedef char biped_flying_motor_state_flying_offset[((unsigned long)&((biped_flying_motor_state *)0)->state == 0xa) ? 1 : -1];
+typedef char biped_flying_motor_state_angular_velocity_offset[((unsigned long)&((biped_flying_motor_state *)0)->bank == 0x10) ? 1 : -1];
 #endif
 
 
@@ -95,10 +95,10 @@ bool biped_flying_activate(long object_index)
 {
     biped_datum *biped = biped_flying_unit_get(object_index);
     biped_flying_motor_state *motor = (biped_flying_motor_state *)((char *)biped + biped->unit.motor_offset);
-    motor->angular_velocity = 0.0f;
+    motor->bank = 0.0f;
     motor->activation_flags = 0;
     motor->generic_flags = 0;
-    motor->flying = 0;
+    motor->state = 0;
     biped_flying_unit_get(object_index)->biped.physics.set_mode(c_character_physics_component::_mode_flying);
     return true;
 }
@@ -119,12 +119,12 @@ bool biped_update_turning(long object_index, s_animation_control_data *animation
         if (biped->unit.control_flags & 8)
             turning_velocity = k_biped_flying_turning_velocity_override;
         else
-            turning_velocity = definition->turning_velocity_maximum;
+            turning_velocity = definition->runtime_cosine_stationary_turning_threshold;
         character_physics_flying_update_turning(object_index, &definition->physics.flying,
-            &biped->unit.facing_vector, &biped->unit.throttle, turning_velocity, &motor->angular_velocity);
+            &biped->unit.facing_vector, &biped->unit.throttle, turning_velocity, &motor->bank);
         return false;
     }
-    motor->angular_velocity = 0.0f;
+    motor->bank = 0.0f;
     return false;
 }
 
@@ -172,12 +172,12 @@ void biped_flying_update_moving(long object_index, s_animation_control_data *ani
         &animation_control->mode, &animation_control->state, &animation_control->state_is_urgent);
     if (biped->unit.player_index != -1) {
         long state = animation_control->state;
-        if (state == 12 && motor->flying == 1) {
-            if (motor->state_changed) motor->ticks = 0;
-            else ++motor->ticks;
-            if (biped_flying_ticks_to_seconds(motor->ticks) < 0.1f) animation_control->state = animation->m_current_goal.state;
+        if (state == 12 && motor->state == 1) {
+            if (motor->last_desired_biped_state) motor->idle_enter_ticks = 0;
+            else ++motor->idle_enter_ticks;
+            if (biped_flying_ticks_to_seconds(motor->idle_enter_ticks) < 0.1f) animation_control->state = animation->m_current_goal.state;
         }
-        motor->state_changed = get_biped_state_index_from_string(animation, state);
+        motor->last_desired_biped_state = get_biped_state_index_from_string(animation, state);
     }
 }
 
@@ -224,9 +224,9 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
         long state = animation->m_current_goal.state;
         s_character_physics_update_input_datum input;
         s_character_physics_update_output_datum output;
-        motor->flying = get_biped_state_index_from_string(animation, state);
+        motor->state = get_biped_state_index_from_string(animation, state);
         result = biped_update_turning(object_index, &control) | true;
-        if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, true, motor->angular_velocity, false, false))
+        if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, true, motor->bank, false, false))
         {
             biped_flying_update_moving(object_index, &control, &input, &output);
             motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);

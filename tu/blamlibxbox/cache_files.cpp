@@ -514,9 +514,9 @@ extern "C" void cache_file_header_reset_for_hash(s_cache_file_header *header)
     memset(&header->digest, 0, sizeof(header->digest));
     memset(header->signature, 0, sizeof(header->signature));
     memset(header->source_path, 0, sizeof(header->source_path));
-    memset(&header->cached_map_date, 0, sizeof(header->cached_map_date));
-    memset(header->timestamp, 0, sizeof(header->timestamp));
-    memset(header->level_timestamps, 0, sizeof(header->level_timestamps));
+    memset(&header->slot_modification_date, 0, sizeof(header->slot_modification_date));
+    memset(header->creation_date, 0, sizeof(header->creation_date));
+    memset(header->shared_creation_date, 0, sizeof(header->shared_creation_date));
     header->trailing_fields[0] = 0;
     header->trailing_fields[1] = 0;
     header->trailing_fields[2] = 0;
@@ -527,8 +527,8 @@ static __forceinline void cache_files_header_construct(s_cache_file_header *head
     header->source_path[0] = 0;
     header->build[0] = 0;
     header->name[0] = 0;
-    header->scenario_path[0] = 0;
-    header->copyright[0] = 0;
+    header->tag_path[0] = 0;
+    header->creator_name[0] = 0;
     header->ranges[0].start = 0;
     header->ranges[0].size = 0;
     header->ranges[1].start = 0;
@@ -660,7 +660,7 @@ bool cache_file_header_verify(const s_cache_file_header *game_state_header, cons
         {
             if (tag_memory_size != 0)
             {
-                tag_memory_base = game_state_header->tag_memory_base;
+                tag_memory_base = game_state_header->expected_base_address;
                 tag_memory_end = tag_memory_size + tag_memory_base;
                 if (tag_memory_end != (unsigned long)g_cache_tag_memory_end)
                 {
@@ -764,7 +764,7 @@ static __forceinline bool cache_file_header_verify_and_version(const s_cache_fil
     {
         if (!cache_file_header_verify(header, path, fail_fatally))
             return false;
-        if (!header->tracked_build || !shell_build_string_is_compatible(header->build))
+        if (!header->tracked || !shell_build_string_is_compatible(header->build))
         {
             cache_file_mod_log(path, "untracked or incompatible cache build");
             return false;
@@ -779,7 +779,7 @@ static __forceinline bool cache_file_header_verify_and_version(const s_cache_fil
     }
 #endif
     if (cache_file_header_verify(header, path, fail_fatally)
-        && header->tracked_build
+        && header->tracked
         && shell_build_string_is_compatible(header->build) != 0)
         valid = true;
     return valid;

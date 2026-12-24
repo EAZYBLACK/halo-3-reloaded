@@ -10,12 +10,12 @@ struct actor_moving_reserved_hint
 {
     short hint_index;
     signed char structure_bsp_index;
-    signed char count;
+    signed char usage_count;
 };
 
 struct actor_moving_reserved_hints
 {
-    actor_moving_reserved_hint hints[4];
+    actor_moving_reserved_hint penalties[4];
     short count;
 };
 

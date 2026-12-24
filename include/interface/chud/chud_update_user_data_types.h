@@ -14,73 +14,73 @@ struct s_aim_assist_targeting_result;
 struct chud_saved_film_progress
 {
     float duration;
-    float position;
-    long marker_count;
-    float progress;
-    float buffered;
-    float rate;
-    bool active;
-    float markers[10];
+    float marker_position_in_seconds;
+    long number_of_chapters_available;
+    float buffered_theta;
+    float current_position_theta;
+    float recording_start_theta;
+    bool recording;
+    float chapter_mark_theta[10];
 };
 
 struct weapon_state
 {
-    unsigned short active_flags_0;
-    unsigned short active_flags_2;
-    unsigned short active_flags_4;
-    unsigned short active_flags_6;
-    unsigned short flashingFlags;
+    unsigned short weapon_flags;
+    unsigned short armed_state;
+    unsigned short crosshair_state;
+    unsigned short misc_state;
+    unsigned short flash_flags;
     float heat;
     unsigned int : 32;
-    float age;
-    float analog_value;
-    float overheated;
+    float battery;
+    float barrel_spin;
+    float overheating;
     float charge;
-    float rounds_loaded;
-    float rounds_inventory;
-    float rounds_total;
-    float magazine;
-    unsigned char magazine_active;
-    unsigned char control_flag_1;
-    unsigned char tracking;
+    float primary_clip_remaining;
+    float primary_clip_max;
+    float primary_total_remaining;
+    float primary_total_max;
+    unsigned char reloading;
+    unsigned char fired;
+    unsigned char lock_available;
     unsigned char locking;
     unsigned char locked;
-    float lock_fraction;
-    real_point3d target_position;
+    float locking_theta;
+    real_point3d lock_point;
 };
 typedef char chud_weapon_state_size[(sizeof(weapon_state) == 0x4c) ? 1 : -1];
 typedef char chud_weapon_state_heat_offset[(offsetof(weapon_state, heat) == 0xc) ? 1 : -1];
-typedef char chud_weapon_state_age_offset[(offsetof(weapon_state, age) == 0x14) ? 1 : -1];
+typedef char chud_weapon_state_battery_offset[(offsetof(weapon_state, battery) == 0x14) ? 1 : -1];
 typedef char chud_weapon_state_locked_offset[(offsetof(weapon_state, locked) == 0x38) ? 1 : -1];
-typedef char chud_weapon_state_target_offset[(offsetof(weapon_state, target_position) == 0x40) ? 1 : -1];
-struct definition_info { long index; long definition_index; weapon_state weapon; };
+typedef char chud_weapon_state_target_offset[(offsetof(weapon_state, lock_point) == 0x40) ? 1 : -1];
+struct definition_info { long weapon_index; long chud_definition_index; weapon_state weapon; };
 
 struct chud_metagame_state
 {
-    long player_count;
-    long scores[4];
-    bool local[4];
+    long active_player_count;
+    long active_player_subtotals[4];
+    bool active_player_talking[4];
     union
     {
         s_emblem_info emblems[4];
-        s_chud_color_labels color_labels[4];
+        s_chud_color_labels emblem_info[4];
     };
-    short teams[4];
-    float time;
+    short change_color[4];
+    float game_timer;
     float multiplier;
-    float score_scale;
-    long survival_time;
-    bool bonus_round;
-    long bonus_round_index;
-    bool bonus_round_timer;
+    float time_multiplier;
+    long transient_score;
+    bool multikill_available;
+    long negative_transient_score;
+    bool negative_transient_score_available;
 };
 typedef char chud_metagame_state_size[(sizeof(chud_metagame_state) == 0x5c) ? 1 : -1];
-typedef char chud_metagame_state_local_offset[(offsetof(chud_metagame_state, local) == 0x14) ? 1 : -1];
-typedef char chud_metagame_state_color_labels_offset[(offsetof(chud_metagame_state, color_labels) == 0x18) ? 1 : -1];
-typedef char chud_metagame_state_teams_offset[(offsetof(chud_metagame_state, teams) == 0x38) ? 1 : -1];
-typedef char chud_metagame_state_time_offset[(offsetof(chud_metagame_state, time) == 0x40) ? 1 : -1];
-typedef char chud_metagame_state_bonus_round_offset[(offsetof(chud_metagame_state, bonus_round) == 0x50) ? 1 : -1];
-typedef char chud_metagame_state_bonus_round_timer_offset[(offsetof(chud_metagame_state, bonus_round_timer) == 0x58) ? 1 : -1];
+typedef char chud_metagame_state_active_player_talking_offset[(offsetof(chud_metagame_state, active_player_talking) == 0x14) ? 1 : -1];
+typedef char chud_metagame_state_emblem_info_offset[(offsetof(chud_metagame_state, emblem_info) == 0x18) ? 1 : -1];
+typedef char chud_metagame_state_change_color_offset[(offsetof(chud_metagame_state, change_color) == 0x38) ? 1 : -1];
+typedef char chud_metagame_state_game_timer_offset[(offsetof(chud_metagame_state, game_timer) == 0x40) ? 1 : -1];
+typedef char chud_metagame_state_multikill_available_offset[(offsetof(chud_metagame_state, multikill_available) == 0x50) ? 1 : -1];
+typedef char chud_metagame_state_negative_transient_score_available_offset[(offsetof(chud_metagame_state, negative_transient_score_available) == 0x58) ? 1 : -1];
 class c_chud_update_user_data;
 struct s_chud_widget_conditions;
 class c_chud_update_user_data {
@@ -95,32 +95,32 @@ public:
  definition_info definitions[12];
  unsigned short active_flags[12];
  long flash_flags;
- unsigned short flags;
+ unsigned short hidden_state_flags;
  unsigned short : 16;
- bool unit_valid; float zoom_level; float secondary_zoom_level; float body_vitality; float shield_vitality;
+ bool unit_valid; float primary_autoaim; float secondary_autoaim; float body_vitality; float shield_vitality;
  long selected_grenade_index;
  long grenade_counts[4];
- bool primary_weapon;
- bool alternate_state;
+ bool is_single_wielding;
+ bool is_dual_wielding;
 
- long autoaim_target_type;
- bool seat_flag;
+ long zoom_level;
+ bool grenades_disabled;
 
  long frag_grenade_count;
  long plasma_grenade_count;
- unsigned long state_flags;
- bool zoom_unavailable;
- unsigned char can_show_action_prompt;
+ unsigned long damage_flags;
+ bool binoculars_enabled;
+ unsigned char motion_sensor_enabled;
 
- float energy_fraction; bool has_shield;
- long autoaim_flags; bool weapon_ready_sound; bool weapon_overheat_sound;  long highlight_index; long autoaim_target_index;
+ float motion_sensor_range; bool shield_enabled;
+ long autoaim_flags; bool tracked_target; bool locked_target;  long equipment_index; long targeted_object_index;
  bool suppress_weapon_swap_animations;
  bool fresh_unit;
 
  game_engine_interface_state hud_state;
  chud_metagame_state metagame_state;
  chud_saved_film_progress saved_film_progress;
- union { struct { long external_count_6dc; long external_types_6e0[3]; }; long network_status[4]; };
+ union { struct { long latency; long external_types_6e0[3]; }; long network_status[4]; };
 protected:
  void study_autoaim(long unit_index);
  void compute_weapon_update(long weapon_index, long slot, const s_aim_assist_targeting_result *targeting);
@@ -128,14 +128,14 @@ public:
  static bool widget_definition_should_be_impulse(long user_index, s_chud_widget_base *, s_chud_widget_collection *, long object_index, long *count);
  __forceinline weapon_state *find_weapon_state(long index) {
   weapon_state *result=0;
-  if(index != -1) for(long i=0;i<=4;i++) if(definitions[i].index == index) { result=&definitions[i].weapon; break; }
+  if(index != -1) for(long i=0;i<=4;i++) if(definitions[i].weapon_index == index) { result=&definitions[i].weapon; break; }
   return result;
  }
  bool widget_definition_should_be_active(s_chud_widget_base*,s_chud_widget_collection*,long);
  bool widget_definition_should_be_flashing(s_chud_widget_base*,s_chud_widget_collection*,long);
  bool widget_definition_should_be_hidden(s_chud_widget_base*,s_chud_widget_collection*,long);
  __forceinline bool widget_definition_type_is_impulse(s_chud_widget_base *widget, s_chud_widget_collection *collection, long index) {
-  state *widget_state = widget->states.count() ? widget->states.begin() : 0;
+  state *widget_state = widget->state_data.count() ? widget->state_data.begin() : 0;
   state *collection_state = collection->states.count() ? collection->states.begin() : 0;
   bool impulse = false;
   if (widget_state || collection_state) {
@@ -157,24 +157,24 @@ public:
  __forceinline bool has_primary_weapons() const
  {
   bool result = false;
-  if (definitions[0].definition_index != -1 && definitions[2].definition_index != -1)
+  if (definitions[0].chud_definition_index != -1 && definitions[2].chud_definition_index != -1)
    result = true;
   return result;
  }
  __forceinline bool has_no_secondary_weapons() const
  {
   bool result = true;
-  if (definitions[3].index != -1 || definitions[4].index != -1 || definitions[6].definition_index != -1)
+  if (definitions[3].weapon_index != -1 || definitions[4].weapon_index != -1 || definitions[6].chud_definition_index != -1)
    result = false;
   return result;
  }
- __forceinline float get_score(long count, long index) const { return count > index ? saved_film_progress.markers[index] : -1.0f; }
+ __forceinline float get_score(long count, long index) const { return count > index ? saved_film_progress.chapter_mark_theta[index] : -1.0f; }
  __forceinline bool contains_chud_definition_index(long definition_index)
  {
   bool result = false;
   for (long i = 0; i < 12; i++)
   {
-   if (definitions[i].definition_index == definition_index)
+   if (definitions[i].chud_definition_index == definition_index)
    {
     result = true;
     break;
@@ -186,7 +186,7 @@ public:
  {
   do
    index++;
-  while (index < 12 && definitions[index].definition_index == -1);
+  while (index < 12 && definitions[index].chud_definition_index == -1);
   if (index == 12)
    index = -1;
   return index;

@@ -702,7 +702,7 @@ static __forceinline s_structure_bsp_resources *collision_features_structure_bsp
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
     const c_structure_bsp_resource_interface *resource_interface = &resource->collision_resource_interface;
-    return resource->use_resource_items ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
+    return resource->use_tag_resource ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
 }
 
 // @address 0x2aaba8 ?structure_bsp_surface_is_active@@YA_NJJ@Z
@@ -711,7 +711,7 @@ bool structure_bsp_surface_is_active(long structure_bsp_index, long surface_inde
     structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
     collision_bsp *collision = collision_features_structure_bsp_resources_get(bsp)->collision_bsp;
     bool active = true;
-    short seam_link_index = ((s_collision_surface *)collision->surfaces.address)[surface_index].seam_link_index;
+    short seam_link_index = ((s_collision_surface *)collision->surfaces.address)[surface_index].material_index;
     if (seam_link_index != -1) {
         short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[seam_link_index].seam_index;
         if (seam_index != -1 && collision_features_structure_seams_connected_structure_bsp_get(structure_bsp_index, seam_index) != -1)

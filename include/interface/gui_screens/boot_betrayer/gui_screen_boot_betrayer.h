@@ -13,15 +13,15 @@ public:
     c_load_boot_betrayer_screen_message(long screen_name, e_controller_index controller, e_window_index window,
         long layered_position, const s_player_identifier &current_player, const s_player_identifier &target_player)
         : c_load_screen_message(screen_name, controller, window, layered_position),
-          m_current_player(current_player), m_target_player(target_player)
+          m_current_player_id(current_player), m_target_player(target_player)
     {
     }
 #endif
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
-    __forceinline void set_current_player(const s_player_identifier &player) { m_current_player = player; }
+    __forceinline void set_current_player(const s_player_identifier &player) { m_current_player_id = player; }
     __forceinline void set_target_player(const s_player_identifier &player) { m_target_player = player; }
 private:
-    s_player_identifier m_current_player;
+    s_player_identifier m_current_player_id;
     s_player_identifier m_target_player;
 };
 

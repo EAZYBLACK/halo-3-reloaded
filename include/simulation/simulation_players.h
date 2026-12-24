@@ -12,8 +12,8 @@ struct s_player_entry
     bool left_game;
     long left_game_time;
     s_machine_identifier machine_identifier;
-    long machine_index;
-    long machine_user_index;
+    long user_index;
+    long controller_index;
     s_player_configuration configuration;
 };
 

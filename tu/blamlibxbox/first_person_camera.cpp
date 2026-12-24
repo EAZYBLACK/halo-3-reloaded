@@ -98,7 +98,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
     result->focus_offset = *global_origin3d;
     result->focus_distance = 0.0f;
     result->forward = *forward;
-    result->field_of_view = g_observer_default_field_of_view;
+    result->horizontal_field_of_view = g_observer_default_field_of_view;
     result->focus_position = *global_origin3d;
     result->focus_velocity = *global_zero_vector3d;
     generate_up_vector3d(&result->forward, &result->up);
@@ -177,14 +177,14 @@ static __forceinline long first_person_camera_player_get_unit(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->unit_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
     return result;
 }
 static __forceinline long first_person_camera_player_index(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return result;
 }
 static __forceinline void first_person_camera_input_state_get(long controller_index, const s_game_input_state **state)
@@ -243,13 +243,13 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
         unit_datum *unit = first_person_camera_unit_get_absolute(object_index);
         short zoom_level = unit->unit.zoom_level;
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
-        command->field_of_view = first_person_camera_zoom_scaled_distance(
+        command->horizontal_field_of_view = first_person_camera_zoom_scaled_distance(
             object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.field_of_view_scale;
-        command->field_of_view *= chud_get_cinematic_fov_scale();
+        command->horizontal_field_of_view *= chud_get_cinematic_fov_scale();
         // PC: the Field of View setting (camera/camera_field_of_view_setting.h); a change eases in like a zoom does.
-        command->field_of_view *= camera_field_of_view_setting_scale();
-        command->field_of_view = PIN(command->field_of_view, g_first_person_camera_fov_min, g_first_person_camera_fov_max);
-        if (m_field_of_view != command->field_of_view) {
+        command->horizontal_field_of_view *= camera_field_of_view_setting_scale();
+        command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, g_first_person_camera_fov_min, g_first_person_camera_fov_max);
+        if (m_field_of_view != command->horizontal_field_of_view) {
             unit = first_person_camera_unit_get_absolute(object_index);
             long weapon_index = -1;
             signed char active_weapon_index = unit->unit.current_weapon_index;
@@ -260,12 +260,12 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
                 object_datum *weapon = object_get(weapon_index);
                 weapon_definition *weapon_def =
                     TAG_GET('weap', weapon_definition, weapon->definition_index);
-                if (weapon_def->field_of_view_change_time > 0.0f)
-                    change_time = weapon_def->field_of_view_change_time;
+                if (weapon_def->weapon_zoom_time_seconds > 0.0f)
+                    change_time = weapon_def->weapon_zoom_time_seconds;
             }
             command->parameter_timers[4] = change_time;
             command->parameter_flags[4] = true;
-            m_field_of_view = command->field_of_view;
+            m_field_of_view = command->horizontal_field_of_view;
         }
         if (((1 << object_header_get(object_index)->object_type) & 1) != 0) {
             command->flags |= 0x2000;

@@ -231,7 +231,7 @@ float structure_distance_to_portal(const structure_bsp *bsp, const cluster_porta
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
     const c_structure_bsp_resource_interface *resource_interface = &resource->collision_resource_interface;
-    const s_structure_bsp_resources *resources = resource->use_resource_items
+    const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
     const real_plane3d *plane = &((real_plane3d *)resources->collision_bsp->planes.address)[portal->plane_index];
     real_vector3d to_point;
@@ -326,7 +326,7 @@ static __forceinline const collision_bsp *structures_bsp_collision_get(const str
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
     const c_structure_bsp_resource_interface *resource_interface = &resource->collision_resource_interface;
-    const s_structure_bsp_resources *resources = resource->use_resource_items
+    const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
     return resources->collision_bsp;
 }

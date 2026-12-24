@@ -80,7 +80,7 @@ private:
 public:
     wchar_t m_mode_names[3][48];
     c_static_array<c_gui_network_mode_selected_item, 3> m_selected_items;
-    long m_selected_item_count;
+    long m_network_mode_count;
     c_gui_screen_widget *m_screen;
 };
 
@@ -104,7 +104,7 @@ private:
 public:
     wchar_t m_mode_names[3][48];
     c_static_array<c_gui_network_mode_selected_item, 3> m_selected_items;
-    long m_selected_item_count;
+    long m_subitem_count;
     c_gui_screen_widget *m_screen;
 };
 

@@ -260,7 +260,7 @@ unsigned long c_show_custom_message_compose_task::start(void *platform_handle)
     custom_data.payload = source.payload;
     unsigned long result;
     if (controller_get(static_cast<e_controller_index>(controller_index))->is_signed_in_to_live())
-        result = XShowCustomMessageComposeUI(controller_index, 0, 0, 0, m_texts.title, m_texts.text, m_texts.description, 0, 0,
+        result = XShowCustomMessageComposeUI(controller_index, 0, 0, 0, m_texts.title, m_texts.game_message, m_texts.player_message, 0, 0,
         (const XMSG_CUSTOMACTION *)buttons, button_count, (const BYTE *)&custom_data, 144, 0, (XOVERLAPPED *)platform_handle);
     else
         result = 0x80004005;
@@ -285,7 +285,7 @@ __forceinline void c_string_verify_task::initialize_strings()
     for (long string_index = 0; string_index < 4; string_index++)
     {
         memset(m_strings[string_index], 0, sizeof(m_strings[string_index]));
-        m_string_verified[string_index] = false;
+        m_results[string_index] = false;
     }
 }
 
@@ -297,29 +297,29 @@ void string_verify_task_set_strings(c_string_verify_task *task, long language, c
     for (long string_index = 0; string_index < count; string_index++)
     {
         ustrnzcpy_inline(task->m_strings[string_index], strings[string_index], 256);
-        task->m_string_verified[string_index] = false;
+        task->m_results[string_index] = false;
     }
-    task->m_result_count = count;
+    task->m_strings_to_verify_count = count;
 }
 
 // @address 0x3b3cc0 ?reset@c_string_verify_task@@UAAXXZ
 void c_string_verify_task::reset()
 {
     c_overlapped_task::reset();
-    m_result_count = 0;
+    m_strings_to_verify_count = 0;
 }
 
 
 // @address 0x3b3cf8 ?start@c_string_verify_task@@UAAKPAX@Z
 unsigned long c_string_verify_task::start(void *overlapped)
 {
-    for (long string_index = 0; string_index < m_result_count; string_index++)
+    for (long string_index = 0; string_index < m_strings_to_verify_count; string_index++)
     {
         m_string_data[string_index].wStringSize = (unsigned short)wcslen(m_strings[string_index]);
         m_string_data[string_index].pszString = m_strings[string_index];
-        m_string_verified[string_index] = false;
+        m_results[string_index] = false;
     }
-    unsigned long result = XStringVerify(0, get_language_iso_639_1_name((e_language)m_language), m_result_count, m_string_data,
+    unsigned long result = XStringVerify(0, get_language_iso_639_1_name((e_language)m_language), m_strings_to_verify_count, m_string_data,
         sizeof(m_verify_results), (STRING_VERIFY_RESPONSE *)m_verify_results, (XOVERLAPPED *)overlapped);
     return result;
 }
@@ -327,8 +327,8 @@ unsigned long c_string_verify_task::start(void *overlapped)
 void c_string_verify_task::success(unsigned long return_result)
 {
     STRING_VERIFY_RESPONSE *response = (STRING_VERIFY_RESPONSE *)m_verify_results;
-    for (long string_index = 0; string_index < m_result_count; string_index++)
-        m_string_verified[string_index] = response->pStringResult[string_index] >= 0;
+    for (long string_index = 0; string_index < m_strings_to_verify_count; string_index++)
+        m_results[string_index] = response->pStringResult[string_index] >= 0;
 }
 
 unsigned long c_invite_task::start(void *overlapped)
@@ -772,13 +772,13 @@ extern "C" void online_guide_update_service_record(void)
         unsigned __int64 key = g_online_guide_globals.xuid;
         int now = (int)GetTickCount();
         if (g_online_service_record_manager.xuid != key ||
-            now - g_online_service_record_manager.timestamp > 600000)
+            now - g_online_service_record_manager.current_service_record_refresh_milliseconds > 600000)
         {
             g_online_service_record_manager.downloader.reset();
             g_online_service_record_manager.xuid = key;
-            g_online_service_record_manager.buffer.data = 0;
-            g_online_service_record_manager.buffer.size = 0;
-            g_online_service_record_manager.timestamp = now;
+            g_online_service_record_manager.current_service_record.buffer = 0;
+            g_online_service_record_manager.current_service_record.buffer_length = 0;
+            g_online_service_record_manager.current_service_record_refresh_milliseconds = now;
             g_online_service_record_manager.state = 0;
         }
         long state = g_online_service_record_manager.state;
@@ -789,20 +789,20 @@ extern "C" void online_guide_update_service_record(void)
                 network_http_buffer_downloader_get_public_status(
                     g_online_service_record_manager.downloader.m_internal_status) == 2)
             {
-                session_data = &g_online_service_record_manager.buffer;
+                session_data = &g_online_service_record_manager.current_service_record;
             }
             c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x100b3);
             if (g_online_guide_globals.service_record_mode == 1)
             {
                 void *identity = network_blf_find_chunk_in_file(
-                    session_data->data, session_data->size, 0x73726964, 2, _blf_file_authentication_none, 0);
+                    session_data->buffer, session_data->buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_service_record(
                     g_online_guide_globals.controller_index, 0, &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, true);
             }
             else
             {
                 void *identity = network_blf_find_chunk_in_file(
-                    session_data->data, session_data->size, 0x73726964, 2, _blf_file_authentication_none, 0);
+                    session_data->buffer, session_data->buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_file_share(g_online_guide_globals.controller_index, 0,
         &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, -1, true);
             }

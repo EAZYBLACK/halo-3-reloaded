@@ -37,12 +37,12 @@ struct s_scenario_lightmap_definition
 {
     unsigned long job_guid;
     s_tag_block lightmaps;
-    s_tag_block per_pixel_lightmap_data_references;
-    s_tag_block per_vertex_lightmap_data_references;
+    s_tag_block object_pervertex_blocks;
+    s_tag_block lightmap_objects;
     s_tag_block airprobes;
     s_tag_block scenery_light_probes;
-    s_tag_block machine_light_probes;
-    s_tag_block deprecated_lightmap_bsp_data;
+    s_tag_block device_probes;
+    s_tag_block errors;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

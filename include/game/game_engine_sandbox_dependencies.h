@@ -6,15 +6,15 @@
 
 class c_map_variant;
 struct game_engine_sandbox_editor_action {
-  long action;
-  long definition_index;
-  long owner_index;
-  long player_index;
-  float value;
-  unsigned char minimum_count;
-  unsigned char maximum_count;
+  long type;
+  long object_definition_index;
+  long map_variant_index;
+  long player_absolute_index;
+  float throw_force;
+  unsigned char quota_min;
+  unsigned char quota_max;
   real_point3d position;
-  long subtype;
+  long selected_gametype;
   s_variant_multiplayer_object_properties_definition properties;
 };
 

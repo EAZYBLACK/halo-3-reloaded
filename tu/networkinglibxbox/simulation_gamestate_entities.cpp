@@ -114,11 +114,11 @@ void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestat
     while (iterator.next())
     {
         s_simulation_gamestate_entity_datum *datum = iterator.get_datum();
-        if (datum->deletion_queued == 0)
+        if (datum->marked_for_deletion == 0)
         {
             short absolute_index = iterator.get_absolute_index();
             clear_data->bits[absolute_index >> 5] |= 1UL << (absolute_index & 31);
-            datum->deletion_queued = 1;
+            datum->marked_for_deletion = 1;
         }
     }
 }
@@ -138,7 +138,7 @@ long simulation_gamestate_entity_create(void)
         s_simulation_gamestate_entity_datum *datum = simulation_gamestate_entity_datum_get(index);
         datum->object_index = -1;
         datum->entity_index = -1;
-        datum->deletion_queued = 0;
+        datum->marked_for_deletion = 0;
     }
     return index;
 }

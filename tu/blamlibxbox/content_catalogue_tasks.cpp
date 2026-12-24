@@ -179,7 +179,7 @@ void c_content_item_overlapped_task::complete()
 // @address 0x30d1b8 ?start_content_create@c_content_item_overlapped_task@@AAAKPAX@Z
 unsigned long c_content_item_overlapped_task::start_content_create(void *overlapped)
 {
-    unsigned long creation_flags = m_create_disposition;
+    unsigned long creation_flags = m_content_creation_flags;
     long maximum_content_size = m_flush_completed;
     s_content_item *content_item = m_content_item;
     unsigned long content_flags = ((creation_flags & 1) << 1) | ((creation_flags & 0x1c) << 2) | ((creation_flags & 2) != 0 ? 3 : 0);

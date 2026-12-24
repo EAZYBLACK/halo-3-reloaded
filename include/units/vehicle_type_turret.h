@@ -11,8 +11,8 @@ public:
     s_vehicle_auto_control m_auto_control;
     long m_volume_index;
     float m_min_range;
-    float m_max_range;
-    float m_lost_seconds;
+    float m_alt_range;
+    float m_alt_time;
 
     bool init_auto_turret(long object_index, long trigger, float minimum_range,
         float maximum_range, float angle, long owner_index);

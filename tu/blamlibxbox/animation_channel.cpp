@@ -274,14 +274,14 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
         const c_model_animation *animation = self->get_animation();
         for (long animation_index = 0; animation_index < 2; animation_index++)
         {
-            if (self->m_animation_ids[animation_index].valid() && self->m_weights[animation_index] > 0)
+            if (self->m_additional_id[animation_index].valid() && self->m_weights[animation_index] > 0)
             {
                 float weight = animation_channel16_export_weight(&self->m_weights[animation_index]);
                 const c_model_animation *blended_animation = 0;
-                if (self->m_animation_ids[animation_index].valid())
+                if (self->m_additional_id[animation_index].valid())
                 {
                     blended_animation = 
-                        TAG_GET('jmad', const c_model_animation_graph, self->m_graph_index)->get_animation(self->m_animation_ids[animation_index]);
+                        TAG_GET('jmad', const c_model_animation_graph, self->m_graph_index)->get_animation(self->m_additional_id[animation_index]);
                 }
                 long blended_frame_index = (long)compute_relative_frame_index(animation, blended_animation, frame);
                 c_animation_data blended_data; blended_data.m_data = 0; blended_data.m_sizes = 0; blended_data.m_node_count = 0;
@@ -334,8 +334,8 @@ bool c_animation_channel::contains_motion_data() const
                 contains_motion = false;
             for (long animation_index = 0; animation_index < 2; animation_index++)
             {
-                if (m_animation_ids[animation_index].valid() && m_weights[animation_index] > 0)
-                    contains_motion |= graph->animation_contains_movement_data(m_animation_ids[animation_index]);
+                if (m_additional_id[animation_index].valid() && m_weights[animation_index] > 0)
+                    contains_motion |= graph->animation_contains_movement_data(m_additional_id[animation_index]);
             }
         }
     }
@@ -375,16 +375,16 @@ void c_animation_channel::apply_weighted_node_orientations(const render_model_de
         return;
     for (long animation_index = 0; animation_index < 2; animation_index++)
     {
-        if (m_animation_ids[animation_index].valid() && m_weights[animation_index] > 0)
+        if (m_additional_id[animation_index].valid() && m_weights[animation_index] > 0)
         {
             const c_model_animation *weight_animation =
-                TAG_GET('jmad', const c_model_animation_graph, m_graph_index)->get_animation(m_animation_ids[animation_index]);
+                TAG_GET('jmad', const c_model_animation_graph, m_graph_index)->get_animation(m_additional_id[animation_index]);
             const c_model_animation *animation = 0;
             if (m_animation_id.valid())
                 animation = TAG_GET('jmad', const c_model_animation_graph, m_graph_index)->get_animation(m_animation_id);
             float relative_frame = compute_relative_frame_index(animation, weight_animation, m_frame_position);
             float weight = m_weights[animation_index].export_real();
-            internal_apply_weighted_node_orientations(m_animation_ids[animation_index], relative_frame, render_model, weight *blend_ratio,
+            internal_apply_weighted_node_orientations(m_additional_id[animation_index], relative_frame, render_model, weight *blend_ratio,
                 node_mask, node_orientations_count, node_orientations, 0, user_data);
         }
     }
@@ -439,7 +439,7 @@ void c_animation_channel::reset()
   state->m_playback_flags.clear();
   state->m_location = _animation_location_none;
   for (unsigned int i = 0; i < 2; i++) {
-    c_animation_id *pair = &state->m_animation_ids[i];
+    c_animation_id *pair = &state->m_additional_id[i];
     pair->m_graph_index = -1;
     pair->m_animation_index = -1;
     state->m_weights[i].m_value = 0;
@@ -463,7 +463,7 @@ void c_animation_channel::get_channel_settings(c_animation_channel_settings *set
     settings->m_flags.set(_channel_settings_blending_locked_bit, animation_channel_analog_blending_weights_locked(this));
     for (long i = 0; i < 2; i++)
     {
-        settings->m_blend_ids[i] = m_animation_ids[i];
+        settings->m_blended_animation_id[i] = m_additional_id[i];
         settings->m_blended_animation_weight[i] = m_weights[i].export_real();
     }
 }
@@ -485,15 +485,15 @@ c_animation_id c_animation_channel::get_dominant_animation_id() const
   short remaining = 0x2000;
   short best = 0;
   c_animation_id out = m_animation_id;
-  if ((unsigned short)m_animation_ids[0].m_animation_index < 0x8000 && greater(source->m_weights[0].m_value, best)) {
+  if ((unsigned short)m_additional_id[0].m_animation_index < 0x8000 && greater(source->m_weights[0].m_value, best)) {
     best = source->m_weights[0].m_value;
     remaining -= best;
-    out = m_animation_ids[0];
+    out = m_additional_id[0];
   }
-  if ((unsigned short)m_animation_ids[1].m_animation_index < 0x8000 && greater(source->m_weights[1].m_value, best)) {
+  if ((unsigned short)m_additional_id[1].m_animation_index < 0x8000 && greater(source->m_weights[1].m_value, best)) {
     best = source->m_weights[1].m_value;
     remaining -= best;
-    out = m_animation_ids[1];
+    out = m_additional_id[1];
   }
   if (greater(remaining, best))
     out = m_animation_id;
@@ -505,12 +505,12 @@ c_animation_id c_animation_channel::get_blended_animation_id(long index, float *
 {
     if (weight)
     {
-        if (m_animation_ids[index].valid())
+        if (m_additional_id[index].valid())
             *weight = m_weights[index].export_real();
         else
             *weight = 0.0f;
     }
-    return m_animation_ids[index];
+    return m_additional_id[index];
 }
 
 // @address 0xfd5f0 ?setup_channel@c_animation_channel@@AAA_NPBVc_animation_channel_settings@@@Z
@@ -526,8 +526,8 @@ bool c_animation_channel::setup_channel(const c_animation_channel_settings *sett
             (this)->set_frame_position(old_frame_position);
         for (long i = 0; i < 2; i++)
         {
-            m_animation_ids[i] = settings->m_blend_ids[i];
-            if (m_animation_ids[i].valid())
+            m_additional_id[i] = settings->m_blended_animation_id[i];
+            if (m_additional_id[i].valid())
                 m_weights[i].import_real(settings->m_blended_animation_weight[i]);
             else
                 m_weights[i] = 0;
@@ -546,7 +546,7 @@ void c_animation_channel::prepare_animation_weights()
 {
     t_short_fixed<13> remaining(t_short_fixed<13>::k_fixed_one);
     for (long i = 0; i < 2; i++) {
-        if (m_animation_ids[i].valid()) {
+        if (m_additional_id[i].valid()) {
             m_weights[i] = m_weights[i] > remaining ? remaining : m_weights[i];
             remaining -= m_weights[i];
         }
@@ -617,7 +617,7 @@ static __forceinline void animation_channel_clear(c_animation_channel *state)
     state->m_playback_flags.clear();
     state->m_location = _animation_location_none;
     for (int i = 0; i < 2; i++) {
-        c_animation_id *pair = &state->m_animation_ids[i];
+        c_animation_id *pair = &state->m_additional_id[i];
         pair->m_graph_index = -1;
         pair->m_animation_index = -1;
         state->m_weights[i].m_value = 0;
@@ -706,13 +706,13 @@ static __forceinline short animation_channel_weight_value(const short *weight) {
 extern "C" void animation_channel_compute_base_weight(short *__restrict output, const c_animation_channel *input)
 {
  *output = 8192;
- if ((unsigned short)input->m_animation_ids[0].m_animation_index < 0x8000) {
+ if ((unsigned short)input->m_additional_id[0].m_animation_index < 0x8000) {
    unsigned int weight = (unsigned short)input->m_weights[0].m_value;
    bool positive = (short)weight > 0;
    if ((unsigned int)positive != 0)
      *output = 8192 - animation_channel_weight_value(&input->m_weights[0].m_value);
  }
- if ((unsigned short)input->m_animation_ids[1].m_animation_index < 0x8000) {
+ if ((unsigned short)input->m_additional_id[1].m_animation_index < 0x8000) {
    unsigned int weight = (unsigned short)input->m_weights[1].m_value;
    bool positive = (short)weight > 0;
    if ((unsigned int)positive != 0)
@@ -760,10 +760,10 @@ void c_animation_channel::apply_weighted_blend_screen_node_orientations(float ya
         {
             for (long animation_index = 0; animation_index < 2; animation_index++)
             {
-                if (m_animation_ids[animation_index].valid() && m_weights[animation_index] > 0)
+                if (m_additional_id[animation_index].valid() && m_weights[animation_index] > 0)
                 {
                     float blend_weight = m_weights[animation_index].export_real();
-                    internal_apply_weighted_blend_screen_node_orientations(m_animation_ids[animation_index], yaw, pitch,
+                    internal_apply_weighted_blend_screen_node_orientations(m_additional_id[animation_index], yaw, pitch,
                         blend_weight *weight, node_mask, node_orientations_count, node_orientations, 0, user_data);
                 }
             }
@@ -788,10 +788,10 @@ void c_animation_channel::apply_weighted_node_orientations_at_playback_ratio(con
         {
             for (long animation_index = 0; animation_index < 2; animation_index++)
             {
-                if (m_animation_ids[animation_index].valid() && m_weights[animation_index] > 0)
+                if (m_additional_id[animation_index].valid() && m_weights[animation_index] > 0)
                 {
                     float weight = m_weights[animation_index].export_real();
-                    internal_apply_weighted_node_orientations_at_playback_ratio(m_animation_ids[animation_index], render_model,
+                    internal_apply_weighted_node_orientations_at_playback_ratio(m_additional_id[animation_index], render_model,
                         playback_ratio, weight *blend_ratio, node_mask, node_orientations_count, node_orientations, 0, user_data);
                 }
             }
@@ -844,8 +844,8 @@ static __forceinline const c_model_animation *animation_channel17_get_blended_an
     const c_animation_channel *channel, long index)
 {
     const c_model_animation *animation = 0;
-    if (channel->m_animation_ids[index].valid())
-        animation = TAG_GET('jmad', const c_model_animation_graph, channel->m_graph_index)->get_animation(channel->m_animation_ids[index]);
+    if (channel->m_additional_id[index].valid())
+        animation = TAG_GET('jmad', const c_model_animation_graph, channel->m_graph_index)->get_animation(channel->m_additional_id[index]);
     return animation;
 }
 // @address 0xf1bf8 ?get_motion_data_for_frame@c_animation_channel@@ABA_NJPATreal_point3d@@PAM@Z
@@ -884,7 +884,7 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
             const c_model_animation *animation = self->get_animation();
             for (long i = 0; i < 2; i++)
             {
-                if (self->m_animation_ids[i].valid() && self->m_weights[i] > 0)
+                if (self->m_additional_id[i].valid() && self->m_weights[i] > 0)
                 {
                     const c_model_animation *blended_animation = animation_channel17_get_blended_animation(self, i);
                     float frame_ratio = (float)blended_animation->frame_count / (float)animation->frame_count;
@@ -969,7 +969,7 @@ bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d 
         if (animation && animation->frame_info_type) {
             float zero = 0.0f;
             float weight = MIN(MAX(dot_product3d(throttle, &animation->movement_heading), 0.0f), 1.0f);
-            if (this->m_animation_ids[0].valid()) {
+            if (this->m_additional_id[0].valid()) {
                 real_vector3d velocity;
                 __int64 ticks = (__int64)game_tick_rate();
                 scale_vector3d(&animation->movement_heading, (float)(double)ticks * animation->average_translation_magnitude *
@@ -1001,7 +1001,7 @@ extern "C" bool animation_channel_update_blend_from_velocity(c_animation_channel
     bool ready = channel->valid();
     if (ready) {
         const c_model_animation *animation = channel->get_animation();
-        if (animation && animation->frame_info_type && channel->m_animation_ids[0].valid()) {
+        if (animation && animation->frame_info_type && channel->m_additional_id[0].valid()) {
             result = true;
             if (!animation_channel_analog_blending_weights_locked(channel)) {
                 float ratio = animation_channel_default_blend;

@@ -28,7 +28,7 @@ public:
     __forceinline c_gui_start_menu_hq_service_record_file_share_item_selected(long name) :
         c_gui_screen_widget(name),
         m_deleter(),
-        m_deleting(false),
+        m_deletion_running(false),
         m_find_friend_task(),
         m_keyboard(c_virtual_keyboard_task::get_instance(k_file_share_keyboard_task_name, 135,
             _controller_index_none, 0, 0, 0, 256, 0)),
@@ -45,15 +45,15 @@ private:
     friend void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 public:
     unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_player_xuid;
-    long m_size;
+    unsigned __int64 m_share_xuid;
+    long m_slot_index;
     s_file_share_slot m_file_share_slot;
     union {
         char raw[0x1c30 - 0x1bd0];
         s_service_record_identity identity;
     } m_identity;
     c_online_files_deleter m_deleter;
-    bool m_deleting;
+    bool m_deletion_running;
     c_online_find_friend_task m_find_friend_task;
     c_virtual_keyboard_task *m_keyboard;
     long m_state;

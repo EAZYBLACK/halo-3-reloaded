@@ -41,7 +41,7 @@ static __forceinline void pathfinding_object_initialize(c_pathfinding_object *ob
     object->placed = 0;
     object->object_object_count = 0;
     object->object_intersection_count = 0;
-    object->unknown24 = 0;
+    object->bounding_box_valid = 0;
     object->bounds.n[0].lower = sector_pos_max;
     object->bounds.n[0].upper = upper;
     object->bounds.n[1].lower = sector_pos_max;
@@ -204,10 +204,10 @@ short pathfinding_object_get_object_ref_index(long object_index, short node_inde
             block = &((s_scenario_crate *)scenario_object)->object_references;
             break;
         case _object_type_machine:
-            block = &((s_scenario_machine *)scenario_object)->object_references;
+            block = &((s_scenario_machine *)scenario_object)->pathfinding_object_indices;
             break;
         case _object_type_giant:
-            block = &((s_scenario_giant *)scenario_object)->object_references;
+            block = &((s_scenario_giant *)scenario_object)->pathfinding_object_indices;
             break;
         default:
             break;

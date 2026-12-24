@@ -36,9 +36,9 @@ void network_http_request_cache_add_file_to_cache(
   int hashStateStorage[24];
   XHashMemoryBegin((XHASH_STATE *)hashStateStorage);
   XHashMemoryUpdate((XHASH_STATE *)hashStateStorage, data, (unsigned long)size);
-  XHashMemoryEnd((XHASH_STATE *)hashStateStorage, slot->digest);
+  XHashMemoryEnd((XHASH_STATE *)hashStateStorage, slot->file_hash);
   if (g_network_request_cache_globals.first_entry_time == 0) {
-    int now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    int now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     g_network_request_cache_globals.first_entry_time = now;
   }
 }

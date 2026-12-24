@@ -39,7 +39,7 @@ struct object_datum {
     unsigned physics_flags;
     int definition_index;
     long havok_component_index;
-    real_vector3d linear_velocity;
+    real_vector3d translational_velocity;
     real_vector3d angular_velocity;
 };
 struct biped_datum {
@@ -47,7 +47,7 @@ struct biped_datum {
     struct { real_vector3d throttle; } unit;
     struct { c_character_physics_component physics; } biped;
 };
-struct biped_ground_program_state { signed char airborne_ticks, ticks_since_jump; };
+struct biped_ground_program_state { signed char airborne_ticks, jump_recovery_timer; };
 struct biped_definition { struct { struct { float airborne_reaction_time_scale; } ground; } physics; };
 struct s_character_physics_move_output_datum { unsigned long flags; };
 enum e_motor_program { _motor_program_none = -1, _motor_program_ground, _motor_program_airborne };
@@ -202,7 +202,7 @@ static void check_velocity_handoff()
     actor.unit.throttle = {};
     assert(!biped_should_remain_active(0));
     motor_system_biped_set_desired_velocities(0, &fall, nullptr, false);
-    assert(actor.object.linear_velocity.k == fall.k);
+    assert(actor.object.translational_velocity.k == fall.k);
     assert(component.writes == 0 && component.activation_requests == 0);
     real_vector3d observed;
     locked = true;
@@ -227,7 +227,7 @@ static void check_velocity_handoff()
     object_get_velocities(0, &observed, nullptr);
     assert(observed.k == 0);
     motor_system_biped_set_desired_velocities(0, &zero, nullptr, true);
-    assert(actor.object.linear_velocity.k == 0);
+    assert(actor.object.translational_velocity.k == 0);
     assert(component.writes == 1 && component.activation_requests == 1);
 
     actor.object.physics_flags = 0;

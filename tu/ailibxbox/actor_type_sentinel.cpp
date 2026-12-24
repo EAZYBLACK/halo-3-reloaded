@@ -65,7 +65,7 @@ static __forceinline character_weapon_properties *actor_weapon_properties_get(lo
 short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->target_prop_index != NONE && actor->target_state != 2)
+    if (actor->target_prop_index != NONE && actor->fire_state != 2)
     {
         long unit_index = actor->unit_index;
         prop_ref_datum *target = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
@@ -76,9 +76,9 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
         character_weapon_properties *second_properties = 0;
         character_weapon_properties *third_properties = 0;
         short current_weapon_index = unit->unit.current_weapon_set.weapon_indices[0];
-        bool majorly_scary = target_state->parent_object_index != NONE || actor_prop_is_majorly_scary(target);
+        bool majorly_scary = target_state->vehicle_index != NONE || actor_prop_is_majorly_scary(target);
         real_vector2d target_offset;
-        vector_from_points2d(&actor->position.body.xy, &target_state->position.xy, &target_offset);
+        vector_from_points2d(&actor->position.body.xy, &target_state->body_position.xy, &target_offset);
         float distance = sqrtf(target_offset.i * target_offset.i + target_offset.j * target_offset.j);
         object_marker markers[1];
 
@@ -120,7 +120,7 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
             if (third_properties)
             {
                 short count = 0;
-                if (actor_combat_check_collateral_damage(actor_index, 2.5f, 3.0f, &target_state->position, &count, 0) && count > 3)
+                if (actor_combat_check_collateral_damage(actor_index, 2.5f, 3.0f, &target_state->body_position, &count, 0) && count > 3)
                     weapon_index = 1;
             }
         }

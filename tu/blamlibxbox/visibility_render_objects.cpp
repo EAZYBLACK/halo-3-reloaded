@@ -131,7 +131,7 @@ extern "C" void visibility_render_objects_add_first_person(long p0, long p1, boo
 #endif
                         for (long region_index = 0; region_index < definition->regions.count; region_index++) {
                             BLAM_ASSUME(region_index >= 0);
-                            item->region_permutations[region_index] = (char)((const s_render_model_region *)regions)[region_index].permutations->start_index;
+                            item->region_permutations[region_index] = (char)((const s_render_model_region *)regions)[region_index].permutations->mesh_start_index;
                         }
                         long level_of_detail = (short)item->level_of_detail;
                         item->skinning_matrix_count = (unsigned char)render_model_get_skinning_matrix_count(
@@ -153,7 +153,7 @@ extern "C" void visibility_render_objects_add_first_person(long p0, long p1, boo
                         const long &cached_object_index = instance->object_index;
                         long cached_state = object_get_cached_render_state(cached_object_index);
                         if (cached_state != -1)
-                            render_state = &datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_state)->shader_info;
+                            render_state = &datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_state)->render_info;
 #if !defined(_XBOX) || defined(__clang__)
                         else
                         {
@@ -176,11 +176,11 @@ extern "C" void visibility_render_objects_add_first_person(long p0, long p1, boo
                     }
                 }
             }
-            hierarchy->object_count = (unsigned short)added;
-            hierarchy->levels.values[0] = 255;
-            hierarchy->levels.values[1] = 255;
-            hierarchy->levels.values[2] = 255;
-            hierarchy->first_object = c_visible_items::get_objects_starting_index();
+            hierarchy->visibility_object_index_count = (unsigned short)added;
+            hierarchy->lod_transparency.lod_transparency[0] = 255;
+            hierarchy->lod_transparency.lod_transparency[1] = 255;
+            hierarchy->lod_transparency.lod_transparency[2] = 255;
+            hierarchy->first_visibility_object_index = c_visible_items::get_objects_starting_index();
         } else {
             ok = false;
         }
@@ -232,7 +232,7 @@ bool visibility_render_objects_update_geometry_cache(int target_object_index, un
     cached_render_state_index = object_get_cached_render_state(target_object_index);
     if ((int)cached_render_state_index != -1) {
         cached_permutations = datum_get<s_visibility_cached_object_render_state>(
-            g_cached_object_render_states, cached_render_state_index)->region_data[0];
+            g_cached_object_render_states, cached_render_state_index)->last_rendered_permutation_indices[0];
     }
 #if !defined(_XBOX) || defined(__clang__)
     else
@@ -264,7 +264,7 @@ bool visibility_render_objects_geometry_in_cache(long index, long region_count, 
     for (long region_index = 0; region_index < region_count; region_index++) {
         if (valid_mask & (1 << region_index)) {
             const s_render_model_region *region = &((const s_render_model_region *)model->regions.address)[region_index];
-            values_out[region_index] = (unsigned char)region->permutations[permutations[region_index]].start_index;
+            values_out[region_index] = (unsigned char)region->permutations[permutations[region_index]].mesh_start_index;
             permutations_out[region_index] = permutations[region_index];
         } else {
             values_out[region_index] = 255;
@@ -285,8 +285,8 @@ int visibility_render_objects_compute_lod(long object_index, int view_index, con
     }
     float lod_distance;
     if ((unsigned int)(cinematic_in_progress & 255) == 0) {
-        if (tls_players_globals()->suppressed == 0) {
-            lod_distance = g_player_render_tuning.lod_distance_scale;
+        if (tls_players_globals()->reading_terminal == 0) {
+            lod_distance = g_player_render_tuning.object_lod_modifier;
             if (lod_distance > 0.0001f) {
                 scaled_distance = distance / lod_distance;
             }
@@ -298,7 +298,7 @@ int visibility_render_objects_compute_lod(long object_index, int view_index, con
     current_view_index = c_player_view::get_current()->view_index;
     int unit_index;
     if (current_view_index != -1) {
-        long player_index = tls_player_mapping_globals()->player_indices[current_view_index];
+        long player_index = tls_player_mapping_globals()->output_user_player_mapping[current_view_index];
         if (player_index != -1) {
             player_datum *player = datum_get<player_datum>(player_data, player_index);
             if (player != 0) {
@@ -313,7 +313,7 @@ int visibility_render_objects_compute_lod(long object_index, int view_index, con
             }
         }
     }
-    float fade_distance = fade->shadow_fade_start_distance * zoom_magnification;
+    float fade_distance = fade->cutoff_distance * zoom_magnification;
     int result = 1;
     if (fade->render_model_index != -1) {
         cinematic = tls_cinematic_globals();
@@ -364,7 +364,7 @@ extern "C" bool visibility_render_objects_compute_lod_and_zsort(long object_inde
             {
                 if (test_bit(object->damage_flags, 2))
                     distance *= 1.7f;
-                signed char new_lod = (signed char)visibility_render_objects_compute_lod(object_index, view_index, &model->fade, distance, previous_lod);
+                signed char new_lod = (signed char)visibility_render_objects_compute_lod(object_index, view_index, &model->level_of_detail, distance, previous_lod);
                 *lod = new_lod;
                 result = new_lod != -1;
                 *lod = PIN(new_lod, 0, 1);

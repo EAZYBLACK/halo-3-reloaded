@@ -9,11 +9,11 @@ __forceinline void c_simulation_object_entity_definition::object_build_creation_
     long object_index, s_simulation_object_creation_data *data)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0);
-    data->definition_index = object->definition_index;
+    data->object_definition_index = object->definition_index;
     data->scenario_datum_index = object->scenario_datum_index;
     data->map_variant_index = object->map_variant_index;
-    data->object_respawned = (object->flags_d6 >> 2) & 1;
-    data->child_variant_index = object->marker;
+    data->object_respawned = (object->simulation_flags >> 2) & 1;
+    data->child_variant_index = object->child_variant_index;
 }
 
 #endif

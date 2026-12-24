@@ -171,9 +171,9 @@ void c_camera_fx_values::set(const c_camera_fx_settings *settings)
     this->color_balance = settings->color_balance.color;
     this->color_contrast = settings->color_contrast.color;
     this->color_saturation = settings->color_saturation.color;
-    this->parameter144 = settings->parameter144.target;
-    this->parameter176 = settings->parameter176.target;
-    this->parameter192 = settings->parameter192.target;
+    this->bling_intensity = settings->bling_intensity.target;
+    this->bling_angle = settings->bling_angle.target;
+    this->bling_count = settings->bling_count.target;
 }
 
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
@@ -196,11 +196,11 @@ void c_lightmap_shadows_view::setup_camera(long width, long height)
     short *render_y = camera->render_pixel_bounds.n + 2;
     render_y[-2] = 0;
     render_y[0] = pixel_height;
-    point_from_line3d(&m_projection_bounds.matrix.position, &m_projection_bounds.matrix.forward,
+    point_from_line3d(&m_projection_bounds.transform.position, &m_projection_bounds.transform.forward,
         -2.0f * m_projection_bounds.half_extents.i, &camera->position);
-    const real_vector3d *forward = &m_projection_bounds.matrix.forward;
+    const real_vector3d *forward = &m_projection_bounds.transform.forward;
     camera->forward = *forward;
-    const real_vector3d *up = &m_projection_bounds.matrix.up;
+    const real_vector3d *up = &m_projection_bounds.transform.up;
     camera->up = *up;
     camera->z_near = m_projection_bounds.half_extents.i;
     camera->z_far = m_projection_bounds.half_extents.i * 2.0f + camera->z_near;
@@ -226,10 +226,10 @@ static __forceinline real_vector3d *render_view_cross_product3d(const real_vecto
 void render_camera_build_orthogonal_projection(
     const s_oriented_bounding_box *bounds, const rectangle2d *window_bounds, render_projection *projection)
 {
-    real_vector3d forward = bounds->matrix.forward;
+    real_vector3d forward = bounds->transform.forward;
     real_vector3d left;
     real_vector3d up;
-    render_view_cross_product3d(&forward, &bounds->matrix.up, &left);
+    render_view_cross_product3d(&forward, &bounds->transform.up, &left);
     render_view_cross_product3d(&left, &forward, &up);
     normalize3d(&left);
     normalize3d(&up);
@@ -238,7 +238,7 @@ void render_camera_build_orthogonal_projection(
     projection->view_to_world.forward = left;
     projection->view_to_world.left = up;
     projection->view_to_world.up = forward;
-    point_from_line3d(&bounds->matrix.position, &bounds->matrix.forward, -bounds->half_extents.i, &projection->view_to_world.position);
+    point_from_line3d(&bounds->transform.position, &bounds->transform.forward, -bounds->half_extents.i, &projection->view_to_world.position);
     projection->view_to_world.scale = 1.0f;
     matrix4x3_inverse(&projection->view_to_world, &projection->world_to_view);
 

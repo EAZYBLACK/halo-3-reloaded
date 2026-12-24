@@ -162,15 +162,15 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
         buffer = 0;
         long status = downloader->get_data(&buffer, &size);
         if (status == 2 && buffer) {
-            if (downloader->m_last_retry_count != downloader->get_retry_count())
-                downloader->m_data = static_cast<const s_online_file_manifest *>(network_blf_find_chunk_in_file(buffer,
+            if (downloader->m_last_attempt_index != downloader->get_retry_count())
+                downloader->m_last_chunk_data = static_cast<const s_online_file_manifest *>(network_blf_find_chunk_in_file(buffer,
                     (unsigned long)size, 0x6f6e666d, 1,
-                    _blf_file_authentication_none, (unsigned long *)&downloader->m_data_size));
+                    _blf_file_authentication_none, (unsigned long *)&downloader->m_last_data_length));
         } else {
-            downloader->m_data = 0;
-            downloader->m_data_size = 0;
+            downloader->m_last_chunk_data = 0;
+            downloader->m_last_data_length = 0;
         }
-        data = downloader->m_data;
+        data = downloader->m_last_chunk_data;
         if (status == 2 && data) {
             manifest->m_manifest = (c_network_storage_manifest::s_manifest *)data;
             manifest->m_manifest_download_error = false;

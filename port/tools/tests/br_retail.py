@@ -30,14 +30,82 @@ CORRECTED = {
     "damage.position": "damage.epicenter",
     "damage.object_index": "damage.damage_creating_object_index",
     "damage.scale": "damage.scales",
+    "combat_aim_mode": "fire_state",
+    "owner)->targeting": "owner)->aim_assist_data",
+    "game_campaign_is_multiplayer": "game_is_cooperative",
+    "game_engine_player_has_infinite_ammo": "weapon_has_infinite_ammo",
+    "game_engine_player_set_fade_state": "game_engine_set_player_waypoint_action",
 }
+# Members of that revision, by the variable they are read through.
+CORRECTED_MEMBERS = {
+    "action->": {"facing": "desired_facing_angles", "flags": "control_flags",
+        "unit_flags": "control_context_identifier", "unit_valid": "control_context",
+        "velocity_exceeds_motion_tracker_threshold": "player_velocity_exceeds_motion_sensor_threshold"},
+    "aim_assist->": {"target_object_index": "object_index"},
+    "aim_assist.": {"target_object_index": "object_index"},
+    "barrel->": {"active": "firing_idle_ticks", "error": "angle_change_scale",
+        "extra_shots": "bonus_shot_count", "fire_time": "bonus_shot_fraction",
+        "firing_effect_index": "effect_index", "firing_effect_mask": "firing_effects_used_flags",
+        "projectile_counter": "sequential_non_tracer_rounds", "rate_fraction": "rate_of_fire",
+        "recovery_delay_ticks": "predicted_recovery_timer", "recovery_fraction": "recovery_overflow",
+        "shot_count": "staggered_marker_offset", "ticks": "state_timer", "value": "fire_count"},
+    "barrel_definition->": {"amount_a": "age_generated_per_round",
+        "amount_b": "age_generated_per_round_campaign", "crate_velocity": "crate_projectile_speed",
+        "direction_error_lower": "damage_error_lower_bound",
+        "direction_error_upper": "damage_error_upper_bound",
+        "dual_error_decay_rate": "runtime_dual_error_deceleration_rate",
+        "dual_error_minimum": "projectile_dual_error_inner_cone_angle",
+        "ejection_port_recovery_time": "illumination_recovery_time",
+        "ejection_port_threshold": "ejection_port_recovery_time",
+        "error_decay_rate": "runtime_angle_change_deceleration_rate",
+        "error_decay_rate_b": "runtime_error_deceleration_rate",
+        "error_minimum": "projectile_error_inner_cone_angle",
+        "error_rate": "runtime_angle_change_acceleration_rate",
+        "error_rate_b": "runtime_error_acceleration_rate", "firing_effect_threshold": "blurred_rate_of_fire",
+        "firing_noise_scale": "barrel_spin_scale", "firing_recoil_function": "angle_change_function",
+        "firing_recoil_maximum": "final_angle_change_per_shot",
+        "firing_recoil_minimum": "initial_angle_change_per_shot",
+        "heat_recovery_threshold": "heat_generated_per_round", "minimum_rounds": "rounds_per_shot",
+        "projectile_count": "projectiles_per_shot", "rounds_per_shot": "minimum_rounds_loaded_per_shot",
+        "spread_angle": "projectile_distribution_angle", "tracer_frequency": "rounds_between_tracers"},
+    "busy_weapon->": {"ready_ticks": "state_timer", "time_184": "weapon_disabled_by_reload_timer"},
+    "definition->": {"heat_detonation_fraction": "overheated_explosion_fraction",
+        "heat_loss_age_scale": "age_heat_recovery_penalty", "reload_interrupt_mode": "weapon_type",
+        "turn_off_speed": "runtime_weapon_power_off_velocity",
+        "turn_on_speed": "runtime_weapon_power_on_velocity"},
+    "item.": {"owner_relation": "inventory_state", "unit_object_index": "inventory_unit_index"},
+    "magazine->": {"pending_reload": "shotgun_chambered_timer",
+        "predicted_rounds_inventory": "rounds_inventory_delayed",
+        "predicted_rounds_loaded": "rounds_loaded_delayed"},
+    "options.": {"simulation_type": "game_simulation"},
+    "projectile->": {"object_node_index": "impact_node_index"},
+    "projectile_definition->": {"conical_distribution": "conical_projection"},
+    "trigger->": {"mispredict_ticks": "recent_spew_timer", "tracking_ticks": "utility_timer"},
+    "trigger_definition->": {"charging_age_degeneration": "charged_drain_rate",
+        "tracking_time": "lock_on_grace_period"},
+    "unit.": {"gunner_object_index": "weapon_control_unit_index", "targeting": "aim_assist_data"},
+    "w->": {"predicted_age": "delayed_age", "prediction_ticks": "predicted_delay_timer"},
+    "weapon->": {"analog_trigger": "primary_trigger", "analog_value": "barrel_spin",
+        "current_state_ticks": "tracked_model_target_index", "f198": "overcharged", "f1a0": "desired_power",
+        "prediction_ticks": "predicted_delay_timer", "previous_analog_trigger": "last_primary_trigger",
+        "queued_projectile_count": "alternate_shots_loaded", "ready_ticks": "state_timer",
+        "time_184": "weapon_disabled_by_reload_timer"},
+}
+
+
+def corrected_members(use):
+    parts = re.split(r"(->|\.)", use[0])
+    for i in range(len(parts) - 1, 1, -2):
+        parts[i] = CORRECTED_MEMBERS.get(parts[i - 2] + parts[i - 1], {}).get(parts[i], parts[i])
+    return "".join(parts)
 
 
 def historical(unit):
     text = subprocess.check_output(["git", "show", DISC_SOURCE + ":tu/" + unit],
                                    cwd=ROOT, encoding="utf-8")
     names = "|".join(map(re.escape, CORRECTED))
-    return re.sub(rf"\b(?:{names})\b", lambda name: CORRECTED[name[0]], text)
+    text = re.sub(rf"\b(?:{names})\b", lambda name: CORRECTED[name[0]], text)
+    return re.sub(r"\b\w+(?:(?:->|\.)\w+)+", corrected_members, text)
 
 
 def substitute(text, functions):

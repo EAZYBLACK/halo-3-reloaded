@@ -69,7 +69,7 @@ bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long
     controller = controller_index;
     start_time = network_time_get();
     flags.set(_recruiting_seeker_expect_local_machine_in_search_results_bit, false);
-    playlist = playlist_index;
+    m_squad_search_flags = playlist_index;
     if (!((c_session_tracker *)&session_tracker_globals)->allocate_storage(1, 2, quality))
         flags.set(_recruiting_seeker_search_failed_bit, true);
     else
@@ -88,7 +88,7 @@ void c_recruiting_seeker::update_session_search()
     if (flags.test(_recruiting_seeker_online_search_in_progress_bit))
         update_online_session_search();
     if (flags.test(_recruiting_seeker_online_search_results_being_tracked_bit)) {
-        session_count = session_tracker_globals.count;
+        session_count = session_tracker_globals.session_count;
         for (session_index = 0; session_index < session_count; ++session_index)
         {
             ((c_session_tracker *)&session_tracker_globals)->get_session_status(session_index, &status);
@@ -162,10 +162,10 @@ void c_recruiting_seeker::update_online_session_search()
             failed = true;
         } else {
             flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, true);
-            m_searches[m_current_session_search_index].stats.count = results.count;
-            m_searches[m_current_session_search_index].stats.finish = network_time_get();
-            time = network_time_get();
-            e += results.count;
+            m_searches[m_current_session_search_index].stats.session_count = results.count;
+            m_searches[m_current_session_search_index].stats.completed_timestamp = network_time_get();
+            m_current_search_completed_time = network_time_get();
+            m_total_sessions_found += results.count;
             const s_transport_secure_address *local_address = logic_recruiting_seeker_transport_address_get_safe();
             for (long index = 0; index < (long)results.count; index++) {
                 s_online_search_result *result = &results.entries[index];
@@ -175,7 +175,7 @@ void c_recruiting_seeker::update_online_session_search()
                     ((c_session_tracker *)&session_tracker_globals)->add_session(buffer.name, &result->description);
                 }
             }
-            long session_count = session_tracker_globals.count;
+            long session_count = session_tracker_globals.session_count;
             if (session_count > 0) {
                 long unsuitable_count = 0;
                 long undesirable_count = 0;
@@ -194,7 +194,7 @@ void c_recruiting_seeker::update_online_session_search()
     if (cleanup) flags.set(_recruiting_seeker_online_search_in_progress_bit, false);
 }
 
-static __forceinline long logic_recruiting_seeker_session_count() { return session_tracker_globals.count; }
+static __forceinline long logic_recruiting_seeker_session_count() { return session_tracker_globals.session_count; }
 static __forceinline bool logic_recruiting_seeker_session_contacted(long session_index)
 {
     s_tracked_session *session = &session_tracker_globals.sessions[session_index];
@@ -208,32 +208,32 @@ void c_recruiting_seeker::update_tracked_session_statistics()
 {
     long session_count = logic_recruiting_seeker_session_count();
     s_recruiting_search_statistics *stats = &m_searches[m_current_session_search_index].stats;
-    m_contacted_count = 0;
-    stats->c1 = 0;
-    stats->c2 = 0;
-    stats->c3 = 0;
-    stats->c5 = 0;
-    stats->by_a.set_all(0);
-    stats->c4 = 0;
-    stats->by_a.set_all(0);
+    m_current_sessions_contacted_count = 0;
+    stats->qos_desired_count = 0;
+    stats->probe_only_qos_completed_count = 0;
+    stats->full_qos_completed_count = 0;
+    stats->undesirable_session_count = 0;
+    stats->unsuitable_reasons_count.set_all(0);
+    stats->unsuitable_session_count = 0;
+    stats->unsuitable_reasons_count.set_all(0);
     for (long index = 0; index < session_count; index++)
     {
         if (logic_recruiting_seeker_session_contacted(index))
-            m_contacted_count++;
+            m_current_sessions_contacted_count++;
         volatile s_network_session_tracker_session_status status;
         ((c_session_tracker *)&session_tracker_globals)->get_session_status(index, (s_network_session_tracker_session_status *)&status);
         switch (status.status)
         {
-        case 1: stats->c1++; break;
-        case 2: stats->c2++; break;
-        case 3: stats->c3++; break;
-        case 5: stats->c4++; stats->by_a[status.unsuitable_reason]++; break;
-        case 4: stats->c5++; stats->by_b[status.undesirable_reason]++; break;
+        case 1: stats->qos_desired_count++; break;
+        case 2: stats->probe_only_qos_completed_count++; break;
+        case 3: stats->full_qos_completed_count++; break;
+        case 5: stats->unsuitable_session_count++; stats->unsuitable_reasons_count[status.unsuitable_reason]++; break;
+        case 4: stats->undesirable_session_count++; stats->undesirable_reasons_count[status.undesirable_reason]++; break;
         // match: 0x45c3f8: default __assume(0) omits the cmplwi-4/bgt status guard and pins the tracker-base colors r27/r28
         default: __assume(0);
         }
     }
-    if (stats->c4 + stats->c5 == session_count)
+    if (stats->unsuitable_session_count + stats->undesirable_session_count == session_count)
         flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, false);
 }
 
@@ -254,7 +254,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
                 advance = true;
             }
         } else {
-            long time = this->time;
+            long time = this->m_current_search_completed_time;
             if ((long)network_time_get() - time > g_network_configuration.search_start_delay)
                 advance = true;
         }
@@ -262,23 +262,23 @@ void c_recruiting_seeker::update_online_session_search_initiate()
         advance = true;
     }
     if (advance && m_current_session_search_index == 15) {
-        long time = m_searches[15].stats.start;
+        long time = m_searches[15].stats.start_timestamp;
         if ((long)network_time_get() - time < g_network_configuration.search_final_delay)
             advance = false;
         else
             repeat = true;
     }
     if (advance) {
-        d++;
+        m_total_session_searches++;
         flags.set_unsafe(flags.get_unsafe() & ~8);
         ((c_session_tracker *)&session_tracker_globals)->clear();
-        g = m_contacted_count + g;
+        m_total_session_contacted_count = m_current_sessions_contacted_count + m_total_session_contacted_count;
         if (repeat) {
-            m_searches[m_current_session_search_index].stats.unknown++;
+            m_searches[m_current_session_search_index].stats.retry_count++;
         } else {
             s_recruiting_session_search *stage;
             m_current_session_search_index++;
-            a++;
+            m_session_search_count++;
             stage = &m_searches[m_current_session_search_index];
             build_online_query_from_query((const s_recruiting_session_search_query *)stage, &stage->online_query);
         }
@@ -287,14 +287,14 @@ void c_recruiting_seeker::update_online_session_search_initiate()
             mark_current_session_search_query_failed();
             return;
         }
-        m_searches[m_current_session_search_index].stats.start = (long)network_time_get();
+        m_searches[m_current_session_search_index].stats.start_timestamp = (long)network_time_get();
         flags.set_unsafe(flags.get_unsafe() | 4);
     }
 }
 
 void c_recruiting_seeker::mark_current_session_search_query_failed()
 {
-    m_failure_count++;
+    m_total_session_search_failures++;
     m_searches[m_current_session_search_index].stats.failures++;
     m_searches[m_current_session_search_index].stats.failure_time = network_time_get();
     flags.set(_recruiting_seeker_online_search_failed_bit, true);
@@ -366,20 +366,20 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
         // match: 0x45c850: __restrict on type hoists the g_current_language load+cmpwi above the property stores (bare pointer sinks them 2 instrs)
         c_enum<e_online_data_type, unsigned char, 0, 255> *__restrict type = &parameters->properties[parameters->property_count].type;
         *type = online_constant_get_property_data_type(0);
-        parameters->properties[parameters->property_count].value = get_current_language();
+        parameters->properties[parameters->property_count].value_as_long = get_current_language();
         parameters->property_count++;
     }
     if (query->flags & (1 << 1)) {
         long gamer_zone = MIN(MAX(get_gamer_zone(MIN(MAX(query->controller_index, 0), 3)), 0), 4);
         parameters->properties[parameters->property_count].id = 1;
         parameters->properties[parameters->property_count].type = online_constant_get_property_data_type(1);
-        parameters->properties[parameters->property_count].value = gamer_zone;
+        parameters->properties[parameters->property_count].value_as_long = gamer_zone;
         parameters->property_count++;
     }
     if (query->flags & (1 << 2)) {
         parameters->properties[parameters->property_count].id = 34;   // TU2 (12070): 34; TU0: 32
         parameters->properties[parameters->property_count].type = online_constant_get_property_data_type(34);
-        parameters->properties[parameters->property_count].value = 0;
+        parameters->properties[parameters->property_count].value_as_long = 0;
         parameters->property_count++;
     }
 }

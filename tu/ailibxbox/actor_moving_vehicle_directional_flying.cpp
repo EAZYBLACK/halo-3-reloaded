@@ -34,12 +34,12 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
     actor->flags &= ~FLAG(9);
     if (iteration == 0)
     {
-        vehicle->previous_yaw = vehicle->yaw;
-        vehicle->previous_pitch = vehicle->pitch;
-        vehicle->previous_throttle = vehicle->vehicle_throttle;
+        vehicle->flying_turn_last_yaw_angle = vehicle->flying_turn_current_yaw_angle;
+        vehicle->flying_turn_last_pitch_angle = vehicle->flying_turn_current_pitch_angle;
+        vehicle->flying_turn_last_throttle = vehicle->flying_turn_current_throttle;
     }
     if (actor->root_vehicle_index == NONE)
-        vehicle->output_animation_state = actor_get_movement_type(actor_index);
+        vehicle->output_movement_type = actor_get_movement_type(actor_index);
 
     real_vector3d desired = actor->facing_vector;
     real_vector3d throttle = *global_zero_vector3d;
@@ -82,9 +82,9 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
 
         float urgency = 0.0f;
         float minimum_urgency = 0.05f;
-        if (vehicle->urgency_override != 0.0f)
+        if (vehicle->scripted_turn_urgency != 0.0f)
         {
-            urgency = vehicle->urgency_override;
+            urgency = vehicle->scripted_turn_urgency;
         }
         else
         {
@@ -101,7 +101,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
 
         real_vector3d steering_direction = desired;
         steering_control(actor_index, object_index, &desired, urgency, &actor->facing_vector, &desired);
-        vehicle->urgency = urgency;
+        vehicle->flying_turn_urgency = urgency;
 
         float speed = properties->ai_max_throttle;
         real_vector2d steering_direction2d = steering_direction.xy;
@@ -114,7 +114,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
 
         if (properties->theoretical_maximum_speed > 0.0f)
         {
-            float projected_speed = dot_product3d(&object->linear_velocity, &actor->facing_vector);
+            float projected_speed = dot_product3d(&object->translational_velocity, &actor->facing_vector);
             float speed_error = throttle.i - projected_speed / properties->theoretical_maximum_speed;
             long sign = speed_error < 0.0f ? -1 : 1;
             throttle.i += square_root(fabsf(speed_error)) * properties->error_scale * (float)sign;
@@ -123,15 +123,15 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         add_vectors3d(&throttle, &avoidance, &throttle);
         scale_vector3d(&throttle, 1.0f - properties->throttle_blend, &throttle);
         real_vector3d previous_throttle;
-        scale_vector3d(&vehicle->previous_throttle, properties->throttle_blend, &previous_throttle);
+        scale_vector3d(&vehicle->flying_turn_last_throttle, properties->throttle_blend, &previous_throttle);
         add_vectors3d(&throttle, &previous_throttle, &throttle);
         throttle.i = PIN(throttle.i, -1.0f, 1.0f);
         throttle.j = PIN(throttle.j, -1.0f, 1.0f);
         throttle.k = PIN(throttle.k, -1.0f, 1.0f);
-        vehicle->movement_mode = turn_index;
+        vehicle->flying_turn_movement_mode = turn_index;
     }
 
-    vehicle->vehicle_throttle = throttle;
+    vehicle->flying_turn_current_throttle = throttle;
     *desired_facing = desired;
     *desired_throttle = throttle;
     return result;

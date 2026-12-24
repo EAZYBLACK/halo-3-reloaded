@@ -644,7 +644,7 @@ extern "C" void game_engine_apply_respawn_player_traits(long player_index, const
         return;
     if (player->grace_ticks <= 0)
         return;
-    if (player->b2ae)
+    if (player->recently_spawned_timer_is_initial_spawn)
         return;
     if (player->flags & 8)
         return;
@@ -822,7 +822,7 @@ static __forceinline bool game_engine_player_traits_is_predicted()
 static __forceinline void game_engine_player_traits_set_camo_maximum(long unit_index, float maximum)
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
-    unit->unit.active_camouflage_target = maximum;
+    unit->unit.active_camouflage_maximum = maximum;
     ::simulation_action_object_update(unit_index, 0x08000000);
 }
 // @address 0x278b58 ?game_engine_apply_appearance_traits@@YAXJPBVc_player_trait_appearance@@@Z

@@ -185,7 +185,7 @@ extern "C" void director_update_scoreboard_focus(c_director *director)
         {
             current_player = -1;
             if (user_index != -1)
-                current_player = tls_player_mapping_globals()->player_indices[user_index];
+                current_player = tls_player_mapping_globals()->output_user_player_mapping[user_index];
         }
         else
             current_player = director->watched_player_index;
@@ -307,7 +307,7 @@ extern "C" unsigned char director_update_watched_player(c_director *director)
         {
             long player = -1;
             if (user_index != -1)
-                player = tls_player_mapping_globals()->player_user_mapping[user_index];
+                player = tls_player_mapping_globals()->input_user_player_mapping[user_index];
             local_player = player;
         }
         if (!camera_responding_gate((e_controller_index)controller))
@@ -367,7 +367,7 @@ bool c_game_director::inhibits_facing() const
     bool result = true;
     long user_index = m_user_index;
     if (user_index != -1) {
-        long player_index = tls_player_mapping_globals()->player_indices[user_index];
+        long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
         if (player_index != -1)
             result = ((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)].look_override;
     }
@@ -380,10 +380,10 @@ void c_game_director::update(float dt)
     long user_index = this->m_user_index;
     long player_index = -1;
     if (user_index != -1)
-        player_index = tls_player_mapping_globals()->player_indices[user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     long unit_index = -1;
     if (user_index != -1)
-        unit_index = tls_player_mapping_globals()->unit_indices[user_index];
+        unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
 
     if (player_index != -1)
         game_engine_is_player_in_edit_mode(player_index, 0, 0);
@@ -419,7 +419,7 @@ void c_game_director::update(float dt)
                 e_camera_mode mode;
                 if (
                     ((unit_datum *)((s_object_header *)tls_object_header_data()->data)[
-                        datum_index_to_absolute_index(unit_index)].datum)->unit.last_active_time != -1)
+                        datum_index_to_absolute_index(unit_index)].datum)->unit.time_of_death != -1)
                     mode = (e_camera_mode)observer_director_get_dead_camera_mode(unit_index, user_index);
                 else
                     mode = _camera_mode_orbiting;

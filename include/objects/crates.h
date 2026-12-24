@@ -14,7 +14,7 @@ struct crate_datum
 {
     object_datum object;
     unsigned long flags;
-    long lifetime_ticks;                    // crate_new: -1, or the definition's lifetime in ticks
+    long self_destruction_timer;                    // crate_new: -1, or the definition's lifetime in ticks
 };
 
 typedef char crate_datum_size[(sizeof(crate_datum) == 0x168) ? 1 : -1];

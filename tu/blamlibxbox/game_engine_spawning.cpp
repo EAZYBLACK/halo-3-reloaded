@@ -106,9 +106,9 @@ static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
 }
 
 static __forceinline void game_engine_spawning_initialize_event(long type,long index,s_game_engine_event_data *event) {
- event->type=type; event->event=index;
+ event->event_type=type; event->event=index;
  event->identifier=-1; event->audience_player_index=-1; event->cause_player_index=-1; event->cause_team_index=-1;
- event->effect_player_index=-1; event->effect_team_index=-1; event->event_quantity=0; event->data_word=-1;
+ event->effect_player_index=-1; event->effect_team_index=-1; event->event_quantity=0; event->territory_index=-1;
 }
 
 

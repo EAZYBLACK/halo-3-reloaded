@@ -402,13 +402,13 @@ void c_king_engine::emit_game_start_event(long player_index) const
         event.event = 0;
         event.event_quantity = 0;
         event.audience_player_index = player_index;
-        event.type = 6;
+        event.event_type = 6;
         event.identifier = -1;
         event.cause_player_index = -1;
         event.cause_team_index = -1;
         event.effect_player_index = -1;
         event.effect_team_index = -1;
-        event.data_word = -1;
+        event.territory_index = -1;
         game_engine_send_event(&event);
     }
 }
@@ -499,7 +499,7 @@ static __forceinline long king_nav_player_index(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return result;
 }
 static __forceinline float king_nav_height(const c_area *area)
@@ -527,7 +527,7 @@ static __forceinline void king_engine_player_iterator_begin(c_player_with_unit_i
 }
 static __forceinline void king_engine_initialize_event(long event_type, long event_index, s_game_engine_event_data *event)
 {
-    event->type = event_type;
+    event->event_type = event_type;
     event->event = event_index;
     event->identifier = -1;
     event->audience_player_index = -1;
@@ -536,7 +536,7 @@ static __forceinline void king_engine_initialize_event(long event_type, long eve
     event->effect_player_index = -1;
     event->effect_team_index = -1;
     event->event_quantity = 0;
-    event->data_word = -1;
+    event->territory_index = -1;
 }
 static __forceinline void king_engine_set_event_cause_player_and_team(long player_index, s_game_engine_event_data *event)
 {

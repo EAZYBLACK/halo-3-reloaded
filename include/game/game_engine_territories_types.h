@@ -24,17 +24,17 @@ struct s_territory_data : c_area
 struct s_territory_area_set
 {
     s_territory_data areas[8];
-    long count;
-    long maximum_count, types, area_flags;
+    long number_of_areas;
+    long team_designator, area_object_type_flags, area_flags;
     __forceinline s_territory_area_set()
     {
-        count = 0;
-        types = 0;
+        number_of_areas = 0;
+        area_object_type_flags = 0;
         area_flags = 0;
     }
     s_territory_data *begin() { return areas; }
-    s_territory_data *end() { return areas + count; }
-    long get_area_count() const { return count; }
+    s_territory_data *end() { return areas + number_of_areas; }
+    long get_area_count() const { return number_of_areas; }
     s_territory_data &operator[](long index) { return areas[index]; }
     const s_territory_data &operator[](long index) const { return areas[index]; }
 };

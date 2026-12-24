@@ -101,7 +101,7 @@ behavior_posture_info *activities_try_and_get_posture(int key)
     short i = 0;
     do
     {
-        if (table[i].name == key)
+        if (table[i].posture_name == key)
             found = i;
         i = (short)(i + 1);
     } while (i < 60);
@@ -145,7 +145,7 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
                     if (variant_scan_index >= variant_count)
                         break;
                     variant_info_index = posture_variant_table[variant_scan_index];
-                    if (k_behavior_posture_info[variant_info_index].name == activity_name) {
+                    if (k_behavior_posture_info[variant_info_index].posture_name == activity_name) {
                         if (found_posture != NULL) {
                             *found_posture = posture_index;
                         }
@@ -182,9 +182,9 @@ bool actor_activity_set(long actor_datum_index, short new_activity_index, short 
     }
     if (result) {
         actor->activity_index = new_activity_index;
-        actor->activity_variant = activity_variant;
-        actor->activity_parameter = new_activity_parameter;
-        actor->activity_flag = new_activity_flag;
+        actor->activity_variant_index = activity_variant;
+        actor->activity_point_set_index = new_activity_parameter;
+        actor->activity_starting_location = new_activity_flag;
         stimulus_register(actor_datum_index, _behavior_stimulus_activity,
             (short)game_seconds_to_ticks_round(0.2f), 3);
     }
@@ -199,15 +199,15 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
     if (patrol_point_count)
         *patrol_point_count = NONE;
 
-    if (actor->activity_index > 0 && (unsigned short)actor->activity_parameter != 0xffff && actor->squad_index != NONE)
+    if (actor->activity_index > 0 && (unsigned short)actor->activity_point_set_index != 0xffff && actor->squad_index != NONE)
     {
         squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
             &global_scenario_get()->squads, actor->squad_index & 0xffff, sizeof(squad_definition));
-        if (actor->cell_index >= 0 && actor->cell_index < squad->fire_team_block.count)
+        if (actor->fire_team_index >= 0 && actor->fire_team_index < squad->fire_team_block.count)
         {
             fire_team_definition *cell = (fire_team_definition *)tag_block_get_element_with_size(
-                &squad->fire_team_block, actor->cell_index, sizeof(fire_team_definition));
-            if (actor->activity_flag)
+                &squad->fire_team_block, actor->fire_team_index, sizeof(fire_team_definition));
+            if (actor->activity_starting_location)
             {
                 if (actor->starting_location_index >= 0 && actor->starting_location_index < cell->starting_locations.count)
                 {
@@ -220,9 +220,9 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
             }
             else
             {
-                patrol_block = &cell->patrol_block;
+                patrol_block = &cell->patrol_points;
                 if (patrol_point_count)
-                    *patrol_point_count = cell->patrol_point_count;
+                    *patrol_point_count = cell->patrol_mode;
             }
         }
     }

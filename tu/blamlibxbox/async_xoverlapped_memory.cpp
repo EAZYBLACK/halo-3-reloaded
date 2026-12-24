@@ -23,10 +23,10 @@ struct s_synchronization_globals;
 
 struct cache_size_requirements
 {
-    unsigned int size_a;
-    unsigned int size_b;
-    unsigned int size_c;
-    unsigned int size_d;
+    unsigned int minimum_no_fail_size;
+    unsigned int desired_no_fail_size;
+    unsigned int minimum_can_fail_size;
+    unsigned int desired_can_fail_size;
 };
 
 
@@ -148,10 +148,10 @@ extern "C" void async_xoverlapped_compute_cache_sizes(
         totals[entry->type] = entry->size + totals[entry->type];
     }
 
-    requirements->size_a = maximums[2] > maximums[1] ? maximums[2] : maximums[1];
-    requirements->size_b = totals[2] + totals[1];
-    requirements->size_c = maximums[0];
-    requirements->size_d = totals[0];
+    requirements->minimum_no_fail_size = maximums[2] > maximums[1] ? maximums[2] : maximums[1];
+    requirements->desired_no_fail_size = totals[2] + totals[1];
+    requirements->minimum_can_fail_size = maximums[0];
+    requirements->desired_can_fail_size = totals[0];
 }
 
 // @address 0x296fe8 ?set_mode@s_async_xoverlapped_memory@@UAAXJPAUs_game_state_buffer_description@@@Z
@@ -163,14 +163,14 @@ void s_async_xoverlapped_memory::set_mode(long mode, s_game_state_buffer_descrip
     async_xoverlapped_compute_cache_sizes(descriptions, &requirements);
     if (mode == 1 || mode == 6)
     {
-        size = requirements.size_b + requirements.size_d;
+        size = requirements.desired_no_fail_size + requirements.desired_can_fail_size;
     }
     else
     {
-        size = requirements.size_a;
-        if (requirements.size_a <= requirements.size_c)
+        size = requirements.minimum_no_fail_size;
+        if (requirements.minimum_no_fail_size <= requirements.minimum_can_fail_size)
         {
-            size = requirements.size_c;
+            size = requirements.minimum_can_fail_size;
         }
     }
     pool = memory_pool_new(

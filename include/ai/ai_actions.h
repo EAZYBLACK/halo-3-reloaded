@@ -24,10 +24,10 @@ public:
         point_valid = false;
         b5 = false;
         ticks = 0;
-        posture_name = -1;
+        mode_name = -1;
         impulse_index = 0;
         point.set(global_origin3d, -1, -1);
-        direction.clear();
+        alignment.clear();
     }
     __forceinline bool valid() { return ai_action != 0; }
     __forceinline bool setup_corner(const c_ai_point3d *corner_point, const c_ai_direction *corner_direction, short corner_type, bool corner_flag)
@@ -37,11 +37,11 @@ public:
         if (corner_point)
             point = *corner_point;
         if (corner_direction)
-            direction = *corner_direction;
+            alignment = *corner_direction;
         else
-            direction.clear();
+            alignment.clear();
         this->corner_type = corner_type;
-        this->corner_flag = corner_flag;
+        this->open = corner_flag;
         return true;
     }
     __forceinline bool setup_posture(const c_ai_point3d *posture_point, const c_ai_direction *posture_direction, long posture_name)
@@ -51,10 +51,10 @@ public:
         if (posture_point)
             point = *posture_point;
         if (posture_direction)
-            direction = *posture_direction;
+            alignment = *posture_direction;
         else
-            direction.clear();
-        this->posture_name = posture_name;
+            alignment.clear();
+        this->mode_name = posture_name;
         return true;
     }
     __forceinline bool setup_perch(const c_ai_point3d *perch_point, const real_vector3d *normal)
@@ -65,7 +65,7 @@ public:
             ai_action = 3;
             point_valid = true;
             point = *perch_point;
-            direction.to_vector(normal);
+            alignment.to_vector(normal);
             result = true;
         }
         return result;
@@ -78,7 +78,7 @@ public:
             ai_action = 4;
             point_valid = true;
             point = *land_point;
-            direction.clear();
+            alignment.clear();
             result = true;
         }
         return result;
@@ -88,9 +88,9 @@ public:
         ai_action = 5;
         point_valid = false;
         if (animation_direction)
-            direction = *animation_direction;
+            alignment = *animation_direction;
         else
-            direction.clear();
+            alignment.clear();
         this->impulse_index = impulse_index;
         return true;
     }
@@ -104,21 +104,21 @@ public:
     short ticks;                                  // type 9 counts it down (March: two cleared bytes)
     union                                         // 0x08 per type
     {
-        long posture_name;                        // type 1: posture_info_get_by_name
+        long mode_name;                        // type 1: posture_info_get_by_name
         long impulse_index;                       // type 5: actor_impulse_submit
         struct                                    // type 2: runtime_cornering_get_entry
         {
             short corner_type;
-            bool corner_flag;
+            bool open;
             char pad_b;
         };
     };
     c_ai_point3d point;
-    c_ai_direction direction;
+    c_ai_direction alignment;
 };
 
 typedef char ai_action_size[(sizeof(c_ai_action) == 0x30) ? 1 : -1];
-typedef char ai_action_direction_offset[((offsetof(c_ai_action, direction)) == 0x1c) ? 1 : -1];
+typedef char ai_action_alignment_offset[((offsetof(c_ai_action, alignment)) == 0x1c) ? 1 : -1];
 
 
 // Functions defined in tu/ailibxbox/ai_actions.cpp that other units call.

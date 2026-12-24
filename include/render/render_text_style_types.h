@@ -8,7 +8,7 @@ struct s_render_text_style
     const char *string;
     const real_rgb_color *color;
     const real_rgb_color *shadow_color;
-    float scale;
+    float font_scale;
 };
 
 #endif // RENDER_RENDER_TEXT_STYLE_TYPES_H

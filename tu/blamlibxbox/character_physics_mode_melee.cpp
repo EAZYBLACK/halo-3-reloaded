@@ -102,15 +102,15 @@ extern "C" bool character_physics_mode_melee_clamp_velocity(const s_melee_clamp_
 void c_character_physics_mode_melee_datum::update(
     s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input)
 {
-    real_vector3d velocity = physics_input->melee.velocity;
+    real_vector3d velocity = physics_input->melee.target_velocity;
     real_vector3d target_velocity = physics_input->target_velocity;
     if (physics_input->flags & 128)
     {
         subtract_vectors3d(&target_velocity, &physics_input->early_mover_localized_velocity, &target_velocity);
         subtract_vectors3d(&velocity, &physics_input->early_mover_localized_velocity, &velocity);
     }
-    update_internal(physics_output, physics_input->melee.time_step, physics_input->melee.duration, physics_input->melee.enabled, &velocity,
-        &physics_input->melee.position, &physics_input->aiming, &target_velocity, &physics_input->target);
+    update_internal(physics_output, physics_input->melee.physics_radius, physics_input->melee.target_physics_radius, physics_input->melee.has_target, &velocity,
+        &physics_input->melee.target_position, &physics_input->aiming, &target_velocity, &physics_input->target);
     if (physics_input->flags & 128)
         add_vectors3d(&physics_output->velocity, &physics_input->early_mover_localized_velocity, &physics_output->velocity);
 }

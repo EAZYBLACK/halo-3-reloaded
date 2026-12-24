@@ -87,26 +87,26 @@ bool creature_new(long object_index, object_placement_data *placement, bool *out
   creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
   bool success = true;
   creature->creature.team = -1;
-  creature->creature.turning_amount = 0.0f;
+  creature->creature.bank = 0.0f;
   creature->creature.physics.initialize(object_index);
   creature->creature.m_flags.clear();
-  creature->creature.form_lifetime = 0;
-  creature->creature.death_delay_ticks = 0;
+  creature->creature.lifetime_ticks = 0;
+  creature->creature.destroy_after_death_timer = 0;
   creature_control_clear(&creature->creature.control);
   success = success && object_has_animation_manager(object_index);
   if (success) {
     if (placement->ai_state_type != -1) {
-      creature->creature.link_type = placement->ai_state_type;
+      creature->creature.ai_state_type = placement->ai_state_type;
       success = success && ((unsigned char)::object_header_block_allocate(object_index, 0x174, placement->ai_state_size, placement->ai_state_alignment_bits));
       creature = (creature_datum *)object_get_and_verify_type(object_index, NONE);
     } else {
-      creature->creature.link_type = -1;
+      creature->creature.ai_state_type = -1;
     }
     if (success) {
       creature->creature.team = (short)placement->team;
       if (game_is_campaign() && (creature->creature.team == 0 || creature->creature.team == -1))
         creature->creature.team = definition->default_team;
-      c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_program.offset);
+      c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_state.offset);
       if (creatures_character_physics_flag_test(definition->physics.flags, 4))
         motor->set_program(object_index, _motor_program_creature_flying);
       else
@@ -148,9 +148,9 @@ extern "C" void creature_update_attached_damage(long creature_index)
     creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
     creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
     creature_datum *parent = (creature_datum *)object_get_and_verify_type(creature->object.parent_object_index, NONE);
-    long damage_effect_index = definition->attached_damage_effect.index;
-    if (parent->object.shield_vitality > 0.0f && definition->attached_shield_damage_effect.index != -1)
-        damage_effect_index = definition->attached_shield_damage_effect.index;
+    long damage_effect_index = definition->impact_damage.index;
+    if (parent->object.shield_vitality > 0.0f && definition->impact_shield_damage.index != -1)
+        damage_effect_index = definition->impact_shield_damage.index;
     swarm_can_attach_to_unit(creature->object.parent_object_index, &infectable);
     if (damage_effect_index != -1 && !infectable)
     {
@@ -204,13 +204,13 @@ void creature_damage_aftermath_compute(long creature_index, long damage_flags, c
     float lower = definition->destroy_after_death_time_lower;
     float upper = definition->destroy_after_death_time_upper;
     if ((lower > upper ? lower : upper) > 0.0f)
-      creature->creature.death_delay_ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), lower, upper));
-    if (creature->creature.link_type != -1)
+      creature->creature.destroy_after_death_timer = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), lower, upper));
+    if (creature->creature.ai_state_type != -1)
     {
       const s_damage_effect_definition *damage_effect = TAG_GET('jpt!', const s_damage_effect_definition, result->damage_definition_index);
       long damage_owner = result->damage_owner_object_index;
       short damage_type = damage_effect->damage.category;
-      switch (((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.link_type)
+      switch (((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.ai_state_type)
       {
       case 0:
         swarm_handle_creature_death(creature_index, damage_owner, damage_type);
@@ -255,7 +255,7 @@ bool creature_update(long creature_index)
       creature->object.damage_flags |= 64;
     }
     if (!(bool)TEST_BIT(creature->object.damage_flags, 2) && creature->creature.m_flags.test(_creature_flag_airborne) &&
-        creature->creature.impact_delay_ticks <= 0 && creature->object.parent_object_index == -1)
+        creature->creature.attached_cooldown_timer <= 0 && creature->object.parent_object_index == -1)
     {
       creature_try_to_impact(creature_index);
     }
@@ -272,17 +272,17 @@ bool creature_update(long creature_index)
     {
       creature->creature.attached_damage_delay_ticks = -1;
     }
-    if (creature->creature.impact_delay_ticks > 0)
-      creature->creature.impact_delay_ticks--;
-    if (creature->creature.death_delay_ticks != 0)
+    if (creature->creature.attached_cooldown_timer > 0)
+      creature->creature.attached_cooldown_timer--;
+    if (creature->creature.destroy_after_death_timer != 0)
     {
-      if (--creature->creature.death_delay_ticks <= 0)
+      if (--creature->creature.destroy_after_death_timer <= 0)
         ::object_destroy_internal(creature_index, -1, -1, 0, 0);
       result = true;
     }
-    else if (creature->creature.form_lifetime > 0)
+    else if (creature->creature.lifetime_ticks > 0)
     {
-      if (--creature->creature.form_lifetime <= 0)
+      if (--creature->creature.lifetime_ticks <= 0)
         ::object_destroy_internal(creature_index, -1, -1, 0, 0);
       result = true;
     }
@@ -335,9 +335,9 @@ bool creature_try_to_impact(long creature_index)
     float closest_fraction = 3.402823466e+38f;
     long object_indices[16];
     long object_count = 0;
-    if (creature->creature.link_type == 0)
+    if (creature->creature.ai_state_type == 0)
     {
-      swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.creature_reference);
+      swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
       if (state && state->actor_index != -1)
         object_count = actor_find_props_in_sphere(
             state->actor_index, &creature->object.bounding_center, creature->object.bounding_radius + 0.1f, object_indices, 16);
@@ -374,15 +374,15 @@ bool creature_try_to_impact(long creature_index)
   if (impact_object_index != -1)
   {
     creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
-    long damage_effect = definition->attached_damage_effect.index;
+    long damage_effect = definition->impact_damage.index;
     creature_datum *unit = (creature_datum *)object_get_and_verify_type(impact_object_index, NONE);
     bool destroy = false;
     bool infectable = false;
     if (unit->object.shield_vitality > 0.0f)
     {
       destroy = TEST_BIT(definition->flags, 4);
-      if (definition->attached_shield_damage_effect.index != -1)
-        damage_effect = definition->attached_shield_damage_effect.index;
+      if (definition->impact_shield_damage.index != -1)
+        damage_effect = definition->impact_shield_damage.index;
     }
     bool attach = swarm_can_attach_to_unit(impact_object_index, &infectable);
     if (damage_effect != -1 && attach && !infectable)
@@ -419,7 +419,7 @@ bool creature_try_to_impact(long creature_index)
       impulse = k_creatures_minimum_impulse > (1.0f + 0.7f) * normal_speed
         ? k_creatures_minimum_impulse : (1.0f + 0.7f) * normal_speed;
       real_vector3d reflected_velocity;
-      point_from_line3d(&creature->object.linear_velocity, &impact_normal, impulse, &reflected_velocity);
+      point_from_line3d(&creature->object.translational_velocity, &impact_normal, impulse, &reflected_velocity);
       object_set_velocities(creature_index, &reflected_velocity, 0);
     }
   }

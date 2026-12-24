@@ -44,28 +44,28 @@ struct flock_datum {
 };
 
 struct boid_flock_definition {
-  float speed_factor;
-  float sink_factor;
-  float perch_weight;
-  float fallback_weight;
-  float far_weight;
-  float max_speed;
+  float forward_scale;
+  float leveling_force_scale;
+  float sink_scale;
+  float ave_throttle;
+  float max_throttle;
+  float weight_movement_threshold;
   float danger_radius;
   float danger_scale;
-  float target_base;
-  float attraction_distance;
-  float attack_duration;
-  float attack_chance;
-  float perlin_magnitude;
-  float perlin_minimum;
-  float perlin_maximum;
+  float target_scale;
+  float target_distance_max;
+  float target_delay_time;
+  float target_kill_chance;
+  float random_offset_scale;
+  float random_offset_period_min;
+  float random_offset_period_max;
   float neighbor_radius;
-  float view_angle;
-  float separation_multiplier;
-  float separation_radius;
-  float separation_force;
-  float cohesion_weight;
-  float cohesion_minimum;
-  float cohesion_maximum;
+  float perception_angle;
+  float avoidance_scale;
+  float avoidance_radius;
+  float alignment_scale;
+  float position_scale;
+  float position_min_radius;
+  float position_max_radius;
 };
 #endif

@@ -129,7 +129,7 @@ static bool parse_xml_current_players(void *context, wchar_t *buffer, long count
         s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
         string.clear();
         if (block != 0)
-            string.print(L"%d", block->group_player_count);
+            string.print(L"%d", block->current_group_player_count);
         if (string.length() > 0)
         {
             string.copy_to(buffer, count);
@@ -306,7 +306,7 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
             {
                 s_datum level;
                 if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, block->lobby_type, &level))
-                    ((c_static_wchar_string<256> *)string)->set((const wchar_t *)level.display_name);
+                    ((c_static_wchar_string<256> *)string)->set((const wchar_t *)level.name);
                 else
                     string[0] = 0;
             }

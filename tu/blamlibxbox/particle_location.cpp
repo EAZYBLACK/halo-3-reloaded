@@ -47,7 +47,7 @@ static __forceinline const c_particle_system_definition *get_location_system_def
     const c_particle_system *system)
 {
     const s_effect_definition *effect =
-        TAG_GET('effe', const s_effect_definition, system->m_tag_index);
+        TAG_GET('effe', const s_effect_definition, system->m_definition_index);
     const s_particle_location_effect_event *event = &static_cast<const s_particle_location_effect_event *>(effect->events.address)[system->m_event_block_index];
     return &event->particle_systems[system->m_particle_system_definition_index];
 }
@@ -80,7 +80,7 @@ extern "C" long particle_location_new(unsigned char type, long system_index, uns
 {
     long result = -1;
     s_data_array *locations = (s_data_array *)g_particle_location_data_array;
-    if (locations->actual_count + 1 <= g_effect_budget_limits->table->blocks[_particle_location_budget].limits[type].maximum_count) {
+    if (locations->actual_count + 1 <= g_effect_budget_limits->table->blocks[_particle_location_budget].limits[type].budget) {
         result = datum_new((s_data_array *)g_particle_location_data_array);
         c_particle_location *location = particle_location_get(result);
         location->emitter_list_head = -1;
@@ -178,9 +178,9 @@ extern "C" void particle_location_delete(unsigned long location_index)
         {
             s_particle_emitter_gpu_block *gpu =
                 &((s_particle_emitter_gpu_block *)particle_location_gpu_data_get()->data)[datum_index_to_absolute_index(gpu_index)];
-            particle_block_delete_element(gpu->block_index, true);
-            gpu->block_index = -1;
-            gpu->count = 0;
+            particle_block_delete_element(gpu->row_head, true);
+            gpu->row_head = -1;
+            gpu->particle_count = 0;
             ::datum_delete((s_data_array *)particle_location_gpu_data_get(), gpu_index);
         }
         ::datum_delete((s_data_array *)g_particle_emitter_data, emitter_index);

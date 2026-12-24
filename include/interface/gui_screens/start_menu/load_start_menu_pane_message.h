@@ -11,20 +11,20 @@ public:
         const unsigned __int64 *xuid, const s_service_record_identity *identity, float translation, float rotation)
         : c_load_screen_message(name, controller, window, owner)
     {
-        m_player_id = *player;
+        m_owner_player_id = *player;
         m_target_player_id = *target;
         m_target_player_xuid = *xuid;
         m_service_record_identity = *identity;
-        m_translation = translation;
-        m_rotation = rotation;
+        m_appearance_camera_zoom = translation;
+        m_appearance_camera_yaw = rotation;
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
-    s_player_identifier m_player_id;
+    s_player_identifier m_owner_player_id;
     s_player_identifier m_target_player_id;
     unsigned __int64 m_target_player_xuid;
     s_service_record_identity m_service_record_identity;
-    float m_translation;
-    float m_rotation;
+    float m_appearance_camera_zoom;
+    float m_appearance_camera_yaw;
 };
 
 #endif

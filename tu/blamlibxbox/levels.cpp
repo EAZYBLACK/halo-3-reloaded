@@ -54,7 +54,7 @@ struct levels_campaign_datum
 {
     short identifier;
     unsigned short flags;
-    long unique_id;
+    long campaign_id;
     wchar_t name[64];
     wchar_t description[128];
     long map_ids[64];
@@ -84,7 +84,7 @@ struct s_levels_campaign_source
 
 struct s_levels_insertion_source
 {
-    bool visible;
+    bool valid;
     unsigned char flags;
     unsigned short zone_set_index;
     long pad4;
@@ -133,9 +133,9 @@ extern "C" void levels_initialize()
     data_make_valid(g_level_globals.campaign_insertions);
     data_make_valid(g_level_globals.multiplayer_levels);
     g_level_globals.default_map.flags = 16;
-    g_level_globals.default_map.unique_id = 0x10231971;
+    g_level_globals.default_map.map_id = 0x10231971;
     g_maps_directory = "d:\\maps\\";
-    csnzprintf(g_level_globals.default_map.name, 256, "%s%s", "d:\\maps\\", "mainmenu");
+    csnzprintf(g_level_globals.default_map.scenario_file, 256, "%s%s", "d:\\maps\\", "mainmenu");
     g_level_globals.enabled = 1;
     g_level_globals.enumerate_info_files = 1;
 }
@@ -187,7 +187,7 @@ extern "C" bool levels_try_and_get_insertion(long unique_id, levels_insertion_da
         c_data_iterator<levels_insertion_datum> iterator;
         iterator.begin(g_level_globals.campaign_insertions);
         while (iterator.next()) {
-            if (iterator.get_datum()->unique_id == unique_id) {
+            if (iterator.get_datum()->map_id == unique_id) {
                 memcpy(result, iterator.get_datum(), sizeof(levels_insertion_datum));
                 found = true;
                 break;
@@ -211,8 +211,8 @@ extern "C" long levels_find_campaign_for_map_name(const char *name)
             for (unsigned long index = 0; index < 64 && campaign->map_ids[index] != -1; index++) {
                 levels_map_datum map_datum;
                 if (levels_try_and_get_datum(g_level_globals.map_levels, campaign->map_ids[index], (s_datum *)&map_datum)
-                    && strstr(static_cast<const char *>(map_datum.name), name) != 0) {
-                    campaign_id = campaign->unique_id;
+                    && strstr(static_cast<const char *>(map_datum.scenario_file), name) != 0) {
+                    campaign_id = campaign->campaign_id;
                     break;
                 }
             }
@@ -232,11 +232,11 @@ extern "C" short levels_get_campaign_map_index(long campaign_id, long map_id)
         iterator.begin(g_level_globals.campaign_levels);
         while (iterator.next() && result == -1) {
             levels_campaign_datum *campaign = iterator.get_datum();
-            if (campaign->unique_id == campaign_id) {
+            if (campaign->campaign_id == campaign_id) {
                 for (long index = 0; (unsigned long)index < 64 && campaign->map_ids[index] != -1; index++) {
                     levels_map_datum map_datum;
                     if (levels_try_and_get_datum(g_level_globals.map_levels, campaign->map_ids[index], (s_datum *)&map_datum)
-                        && map_datum.unique_id == map_id) {
+                        && map_datum.map_id == map_id) {
                         result = (short)index;
                         break;
                     }
@@ -257,7 +257,7 @@ extern "C" long levels_get_main_campaign_map_count()
         c_data_iterator<levels_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaign_levels);
         while (iterator.next()) {
-            if (iterator.get_datum()->unique_id == 1) {
+            if (iterator.get_datum()->campaign_id == 1) {
                 levels_campaign_datum *campaign = iterator.get_datum();
                 for (long index = 0; index < 64; index++) {
                     if (campaign->map_ids[index] != 0 && campaign->map_ids[index] != -1) {
@@ -284,7 +284,7 @@ extern "C" long levels_get_default_multiplayer_map_id(void)
         level_iterator.begin(g_level_globals.multiplayer_levels);
         while (level_iterator.next())
         {
-            long candidate_map_id = level_iterator.get_datum()->unique_id;
+            long candidate_map_id = level_iterator.get_datum()->map_id;
             if (levels_is_map_type_allowed(candidate_map_id) &&
                 (smallest_map_id == -1 || smallest_map_id > candidate_map_id))
                 smallest_map_id = candidate_map_id;
@@ -317,7 +317,7 @@ extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count)
         c_data_iterator<s_datum> iterator;
         iterator.begin(g_level_globals.multiplayer_levels);
         while (iterator.next() && written < capacity) {
-            long unique_id = iterator.get_datum()->unique_id;
+            long unique_id = iterator.get_datum()->map_id;
             bool different = true;
             for (long index = 0; index < written && different; index++) {
                 different = (unique_ids[index] - unique_id) != 0;
@@ -361,19 +361,19 @@ extern "C" char *levels_get_map_scenario_path(long campaign_id, long map_id, cha
     internal_critical_section_enter(22);
     name[0] = 0;
     if (map_id == 0x10231971) {
-        strncpy(name, g_level_globals.default_map.name, name_size);
+        strncpy(name, g_level_globals.default_map.scenario_file, name_size);
         name[name_size - 1] = 0;
     } else {
         c_data_iterator<s_datum> iterator;
         iterator.begin(campaign_id == -1 ? g_level_globals.multiplayer_levels : g_level_globals.map_levels);
         while (iterator.next()) {
-            if (iterator.get_datum()->unique_id == map_id) {
+            if (iterator.get_datum()->map_id == map_id) {
                 levels_map_datum *map = iterator.get_datum();
                 bool use_original_path = true;
-                if (map->disc_map) {
+                if (map->try_to_use_fake_o_dlc_path) {
                     const s_network_configuration_map_entry *entry = NULL;
                     for (long entry_index = 0; entry_index < NUMBEROF(g_network_configuration.map_table); entry_index++) {
-                        if (g_network_configuration.map_table[entry_index].map_id == map->unique_id) {
+                        if (g_network_configuration.map_table[entry_index].map_id == map->map_id) {
                             entry = &g_network_configuration.map_table[entry_index];
                             break;
                         }
@@ -386,14 +386,14 @@ extern "C" char *levels_get_map_scenario_path(long campaign_id, long map_id, cha
                             package_name[sizeof(package_name) - 1] = 0;
                         }
                         const char *map_directory = cache_files_map_directory();
-                        if (strstr(map->name, map_directory) == map->name) {
+                        if (strstr(map->scenario_file, map_directory) == map->scenario_file) {
                             use_original_path = false;
-                            csnzprintf(name, name_size, "%s:\\%s", package_name, map->name + strlen(map_directory));
+                            csnzprintf(name, name_size, "%s:\\%s", package_name, map->scenario_file + strlen(map_directory));
                         }
                     }
                 }
                 if (use_original_path) {
-                    strncpy(name, map->name, name_size);
+                    strncpy(name, map->scenario_file, name_size);
                     name[name_size - 1] = 0;
                 }
                 break;
@@ -412,15 +412,15 @@ extern "C" char *levels_get_map_original_scenario_path(long campaign_id, long ma
     internal_critical_section_enter(22);
     name[0] = 0;
     if (map_id == 0x10231971) {
-        strncpy(name, g_level_globals.default_map.name, name_size);
+        strncpy(name, g_level_globals.default_map.scenario_file, name_size);
         name[name_size - 1] = 0;
     } else {
         c_data_iterator<s_datum> iterator;
         iterator.begin(campaign_id == -1 ? g_level_globals.multiplayer_levels : g_level_globals.map_levels);
         while (iterator.next()) {
-            if (iterator.get_datum()->unique_id == map_id) {
+            if (iterator.get_datum()->map_id == map_id) {
                 levels_map_datum *map = iterator.get_datum();
-                strncpy(name, map->name, name_size);
+                strncpy(name, map->scenario_file, name_size);
                 name[name_size - 1] = 0;
                 break;
             }
@@ -439,7 +439,7 @@ static bool levels_find_map_by_scenario_path(const char *path, long campaign_id,
     iterator.begin(data);
     while (iterator.next()) {
         char scenario_path[128];
-        levels_get_map_scenario_path(campaign_id, iterator.get_datum()->unique_id, scenario_path, sizeof(scenario_path));
+        levels_get_map_scenario_path(campaign_id, iterator.get_datum()->map_id, scenario_path, sizeof(scenario_path));
         if (csstricmp(scenario_path, path) == 0) {
             memcpy(result, iterator.get_datum(), sizeof(s_datum));
             found = true;
@@ -462,7 +462,7 @@ extern "C" char *levels_get_unredirected_map_path(const char *path, char *result
             levels_find_map_by_scenario_path(path, 1, g_level_globals.map_levels, &map))
             map_found = true;
         if (map_found) {
-            strncpy(result, map.name, 256);
+            strncpy(result, map.scenario_file, 256);
             found = true;
             result[255] = 0;
         }
@@ -484,7 +484,7 @@ extern "C" bool levels_try_and_get_datum(s_data_array *data, int unique_id, s_da
         c_data_iterator<s_datum> iterator;
         iterator.begin(data);
         while (iterator.next()) {
-            if (iterator.get_datum()->unique_id == unique_id) {
+            if (iterator.get_datum()->map_id == unique_id) {
                 memcpy(result, iterator.get_datum(), sizeof(s_datum));
                 found = true;
                 break;
@@ -504,7 +504,7 @@ e_map_id levels_get_campaign_next_map_id(e_campaign_id campaign_id, e_map_id map
         c_data_iterator<levels_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaign_levels);
         while (iterator.next()) {
-            if (iterator.get_datum()->unique_id == campaign_id) {
+            if (iterator.get_datum()->campaign_id == campaign_id) {
                 break;
             }
         }
@@ -531,17 +531,17 @@ static __forceinline bool levels_index_in_range(long index, long base, long coun
 extern "C" unsigned char levels_is_index_in_range(const s_cache_file_resource_element_set *set, long index)
 {
     bool result = false;
-    if (levels_index_in_range(index, 0, set->first->count)) {
+    if (levels_index_in_range(index, 0, set->file_location_table->count)) {
         result = true;
     } else {
-        long base = set->first->count;
-        if (levels_index_in_range(index, base, (*set->second)->actual_count)) {
-            result = index >= base && index < (*set->second)->actual_count + base;
+        long base = set->file_location_table->count;
+        if (levels_index_in_range(index, base, (*set->shared_location_table)->actual_count)) {
+            result = index >= base && index < (*set->shared_location_table)->actual_count + base;
         } else {
-            long size = (*set->second)->maximum_count;
+            long size = (*set->shared_location_table)->maximum_count;
             long start = size + base;
-            if (levels_index_in_range(index, start, (*set->third)->actual_count)) {
-                result = index >= start && index < (*set->third)->actual_count + size + base;
+            if (levels_index_in_range(index, start, (*set->prefetch_location_table)->actual_count)) {
+                result = index >= start && index < (*set->prefetch_location_table)->actual_count + size + base;
             }
         }
     }
@@ -561,7 +561,7 @@ extern "C" bool levels_get_campaign_map_display_name(long unused, wchar_t *name,
         levels_map_datum datum;
         long map_id = globals->options.map_id;
         if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&datum)) {
-            ustrnzcpy(name, datum.display_name, name_size);
+            ustrnzcpy(name, datum.name, name_size);
         }
         result = true;
     }
@@ -584,7 +584,7 @@ extern "C" void levels_get_campaign_map_ids(long campaign_id, long *map_ids, lon
             iterator.begin(g_level_globals.campaign_levels);
             levels_campaign_datum *campaign = NULL;
             while (iterator.next()) {
-                if (iterator.get_datum()->unique_id == campaign_id) {
+                if (iterator.get_datum()->campaign_id == campaign_id) {
                     campaign = iterator.get_datum();
                     break;
                 }
@@ -627,8 +627,8 @@ extern "C" void levels_update(void)
             blocked = bink_globals.active != 0 && bink_globals.enabled != 0;
             if (!blocked)
             {
-                task.enumerate_levels.state = 0;
-                task.enumerate_levels.find_file_data = &g_level_globals.enumeration_file_data;
+                task.enumerate_levels.stage = 0;
+                task.enumerate_levels.enumeration_data = &g_level_globals.enumeration_file_data;
                 handle = async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_saved_games,
                     reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_enumerate_info_files),
                     &g_level_globals.enumeration_complete, true);
@@ -673,7 +673,7 @@ extern "C" void levels_add_campaign(const s_levels_campaign_source *source, bool
         operation_flag_set(campaign->flags, 1, ((flags >> 1) & 1) != 0);
         if (byte_swap)
         {
-            campaign->unique_id = byte_swap_long(source->campaign_id);
+            campaign->campaign_id = byte_swap_long(source->campaign_id);
             ustrnzcpy_inline(campaign->name, source->names[language], 64);
             levels_byte_swap_wide_string(campaign->name, 64);
             ustrnzcpy_inline(campaign->description, source->descriptions[language], 128);
@@ -684,7 +684,7 @@ extern "C" void levels_add_campaign(const s_levels_campaign_source *source, bool
         }
         else
         {
-            campaign->unique_id = source->campaign_id;
+            campaign->campaign_id = source->campaign_id;
             ustrnzcpy_inline(campaign->name, source->names[language], 64);
             ustrnzcpy_inline(campaign->description, source->descriptions[language], 128);
             memset(campaign->map_ids, -1, sizeof(campaign->map_ids));
@@ -779,9 +779,9 @@ extern "C" void levels_add_map(const s_levels_map_source *source, bool byte_swap
 
         if (byte_swap)
         {
-            map->unique_id = byte_swap_long(source->map_id);
-            levels_map_ustrnzcpy(map->display_name, source->names[language], 32);
-            levels_byte_swap_wide_string(map->display_name, 32);
+            map->map_id = byte_swap_long(source->map_id);
+            levels_map_ustrnzcpy(map->name, source->names[language], 32);
+            levels_byte_swap_wide_string(map->name, 32);
             levels_map_ustrnzcpy(map->description, source->descriptions[language], 128);
             levels_byte_swap_wide_string(map->description, 128);
             map->presence_context_id = byte_swap_long(source->presence_context_id);
@@ -793,8 +793,8 @@ extern "C" void levels_add_map(const s_levels_map_source *source, bool byte_swap
         }
         else
         {
-            map->unique_id = source->map_id;
-            levels_map_ustrnzcpy(map->display_name, source->names[language], 32);
+            map->map_id = source->map_id;
+            levels_map_ustrnzcpy(map->name, source->names[language], 32);
             levels_map_ustrnzcpy(map->description, source->descriptions[language], 128);
             map->presence_context_id = source->presence_context_id;
             map->sort_order = source->sort_order;
@@ -815,11 +815,11 @@ extern "C" void levels_add_map(const s_levels_map_source *source, bool byte_swap
                 for (short insertion_index = 0; insertion_index < 4; insertion_index++)
                 {
                     const s_levels_insertion_source *entry = &source->insertions[insertion_index];
-                    if (entry->visible)
+                    if (entry->valid)
                     {
                         if (byte_swap)
                         {
-                            wchar_t *name = insertion->names[insertion_index];
+                            wchar_t *name = insertion->insertion_point_names[insertion_index];
                             wchar_t *description = insertion->descriptions[insertion_index];
                             levels_map_ustrnzcpy(name, entry->names[language], 32);
                             levels_byte_swap_wide_string(name, 32);
@@ -829,28 +829,28 @@ extern "C" void levels_add_map(const s_levels_map_source *source, bool byte_swap
                         }
                         else
                         {
-                            levels_map_ustrnzcpy(insertion->names[insertion_index], entry->names[language], 32);
+                            levels_map_ustrnzcpy(insertion->insertion_point_names[insertion_index], entry->names[language], 32);
                             levels_map_ustrnzcpy(insertion->descriptions[insertion_index], entry->descriptions[language], 128);
                             insertion->zone_sets[insertion_index] = (unsigned char)entry->zone_set_index;
                         }
                         insertion_count++;
                     }
                 }
-                insertion->unique_id = map->unique_id;
+                insertion->map_id = map->map_id;
                 insertion->insertion_count = insertion_count;
             }
         }
 
         if (downloadable)
         {
-            csnzprintf(map->name, 256, "%s\\%s", map_directory, source->scenario_file);
+            csnzprintf(map->scenario_file, 256, "%s\\%s", map_directory, source->scenario_file);
             csnzprintf(map->image_file_base, 256, "%s\\%s", map_directory, source->image_file_base);
         }
         else
         {
-            csnzprintf(map->name, 256, "%s%s", levels_get_default_map_directory(), source->scenario_file);
+            csnzprintf(map->scenario_file, 256, "%s%s", levels_get_default_map_directory(), source->scenario_file);
             csnzprintf(map->image_file_base, 256, "%simages\\%s", levels_get_default_map_directory(), source->image_file_base);
-            map->disc_map = true; // TU2
+            map->try_to_use_fake_o_dlc_path = true; // TU2
         }
     }
 
@@ -872,7 +872,7 @@ static bool levels_mod_campaign_exists(unsigned long id)
     c_data_iterator<levels_campaign_datum> iterator;
     iterator.begin(g_level_globals.campaign_levels);
     while (iterator.next())
-        if ((unsigned long)iterator.get_datum()->unique_id == id)
+        if ((unsigned long)iterator.get_datum()->campaign_id == id)
             return true;
     return false;
 }

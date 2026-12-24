@@ -26,12 +26,12 @@ struct s_cache_file_resource_element_set;
 struct s_cache_file_tag_resource_set_iterator
 {
     __forceinline s_cache_file_tag_resource_set_iterator(s_cache_file_resource_element_set *set, bool streaming) :
-        m_set(set), m_streaming(streaming), m_index(0) {}
+        m_resource_location_table(set), m_streaming(streaming), m_next_index(0) {}
     virtual bool next_tracked_page_handle(long *out_handle, long *out_first_index);
 
-    s_cache_file_resource_element_set *m_set;
+    s_cache_file_resource_element_set *m_resource_location_table;
     bool m_streaming;
-    long m_index;
+    long m_next_index;
 };
 
 struct s_tag_resource;

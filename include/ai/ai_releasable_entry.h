@@ -3,16 +3,16 @@
 
 struct s_ai_releasable_entry
 {
-    bool is_actor;
+    bool squadless_actor;
     long index;
-    long release_index;
+    long last_active_time;
 };
 
 struct s_ai_releasable_storage
 {
-    short count;
-    short released_count;
-    s_ai_releasable_entry entries[256];
+    short releasable_count;
+    short next_release_index;
+    s_ai_releasable_entry releasable[256];
 };
 
 extern "C" int compare_releasable_inactive_squads(const s_ai_releasable_entry *a, const s_ai_releasable_entry *b);

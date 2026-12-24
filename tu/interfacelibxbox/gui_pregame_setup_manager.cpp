@@ -124,7 +124,7 @@ struct s_pregame_stored_setup_layout
 {
     s_pregame_stored_campaign_setup campaign;
     s_pregame_stored_matchmaking_setup matchmaking;
-    s_custom_setup_data custom;
+    s_custom_setup_data multiplayer;
     s_mapeditor_setup_data mapeditor;
     s_theater_setup_data theater;
 };
@@ -143,13 +143,13 @@ struct s_pregame_setup_item_source
     bool valid;
     long location;
     s_player_identifier owner;
-    char name[256];
+    char file_path[256];
 };
 
 struct s_pregame_setup_map
 {
     char variant[0xe090];
-    s_pregame_setup_item_source source;
+    s_pregame_setup_item_source only_local;
 };
 
 struct s_pregame_setup_custom
@@ -189,7 +189,7 @@ struct s_pregame_setup_storage
 {
     s_pregame_stored_campaign_setup campaign;
     s_pregame_stored_matchmaking_setup matchmaking;
-    s_pregame_setup_custom custom;
+    s_pregame_setup_custom multiplayer;
     s_pregame_setup_mapeditor mapeditor;
     s_pregame_setup_theater theater;
 };
@@ -215,17 +215,17 @@ typedef char theater_setup_film_offset[(offsetof(s_theater_setup_data, film) == 
 
 typedef char pregame_campaign_setup_size[(sizeof(s_pregame_stored_campaign_setup) == 0x1c) ? 1 : -1];
 
-typedef char pregame_storage_custom_offset[(offsetof(s_pregame_stored_setup_layout, custom) == 0x20) ? 1 : -1];
+typedef char pregame_storage_multiplayer_offset[(offsetof(s_pregame_stored_setup_layout, multiplayer) == 0x20) ? 1 : -1];
 
 typedef char pregame_selected_item_type_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_type) == 0x8))) ? 1 : -1];
 
 typedef char pregame_selected_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_metadata) == 0x18))) ? 1 : -1];
 
-typedef char pregame_selected_item_value_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_sort_key) == 0x190))) ? 1 : -1];
+typedef char pregame_selected_item_value_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_campaign_id) == 0x190))) ? 1 : -1];
 
 typedef char pregame_selected_item_map_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_map_id) == 0x194))) ? 1 : -1];
 
-typedef char pregame_selected_item_insertion_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_extra) == 0x19a))) ? 1 : -1];
+typedef char pregame_selected_item_insertion_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_insertion_point) == 0x19a))) ? 1 : -1];
 
 typedef char pregame_selected_item_choice_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_selected_item, m_choice) == 0x194))) ? 1 : -1];
 
@@ -278,17 +278,17 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
     case _gui_selected_item_map: {
         const c_map_variant *map_variant =
             (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
-        if (map_variant != 0 && wcslen(map_variant->m_metadata.name) != 0)
-            string.set(map_variant->m_metadata.name);
+        if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
+            string.set(map_variant->m_metadata.display_name);
         else if (network_life_cycle_session_get_map(&campaign_id, &map_id)
                  && levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
-            string.set(level.display_name);
+            string.set(level.name);
         break;
     }
     case _gui_selection_type_level: {
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
             && levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
-            string.set(level.display_name);
+            string.set(level.name);
         break;
     }
     case _gui_selected_item_difficulty: {
@@ -330,7 +330,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
     case _gui_selected_item_film: {
         s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
         if (film != 0 && film->category != 0 && film->category != 6)
-            string.set(film->name);
+            string.set(film->film_name);
         break;
     }
     default:
@@ -649,7 +649,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         }
         user_interface_create_new_squad(_network_session_class_system_link);
         if (!user_interface_squad_set_game_variant_with_verify(&custom->variant)) {
-            variant.engine_type = 0;
+            variant.m_game_engine_index = 0;
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
             if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_slayer) > 0)
@@ -713,7 +713,7 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
             global_preferences_set_mode_setup(&request_mode);
             editor = &request_setup.mapeditor;
         }
-        variant.engine_type = 0;
+        variant.m_game_engine_index = 0;
         memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
         memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
         user_interface_create_new_squad(_network_session_class_system_link);
@@ -850,15 +850,15 @@ extern "C" void gui_pregame_setup_manager_save_current_setup(long mode, const vo
         if (game_variant != 0)
         {
             custom->variant.copy_from_and_validate(game_variant);
-            if (source->custom.variant.is_equal_to(game_variant))
-                memcpy(&custom->selection_valid, &source->custom.selection_valid, sizeof(s_pregame_setup_item_source));
+            if (source->multiplayer.variant.is_equal_to(game_variant))
+                memcpy(&custom->selection_valid, &source->multiplayer.selection_valid, sizeof(s_pregame_setup_item_source));
         }
         custom->selection1_valid = 0;
         if (map_variant != 0)
         {
             memcpy(custom->map_variant_data, map_variant, sizeof(*map_variant));
-            if (map_variant_test_equal(source->custom.map_variant_data, map_variant))
-                memcpy(&custom->selection1_valid, &source->custom.selection1_valid, sizeof(s_pregame_setup_item_source));
+            if (map_variant_test_equal(source->multiplayer.map_variant_data, map_variant))
+                memcpy(&custom->selection1_valid, &source->multiplayer.selection1_valid, sizeof(s_pregame_setup_item_source));
         }
         else
         {
@@ -946,15 +946,15 @@ void c_gui_pregame_setup_manager::set_selected_item(
             && test_bit(level.flags, 2)
            
                 && user_interface_squad_set_map(
-                    (e_campaign_id)((const c_gui_level_selected_item *)selected_item)->m_sort_key,
+                    (e_campaign_id)((const c_gui_level_selected_item *)selected_item)->m_campaign_id,
                     (e_map_id)((const c_gui_level_selected_item *)selected_item)->m_map_id))
         {
             setup.campaign = last_setup->campaign;
             setup_changed = true;
-            setup.campaign.campaign_id = ((const c_gui_level_selected_item *)selected_item)->m_sort_key;
+            setup.campaign.campaign_id = ((const c_gui_level_selected_item *)selected_item)->m_campaign_id;
             setup.campaign.map_id = ((const c_gui_level_selected_item *)selected_item)->m_map_id;
             m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
-            network_squad_session_set_campaign_insertion_point(((const c_gui_level_selected_item *)selected_item)->m_extra);
+            network_squad_session_set_campaign_insertion_point(((const c_gui_level_selected_item *)selected_item)->m_insertion_point);
         }
         else
         {
@@ -980,7 +980,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         s_pregame_setup_map *map_setup;
         if (setup.mode == _gui_game_mode_multiplayer)
         {
-            memcpy(&setup.custom(), &last_setup->custom, sizeof(setup.custom()));
+            memcpy(&setup.custom(), &last_setup->multiplayer, sizeof(setup.custom()));
             map_setup = &setup.custom().map;
         }
         else
@@ -990,22 +990,22 @@ void c_gui_pregame_setup_manager::set_selected_item(
         }
         c_map_variant *map_variant = (c_map_variant *)map_setup->variant;
         setup_changed = true;
-        memset(&map_setup->source, 0, sizeof(map_setup->source));
-        map_setup->source.valid = true;
-        map_setup->source.location = calls->get_location();
-        switch (map_setup->source.location)
+        memset(&map_setup->only_local, 0, sizeof(map_setup->only_local));
+        map_setup->only_local.valid = true;
+        map_setup->only_local.location = calls->get_location();
+        switch (map_setup->only_local.location)
         {
         case _gui_stored_item_location_saved_game_file:
         case _gui_stored_item_location_autosave_queue:
             ((const c_gui_map_selected_item *)selected_item)->get_map_variant(map_variant);
-            calls->get_name(map_setup->source.name, 256);
+            calls->get_name(map_setup->only_local.file_path, 256);
             break;
         default:
             map_variant->create_default((e_map_id)selection->m_metadata.map_id);
-            map_setup->source.name[0] = 0;
+            map_setup->only_local.file_path[0] = 0;
             break;
         }
-        controller_get((e_controller_index)controller_index)->get_player_identifier(&map_setup->source.owner);
+        controller_get((e_controller_index)controller_index)->get_player_identifier(&map_setup->only_local.owner);
         if (map_variant_is_valid((const s_map_variant_validation *)map_variant))
         {
             if (user_interface_squad_set_map_variant_with_verify((s_user_interface_session_privacy_request *)map_variant))
@@ -1033,13 +1033,13 @@ void c_gui_pregame_setup_manager::set_selected_item(
             {
                 if (user_interface_squad_set_game_variant_with_verify(&game_variant))
                 {
-                    setup.custom() = last_setup->custom;
+                    setup.custom() = last_setup->multiplayer;
                     setup_changed = true;
                     memset(&setup.custom().variant_source, 0, sizeof(setup.custom().variant_source));
                     setup.custom().variant_source.valid = true;
                     game_variant_set_from(&setup.custom().variant, &game_variant);
                     setup.custom().variant_source.location = calls->get_location();
-                    calls->get_name(setup.custom().variant_source.name, 256);
+                    calls->get_name(setup.custom().variant_source.file_path, 256);
                     controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.custom().variant_source.owner);
                     m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
                 }

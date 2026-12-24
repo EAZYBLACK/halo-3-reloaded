@@ -192,9 +192,9 @@ static __forceinline long ai_creature_get_actor(long object_index)
 {
     creature_datum *creature = (creature_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     long actor_index = -1;
-    if (creature->creature.link_type == 0)
+    if (creature->creature.ai_state_type == 0)
     {
-        swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.creature_reference);
+        swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
         actor_index = state->actor_index;
     }
     return actor_index;
@@ -302,9 +302,9 @@ void clump_delete_prop(clump_datum *clump, long prop_index)
         actor_remove_prop_ref((prop_ref_datum *)prop_ref);
         clump_remove_prop_ref((prop_ref_datum *)prop_ref);
 
-        if (prop_ref->view_index != -1)
+        if (prop_ref->tracking_index != -1)
         {
-            ::datum_delete(TLS_PROP_DATA, prop_ref->view_index);
+            ::datum_delete(TLS_PROP_DATA, prop_ref->tracking_index);
         }
 
         ::datum_delete(prop_ref_data, prop_ref_index);
@@ -334,16 +334,16 @@ void actor_remove_prop_ref(prop_ref_datum *prop_ref)
 {
     prop_ref_datum *entry = (prop_ref_datum *)prop_ref;
     actor_datum *actor = actor_prop_ref_actor_get(entry->actor_index);
-    long pref_index;
+    long prop_ref_index;
     if (entry->previous_prop_ref_index == -1)
     {
-        pref_index = actor->first_prop_ref_index;
+        prop_ref_index = actor->first_prop_ref_index;
         actor->first_prop_ref_index = entry->next_prop_ref_index;
     }
     else
     {
         prop_ref_datum *previous = actor_prop_ref_get(entry->previous_prop_ref_index);
-        pref_index = previous->next_prop_ref_index;
+        prop_ref_index = previous->next_prop_ref_index;
         previous->next_prop_ref_index = entry->next_prop_ref_index;
     }
     if (entry->next_prop_ref_index != -1)
@@ -351,7 +351,7 @@ void actor_remove_prop_ref(prop_ref_datum *prop_ref)
         prop_ref_datum *next = actor_prop_ref_get(entry->next_prop_ref_index);
         next->previous_prop_ref_index = entry->previous_prop_ref_index;
     }
-    actor_flush_prop(entry->actor_index, pref_index);
+    actor_flush_prop(entry->actor_index, prop_ref_index);
     entry->actor_index = -1;
     entry->previous_prop_ref_index = -1;
     entry->next_prop_ref_index = -1;
@@ -570,9 +570,9 @@ static __forceinline long clump_prop_creature_actor(long object_index)
 {
     creature_datum *object = (creature_datum *)datum_get<s_object_header>(object_header_data, object_index)->datum;
     long actor_index = -1;
-    if (object->object.type == 11 && object->creature.link_type == 0)
+    if (object->object.type == 11 && object->creature.ai_state_type == 0)
     {
-        swarm_creature_state *state = (swarm_creature_state *)((char *)object + object->creature.creature_reference.offset);
+        swarm_creature_state *state = (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset);
         if (state)
             actor_index = state->actor_index;
     }
@@ -603,7 +603,7 @@ long clump_get_prop_datum(long clump_index, long object_index)
 
 extern "C" short clump_timed_entry_is_recent(s_task_group *group, float *state_fractions, float *cumulative_fractions)
 {
-    if ((float)(TLS_GAME_TIME_GLOBALS->time - group->time) * TLS_GAME_TIME_GLOBALS->tick_length > 30.0f)
+    if ((float)(TLS_GAME_TIME_GLOBALS->time - group->state_timer) * TLS_GAME_TIME_GLOBALS->tick_length > 30.0f)
         return 0;
     return -1;
 }
@@ -719,8 +719,8 @@ extern "C" {
 }
 static __forceinline prop_view *clump_prop_update_view_get(const prop_ref_datum *ref) {
     prop_view *result=0;
-    if(ref->view_index!=-1) {
-        tracking_datum *datum = datum_get<tracking_datum>(TLS_PROP_DATA, ref->view_index);
+    if(ref->tracking_index!=-1) {
+        tracking_datum *datum = datum_get<tracking_datum>(TLS_PROP_DATA, ref->tracking_index);
         if(datum) result=&datum->tracking_view;
     }
     return result;
@@ -806,7 +806,7 @@ void clump_refresh_props(long index)
   unit_datum *u=clump_state_object_try_and_get_and_verify_type(p->object_index,4099);
   if(u) {
    p->ignore=((u->unit.unit_flags>>7)&1)!=0;
-   if(p->valid) p->state.prefer_target=((u->unit.unit_flags>>8)&1)!=0;
+   if(p->valid) p->state.preferred_target=((u->unit.unit_flags>>8)&1)!=0;
   }
   const prop_type *type=&k_prop_type_info[p->type];
   if(type->state_update_mode==0 && p->status==1) prop_state_refresh(&p->state,p->object_index,-1,0);
@@ -877,11 +877,11 @@ void clump_update_position(long index) {
 const float clump_ref_initial_distance=FLT_MAX;
 // match: 0x570fb8: the signed stimulus alias shares the -1 sentinel.
 static __forceinline void clump_new_ref_init(prop_ref_datum *ref,prop_datum *prop) {
- ref->accumulated_awareness=0.0f; ref->status_refresh_ticks=0; ref->state_refresh_ticks=0; ref->owner_index=-1; ref->stimulus_type=-1;
+ ref->awareness=0.0f; ref->status_refresh_timer=0; ref->state_refresh_timer=0; ref->tracking_index=-1; ref->stimulus_type=-1;
  ref->object_index=prop->object_index; ref->type=(signed char)prop->type;
  ref->knowledge_state=(signed char)prop->status;
  ref->prop_index=-1; ref->actor_index=-1; ref->distance=clump_ref_initial_distance; ref->salience=0.0f;
- ref->flags=0; ref->flags_1e=4; ref->perception=0;
+ ref->flags=0; ref->visibility_and_line_of_sight=4; ref->perception=0;
  ref->next_prop_ref_index=-1; ref->previous_prop_ref_index=-1; ref->prop_next_ref_index=-1; ref->prop_previous_ref_index=-1;
  ref->stimulus_decay_ticks=0; ref->dialogue_event=0; ref->dialogue_index=0; ref->dialogue_ticks=0;
 }
@@ -913,7 +913,7 @@ static __forceinline creature_datum *clump_deleted_object_get(long index) {
     return (creature_datum *)datum_get<s_object_header>(object_header_data, index)->datum;
 }
 static __forceinline swarm_creature_state *clump_deleted_swarm_block_get(creature_datum *object) {
-    return object->creature.link_type == 0 ? (swarm_creature_state *)((char *)object + object->creature.creature_reference.offset) : 0;
+    return object->creature.ai_state_type == 0 ? (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
 }
 static __forceinline void clump_deleted_swarm_iterator_new(swarm_creature_iterator *iterator, long swarm_index) {
     iterator->current_object_index = -1;
@@ -984,8 +984,8 @@ void clump_handle_deleted_object(long deleted_object_index)
                         clump_delete_prop(clump, prop_iterator.index);
                         deleted = true;
                     }
-                } else if (prop->state.object_index == deleted_object_index) {
-                    prop->state.object_index = -1;
+                } else if (prop->state.vehicle_index == deleted_object_index) {
+                    prop->state.vehicle_index = -1;
                     prop->state.dangerous_vehicle_driver = false;
                     prop->state.vehicle_gunner = false;
                 }
@@ -1016,7 +1016,7 @@ void clump_handle_deleted_object(long deleted_object_index)
             cursor.index = cursor.iterator.index;
             if (!datum) break;
             tracking_datum *tracking = (tracking_datum *)datum;
-            if (tracking->state.object_index == deleted_object_index) tracking->state.object_index = -1;
+            if (tracking->state.vehicle_index == deleted_object_index) tracking->state.vehicle_index = -1;
         }
     }
 }
@@ -1108,7 +1108,7 @@ float clump_consider_object(long object_index,long clump_index,long prop_index,t
      if(dead) {
       weight=1.0f;
       if(enemy) type=6;
-      else {if(clump->combat_state<=1) weight=3.0f; type=7;}
+      else {if(clump->behavior_current_state<=1) weight=3.0f; type=7;}
      } else {
       if(enemy) {weight=3.0f;type=1;} else type=2;
       if(player) weight=7.0f;
@@ -1116,9 +1116,9 @@ float clump_consider_object(long object_index,long clump_index,long prop_index,t
      break;
     }
     case _object_type_creature:
-     if(((creature_datum *)object)->creature.link_type==0) {
+     if(((creature_datum *)object)->creature.ai_state_type==0) {
       swarm_creature_state *state=(swarm_creature_state *)object_header_block_get(object, &((creature_datum
-          *)object)->creature.creature_reference);
+          *)object)->creature.ai_state_storage);
       bool enemy=::game_team_is_enemy((e_game_team)((creature_datum *)object)->creature.team, (e_game_team)clump->team);
       if(enemy) {type=1;weight=3.0f;} else {type=2;weight=0.0f;}
       long swarm_index=state->member_swarm_index;
@@ -1135,7 +1135,7 @@ float clump_consider_object(long object_index,long clump_index,long prop_index,t
      break;
     case _object_type_projectile: {
      projectile_definition *definition=(projectile_definition *)tag_get('proj', object->definition);
-     if(definition->ai_radius>0.0f && (object->parent==-1 || ((projectile_datum
+     if(definition->danger_radius>0.0f && (object->parent==-1 || ((projectile_datum
          *)object)->projectile.flags.test(_projectile_counting_down_bit))) {weight=3.0f;type=3;}
      break;
     }
@@ -1195,10 +1195,10 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float weigh
   prop->player=((unit_datum *)object)->unit.player_index!=-1;
   prop->swarm=false;
  } else if((1<<object->type)&2048) {
-  switch(((creature_datum *)object)->creature.link_type) {
+  switch(((creature_datum *)object)->creature.ai_state_type) {
    case 0: {
       swarm_creature_state *state=(swarm_creature_state *)object_header_block_get(object, &((creature_datum
-        *)object)->creature.creature_reference);
+        *)object)->creature.ai_state_storage);
     prop->actor_index=state->actor_index; prop->team=((creature_datum *)object)->creature.team;
     bool enemy=::game_team_is_enemy((e_game_team)clump->team, (e_game_team)prop->team); prop->valid=enemy;
     prop->ally=!enemy; prop->player=false;
@@ -1252,8 +1252,8 @@ static __forceinline creature_datum *clump_perception_swarm_iterator_next(swarm_
         creature = (creature_datum *)datum_get<s_object_header>(object_header_data, iterator->next_creature_index)->object;
         iterator->current_object_index = iterator->next_creature_index;
         swarm_creature_state *link;
-        if (creature->creature.link_type == 0 && (link = (swarm_creature_state *)((char *)creature +
-            creature->creature.creature_reference.offset)) != 0)
+        if (creature->creature.ai_state_type == 0 && (link = (swarm_creature_state *)((char *)creature +
+            creature->creature.ai_state_storage.offset)) != 0)
             iterator->next_creature_index = link->next_swarm_creature_index;
         else
             iterator->next_creature_index = -1;
@@ -1308,8 +1308,8 @@ void clump_perception_update(long index)
     while ((actor = clump_actor_iterator_next(&actor_iterator)) != 0)
     {
         s_mode_entry *properties = actor_perception_properties_get((int)actor_iterator.actor_index);
-        if (properties && properties->maximum_distance > max_distance)
-            max_distance = properties->maximum_distance;
+        if (properties && properties->maximum_vision_distance > max_distance)
+            max_distance = properties->maximum_vision_distance;
     }
     clump->max_clump_perception_distance = max_distance;
     clump_update_player_distance(index);
@@ -1577,7 +1577,7 @@ extern "C" void clump_delete_stale_props(long clump_index)
 }
 namespace {
 
-static __forceinline void clump_group_state_new(s_task_group *group) { group->state=0; group->flags=0; group->time=TLS_GAME_TIME_GLOBALS->time; }
+static __forceinline void clump_group_state_new(s_task_group *group) { group->current_state=0; group->flags=0; group->state_timer=TLS_GAME_TIME_GLOBALS->time; }
 
 
 static __forceinline real_point3d *clump_new_set_point(real_point3d *point, float x, float y, float z) { point->x=x; point->y=y;
@@ -1735,7 +1735,7 @@ long clump_new(real_point3d *__restrict point, short p1, bool p2)
         clump->contains_disposable = 0;
         clump->update_count = 0;
         clump->dialogue_state = 1;
-        clump->s58 = 0;
+        clump->fought_flags_signed = 0;
         short i;
         for (i = 0; i < 1; i++) clump->refs[i] = -1;
         for (i = 0; i < 10; i++) {
@@ -1769,8 +1769,8 @@ namespace {
 static __forceinline clump_datum *clump_bs_get(long index) { return datum_get<clump_datum>(clump_data, index); }
 static __forceinline void clump_bs_group_set_state(s_task_group *group, short state)
 {
-    group->state = state;
-    group->time = TLS_GAME_TIME_GLOBALS->time;
+    group->current_state = state;
+    group->state_timer = TLS_GAME_TIME_GLOBALS->time;
     if (state == 0)
         group->flags &= -2;
 }
@@ -1779,7 +1779,7 @@ static __forceinline void clump_bs_reset(long index) {
     clump->dialogue_ready=0;
     clump->update_count=0;
     clump_group_state_new(&clump->group);
-    clump->s58=0;
+    clump->fought_flags_signed=0;
 }
 
 static __forceinline void clump_bs_iterator_new(clump_actor_iterator *iterator, long index) { iterator->next_actor_index =
@@ -1819,13 +1819,13 @@ void clump_update_behavior_state(long index)
     if (!(clump->group.flags & 1) && totals[7] > 0.0f && !all_flagged) clump->group.flags |= 1;
     s_task_group *group = &clump->group;
     short state = task_group_compute_next_state(group, counts, totals);
-    if (state != -1 && state != group->state) {
+    if (state != -1 && state != group->current_state) {
         clump_bs_group_set_state(group,state);
         if (state == 0) {
             clump_bs_reset(index);
         }
-    } else if (group->state == 1) {
-        if (TLS_GAME_TIME_GLOBALS->time - clump->group.time == game_seconds_to_ticks_round(1.0f)) {
+    } else if (group->current_state == 1) {
+        if (TLS_GAME_TIME_GLOBALS->time - clump->group.state_timer == game_seconds_to_ticks_round(1.0f)) {
             long unit = clump_get_first_unit(index);
             if (unit != -1) {
                 short dialogue_index = -1;
@@ -2051,8 +2051,8 @@ void clump_add_actor(long clump_index, long actor_index)
                 }
             } else {
                 actor_remove_prop_ref((prop_ref_datum *)prop_ref);
-                if (prop_ref->owner_index != -1)
-                    ::datum_delete(TLS_PROP_DATA, prop_ref->owner_index);
+                if (prop_ref->tracking_index != -1)
+                    ::datum_delete(TLS_PROP_DATA, prop_ref->tracking_index);
                 ::datum_delete(prop_ref_data, iterator.index);
             }
         }
@@ -2139,7 +2139,7 @@ extern "C" bool clump_can_berserk(long clump_index, long actor_index, long targe
     short no_weapon = 0, closer = 0, flagged = 0;
     if (target_index != -1) {
         prop_state *state = (prop_state *)prop_state_get_by_index(actor->target_prop_index);
-        target = &state->position;
+        target = &state->body_position;
         distance = clump_charge_distance(actor, target);
     }
     clump_actor_iterator iterator;
@@ -2150,7 +2150,7 @@ extern "C" bool clump_can_berserk(long clump_index, long actor_index, long targe
         // match: 0x571ac8: const reference binding preserves temporary lifetime
         const short &narrowed_count = (short)next_count;
         count = narrowed_count;
-        if (member->berserking && ++flagged >= maximum) break;
+        if (member->berserk && ++flagged >= maximum) break;
         if (!actor_has_ranged_weapon(iterator.actor_index)) ++no_weapon;
         if (target && iterator.actor_index != source_index && distance > clump_charge_distance(member, target)) {
             const long &next_closer = closer + 1;
@@ -2175,7 +2175,7 @@ extern "C" bool clump_can_berserk(long clump_index, long actor_index, long targe
 static __forceinline clump_datum *clump_absorb_get(long index) { return &((clump_datum *)clump_data->data)[datum_index_to_absolute_index(index)]; }
 static __forceinline swarm_creature_state *clump_absorb_block(creature_datum *object)
 {
-    return object->creature.link_type == 0 ? (swarm_creature_state *)((char *)object + object->creature.creature_reference.offset) : 0;
+    return object->creature.ai_state_type == 0 ? (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
 }
 static __forceinline prop_datum *clump_absorb_try_prop(s_data_array *data, long index)
 {
@@ -2287,10 +2287,10 @@ void clump_absorb_memory(long destination_index, long source_index)
         source->max_clump_perception_distance;
     destination->dialogue_flags |= source->dialogue_flags;
     if (source->last_new_enemy_sighted_time > destination->last_new_enemy_sighted_time) destination->last_new_enemy_sighted_time = source->last_new_enemy_sighted_time;
-    if (source->combat_state > destination->combat_state)
+    if (source->behavior_current_state > destination->behavior_current_state)
     {
-        destination->combat_state = source->combat_state;
-        destination->state_time = source->state_time;
+        destination->behavior_current_state = source->behavior_current_state;
+        destination->behavior_state_timer = source->behavior_state_timer;
         destination->state_flags |= source->state_flags;
     }
     destination->dialogue_state = destination->dialogue_state > source->dialogue_state ? destination->dialogue_state : source->dialogue_state;

@@ -21,11 +21,8 @@ struct prop_ref_datum {
     long actor_index;
     long prop_index;
     long object_index;
-    union {
-        long view_index;
-        long owner_index;
-    };
-    float accumulated_awareness;                 // (actor_props_update integrates get_awareness_delta)
+    long tracking_index;
+    float awareness;                 // (actor_props_update integrates get_awareness_delta)
     union {
         signed char knowledge_state;
         signed char sighting_state;
@@ -34,16 +31,16 @@ struct prop_ref_datum {
     };
     signed char perception;                // (prop_perceive, actor_prop_refresh_status)
     union {
-        signed char flags_1e;
-        // awareness is the high nibble (actor_type_scarab.cpp, actor_type_flood.cpp: flags_1e << 24 & 0xf0000000),
-        // visibility_type the low one (ai_player.cpp: flags_1e << 28); MSB-first on the console, LSB-first on x86.
+        signed char visibility_and_line_of_sight;
+        // awareness is the high nibble (actor_type_scarab.cpp, actor_type_flood.cpp: visibility_and_line_of_sight << 24 & 0xf0000000),
+        // visibility_type the low one (ai_player.cpp: visibility_and_line_of_sight << 28); MSB-first on the console, LSB-first on x86.
         struct {
 #if defined(_XBOX) && !defined(__clang__)
             signed char awareness : 4;
             signed char visibility_type : 4;
 #else
-            signed char visibility_type : 4;
-            signed char awareness : 4;
+            signed char visibility : 4;
+            signed char line_of_sight : 4;
 #endif
         };
     };
@@ -52,8 +49,8 @@ struct prop_ref_datum {
         // March clump_dialogue_update 82f97588 calls this specialization's set/test.
         c_flags_no_init<e_prop_ref_flags, unsigned char, 3> m_flags;
     };
-    short status_refresh_ticks;
-    short state_refresh_ticks;
+    short status_refresh_timer;
+    short state_refresh_timer;
     long next_prop_ref_index;
     long previous_prop_ref_index;                 // (actor's doubly linked list)
     long prop_next_ref_index;
@@ -70,9 +67,9 @@ typedef char prop_ref_datum_off_previous_ref[(offsetof(prop_ref_datum, previous_
 typedef char prop_ref_datum_off_prop_previous_ref[(offsetof(prop_ref_datum, prop_previous_ref_index) == 0x30) ? 1 : -1];
 typedef char prop_ref_datum_off_flags[(offsetof(prop_ref_datum, m_flags) == 0x1f) ? 1 : -1];
 typedef char prop_ref_datum_off_stimulus_ticks[(offsetof(prop_ref_datum, stimulus_decay_ticks) == 0x07) ? 1 : -1];
-typedef char prop_ref_datum_off_awareness[(offsetof(prop_ref_datum, accumulated_awareness) == 0x18) ? 1 : -1];
+typedef char prop_ref_datum_off_awareness[(offsetof(prop_ref_datum, awareness) == 0x18) ? 1 : -1];
 typedef char prop_ref_datum_off_perception[(offsetof(prop_ref_datum, perception) == 0x1d) ? 1 : -1];
-typedef char prop_ref_datum_off_status_refresh[(offsetof(prop_ref_datum, status_refresh_ticks) == 0x20) ? 1 : -1];
-typedef char prop_ref_datum_off_state_refresh[(offsetof(prop_ref_datum, state_refresh_ticks) == 0x22) ? 1 : -1];
+typedef char prop_ref_datum_off_status_refresh[(offsetof(prop_ref_datum, status_refresh_timer) == 0x20) ? 1 : -1];
+typedef char prop_ref_datum_off_state_refresh[(offsetof(prop_ref_datum, state_refresh_timer) == 0x22) ? 1 : -1];
 
 #endif // AI_PROP_REF_DATUM_H

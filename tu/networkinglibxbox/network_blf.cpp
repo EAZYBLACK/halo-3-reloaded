@@ -33,7 +33,7 @@ struct n_network_blf_end_of_file_chunk
     s_blf_header header;
     long total_file_size;
     unsigned char authentication_type;
-    unsigned char authentication_data[256];
+    unsigned char signature[256];
 };
 #pragma pack(pop)
 
@@ -53,14 +53,14 @@ s_blf_chunk_content_header::s_blf_chunk_content_header()
         slot_index = cache_files_get_header()->minor_version;
     }
     build_minor = (unsigned short)slot_index;
-    metadata.name[0] = 0;
+    metadata.display_name[0] = 0;
     metadata.description[0] = 0;
     metadata.author[0] = 0;
     metadata.file_type = -1;
     metadata.date = 0;
     metadata.length_seconds = 0;
     metadata.map_id = -1;
-    metadata.game_engine_type = 0;
+    metadata.game_engine_index = 0;
 }
 
 #define network_blf_byte_swap_word(value) ((unsigned short)(value) >> 8 | (unsigned short)(value) << 8)
@@ -218,7 +218,7 @@ bool network_blf_verify_end_of_file(
                 if (chunk_offset >= 1 && (unsigned long)chunk_offset <= (unsigned long)(buffer_count - 21))
                 {
                     unsigned long crc = crc_checksum_buffer(0xffffffff, buffer, chunk_offset);
-                    unsigned long stored_crc = *(const unsigned long *)end_of_file->authentication_data;
+                    unsigned long stored_crc = *(const unsigned long *)end_of_file->signature;
                     if (byte_swap)
                         stored_crc = byte_swap_long(stored_crc);
                     if (stored_crc == crc)
@@ -227,7 +227,7 @@ bool network_blf_verify_end_of_file(
             }
             break;
         case _blf_file_authentication_type_sha1:
-            if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(end_of_file->authentication_data) && total_file_size == buffer_count - 273)
+            if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(end_of_file->signature) && total_file_size == buffer_count - 273)
             {
                 long chunk_offset = (const char *)end_of_file - buffer;
                 if (chunk_offset >= 1 && (unsigned long)chunk_offset <= (unsigned long)(buffer_count - 273))
@@ -235,14 +235,14 @@ bool network_blf_verify_end_of_file(
                     s_network_http_request_hash hash;
                     if (security_calculate_hash(buffer, chunk_offset, false, &hash))
                     {
-                        if (memcmp(&hash, end_of_file->authentication_data, sizeof(hash)) == 0)
+                        if (memcmp(&hash, end_of_file->signature, sizeof(hash)) == 0)
                             result = true;
                     }
                 }
             }
             break;
         case _blf_file_authentication_type_rsa:
-            if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(end_of_file->authentication_data) && total_file_size == buffer_count - 273)
+            if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(end_of_file->signature) && total_file_size == buffer_count - 273)
             {
                 long chunk_offset = (const char *)end_of_file - buffer;
                 if (chunk_offset >= 1 && (unsigned long)chunk_offset <= (unsigned long)(buffer_count - 273))
@@ -251,7 +251,7 @@ bool network_blf_verify_end_of_file(
                     unsigned char signature[256];
                     if (security_calculate_hash(buffer, chunk_offset, false, &hash))
                     {
-                        memcpy(signature, end_of_file->authentication_data, sizeof(signature));
+                        memcpy(signature, end_of_file->signature, sizeof(signature));
                         if (security_verify_signature(&hash, signature))
                             result = true;
                     }

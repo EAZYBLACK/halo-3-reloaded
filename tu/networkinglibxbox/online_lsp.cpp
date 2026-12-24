@@ -65,9 +65,9 @@ public:
 }
 #include "networking/online/online_lsp_manager.h"
 struct s_lsp_raw_server {
-    c_static_string<16> address;
+    c_static_string<16> ip;
     unsigned short port;
-    c_static_string<200> description;
+    c_static_string<200> services_supported;
 };
 // match: 0x71f520: constructor is inlined into global initialization.
 __forceinline c_online_lsp_manager::c_online_lsp_manager()
@@ -80,7 +80,7 @@ __forceinline bool c_online_lsp_manager::anyone_connecting(long type)
 {
     bool result = false;
     for (long i = 0; i < 16; i++) {
-        if (m_connections[i].type == type && m_connections[i].state == 1) {
+        if (m_connections[i].service_type == type && m_connections[i].client_state == 1) {
             result = true;
             break;
         }
@@ -91,7 +91,7 @@ __forceinline bool c_online_lsp_manager::anyone_connected(long type)
 {
     bool result = false;
     for (long i = 0; i < 16; i++) {
-        if (m_connections[i].type == type && m_connections[i].state == 2) {
+        if (m_connections[i].service_type == type && m_connections[i].client_state == 2) {
             result = true;
             break;
         }
@@ -103,7 +103,7 @@ __forceinline bool c_online_lsp_manager::has_had_recent_activity()
     bool result = false;
     unsigned long now = GetTickCount();
     long elapsed = now - m_timestamp;
-    if (elapsed < g_network_configuration.online_lsp.idle_timeout)
+    if (elapsed < g_network_configuration.online_lsp.recent_activity_milliseconds)
         result = true;
     return result;
 }
@@ -114,15 +114,15 @@ const c_static_string<4> g_server_descriptions[5] = { "ttl", "usr", "shr", "web"
 void c_online_lsp_manager::server_connected(long token) {
     c_online_lsp_critical_section_scope lock(28);
     long slot_index = find_slot_index_from_token(token);
-    if (slot_index != -1 && m_connections[slot_index].state == 1)
-        m_connections[slot_index].state = 2;
+    if (slot_index != -1 && m_connections[slot_index].client_state == 1)
+        m_connections[slot_index].client_state = 2;
 }
 void c_online_lsp_manager::disconnect_from_server(long token, bool silent) {
     c_online_lsp_critical_section_scope lock(28);
     long slot_index = find_slot_index_from_token(token);
     if (slot_index != -1) {
         if (!silent) {
-            long entry_index = m_connections[slot_index].type;
+            long entry_index = m_connections[slot_index].service_type;
             m_counts[m_activated_servers[entry_index].server_index]++;
         }
         clear_client(slot_index);
@@ -132,7 +132,7 @@ void c_online_lsp_manager::disconnect_from_server(long token, bool silent) {
 void c_online_lsp_manager::clear_activated_servers() {
     for (long service_index = 0; service_index < 5; service_index++) {
         m_activated_servers[service_index].server_index = -1;
-        m_activated_servers[service_index].address = 0;
+        m_activated_servers[service_index].currently_activated_server_ip = 0;
         m_activated_servers[service_index].port = 0;
     }
     for (long client_index = 0; client_index < 16; client_index++) {
@@ -168,7 +168,7 @@ void c_online_lsp_manager::update() {
 }
 long c_online_lsp_manager::get_best_server_index(e_online_lsp_service_type service_type, long *out_score) {
     long best_index = -1;
-    long best_score = g_network_configuration.online_lsp.minimum_score;
+    long best_score = g_network_configuration.online_lsp.server_retry_count;
     long server_index;
     for (server_index = 0; server_index < m_state; server_index++) {
         char description[200];
@@ -187,7 +187,7 @@ long c_online_lsp_manager::get_best_server_index(e_online_lsp_service_type servi
         }
     }
     for (server_index = 0; server_index < m_substate; server_index++) {
-        if (service_type_in_list(&g_server_descriptions[(long)service_type], &k_additional_raw_upload_address_list[server_index].description) &&
+        if (service_type_in_list(&g_server_descriptions[(long)service_type], &k_additional_raw_upload_address_list[server_index].services_supported) &&
             m_counts[server_index + m_state] < best_score) {
             best_index = server_index + m_state;
             best_score = m_counts[best_index];
@@ -286,15 +286,15 @@ bool c_online_lsp_manager::register_best_server(e_online_lsp_service_type servic
 {
     bool result = false;
     if (anyone_connected(service_type)) {
-        *ip_address = m_activated_servers[service_type].address;
+        *ip_address = m_activated_servers[service_type].currently_activated_server_ip;
         *out_port = m_activated_servers[service_type].port;
         result = true;
     } else {
-        long best_score = g_network_configuration.online_lsp.minimum_score;
+        long best_score = g_network_configuration.online_lsp.server_retry_count;
         long best_server_index = get_best_server_index(service_type, &best_score);
         if (best_server_index != -1) {
             if (best_server_index == m_activated_servers[service_type].server_index) {
-                *ip_address = m_activated_servers[service_type].address;
+                *ip_address = m_activated_servers[service_type].currently_activated_server_ip;
                 *out_port = m_activated_servers[service_type].port;
                 result = true;
             } else if (best_server_index < m_state) {
@@ -303,14 +303,14 @@ bool c_online_lsp_manager::register_best_server(e_online_lsp_service_type servic
                     result = true;
                 }
             } else {
-                *ip_address = inet_addr(k_additional_raw_upload_address_list[best_server_index - m_state].address.get_string());
+                *ip_address = inet_addr(k_additional_raw_upload_address_list[best_server_index - m_state].ip.get_string());
                 *out_port = k_additional_raw_upload_address_list[best_server_index - m_state].port;
                 result = true;
             }
         }
         if (result) {
             m_activated_servers[service_type].server_index = best_server_index;
-            m_activated_servers[service_type].address = *ip_address;
+            m_activated_servers[service_type].currently_activated_server_ip = *ip_address;
             m_activated_servers[service_type].port = *out_port;
         }
     }
@@ -332,9 +332,9 @@ static __forceinline void online_lsp3_initialize_configuration()
     if (memcmp(configuration, &empty, sizeof(empty)) == 0) {
         configuration->port = 1001;
         configuration->port_count = 2;
-        configuration->minimum_score = 3;
-        configuration->search_timeout = 300000;
-        configuration->idle_timeout = 60000;
+        configuration->server_retry_count = 3;
+        configuration->search_results_fresh_milliseconds = 300000;
+        configuration->recent_activity_milliseconds = 60000;
     }
 }
 // @address 0x3b8ef0 ?acquire_server@c_online_lsp_manager@@QAA?AW4e_online_lsp_server_acquire_result@@W4e_online_lsp_service_type@@PAJ1PAGPBD@Z
@@ -344,7 +344,7 @@ e_online_lsp_server_acquire_result c_online_lsp_manager::acquire_server(
     e_online_lsp_server_acquire_result result = acquire_failed;
     long slot_index = -1;
     for (long client_index = 0; client_index < 16; client_index++) {
-        if (m_connections[client_index].state == 0) {
+        if (m_connections[client_index].client_state == 0) {
             slot_index = client_index;
             break;
         }
@@ -369,7 +369,7 @@ e_online_lsp_server_acquire_result c_online_lsp_manager::acquire_server(
                 if (!connected && state == 2) {
                     bool fresh = false;
                     long elapsed = GetTickCount() - m_activated_server_count;
-                    if (elapsed < g_network_configuration.online_lsp.search_timeout)
+                    if (elapsed < g_network_configuration.online_lsp.search_results_fresh_milliseconds)
                         fresh = true;
                     if (!fresh) {
                         reset();
@@ -413,12 +413,12 @@ e_online_lsp_server_acquire_result c_online_lsp_manager::acquire_server(
         }
     }
     if (result == acquire_success) {
-        m_connections[slot_index].state = 1;
-        m_connections[slot_index].type = service_type;
-        m_connections[slot_index].server_index = m_next_connection_token;
+        m_connections[slot_index].client_state = 1;
+        m_connections[slot_index].service_type = service_type;
+        m_connections[slot_index].connection_token = m_next_connection_token;
         m_next_connection_token++;
-        m_connections[slot_index].service.set(service);
-        *out_connection_token = m_connections[slot_index].server_index;
+        m_connections[slot_index].client_description.set(service);
+        *out_connection_token = m_connections[slot_index].connection_token;
     }
     m_timestamp = GetTickCount();
     return result;

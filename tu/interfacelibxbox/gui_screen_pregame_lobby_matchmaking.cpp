@@ -273,9 +273,9 @@ bool parse_xml_lobby_matchmaking_total_population(void *context, wchar_t *buffer
 // @address 0x4de488 ??0?$c_http_blf_simple_downloader@Us_dynamic_matchmaking_hopper_statistics@@@@QAA@XZ
 template<> c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics>::c_http_blf_simple_downloader()
 {
-    m_data = 0;
-    m_data_size = 0;
-    m_last_retry_count = m_downloader.get_retry_count();
+    m_last_chunk_data = 0;
+    m_last_data_length = 0;
+    m_last_attempt_index = m_downloader.get_retry_count();
 }
 
 
@@ -400,31 +400,31 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
     const char *buffer = 0;
     long buffer_size = 0;
     bool changed = false;
-    if (m_nightmap_version != network_session_interface_get_online_url_version())
+    if (m_url_key != network_session_interface_get_online_url_version())
     {
         changed = true;
-        m_nightmap_version = network_session_interface_get_online_url_version();
+        m_url_key = network_session_interface_get_online_url_version();
     }
     if (changed)
     {
         s_network_http_buffer_url url;
-        url.name[0] = 0;
+        url.url_string[0] = 0;
         url.service_type = 0;
-        url.cache_mode = 0;
+        url.cachable_type = 0;
         url.lifetime_seconds = 600;
-        url.queue_type = 0;
+        url.request_type = 0;
         online_url_set_base_path((c_online_url_string *)&url);
-        ((c_static_string<256> *)url.name)->append_print(k_matchmaking_nightmap_url_path);
-        url.cache_mode = 2;
-        url.queue_type = 1;
+        ((c_static_string<256> *)url.url_string)->append_print(k_matchmaking_nightmap_url_path);
+        url.cachable_type = 2;
+        url.request_type = 1;
         http_buffer_downloader_set_url(&m_nightmap_downloader, &url);
     }
     if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
     {
-        if (!m_nightmap_loaded)
+        if (!m_nightmap_download_completed)
         {
             c_gui_widget *bitmap_widget = this->get_child_widget(_gui_bitmap_widget, _string_id_nightmap);
-            m_nightmap_loaded = true;
+            m_nightmap_download_completed = true;
             if (bitmap_widget)
             {
                 s_runtime_core_widget_definition *definition = bitmap_widget->get_core_definition();

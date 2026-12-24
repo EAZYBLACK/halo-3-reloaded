@@ -8,15 +8,15 @@
 struct s_model_instance_group_member {
     long subgroup;
     long instance_name;
-    float weight;
+    float probability;
     unsigned long instances[2];
 };
 
 struct s_model_instance_group {
-    long name;
-    long mode;
+    long group_name;
+    long choice;
     s_tag_block members;
-    float weight;
+    float total_probability;
 };
 
 struct s_model_node {
@@ -76,13 +76,13 @@ struct s_model_permutation_possibility {
 
 
 struct s_model_permutation_state {
-    long name;
+    long permutation_name;
     signed char permutation_index;
     unsigned char property;
-    unsigned short type;
+    unsigned short state;
     s_tag_reference looping_effect;
-    long flags;
-    float weight;
+    long looping_effect_marker_name;
+    float initial_probability;
 };
 
 struct s_model_permutation {

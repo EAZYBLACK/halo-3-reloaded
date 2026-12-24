@@ -421,9 +421,9 @@ long c_simulation_generic_entity_definition::create_object(long p0, void const *
     const s_simulation_generic_creation_data *creation = (const s_simulation_generic_creation_data *)p1;
     long result = -1;
     object_placement_data placement;
-    if (creation->definition_index != -1
-        && (tag_try_and_get_unsafe(0x7363656e, creation->definition_index) != 0
-            || tag_try_and_get_unsafe(0x626c6f63, creation->definition_index) != 0))
+    if (creation->object_definition_index != -1
+        && (tag_try_and_get_unsafe(0x7363656e, creation->object_definition_index) != 0
+            || tag_try_and_get_unsafe(0x626c6f63, creation->object_definition_index) != 0))
     {
         ::c_simulation_object_entity_definition::object_setup_placement_data((s_simulation_object_creation_data const *)p1,
             (s_simulation_object_state_data const *)p4, (unsigned long *)(p2), (object_placement_data *)&placement);

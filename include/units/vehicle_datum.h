@@ -57,11 +57,11 @@ struct _vehicle_datum {
     long animation_graph_index;
     c_animation_id impulse_ids[4];
     c_animation_id acceleration_animation_id[3];
-    union { float angular_velocity; float parent_height; };
-    union { float velocity; float impulse; };
+    float driver_force_position;
+    float driver_force_scale;
     real_vector3d auto_aiming_vector;
-    real_point3d last_position;
-    s_object_block_reference suspension;                    // (vehicle_new allocates this block)
+    real_point3d last_soft_ceiling_update_position;
+    s_object_block_reference vehicle_physics_cache;                    // (vehicle_new allocates this block)
 };
 
 struct vehicle_datum {
@@ -79,7 +79,7 @@ typedef char vehicle_datum_offset_airborne_ticks[(offsetof(vehicle_datum, vehicl
 typedef char vehicle_datum_offset_on_ground_ticks[(offsetof(vehicle_datum, vehicle.on_ground_ticks) == 0x44e) ? 1 : -1];
 typedef char vehicle_datum_offset_slipping_wheels_bit_vector[(offsetof(vehicle_datum, vehicle.slipping_wheels_bit_vector) == 0x450) ? 1 : -1];
 typedef char vehicle_datum_offset_squad[(offsetof(vehicle_datum, vehicle.squad_index) == 0x500) ? 1 : -1];
-typedef char vehicle_datum_offset_suspension[(offsetof(vehicle_datum, vehicle.suspension) == 0x780) ? 1 : -1];
+typedef char vehicle_datum_offset_vehicle_physics_cache[(offsetof(vehicle_datum, vehicle.vehicle_physics_cache) == 0x780) ? 1 : -1];
 typedef char vehicle_datum_offset_disallowed_seats[(offsetof(vehicle_datum, vehicle.disallowed_seats) == 0x510) ? 1 : -1];
 typedef char vehicle_datum_offset_reserved_seats[(offsetof(vehicle_datum, vehicle.reserved_seats) == 0x518) ? 1 : -1];
 
@@ -94,7 +94,7 @@ typedef char vehicle_pathfinding_bsp_reference_offset[(offsetof(vehicle_datum, v
 
 typedef char vehicle_suspension_offset[(offsetof(vehicle_datum, vehicle.suspension_last_measurement) == 0x4bc) ? 1 : -1];
 typedef char vehicle_smoothed_suspension_offset[(offsetof(vehicle_datum, vehicle.smoothed_suspension) == 0x4dc) ? 1 : -1];
-typedef char vehicle_parent_height_offset[(offsetof(vehicle_datum, vehicle.parent_height) == 0x760) ? 1 : -1];
-typedef char vehicle_impulse_offset[(offsetof(vehicle_datum, vehicle.impulse) == 0x764) ? 1 : -1];
+typedef char vehicle_driver_force_position_offset[(offsetof(vehicle_datum, vehicle.driver_force_position) == 0x760) ? 1 : -1];
+typedef char vehicle_driver_force_scale_offset[(offsetof(vehicle_datum, vehicle.driver_force_scale) == 0x764) ? 1 : -1];
 
 #endif // UNITS_VEHICLE_DATUM_H

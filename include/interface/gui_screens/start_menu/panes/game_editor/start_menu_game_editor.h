@@ -18,8 +18,8 @@ struct s_file_reference;
 #pragma pack(push, 4)
 struct start_menu_game_editor_saved_file
 {
-    signed char has_path;
-    long type;
+    signed char valid;
+    long location;
     s_player_identifier owner;
     char path[256];
 };
@@ -49,20 +49,20 @@ protected:
 
 public:
     long m_operation;
-    long m_save_state;
-    long m_dialog_action;
-    s_blffile_map_variant m_variant_file;
+    long m_confirmation_action;
+    long m_confirmation_result;
+    s_blffile_map_variant m_variant_on_disk;
     e_controller_index m_operation_controller;
     c_virtual_keyboard_task *m_keyboard_task;
-    wchar_t m_save_name[256];
-    s_start_menu_game_editor_saved_settings m_saved_setup;
+    wchar_t m_virtual_keyboard_results_buffer[256];
+    s_start_menu_game_editor_saved_settings m_multiplayer_setup;
     long m_create_variant_task;
-    long m_save_as_variant_task;
+    long m_write_new_variant_task;
     long m_write_variant_task;
-    c_synchronized_long m_write_succeeded;
-    c_synchronized_long m_write_complete;
+    c_synchronized_long m_async_success;
+    c_synchronized_long m_async_complete;
     c_synchronized_long m_content_item;
-    long m_progress_message_start_time;
+    long m_progress_dialog_start_time_milliseconds;
     friend class c_gui_screen_game_options;
     protected:
     bool load_progress_ui(e_controller_index controller_index, s_file_reference *reference);
@@ -76,17 +76,17 @@ public:
 };
 
 typedef char game_editor_saved_file_size[(sizeof(start_menu_game_editor_saved_file) == 0x110) ? 1 : -1];
-typedef char game_editor_saved_file_type_offset[(offsetof(start_menu_game_editor_saved_file, type) == 4) ? 1 : -1];
+typedef char game_editor_saved_file_location_offset[(offsetof(start_menu_game_editor_saved_file, location) == 4) ? 1 : -1];
 typedef char game_editor_saved_settings_size[(sizeof(s_start_menu_game_editor_saved_settings) == 0xe1a8) ? 1 : -1];
 typedef char game_editor_saved_settings_location_offset[
     (offsetof(s_start_menu_game_editor_saved_settings, location) == 4) ? 1 : -1];
 typedef char game_editor_operation_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_operation) == 0x1b08))) ? 1 : -1];
-typedef char game_editor_variant_file_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_variant_file) == 0x1b18))) ? 1 : -1];
+typedef char game_editor_variant_file_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_variant_on_disk) == 0x1b18))) ? 1 : -1];
 typedef char game_editor_operation_controller_offset[
     (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_operation_controller) == 0xfd08))) ? 1 : -1];
 typedef char game_editor_screen_size[(sizeof(void *) != 4 || ((sizeof(c_start_menu_game_editor) == 0x1e0d8))) ? 1 : -1];
 typedef char game_editor_progress_message_time_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_progress_message_start_time) == 0x1e0d0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_progress_dialog_start_time_milliseconds) == 0x1e0d0))) ? 1 : -1];
 
 extern "C" void start_menu_game_editor_begin_save_variant(c_start_menu_game_editor *editor, int controller_index);
 extern "C" void start_menu_game_editor_finish_save_variant(c_start_menu_game_editor *screen);

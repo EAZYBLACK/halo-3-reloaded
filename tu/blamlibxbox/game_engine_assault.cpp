@@ -269,13 +269,13 @@ void c_assault_engine::emit_object_returned_event(long object_index, bool droppe
     request.event = mode;
     request.effect_team_index = object_index;
     request.identifier = -1;
-    request.type = 10;
+    request.event_type = 10;
     request.audience_player_index = -1;
     request.cause_player_index = -1;
     request.cause_team_index = -1;
     request.effect_player_index = -1;
     request.event_quantity = 0;
-    request.data_word = -1;
+    request.territory_index = -1;
     game_engine_send_event((s_game_engine_event_data *)&request);
 }
 
@@ -603,7 +603,7 @@ static __forceinline bool assault_game_is_predicted()
 }
 static __forceinline void assault_event_initialize(long type, long index, s_game_engine_event_data *event)
 {
-    event->type = type;
+    event->event_type = type;
     event->event = index;
     event->identifier = -1;
     event->audience_player_index = -1;
@@ -612,7 +612,7 @@ static __forceinline void assault_event_initialize(long type, long index, s_game
     event->effect_player_index = -1;
     event->effect_team_index = -1;
     event->event_quantity = 0;
-    event->data_word = -1;
+    event->territory_index = -1;
 }
 static __forceinline void assault_event_set_cause_player_and_team(long player_index, s_game_engine_event_data *event)
 {
@@ -1164,7 +1164,7 @@ static __forceinline long assault_navpoint_player_from_user(long user_index)
 {
     long player_index = NONE;
     if (user_index != NONE)
-        player_index = tls_player_mapping_globals()->player_indices[user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return player_index;
 }
 static __forceinline void assault_chud_submit_navpoint(long user_index, s_chud_navpoint *navpoint)

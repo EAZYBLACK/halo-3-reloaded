@@ -5,14 +5,14 @@
 #include <stddef.h>
 
 struct scenario_bsp_state_out {
-    bool valid;
+    bool using_designer_zones;
     unsigned long active_structure_bsp_mask;
     unsigned long touched_structure_bsp_mask;
     unsigned long active_designer_zone_mask;
     unsigned long active_cinematic_zone_mask;
-    unsigned long required_structure_bsp_mask;
-    unsigned long required_designer_zone_mask;
-    unsigned long required_cinematic_zone_mask;
+    unsigned long pending_bsp_zone_mask;
+    unsigned long pending_designer_zone_mask;
+    unsigned long pending_cinematic_zone_mask;
 };
 
 typedef char scenario_bsp_state_out_size[(sizeof(scenario_bsp_state_out) == 0x20) ? 1 : -1];
@@ -25,10 +25,10 @@ typedef char scenario_bsp_state_out_active_designer_zone_mask_offset[
 typedef char scenario_bsp_state_out_active_cinematic_zone_mask_offset[
     (offsetof(scenario_bsp_state_out, active_cinematic_zone_mask) == 0x10) ? 1 : -1];
 typedef char scenario_bsp_state_out_required_structure_bsp_mask_offset[
-    (offsetof(scenario_bsp_state_out, required_structure_bsp_mask) == 0x14) ? 1 : -1];
+    (offsetof(scenario_bsp_state_out, pending_bsp_zone_mask) == 0x14) ? 1 : -1];
 typedef char scenario_bsp_state_out_required_designer_zone_mask_offset[
-    (offsetof(scenario_bsp_state_out, required_designer_zone_mask) == 0x18) ? 1 : -1];
+    (offsetof(scenario_bsp_state_out, pending_designer_zone_mask) == 0x18) ? 1 : -1];
 typedef char scenario_bsp_state_out_required_cinematic_zone_mask_offset[
-    (offsetof(scenario_bsp_state_out, required_cinematic_zone_mask) == 0x1c) ? 1 : -1];
+    (offsetof(scenario_bsp_state_out, pending_cinematic_zone_mask) == 0x1c) ? 1 : -1];
 
 #endif // SCENARIO_SCENARIO_BSP_STATE_OUT_TYPES_H

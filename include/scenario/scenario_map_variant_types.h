@@ -5,18 +5,18 @@
 #include "objects/multiplayer_object_types.h"
 
 struct s_scenario_object_placement {
-    long placement_mode;
+    long game_engine_symmetric_placement;
     unsigned short engine_flags;
     unsigned short team;
-    unsigned char spare_clips;
-    unsigned char minimum_count;
-    signed char maximum_count;
-    signed char placement_flags;
-    unsigned short spawn_rate;
-    unsigned short abandon_time;
+    unsigned char spawn_order;
+    unsigned char quota_minimum;
+    signed char quota_maximum;
+    signed char spawn_flags;
+    unsigned short spawn_time_seconds;
+    unsigned short abandoned_time_seconds;
     signed char remapping_policy;
-    unsigned char boundary_shape;
-    unsigned char spare_clips_copy;
+    unsigned char override_shape;
+    unsigned char teleporter_channel;
     char spare_before_parent_name_index[3];
     short parent_name_index;
     char spare_before_boundary_width[8];
@@ -24,8 +24,8 @@ struct s_scenario_object_placement {
     float boundary_box_length;
     float boundary_positive_height;
     float boundary_negative_height;
-    float boundary_size;
-    s_scenario_object_placement() : engine_flags(0), placement_flags(0) {}
+    float respawn_weight;
+    s_scenario_object_placement() : engine_flags(0), spawn_flags(0) {}
 };
 
 // Placement tails shared by object_placement and scenario_map_variant.

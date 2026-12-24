@@ -201,7 +201,7 @@ long simulation_object_get_authoritative_entity_internal(long object_index, bool
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
         s_object_datum *object = object_get(object_index);
-        long gamestate_index = object->simulation_entity_index;
+        long gamestate_index = object->gamestate_index;
         long entity_index = -1;
         if (gamestate_index != -1)
         {
@@ -225,7 +225,7 @@ long simulation_object_get_predictive_entity_internal(long object_index, bool va
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
         s_object_datum *object = object_get(object_index);
-        long gamestate_index = object->simulation_entity_index;
+        long gamestate_index = object->gamestate_index;
         long entity_index = -1;
         if (gamestate_index != -1)
         {
@@ -309,8 +309,8 @@ bool c_simulation_object_entity_definition::create_game_entity(long gamestate_in
                 is_simulation_mode = 1;
             if (is_simulation_mode)
             {
-                object_data->simulation_object_index = tls_game_time_globals()->time;
-                object_get_origin(object_index, &object_data->simulation_update_position);
+                object_data->simulation_last_position_time = tls_game_time_globals()->time;
+                object_get_origin(object_index, &object_data->simulation_last_position);
             }
         }
     }
@@ -364,7 +364,7 @@ bool c_simulation_object_entity_definition::gameworld_attachment_valid(long enti
     if (object_index != -1)
     {
         s_object_datum *object = (s_object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
-        if (object != 0 && object->simulation_entity_index == entity_index)
+        if (object != 0 && object->gamestate_index == entity_index)
             result = true;
     }
     return result;
@@ -379,17 +379,17 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
     const s_simulation_object_creation_data *creation_data, s_simulation_object_state_data *state_data)
 {
     bool success = false;
-    if (tag_try_and_get_unsafe('obje', creation_data->definition_index))
+    if (tag_try_and_get_unsafe('obje', creation_data->object_definition_index))
     {
         const s_object_definition *definition =
-            (const s_object_definition *)tag_get('obje', creation_data->definition_index);
+            (const s_object_definition *)tag_get('obje', creation_data->object_definition_index);
         state_data->relative_position = *global_origin3d;
         state_data->forward = *global_forward3d;
         state_data->up = *global_up3d;
         state_data->scale = 1.0f;
         if (creation_data->scenario_datum_index != -1)
         {
-            long object_type = definition->object_type;
+            long object_type = definition->type;
             const object_type_definition *type_definition = object_type_definitions[object_type];
             if (type_definition->scenario_datums_offset != -1 && type_definition->palette_tag_block_offset != -1)
             {
@@ -481,9 +481,9 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
         {
             real_rectangle3d bounds;
             simulation_encoding_get_world_bounds(&bounds);
-            position.x = PIN(object->position.x, bounds.x0, bounds.x1);
-            position.y = PIN(object->position.y, bounds.y0, bounds.y1);
-            position.z = PIN(object->position.z, bounds.z0, bounds.z1);
+            position.x = PIN(object->relative_position.x, bounds.x0, bounds.x1);
+            position.y = PIN(object->relative_position.y, bounds.y0, bounds.y1);
+            position.z = PIN(object->relative_position.z, bounds.z0, bounds.z1);
             if (fabsf(state_data->relative_position.x - position.x) >= epsilon || fabsf(state_data->relative_position.y - position.y) >= epsilon ||
                 fabsf(state_data->relative_position.z - position.z) >= epsilon)
             {
@@ -611,9 +611,9 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             }
         }
     }
-    if ((update_mask & 1024) && state_data->owner_team_index != object->destroyed_regions)
+    if ((update_mask & 1024) && state_data->owner_team_index != object->owner_team_index)
     {
-        state_data->owner_team_index = object->destroyed_regions;
+        state_data->owner_team_index = object->owner_team_index;
         changed |= 1024;
     }
     if (update_mask & 2048)
@@ -625,7 +625,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
         if (parent_object_index != -1)
         {
             s_object_datum *parent = object_get(parent_object_index);
-            if (parent->simulation_entity_index == -1)
+            if (parent->gamestate_index == -1)
             {
                 if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->object_type == 0)
                 {
@@ -839,7 +839,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
     {
         short destroyed_regions = state_data->owner_team_index;
         if (destroyed_regions == -1 || VALID_INDEX(destroyed_regions, 8))
-            object_get(object_index)->destroyed_regions = destroyed_regions;
+            object_get(object_index)->owner_team_index = destroyed_regions;
     }
 
     if (TEST_BIT(update_mask, 11))
@@ -947,7 +947,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
             c_map_variant *map_variant = &tls_game_engine_globals()->runtime_map_variant;
             if (map_variant_index != -1)
             {
-                if (map_variant_index < map_variant->m_number_of_scenario_objects && object->name_index == -1)
+                if (map_variant_index < map_variant->m_number_of_scenario_objects && object->scenario_datum_index == -1)
                     map_variant_index = -1;
             }
             else if (object->map_variant_index != -1)
@@ -963,7 +963,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
 void c_simulation_object_entity_definition::object_creation_encode(const s_simulation_object_creation_data *creation_data,
     c_bitstream *packet, bool quantize)
 {
-    simulation_write_definition_index("object-definition-index", packet, creation_data->definition_index);
+    simulation_write_definition_index("object-definition-index", packet, creation_data->object_definition_index);
     packet->write_bool("object-scenario-datum-index-exists", creation_data->scenario_datum_index != -1);
     if (creation_data->scenario_datum_index != -1)
         packet->write_integer("object-scenario-datum-index", creation_data->scenario_datum_index, 13);
@@ -978,7 +978,7 @@ void c_simulation_object_entity_definition::object_creation_encode(const s_simul
 bool c_simulation_object_entity_definition::object_creation_decode(s_simulation_object_creation_data *creation_data,
     c_bitstream *packet, bool quantize)
 {
-    creation_data->definition_index = simulation_read_definition_index("object-definition-index", packet);
+    creation_data->object_definition_index = simulation_read_definition_index("object-definition-index", packet);
     if (packet->read_bool("object-scenario-datum-index-exists"))
         creation_data->scenario_datum_index = packet->read_integer("object-scenario-datum-index", 13);
     else
@@ -989,7 +989,7 @@ bool c_simulation_object_entity_definition::object_creation_decode(s_simulation_
         creation_data->map_variant_index = -1;
     creation_data->object_respawned = packet->read_bool("allow-duplicate-scenario-objects");
     creation_data->child_variant_index = packet->read_integer("child-variant-index", 5) - 1;
-    return !packet->overflowed() && creation_data->definition_index != -1;
+    return !packet->overflowed() && creation_data->object_definition_index != -1;
 }
 
 void c_simulation_object_entity_definition::object_calculate_update_requirements(
@@ -1368,11 +1368,11 @@ void c_simulation_object_entity_definition::object_attach_to_initial_parent(
         {
             s_model_variant_attachment *attachment = (s_model_variant_attachment *)variant->objects.address +
                 creation_data->child_variant_index;
-            if (attachment->child_object.index != -1 && attachment->child_object.index == creation_data->definition_index)
+            if (attachment->child_object.index != -1 && attachment->child_object.index == creation_data->object_definition_index)
             {
                 object_attach_to_marker_with_type(parent_object_index, attachment->parent_marker, object_index, attachment->child_marker);
                 child->flags |= 1 << 26;
-                child->marker = creation_data->child_variant_index;
+                child->child_variant_index = creation_data->child_variant_index;
                 if (((1 << parent->object_type) & 0x1003) != 0 && ((1 << child->object_type) & 0x1003) != 0)
                     unit_update_driver_and_gunner(parent_object_index);
             }
@@ -1464,7 +1464,7 @@ bool c_simulation_object_entity_definition::object_setup_placement_data(struct s
     bool result = false;
     if (p0->scenario_datum_index == -1)
     {
-        object_placement_data_new(p3, p0->definition_index, -1, 0);
+        object_placement_data_new(p3, p0->object_definition_index, -1, 0);
         p3->flags |= 0x12;
         if (*p2 & 0x2)
         {
@@ -1514,7 +1514,7 @@ long c_simulation_object_entity_definition::object_create_object(const s_simulat
 {
     long object_index = -1;
     objects_garbage_collection();
-    if (creation_data->definition_index != -1 && tag_try_and_get_unsafe('obje', creation_data->definition_index))
+    if (creation_data->object_definition_index != -1 && tag_try_and_get_unsafe('obje', creation_data->object_definition_index))
     {
         if (creation_data->scenario_datum_index != -1)
             object_index = object_placement_create_from_simulation(creation_data);

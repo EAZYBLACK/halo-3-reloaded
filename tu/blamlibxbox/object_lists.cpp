@@ -53,9 +53,9 @@ void object_lists_dispose_empty_lists(void)
     while (object_list_index != -1)
     {
         s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
-        if (object_list->count == 0 && object_list_index != -1)
+        if (object_list->reference_count == 0 && object_list_index != -1)
         {
-            long reference_index = object_list->first_list_reference;
+            long reference_index = object_list->first_reference_index;
             s_data_array *reference_data = tls_list_object_reference_data();
             while (reference_index != -1)
             {
@@ -77,9 +77,9 @@ long object_list_new(void)
   long object_list_index = ::datum_new(tls_object_list_header_data());
   if (object_list_index != -1) {
     s_object_list_header *list = (s_object_list_header *)(tls_object_list_header_data()->data + 12 * (unsigned short)object_list_index);
-    list->reference_count = 0;
-    list->first_list_reference = -1;
-    tls_hs_runtime_globals()->require_object_list_gc = true;
+    list->count = 0;
+    list->first_reference_index = -1;
+    tls_hs_runtime_globals()->object_lists_need_gc = true;
   }
   return object_list_index;
 }
@@ -116,8 +116,8 @@ void __tls_set_g_object_list_header_data_allocator(void *object)
 void object_list_add(long object_list_index, long object_index)
 {
     s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
-    reference_list_add(tls_list_object_reference_data(), &object_list->first_list_reference, object_index, 0, 0);
-    object_list->reference_count++;
+    reference_list_add(tls_list_object_reference_data(), &object_list->first_reference_index, object_index, 0, 0);
+    object_list->count++;
 }
 
 
@@ -160,7 +160,7 @@ unsigned char object_list_delete_object(unsigned short object_list_index, long o
     s_data_array *array = tls_list_object_reference_data();
     s_object_list_header *object_list = (s_object_list_header *)&tls_object_list_header_data()->data[(unsigned short)object_list_index
         * sizeof(s_object_list_header)];
-    long *first_reference = &object_list->first_list_reference;
+    long *first_reference = &object_list->first_reference_index;
     long reference_index = *first_reference;
     while (reference_index != -1)
     {
@@ -176,7 +176,7 @@ unsigned char object_list_delete_object(unsigned short object_list_index, long o
     {
         ::reference_list_remove(array, (long *)(first_reference), object_index);
         result = true;
-        object_list->reference_count--;
+        object_list->count--;
     }
     return result;
 }
@@ -188,7 +188,7 @@ extern "C" short object_list_get_count_not_dead(long object_list_index)
     if (object_list_index != -1)
     {
         s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
-        long reference_index = object_list->first_list_reference;
+        long reference_index = object_list->first_reference_index;
         long object_index = object_list_get_first(object_list_index, &reference_index);
         if (object_index != -1)
         {
@@ -265,7 +265,7 @@ void object_list_set_ignored(long cluster_index, unsigned char set)
     long reference;
     long current;
     if (cluster_index != -1) {
-        iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), cluster_index)->first_list_reference;
+        iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), cluster_index)->first_reference_index;
         object_index = object_list_get_first(cluster_index, &iterator);
     }
     current = object_index;

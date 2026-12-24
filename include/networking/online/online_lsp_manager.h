@@ -35,29 +35,29 @@ private:
     struct s_activated_server
     {
         long server_index;
-        unsigned long address;
+        unsigned long currently_activated_server_ip;
         unsigned short port;
     };
     struct s_lsp_connection
     {
-        long state;
-        long type;
-        long server_index;
-        c_static_string<48> service;
+        long client_state;
+        long service_type;
+        long connection_token;
+        c_static_string<48> client_description;
     };
     __forceinline void clear_client(long client_index)
     {
-        m_connections[client_index].state = 0;
-        m_connections[client_index].type = -1;
-        m_connections[client_index].server_index = -1;
-        m_connections[client_index].service.clear();
+        m_connections[client_index].client_state = 0;
+        m_connections[client_index].service_type = -1;
+        m_connections[client_index].connection_token = -1;
+        m_connections[client_index].client_description.clear();
     }
     __forceinline long find_slot_index_from_token(long token) const
     {
         long slot_index = -1;
         for (long client_index = 0; client_index < 16; client_index++)
         {
-            if (m_connections[client_index].state != 0 && m_connections[client_index].server_index == token)
+            if (m_connections[client_index].client_state != 0 && m_connections[client_index].connection_token == token)
             {
                 slot_index = client_index;
                 break;

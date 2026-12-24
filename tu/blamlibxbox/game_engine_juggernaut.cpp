@@ -78,7 +78,7 @@ static __forceinline s_juggernaut_spawn_state *get_juggernaut_spawn_state()
 static __forceinline bool juggernaut_exists()
 {
     s_juggernaut_spawn_state *juggernaut = get_juggernaut_spawn_state();
-    return juggernaut->player_index != -1 && juggernaut->state_status == 0;
+    return juggernaut->juggernaut_player_index != -1 && juggernaut->juggernaut_delay_ticks == 0;
 }
 static __forceinline void game_engine_player_about_to_spawn(long player_index)
 {
@@ -95,7 +95,7 @@ static __forceinline long juggernaut_player_index_from_user_index(long user_inde
 {
     long player_index = -1;
     if (user_index != -1)
-        player_index = tls_player_mapping_globals()->player_indices[user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return player_index;
 }
 static __forceinline void juggernaut_chud_submit_navpoint(long user_index, s_chud_navpoint *navpoint)
@@ -107,7 +107,7 @@ static __forceinline bool juggernaut_game_is_predicted()
 {
     game_globals_storage *globals = tls_game_globals();
     bool result = false;
-    if (globals->options.simulation_type == 4)
+    if (globals->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -123,7 +123,7 @@ static __forceinline long juggernaut_determinism_version()
 static __forceinline void juggernaut_update_active_player_index()
 {
     s_juggernaut_spawn_state *juggernaut = &tls_game_engine_globals()->juggernaut();
-    juggernaut->active_player_index = juggernaut->state_status > 0 ? -1 : juggernaut->player_index;
+    juggernaut->juggernaut_player_index_at_game_update_start = juggernaut->juggernaut_delay_ticks > 0 ? -1 : juggernaut->juggernaut_player_index;
 }
 }
 
@@ -188,15 +188,15 @@ bool c_juggernaut_engine::initialize_for_new_map() const
     s_juggernaut_spawn_state *juggernaut = get_juggernaut_spawn_state();
     if (juggernaut)
     {
-        juggernaut->state_word = 0;
-        juggernaut->state_byte = 0;
-        juggernaut->state_status = 0;
-        juggernaut->player_index = -1;
+        juggernaut->juggernaut_delay_seconds = 0;
+        juggernaut->juggernaut_visited_zone = 0;
+        juggernaut->juggernaut_delay_ticks = 0;
+        juggernaut->juggernaut_player_index = -1;
         new (juggernaut) s_juggernaut_spawn_state;
         juggernaut->kills.set_all(0);
     }
     if (juggernaut_determinism_version() > 1)
-        get_juggernaut_spawn_state()->active_player_index = -1;
+        get_juggernaut_spawn_state()->juggernaut_player_index_at_game_update_start = -1;
     return true;
 }
 
@@ -204,12 +204,12 @@ bool c_juggernaut_engine::initialize_for_new_map() const
 // @address 0x304128 ?initialize_for_new_round@c_juggernaut_engine@@UBA_NXZ
 bool c_juggernaut_engine::initialize_for_new_round() const
 {
-    get_juggernaut_spawn_state()->areas.initialize(0x440, 0x10000, _multiplayer_team_designator_none);
+    get_juggernaut_spawn_state()->zones.initialize(0x440, 0x10000, _multiplayer_team_designator_none);
     if (juggernaut_determinism_version() > 1)
-        get_juggernaut_spawn_state()->active_player_index = -1;
+        get_juggernaut_spawn_state()->juggernaut_player_index_at_game_update_start = -1;
 
     bool simulation_is_4 = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         simulation_is_4 = true;
     if (!simulation_is_4)
     {
@@ -219,7 +219,7 @@ bool c_juggernaut_engine::initialize_for_new_round() const
         }
         else
         {
-            int *juggernaut_player = &tls_game_engine_globals()->juggernaut().player_index;
+            int *juggernaut_player = &tls_game_engine_globals()->juggernaut().juggernaut_player_index;
             if (*juggernaut_player != -1)
             {
                 *juggernaut_player = -1;
@@ -237,7 +237,7 @@ void c_juggernaut_engine::emit_game_start_event(long player_index) const
 {
     s_game_engine_event_data event;
     if (!game_simulation::game_is_predicted()) {
-        event.type = 8;
+        event.event_type = 8;
         event.event = 0;
         event.identifier = -1;
         event.event_quantity = 0;
@@ -246,7 +246,7 @@ void c_juggernaut_engine::emit_game_start_event(long player_index) const
         event.cause_team_index = -1;
         event.effect_player_index = -1;
         event.effect_team_index = -1;
-        event.data_word = -1;
+        event.territory_index = -1;
         game_engine_send_event(&event);
     }
 }
@@ -255,8 +255,8 @@ void c_juggernaut_engine::emit_game_start_event(long player_index) const
 void c_juggernaut_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *traits) const
 {
     bool match = player_index != -1 &&
-        player_index == tls_game_engine_globals()->juggernaut().player_index &&
-        tls_game_engine_globals()->juggernaut().state_status == 0;
+        player_index == tls_game_engine_globals()->juggernaut().juggernaut_player_index &&
+        tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
     if (match)
     {
         if ((player_index != -1 && juggernaut_player_get(player_index)->unit_index != -1) ||
@@ -273,24 +273,24 @@ bool c_juggernaut_engine::team_is_enemy(e_game_team team, e_game_team other_team
     if (juggernaut_determinism_version() == 1)
     {
         if (g_juggernaut_variant->get_allied_against_juggernaut() &&
-            get_juggernaut_spawn_state()->player_index != -1 &&
-            (get_juggernaut_spawn_state()->state_status > 0 ||
-             juggernaut_player_get(get_juggernaut_spawn_state()->player_index)->configuration.host.team_index != team &&
-             juggernaut_player_get(get_juggernaut_spawn_state()->player_index)->configuration.host.team_index != other_team))
+            get_juggernaut_spawn_state()->juggernaut_player_index != -1 &&
+            (get_juggernaut_spawn_state()->juggernaut_delay_ticks > 0 ||
+             juggernaut_player_get(get_juggernaut_spawn_state()->juggernaut_player_index)->configuration.host.team_index != team &&
+             juggernaut_player_get(get_juggernaut_spawn_state()->juggernaut_player_index)->configuration.host.team_index != other_team))
             result = false;
     }
     else
     {
         // TU2: allied-against-juggernaut sides follow the juggernaut of the last update, and a juggernaut
         // that has left the game no longer turns everyone into allies.
-        long active_player_index = get_juggernaut_spawn_state()->active_player_index;
+        long active_player_index = get_juggernaut_spawn_state()->juggernaut_player_index_at_game_update_start;
         player_datum *juggernaut_player = active_player_index != -1 ?
             (player_datum *)datum_try_and_get(tls_player_data(), active_player_index) : 0;
         if (g_juggernaut_variant->get_allied_against_juggernaut())
         {
             if (!juggernaut_player)
             {
-                if (get_juggernaut_spawn_state()->state_status > 0)
+                if (get_juggernaut_spawn_state()->juggernaut_delay_ticks > 0)
                     result = false;
             }
             else
@@ -314,7 +314,7 @@ void c_juggernaut_engine::player_about_to_spawn(long player_index) const
 namespace {
 static __forceinline void juggernaut_initialize_event(s_game_engine_event_data *event, long type, long event_type)
 {
-    event->type = type;
+    event->event_type = type;
     event->event = event_type;
     event->identifier = -1;
     event->audience_player_index = -1;
@@ -323,16 +323,16 @@ static __forceinline void juggernaut_initialize_event(s_game_engine_event_data *
     event->effect_player_index = -1;
     event->effect_team_index = -1;
     event->event_quantity = 0;
-    event->data_word = -1;
+    event->territory_index = -1;
 }
 }
 
 // @address 0x303638 ?player_changed_indices@c_juggernaut_engine@@UBAXJJ@Z
 void c_juggernaut_engine::player_changed_indices(long old_player_index, long new_player_index) const
 {
-    if (old_player_index == get_juggernaut_spawn_state()->player_index)
+    if (old_player_index == get_juggernaut_spawn_state()->juggernaut_player_index)
     {
-        get_juggernaut_spawn_state()->player_index = new_player_index;
+        get_juggernaut_spawn_state()->juggernaut_player_index = new_player_index;
         simulation_action_game_engine_globals_update(64);
     }
 }
@@ -342,7 +342,7 @@ void c_juggernaut_engine::player_changed_indices(long old_player_index, long new
 void c_juggernaut_engine::submit_nav_points(long user_index, long target_player_index) const
 {
     c_game_engine::submit_nav_points(user_index, target_player_index);
-    c_area *area = get_juggernaut_spawn_state()->areas.find_selected_area();
+    c_area *area = get_juggernaut_spawn_state()->zones.find_selected_area();
     if (area && game_engine_in_round()) {
         long player_index = juggernaut_player_index_from_user_index(user_index);
         s_chud_navpoint navpoint;
@@ -377,8 +377,8 @@ bool c_juggernaut_engine::build_player_nav_point(long user_index, long player_in
 void c_juggernaut_engine::get_hud_interface_state(long player_index, game_engine_interface_state *state) const
 {
     unsigned char match = player_index != -1 &&
-        player_index == tls_game_engine_globals()->juggernaut().player_index &&
-        tls_game_engine_globals()->juggernaut().state_status == 0;
+        player_index == tls_game_engine_globals()->juggernaut().juggernaut_player_index &&
+        tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
     if (match)
         state->variant_custom_flags |= 1;
 }
@@ -386,9 +386,9 @@ void c_juggernaut_engine::get_hud_interface_state(long player_index, game_engine
 
 static __forceinline void juggernaut_set_player(s_juggernaut_spawn_state *juggernaut, long player_index)
 {
-    if (juggernaut->player_index != player_index)
+    if (juggernaut->juggernaut_player_index != player_index)
     {
-        juggernaut->player_index = player_index;
+        juggernaut->juggernaut_player_index = player_index;
         simulation_action_game_engine_globals_update(64);
     }
 }
@@ -404,42 +404,42 @@ static __forceinline long juggernaut_zone_movement_time_in_seconds()
 void c_juggernaut_engine::update() const
 {
     if (g_juggernaut_variant->get_destination_zones_enabled())
-        get_juggernaut_spawn_state()->areas.update();
+        get_juggernaut_spawn_state()->zones.update();
     juggernaut_update_active_player_index();
 
     long zero = 0;
     bool predicted = zero;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         predicted = true;
     if (predicted)
         return;
 
-    if (tls_game_engine_globals()->juggernaut().player_index != -1)
+    if (tls_game_engine_globals()->juggernaut().juggernaut_player_index != -1)
     {
-        if (!datum_try_and_get(tls_player_data(), tls_game_engine_globals()->juggernaut().player_index) ||
-            (juggernaut_player_get(tls_game_engine_globals()->juggernaut().player_index)->flags & 2) != 0)
+        if (!datum_try_and_get(tls_player_data(), tls_game_engine_globals()->juggernaut().juggernaut_player_index) ||
+            (juggernaut_player_get(tls_game_engine_globals()->juggernaut().juggernaut_player_index)->flags & 2) != 0)
         {
-            tls_game_engine_globals()->juggernaut().player_index = -1;
+            tls_game_engine_globals()->juggernaut().juggernaut_player_index = -1;
             simulation_action_game_engine_globals_update(64);
         }
     }
 
-    if (-1 == tls_game_engine_globals()->juggernaut().player_index && g_juggernaut_variant->get_initial_juggernaut() == 0)
+    if (-1 == tls_game_engine_globals()->juggernaut().juggernaut_player_index && g_juggernaut_variant->get_initial_juggernaut() == 0)
         ((void (*)(long))randomly_choose_juggernaut)(-1);
     juggernaut_update_active_player_index();
 
     if (g_juggernaut_variant->get_destination_zones_enabled())
     {
-        int *player_index_ptr = &tls_game_engine_globals()->juggernaut().player_index;
+        int *player_index_ptr = &tls_game_engine_globals()->juggernaut().juggernaut_player_index;
         int zone_player_index = *player_index_ptr;
-        bool zone_juggernaut_exists = zone_player_index != -1 && tls_game_engine_globals()->juggernaut().state_status == 0;
-        if (zone_juggernaut_exists && tls_game_engine_globals()->juggernaut().state_byte == 0)
+        bool zone_juggernaut_exists = zone_player_index != -1 && tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
+        if (zone_juggernaut_exists && tls_game_engine_globals()->juggernaut().juggernaut_visited_zone == 0)
         {
-            c_area *area = get_juggernaut_spawn_state()->areas.find_selected_area();
+            c_area *area = get_juggernaut_spawn_state()->zones.find_selected_area();
             if (area && player_in_multiplayer_object_boundary(zone_player_index, (const s_multiplayer_object_boundary_geometry_data *)area))
             {
                 game_engine_adjust_player_score(*player_index_ptr, g_juggernaut_variant->get_destination_arrival_points());
-                tls_game_engine_globals()->juggernaut().state_byte = 1;
+                tls_game_engine_globals()->juggernaut().juggernaut_visited_zone = 1;
                 simulation_action_game_engine_globals_update(0x100);
                 long zone_movement = g_juggernaut_variant->get_zone_movement();
                 if ((unsigned long)zone_movement == 9 || (unsigned long)zone_movement == 10)
@@ -455,9 +455,9 @@ void c_juggernaut_engine::update() const
     }
 
     {
-        int *juggernaut_player_index_ptr = &tls_game_engine_globals()->juggernaut().player_index;
+        int *juggernaut_player_index_ptr = &tls_game_engine_globals()->juggernaut().juggernaut_player_index;
         int lone_player_index = *juggernaut_player_index_ptr;
-        bool lone_juggernaut_exists = lone_player_index != -1 && tls_game_engine_globals()->juggernaut().state_status == 0;
+        bool lone_juggernaut_exists = lone_player_index != -1 && tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
         if (lone_juggernaut_exists && game_is_in_progress())
         {
             bool lone_juggernaut = true;
@@ -488,7 +488,7 @@ void c_juggernaut_engine::update() const
                     while (iterator.next())
                     {
                         long player_index = iterator.get_index();
-                        if (player_index == tls_game_engine_globals()->juggernaut().player_index)
+                        if (player_index == tls_game_engine_globals()->juggernaut().juggernaut_player_index)
                             continue;
                         player_datum *player = (player_datum *)iterator.get_datum();
                         if (game_engine_player_is_out_of_lives(player_index))
@@ -509,10 +509,10 @@ void c_juggernaut_engine::update() const
         }
     }
 
-    int stat_player_index = tls_game_engine_globals()->juggernaut().player_index;
-    bool stat_juggernaut_exists = stat_player_index != -1 && tls_game_engine_globals()->juggernaut().state_status == 0;
+    int stat_player_index = tls_game_engine_globals()->juggernaut().juggernaut_player_index;
+    bool stat_juggernaut_exists = stat_player_index != -1 && tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
     if (stat_juggernaut_exists && tls_game_time_globals()->time % tls_game_time_globals()->ticks_per_second == 0)
-        game_results_statistic_increment((unsigned short)tls_game_engine_globals()->juggernaut().player_index,
+        game_results_statistic_increment((unsigned short)tls_game_engine_globals()->juggernaut().juggernaut_player_index,
             _game_team_none, _game_results_statistic_juggernaut_total_control_time, 1);
 
     update_delay_timers();
@@ -522,14 +522,14 @@ void c_juggernaut_engine::update() const
 void c_juggernaut_engine::promote_to_simulation_authority() const
 {
     s_juggernaut_spawn_state *juggernaut = get_juggernaut_spawn_state();
-    if (juggernaut->player_index != -1)
+    if (juggernaut->juggernaut_player_index != -1)
     {
         bool juggernaut_left_game = true;
         c_player_in_game_iterator iterator;
         iterator.begin();
         while (iterator.next())
         {
-            if (iterator.get_index() == juggernaut->player_index)
+            if (iterator.get_index() == juggernaut->juggernaut_player_index)
             {
                 juggernaut_left_game = false;
                 break;
@@ -544,10 +544,10 @@ void c_juggernaut_engine::promote_to_simulation_authority() const
 void c_juggernaut_engine::build_simulation_baseline(long state_data_size, void *state_data) const
 {
     s_juggernaut_simulation_state *snapshot = (s_juggernaut_simulation_state *)state_data;
-    snapshot->state_word = 0;
-    snapshot->state_byte = 0;
-    snapshot->player_index = -1;
-    build_global_baseline(&snapshot->base);
+    snapshot->juggernaut_delay_seconds = 0;
+    snapshot->juggernaut_has_visited_zone = 0;
+    snapshot->juggernaut_absolute_player_index = -1;
+    build_global_baseline(&snapshot->global_state);
 }
 
 
@@ -565,30 +565,30 @@ void c_juggernaut_engine::build_simulation_update(unsigned long *update_flags, l
     base_flags = *update_flags & 63;
     if (base_flags != 0) {
         build_global_update(base_flags, (unsigned long *)&base_changed,
-            &snapshot->base);
+            &snapshot->global_state);
         changed = base_changed;
     }
     if ((*update_flags & 64U) != 0) {
-        current_player = tls_game_engine_globals()->juggernaut().player_index;
-        if (snapshot->player_index != (current_player & 0xffff)) {
+        current_player = tls_game_engine_globals()->juggernaut().juggernaut_player_index;
+        if (snapshot->juggernaut_absolute_player_index != (current_player & 0xffff)) {
             changed = changed | 64;
-            snapshot->player_index = current_player;
+            snapshot->juggernaut_absolute_player_index = current_player;
             base_changed = changed;
         }
     }
     if ((*update_flags & 128U) != 0) {
-        state_word = tls_game_engine_globals()->juggernaut().state_word;
-        if (snapshot->state_word != (short)state_word) {
+        state_word = tls_game_engine_globals()->juggernaut().juggernaut_delay_seconds;
+        if (snapshot->juggernaut_delay_seconds != (short)state_word) {
             changed = changed | 128;
-            snapshot->state_word = state_word;
+            snapshot->juggernaut_delay_seconds = state_word;
             base_changed = changed;
         }
     }
     if ((*update_flags & 0x100U) != 0) {
-        state_byte = tls_game_engine_globals()->juggernaut().state_byte;
-        if (snapshot->state_byte != state_byte) {
+        state_byte = tls_game_engine_globals()->juggernaut().juggernaut_visited_zone;
+        if (snapshot->juggernaut_has_visited_zone != state_byte) {
             changed = changed | 0x100;
-            snapshot->state_byte = state_byte;
+            snapshot->juggernaut_has_visited_zone = state_byte;
         }
     }
     *update_flags = changed;
@@ -602,16 +602,16 @@ bool c_juggernaut_engine::apply_simulation_update(unsigned long update_mask, lon
     unsigned long base_update_mask = update_mask & 63;
     if (base_update_mask != 0) {
         result = result && apply_global_update(base_update_mask,
-            &state->base);
+            &state->global_state);
     }
     if (update_mask & 64)
-        get_juggernaut_spawn_state()->player_index = player_index_from_absolute_player_index(state->player_index);
+        get_juggernaut_spawn_state()->juggernaut_player_index = player_index_from_absolute_player_index(state->juggernaut_absolute_player_index);
     if (update_mask & 128) {
-        get_juggernaut_spawn_state()->state_word = state->state_word;
-        get_juggernaut_spawn_state()->state_status = game_seconds_integer_to_ticks((short)get_juggernaut_spawn_state()->state_word);
+        get_juggernaut_spawn_state()->juggernaut_delay_seconds = state->juggernaut_delay_seconds;
+        get_juggernaut_spawn_state()->juggernaut_delay_ticks = game_seconds_integer_to_ticks((short)get_juggernaut_spawn_state()->juggernaut_delay_seconds);
     }
     if (update_mask & 256)
-        get_juggernaut_spawn_state()->state_byte = state->state_byte;
+        get_juggernaut_spawn_state()->juggernaut_visited_zone = state->juggernaut_has_visited_zone;
     return result;
 }
 
@@ -623,7 +623,7 @@ void randomly_choose_juggernaut()
     iterator.begin();
     while (iterator.next())
     {
-        if (iterator.get_index() != tls_game_engine_globals()->juggernaut().player_index && iterator.get_index() != -1)
+        if (iterator.get_index() != tls_game_engine_globals()->juggernaut().juggernaut_player_index && iterator.get_index() != -1)
         {
             long player = iterator.get_index();
             candidates.push_back(player);
@@ -639,16 +639,16 @@ void randomly_choose_juggernaut()
 // @address 0x303cd8 ?set_new_juggernaut@@YAXJ@Z
 void set_new_juggernaut(long player_index)
 {
-    if (player_index != tls_game_engine_globals()->juggernaut().player_index)
+    if (player_index != tls_game_engine_globals()->juggernaut().juggernaut_player_index)
     {
-        tls_game_engine_globals()->juggernaut().player_index = player_index;
+        tls_game_engine_globals()->juggernaut().juggernaut_player_index = player_index;
         if (player_index != -1)
         {
             if (g_juggernaut_variant->get_juggernaut_delay() != 0)
             {
-                tls_game_engine_globals()->juggernaut().state_status = 
+                tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks = 
                     game_seconds_integer_to_ticks(g_juggernaut_variant->get_juggernaut_delay());
-                tls_game_engine_globals()->juggernaut().state_word = g_juggernaut_variant->get_juggernaut_delay();
+                tls_game_engine_globals()->juggernaut().juggernaut_delay_seconds = g_juggernaut_variant->get_juggernaut_delay();
                 simulation_action_game_engine_globals_update(128);
             }
             else
@@ -672,9 +672,9 @@ static __forceinline long juggernaut_round_delay_seconds(float seconds)
 // @address 0x303d80 ?update_delay_timers@@YAXXZ
 void update_delay_timers()
 {
-    if (tls_game_engine_globals()->juggernaut().state_status > 0)
+    if (tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks > 0)
     {
-        long old_state_word = (short)tls_game_engine_globals()->juggernaut().state_word;
+        long old_state_word = (short)tls_game_engine_globals()->juggernaut().juggernaut_delay_seconds;
         long old_state_word01 = old_state_word;
         long old_state_word02 = old_state_word01;
         long old_state_word03 = old_state_word02;
@@ -706,15 +706,15 @@ void update_delay_timers()
         long old_state_word29 = old_state_word28;
         long old_state_word30 = old_state_word29;
         long old_state_word31 = old_state_word30;
-        volatile long *status = (long *)&tls_game_engine_globals()->juggernaut().state_status;
+        volatile long *status = (long *)&tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks;
         long timer = *status - 1;
         *status = timer;
         short state_word = (short)juggernaut_round_delay_seconds((float)ceil(tls_game_time_globals()->tick_length * (float)timer));
-        tls_game_engine_globals()->juggernaut().state_word = state_word;
+        tls_game_engine_globals()->juggernaut().juggernaut_delay_seconds = state_word;
         if (state_word != old_state_word31)
             simulation_action_game_engine_globals_update(128);
-        if (tls_game_engine_globals()->juggernaut().state_status == 0)
-            player_became_juggernaut(tls_game_engine_globals()->juggernaut().player_index);
+        if (tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0)
+            player_became_juggernaut(tls_game_engine_globals()->juggernaut().juggernaut_player_index);
     }
 }
 
@@ -733,7 +733,7 @@ void player_became_juggernaut(long player_index)
         event.cause_player_index = player_index;
         game_engine_send_event((s_game_engine_event_data *)&event);
     }
-    tls_game_engine_globals()->juggernaut().state_byte = 0;
+    tls_game_engine_globals()->juggernaut().juggernaut_visited_zone = 0;
     simulation_action_game_engine_globals_update(0x100);
 }
 
@@ -758,7 +758,7 @@ void c_juggernaut_engine::player_killed_player(
             // TU2: who was the juggernaut is judged by the last update, so a kill in the same tick as a
             // juggernaut change scores right; and killing the juggernaut (or being killed by it) is never
             // a betrayal.
-            long active_player_index = get_juggernaut_spawn_state()->active_player_index;
+            long active_player_index = get_juggernaut_spawn_state()->juggernaut_player_index_at_game_update_start;
             victim_is_juggernaut = victim == active_player_index && active_player_index != -1;
             killer_is_juggernaut = killer == active_player_index && active_player_index != -1;
             if (betrayal)
@@ -769,7 +769,7 @@ void c_juggernaut_engine::player_killed_player(
             killer != -1 && killer != victim && !betrayal)
             game_engine_adjust_player_score(killer, g_juggernaut_variant->m_kill_points);
 
-        if (get_juggernaut_spawn_state()->player_index == -1)
+        if (get_juggernaut_spawn_state()->juggernaut_player_index == -1)
         {
             if (g_juggernaut_variant->get_initial_juggernaut() == 1)
             {
@@ -858,16 +858,16 @@ void c_juggernaut_engine::player_killed_player(
 bool player_is_juggernaut(long player_index)
 {
     return player_index != -1 &&
-        player_index == get_juggernaut_spawn_state()->player_index &&
-        get_juggernaut_spawn_state()->state_status == 0;
+        player_index == get_juggernaut_spawn_state()->juggernaut_player_index &&
+        get_juggernaut_spawn_state()->juggernaut_delay_ticks == 0;
 }
 
 // @address 0x303f80 ?cycle_zones@@YAX_N@Z
 void cycle_zones(bool send_event)
 {
-    get_juggernaut_spawn_state()->areas.select_area(
+    get_juggernaut_spawn_state()->zones.select_area(
         g_juggernaut_variant->m_zone_order.m_storage != 0 ? _area_cycle_sequential : _area_cycle_random);
-    if (get_juggernaut_spawn_state()->areas.m_area_count > 1)
+    if (get_juggernaut_spawn_state()->zones.m_area_count > 1)
     {
         if (send_event)
         {
@@ -875,7 +875,7 @@ void cycle_zones(bool send_event)
             juggernaut_initialize_event(&event, 8, 2);
             game_engine_send_event((s_game_engine_event_data *)&event);
         }
-        tls_game_engine_globals()->juggernaut().state_byte = 0;
+        tls_game_engine_globals()->juggernaut().juggernaut_visited_zone = 0;
         simulation_action_game_engine_globals_update(0x100);
     }
 }

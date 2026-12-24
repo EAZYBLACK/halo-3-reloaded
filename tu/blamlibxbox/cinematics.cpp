@@ -277,9 +277,9 @@ extern "C" void cinematic_update_activation(const s_game_non_bsp_zone_set *old_z
         }
         if (!active) {
             s_havok_globals *havok = &g_havok_monitor_globals;
-            havok->lock_count_4c += 1;
+            havok->can_modify_state += 1;
             cinematic_stop();
-            havok->lock_count_4c -= 1;
+            havok->can_modify_state -= 1;
         }
     }
     if ((old_zone_set->cinematic_zone_mask | new_zone_set->cinematic_zone_mask) != new_zone_set->cinematic_zone_mask && g_chud_cinematic_state->index != -1) {
@@ -299,7 +299,7 @@ static __forceinline void cinematics1_object_set_custom_animations_hold_on_last_
 {
     object_globals->custom_animations_hold_on_last_frame = enable;
 }
-static __forceinline void cinematics1_player_input_enable(bool enable) { players_globals->inhibited = !enable; }
+static __forceinline void cinematics1_player_input_enable(bool enable) { players_globals->input_inhibited = !enable; }
 static __forceinline void cinematics1_ai_globals_dialogue_enable(bool enable) { ai_globals->dialogue_enabled = enable; }
 static __forceinline bool cinematics1_game_is_playback()
 {
@@ -354,7 +354,7 @@ extern "C" void cinematic_stop(void)
     object_globals->custom_animations_prevent_lipsync_head_movement = false;
     object_globals->custom_animations_hold_on_last_frame = false;
     game_globals->scripted_camera_pvs = false;
-    players_globals->inhibited = false;
+    players_globals->input_inhibited = false;
     ai_globals->dialogue_enabled = true;
     if (cinematic->in_progress) {
         scripted_player_effect_screen_fade_out(0.0f, 0.0f, 0.0f, 0);
@@ -402,11 +402,11 @@ void cinematic_set_title_delayed(short title_index, float delay_seconds)
 {
     short slot;
     for (slot = 0; slot < 4; ++slot) {
-        if (cinematic_globals->titles[slot].index == -1) break;
+        if (cinematic_globals->titles[slot].title_index == -1) break;
     }
     if (slot < 4) {
-        cinematic_globals->titles[slot].index = title_index;
-        cinematic_globals->titles[slot].elapsed_ticks = (short)-game_seconds_to_ticks_round(delay_seconds);
+        cinematic_globals->titles[slot].title_index = title_index;
+        cinematic_globals->titles[slot].title_timer = (short)-game_seconds_to_ticks_round(delay_seconds);
     }
 }
 
@@ -473,7 +473,7 @@ extern "C" void cinematic_predict_sounds_in_range(s_cinematic_scene *scene, int 
                 hs_cinematic_dialogue *sound = &shot->dialogue[sound_index];
                 int sound_frame = sound->frame;
                 if (sound_frame >= first_frame && sound_frame < end_frame)
-                    scripted_sound_predict(sound->sound.index);
+                    scripted_sound_predict(sound->dialogue.index);
                 sound_index = sound_index + 1;
             } while (sound_index < shot->dialogue_count);
         }
@@ -533,8 +533,8 @@ void subtitle_set(long string_id, float delay_seconds)
     }
     if (found) {
         cinematic_globals->subtitle.string_id = string_id;
-        cinematic_globals->subtitle.duration = delay_seconds + 1.5f;
-        cinematic_globals->subtitle.time_remaining = delay_seconds + 1.5f;
+        cinematic_globals->subtitle.total_duration = delay_seconds + 1.5f;
+        cinematic_globals->subtitle.current_duration = delay_seconds + 1.5f;
     }
 }
 
@@ -557,10 +557,10 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
         {
             s_cinematic_scene_object *scene_object = (s_cinematic_scene_object *)tag_block_get_element_with_size(
                 &scene->objects, scene_object_index, sizeof(s_cinematic_scene_object));
-            long object_definition_index = scene_object->object.index;
+            long object_definition_index = scene_object->tag_type.index;
             s_tag_block *attachments = &scene_object->attachments;
             long object_index = cinematic_object_create(name, scene_object->variant_name, object_definition_index,
-                (e_scene_object_type)scene_object->object.group_tag);
+                (e_scene_object_type)scene_object->tag_type.group_tag);
             if (object_index != -1)
             {
                 for (long i = 0; i < attachments->count; i++)
@@ -568,12 +568,12 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
                     s_cinematic_scene_object_attachment *attachment =
                         (s_cinematic_scene_object_attachment *)tag_block_get_element_with_size(
                             attachments, i, sizeof(s_cinematic_scene_object_attachment));
-                    long child_object_index = cinematic_object_create(attachment->object_name, 0,
+                    long child_object_index = cinematic_object_create(attachment->attachment_name, 0,
                         attachment->attachment_type.index, _scene_object_type_unit);
                     if (child_object_index != -1)
                     {
                         object_attach_to_marker_with_type(cinematic_new_globals->entries[object_index].object_index, attachment->parent_marker_name,
-                            cinematic_new_globals->entries[child_object_index].object_index, attachment->child_marker_name);
+                            cinematic_new_globals->entries[child_object_index].object_index, attachment->attachment_marker_name);
                     }
                 }
             }
@@ -1270,7 +1270,7 @@ static __forceinline long cinematics_first_active_user()
 {
     long result = -1;
     for (long user_index = 0; user_index < 4; ++user_index) {
-        if (player_mapping_globals->player_indices[user_index] != -1) {
+        if (player_mapping_globals->output_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -1428,15 +1428,15 @@ extern "C" void cinematic_update(void)
 {
     bool subtitle_done = false;
     if (cinematic_globals->subtitle.string_id != 0) {
-        cinematic_globals->subtitle.time_remaining -= game_time_globals->tick_length;
-        if (!(cinematic_globals->subtitle.time_remaining > 0.0f)) {
+        cinematic_globals->subtitle.current_duration -= game_time_globals->tick_length;
+        if (!(cinematic_globals->subtitle.current_duration > 0.0f)) {
             subtitle_done = true;
         }
     }
     if (subtitle_done) {
         cinematic_globals->subtitle.string_id = 0;
-        cinematic_globals->subtitle.duration_bits = 0;
-        cinematic_globals->subtitle.time_remaining_bits = 0;
+        cinematic_globals->subtitle.total_duration_bits = 0;
+        cinematic_globals->subtitle.current_duration_bits = 0;
     }
     float gain = 1.0f;
     long start_frame;
@@ -1462,12 +1462,12 @@ extern "C" void cinematic_update(void)
         }
         for (long index = 0; index < 4; ++index) {
             s_cinematic_title *title = &cinematic_globals->titles[index];
-            if (title->index >= 0 && title->index < scenario->cutscene_titles.count) {
-                title->elapsed_ticks = (short)(title->elapsed_ticks + 1);
-                s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_titles.address)[title->index];
-                if (!(game_time_globals->tick_length * (float)(__int64)title->elapsed_ticks < definition->fade_out_time + definition->up_time)) {
-                    title->index = -1;
-                    title->elapsed_ticks = -1;
+            if (title->title_index >= 0 && title->title_index < scenario->cutscene_titles.count) {
+                title->title_timer = (short)(title->title_timer + 1);
+                s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_titles.address)[title->title_index];
+                if (!(game_time_globals->tick_length * (float)(__int64)title->title_timer < definition->fade_out_time + definition->up_time)) {
+                    title->title_index = -1;
+                    title->title_timer = -1;
                 }
             }
         }
@@ -1534,7 +1534,7 @@ static __forceinline long cinematic_render_seconds_to_ticks(float seconds)
 static __forceinline long cinematic_render_layout_value(long user_index)
 {
     chud_table_entry *entry = chud_get_layout_entry(user_index, chud_get_layout_index(user_index));
-    return entry->message_row_count;
+    return entry->delta_message_count;
 }
 
 // @address 0x144918 chud_messaging_manager_update_messages
@@ -1544,7 +1544,7 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     for (long index = 0; index < 5; index++)
     {
         s_chud_message *cursor = &data->m_messages[index];
-        if (cursor->active != 0 && cursor->visible == 0)
+        if (cursor->valid != 0 && cursor->precached == 0)
         {
             c_chud_draw_string draw;
             c_font_cache cache;
@@ -1557,12 +1557,12 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
         for (long index = 0; index < 5; index++)
         {
             s_chud_message *entry = &data->m_messages[index];
-            if (entry->active != 0 && entry->visible != 0)
-                entry->target_row += 1.0f;
+            if (entry->valid != 0 && entry->precached != 0)
+                entry->desired_line_index += 1.0f;
         }
         s_chud_message *selected = &data->m_messages[found_index];
-        selected->visible = 1;
-        selected->start_time = game_time_globals->time;
+        selected->precached = 1;
+        selected->precached_time = game_time_globals->time;
     }
     float tick_rate = 1.0f / ((float)game_time_globals->ticks_per_second * 0.25f);
     float max_value = (float)(cinematic_render_layout_value(user_index) + 3) + 1.0f;
@@ -1570,34 +1570,34 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     for (long index = 0; index < 5; index++)
     {
         s_chud_message *entry = &data->m_messages[index];
-        if (entry->active != 0 && entry->visible != 0)
+        if (entry->valid != 0 && entry->precached != 0)
         {
-            float current = entry->current_row;
-            float limit = entry->target_row;
+            float current = entry->current_line_index;
+            float limit = entry->desired_line_index;
             if (current < limit)
             {
                 float value = current + tick_rate;
                 if (value > limit)
                     value = limit;
-                entry->current_row = value;
+                entry->current_line_index = value;
                 if (value > max_value)
                     value = max_value;
-                entry->current_row = value;
+                entry->current_line_index = value;
             }
-            float position = entry->current_row;
+            float position = entry->current_line_index;
             float whole_value = (float)floor((double)position);
-            float fraction = entry->current_row - whole_value;
-            entry->offset = (float)pow((double)fraction, 0.5) + whole_value;
+            float fraction = entry->current_line_index - whole_value;
+            entry->vertical_offset = (float)pow((double)fraction, 0.5) + whole_value;
             if (whole_value == whole)
                 entry->alpha = 1.0f - fraction;
             else if (whole_value > whole)
                 entry->alpha = 0.0f;
             else
                 entry->alpha = 1.0f;
-            long elapsed = game_time_globals->time - entry->start_time;
+            long elapsed = game_time_globals->time - entry->precached_time;
             float fade = (float)elapsed / (float)cinematic_render_seconds_to_ticks(0.15f);
             fade = MIN(fade, 1.0f);
-            entry->height = fade * 0.8f + 0.2f;
+            entry->scale = fade * 0.8f + 0.2f;
             float eased = (float)pow((double)fade, 0.5) * 0.8f + 0.2f;
             float scaled = eased * entry->alpha;
             entry->alpha = scaled;
@@ -1605,11 +1605,11 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
             ramp = PIN(ramp, 0.0f, 1.0f);
             float dimmed = (1.0f - ramp) * scaled;
             entry->alpha = dimmed;
-            float tail = (float)(game_time_globals->time - entry->start_time) / (float)cinematic_render_seconds_to_ticks(0.5f);
+            float tail = (float)(game_time_globals->time - entry->precached_time) / (float)cinematic_render_seconds_to_ticks(0.5f);
             tail = MIN(tail, 1.0f);
-            entry->scale = 1.0f - tail;
+            entry->flash = 1.0f - tail;
             if (dimmed < 0.0001f)
-                entry->active = 0;
+                entry->valid = 0;
         }
     }
 }
@@ -1688,7 +1688,7 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
         long current_weapon = weapons[i];
         const weapon_definition *definition = (const weapon_definition *)tag_get('weap', current_weapon);
         long priority;
-        switch (definition->animation_weapon_class) {
+        switch (definition->weapon_class_name) {
         case _string_id_rifle: priority = 0; break;
         case _string_id_melee:
         case _string_id_sword: priority = 2; break;
@@ -1782,9 +1782,9 @@ static inline long cinematics_subtitle_top(unsigned short value)
 static __forceinline float cinematics_subtitle_alpha(const s_cinematic_subtitle *subtitle)
 {
     float alpha = 1.0f;
-    if (subtitle->time_remaining <= k_cinematics_subtitle_fade_time)
+    if (subtitle->current_duration <= k_cinematics_subtitle_fade_time)
     {
-        alpha = powf(subtitle->time_remaining / 1.5f, 1.9f);
+        alpha = powf(subtitle->current_duration / 1.5f, 1.9f);
     }
     return alpha;
 }
@@ -1853,12 +1853,12 @@ void subtitle_render()
                     } while ((unsigned long)--remaining != 0);
                 }
                 float line;
-                if (subtitle->duration < 1.5001f)
+                if (subtitle->total_duration < 1.5001f)
                     line = (float)line_count;
                 else
                     line =
-                        (subtitle->duration - subtitle->time_remaining) * (float)(line_count + 1) /
-                        (subtitle->duration - k_cinematics_subtitle_fade_time);
+                        (subtitle->total_duration - subtitle->current_duration) * (float)(line_count + 1) /
+                        (subtitle->total_duration - k_cinematics_subtitle_fade_time);
                 long current_line = 0;
                 long string_index = 0;
                 long character_index = 0;
@@ -1992,11 +1992,11 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
             for (long title_index = 0; title_index < 4; title_index++)
             {
                 const s_cinematic_title *title = &cinematic_globals->titles[title_index];
-                if (title->index != -1)
+                if (title->title_index != -1)
                 {
                     long string_list_index = cinematics_title_scenario_get()->cutscene_title_strings.index;
                     const s_scenario_cutscene_title *definition =
-                        &((const s_scenario_cutscene_title *)cinematics_title_scenario_get()->cutscene_titles.address)[title->index];
+                        &((const s_scenario_cutscene_title *)cinematics_title_scenario_get()->cutscene_titles.address)[title->title_index];
                     if (string_list_index != -1)
                     {
                         c_rasterizer_draw_string draw_storage;
@@ -2041,7 +2041,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
                             cinematics_pin_title_bounds(&bounds, &safe_bounds);
                             cinematics_fix_degenerate_title_bounds(&bounds, &safe_bounds);
 
-                            float seconds = (float)title->elapsed_ticks * game_time_globals->tick_length;
+                            float seconds = (float)title->title_timer * game_time_globals->tick_length;
                             float alpha = 1.0f;
                             if (seconds < definition->fade_in_time)
                                 alpha = seconds / definition->fade_in_time;

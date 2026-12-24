@@ -10,8 +10,8 @@ struct levels_insertion_datum
 {
     short identifier;
     short insertion_count;
-    long unique_id;
-    wchar_t names[4][32];
+    long map_id;
+    wchar_t insertion_point_names[4][32];
     wchar_t descriptions[4][128];
     unsigned char zone_sets[4];
 };

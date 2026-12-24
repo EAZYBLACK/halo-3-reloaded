@@ -9,7 +9,7 @@
 // single offset drives the camera's upward pitch tilt and direction_error (observer_result_compute_parameters), the
 // CHUD crosshair/reticle/damage-indicator projection (chud_draw.cpp), the first-person weapon viewmodel downward pitch
 // (first_person_weapons_compute_view_offset_matrix), and motion blur's radial center. Zeroing command->focus_offset.j
-// centers the camera, aim, and reticle while keeping focus_offset.i (1.0f, CHUD perspective_opacity) intact.
+// centers the camera, aim, and reticle while keeping focus_offset.i (1.0f, CHUD first_person_theta) intact.
 //
 // Halo 3's first-person weapon and arm meshes were authored assuming that downward pitch rotation: zeroing it on the
 // viewmodel pitches the gun up into the middle of the screen and lifts unfinished left forearm/elbow geometry into view

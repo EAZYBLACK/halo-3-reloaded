@@ -98,7 +98,7 @@ namespace custom_presets
     {
         saved_game_files_initialize_metadata(metadata, -1, game_engine_index_to_saved_game_file_type(entry.engine),
             entry.name, entry.description, 0, 0x3bc);
-        metadata->game_engine_type = entry.engine;
+        metadata->game_engine_index = entry.engine;
         metadata->author[0] = 0;
         metadata->date = 0;
     }
@@ -131,13 +131,13 @@ namespace custom_presets
     {
         if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_multiplayer)
             return;
-        for (long i = 0; i < count && data->m_item_count < NUMBEROF(data->m_entries); ++i)
+        for (long i = 0; i < count && data->m_game_variant_count < NUMBEROF(data->m_entries); ++i)
         {
             const preset &entry = presets[i];
             if (entry.engine != data->m_game_engine_type)
                 continue;
             bool duplicate = false;
-            for (long j = 0; j < data->m_item_count; ++j)
+            for (long j = 0; j < data->m_game_variant_count; ++j)
             {
                 const c_gui_game_variant_selected_item &item = data->m_entries[j];
                 if (item.get_location() == _gui_stored_item_location_built_in && !wcscmp(item.get_title(), entry.name))
@@ -153,7 +153,7 @@ namespace custom_presets
             s_gui_selected_items_block display;
             gui_selected_items_unpack_metadata(&display, &metadata);
             ustrnzcpy_inline(display.description, entry.description, NUMBEROF(display.description));
-            data->m_entries[data->m_item_count++] = c_gui_game_variant_selected_item(&display,
+            data->m_entries[data->m_game_variant_count++] = c_gui_game_variant_selected_item(&display,
                 _gui_stored_item_location_built_in, data->m_controller_index, 0, first_id + i, first_id + i, false, false);
         }
     }
@@ -433,7 +433,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
 {
     bool valid = false;
     *value = -1;
-    if (element_handle >= 0 && element_handle < m_item_count) {
+    if (element_handle >= 0 && element_handle < m_game_variant_count) {
         switch (value_name) {
         case _string_id_category:
         case _string_id_image_index: {
@@ -484,7 +484,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
 bool c_gui_game_variant_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_game_variant_count)
     {
         const c_gui_game_variant_selected_item *item = &m_entries[element_handle];
         s_gui_selected_items_block metadata;
@@ -525,7 +525,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_string_id_value(
 const c_gui_selected_item *c_gui_game_variant_subitem_selectable_item_datasource::get_gui_selected_item(long index) const
 {
     const c_gui_game_variant_selected_item *result = 0;
-    if (index >= 0 && index < m_item_count)
+    if (index >= 0 && index < m_game_variant_count)
         result = &m_entries[index];
     return (const c_gui_selected_item *)result;
 }
@@ -533,7 +533,7 @@ const c_gui_selected_item *c_gui_game_variant_subitem_selectable_item_datasource
 // 0x4eddf0
 long c_gui_game_variant_subitem_selectable_item_datasource::get_current_item_count_internal()
 {
-    return m_item_count;
+    return m_game_variant_count;
 }
 
 // 0x4ede00
@@ -543,16 +543,16 @@ void c_gui_game_variant_subitem_selectable_item_datasource::begin_saved_game_fil
     if (!m_enumeration_complete) {
         s_saved_game_queue_item item;
         while (m_queue.has_items() && saved_game_queue_try_and_get_next(&m_queue, &item)) {
-            if (item.valid == 1 && m_item_count < 151) {
+            if (item.state == 1 && m_game_variant_count < 151) {
                 s_gui_selected_items_block metadata;
                 gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), &item.metadata);
-                long index = m_item_count++;
+                long index = m_game_variant_count++;
                 m_entries[index] = c_gui_game_variant_selected_item(&metadata, _gui_stored_item_location_autosave_queue, m_controller_index, &item.file,
-                    index + 1, 0, item.valid == 2, false);
+                    index + 1, 0, item.state == 2, false);
             }
         }
 #ifdef HALO3_64BIT
-        qsort(m_entries, m_item_count, sizeof(m_entries[0]), game_variant_selected_item_sort_proc);
+        qsort(m_entries, m_game_variant_count, sizeof(m_entries[0]), game_variant_selected_item_sort_proc);
 #else
         qsort(m_entries, m_item_count, 0x2b0, game_variant_selected_item_sort_proc);
 #endif
@@ -575,27 +575,27 @@ extern "C" void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_var
 #if !defined(_XBOX) || defined(__clang__)
         // Saved variants take priority when the fixed-size list is full.
         // Before the first sort, extra presets form a contiguous tail.
-        while (datasource->m_item_count > 0 &&
-               datasource->m_entries[datasource->m_item_count - 1].get_sort_order() >= custom_presets::first_id)
-            --datasource->m_item_count;
+        while (datasource->m_game_variant_count > 0 &&
+               datasource->m_entries[datasource->m_game_variant_count - 1].get_sort_order() >= custom_presets::first_id)
+            --datasource->m_game_variant_count;
 #endif
         do {
-            if (datasource->m_item_count >= 151)
+            if (datasource->m_game_variant_count >= 151)
                 break;
             s_saved_game_item_metadata_packed metadata;
             if (content_catalogue_item_metadata_matches(catalogue, index, &metadata)) {
                 bool active = content_catalogue_is_item_corrupt(catalogue, index);
-                if ((unsigned int)(metadata.file_type - 1) <= 8 && (metadata.game_engine_type == datasource->m_game_engine_type || active)) {
+                if ((unsigned int)(metadata.file_type - 1) <= 8 && (metadata.game_engine_index == datasource->m_game_engine_type || active)) {
                     s_file_reference reference;
                     if (::c_start_menu_game_editor::load_progress_ui_for_catalogue(
                             (c_start_menu_game_editor *)catalogue, (e_controller_index)index, (s_file_reference *)&reference))
                     {
                         s_gui_selected_items_block display;
                         gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&display), (const s_saved_game_item_metadata_packed *)(&metadata));
-                        long slot = datasource->m_item_count;
-                        datasource->m_item_count = slot + 1;
+                        long slot = datasource->m_game_variant_count;
+                        datasource->m_game_variant_count = slot + 1;
                         datasource->m_entries[slot] = c_gui_game_variant_selected_item(&display, _gui_stored_item_location_saved_game_file,
-                            datasource->m_controller_index, &reference, datasource->m_item_count, 0, active,
+                            datasource->m_controller_index, &reference, datasource->m_game_variant_count, 0, active,
                             content_catalogue_is_item_created(catalogue, index));
                     }
                 }
@@ -608,7 +608,7 @@ extern "C" void gui_game_variant_begin_autosave_queue_enumeration(c_gui_game_var
 #endif
     }
 #ifdef HALO3_64BIT
-    qsort(datasource->m_entries, datasource->m_item_count, sizeof(datasource->m_entries[0]), game_variant_selected_item_sort_proc);
+    qsort(datasource->m_entries, datasource->m_game_variant_count, sizeof(datasource->m_entries[0]), game_variant_selected_item_sort_proc);
 #else
     qsort(datasource->m_entries, datasource->m_item_count, 0x2b0, game_variant_selected_item_sort_proc);
 #endif
@@ -688,10 +688,10 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
             return entry && custom_presets::load(*entry, game_variant);
         }
 #endif
-        result = game_engine_tag_defined_variant_get_built_in_variant((e_game_engine_type)m_metadata.game_engine_type, builtin, game_variant);
+        result = game_engine_tag_defined_variant_get_built_in_variant((e_game_engine_type)m_metadata.game_engine_index, builtin, game_variant);
         break;
     case 1:
-        if (game_engine_index_to_saved_game_file_type((e_game_engine_type)m_metadata.game_engine_type) != _saved_game_file_type_none) {
+        if (game_engine_index_to_saved_game_file_type((e_game_engine_type)m_metadata.game_engine_index) != _saved_game_file_type_none) {
             c_content_catalogue *catalogue = &content_catalogues().catalogues[controller];
             long content_item_index = content_catalogue_find_item_by_file_reference(catalogue, &file);
             if (content_item_index != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true)) {
@@ -754,16 +754,16 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::initialize(long name
                 c_static_wchar_string<256> variant_description;
                 variant_name.m_string[0] = 0;
                 variant_description.m_string[0] = 0;
-                if (game_engine_tag_defined_variant_get_strings(game_engine_type, item_index, &variant_name, &variant_description) && m_item_count < 151)
+                if (game_engine_tag_defined_variant_get_strings(game_engine_type, item_index, &variant_name, &variant_description) && m_game_variant_count < 151)
                 {
                     s_saved_game_item_metadata_packed metadata;
                     saved_game_files_initialize_metadata(&metadata, -1, game_engine_index_to_saved_game_file_type(game_engine_type),
                         variant_name.m_string, (const wchar_t *)L"", 0, 0);
-                    metadata.game_engine_type = game_engine_type;
+                    metadata.game_engine_index = game_engine_type;
                     s_gui_selected_items_block display;
                     gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&display), (const s_saved_game_item_metadata_packed *)(&metadata));
                     ustrnzcpy_inline(display.description, variant_description.m_string, 128);
-                    long index = m_item_count++;
+                    long index = m_game_variant_count++;
                     m_entries[index] = c_gui_game_variant_selected_item(&display, _gui_stored_item_location_built_in, controller_index, 0,
                         item_index, item_index, false, false);
                 }

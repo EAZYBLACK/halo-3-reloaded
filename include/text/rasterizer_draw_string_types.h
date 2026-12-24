@@ -45,10 +45,10 @@ public:
     struct s_glyph_render_data
     {
         unsigned long character;
-        float x;
-        float y;
-        float tx;
-        float ty;
+        float screen_left;
+        float screen_top;
+        float bitmap_xoffset;
+        float bitmap_yoffset;
         float width;
         float height;
     };
@@ -89,7 +89,7 @@ public:
     float m_rotation;
     float m_sine;
     float m_cosine;
-    bool m_glyph_cache_dirty;
+    bool m_use_shader_system;
     s_glyph_group_render_data m_glyph_group_render_data;
 };
 

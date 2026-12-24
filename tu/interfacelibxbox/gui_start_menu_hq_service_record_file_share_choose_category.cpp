@@ -164,11 +164,11 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_
                     {
                         long layer = m_name;
                         e_controller_index owner = message->get_controller();
-                        long e = m_e;
-                        long d = m_d;
-                        long c = m_c;
-                        __int64 b = m_b;
-                        __int64 a = m_a;
+                        long e = m_quota_total;
+                        long d = m_quota_used;
+                        long c = m_slot_index;
+                        __int64 b = m_share_xuid;
+                        __int64 a = m_user_xuid;
                         e_window_index window = get_render_window();
                         c_load_file_share_choose_item_screen_message *posted = new (memory)
                             c_load_file_share_choose_item_screen_message(owner, window, layer, a, b, c, d, e,
@@ -191,8 +191,8 @@ static __forceinline float gui_start_menu_hq_service_record_file_share_choose_ca
     const c_gui_start_menu_hq_service_record_file_share_choose_category *widget)
 {
     float ratio = 0.0f;
-    if (widget->m_e != 0)
-        ratio = (float)widget->m_d / (float)widget->m_e;
+    if (widget->m_quota_total != 0)
+        ratio = (float)widget->m_quota_used / (float)widget->m_quota_total;
     return ratio;
 }
 
@@ -202,8 +202,8 @@ bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_
 {
     c_static_wchar_string<1024> text;
     bool result = false;
-    long total = widget->m_e;
-    long progress = widget->m_d;
+    long total = widget->m_quota_total;
+    long progress = widget->m_quota_used;
     if (total != NONE && progress != NONE && user_interface_get_bytes_size_string(total - progress, &text))
     {
         unsigned long size = max_chars;
@@ -220,7 +220,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::update_rende
 {
     c_gui_widget::update_render_state(current_milliseconds);
     c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_progress);
-    if (m_d != NONE && bitmap)
+    if (m_quota_used != NONE && bitmap)
     {
         float ratio = MIN(MAX(gui_start_menu_hq_service_record_file_share_choose_category_progress_ratio(this), 0.0f), 1.0f);
         s_animation_transform state;

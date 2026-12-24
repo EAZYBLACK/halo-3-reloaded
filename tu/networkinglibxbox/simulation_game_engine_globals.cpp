@@ -542,7 +542,7 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
   const s_game_engine_event_data *event_payload = (const s_game_engine_event_data *)payload;
   unsigned int value;
   
-  ((c_bitstream *)output_packet)->write_integer(0,event_payload->type,4);
+  ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_type,4);
   ((c_bitstream *)output_packet)->write_integer(0,event_payload->event,6);
   ((c_bitstream *)output_packet)->write_integer(0,event_payload->identifier,6);
   ((c_bitstream *)output_packet)->write_bool(0,event_payload->audience_player_index == -1);
@@ -572,8 +572,8 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
       ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_quantity,0x20);
     }
   }
-  if (event_payload->type == 9) {
-    ((c_bitstream *)output_packet)->write_integer(0,(int)event_payload->data_word + 1,4);
+  if (event_payload->event_type == 9) {
+    ((c_bitstream *)output_packet)->write_integer(0,(int)event_payload->territory_index + 1,4);
   }
   return;
 }
@@ -581,7 +581,7 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
 bool c_simulation_game_engine_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force)
 {
     s_game_engine_event_data *event = static_cast<s_game_engine_event_data *>(payload);
-    event->type = packet->read_integer("event-type", 4);
+    event->event_type = packet->read_integer("event-type", 4);
     event->event = packet->read_integer("audience", 6);
     event->identifier = packet->read_integer("team", 6);
     event->audience_player_index = -1;
@@ -606,10 +606,10 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
         if (!packet->read_bool("value-one"))
             event->event_quantity = packet->read_integer("event-data", 32);
     }
-    if (event->type == 9)
-        event->data_word = (short)(packet->read_integer("extra", 4) - 1);
+    if (event->event_type == 9)
+        event->territory_index = (short)(packet->read_integer("extra", 4) - 1);
     else
-        event->data_word = 0;
+        event->territory_index = 0;
     return true;
 }
 

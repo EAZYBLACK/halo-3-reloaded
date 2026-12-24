@@ -17,11 +17,11 @@ struct s_game_engine_score_cache
 {
     __forceinline s_game_engine_score_cache()
     {
-        time = -1;
+        last_ranking_calculation_tick = -1;
         memset(&score_list, 0, sizeof(score_list));
     }
 
-    long time;
+    long last_ranking_calculation_tick;
     s_game_engine_score_list score_list;
 };
 

@@ -13,11 +13,11 @@ struct s_observer_command
     real_point3d focus_offset;
     real_vector2d view_offset;
     float focus_distance;
-    float field_of_view;
+    float horizontal_field_of_view;
     real_vector3d forward;
     real_vector3d up;
     // Point view of the velocity for the point validation helpers.
-    union { real_vector3d focus_velocity; real_point3d velocity_as_point; };
+    union { real_vector3d focus_velocity; real_point3d focus_velocity_as_point; };
     real_matrix4x3 focus_space;
     long relative_space_identifier;
     real_point3d safe_position;
@@ -34,7 +34,7 @@ struct s_observer_command
 
 typedef char observer_command_size[(sizeof(s_observer_command) == 236) ? 1 : -1];
 typedef char observer_command_focus_distance_offset[(offsetof(s_observer_command, focus_distance) == 36) ? 1 : -1];
-typedef char observer_command_fov_offset[(offsetof(s_observer_command, field_of_view) == 40) ? 1 : -1];
+typedef char observer_command_fov_offset[(offsetof(s_observer_command, horizontal_field_of_view) == 40) ? 1 : -1];
 typedef char observer_command_forward_offset[(offsetof(s_observer_command, forward) == 44) ? 1 : -1];
 typedef char observer_command_up_offset[(offsetof(s_observer_command, up) == 56) ? 1 : -1];
 

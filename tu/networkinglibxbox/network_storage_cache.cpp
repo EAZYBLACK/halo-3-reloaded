@@ -65,11 +65,11 @@ struct c_static_string41 {
 // clear the manifest's expiry and data, re-point its download at the base url
 struct s_network_storage_cache_url
 {
-    c_static_string<256> name;
+    c_static_string<256> url_string;
     long service_type;
-    long cache_mode;
+    long cachable_type;
     long lifetime_seconds;
-    long queue_type;
+    long request_type;
 };
 
 // 0x4a64e8: bitmap storage slot lookup + load
@@ -562,15 +562,15 @@ extern "C" void network_storage_cache_reset_manifest(c_network_storage_manifest 
 {
     c_network_storage_manifest *manifest = manifest_state;
     s_network_storage_cache_url url;
-    url.name.get_buffer()[0] = 0;
+    url.url_string.get_buffer()[0] = 0;
     url.service_type = 0;
-    url.cache_mode = 0;
+    url.cachable_type = 0;
     url.lifetime_seconds = 600;
-    url.queue_type = 0;
+    url.request_type = 0;
     online_url_set_base_path(&url);
-    url.name.append_print("manifest_%03u.bin", 1);
-    url.cache_mode = 0;
-    url.queue_type = 0;
+    url.url_string.append_print("manifest_%03u.bin", 1);
+    url.cachable_type = 0;
+    url.request_type = 0;
     manifest->m_next_refresh_time_milliseconds = 0;
     http_buffer_downloader_set_url(manifest->m_downloader.buffer_downloader(), &url);
     manifest->m_downloader.reset();
@@ -630,8 +630,8 @@ extern "C" bool network_storage_cache_load_bitmap_slot(
     internal_critical_section_leave(20);
     if (slot != 0)
     {
-        long limit = context->buffer_size;
-        void *base = context->buffer;
+        long limit = context->d3dx_scratch_buffer_length;
+        void *base = context->d3dx_scratch_buffer;
         result = gui_custom_bitmap_storage_decode_image((s_nsc_bitmap_item *)&slot->item, 0, image_data, image_size, base, limit, aspect_index);
         internal_critical_section_enter(20);
         slot->state = result ? 2 : 0;

@@ -123,7 +123,7 @@ bool c_vehicle_type_alien_fighter::compute_function_value(long object_index, lon
   case _string_id_wingtip_contrail_new: {
     float lower = 0.15f;
     float upper = 0.3f;
-    float speed = alien_fighter_safe_divide(magnitude3d(&object->object.linear_velocity), alien_fighter->forward_speed.maximum_forward_speed);
+    float speed = alien_fighter_safe_divide(magnitude3d(&object->object.translational_velocity), alien_fighter->forward_speed.maximum_forward_speed);
     float numerator = speed * thrust - lower;
     float scaled = 0.0f;
     if (fabs(upper - lower) > 0.001f)
@@ -667,6 +667,6 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   previous_thrust += thrust_adjustment;
   thrust = previous_thrust;
   for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)
-    instance->anti_gravity_points[wheel_index].strength = object->unit.throttle_scale;
+    instance->anti_gravity_points[wheel_index].antigrav_fraction = object->unit.throttle_scale;
   havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &magic_force, &magic_torque, 0);
 }

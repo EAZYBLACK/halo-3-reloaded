@@ -9,7 +9,7 @@ static __forceinline bool actor_path_executing(long actor_index)
 {
     bool executing = false;
     actor_datum *actor = ((actor_datum *)((char *)actor_data->data + ((actor_index) & 0xffff) * sizeof(actor_datum)));
-    if (actor->path.valid && actor->path_state == 1)
+    if (actor->path.valid && actor->path_status == 1)
         executing = true;
     return executing;
 }
@@ -18,7 +18,7 @@ static __forceinline c_behavior_state *actor_behavior_state_get(actor_datum *act
 {
     c_behavior_state *result = 0;
     if (layer >= 0 && layer < 8)
-        result = (c_behavior_state *)(actor->behavior_state_data + actor->state_offsets[layer]);
+        result = (c_behavior_state *)(actor->behavior_state_data + actor->behavior_state_offsets[layer]);
     return result;
 }
 
@@ -26,7 +26,7 @@ static __forceinline short actor_behavior_state_offset_get(actor_datum *actor, s
 {
     short result = 0;
     if (layer >= 0 && layer < 8)
-        result = actor->state_offsets[layer];
+        result = actor->behavior_state_offsets[layer];
     return result;
 }
 

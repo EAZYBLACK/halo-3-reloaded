@@ -122,17 +122,17 @@ void run(const Scenario &test, Trace &r) {
     scene.objects[shooter].unit.player_index=r.player;
     scene.objects[shooter].unit.team=1;
     assert(r.tag==20 && r.source_unit==shooter && r.origin_x==0 && r.inherited_x==0);
-    def.guided1=r.speed;
+    def.initial_velocity=r.speed;
     def.targeting_flags=r.flags;
-    def.reporting_type=def.damage_reporting_flags=r.reporting;
-    def.maximum_damage_distance_default=8;
-    p.position={r.origin_x,0,0};
+    def.reporting_type=def.damage_reporting_type=r.reporting;
+    def.air_maximum_damage_distance=8;
+    p.relative_position={r.origin_x,0,0};
     p.forward={r.forward_x,0,0};
-    p.linear_velocity={r.inherited_x,0,0};
+    p.translational_velocity={r.inherited_x,0,0};
     p.damage_owner={r.source_unit,r.player,1};
-    object_placement_data placement{r.source_unit,r.player,p.position};
+    object_placement_data placement{r.source_unit,r.player,p.relative_position};
     assert(projectile_new(round_id,&placement,nullptr));
-    assert(p.ignore_object_index==shooter && p.shot_id==NONE && p.linear_velocity.i==r.speed);
+    assert(p.ignore_object_index==shooter && p.shot_id==NONE && p.translational_velocity.i==r.speed);
     p.shot_id=short(r.identifier);
     p.damage_scale=r.power;
     float range=r.phase ? test.final_range : test.first_range;
@@ -256,9 +256,9 @@ void apply_unit(const Trace &r) {
     assert(calls.attacker==a.owner_player_index && calls.object==a.damage_owner_object_index);
     auto &u=victim.unit;
     int i=0;
-    while (i<4 && u.damage_records[i].player_index!=a.owner_player_index) ++i;
-    assert(i<4 && u.damage_records[i].object_index==a.damage_owner_object_index);
-    assert(u.damage_records[i].damage==a.shield_damage+a.body_damage && u.damage_record_flags[i]==r.cause);
+    while (i<4 && u.attackers[i].damage_owner_player_index!=a.owner_player_index) ++i;
+    assert(i<4 && u.attackers[i].damage_owner_object_index==a.damage_owner_object_index);
+    assert(u.attackers[i].damage==a.shield_damage+a.body_damage && u.attacker_damage_reporting_infos[i]==r.cause);
 }
 void run(const Scenario &test, Trace &r) {
     if (!r.index && !r.phase)

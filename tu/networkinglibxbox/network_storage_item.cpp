@@ -29,7 +29,7 @@ bool c_network_storage_item_interface::begin_download(
     if ((short)get_current_action() == 0) {
         value = controller;
         wide = identifier;
-        flags2 = (unsigned short)operation_flags;
+        m_online_action_flags = (unsigned short)operation_flags;
         if (ready() != 0 && (flags & 8) == 0) {
             result = true;
         } else {
@@ -53,7 +53,7 @@ bool c_network_storage_item_interface::begin_upload(e_controller_index controlle
     if (current_task == 0) {
         value = controller;
         wide = identifier;
-        flags2 = (unsigned short)operation_flags;
+        m_online_action_flags = (unsigned short)operation_flags;
         m_queue_id = network_storage_queue_upload_item(this, buffer, buffer_size);
         if (m_queue_id != -1) {
             current_task = 2;
@@ -85,13 +85,13 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
         if (this->previous_task == 1 && ((int)_sym_p1) == 6) {
             this->flags |= 4;
         }
-        if (((int)_sym_p1) == 7 && (this->flags2 & 1) == 0) {
+        if (((int)_sym_p1) == 7 && (this->m_online_action_flags & 1) == 0) {
             if (this->previous_task == 1) {
                 begin_download(this->value,
-                    this->wide, this->flags2);
+                    this->wide, this->m_online_action_flags);
             } else if (this->previous_task == 2) {
                 begin_upload(this->value,
-                    this->wide, this->flags2);
+                    this->wide, this->m_online_action_flags);
             }
         }
     }
@@ -113,17 +113,17 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
             }
         }
     }
-    if (succeeded == false && (this->flags2 & 2) == 0) {
+    if (succeeded == false && (this->m_online_action_flags & 2) == 0) {
         bool used = use_default_data_proc();
         if (used == false) {
             if (this->previous_task == 1) {
                 g_network_storage_default_data_failures = g_network_storage_default_data_failures + 1;
                 begin_download(this->value,
-                    this->wide, this->flags2);
+                    this->wide, this->m_online_action_flags);
             } else if (this->previous_task == 2) {
                 g_network_storage_default_data_failures = g_network_storage_default_data_failures + 1;
                 begin_upload(this->value,
-                    this->wide, this->flags2);
+                    this->wide, this->m_online_action_flags);
             } else {
                 g_network_storage_default_data_failures = g_network_storage_default_data_failures + 1;
             }

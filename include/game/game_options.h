@@ -10,10 +10,10 @@
 
 // The armaments each campaign player carries into the next level.
 struct s_persistent_campaign_weapon {
-    short rounds;
-    short loaded_rounds;
-    short inventory_rounds;
-    short age;
+    short damage_reporting_type;
+    short rounds_inventory;
+    short rounds_loaded;
+    short battery;
 };
 
 struct s_persistent_campaign_player {
@@ -56,13 +56,12 @@ struct game_options {
     long game_mode;
     union {
         signed char game_simulation;
-        signed char simulation_type;
         signed char simulation;
     };
     signed char game_network_type;
     short game_tick_rate;
     union {
-        unsigned char random_data[8];
+        unsigned char game_instance_bytes[8];
         unsigned __int64 game_instance;
     };
     unsigned long random_seed;                              // (generate_random_seed returns unsigned long; in_game compares it unsigned)

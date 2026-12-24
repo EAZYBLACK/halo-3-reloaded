@@ -5,32 +5,32 @@
 struct s_network_session_state_host_handoff
 {
     bool host_leaving;                                      // March assert
-    unsigned long peer_consideration_mask;
-    long handoff_mode;
-    bool stabilized;
-    long unknown;                   // zeroed with the state; newer than the March 2007 44-byte state; no reader is attested
-    unsigned long start_time;
+    unsigned long handoff_eligible_peer_mask;
+    long host_preference;
+    bool handoff_stable_state;
+    long host_handoff_entered_timestamp;                   // zeroed with the state; newer than the March 2007 44-byte state; no reader is attested
+    unsigned long handoff_selection_timestamp;
     long handoff_peer_index;
-    bool option1;                                           // change_local_state_host_handoff arguments
-    bool option2;
+    bool handoff_force_selection_for_game;                                           // change_local_state_host_handoff arguments
+    bool handoff_use_random_selection;
     bool handoff_initiated;
     unsigned long handoff_initiated_time;
-    unsigned long acknowledged_peer_mask;                   // replies OR in peer bits
+    unsigned long handoff_initiate_acknowledged_peer_flags;                   // replies OR in peer bits
     bool handoff_transition_sent;
     unsigned long handoff_transition_time;
 };
 
 struct s_network_session_state_host_reestablish
 {
-    long phase;
+    long reestablish_state;
     bool reestablish_host_leaving;                          // March assert
-    bool use_election;
+    bool reestablish_handoff_upon_establishment;
     long original_host_peer_index;
-    unsigned long start_time;
-    long reestablishment_mode;
-    unsigned long requested_peer_mask;
-    unsigned long acknowledged_peer_mask;
-    unsigned long left_peer_mask;                           // peers leaving during reestablishment
+    unsigned long reestablish_timestamp;
+    long reestablish_optional_peer_mask;
+    unsigned long reestablish_sent_peer_flags;
+    unsigned long reestablish_acknowledged_peer_flags;
+    unsigned long reestablish_leaving_peer_flags;                           // peers leaving during reestablishment
 };
 
 typedef char network_session_host_handoff_size[(sizeof(s_network_session_state_host_handoff) == 48) ? 1 : -1];

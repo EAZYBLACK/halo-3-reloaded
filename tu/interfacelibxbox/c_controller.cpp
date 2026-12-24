@@ -273,7 +273,7 @@ bool c_signed_in_users_watcher::have_users_changed()
         const c_controller_interface *controller = (const c_controller_interface *)&controller_globals().controllers[index];
         s_player_identifier identifier;
         memset(&identifier, 0, sizeof(identifier));
-        if (signin_state != 1 || controller->is_signed_in_to_live())
+        if (watched_state != 1 || controller->is_signed_in_to_live())
             (controller)->get_player_identifier(&identifier);
         if (memcmp(&identifier, &player_ids[index], sizeof(identifier)) != 0) {
             changed = true;
@@ -296,9 +296,9 @@ unsigned __int64 c_controller_interface::get_hash_bits(long)
     else
         blockKey = 0;
     key = blockKey;
-    if (object->hash_bits == 0 || key != object->hash_key) {
+    if (object->hash_bits == 0 || key != object->m_hash_bits_last_game_instance) {
         unsigned __int64 slotKey = 0;
-        object->hash_key = key;
+        object->m_hash_bits_last_game_instance = key;
         short index = object->user_index;
         if (index >= 0 && index < 4)
             slotKey = g_network_session_interface_local_users[index].xuid;
@@ -404,12 +404,12 @@ static __forceinline void network_session_interface_add_local_user(long user_ind
     s_network_session_interface_user_record *user = network_session_interface_get_local_user(user_index);
     for (unsigned long index = 0; index < 4; ++index)
     {
-        if (network_session_interface_get_local_user(index)->state == 12)
-            network_session_interface_get_local_user(index)->state = 0;
+        if (network_session_interface_get_local_user(index)->user_state == 12)
+            network_session_interface_get_local_user(index)->user_state = 0;
     }
     memset(user, 0, sizeof(*user));
-    user->state = 1;
-    memcpy(user->key, identifier, sizeof(*identifier));
+    user->user_state = 1;
+    memcpy(user->player_identifier, identifier, sizeof(*identifier));
 }
 
 class c_content_catalogue;
@@ -595,7 +595,7 @@ extern "C" unsigned long controller_get_signed_in_mask1()
         bool valid = controller->is_signed_in_to_machine() ||
                      controller->flags.test(_controller_state_temporary_bit);
         if (valid)
-            result |= controller->player_profile.campaign.primary_skulls_found;
+            result |= controller->player_profile.campaign.awarded_primary_skull_bitvector;
     }
     return result;
 }
@@ -610,7 +610,7 @@ extern "C" unsigned long controller_get_signed_in_mask()
         bool valid = controller->is_signed_in_to_machine() ||
                      controller->flags.test(_controller_state_temporary_bit);
         if (valid)
-            result |= controller->player_profile.campaign.secondary_skulls_found;
+            result |= controller->player_profile.campaign.awarded_secondary_skull_bitvector;
     }
     return result;
 }
@@ -730,7 +730,7 @@ void gamer_achievements_begin_retrieval(e_controller_index controller_index)
 static __forceinline bool network_session_interface_get_is_user_signed_in(long user_index)
 {
     bool signed_in = false;
-    const long state = network_session_interface_get_local_user(user_index)->state;
+    const long state = network_session_interface_get_local_user(user_index)->user_state;
     if (state > 0 && state <= 10)
         signed_in = true;
     return signed_in;
@@ -740,17 +740,17 @@ static __forceinline void network_session_interface_set_local_user_properties(lo
     bool silver_or_gold, bool online_enabled, bool online_restricted, bool can_use_file_share, bool can_use_friends_user_created_content)
 {
     s_network_session_interface_user_record *user = network_session_interface_get_local_user(user_index);
-    if (xuid != user->configuration.client.xuid || silver_or_gold != user->configuration.client.is_silver_or_gold_live || online_enabled != user->configuration.client.is_online_enabled ||
-        online_restricted != user->configuration.client.is_free_live_gold_account || can_use_file_share != user->configuration.client.is_user_created_content_allowed ||
-        can_use_friends_user_created_content != user->configuration.client.is_friend_created_content_allowed)
+    if (xuid != user->player_data.client.xuid || silver_or_gold != user->player_data.client.is_silver_or_gold_live || online_enabled != user->player_data.client.is_online_enabled ||
+        online_restricted != user->player_data.client.is_free_live_gold_account || can_use_file_share != user->player_data.client.is_user_created_content_allowed ||
+        can_use_friends_user_created_content != user->player_data.client.is_friend_created_content_allowed)
     {
-        user->configuration.client.xuid = xuid;
-        user->configuration.client.is_silver_or_gold_live = silver_or_gold;
-        user->configuration.client.is_online_enabled = online_enabled;
-        user->configuration.client.is_free_live_gold_account = online_restricted;
-        user->configuration.client.is_user_created_content_allowed = can_use_file_share;
-        user->configuration.client.is_friend_created_content_allowed = can_use_friends_user_created_content;
-        user->change_count++;
+        user->player_data.client.xuid = xuid;
+        user->player_data.client.is_silver_or_gold_live = silver_or_gold;
+        user->player_data.client.is_online_enabled = online_enabled;
+        user->player_data.client.is_free_live_gold_account = online_restricted;
+        user->player_data.client.is_user_created_content_allowed = can_use_file_share;
+        user->player_data.client.is_friend_created_content_allowed = can_use_friends_user_created_content;
+        user->player_update_number++;
     }
 }
 
@@ -773,7 +773,7 @@ void c_controller_interface::update_controller_properties()
     bool online_signed_in = online_has_signed_in_user(controller_index);
     bool session_signed_in = (get_user_index() >= 0 && get_user_index() < 4)
         ? network_session_interface_get_is_user_signed_in(get_user_index()) : false;
-    if (!session_signed_in && get_user_index() != -1 && network_session_interface_get_local_user(get_user_index())->state == 0)
+    if (!session_signed_in && get_user_index() != -1 && network_session_interface_get_local_user(get_user_index())->user_state == 0)
         this->user_index = -1;
 
     bool voice_device_connected = has_gamepad && voice_device_is_connected(controller_index);
@@ -923,7 +923,7 @@ __forceinline c_controller_interface::c_controller_interface() :
 {
     memset(display_name, 0, sizeof(display_name));
     hash_bits = 0;
-    hash_key = 0;
+    m_hash_bits_last_game_instance = 0;
     achievements.clear();
     achievements.clear();
 }

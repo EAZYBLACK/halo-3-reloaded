@@ -36,7 +36,7 @@
 namespace {
 static __forceinline unsigned long connection_time_get()
 {
-    if (g_network_time_globals.enabled) return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long connection_time_since(unsigned long time)

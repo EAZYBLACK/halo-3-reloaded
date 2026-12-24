@@ -22,8 +22,8 @@ void shoot(int hz,int id,float x,float y,float z,bool client) {
     game.options.game_simulation=client ? 4 : 5;
     scene.predicted=client;
     scene.objects[shooter].unit.player_index=1;
-    def.guided1=180;
-    def.reporting_type=def.damage_reporting_flags=11;
+    def.initial_velocity=180;
+    def.reporting_type=def.damage_reporting_type=11;
     def.targeting_flags=32;
     p.forward={x,y,z};
     p.damage_owner={shooter,1,1};
@@ -75,7 +75,7 @@ int main() {
             if(scene.hits!=expected || scene.contact_count!=(expected || mode==3))
                 std::cerr<<"mismatch "<<hz<<' '<<id<<' '<<mode<<' '<<hint<<' '<<distance<<' '
                          <<cy<<' '<<cz<<' '<<x<<' '<<y<<' '<<z<<" result "<<scene.hits<<' '<<scene.contact_count
-                         <<" pos "<<p.position.x<<' '<<p.position.y<<' '<<p.position.z<<'\n';
+                         <<" pos "<<p.relative_position.x<<' '<<p.relative_position.y<<' '<<p.relative_position.z<<'\n';
             assert(scene.hits==expected && scene.contact_count==(expected || mode==3));
             if(scene.hits) assert(scene.direct[0].data.shot_id==id);
             ++count[mode];

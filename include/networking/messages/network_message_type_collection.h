@@ -69,8 +69,8 @@ struct s_network_message_type_definition
     bool initialized;
     const char *name;
     long flags;
-    long minimum_size;
-    long maximum_size;
+    long message_size;
+    long message_size_maximum;
     void (*encode)(c_bitstream *, long, const void *);
     bool (*decode)(c_bitstream *, long, void *);
     bool (*compare)(long, void *, void *);

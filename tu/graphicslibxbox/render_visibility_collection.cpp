@@ -185,7 +185,7 @@ extern "C" char *render_visibility_get_cached_lod(long object_index)
     char *result = 0;
     long index = object_get_cached_render_state(object_index);
     if (index != -1)
-        result = &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->lod;
+        result = &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->last_level_of_detail_rendered;
     return result;
 }
 
@@ -245,7 +245,7 @@ extern "C" char *render_visibility_get_shader_state(long object_index)
     long index = object_get_cached_render_state(object_index);
     if (index != -1)
         result = reinterpret_cast<char *>(
-            &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->shader_info);
+            &datum_get_typed<s_visibility_cached_object_render_state>(g_cached_object_render_states, index)->render_info);
     return result;
 }
 
@@ -321,7 +321,7 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
         short instance_index = -1;
         object_header_datum *header = object_header_get(object_index);
         if (header->object_type == 6)
-            instance_index = (short)((s_scenery_object *)header->datum)->instance_index;
+            instance_index = (short)((s_scenery_object *)header->datum)->lightmap_object_index;
         info->scenery_instance_index = instance_index;
         real_matrix4x3 *node_matrices;
         long node_count;
@@ -434,10 +434,10 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
     render_visibility_collection_object_marker_begin();
 
     render_objects_static_lighting_hierarchy_levels levels;
-    levels.values[0] = 255;
-    levels.values[1] = 255;
-    levels.values[2] = shadow ? 255 : 0;
-    levels.values[3] = 255;
+    levels.lod_transparency[0] = 255;
+    levels.lod_transparency[1] = 255;
+    levels.lod_transparency[2] = shadow ? 255 : 0;
+    levels.lod_transparency[3] = 255;
     long hierarchy_index = render_objects_add_visible_hierarchy(object_index, &center, radius, view_index, lit, shadow, true, NONE,
         levels, false, false, NONE);
     if (hierarchy_index != NONE)

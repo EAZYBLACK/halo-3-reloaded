@@ -257,24 +257,24 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                 game_saved_film_reset_playback_speed();
                 break;
             case _film_control_set_start:
-                if (saved_film_get_save_state() != 3 || !saved_film_is_recording() || g_saved_film_recording_globals.state != 3)
+                if (saved_film_get_save_state() != 3 || !saved_film_is_recording() || g_saved_film_recording_globals.current_state != 3)
                     break;
                 if (!saved_film_set_snippet_start_tick())
                 {
-                    if (!g_saved_film_timer_globals.request_pending)
+                    if (!g_saved_film_timer_globals.playback_aborted)
                     {
-                        g_saved_film_timer_globals.request_pending = 1;
-                        g_saved_film_timer_globals.requested_state = 5;
+                        g_saved_film_timer_globals.playback_aborted = 1;
+                        g_saved_film_timer_globals.playback_abort_reason = 5;
                     }
                 }
                 else
                     saved_film_set_playback_rate(0.0f, 1);
                 break;
             case _film_control_set_end:
-                if (saved_film_get_save_state() != 6 || !saved_film_is_recording() || g_saved_film_recording_globals.state != 6 ||
+                if (saved_film_get_save_state() != 6 || !saved_film_is_recording() || g_saved_film_recording_globals.current_state != 6 ||
                     g_saved_film_playback_tick.value <= saved_film_get_target_tick())
                     break;
-                g_saved_film_recording_globals.state = 4;
+                g_saved_film_recording_globals.current_state = 4;
                 saved_film_set_playback_rate(0.0f, 1);
                 break;
             case _film_control_exit:
@@ -414,7 +414,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             if (button_name == _film_control_start_recording)
             {
                 bool enabled = game_is_in_progress() && tls_game_globals()->options.game_mode == 2 &&
-                    tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->local_player_count == 1 &&
+                    tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->active_output_user_count == 1 &&
                     saved_film_get_target_tick() == -1 && saved_film_get_current_tick() != 0 && controller_get_first_signed_in_non_guest() != -1;
                 if (!enabled)
                     item->set_enabled(false);
@@ -422,7 +422,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             if (button_name == _film_control_save_primary)
             {
                 bool enabled = game_is_in_progress() && tls_game_globals()->options.game_playback == 1 &&
-                    tls_player_mapping_globals()->local_player_count == 1;
+                    tls_player_mapping_globals()->active_output_user_count == 1;
                 if (!enabled)
                     item->set_enabled(false);
             }

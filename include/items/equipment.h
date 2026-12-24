@@ -18,15 +18,15 @@ extern "C" void terminal_activate_camera(long object_index);
 
 struct s_equipment_slot
 {
-    bool in_use;
-    bool active;
+    bool valid;
+    bool updated_this_tick;
     char spare_after_active[8 - 2];
     long start_time;
-    long identifier;
+    long datum_index;
     real_point3d center;
     float radius;
-    float speed;
-    union { long function; long point_count; };
+    float flash_radius;
+    long blip_count;
 };
 
 typedef char equipment_slot_start_time_offset[(offsetof(s_equipment_slot, start_time) == 8) ? 1 : -1];

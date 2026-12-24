@@ -12,7 +12,7 @@ struct s_model_target
     float targeting_relevance;
     float aoe_exclusion_radius;
     long flags;
-    float damage_modifier;
+    float lock_on_distance;
 };
 
 typedef char model_target_size[(sizeof(s_model_target) == 0x20) ? 1 : -1];

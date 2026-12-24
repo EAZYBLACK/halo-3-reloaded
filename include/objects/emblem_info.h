@@ -3,7 +3,7 @@
 
 // The emblem renderer's byte layout.
 struct emblem_info {
-    unsigned char foreground_emblem, background_emblem, flags;
+    unsigned char foreground_emblem, background_emblem, emblem_info_flags;
     signed char primary_color;
     signed char secondary_color;
     signed char background_color;

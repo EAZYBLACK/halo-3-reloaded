@@ -203,7 +203,7 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
         rec_shot_weapon(weapon_index);
     }
     bool riding = (unit->object.parent_object_index != NONE);
-    real_point3d pos = unit->object.position;
+    real_point3d pos = unit->object.relative_position;
     if (riding)
         object_get_origin(pl->unit_index, &pos);
     real_point3d eye = { pos.x, pos.y, pos.z + 0.6f };
@@ -234,7 +234,7 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
         const unit_datum *eu = (const unit_datum *)object_try_and_get_unsafe_and_verify_type(other->unit_index, _object_mask_unit);
         if (!eu)
             continue;
-        real_point3d chest = eu->object.position;
+        real_point3d chest = eu->object.relative_position;
         if (eu->object.parent_object_index != NONE)
             object_get_origin(other->unit_index, &chest);
         chest.z += 0.4f;

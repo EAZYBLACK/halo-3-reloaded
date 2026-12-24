@@ -180,7 +180,7 @@ void user_interface_update(float elapsed_seconds)
     _InterlockedExchangeAdd(&clock->milliseconds.value, (long)(elapsed_seconds * 1000.0f));
 #endif
     unsigned long milliseconds = clock->milliseconds.peek();
-    long player_count = tls_player_mapping_globals()->local_player_count;
+    long player_count = tls_player_mapping_globals()->active_output_user_count;
     bool player_count_changed = clock->active_user_count != player_count;
     clock->active_user_count = player_count;
     if (g_main_halt_requested)
@@ -271,7 +271,7 @@ const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void)
             int index = -1;
             switch (global_scenario->type) {
             case 0:
-                index = interface_tags->campaign.index;
+                index = interface_tags->singleplayer_scenario_user_interface_globals.index;
                 break;
             case 1:
                 index = interface_tags->multiplayer.index;
@@ -558,7 +558,7 @@ static __forceinline long user_interface_unit_pick_index()
   if (tls_game_globals()->options.game_mode != 3) {
     if (user_interface_unit_cinematic_in_progress())
       return 2;
-    if (tls_player_mapping_globals()->local_player_count > 1)
+    if (tls_player_mapping_globals()->active_output_user_count > 1)
       return 2;
   }
   return 7;
@@ -675,8 +675,8 @@ void user_interface_initialize_for_new_map(void)
     g_message_globals.initialize_for_new_map();
     g_gui_error_manager.initialize_for_new_map();
     if (tls_game_globals()->options.game_mode == 3) {
-        g_gui_custom_bitmap_storage_data.buffer_size = 0xa00000;
-        g_gui_custom_bitmap_storage_data.buffer = user_interface_malloc_tracked(0xa00000, 0, 0);
+        g_gui_custom_bitmap_storage_data.d3dx_scratch_buffer_length = 0xa00000;
+        g_gui_custom_bitmap_storage_data.d3dx_scratch_buffer = user_interface_malloc_tracked(0xa00000, 0, 0);
     }
     zero = 0;
     g_window_manager.m_fade = visibility_projections_and_volumes_zero;
@@ -753,8 +753,8 @@ extern "C" void user_interface_get_number_of_render_windows(long user,long *__re
   long window = player_get_user_from_controller(user_interface_controller_get_rumble_enabled(user));
   if(window<0 || window>=count) window=0;
   const view_config *view=&splitscreen_view_config(rasterizer_main_get_video_mode()->fIsWideScreen!=0,count,window);
-  *horizontal = view->x1-view->x0>0.5f ? 1:2;
-  *vertical = view->y1-view->y0>0.5f ? 1:2;
+  *horizontal = view->right-view->left>0.5f ? 1:2;
+  *vertical = view->bottom-view->top>0.5f ? 1:2;
  } else {
   *horizontal=1;
   *vertical=1;
@@ -778,10 +778,10 @@ extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storag
         c_gui_custom_bitmap_storage_item *item = &slot->item;
         gui_custom_bitmap_storage_release_texture(item);
         internal_critical_section_enter(20);
-        void *buffer = (void *)item->m_requested_size;
+        void *buffer = (void *)item->m_bitmap_pixel_buffer_allocation;
         if (buffer != 0) {
           user_interface_free(buffer);
-          item->m_requested_size = 0;
+          item->m_bitmap_pixel_buffer_allocation = 0;
         }
         item->m_initialized = false;
         _InterlockedDecrement(&g_synch_globals.critical_sections[20].lock_count.value);
@@ -795,9 +795,9 @@ extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storag
     if (freed)
       SwitchToThread();
   } while (freed);
-  if (storage->buffer != 0) {
-    user_interface_free(storage->buffer);
-    storage->buffer = 0;
+  if (storage->d3dx_scratch_buffer != 0) {
+    user_interface_free(storage->d3dx_scratch_buffer);
+    storage->d3dx_scratch_buffer = 0;
   }
 }
 
@@ -808,7 +808,7 @@ void user_interface_dispose(void)
   if (network_life_cycle_globals_get()->initialized != 0) {
     c_network_session *session = network_life_cycle_globals_get()->manager.m_target_squad_session;
     if (session != 0 && !session->disconnected()) {
-      session->m_disconnect_reestablish_state = 1;
+      session->m_disconnection_policy = 1;
       session->disconnect();
     }
   }
@@ -866,7 +866,7 @@ extern "C" void user_interface_render_windows(
     {
         struct user_interface_safe_area
         {
-            float margin;
+            float fraction;
             unsigned long color;
         } safe_areas[] = {
             { 0.0f, 0xffff0000 },
@@ -879,13 +879,13 @@ extern "C" void user_interface_render_windows(
         for (unsigned long index = 0; index < NUMBEROF(safe_areas); index++)
         {
             point2d points[5];
-            points[0].x = (short)(safe_areas[index].margin * width);
-            points[0].y = (short)(safe_areas[index].margin * height);
+            points[0].x = (short)(safe_areas[index].fraction * width);
+            points[0].y = (short)(safe_areas[index].fraction * height);
             points[1].x = points[0].x;
-            points[1].y = (short)((1.0f - safe_areas[index].margin) * height - 1.0f);
-            points[2].x = (short)((1.0f - safe_areas[index].margin) * width - 1.0f);
-            points[2].y = (short)((1.0f - safe_areas[index].margin) * height - 1.0f);
-            points[3].x = (short)((1.0f - safe_areas[index].margin) * width - 1.0f);
+            points[1].y = (short)((1.0f - safe_areas[index].fraction) * height - 1.0f);
+            points[2].x = (short)((1.0f - safe_areas[index].fraction) * width - 1.0f);
+            points[2].y = (short)((1.0f - safe_areas[index].fraction) * height - 1.0f);
+            points[3].x = (short)((1.0f - safe_areas[index].fraction) * width - 1.0f);
             points[3].y = points[0].y;
             points[4].x = points[0].x;
             points[4].y = points[0].y;

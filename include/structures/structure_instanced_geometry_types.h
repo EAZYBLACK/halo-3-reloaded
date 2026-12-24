@@ -7,14 +7,14 @@
 
 struct s_structure_instanced_geometry_resource {
     unsigned long checksum;
-    real_point3d bounding_sphere_offset;
+    real_point3d bounding_sphere_center;
     float bounding_sphere_radius;
-    collision_bsp collision_info;
+    collision_bsp bsp;
     s_tag_block render_bsp;
     s_tag_block collision_mopp_codes;
     s_tag_block breakable_surface_sets;
-    s_tag_block surface_to_triangle_mapping;
-    s_tag_block mopp_reorder_table;
+    s_tag_block structure_surfaces;
+    s_tag_block structure_surface_to_triangle_mappings;
     short mesh_index;
     short compression_index;
     float global_lightmap_resolution_scale;

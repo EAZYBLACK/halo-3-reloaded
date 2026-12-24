@@ -640,7 +640,7 @@ extern "C" void gui_selected_items_unpack_metadata(s_gui_selected_items_block *m
 {
     memset(metadata, 0, sizeof(*metadata));
     metadata->unique_id = packed->unique_id;
-    ustrnzcpy_inline(metadata->name, packed->name, 16);
+    ustrnzcpy_inline(metadata->display_name, packed->display_name, 16);
     ::utf8_string_to_wchar_string((utf8 const *)packed->description, (wchar_t *)((unsigned short *)metadata->description), 128, (long *)(0));
     csstrnzcpy(metadata->author, packed->author, 16);
     metadata->file_type = packed->file_type;
@@ -651,9 +651,9 @@ extern "C" void gui_selected_items_unpack_metadata(s_gui_selected_items_block *m
     metadata->length_seconds = packed->length_seconds;
     metadata->campaign_id = packed->campaign_id;
     metadata->map_id = packed->map_id;
-    metadata->game_engine_type = packed->game_engine_type;
+    metadata->game_engine_index = packed->game_engine_index;
     metadata->campaign_difficulty = packed->campaign_difficulty;
-    metadata->campaign_insertion_point = packed->campaign_insertion_point;
+    metadata->hopper_id = packed->hopper_id;
     metadata->campaign_survival_enabled = packed->campaign_survival_enabled;
     metadata->game_id = packed->game_id;
 }
@@ -773,7 +773,7 @@ extern "C" bool content_catalogue_get_item_display_name(const c_content_catalogu
             *display_name = 0;
             if (item->is_valid()) {
                 c_saved_game_scope_lock item_lock;
-                ustrnzcpy(display_name, item->metadata.name, size);
+                ustrnzcpy(display_name, item->metadata.display_name, size);
             }
             result = *display_name != 0;
         }
@@ -1118,7 +1118,7 @@ extern "C" int content_catalogue_is_name_available(c_content_catalogue *catalogu
         if (count > 0) {
             long *unique_id = unique_ids;
             do {
-                if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, *unique_id, &level) && _wcsicmp(name, level.display_name) == 0) {
+                if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, *unique_id, &level) && _wcsicmp(name, level.name) == 0) {
                     found = true;
                     break;
                 }

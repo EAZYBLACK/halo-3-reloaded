@@ -413,7 +413,7 @@ static void director_tick(long now)
         m.unit = p.unit;
         m.pos = p.pos;
         m.riding = u->object.parent_object_index != NONE;
-        m.velocity = u->object.linear_velocity;
+        m.velocity = u->object.translational_velocity;
         const auto &b = g_brains[i];
         m.delayed = p.bot && b.last_unit_index == p.unit && director_fresh(now, b.stuck_last_tick, 90);
         if (places_ready() && !m.riding) {

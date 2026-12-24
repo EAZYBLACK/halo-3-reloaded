@@ -9,10 +9,10 @@
 struct s_blf_chunk_author_data
 {
     s_blf_header header;
-    char build_name[16];
-    unsigned __int64 build_identifier;
+    char program_name[16];
+    unsigned __int64 program_build_number;
     char build_string[28];
-    char author_name[16];
+    char user[16];
 };
 
 struct s_blf_chunk_author : s_blf_chunk_author_data
@@ -21,10 +21,10 @@ struct s_blf_chunk_author : s_blf_chunk_author_data
     __forceinline void initialize()
     {
         header.setup('athr', sizeof(*this), 3, 1);
-        memset(build_name, 0, sizeof(build_name));
-        build_identifier = 0;
+        memset(program_name, 0, sizeof(program_name));
+        program_build_number = 0;
         memset(build_string, 0, sizeof(build_string));
-        memset(author_name, 0, sizeof(author_name));
+        memset(user, 0, sizeof(user));
     }
 };
 #pragma pack(pop)

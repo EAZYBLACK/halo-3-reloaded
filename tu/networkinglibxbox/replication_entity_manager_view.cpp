@@ -149,14 +149,14 @@ void c_replication_entity_manager_view::reset()
     }
     for (long index = 0; index < 1024; index++) {
         if (entries[index].state != _replication_entity_view_state_none) {
-            long entity_index = entries[index].id;
+            long entity_index = entries[index].entity_index;
             s_replication_entity_data *entity = entity_manager->get_entity(entity_index);
             if (entity->deletion_mask & (1 << view_index)) {
                 entity->deletion_mask &= ~(1 << view_index);
                 entity_manager->acknowledge_entity_deletion(view_index, entity_index);
             }
             entries[index].state = _replication_entity_view_state_none;
-            entries[index].id = -1;
+            entries[index].entity_index = -1;
             entries[index].flags.clear();
         }
     }
@@ -243,7 +243,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
 {
     bool success = false;
     unsigned long written_mask = 0;
-    long entity_index = entries[absolute_index].id;
+    long entity_index = entries[absolute_index].entity_index;
     packet->push_position();
     packet->write_integer("code", 1, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
@@ -278,7 +278,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
 bool c_replication_entity_manager_view::write_deletion_to_packet(long absolute_index, const void *data, c_bitstream * __restrict packet, long bits_reserved)
 {
     bool success = false;
-    long entity_index = entries[absolute_index].id;
+    long entity_index = entries[absolute_index].entity_index;
     packet->push_position();
     packet->write_integer("code", 2, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
@@ -298,7 +298,7 @@ bool c_replication_entity_manager_view::write_update_to_packet(long absolute_ind
     bool success = false;
     bool wrote = false;
     unsigned long written_mask = 0;
-    long entity_index = entries[absolute_index].id;
+    long entity_index = entries[absolute_index].entity_index;
     packet->push_position();
     packet->write_integer("code", 3, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
@@ -349,13 +349,13 @@ void c_replication_entity_manager_view::record_entity_update(long entity_index, 
     entries[absolute_index].update_mask &= ~update_mask;
 #if !defined(_XBOX) || defined(__clang__)
     if (port_diag_enabled()) {
-        const unsigned prior = entries[absolute_index].last_update_time;
+        const unsigned prior = entries[absolute_index].update_timestamp;
         const unsigned interval = prior ? (unsigned)network_time_get() - prior : 0;
         if (prior && interval < 0x80000000u) PD_MAX(PM_REPLICATION_MAX_MS, interval);
         PD_EVENT(PD_ENTITY, absolute_index, update_mask, prior ? (int)interval : -1, fatal_error);
     }
 #endif
-    entries[absolute_index].last_update_time = network_time_get();
+    entries[absolute_index].update_timestamp = network_time_get();
     if (entries[absolute_index].state == _replication_entity_view_state_active && entries[absolute_index].update_mask == 0) {
         --statistics.updates_pending;
         set_pending_update(absolute_index, false);
@@ -406,7 +406,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
         case 2:
             break;
         case 3: {
-            if (entries[absolute_index].id == entity_index && (unsigned short)entries[absolute_index].state == _replication_entity_view_state_active) {
+            if (entries[absolute_index].entity_index == entity_index && (unsigned short)entries[absolute_index].state == _replication_entity_view_state_active) {
                 result = entity_manager->get_client()->c_simulation_entity_database::read_update_from_packet(
                     entity_index, &data.entity_update_mask, 8, &block_count, blocks, packet);
             } else result = _network_read_result_discard;
@@ -470,7 +470,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
     }
     case 2:
         if (entries[absolute].state != _replication_entity_view_state_none
-            && entries[absolute].id == index
+            && entries[absolute].entity_index == index
             && entries[absolute].state == _replication_entity_view_state_active) {
             set_state(index, _replication_entity_view_state_none);
             c_replication_entity_manager::replication_entity_manager_view_notify_delete_remote_entity(entity_manager, index, false);
@@ -491,7 +491,7 @@ bool c_replication_entity_manager_view::handle_incoming_creation(long entity_ind
     bool result = false;
     unsigned long absolute_index = entity_index & 0x3ff;
     if (entries[absolute_index].state != _replication_entity_view_state_none) {
-        long existing_entity_index = entries[absolute_index].id;
+        long existing_entity_index = entries[absolute_index].entity_index;
         bool replace = true;
         unsigned char seed = (unsigned char)((unsigned long)entity_index >> 28);
         unsigned char existing_seed = (unsigned char)((unsigned long)existing_entity_index >> 28);
@@ -577,12 +577,12 @@ void c_replication_entity_manager_view::set_state(long id, e_replication_entity_
         }
     }
     if (state == 0) {
-        entry->id = -1;
+        entry->entity_index = -1;
         entry->flags.clear();
     } else if (manager->entries[index].state == 0) {
-        manager->entries[index].id = id;
+        manager->entries[index].entity_index = id;
         manager->entries[index].update_mask = 0;
-        manager->entries[index].last_update_time = 0;
+        manager->entries[index].update_timestamp = 0;
     }
     manager->entries[index].state = state;
 }
@@ -718,7 +718,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                         // match: 0x431360: const reference binding preserves temporary lifetime
                         const unsigned long &state_value = (unsigned short)state_word;
                         if (state_value == 3) {
-                            long entity_index = entries[absolute_index].id;
+                            long entity_index = entries[absolute_index].entity_index;
                             long entity_slot = entity_index & 1023;
                             if (entity_manager->m_entity_data[entity_slot].deletion_mask & view_mask) {
                                 replication_entity_manager_view_initialize_request(
@@ -738,7 +738,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                                 const s_simulation_entity *update_entity = &update_database->entity_data[entity_slot];
                                 c_simulation_entity_definition *const update_definition = update_database->type_collection[update_entity->entity_type + 1];
                                 long size = replication_entity_manager_view_update_requirements(update_entity, update_definition,
-                                    entries[absolute_index].update_mask, entries[absolute_index].last_update_time,
+                                    entries[absolute_index].update_mask, entries[absolute_index].update_timestamp,
                                     (const s_simulation_view_telemetry_data *)data, &request->priority);
                                 if (size != -1) {
                                     request->minimum_bits_required = size + 17;
@@ -746,7 +746,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                                 }
                             }
                         } else {
-                            long creation_entity_index = entries[absolute_index].id;
+                            long creation_entity_index = entries[absolute_index].entity_index;
                             replication_entity_manager_view_initialize_request(
                                 request, absolute_index, 1, m_client_index);
                             long size = entity_manager->get_client()->c_simulation_entity_database::calculate_creation_requirements(

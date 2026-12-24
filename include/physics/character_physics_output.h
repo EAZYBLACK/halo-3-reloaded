@@ -25,9 +25,9 @@ struct s_character_physics_update_output_datum {
     real_vector3d forward;
     real_vector3d up;
     real_matrix3x3 localized_physics_space_rotation; // (ground update copies its support rotation)
-    bool origin_valid;
+    bool is_origin_translated_flag;
     real_point3d origin;
-    real_vector3d previous_external_velocity;
+    real_vector3d surface_velocity;
 };
 
 typedef char char_phys_output_size[(sizeof(s_character_physics_update_output_datum) == 0x70) ? 1 : -1];

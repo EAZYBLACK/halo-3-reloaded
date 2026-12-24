@@ -513,7 +513,7 @@ int swap_resource(const s_port_resource_zone_view *view, uint32_t resource_index
         record_error(stats, resource_index, k_port_resource_swap_error_unknown_type, type ? load_u32(type) : 0);
         return 0;
     }
-    // control data: zone->fixup_information (size +0x13c, address +0x148) + data_offset
+    // control data: zone->naive_control_data (size +0x13c, address +0x148) + data_offset
     const uint32_t fixup_information_size = load_u32(view->zone + 0x13c);
     const uint8_t *fixup_information = view_at(view, load_u32(view->zone + 0x148), fixup_information_size);
     const uint32_t root = load_u32(entry + 0x24);

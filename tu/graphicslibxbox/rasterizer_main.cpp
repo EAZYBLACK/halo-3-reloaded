@@ -1028,9 +1028,9 @@ extern "C" {
 
 static __forceinline void rasterizer_main_lens_flares_reset()
 {
-    g_lens_flare_globals.entry_count = 0;
-    memset(g_lens_flare_globals.buckets, 0, sizeof(g_lens_flare_globals.buckets));
-    memset(g_lens_flare_globals.links, 0xffff, sizeof(g_lens_flare_globals.links));
+    g_lens_flare_globals.total_count = 0;
+    memset(g_lens_flare_globals.hash_entry_count, 0, sizeof(g_lens_flare_globals.hash_entry_count));
+    memset(g_lens_flare_globals.original_hash_entry, 0xffff, sizeof(g_lens_flare_globals.original_hash_entry));
 }
 
 static __forceinline void rasterizer_main_reset_color_tweaking()
@@ -1046,7 +1046,7 @@ static __forceinline void rasterizer_main_profile_initialize_for_new_map()
 {
     s_effect_render_globals *globals = g_effect_render_globals;
     if (globals) {
-        globals->render_unknown0 = true;
+        globals->motion_blur_enabled = true;
         globals->camera_relative = true;
         globals->patchy_fog = true;
         globals->first_person_hidden = true;
@@ -1075,7 +1075,7 @@ void c_rasterizer::dispose_from_old_map()
         rasterizer_main_lens_flares_reset();
         c_atmosphere_fog_interface::disable_atmosphere();
         rasterizer_main_reset_color_tweaking();
-        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->count = 0;
+        ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
     }
 }
 
@@ -2877,7 +2877,7 @@ static __forceinline void rasterizer_main_initialize_profile_storage()
 {
     g_effect_render_globals = static_cast<s_effect_render_globals *>(g_effect_render_globals_allocator.reserve_memory(
         "rasterizer game states", 0, 0x208, 0));
-    g_effect_render_globals->render_unknown0 = true;
+    g_effect_render_globals->motion_blur_enabled = true;
     g_effect_render_globals->camera_relative = true;
     g_effect_render_globals->patchy_fog = true;
     g_effect_render_globals->first_person_hidden = true;

@@ -100,8 +100,8 @@ static __forceinline float character_physics_mode_ground_adhesion(const s_charac
     float speed = magnitude3d(vector);
     float adhesion = maximum * (speed * 0.45454544f);
     adhesion = PIN(adhesion, minimum, maximum);
-    if (input->ground_adhesion > 0.0f)
-        adhesion *= input->ground_adhesion;
+    if (input->adhesion_velocity_scale > 0.0f)
+        adhesion *= input->adhesion_velocity_scale;
     return adhesion;
 }
 }
@@ -251,7 +251,7 @@ void c_character_physics_mode_ground_datum::update_internal(
     bool input_gravity = (input->flags & (1 << 4)) != 0;
     bool apply_gravity = input_gravity;
 #if !defined(_XBOX) || defined(__clang__)
-    PD_EVENT(PD_SURFACE, input->havok_component_index & 0xffff, pd_scaled(input->ground_friction, 1000),
+    PD_EVENT(PD_SURFACE, input->havok_component_index & 0xffff, pd_scaled(input->stun_fraction, 1000),
              apply_friction, (snap_to_ground ? 1 : 0) | (airborne ? 2 : 0) | (input_gravity ? 4 : 0));
 #endif
     // written but never read, as in the March source; c2 numbers these symbols
@@ -262,9 +262,9 @@ void c_character_physics_mode_ground_datum::update_internal(
     {
         real_vector3d left;
         real_vector3d scaled;
-        character_physics_mode_ground_cross_product3d_ordered(&input->up, &input->desired_velocity, &left);
+        character_physics_mode_ground_cross_product3d_ordered(&input->up, &input->movement_forward, &left);
         scale_vector3d(&input->acceleration, input->scale, &scaled);
-        scale_vector3d(&input->desired_velocity, scaled.i, &output->velocity);
+        scale_vector3d(&input->movement_forward, scaled.i, &output->velocity);
         point_from_line3d(&output->velocity, &left, scaled.j, &output->velocity);
         point_from_line3d(&output->velocity, &input->up, scaled.k, &output->velocity);
         apply_gravity = false;
@@ -274,8 +274,8 @@ void c_character_physics_mode_ground_datum::update_internal(
         real_vector2d desired;
         real_vector3d delta;
         real_vector3d clipped;
-        desired.i = input->acceleration.i * input->desired_velocity.i - input->acceleration.j * input->desired_velocity.j;
-        desired.j = input->acceleration.i * input->desired_velocity.j + input->acceleration.j * input->desired_velocity.i;
+        desired.i = input->acceleration.i * input->movement_forward.i - input->acceleration.j * input->movement_forward.j;
+        desired.j = input->acceleration.i * input->movement_forward.j + input->acceleration.j * input->movement_forward.i;
         scale_vector2d(&desired, input->scale, &desired);
         delta.i = desired.i - vector->i;
         delta.j = desired.j - vector->j;
@@ -301,7 +301,7 @@ void c_character_physics_mode_ground_datum::update_internal(
         {
             real_vector3d forward;
             real_vector3d left;
-            memcpy(&forward, &input->desired_velocity, sizeof(forward));
+            memcpy(&forward, &input->movement_forward, sizeof(forward));
             character_physics_mode_ground_cross_product3d_ordered(&input->ground_plane, &forward, &left);
             if (::normalize3d(&left) == 0.0f)
             {
@@ -321,9 +321,9 @@ void c_character_physics_mode_ground_datum::update_internal(
         }
         else if (input->ground_plane.k > 0.001f)
         {
-            direction.i = input->acceleration.i * input->desired_velocity.i - input->acceleration.j * input->desired_velocity.j;
+            direction.i = input->acceleration.i * input->movement_forward.i - input->acceleration.j * input->movement_forward.j;
             ground_i = direction.i;
-            direction.j = input->acceleration.i * input->desired_velocity.j + input->acceleration.j * input->desired_velocity.i;
+            direction.j = input->acceleration.i * input->movement_forward.j + input->acceleration.j * input->movement_forward.i;
             ground_j = direction.j;
             direction.k = input->acceleration.k - (direction.i * input->ground_plane.i + direction.j * input->ground_plane.j) / input->ground_plane.k;
             ::normalize3d(&direction);
@@ -382,14 +382,14 @@ void c_character_physics_mode_ground_datum::update_internal(
             apply_gravity = false;
         else if (snap_to_ground)
             apply_gravity = false;
-        if (!input->ground_contact && !character_physics_mode_ground_adhesion_forces_disabled())
+        if (!input->affected_by_phantom_this_tick && !character_physics_mode_ground_adhesion_forces_disabled())
         {
             point_from_line3d(&result, &input->ground_plane, -character_physics_mode_ground_adhesion(input, vector), &result);
         }
         if (apply_friction)
         {
-            result.i *= 1.0f - input->ground_friction;
-            result.j *= 1.0f - input->ground_friction;
+            result.i *= 1.0f - input->stun_fraction;
+            result.j *= 1.0f - input->stun_fraction;
         }
         if (apply_gravity)
             result.k -= input->gravity * character_physics_mode_ground_game_tick_length();
@@ -404,9 +404,9 @@ void c_character_physics_mode_ground_datum::update_internal(
             real_vector3d external;
             real_vector3d limited;
             subtract_vectors3d(&input->acceleration, &m_last_animation_velocity, &change);
-            add_vectors3d(&change, &output->previous_external_velocity, &change);
+            add_vectors3d(&change, &output->surface_velocity, &change);
             float maximum_change = magnitude3d(&change);
-            subtract_vectors3d(&input->external_velocity, &output->previous_external_velocity, &external);
+            subtract_vectors3d(&input->external_velocity, &output->surface_velocity, &external);
             subtract_vectors3d(&output->velocity, &external, &limited);
             limit3d(&limited, maximum_change + k_character_physics_mode_ground_acceleration_limit_padding);
             add_vectors3d(&external, &limited, &output->velocity);
@@ -595,9 +595,9 @@ static __forceinline bool character_physics_mode_ground_vehicle_is_stopped(void 
     case _vehicle_type_guardian:
         return false;
     case _vehicle_type_human_jeep:
-        return ((c_vehicle_type_human_jeep *)state)->stop_counter.calculate_fraction(index) == 1.0f;
+        return ((c_vehicle_type_human_jeep *)state)->stop_ticks.calculate_fraction(index) == 1.0f;
     case _vehicle_type_chopper:
-        return ((c_vehicle_type_chopper *)state)->stop_counter.calculate_fraction(index) == 1.0f;
+        return ((c_vehicle_type_chopper *)state)->stop_ticks.calculate_fraction(index) == 1.0f;
     default:
         // match: 0xf72f0: unreachable hint omits the cmplwi-9 vehicle-type range check and default epilog before the stopped-vehicle jump table.
         __assume(0);
@@ -661,7 +661,7 @@ void c_character_physics_mode_ground_datum::update(s_character_physics_update_ou
         *character_physics_mode_ground_output_rotation(output) = rotation;
     }
     if (grounded || localized) {
-        output->previous_external_velocity = ground_velocity;
+        output->surface_velocity = ground_velocity;
         subtract_vectors3d(&external_velocity, &ground_velocity, &external_velocity);
         *character_physics_mode_ground_output_rotation(output) = rotation;
         if (localized && m_ground_physics_update_ticks > 1)
@@ -863,7 +863,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
             contact_point_iterator.next();
         }
     }
-    if (physics_input->ground_havok_component_index != -1)
+    if (physics_input->last_support_havok_component_index != -1)
     {
         c_havok_contact_point_iterator contact_point_iterator(havok_component->m_object_index, false);
         while (contact_point_iterator.valid())
@@ -874,8 +874,8 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
             {
                 bool contact_matches_ground =
-                    (physics_input->ground_havok_component_index == contact_point->m_contact_havok_component_index &&
-                    physics_input->ground_rigid_body_index == contact_point->m_other_rigid_body_index) ? true : false;
+                    (physics_input->last_support_havok_component_index == contact_point->m_contact_havok_component_index &&
+                    physics_input->last_support_rigid_body_index == contact_point->m_other_rigid_body_index) ? true : false;
                 real_vector3d contact_normal;
                 character_physics_mode_ground_copy_contact_normal(contact_point, &contact_normal);
                 if (snap_to_ground)
@@ -953,8 +953,8 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                         ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
                     {
                         if ((physics_input->flags & (1 << 1)) == 0 ||
-                            physics_input->ground_havok_component_index == -1 ||
-                            physics_input->ground_havok_component_index == contact_point->m_contact_havok_component_index)
+                            physics_input->last_support_havok_component_index == -1 ||
+                            physics_input->last_support_havok_component_index == contact_point->m_contact_havok_component_index)
                         {
                             real_vector3d contact_normal;
                             character_physics_mode_ground_copy_contact_normal(contact_point, &contact_normal);
@@ -1132,7 +1132,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
             float velocity_dot = dot_product3d(&input->up, &contact_normal);
             float linear_velocity_dot = -dot_product3d(linear_velocity, &contact_normal);
             float forward_dot = -dot_product3d(&input->aiming, &contact_normal) * input->throttle.i;
-            bool ground = ((stick_to_ground && input->ground_enabled) || climbable) && !(forward_dot < -0.001f && !stick_to_ground);
+            bool ground = ((stick_to_ground && input->simple_ground_plane_calculation) || climbable) && !(forward_dot < -0.001f && !stick_to_ground);
             if (velocity_dot > fastest_velocity_dot)
             {
                 fastest_contact_point_reference = *contact_point_iterator.get_reference();
@@ -1184,7 +1184,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
             real_vector3d ground_plane;
             s_havok_contact_point_reference contact_point_reference;
             if (calculate_ground_contact(input, localized_physics_space, linear_velocity, &ground_plane, &contact_point_reference,
-                    &m_landing_velocity, &output->material))
+                    &m_landing_velocity, &output->bumped_object_index))
             {
                 set_contact(input->havok_component_index, &fastest_contact_point_reference, &ground_plane);
 #if !defined(_XBOX) || defined(__clang__)

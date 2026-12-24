@@ -44,7 +44,7 @@ long game_get_grenade_type_index_from_item_defintion(long item_definition_index)
     s_game_globals *globals = global_game_globals;
     for (long index = 0; index < globals->grenades.s_tag_block::count; index++) {
         if (grenade_block_get_element(globals->grenades.s_tag_block::count, (s_grenade_definition *)globals->grenades.address, index)
-                ->equipment.index == item_definition_index)
+                ->item.index == item_definition_index)
         {
             grenade_type_index = index;
             break;

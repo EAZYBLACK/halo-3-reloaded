@@ -291,7 +291,7 @@ bool collision_bsp_test_vector(unsigned long flags, const collision_bsp *bsp, co
     data.vector = vector;
     data.result = result;
     data.materials = materials;
-    result->fraction = MAX(max_t, 0.0f);
+    result->t = MAX(max_t, 0.0f);
     result->leaf_count = 0;
     data.leaf_index = NONE;
     data.last_contents = 0;
@@ -324,7 +324,7 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index
             if (collision_bsp_test_vector_recursive(data, collision_bsp_bsp3d_node_get_child_index(node, !front), t0, t))
                 return true;
 
-            if (data->result->fraction <= t)
+            if (data->result->t <= t)
                 return false;
 
             data->plane_index = (short)node->plane;
@@ -371,7 +371,7 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index
             const collision_surface *surface = &((const collision_surface *)data->bsp->surfaces.address)[surface_index];
             if ((!(surface->flags & 2) || !(data->flags & 8)) && (!(surface->flags & 8) || !(data->flags & 16)))
             {
-                data->result->fraction = t0;
+                data->result->t = t0;
                 data->result->plane = &((const real_plane3d *)data->bsp->planes.address)[data->plane_index];
                 data->result->leaf_index = test_leaf_index;
                 data->result->surface_index = surface_index;

@@ -50,9 +50,9 @@ static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
 // match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_emblem_render_info; without it regs recolor r10/r11 and std hoists above lbz
 bool emblem_set_render_constants_for_emblem(const emblem_info *__restrict info) {
     g_emblem_render_info = *info;
-    bool background = !emblems_test(&info->flags, 0);
-    bool primary = emblems_test(&info->flags, 1);
-    bool secondary = emblems_test(&info->flags, 2);
+    bool background = !emblems_test(&info->emblem_info_flags, 0);
+    bool primary = emblems_test(&info->emblem_info_flags, 1);
+    bool secondary = emblems_test(&info->emblem_info_flags, 2);
     fRGBA color;
     color = fRGBA(emblems_player_color(info->background_color), background ? 1.0f : 0.0f);
     real_vector4d background_constant;

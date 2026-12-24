@@ -113,7 +113,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
         parameters->m_parameters.matchmaking_hopper.get_allowed())
     {
         const s_replicated_life_cycle_matchmaking_progress *status = parameters->m_parameters.matchmaking_progress.get();
-        if (status->type == _life_cycle_matchmaking_progress_configuring_match)
+        if (status->progress_type == _life_cycle_matchmaking_progress_configuring_match)
         {
             progress->progress_type = _life_cycle_matchmaking_progress_configuring_match;
             progress->configuring_match = status->configuring_match;
@@ -135,7 +135,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
                 progress->lobby_type = lobby->map_id;
                 progress->game_engine_index = game_variant->game_engine_index;
                 prepare_map_ustrnzcpy((wchar *)progress->game_variant_name, (const wchar *)game_variant->get_name(), 32);
-                prepare_map_ustrnzcpy((wchar *)progress->map_variant_name, (const wchar *)map_variant->m_metadata.name, 32);
+                prepare_map_ustrnzcpy((wchar *)progress->map_variant_name, (const wchar *)map_variant->m_metadata.display_name, 32);
             }
             else
             {
@@ -152,14 +152,14 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
                 if (hopper->hoppers[map_index].identifier == hopper_map->hopper_identifier)
                 {
                     ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name,
-                        (wchar_t *)(progress->map_name), 32, (long *)(NULL));
+                        (wchar_t *)(progress->hopper_name), 32, (long *)(NULL));
                     break;
                 }
             }
-            progress->map_flags = hopper_map->is_ranked;
-            progress->map_options = hopper_map->team_game;
+            progress->hopper_is_ranked_value = hopper_map->is_ranked;
+            progress->hopper_is_team_value = hopper_map->team_game;
             progress->squad_player_count = squad_session->get_session_membership()->get_player_count();
-            progress->group_player_count = membership->get_player_count();
+            progress->current_group_player_count = membership->get_player_count();
         }
     }
 }
@@ -171,8 +171,8 @@ extern "C" {
 
 static __forceinline unsigned long prepare_map_network_time_get()
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 
@@ -263,19 +263,19 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
         }
 #endif
         long countdown_start = m_countdown_start_time;
-        bool time_enabled = g_network_time_globals.enabled;
+        bool time_enabled = g_network_time_globals.time_locked;
         long time;
         unsigned long network_time;
         if (time_enabled)
         {
-            network_time = g_network_time_globals.time;
+            network_time = g_network_time_globals.time_locked_timestamp;
             time = network_time;
         }
         else
         {
             time = GetTickCount();
-            network_time = g_network_time_globals.time;
-            time_enabled = g_network_time_globals.enabled;
+            network_time = g_network_time_globals.time_locked_timestamp;
+            time_enabled = g_network_time_globals.time_locked;
         }
         long zero = 0;
         long seconds_remaining = g_network_configuration.matchmaking_veto_countdown -
@@ -646,11 +646,11 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
 
 static __forceinline void prepare_map_initialize_http_url(s_network_http_buffer_url *url)
 {
-    url->name[0] = 0;
+    url->url_string[0] = 0;
     url->service_type = 0;
-    url->cache_mode = 0;
+    url->cachable_type = 0;
     url->lifetime_seconds = 600;
-    url->queue_type = 0;
+    url->request_type = 0;
     online_url_set_base_path((c_online_url_string *)url);
 }
 
@@ -672,9 +672,9 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
         s_network_http_buffer_url game_url;
         prepare_map_initialize_http_url(&game_url);
         const s_game_hopper_picked_game *game = &picked_games->games[game_index];
-        ((c_static_string<256> *)game_url.name)->append_print("%05u/%s_%03u.bin", hopper_id, game->game_variant_name, 10);
-        game_url.queue_type = 0;
-        game_url.cache_mode = 1;
+        ((c_static_string<256> *)game_url.url_string)->append_print("%05u/%s_%03u.bin", hopper_id, game->game_variant_name, 10);
+        game_url.request_type = 0;
+        game_url.cachable_type = 1;
         http_buffer_downloader_set_url(prepare_map_game_variant_downloader(), &game_url);
         prepare_map_game_variant_downloader()->set_hash(&game->game_variant_hash);
         prepare_map_game_variant_downloader()->get_data();
@@ -684,9 +684,9 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
         unsigned short map_hopper_id = hopper_map->hopper_identifier;
         s_network_http_buffer_url map_url;
         prepare_map_initialize_http_url(&map_url);
-        ((c_static_string<256> *)map_url.name)->append_print("%05u/map_variants/%s_%03u.bin", map_hopper_id, game->map_variant_name, 12);
-        map_url.cache_mode = 1;
-        map_url.queue_type = 0;
+        ((c_static_string<256> *)map_url.url_string)->append_print("%05u/map_variants/%s_%03u.bin", map_hopper_id, game->map_variant_name, 12);
+        map_url.cachable_type = 1;
+        map_url.request_type = 0;
         http_buffer_downloader_set_url(prepare_map_map_variant_downloader(), &map_url);
         prepare_map_map_variant_downloader()->set_hash(&game->map_variant_hash);
         prepare_map_map_variant_downloader()->get_data();
@@ -711,7 +711,7 @@ static __forceinline void prepare_map_get_state_from_progress(
     if (parameters->m_parameters.matchmaking_progress.get_allowed())
     {
         const s_replicated_life_cycle_matchmaking_progress *status = parameters->m_parameters.matchmaking_progress.get();
-        if (status->type == _life_cycle_matchmaking_progress_configuring_match)
+        if (status->progress_type == _life_cycle_matchmaking_progress_configuring_match)
             *progress = status->configuring_match;
     }
 }
@@ -721,7 +721,7 @@ static __forceinline void prepare_map_update_progress(c_life_cycle_state_handler
 {
     s_replicated_life_cycle_matchmaking_progress status;
     memset(&status, 0, sizeof(status));
-    status.type = _life_cycle_matchmaking_progress_configuring_match;
+    status.progress_type = _life_cycle_matchmaking_progress_configuring_match;
     status.configuring_match = *progress;
     c_network_session *group = (c_network_session *)handler->get_manager()->m_group_session;
     group->get_session_parameters()->m_parameters.matchmaking_progress.set(&status);

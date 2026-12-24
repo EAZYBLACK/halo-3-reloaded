@@ -60,7 +60,7 @@ void c_gui_list_item_widget::initialize(const s_list_item_widget_block *list_ite
         c_gui_widget::add_definition_fields(m_type, (const s_core_widget_definition *)list_item_widget_block,
             (s_runtime_core_widget_definition *)&m_definition, &bounds, false);
         m_name = m_definition.widget_identifier;
-        m_definition.item_label = list_item_widget_block->item_label;
+        m_definition.item_text_identifier = list_item_widget_block->item_label;
     }
     c_gui_widget::initialize();
 }

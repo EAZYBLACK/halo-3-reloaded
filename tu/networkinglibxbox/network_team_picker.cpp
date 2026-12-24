@@ -36,16 +36,16 @@ class c_network_team_picker_squad
 {
 public:
     __forceinline c_network_team_picker_squad() { clear(); }
-    inline void clear() { count = 0; skill_level = 0; index = -1; }
+    inline void clear() { player_count = 0; skill_level = 0; index = -1; }
     void add_player(const c_network_team_picker_player &player);
     __forceinline void remove_player(const c_network_team_picker_player &player);
     __forceinline void remove_players(const c_network_team_picker_squad &squads);
-    __forceinline long get_player_count() const { return count; }
+    __forceinline long get_player_count() const { return player_count; }
     __forceinline void set_index(long index) { this->index = index; }
     __forceinline const c_network_team_picker_player &get_player(long index) const { return players[index]; }
 
     int index;
-    int count;
+    int player_count;
     int skill_level;
     c_network_team_picker_player players[16];
 };
@@ -108,20 +108,20 @@ private:
 
 static __forceinline long network_team_picker_minimum_team_value(const c_game_teams *game_teams)
 {
-    long minimum = game_teams->m_teams[0].aggregate_squad.count;
+    long minimum = game_teams->m_teams[0].aggregate_squad.player_count;
     for (long team_index = 1; team_index < game_teams->team_count; team_index++) {
-        if (minimum > game_teams->m_teams[team_index].aggregate_squad.count)
-            minimum = game_teams->m_teams[team_index].aggregate_squad.count;
+        if (minimum > game_teams->m_teams[team_index].aggregate_squad.player_count)
+            minimum = game_teams->m_teams[team_index].aggregate_squad.player_count;
     }
     return minimum;
 }
 
 static __forceinline long network_team_picker_maximum_team_value(const c_game_teams *game_teams)
 {
-    long maximum = game_teams->m_teams[0].aggregate_squad.count;
+    long maximum = game_teams->m_teams[0].aggregate_squad.player_count;
     for (long team_index = 1; team_index < game_teams->team_count; team_index++) {
-        if (maximum <= game_teams->m_teams[team_index].aggregate_squad.count)
-            maximum = game_teams->m_teams[team_index].aggregate_squad.count;
+        if (maximum <= game_teams->m_teams[team_index].aggregate_squad.player_count)
+            maximum = game_teams->m_teams[team_index].aggregate_squad.player_count;
     }
     return maximum;
 }
@@ -136,13 +136,13 @@ c_network_team_picker_player::c_network_team_picker_player()
 // 0x4409a0
 inline void c_network_team_picker_squad::add_player(const c_network_team_picker_player &player)
 {
-    int index = count;
+    int index = player_count;
     while (index > 0 && players[index - 1].skill < player.skill) {
         players[index] = players[index - 1];
         index--;
     }
     players[index] = player;
-    count++;
+    player_count++;
     skill_level += player.skill;
 }
 
@@ -157,7 +157,7 @@ void c_network_team_picker_group::add_squad(const c_network_team_picker_squad &s
 {
     memcpy(&squads[squad_count], &squad, sizeof(c_network_team_picker_squad));
     squad_count++;
-    for (int i = 0; i < squad.count; i++)
+    for (int i = 0; i < squad.player_count; i++)
         aggregate_squad.add_player(squad.players[i]);
 }
 
@@ -177,8 +177,8 @@ __forceinline void c_network_team_picker_squad::remove_player(const c_network_te
             break;
         index++;
     } while (candidate != 0);
-    count--;
-    while (index < count) {
+    player_count--;
+    while (index < player_count) {
         players[index] = players[index + 1];
         index++;
     }
@@ -187,7 +187,7 @@ __forceinline void c_network_team_picker_squad::remove_player(const c_network_te
 
 __forceinline void c_network_team_picker_squad::remove_players(const c_network_team_picker_squad &squads)
 {
-    for (long index = 0; index < squads.count; index++)
+    for (long index = 0; index < squads.player_count; index++)
         remove_player(squads.players[index]);
 }
 
@@ -210,8 +210,8 @@ void c_network_team_picker_group::remove_biggest_and_most_skillfull(c_network_te
     c_network_team_picker_squad *biggest = &squads[0];
     for (long squad_index = 1; squad_index < squad_count; squad_index++) {
         c_network_team_picker_squad *candidate = &squads[squad_index];
-        if (candidate->count <= biggest->count) {
-            if (candidate->count == biggest->count && candidate->skill_level > biggest->skill_level)
+        if (candidate->player_count <= biggest->player_count) {
+            if (candidate->player_count == biggest->player_count && candidate->skill_level > biggest->skill_level)
                 biggest = candidate;
         } else {
             biggest = candidate;
@@ -247,8 +247,8 @@ long c_game_teams::get_maximum_team_imbalance() const
     for (long i = 0; i < game_teams->team_count; i++) {
         for (long j = 0; j < game_teams->team_count; j++) {
             if (i != j) {
-                long b = game_teams->m_teams[j].aggregate_squad.count;
-                long a = game_teams->m_teams[i].aggregate_squad.count;
+                long b = game_teams->m_teams[j].aggregate_squad.player_count;
+                long a = game_teams->m_teams[i].aggregate_squad.player_count;
                 long difference = (a - b >= 0) ? a - b : b - a;
                 if (maximum <= difference)
                     maximum = difference;
@@ -394,8 +394,8 @@ static __forceinline int network_team_picker_smallest_and_less_skillfull(c_game_
 {
     int team = 0;
     for (int i = 1; i < teams->team_count; ++i) {
-        if (teams->m_teams[i].aggregate_squad.count < teams->m_teams[team].aggregate_squad.count ||
-            (teams->m_teams[i].aggregate_squad.count == teams->m_teams[team].aggregate_squad.count &&
+        if (teams->m_teams[i].aggregate_squad.player_count < teams->m_teams[team].aggregate_squad.player_count ||
+            (teams->m_teams[i].aggregate_squad.player_count == teams->m_teams[team].aggregate_squad.player_count &&
              teams->m_teams[i].aggregate_squad.skill_level < teams->m_teams[team].aggregate_squad.skill_level))
             team = i;
     }
@@ -544,7 +544,7 @@ bool network_team_picker_pick_teams(long a, long b, long c, long d, bool e, bool
         squads[players[i].squad_index].add_player(player);
     }
     for (long i = 0; i < 16; ++i) {
-        if (squads[i].count > 0) {
+        if (squads[i].player_count > 0) {
             c_network_team_picker_squad &squad = squads[i];
             squad.index = i;
             group.add_squad(squad);
@@ -555,7 +555,7 @@ bool network_team_picker_pick_teams(long a, long b, long c, long d, bool e, bool
         if (assignments) {
             for (long team_index = 0; team_index < teams.team_count; ++team_index) {
                 const c_network_team_picker_group &team = teams.m_teams[team_index];
-                for (long player_index = 0; player_index < team.aggregate_squad.count; ++player_index) {
+                for (long player_index = 0; player_index < team.aggregate_squad.player_count; ++player_index) {
                     const c_network_team_picker_player &player = team.aggregate_squad.players[player_index];
                     assignments[player.index] = team_index;
                 }

@@ -8,7 +8,7 @@ __forceinline s_runtime_model_widget_element *c_gui_model_widget::find_model_ele
 {
   s_runtime_model_widget_element *result = 0;
   for (unsigned long i = 0; i < 2; i++) {
-    if (m_definition.elements[i].identifier == key) {
+    if (m_definition.elements[i].name == key) {
       result = &m_definition.elements[i];
       break;
     }

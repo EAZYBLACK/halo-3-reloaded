@@ -22,8 +22,8 @@ enum e_hopper_string_id
 
 struct s_gui_hopper_category_entry
 {
-    long identifier;
-    long value;
+    long category_id;
+    long category_image_index;
     unsigned short name[32];
     unsigned short description[256];
 };

@@ -285,24 +285,24 @@ bool c_gui_property_value_datasource::initialize(long name)
             for (short i = 0; i < properties->properties.count(); ++i)
             {
                 const s_object_property_definition *property = &properties->properties[i];
-                if (property->name == property_name)
+                if (property->property_name == property_name)
                 {
-                    if (property->values.count() == 2)
+                    if (property->allowed_values.count() == 2)
                     {
-                        const s_text_value_pair *value_pair = &property->values[0];
+                        const s_text_value_pair *value_pair = &property->allowed_values[0];
                         if (value_pair->type == _text_value_pair_parameter_real)
                         {
                             use_real_mode = true;
                             range_min = (float)value_pair->value;
-                            value_pair = &property->values[1];
+                            value_pair = &property->allowed_values[1];
                             range_max = (float)value_pair->value;
                         }
                     }
                     if (!use_real_mode)
                     {
-                        for (short j = 0; j < property->values.count(); ++j)
+                        for (short j = 0; j < property->allowed_values.count(); ++j)
                         {
-                            const s_text_value_pair *value_pair = &property->values[j];
+                            const s_text_value_pair *value_pair = &property->allowed_values[j];
                             if (value_pair)
                             {
                                 long index = number_of_possible_options++;
@@ -322,7 +322,7 @@ bool c_gui_property_value_datasource::initialize(long name)
 
 void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const s_variant_object_datum *variant_object)
 {
-    c_gui_data *fields = source;
+    c_gui_data *fields = datasource;
     if (fields)
     {
         fields->clear_disabled_elements();
@@ -493,7 +493,7 @@ void c_sandbox_object_properties_screen_widget::initialize_datasource()
                 user_interface_free(items);
             }
         }
-        this->source = source;
+        this->datasource = source;
         for (long element = source->get_first_element_handle(); element != -1; element = source->get_next_element_handle(element))
         {
             source->get_string_id_value(element, _object_properties_string_name, &property_name);
@@ -723,7 +723,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             long player_index = -1;
             long user_index = controller->user_index;
             if (user_index != -1)
-                player_index = tls_player_mapping_globals()->player_user_mapping[user_index];
+                player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
             game_engine_sandbox_request_properties_change(player_index, map_variant_index, (const int *)properties);
         }
         item->handle_widget_back_out();

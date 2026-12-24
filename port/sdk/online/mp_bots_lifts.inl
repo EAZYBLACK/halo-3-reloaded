@@ -207,8 +207,8 @@ static int bot_discover_teleporters(void)
         n.obj_index = handle;
         n.mp_type = t;
         n.channel = (int)mp->teleporter_channel.get();
-        n.pos = obj->position;
-        n.spawn_pos = obj->position;
+        n.pos = obj->relative_position;
+        n.spawn_pos = obj->relative_position;
         n.forward.i = 1.0f; n.forward.j = 0.0f; n.forward.k = 0.0f;
         real_vector3d up = { 0.0f, 0.0f, 1.0f };
         multiplayer_get_spawn_object_position_and_facing_vectors(handle, &n.spawn_pos, &n.forward, &up);
@@ -329,9 +329,9 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         }
         if (!has_aabb) {
             float r = clampf(obj->bounding_radius, 0.8f, 12.0f);
-            aabb.x0 = obj->position.x - r; aabb.x1 = obj->position.x + r;
-            aabb.y0 = obj->position.y - r; aabb.y1 = obj->position.y + r;
-            aabb.z0 = obj->position.z - r; aabb.z1 = obj->position.z + r;
+            aabb.x0 = obj->relative_position.x - r; aabb.x1 = obj->relative_position.x + r;
+            aabb.y0 = obj->relative_position.y - r; aabb.y1 = obj->relative_position.y + r;
+            aabb.z0 = obj->relative_position.z - r; aabb.z1 = obj->relative_position.z + r;
         }
         float box_x = aabb.x1 - aabb.x0;
         float box_y = aabb.y1 - aabb.y0;
@@ -472,8 +472,8 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             }
             if (!got_entry)
                 got_entry = try_entry(center);
-            if (!got_entry && obj->position.z <= aabb.z0 + 2.2f)
-                got_entry = try_entry(obj->position);
+            if (!got_entry && obj->relative_position.z <= aabb.z0 + 2.2f)
+                got_entry = try_entry(obj->relative_position);
             if (!got_entry) {
                 static const float k_ring_r[2] = { 0.75f, 1.35f };
                 for (int ri = 0; ri < 2 && !got_entry; ri++) {

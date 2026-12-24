@@ -40,7 +40,7 @@ The [`vehicle_get_torque_from_torque_curve_definition`](../../tu/objectslibxbox/
 
 **Verified** · [`c_vehicle_type_human_jeep::update_physics`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L88)
 
-The gearbox gets signed input for direction and absolute input for engine update. Braking requests zero wheel speed. Otherwise the request is RPM times the selected ratio. The fourth wheel receives the same forward speed request as the first before contact resolution. After the shared update the jeep stores [`load_torque`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L130) and clears [`up_ticks`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L138) if no point touched ground. Continuous loss of all contacts prevented the tested upshift.
+The gearbox gets signed input for direction and absolute input for engine update. Braking requests zero wheel speed. Otherwise the request is RPM times the selected ratio. The fourth wheel receives the same forward speed request as the first before contact resolution. After the shared update the jeep stores [`torque_from_wheels`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L130) and clears [`ticks_above_shift_threshold`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L138) if no point touched ground. Continuous loss of all contacts prevented the tested upshift.
 
 The selector parameter named `airborne` receives [`driver_object_index`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L100) compared with −1. At half RPM with more than one second on the idle counter, zero input retained first gear with a driver and selected neutral without one. The low-RPM branch can still select neutral. This describes the current call and leaves the original intent open.
 

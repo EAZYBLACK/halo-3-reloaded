@@ -21,10 +21,10 @@ struct looping_sound_track_definition
     unsigned long flags;
     union { real_decibel gain; long gain_bits; };
     float fade_in_seconds, fade_out_seconds;
-    s_tag_reference start, loop, end, alternate_loop, alternate_end;
+    s_tag_reference start_sound, loop, stop_sound, alternate_loop, alternate_stop_sound;
     unsigned short effect;
-    s_tag_reference alternate_start, alternate_transition;
-    float crossfade_seconds, alternate_fade_out_seconds;
+    s_tag_reference alternate_transition_in_sound, alternate_transition;
+    float alternate_crossfade_duration, alternate_fade_out_seconds;
 };
 typedef char looping_sound_definition_tracks_offset[(offsetof(looping_sound_definition, tracks) == 0x28) ? 1 : -1];
 typedef char looping_sound_definition_details_offset[(offsetof(looping_sound_definition, details) == 0x34) ? 1 : -1];
@@ -35,5 +35,5 @@ typedef char looping_sound_track_definition_size[(sizeof(looping_sound_track_def
 typedef char looping_sound_definition_size[(sizeof(looping_sound_definition) == 0x40) ? 1 : -1];
 typedef char looping_sound_minimum_offset[(offsetof(looping_sound_definition, minimum_distance) == 0xc) ? 1 : -1];
 typedef char looping_sound_continuous_damage_effect_offset[(offsetof(looping_sound_definition, continuous_damage_effect) == 0x14) ? 1 : -1];
-typedef char looping_sound_track_alternate_start_offset[(offsetof(looping_sound_track_definition, alternate_start) == 0x68) ? 1 : -1];
+typedef char looping_sound_track_alternate_transition_in_sound_offset[(offsetof(looping_sound_track_definition, alternate_transition_in_sound) == 0x68) ? 1 : -1];
 #endif

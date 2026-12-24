@@ -58,12 +58,12 @@ static bool bot_at_soft_barrier(const real_point3d &feet, bool vehicle)
         return true;
     // Behind one of them: on the back of its plane, and squarely behind its face (not merely level with it, off
     // to one side of where it ends).
-    long n = results.count;
+    long n = results.contact_point_count;
     if (n > 256)
         n = 256;
     for (long i = 0; i < n; i++) {
-        const objects_soft_ceiling_hit &hit = results.hits[i];
-        if (hit.plane_distance < -0.02f && hit.clearance <= -hit.plane_distance * 1.25f + 0.1f)
+        const objects_soft_ceiling_hit &hit = results.contact_points[i];
+        if (hit.plane_distance < -0.02f && hit.distance <= -hit.plane_distance * 1.25f + 0.1f)
             return true;
     }
     return false;

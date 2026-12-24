@@ -25,51 +25,51 @@ struct s_unit_dialogue_definition
 
 struct unit_dialogue_information_packet
 {
-    short type;
+    short dialogue_index;
     short flags;
-    long subject;
-    long cause;
-    long target;
+    long listener_object_index;
+    long information_type;
+    long prop_ref_index;
     long extra0;
     long extra1;
-    long extra2;
-    long extra3;
+    long jindex;
+    long expiration_time;
 };
 
 struct unit_dialogue_speech_item
 {
     short vocalization;
-    c_enum_no_init<long, signed char, 0, 16> type;
-    bool deterministic;
+    c_enum_no_init<long, signed char, 0, 16> priority;
+    bool permutation_valid;
     unsigned short permutation;
     short permutation_flags;
-    long dialogue_index;
+    long vocalization_record_index;
     long sound_index;
     short notify_delay;
-    short delay;
-    unit_dialogue_information_packet information;
+    short pause_time;
+    unit_dialogue_information_packet ai;
 
     __forceinline unit_dialogue_speech_item() { memset(this, 0, sizeof(*this)); }
     __forceinline unit_dialogue_speech_item(const unit_dialogue_speech_item &other)
     {
-        dialogue_index = other.dialogue_index;
+        vocalization_record_index = other.vocalization_record_index;
         vocalization = other.vocalization;
-        type = other.type.get();
-        deterministic = other.deterministic;
+        priority = other.priority.get();
+        permutation_valid = other.permutation_valid;
         permutation = other.permutation;
         permutation_flags = other.permutation_flags;
         sound_index = other.sound_index;
         notify_delay = other.notify_delay;
-        delay = other.delay;
-        information.type = other.information.type;
-        information.flags = other.information.flags;
-        information.subject = other.information.subject;
-        information.cause = other.information.cause;
-        information.target = other.information.target;
-        information.extra0 = other.information.extra0;
-        information.extra1 = other.information.extra1;
-        information.extra2 = other.information.extra2;
-        information.extra3 = other.information.extra3;
+        pause_time = other.pause_time;
+        ai.dialogue_index = other.ai.dialogue_index;
+        ai.flags = other.ai.flags;
+        ai.listener_object_index = other.ai.listener_object_index;
+        ai.information_type = other.ai.information_type;
+        ai.prop_ref_index = other.ai.prop_ref_index;
+        ai.extra0 = other.ai.extra0;
+        ai.extra1 = other.ai.extra1;
+        ai.jindex = other.ai.jindex;
+        ai.expiration_time = other.ai.expiration_time;
     }
 };
 
@@ -77,56 +77,56 @@ struct unit_dialogue_vocalization_record
 {
     short identifier;
     short vocalization;
-    long unit_index;
+    long speaker_unit_index;
     long sound_index;
     short team;
     signed char response;
-    long queued_time;
+    long creation_time;
     long start_time;
-    short minimum_delay;
-    short speech_delay;
+    short notification_delay;
+    short post_delay;
     short duration;
-    short window;
+    short allowable_queue_delay;
     s_game_sound_deterministic_permutation permutation;
-    short speech_type;
-    long clump_index;
-    unit_dialogue_information_packet information;
-    signed char keep_without_secondary_object;
-    bool interrupted;
-    long response_index;
-    bool marked_for_deletion;
-    long dialogue_variant;
+    short priority;
+    long required_dialogue_state;
+    unit_dialogue_information_packet ai_packet;
+    signed char started;
+    bool notified;
+    long responding_to_record_index;
+    bool remove;
+    long variant_designator;
     long next;
 };
 typedef char dialogue_vocalization_record_size[(sizeof(unit_dialogue_vocalization_record) == 0x5c) ? 1 : -1];
-typedef char dialogue_vocalization_record_deletion_offset[(offsetof(unit_dialogue_vocalization_record, marked_for_deletion) == 0x50) ? 1 : -1];
+typedef char dialogue_vocalization_record_deletion_offset[(offsetof(unit_dialogue_vocalization_record, remove) == 0x50) ? 1 : -1];
 
 struct unit_dialogue_update_state
 {
     long dialogue_index;
-    long dialogue_state;
-    long playback_label;
+    long designator;
+    long dialogue_effect_id;
     unit_dialogue_speech_item current;
-    short pain_time;
-    short pain_count;
-    short minor_time;
-    short major_time;
-    long timer_state;
-    bool started;
+    short damage_minor_decay_timer;
+    short damage_minor_sounds;
+    short damage_minor_timer;
+    short damage_major_timer;
+    long last_speech_finished_time;
+    bool played;
     bool notified;
     bool finished;
     char status_alignment;
-    short duration;
-    short notify_delay;
-    short finish_delay;
+    short sound_timer;
+    short ai_delay_timer;
+    short post_delay_timer;
     short delay_alignment;
-    long sound_handle;
+    long impulse_sound_index;
 };
 
 typedef char dialogue_item_size[(sizeof(unit_dialogue_speech_item) == 0x34) ? 1 : -1];
 typedef char dialogue_state_size[(sizeof(unit_dialogue_update_state) == 0x5c) ? 1 : -1];
 typedef char dialogue_current_offset[(offsetof(unit_dialogue_update_state, current) == 0xc) ? 1 : -1];
-typedef char dialogue_started_offset[(offsetof(unit_dialogue_update_state, started) == 0x4c) ? 1 : -1];
-typedef char dialogue_duration_offset[(offsetof(unit_dialogue_update_state, duration) == 0x50) ? 1 : -1];
+typedef char dialogue_played_offset[(offsetof(unit_dialogue_update_state, played) == 0x4c) ? 1 : -1];
+typedef char dialogue_sound_timer_offset[(offsetof(unit_dialogue_update_state, sound_timer) == 0x50) ? 1 : -1];
 
 #endif // UNITS_UNIT_DIALOGUE_INTERNALS_H

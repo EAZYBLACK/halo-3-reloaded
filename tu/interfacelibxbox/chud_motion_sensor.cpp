@@ -72,9 +72,9 @@ static __forceinline bool chud_motion_sensor_equipment_is_active_noise_maker(lon
     object_datum *equipment = (object_datum *)object_get_and_verify_type(equipment_index, 8);
     s_equipment_definition *definition = TAG_GET(0, s_equipment_definition, equipment->definition_index);
     bool result = false;
-    if (definition->equipment_types[4].count && ((equipment_datum *)equipment)->activation_time != -1 &&
+    if (definition->equipment_types[4].count && ((equipment_datum *)equipment)->last_use_time != -1 &&
         !bit_test(equipment->damage_flags, 2)) {
-        float seconds = game_ticks_to_seconds((float)(game_time_get() - ((equipment_datum *)equipment)->activation_time));
+        float seconds = game_ticks_to_seconds((float)(game_time_get() - ((equipment_datum *)equipment)->last_use_time));
         if (seconds > *(const float *)definition->equipment_types[4].address)
             result = true;
     }
@@ -150,7 +150,7 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
             for (long entity_index = 0; entity_index < 20; ++entity_index)
             {
                 s_tracked_entity *entity = &m_tracked_entities[entity_index];
-                long object_index = entity->object_index;
+                long object_index = entity->tracked_object_index;
                 if (object_index != -1)
                 {
                     object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, ~0ul);
@@ -159,11 +159,11 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
                         object_datum *vehicle = object;
                         long type = object_get_blip_type(object_index);
                         float distance_threshold = 16.0f;
-                        if (type == 3 && entity->age < distance_threshold)
+                        if (type == 3 && entity->squared_distance < distance_threshold)
                         {
                             float velocity_threshold = 1.5f;
                             real_vector3d velocity;
-                            object_get_velocities(entity->object_index, &velocity, 0);
+                            object_get_velocities(entity->tracked_object_index, &velocity, 0);
                             float speed = chud_motion_sensor_boardable_magnitude3d(&velocity);
                             if (speed < velocity_threshold)
                             {
@@ -215,12 +215,12 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
                     if (((unit_datum *)unit)->unit.actor_index != -1 && (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum
                         *)unit)->unit.team, (e_game_team)team)) {
                         result = _blip_enemy;
-                    } else if (((unit_datum *)unit)->unit.gunner_object_index != -1) {
-                        object_datum *gunner = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.gunner_object_index, 0x1003);
+                    } else if (((unit_datum *)unit)->unit.weapon_control_unit_index != -1) {
+                        object_datum *gunner = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.weapon_control_unit_index, 0x1003);
                         result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)gunner)->unit.team, (e_game_team)team) ?
                             _blip_enemy : _blip_friendly;
-                    } else if (((unit_datum *)unit)->unit.driver_object_index != -1) {
-                        object_datum *driver = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.driver_object_index, 0x1003);
+                    } else if (((unit_datum *)unit)->unit.motion_control_unit_index != -1) {
+                        object_datum *driver = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.motion_control_unit_index, 0x1003);
                         result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)driver)->unit.team, (e_game_team)team) ?
                             _blip_enemy : _blip_friendly;
                     } else {
@@ -250,7 +250,7 @@ __forceinline bool c_chud_motion_sensor::get_sensor_origin(real_point3d *origin)
 {
     long unit_index = -1;
     if (m_user_index != -1)
-        unit_index = ((s_user_globals *)tls_player_mapping_globals())->unit_indices[m_user_index];
+        unit_index = ((s_user_globals *)tls_player_mapping_globals())->output_user_unit_mapping[m_user_index];
     bool result = false;
     if (unit_index != -1)
     {
@@ -302,12 +302,12 @@ void c_chud_motion_sensor::update_tracked_entities(bool)
         for (long index = 0; index < 20; ++index)
         {
             s_tracked_entity *entity = &m_tracked_entities[index];
-            if (entity->object_index != -1)
+            if (entity->tracked_object_index != -1)
             {
-                void *object = object_try_and_get_and_verify_type(entity->object_index, 0xffffffff);
-                if (object && object_should_be_tracked(entity->object_index, &origin))
+                void *object = object_try_and_get_and_verify_type(entity->tracked_object_index, 0xffffffff);
+                if (object && object_should_be_tracked(entity->tracked_object_index, &origin))
                 {
-                    chud_motion_sensor_object_mark(entity->object_index);
+                    chud_motion_sensor_object_mark(entity->tracked_object_index);
                     update_tracked_entity(index, &origin);
                 }
                 else
@@ -376,9 +376,9 @@ void c_chud_motion_sensor::update_tracked_entity(long entity_index, const real_p
     const real_point3d *__restrict observer_position = position;
     s_tracked_entity *entity = &sensor->m_tracked_entities[entity_index];
     real_point3d origin;
-    object_get_origin(entity->object_index, &origin);
-    entity->age = distance_squared3d(&origin, observer_position);
-    if (entity->delay > 0) --entity->delay;
+    object_get_origin(entity->tracked_object_index, &origin);
+    entity->squared_distance = distance_squared3d(&origin, observer_position);
+    if (entity->ping_timer > 0) --entity->ping_timer;
 }
 
 // @address 0x147048 ?new_tracked_entity@c_chud_motion_sensor@@AAAJJ@Z
@@ -387,9 +387,9 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
     long slot = -1;
     for (long index = 0; index < 20; ++index) {
         s_tracked_entity *entity = &m_tracked_entities[index];
-        if (entity->object_index != -1) {
-            if (entity->age > greatest_age) {
-                greatest_age = entity->age;
+        if (entity->tracked_object_index != -1) {
+            if (entity->squared_distance > greatest_age) {
+                greatest_age = entity->squared_distance;
                 slot = index;
             }
         } else {
@@ -400,9 +400,9 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
     if (slot == -1) slot = 0;
     if (slot != -1) {
         s_tracked_entity *entity = &m_tracked_entities[slot];
-        entity->object_index = object_index;
-        entity->delay = 0;
-        entity->age = 0.0f;
+        entity->tracked_object_index = object_index;
+        entity->ping_timer = 0;
+        entity->squared_distance = 0.0f;
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
         if (game_is_multiplayer() && game_engine_has_teams() && ((1 << object->object_identifier.get_type()) & 0x1003)) {
             object_datum *unit = object;
@@ -413,7 +413,7 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
                 if (target->grace_ticks > 0 &&
                     !(unsigned char)::game_engine_team_is_enemy((e_game_team)viewer->configuration.host.team_index,
                         (e_game_team)target->configuration.host.team_index))
-                    entity->delay = game_tick_rate();
+                    entity->ping_timer = game_tick_rate();
             }
         }
     }
@@ -432,13 +432,13 @@ bool c_chud_motion_sensor::enemies_nearby()
             for (long entity_index = 0; entity_index < 20; ++entity_index)
             {
                 s_tracked_entity *entity = &m_tracked_entities[entity_index];
-                if (entity->object_index != -1)
+                if (entity->tracked_object_index != -1)
                 {
-                    object_datum *object = (object_datum *)object_try_and_get_and_verify_type(entity->object_index, ~0ul);
+                    object_datum *object = (object_datum *)object_try_and_get_and_verify_type(entity->tracked_object_index, ~0ul);
                     if (object && ((1 << object->object_identifier.get_type()) & 0x1003))
                     {
-                        e_blip_type blip_type = object_get_blip_type(entity->object_index);
-                        if (blip_type == _blip_enemy && entity->age < m_radar_distance * m_radar_distance)
+                        e_blip_type blip_type = object_get_blip_type(entity->tracked_object_index);
+                        if (blip_type == _blip_enemy && entity->squared_distance < m_radar_distance * m_radar_distance)
                         {
                             enemies = true;
                             break;
@@ -524,9 +524,9 @@ __forceinline c_chud_motion_sensor::e_blip_size c_chud_motion_sensor::object_get
         object_datum *object = sensor_blip_object_get(object_index);
         long type_mask = 1 << object->type;
         if (type_mask & 0x1003)
-            size = (e_blip_size)TAG_GET(0, unit_definition, object->definition_index)->motion_sensor_blip_size;
+            size = (e_blip_size)TAG_GET(0, unit_definition, object->definition_index)->blip_type;
         else if (type_mask & 0x800)
-            size = (e_blip_size)TAG_GET(0, creature_definition, object->definition_index)->motion_sensor_blip_size;
+            size = (e_blip_size)TAG_GET(0, creature_definition, object->definition_index)->blip_type;
     }
     return size;
 }
@@ -548,7 +548,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     real_point3d blip_position;
     long unit_index = -1;
     if (m_user_index != -1)
-        unit_index = ((s_user_globals *)tls_player_mapping_globals())->unit_indices[m_user_index];
+        unit_index = ((s_user_globals *)tls_player_mapping_globals())->output_user_unit_mapping[m_user_index];
     bool have_position = false;
     if (unit_index != -1)
     {
@@ -561,7 +561,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     float yaw = player_control_globals->states[m_user_index].action.look.yaw + 1.5707964f;
     float sin_forward = (float)sin((double)-yaw);
     float cos_forward = (float)cos((double)-yaw);
-    s_motion_sensor_contact *contact = &m_contacts[contact_index];
+    s_motion_sensor_contact *contact = &m_histories[contact_index];
     contact->active = 0;
     m_custom_blip_count = 0;
     for (long navpoint_index = 0; navpoint_index < NUMBEROF(chud_navpoint_manager->navpoints); navpoint_index++)
@@ -570,7 +570,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
         if (nav_entry->valid && (((long)nav_entry->flags >> 6) & 1) != 0)
         {
             if (m_custom_blip_count >= 0 && m_custom_blip_count < 20 &&
-                create_custom_blip(&nav_entry->position, &m_custom_blips[m_custom_blip_count], &head_position, sin_forward, cos_forward))
+                create_custom_blip(&nav_entry->position_worldspace, &m_custom_blips[m_custom_blip_count], &head_position, sin_forward, cos_forward))
             {
                 m_custom_blip_alphas[m_custom_blip_count] = nav_entry->alpha;
                 m_custom_blip_count = m_custom_blip_count + 1;
@@ -580,7 +580,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     for (long entity_index = 0; entity_index < 20; entity_index++)
     {
         s_tracked_entity *tracked = &m_tracked_entities[entity_index];
-        long object_index = tracked->object_index;
+        long object_index = tracked->tracked_object_index;
         bool skip = false;
         if (object_index != -1 && (((1 << sensor_blip_object_get(object_index)->type) & 8) != 0))
             skip = true;
@@ -595,7 +595,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
         contact->active = new_active;
         if (new_active >= 16)
             continue;
-        long delay = tracked->delay;
+        long delay = tracked->ping_timer;
         bool duplicate = delay > 0 && delay % 6 == 0;
         if (duplicate)
         {
@@ -613,7 +613,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     long sphere_index = chud_find_slot_containing_point(slots, &head_position, false);
     if (sphere_index != -1)
     {
-        int point_count = slots[sphere_index].point_count;
+        int point_count = slots[sphere_index].blip_count;
         for (long point_index = 0; point_index < point_count; point_index++)
         {
             equipment_compute_orbit_point((s_equipment_slot *)slots, sphere_index, point_index, &blip_position);
@@ -632,13 +632,13 @@ bool c_chud_motion_sensor::entity_create_blip(
 {
     s_tracked_entity *entity = entity_index == -1 ? 0 : &m_tracked_entities[entity_index];
     bool result = false;
-    if (entity_index == -1 || entity->object_index != -1)
+    if (entity_index == -1 || entity->tracked_object_index != -1)
     {
     real_vector3d offset = (*global_zero_vector3d);
     object_datum *object = 0;
-    if (entity && entity->object_index != -1)
+    if (entity && entity->tracked_object_index != -1)
     {
-        object = sensor_blip_object_get(entity->object_index);
+        object = sensor_blip_object_get(entity->tracked_object_index);
         offset.i = object->bounding_center.x - origin->x;
         offset.j = object->bounding_center.y - origin->y;
         offset.k = 0.0f;
@@ -653,15 +653,15 @@ bool c_chud_motion_sensor::entity_create_blip(
     bool drawable = object ? !bit_test(object->damage_flags, 2) : true;
     if (in_range && drawable)
     {
-    bool moving = object ? object_is_moving(entity->object_index) : true;
-    bool delayed = object ? entity->delay > 0 : false;
+    bool moving = object ? object_is_moving(entity->tracked_object_index) : true;
+    bool delayed = object ? entity->ping_timer > 0 : false;
     bool activity = false;
     bool occupied = false;
     if (object && ((1 << object->type) & 0x1003))
     {
         if (((unit_datum *)object)->unit.dual_error_ticks[0] || ((unit_datum *)object)->unit.dual_error_ticks[1])
             activity = true;
-        object_datum *unit = sensor_blip_object_get(entity->object_index);
+        object_datum *unit = sensor_blip_object_get(entity->tracked_object_index);
         const s_player_equipment_action_state *action = (const s_player_equipment_action_state *)object_header_block_get(unit, &((unit_datum
             *)unit)->unit.action);
         signed char seat = action->active;
@@ -672,8 +672,8 @@ bool c_chud_motion_sensor::entity_create_blip(
     {
     blip->x = (offset.j * forward_x - offset.i * forward_y) * m_oo_radar_distance;
     blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
-    blip->blip_type = entity_index != -1 ? (unsigned char)object_get_blip_type(entity->object_index) : (unsigned char)_blip_enemy;
-    unsigned char size = entity_index != -1 ? (unsigned char)object_get_blip_size(entity->object_index) : (unsigned char)_blip_size_none;
+    blip->blip_type = entity_index != -1 ? (unsigned char)object_get_blip_type(entity->tracked_object_index) : (unsigned char)_blip_enemy;
+    unsigned char size = entity_index != -1 ? (unsigned char)object_get_blip_size(entity->tracked_object_index) : (unsigned char)_blip_size_none;
     blip->shape = 0;
     blip->size = size;
     result = true;

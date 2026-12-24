@@ -140,13 +140,13 @@ struct s_fold {
         struct
         {
             real_vector3d normal;
-            union { real_point3d point; real_vector3d point_offset; };
+            union { real_point3d point; real_vector3d origin; };
             real_vector3d axis;
         };
     };
 };
 struct s_decal_neighbor_surface {
-    long index;
+    long parent_index;
     s_fold fold;
     s_decal_projection_builder projection;
 };
@@ -570,7 +570,7 @@ bool s_decal_mesh_builder::push_neighbor_surface(long index, const s_fold *fold)
         if (!found) {
             s_decal_neighbor_surface *surface = &surfaces[count];
             ++count;
-            surface->index = index;
+            surface->parent_index = index;
             surface->fold = *fold;
             return true;
         }
@@ -602,13 +602,13 @@ void c_decal_system::initialize()
     c_decal::initialize_for_game();
     s_decals_pass_counts *counts = g_decal_counts;
     counts[0].system_count = 0;
-    counts[0].child_count = 0;
-    counts[0].first_cache_total = 0;
-    counts[0].second_cache_total = 0;
+    counts[0].decal_count = 0;
+    counts[0].vertex_count = 0;
+    counts[0].index_count = 0;
     counts[1].system_count = 0;
-    counts[1].child_count = 0;
-    counts[1].first_cache_total = 0;
-    counts[1].second_cache_total = 0;
+    counts[1].decal_count = 0;
+    counts[1].vertex_count = 0;
+    counts[1].index_count = 0;
 }
 
 // @address 0x23f338 ?initialize_for_new_map@c_decal_system@@SAXXZ
@@ -622,13 +622,13 @@ void c_decal_system::initialize_for_new_map()
     data_delete_all(second);
     s_decals_pass_counts *words = g_decal_counts;
     words[0].system_count = 0;
-    words[0].child_count = 0;
-    words[0].first_cache_total = 0;
-    words[0].second_cache_total = 0;
+    words[0].decal_count = 0;
+    words[0].vertex_count = 0;
+    words[0].index_count = 0;
     words[1].system_count = 0;
-    words[1].child_count = 0;
-    words[1].first_cache_total = 0;
-    words[1].second_cache_total = 0;
+    words[1].decal_count = 0;
+    words[1].vertex_count = 0;
+    words[1].index_count = 0;
     memset(&g_decal_system_pvs, 0, sizeof(g_decal_system_pvs));
 }
 
@@ -644,13 +644,13 @@ void c_decal_system::dispose_from_old_map()
     (g_decal_system_data)->valid = 0;
     s_decals_pass_counts *counts = g_decal_counts;
     counts[0].system_count = 0;
-    counts[0].child_count = 0;
-    counts[0].first_cache_total = 0;
-    counts[0].second_cache_total = 0;
+    counts[0].decal_count = 0;
+    counts[0].vertex_count = 0;
+    counts[0].index_count = 0;
     counts[1].system_count = 0;
-    counts[1].child_count = 0;
-    counts[1].first_cache_total = 0;
-    counts[1].second_cache_total = 0;
+    counts[1].decal_count = 0;
+    counts[1].vertex_count = 0;
+    counts[1].index_count = 0;
 }
 
 typedef c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world> t_decal_vertex_allocator;
@@ -992,13 +992,13 @@ void c_decal::dispose_from_game()
     s_decals_pass_counts *words = g_decal_counts;
     g_decal_counts = 0;
     words[0].system_count = 0;
-    words[0].child_count = 0;
-    words[0].first_cache_total = 0;
-    words[0].second_cache_total = 0;
+    words[0].decal_count = 0;
+    words[0].vertex_count = 0;
+    words[0].index_count = 0;
     words[1].system_count = 0;
-    words[1].child_count = 0;
-    words[1].first_cache_total = 0;
-    words[1].second_cache_total = 0;
+    words[1].decal_count = 0;
+    words[1].vertex_count = 0;
+    words[1].index_count = 0;
     g_decal_system_data = 0;
 }
 
@@ -1074,18 +1074,18 @@ extern "C" void decal_destroy(long child_index)
             rasterizer_vertex_world> *)child->get_vertex_allocator())->get_cache(), child->m_first_cache_handle, false);
         parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_system_index & 0xffff) * sizeof(c_decal_system));
         counts = g_decal_counts + (parent->m_flags & 1);
-        counts->first_cache_total -= child->m_first_cache_count;
+        counts->vertex_count -= child->m_first_cache_count;
     }
     if (child->m_second_cache_handle != -1) {
         lruv_block_delete(((c_decal::c_mesh_allocator<c_rasterizer_index_buffer,
             unsigned short> *)child->get_index_allocator())->get_cache(), child->m_second_cache_handle, false);
         parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_system_index & 0xffff) * sizeof(c_decal_system));
         counts = g_decal_counts + (parent->m_flags & 1);
-        counts->second_cache_total -= child->m_second_cache_count;
+        counts->index_count -= child->m_second_cache_count;
     }
     parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_system_index & 0xffff) * sizeof(c_decal_system));
     counts = g_decal_counts + (parent->m_flags & 1);
-    counts->child_count -= 1;
+    counts->decal_count -= 1;
     ::datum_delete((s_data_array *)(g_decal_array), child_index);
 }
 
@@ -1517,7 +1517,7 @@ static __forceinline const c_decal_definition *decals_get_decal_definition(long 
 }
 static __forceinline unsigned long *decals_get_current_count_modifiable(bool preplaced)
 {
-    return &g_decal_counts[preplaced].child_count;
+    return &g_decal_counts[preplaced].decal_count;
 }
 static __forceinline unsigned long decals_get_max_count(bool preplaced)
 {
@@ -1529,7 +1529,7 @@ long c_decal::create(unsigned char type, long system_index, long definition_inde
 {
     bool preplaced = (decals_get_system(system_index)->m_flags & 1) != 0;
     unsigned long count = *decals_get_current_count_modifiable(preplaced);
-    if (count < decals_get_max_count(preplaced) && (preplaced || count + 1 <= g_effect_budget_limits->table->blocks[14].limits[type].maximum_count))
+    if (count < decals_get_max_count(preplaced) && (preplaced || count + 1 <= g_effect_budget_limits->table->blocks[14].limits[type].budget))
     {
         (*decals_get_current_count_modifiable(preplaced))++;
         long decal_index = datum_new(g_decal_array);
@@ -1978,7 +1978,7 @@ bool s_decal_projection_builder::build_projection(const s_fold *fold)
         float rotation_sine = -(sqrtf(1.0f - decals_projection_pin_unit(rotation_cosine * rotation_cosine)) * sign);
         real_matrix4x3 rotation;
         matrix4x3_rotation_from_axis_and_angle(&rotation, &fold->axis, rotation_sine, rotation_cosine);
-        point_from_line3d(&projection.position, &fold->point_offset, -1.0f, &projection.position);
+        point_from_line3d(&projection.position, &fold->origin, -1.0f, &projection.position);
         matrix4x3_compute_product(&rotation, &projection, &projection);
         add_points3d(&projection.position, &fold->point, &projection.position);
         if (get_needs_renormalize())
@@ -2127,8 +2127,8 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
         collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, fold->surface_index, collision_surface);
         if (decals_collision_surface_valid(surface) &&
             (!same_material ||
-                decals_fold_material(structure, surface->material)->global_material_index ==
-                    decals_fold_material((const structure_bsp *)this->structure, this->surface->material)->global_material_index))
+                decals_fold_material(structure, surface->material)->runtime_global_material_type ==
+                    decals_fold_material((const structure_bsp *)this->structure, this->surface->material)->runtime_global_material_type))
         {
             real_plane3d plane;
             decals_fold_plane(bsp, surface->plane, &plane);
@@ -2279,7 +2279,7 @@ extern "C" bool decals_build_collision_batch(c_decal *decal, s_decals_weld_buffe
     builder.instance_index = -1;
     builder.floating = true;
     builder.count = 1;
-    builder.surfaces[0].index = -1;
+    builder.surfaces[0].parent_index = -1;
     s_fold *fold = &builder.surfaces[0].fold;
     fold->bsp_index = collision->get_structure_bsp_index();
     fold->surface_index = collision->get_surface_index();
@@ -2366,10 +2366,10 @@ extern "C" bool decals_build_decal_mesh(
         {
             bool preplaced = (decals_quad_get_system(decal)->m_flags & 1) != 0;
             if (preplaced
-                || (g_decal_counts[preplaced].first_cache_total + decal->m_first_cache_count
-                    <= g_effect_budget_limits->table->blocks[15].limits[type].maximum_count
-                    && g_decal_counts[preplaced].second_cache_total
-                        + decal->m_second_cache_count <= g_effect_budget_limits->table->blocks[16].limits[type].maximum_count))
+                || (g_decal_counts[preplaced].vertex_count + decal->m_first_cache_count
+                    <= g_effect_budget_limits->table->blocks[15].limits[type].budget
+                    && g_decal_counts[preplaced].index_count
+                        + decal->m_second_cache_count <= g_effect_budget_limits->table->blocks[16].limits[type].budget))
             {
                 decal->m_first_cache_handle = ((c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer,
                     rasterizer_vertex_world> *)decal->get_vertex_allocator())
@@ -2377,9 +2377,9 @@ extern "C" bool decals_build_decal_mesh(
                 decal->m_second_cache_handle = ((c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> *)decal->get_index_allocator())
                                          ->new_elements(decal->m_second_cache_count);
                 if (decal->m_first_cache_handle != NONE)
-                    g_decal_counts[preplaced].first_cache_total += decal->m_first_cache_count;
+                    g_decal_counts[preplaced].vertex_count += decal->m_first_cache_count;
                 if (decal->m_second_cache_handle != NONE)
-                    g_decal_counts[preplaced].second_cache_total += decal->m_second_cache_count;
+                    g_decal_counts[preplaced].index_count += decal->m_second_cache_count;
                 if (decal->m_first_cache_handle != NONE && decal->m_second_cache_handle != NONE)
                 {
                     const c_decal_system *system = &((c_decal_system *)g_decal_system_data->data)[(unsigned short)decal->m_system_index];
@@ -2532,7 +2532,7 @@ extern "C" long decal_system_create(unsigned char type, long system_index, long 
     system_index = NONE;
     unsigned long count = *decals_get_current_system_count(preplaced);
     if (count < (preplaced ? 448UL : 256UL)
-        && (preplaced || count + 1 <= g_effect_budget_limits->table->blocks[13].limits[(unsigned char)type].maximum_count))
+        && (preplaced || count + 1 <= g_effect_budget_limits->table->blocks[13].limits[(unsigned char)type].budget))
     {
         (*decals_get_current_system_count(preplaced))++;
         system_index = datum_new(g_decal_system_data);

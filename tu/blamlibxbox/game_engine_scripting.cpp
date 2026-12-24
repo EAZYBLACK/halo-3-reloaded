@@ -25,7 +25,7 @@ extern "C" void game_engine_respawn_override_timers(short team) {
     long absolute_index=iterator.m_iterator.m_iterator.index & 65535;
     s_game_engine_player_waypoint *waypoint=&tls_game_engine_globals()->player_waypoints[absolute_index];
     player->respawn_timer=0;
-    waypoint->active=false;
+    waypoint->last_living_location_valid=false;
     ::simulation_action_game_engine_player_update((short)absolute_index, 1);
    }
   }

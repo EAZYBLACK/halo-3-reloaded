@@ -251,7 +251,7 @@ static __forceinline s_scenario_bsp_pvs *vpt_pvs_bsp_get(s_cluster_reference clu
 extern "C" short *vpt_pvs_get_visible_clusters(s_cluster_reference cluster_reference, long *__restrict portal_count)
 {
     s_scenario_cluster_portals *cluster = &((s_scenario_cluster_portals *)
-        vpt_pvs_bsp_get(cluster_reference)->cluster_portals.address)[cluster_reference.cluster_index];
+        vpt_pvs_bsp_get(cluster_reference)->cluster_audio_cluster_neighbors.address)[cluster_reference.cluster_index];
     *portal_count = cluster->portal_indices.count;
     return (short *)cluster->portal_indices.address;
 }
@@ -526,7 +526,7 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
 // @address 0x2c68d8 vpt_cluster_find_neighbor_outside_pvs
 extern "C" s_cluster_reference vpt_cluster_find_neighbor_outside_pvs(s_cluster_reference reference)
 {
-    const unsigned long *pvs = (const unsigned long *)vpt_neighbor_pvs_get(reference)->cluster_visibility.address;
+    const unsigned long *pvs = (const unsigned long *)vpt_neighbor_pvs_get(reference)->cluster_audio_bit_vector.address;
     if (bit_vector_test_unsigned(pvs, reference.cluster_index)) {
         structure_bsp *bsp = vpt_structure_bsp_get(reference.bsp_index);
         const structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[reference.cluster_index];
@@ -548,7 +548,7 @@ static const float vpt_maximum_depth = 3.402823466e+38f;
 static __forceinline const real_plane3d *vpt_structure_bsp_get_plane(const structure_bsp *bsp, long plane_index)
 {
     const s_structure_bsp_resource *resource = &bsp->resource;
-    const s_structure_bsp_resources *resources = resource->use_resource_items
+    const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource->collision_resource_interface.get_resources()
         : (s_structure_bsp_resources *)resource->raw_resources.address;
     return &((real_plane3d *)resources->collision_bsp->planes.address)[plane_index];
@@ -792,7 +792,7 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                 portal_reference.value = (short)portal_reference_value;
                 long portal_index = portal_reference.portal_index;
                 cluster_portal *portal = &((cluster_portal *)bsp->cluster_portals.address)[portal_index];
-                unsigned long *cluster_bits = (unsigned long *)pvs_bsp->cluster_visibility.address;
+                unsigned long *cluster_bits = (unsigned long *)pvs_bsp->cluster_audio_bit_vector.address;
                 bool portal_above = portal->cluster_indices[1] == cluster_reference.cluster_index;
                 bool other_side_visible = bit_vector_test(cluster_bits, portal->cluster_indices[!portal_above]);
                 if ((((cluster_portal *)bsp->cluster_portals.address)[portal_index].flags & 8) == 0 &&

@@ -583,7 +583,7 @@ bool network_life_cycle_create_local_squad(e_network_session_class session_class
     bool result = false;
     c_network_session *session = g_network_life_cycle_globals.manager.get_active_squad_session();
     if (session->leaving_session() && session->current_local_state() != 0) {
-        session->m_disconnect_reestablish_state = 1;
+        session->m_disconnection_policy = 1;
         session->disconnect();
     }
     if (session->current_local_state() == 0) {
@@ -686,7 +686,7 @@ void network_life_cycle_dispose()
 static __forceinline void network_life_cycle_end_disconnect(c_network_session *session)
 {
     if (!session->disconnected()) {
-        session->m_disconnect_reestablish_state = 1;
+        session->m_disconnection_policy = 1;
         session->disconnect();
     }
 }

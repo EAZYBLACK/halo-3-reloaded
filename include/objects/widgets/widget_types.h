@@ -10,7 +10,7 @@ struct s_widget_datum
 {
     short identifier;
     short type;
-    long type_data;
+    long type_datum_index;
     long next_widget;
 };
 

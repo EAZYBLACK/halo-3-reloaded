@@ -70,21 +70,21 @@ public:
   {
     internal_node_matrices_from_orientations(0, m_nodes.count, matrices, orientations, base_matrices);
   }
-  s_tag_reference m_parent_animation_graph;
+  s_tag_reference m_parent_tag_reference;
   unsigned char m_inheritance_flags;
   unsigned char m_private_flags;
-  short m_animation_codec_pack;
+  short m_compression_codec_version;
   s_tag_block m_nodes;
   s_tag_block m_sound_references;
   s_tag_block m_effect_references;
   s_tag_block m_blend_screens;
-  s_tag_block m_foot_tracking;
+  s_tag_block m_foot_markers;
   s_tag_block m_animations;
   s_tag_block m_modes;
   s_tag_block m_vehicle_suspensions;
   s_tag_block m_object_overlays;
-  s_tag_block m_inheritence_list;
-  s_tag_block m_weapon_type_remaps;
+  s_tag_block m_inheritance_block;
+  s_tag_block m_weapon_block;
   c_static_flags<255> node_masks[2];
   s_tag_data m_error_report;
   s_tag_block m_additional_node_data;
@@ -98,7 +98,7 @@ typedef char animation_mode_size[(sizeof(c_animation_mode) == 40) ? 1 : -1];
 typedef char model_animation_size[(sizeof(c_model_animation) == 0x88) ? 1 : -1];
 typedef char animation_graph_nodes_offset[(offsetof(c_model_animation_graph, m_nodes) == 0x14) ? 1 : -1];
 typedef char animation_graph_modes_offset[(offsetof(c_model_animation_graph, m_modes) == 0x5c) ? 1 : -1];
-typedef char animation_graph_inheritence_offset[(offsetof(c_model_animation_graph, m_inheritence_list) == 0x80) ? 1 : -1];
+typedef char animation_graph_inheritence_offset[(offsetof(c_model_animation_graph, m_inheritance_block) == 0x80) ? 1 : -1];
 typedef char animation_graph_node_masks_offset[(offsetof(c_model_animation_graph, node_masks) == 0x98) ? 1 : -1];
 typedef char animation_graph_additional_node_data_offset[(offsetof(c_model_animation_graph, m_additional_node_data) == 0xec) ? 1 : -1];
 typedef char animation_graph_resource_groups_offset[(offsetof(c_model_animation_graph, m_resource_groups) == 0xf8) ? 1 : -1];

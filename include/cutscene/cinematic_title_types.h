@@ -3,6 +3,6 @@
 
 #include "memory/data_types.h"
 
-struct s_cinematic_title { short index; short elapsed_ticks; short unknown; };
+struct s_cinematic_title { short title_index; short title_timer; short forced; };
 
 #endif // CUTSCENE_CINEMATIC_TITLE_TYPES_H

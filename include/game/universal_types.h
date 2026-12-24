@@ -29,7 +29,7 @@ struct s_multiplayer_vehicle_set
 };
 
 // One entry of s_multiplayer_vehicle_set::remaps: the vehicle selection to replace and its replacement.
-struct s_multiplayer_vehicle_set_remap { int original_selection; int replacement_selection; };
+struct s_multiplayer_vehicle_set_remap { int placed_object_name; int replacement_object_name; };
 
 typedef char multiplayer_vehicle_set_remap_size[(sizeof(s_multiplayer_vehicle_set_remap) == 8) ? 1 : -1];
 

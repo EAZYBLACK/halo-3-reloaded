@@ -131,7 +131,6 @@ public:
     };
     union {
         float m_maximum_budget;
-        float budget_limit;
         float maximum_budget;
     };
     union {
@@ -145,10 +144,10 @@ public:
         bool built_in;
     };
     long m_original_map_signature_hash;
-    s_variant_object_datum objects[640];
-    short object_type_start[14];
+    s_variant_object_datum m_variant_objects[640];
+    short m_object_type_start_index[14];
     c_static_array<s_variant_quota, 256> quotas;
-    long m_simulation_indices[80];
+    long m_gamestate_indices[80];
 };
 
 typedef char map_variant_size_metadata[(sizeof(s_saved_game_item_metadata) == 0xf8) ? 1 : -1];
@@ -157,7 +156,7 @@ typedef char map_variant_size_obj_datum[(sizeof(s_variant_object_datum) == 0x54)
 typedef char map_variant_size_quota[(sizeof(s_variant_quota) == 12) ? 1 : -1];
 typedef char map_variant_size_variant[(sizeof(c_map_variant) == 0xe090) ? 1 : -1];
 typedef char map_variant_off_name[(offsetof(c_map_variant, name) == 20) ? 1 : -1];
-typedef char map_variant_off_objects[(offsetof(c_map_variant, objects) == 0x130) ? 1 : -1];
+typedef char map_variant_off_m_variant_objects[(offsetof(c_map_variant, m_variant_objects) == 0x130) ? 1 : -1];
 typedef char map_variant_off_quotas[(offsetof(c_map_variant, quotas) == 0xd34c) ? 1 : -1];
 
 #endif // GAME_MAP_VARIANT_H

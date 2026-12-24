@@ -41,16 +41,16 @@ void network_bandwidth_update(void)
       game_simulation::game_is_distributed() && game_simulation::game_is_server() && !game_is_playback())
     tracking = true;
   if (!game_in_progress()) {
-    restricted = network_bandwidth_globals.restricted;
+    restricted = network_bandwidth_globals.in_game;
   } else if (tls_game_globals()->options.game_mode != 3) {
     restricted = true;
   }
   c_network_observer *observer = network_bandwidth_globals.observer;
-  if (restricted && !network_bandwidth_globals.restricted) {
-    network_bandwidth_globals.restricted = true;
+  if (restricted && !network_bandwidth_globals.in_game) {
+    network_bandwidth_globals.in_game = true;
     observer->m_stream_total_bandwidth_average = -1;
-  } else if (!restricted && network_bandwidth_globals.restricted) {
-    network_bandwidth_globals.restricted = false;
+  } else if (!restricted && network_bandwidth_globals.in_game) {
+    network_bandwidth_globals.in_game = false;
     observer->m_stream_total_bandwidth_average = -1;
   }
   if (tracking && !network_bandwidth_globals.tracking) {
@@ -58,11 +58,11 @@ void network_bandwidth_update(void)
       observer->reset_bandwidth();
       network_bandwidth_globals.tracking = true;
       long now;
-      if (g_network_time_globals.enabled)
-        now = g_network_time_globals.time;
+      if (g_network_time_globals.time_locked)
+        now = g_network_time_globals.time_locked_timestamp;
       else
         now = GetTickCount();
-      network_bandwidth_globals.last_time = now;
+      network_bandwidth_globals.tracking_start_timestamp = now;
     }
   } else if (!tracking && network_bandwidth_globals.tracking) {
     network_bandwidth_tracking_end();
@@ -92,9 +92,9 @@ void network_bandwidth_notify_live_service_qos_measurement(const s_transport_qos
     history->qos[history->qos_count] = transport_qos_result->bandwidth_upstream_bps;
     history->qos_count++;
     ::network_bandwidth_update_estimate();
-    if (network_bandwidth_globals.estimated &&
+    if (network_bandwidth_globals.estimate_based_on_measurement &&
         (int64)transport_qos_result->bandwidth_upstream_bps >
-            (int64)network_bandwidth_globals.bandwidth + (int64)network_bandwidth_globals.settings->dispute_margin)
+            (int64)network_bandwidth_globals.estimated_bps + (int64)network_bandwidth_globals.configuration->dispute_margin)
     {
       network_bandwidth_globals.history->disputes++;
       ::network_bandwidth_update_estimate();
@@ -111,7 +111,7 @@ long network_bandwidth_compute_average(long sample_count, const long *samples)
 
     long sorted[128];
     long sorted_count;
-    long trim_count = (long)((float)sample_count * network_bandwidth_globals.settings->trim_fraction);
+    long trim_count = (long)((float)sample_count * network_bandwidth_globals.configuration->trim_fraction);
     if (trim_count > 0) {
         sorted_count = 0;
         for (long sample_index = 0; sample_index < sample_count; sample_index++) {
@@ -148,8 +148,8 @@ long network_bandwidth_compute_average(long sample_count, const long *samples)
 }
 
 static __forceinline long network_bandwidth_system_time() {
-  if (g_network_time_globals.enabled)
-    return g_network_time_globals.time;
+  if (g_network_time_globals.time_locked)
+    return g_network_time_globals.time_locked_timestamp;
   return GetTickCount();
 }
 
@@ -173,21 +173,21 @@ void network_bandwidth_tracking_end(void)
   float ratio;
   if (network_bandwidth_globals.tracking) {
     if (network_bandwidth_sample_get(network_bandwidth_globals.observer, &ratio, &first, &second) && network_bandwidth_globals.history) {
-      long start = network_bandwidth_globals.last_time;
-      bool due = (long)((unsigned long)network_bandwidth_system_time() - (unsigned long)start) >= network_bandwidth_globals.settings->interval;
-      bool low = ratio < network_bandwidth_globals.settings->ratio;
-      if (due && !low && (first < network_bandwidth_globals.bandwidth || second < network_bandwidth_globals.bandwidth))
+      long start = network_bandwidth_globals.tracking_start_timestamp;
+      bool due = (long)((unsigned long)network_bandwidth_system_time() - (unsigned long)start) >= network_bandwidth_globals.configuration->interval;
+      bool low = ratio < network_bandwidth_globals.configuration->ratio;
+      if (due && !low && (first < network_bandwidth_globals.estimated_bps || second < network_bandwidth_globals.estimated_bps))
         due = false;
       if (due) {
         s_bandwidth_history *history = network_bandwidth_globals.history;
         if (history->measurement_count >= 8) {
           history->measurement_count = 7;
-          memmove(history->good, history->good + 1, sizeof(history->good) - sizeof(history->good[0]));
+          memmove(history->bandwidth_measurement_successful_bps, history->bandwidth_measurement_successful_bps + 1, sizeof(history->bandwidth_measurement_successful_bps) - sizeof(history->bandwidth_measurement_successful_bps[0]));
           memmove(network_bandwidth_globals.history->unsafe, network_bandwidth_globals.history->unsafe + 1,
               network_bandwidth_globals.history->measurement_count * 4);
           history = network_bandwidth_globals.history;
         }
-        history->good[history->measurement_count] = first;
+        history->bandwidth_measurement_successful_bps[history->measurement_count] = first;
         history->unsafe[history->measurement_count] = second;
         history->measurement_count++;
         memset(&history->disputes, 0, sizeof(history->disputes));
@@ -221,32 +221,32 @@ void network_bandwidth_update_estimate(void)
   bool estimated = false;
   if (network_bandwidth_globals.history && network_bandwidth_globals.online_network_environment) {
     long good = 0, unsafe = 0, qos = 0;
-    if (network_bandwidth_globals.history->measurement_count >= network_bandwidth_globals.settings->minimum_measurements) {
-      good = network_bandwidth_compute_average(network_bandwidth_globals.history->measurement_count, network_bandwidth_globals.history->good);
+    if (network_bandwidth_globals.history->measurement_count >= network_bandwidth_globals.configuration->minimum_measurements) {
+      good = network_bandwidth_compute_average(network_bandwidth_globals.history->measurement_count, network_bandwidth_globals.history->bandwidth_measurement_successful_bps);
       unsafe = network_bandwidth_compute_average(network_bandwidth_globals.history->measurement_count, network_bandwidth_globals.history->unsafe);
     }
     if (network_bandwidth_globals.history->qos_count > 0)
       qos = network_bandwidth_compute_average(network_bandwidth_globals.history->qos_count, network_bandwidth_globals.history->qos);
     if (good > 0) {
-      int64 safe_unsafe = (int64)unsafe - (int64)network_bandwidth_globals.settings->safety_margin;
+      int64 safe_unsafe = (int64)unsafe - (int64)network_bandwidth_globals.configuration->safety_margin;
       long safe_unsafe_bps = safe_unsafe > 0x7fffffff ? 0x7fffffff : (long)safe_unsafe;
       bandwidth = (good <= safe_unsafe_bps ? good : safe_unsafe_bps);
-      bandwidth = MAX(bandwidth, network_bandwidth_globals.settings->minimum_bandwidth);
+      bandwidth = MAX(bandwidth, network_bandwidth_globals.configuration->minimum_bandwidth);
       estimated = true;
-      if (qos > bandwidth && network_bandwidth_globals.history->disputes > network_bandwidth_globals.settings->dispute_threshold) {
-        long excess = network_bandwidth_globals.history->disputes - network_bandwidth_globals.settings->dispute_threshold;
-        int64 disputed_64 = (int64)bandwidth + (int64)excess * (int64)network_bandwidth_globals.settings->dispute_increment;
+      if (qos > bandwidth && network_bandwidth_globals.history->disputes > network_bandwidth_globals.configuration->dispute_threshold) {
+        long excess = network_bandwidth_globals.history->disputes - network_bandwidth_globals.configuration->dispute_threshold;
+        int64 disputed_64 = (int64)bandwidth + (int64)excess * (int64)network_bandwidth_globals.configuration->dispute_increment;
         long disputed = disputed_64 > (int64)qos ? qos : (disputed_64 > 0x7fffffff ? 0x7fffffff : (long)disputed_64);
         bandwidth = disputed;
       }
     } else if (qos > 0) {
-      bandwidth = MAX(qos, network_bandwidth_globals.settings->minimum_bandwidth);
+      bandwidth = MAX(qos, network_bandwidth_globals.configuration->minimum_bandwidth);
     }
   }
   if (bandwidth != -1)
     capacity = network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(bandwidth);
-  network_bandwidth_globals.bandwidth = bandwidth;
-  network_bandwidth_globals.estimated = estimated;
-  network_bandwidth_globals.capacity = capacity;
-  network_bandwidth_set_estimated_bandwidth(network_bandwidth_globals.observer, network_bandwidth_globals.bandwidth, network_bandwidth_globals.estimated);
+  network_bandwidth_globals.estimated_bps = bandwidth;
+  network_bandwidth_globals.estimate_based_on_measurement = estimated;
+  network_bandwidth_globals.estimated_max_machine_count = capacity;
+  network_bandwidth_set_estimated_bandwidth(network_bandwidth_globals.observer, network_bandwidth_globals.estimated_bps, network_bandwidth_globals.estimate_based_on_measurement);
 }

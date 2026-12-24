@@ -9,12 +9,12 @@
 // permutation's name, description, flags and unlockable at +0, +4, +8 and +0xc.
 struct s_multiplayer_customized_model_permutation
 {
-    long name;
+    long selection_name;
     long description;
     short flags;
     short padding;
-    long unlockable;
-    c_typed_tag_block<s_object_region_permutation> overrides;
+    long unlocked_by_achievement;
+    c_typed_tag_block<s_object_region_permutation> customized_bits;
 };
 
 struct s_multiplayer_customized_model_region

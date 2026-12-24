@@ -11,13 +11,13 @@
 // March 82be6de0 reads the tag reference and the object name at +0x10.
 struct scenario_sky_reference
 {
-    s_tag_reference object;
-    unsigned short name_index;
+    s_tag_reference sky_reference;
+    unsigned short object_name_index;
     unsigned short active_bsps;
 };
 
 typedef char scenario_sky_reference_size[(sizeof(scenario_sky_reference) == 20) ? 1 : -1];
-typedef char scenario_sky_reference_name_offset[(offsetof(scenario_sky_reference, name_index) == 16) ? 1 : -1];
+typedef char scenario_sky_reference_name_offset[(offsetof(scenario_sky_reference, object_name_index) == 16) ? 1 : -1];
 typedef char scenario_sky_reference_bsps_offset[(offsetof(scenario_sky_reference, active_bsps) == 18) ? 1 : -1];
 
 // Per-cluster visible portal list, read by visibility_portal_traversal.
@@ -35,8 +35,8 @@ struct s_scenario_bsp_pvs
     // March old_render_debug.cpp: BIT_VECTOR_SIZE_IN_LONGS(structure->clusters.count)
     // == structure_bsp_pvs->cluster_multiple_skies_visible_bit_vector.count.
     s_tag_block cluster_multiple_skies_visible_bit_vector;
-    s_tag_block cluster_visibility;
-    s_tag_block cluster_portals;
+    s_tag_block cluster_audio_bit_vector;
+    s_tag_block cluster_audio_cluster_neighbors;
 };
 
 // 12-byte machine door object
@@ -45,7 +45,7 @@ struct s_scenario_machine_door_reference
 {
     c_object_identifier identifier;
     unsigned short portal_index;
-    unsigned short flags;
+    unsigned short game_portal_index_count;
 };
 typedef char scenario_machine_door_reference_size[(sizeof(s_scenario_machine_door_reference) == 12) ? 1 : -1];
 

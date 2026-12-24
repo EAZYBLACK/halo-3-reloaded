@@ -206,13 +206,13 @@ static void world_unit_motion(long unit_index, real_point3d *pos, real_vector3d 
     if (!o)
         return;
     object_get_origin(unit_index, pos);
-    *vel = o->linear_velocity;
+    *vel = o->translational_velocity;
     if (o->parent_object_index != NONE) {
         long root = object_get_ultimate_parent(unit_index);
         const object_datum *ro = (root != NONE && root != unit_index)
             ? (const object_datum *)object_try_and_get_unsafe_and_verify_type(root, 0xFFFFFFFFul) : 0;
         if (ro)
-            *vel = ro->linear_velocity;
+            *vel = ro->translational_velocity;
     }
 }
 

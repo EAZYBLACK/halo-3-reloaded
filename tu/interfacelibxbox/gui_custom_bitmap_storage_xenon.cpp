@@ -86,9 +86,9 @@ extern "C" void gui_custom_bitmap_storage_capture_screenshot(void)
     storage.m_use_compressed_format = false;
     storage.m_initialized = false;
     storage.m_bitmap_ready = false;
-    storage.m_requested_size = 0;
-    storage.m_allocated_size = 0;
-    storage.m_overhang_size = 0;
+    storage.m_bitmap_pixel_buffer_allocation = 0;
+    storage.m_bitmap_pixel_buffer = 0;
+    storage.m_bitmap_pixel_buffer_length = 0;
     storage.m_bitmap.texture_ref = -1;
     storage.m_hardware_format_bitmap.clear();
 
@@ -152,7 +152,7 @@ bool c_gui_custom_bitmap_storage_item::initialize(long width, long height, bool 
         uintptr_t data_address = reinterpret_cast<uintptr_t>(user_interface_malloc_tracked(allocation_size, 0, 0));
 
 #ifdef HALO3_64BIT
-        m_requested_size = reinterpret_cast<void *>(data_address);
+        m_bitmap_pixel_buffer_allocation = reinterpret_cast<void *>(data_address);
 #else
         m_requested_size = data_address;
 #endif
@@ -177,7 +177,7 @@ extern "C" void gui_custom_bitmap_storage_set_buffer(
 
     internal_critical_section_enter(k_gui_custom_bitmap_storage_xenon_critical_section);
 #ifdef HALO3_64BIT
-    storage->m_requested_size = reinterpret_cast<void *>(data_address);
+    storage->m_bitmap_pixel_buffer_allocation = reinterpret_cast<void *>(data_address);
 #else
     storage->m_requested_size = data_address;
 #endif
@@ -186,8 +186,8 @@ extern "C" void gui_custom_bitmap_storage_set_buffer(
     uintptr_t aligned_address = (data_address + 0xfff) & ~(uintptr_t)0xfff;
     allocated_size = static_cast<unsigned long>(aligned_address);
     storage->m_height = height;
-    storage->m_allocated_size = allocated_size;
-    storage->m_overhang_size = static_cast<long>((data_address - aligned_address) + trailing_size);
+    storage->m_bitmap_pixel_buffer = allocated_size;
+    storage->m_bitmap_pixel_buffer_length = static_cast<long>((data_address - aligned_address) + trailing_size);
     XGOffsetResourceAddress(storage->m_texture_header, reinterpret_cast<void *>(aligned_address));
 #else
     allocated_size = (data_address + 0xfff) & 0xfffff000;
@@ -276,7 +276,7 @@ extern "C" bool gui_custom_bitmap_storage_decode_image(s_gui_custom_bitmap_stora
                             D3DTexture_LockRect((D3DTexture *)storage->m_texture_header, 0, &locked, 0, 0);
                             if (locked.pBits != 0)
                             {
-                                memset(locked.pBits, 0, storage->m_overhang_size);
+                                memset(locked.pBits, 0, storage->m_bitmap_pixel_buffer_length);
                                 D3DTexture_UnlockRect((D3DTexture *)storage->m_texture_header, 0);
                             }
                         }
@@ -301,7 +301,7 @@ extern "C" bool gui_custom_bitmap_storage_decode_image(s_gui_custom_bitmap_stora
                     unsigned long hardware_format = c_rasterizer::bitmap_format_to_hardware_format((short)format, true, true, false);
                     XGSetTextureHeader((short)storage->m_bitmap.width, (short)storage->m_bitmap.height, 1, 4, hardware_format, 1, 0, -1, 0,
                         storage->m_texture_header, 0, 0);
-                    XGOffsetResourceAddress(storage->m_texture_header, reinterpret_cast<void *>(storage->m_allocated_size));
+                    XGOffsetResourceAddress(storage->m_texture_header, reinterpret_cast<void *>(storage->m_bitmap_pixel_buffer));
                     storage->m_bitmap_ready = true;
                     success = true;
                 }
@@ -399,5 +399,5 @@ typedef char gui_bitmap_allocator_size[(sizeof(void *) != 4 || ((sizeof(s_alloca
 
 typedef char bitmap_storage_xenon_texture_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_custom_bitmap_storage_item, m_hardware_format_bitmap) == 0x40))) ? 1 : -1];
-typedef char bitmap_storage_xenon_request_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_custom_bitmap_storage_item, m_requested_size) == 0x48))) ? 1 : -1];
+typedef char bitmap_storage_xenon_request_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_custom_bitmap_storage_item, m_bitmap_pixel_buffer_allocation) == 0x48))) ? 1 : -1];
 typedef char bitmap_storage_xenon_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_custom_bitmap_storage_item) == 0x54))) ? 1 : -1];

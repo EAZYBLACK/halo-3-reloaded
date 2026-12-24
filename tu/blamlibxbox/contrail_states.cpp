@@ -40,7 +40,7 @@ void contrail_states_set_definition(s_object_14 *object, s_definition_14 *defini
   unsigned long old_flags = 0;
   const cache_file_tag_instance *instances = global_tag_instances;
   if (old) {
-    s_contrails_property_block *block = (s_contrails_property_block *)instances[(unsigned short)old->effect_index].definition;
+    s_contrails_property_block *block = (s_contrails_property_block *)instances[(unsigned short)old->definition_index].definition;
     int count = block->count;
     if (count > 0) {
       s_contrails_property_row *entry = block->rows;
@@ -57,7 +57,7 @@ void contrail_states_set_definition(s_object_14 *object, s_definition_14 *defini
   object->dirty = kept;
   object->valid = object->valid & ~4 & ~0x1c0;
   if (definition) {
-    s_contrails_property_block *block = (s_contrails_property_block *)instances[(unsigned short)definition->effect_index].definition;
+    s_contrails_property_block *block = (s_contrails_property_block *)instances[(unsigned short)definition->definition_index].definition;
     int count = block->count;
     if (count > 0) {
       s_contrails_property_row *entry = block->rows;
@@ -77,15 +77,15 @@ void contrail_states_update_values(s_object_14 *object, unsigned long mask)
   if (update) {
     if (update & 0x30) {
       s_particle_instance *source = object->source;
-      object->first_random_value = source->random_values[0];
-      object->second_random_value = source->random_values[1];
+      object->first_random_value = source->random_seed[0];
+      object->second_random_value = source->random_seed[1];
     }
     if (update & 0x1c4) {
       s_definition_14 *definition = object->definition;
       object->age = definition->age;
-      object->references = (float)definition->references;
-      object->lifespan = definition->lifespan;
-      object->interpolation = definition->interpolation;
+      object->references = (float)definition->lod;
+      object->lifespan = definition->effect_scale_a;
+      object->interpolation = definition->effect_scale_b;
     }
     if (update & 2) {
       game_time_globals_definition *game_time = tls_game_time_globals();
@@ -126,8 +126,8 @@ void c_contrail_states::update_states(unsigned long update_mask)
         }
         if (pending_update & 0x600) {
             definition = contrail;
-            values[9] = definition->random[0];
-            values[10] = definition->random[1];
+            values[9] = definition->random_seed[0];
+            values[10] = definition->random_seed[1];
         }
         if (pending_update & 0x800) {
             contrail_location = location;

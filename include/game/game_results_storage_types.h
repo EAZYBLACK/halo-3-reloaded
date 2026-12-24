@@ -20,14 +20,14 @@ struct s_game_results_event {
                 struct
                 {
                     real_point3d positions[2];
-                    long damage_type;
+                    long kill_type;
                     long time;
                 } kill;
                 struct
                 {
                     union { real_point3d position; real_point3d score_position; };
-                    long carry_value;
-                    long carry_type;
+                    long weapon_index;
+                    long type;
                     char carry_type_padding[8];
                     long time;
                 } carry;

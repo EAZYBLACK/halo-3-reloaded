@@ -17,7 +17,7 @@ public:
     short damage_type;
     long required_state;
     ai_information_data info;
-    long unit_index;
+    long subject_unit_index;
     unit_datum *subject_unit;
     actor_datum *subject_actor;
     short subject_team_index, subject_actor_type;

@@ -64,7 +64,7 @@ public:
     float m_age;
     unsigned short m_flags;
     unsigned short m_particle_system_definition_index;
-    long m_tag_index;
+    long m_definition_index;
     unsigned char m_event_block_index;
     unsigned char m_priority;
     unsigned short m_event_counter;

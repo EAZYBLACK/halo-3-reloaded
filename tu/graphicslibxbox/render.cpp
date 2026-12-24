@@ -226,9 +226,9 @@ void initialize_default_shader_extern_info(s_shader_extern_info *info)
     info->cpu_memory_pool_designator=-1;
     info->lightprobe_sample=c_geometry_sampler::m_default_lightprobe_sample;
     const real_vector3d up={0.0f,0.0f,1.0f};
-    negate_vector3d(&up,&info->down);
-    info->instance_index=-1;
-    info->cubemap_sample.set_defaults();
+    negate_vector3d(&up,&info->shadow_direction);
+    info->cinematic_sh_light_index=-1;
+    info->cubemap_state.set_defaults();
 }
 
 
@@ -251,7 +251,7 @@ void render_draw_styled_string(const s_render_text_style *style, c_draw_string *
         draw->set_shadow_color(&shadow_argb);
     }
     draw->set_color_deprecated(&color_argb, true);
-    draw->set_scale(style->scale);
+    draw->set_scale(style->font_scale);
     draw->draw(font_cache, "\r\n");
     if (style->string)
     {

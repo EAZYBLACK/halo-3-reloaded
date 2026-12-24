@@ -77,13 +77,13 @@ static e_kbm_context input_abstraction_keyboard_context(unsigned *weapons, long 
     long user = controller_get(_controller0)->user_index;
     if ((unsigned long)user >= 4 || !tls_director_globals())
         return k_kbm_menu;
-    long director = tls_director_globals()->slots[user].director_type;
+    long director = tls_director_globals()->slots[user].mode;
     if (director == _director_mode_saved_film)
         return k_kbm_theater;
     if (director == _director_mode_editor)
         return k_kbm_editor_camera;
 
-    long player = tls_player_mapping_globals()->user_controller_mapping[_controller0];
+    long player = tls_player_mapping_globals()->input_controller_player_mapping[_controller0];
     if (player != NONE && tls_player_data()) {
         *unit = player_get(player)->unit_index;
         *weapons = player_control_keyboard_context(*unit);
@@ -296,7 +296,7 @@ void input_abstraction_trace_actions(long controller_index)
     {
         if (g_input_abstraction_keyboard_buttons[action_index].m_down_frames)
             keys |= 1ul << action_index;
-        if (input_state->buttons[input_state->abstract_buttons[action_index]].m_down_frames)
+        if (input_state->buttons[input_state->button_remap[action_index]].m_down_frames)
             pad |= 1ul << action_index;
     }
     if (keys == g_input_abstraction_trace_keys && pad == g_input_abstraction_trace_pad)
@@ -390,7 +390,7 @@ void input_abstraction_update(void)
         for (long action_index = 0; action_index < k_input_action_count; action_index++)
         {
             long button_index = settings->preferences.buttons[action_index];
-            input->abstract_buttons[action_index] = (unsigned char)button_index;
+            input->button_remap[action_index] = (unsigned char)button_index;
         }
 #if !defined(_XBOX) || defined(__clang__)
         // GAME-CHANGES "Keyboard and mouse": the keyboard's own buttons (controller 0's), whatever the controller does
@@ -405,7 +405,7 @@ void input_abstraction_update(void)
         {
             input->thumbsticks[0] = gamepad->sticks[0];
             input->thumbsticks[1] = gamepad->sticks[1];
-            input->raw_look = false;
+            input->aim_instantaneously = false;
             real_vector2d left_stick;
             real_vector2d right_stick;
             float right_angle;
@@ -501,12 +501,12 @@ void input_abstraction_update(void)
                 input->throttle.j = -left_stick.i;
                 input->throttle.i = left_stick.j;
                 input->look.i = -right_stick.i;
-                input->vehicle_pitch = right_stick.j;
+                input->lookstick_pitch = right_stick.j;
                 input->look.j = right_stick.j;
                 break;
             case 1:
                 input->look.i = -left_stick.i;
-                input->vehicle_pitch = left_stick.j;
+                input->lookstick_pitch = left_stick.j;
                 input->look.j = left_stick.j;
                 input->throttle.j = -right_stick.i;
                 input->throttle.i = right_stick.j;
@@ -515,12 +515,12 @@ void input_abstraction_update(void)
                 input->look.i = -left_stick.i;
                 input->throttle.i = left_stick.j;
                 input->throttle.j = -right_stick.i;
-                input->vehicle_pitch = right_stick.j;
+                input->lookstick_pitch = right_stick.j;
                 input->look.j = right_stick.j;
                 break;
             case 3:
                 input->throttle.j = -left_stick.i;
-                input->vehicle_pitch = left_stick.j;
+                input->lookstick_pitch = left_stick.j;
                 input->look.j = left_stick.j;
                 input->look.i = -right_stick.i;
                 input->throttle.i = right_stick.j;
@@ -529,7 +529,7 @@ void input_abstraction_update(void)
                 input->throttle.j = -left_stick.i;
                 input->throttle.i = left_stick.j;
                 input->look.i = -right_stick.i;
-                input->vehicle_pitch = right_stick.j;
+                input->lookstick_pitch = right_stick.j;
                 input->look.j = right_stick.j;
                 break;
             }
@@ -578,7 +578,7 @@ void input_abstraction_update(void)
                 PD_EVENT(PD_MOUSE, 0, 0, -1, pd_scaled(keys.look_x*keys.look_x + keys.look_y*keys.look_y, 1000));
                 input->look.i = -keys.look_x;
                 input->look.j = keys.look_y;
-                input->vehicle_pitch = keys.look_y;
+                input->lookstick_pitch = keys.look_y;
                 input->aircraft_pitch = keys.look_y;
             }
             // tmp/probe (GAME-CHANGES M3): raw mouse look (invert_mouse_y applied by port_input_mouse_look).
@@ -590,7 +590,7 @@ void input_abstraction_update(void)
                 modern_look->valid = false;
                 const float horizontal = settings->preferences.horizontal_look_sensitivity;
                 const float vertical = settings->preferences.vertical_look_sensitivity;
-                input->raw_look = true;
+                input->aim_instantaneously = true;
                 input->look.i = -mouse_right * (horizontal > 0.0f ? 120.0f / horizontal : 1.0f);
                 input->look.j = mouse_up * (vertical > 0.0f ? 60.0f / vertical : 1.0f);
                 input->aircraft_pitch = input->look.j;
@@ -617,7 +617,7 @@ void input_abstraction_update(void)
                 input->look.i = 0.0f;
                 input->look.j = 0.0f;
                 input->aircraft_pitch = 0.0f;
-                input->vehicle_pitch = 0.0f;
+                input->lookstick_pitch = 0.0f;
             }
             input_abstraction_globals.controller_active[controller_index] = false;
         }

@@ -6,8 +6,8 @@
 #include "game/materials.h"
 
 struct damage_region_state {
-    long name;
-    short state;
+    long region_name;
+    short new_state;
     short region;
 };
 struct s_instantaneous_damage_response {
@@ -23,11 +23,11 @@ struct s_instantaneous_damage_response {
         damage_region_state region_states[2];
         struct {
             long region_name_a;
-            short state_a;
+            short transition_region_new_state;
             short region_a;
             long region_name_b;
-            short state_b;
-            short region_b;
+            short secondary_region_new_state;
+            short secondary_region_runtime_index;
         };
     };
     short destroy_instance_group;
@@ -93,9 +93,9 @@ struct s_model_damage_info {
 };
 
 struct s_damage_object_section_state {
-    unsigned short flags;
+    unsigned short response_flags;
     unsigned char damage;
-    unsigned char response_index;
+    unsigned char timed_response_damage_info;
     union {
         unsigned short delayed_response;
 #if defined(_XBOX) && !defined(__clang__)

@@ -17,7 +17,7 @@ public:
     long object_index;
     long first_sector_index;
     long last_sector_index;
-    unsigned char unknown24;
+    unsigned char bounding_box_valid;
     real_rectangle3d bounds;
     long sector_count;
     long vertex_offset;

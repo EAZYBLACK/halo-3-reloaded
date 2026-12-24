@@ -49,7 +49,7 @@
 // @address 0x4a84c8 ?apply_initial_state@c_load_boot_betrayer_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
 void c_load_boot_betrayer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const {
     c_gui_screen_boot_betrayer *boot_screen = (c_gui_screen_boot_betrayer *)screen;
-    boot_screen->set_current_player_id(&m_current_player);
+    boot_screen->set_current_player_id(&m_current_player_id);
     boot_screen->set_target_player_id(&m_target_player);
 }
 
@@ -197,7 +197,7 @@ static __forceinline void gui_screen_boot_betrayer_record_ejection()
 static __forceinline bool gui_screen_boot_betrayer_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         result = true;
     return result;
 }

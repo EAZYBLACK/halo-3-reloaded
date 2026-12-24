@@ -5,10 +5,10 @@
 
 struct lens_flare_globals
 {
-    long entry_count;
+    long total_count;
     lens_flare_entry entries[256];
-    short buckets[256];
-    short links[256];
+    short hash_entry_count[256];
+    short original_hash_entry[256];
     int frame;
 };
 

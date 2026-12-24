@@ -12,12 +12,12 @@ struct s_scenario_light : s_scenario_object
     unsigned short flags;
     unsigned short lightmap_type;
     char spare_before_endpoint[0x6c - 0x62];
-    real_point3d endpoint;
-    float near_distance;
-    float far_distance;
+    real_point3d target_point;
+    float width;
+    float height_scale;
     float field_of_view;
-    float near_width;
-    float far_width;
+    float falloff_distance;
+    float cutoff_distance;
 };
 
 // One palette entry describing an object type available for placement.

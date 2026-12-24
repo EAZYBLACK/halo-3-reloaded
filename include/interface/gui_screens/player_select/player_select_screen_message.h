@@ -14,16 +14,16 @@ public:
         const s_player_identifier *target_player_identifier, const s_player_identifier *player_identifier,
         const s_player_configuration *configuration)
         : c_load_screen_message(screen_name, controller, window, layered_position),
-        m_target_player_identifier(*target_player_identifier),
-        m_player_identifier(*player_identifier),
+        m_current_player_id(*target_player_identifier),
+        m_target_player_id(*player_identifier),
         m_configuration(*configuration),
         m_valid(true),
         m_full_details(false)
     {
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
-    s_player_identifier m_target_player_identifier;
-    s_player_identifier m_player_identifier;
+    s_player_identifier m_current_player_id;
+    s_player_identifier m_target_player_id;
     s_player_configuration m_configuration;
     bool m_valid;
     bool m_full_details;

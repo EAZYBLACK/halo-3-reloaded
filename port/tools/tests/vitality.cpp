@@ -46,7 +46,7 @@ bool near(float a,float b) { return std::fabs(a-b) < 0.00001f; }
 void reset(int rate = 30) {
     game = {};
     game.options.game_mode = 2;
-    game.options.simulation_type = 5;
+    game.options.game_simulation = 5;
     game.options.determinism_version = 2;
     engine_state = {};
     engine_state.game_engine_index = 2;
@@ -68,7 +68,7 @@ void reset(int rate = 30) {
     region = {};
     for (auto &r : responses) {
         r = {};
-        r.delay_effect.index = r.region_a = r.region_b = NONE;
+        r.delay_effect.index = r.region_a = r.secondary_region_runtime_index = NONE;
     }
     hit_material = {0,{0}};
     model.materials = {1,&hit_material};
@@ -139,7 +139,7 @@ void basic() {
     assert(victim.shield_vitality == 0 && near(victim.body_vitality,0.9f));
     assert(near(seen.aftermath.shield_damage,1.25f) && near(seen.aftermath.body_damage,0.1f));
     assert(victim.current_shield_damage == 1 && near(victim.current_body_damage,0.1f));
-    assert(victim.unit.last_damage_time == 300);
+    assert(victim.unit.last_damaged_tick == 300);
     assert(seen.updates[0] == (64|128));
 }
 
@@ -333,10 +333,10 @@ void teams_and_roles() {
     assert(near(victim.shield_vitality,0.75f) && !(seen.aftermath.flags & 16));
     reset();
     engine_state.game_engine_index = 7;
-    engine_state.jug.player_index = 2;
+    engine_state.jug.juggernaut_player_index = 2;
     juggernaut_update_active_player_index();
     assert(!game_engine_team_is_enemy(0,1) && game_engine_team_is_enemy(0,2));
-    engine_state.jug.player_index = 1;
+    engine_state.jug.juggernaut_player_index = 1;
     fire(10);
     assert(victim.shield_vitality == 1);
     game.options.determinism_version = 1;
@@ -345,11 +345,11 @@ void teams_and_roles() {
     juggernaut_update_active_player_index();
     fire(10);
     assert(near(victim.shield_vitality,0.75f));
-    engine_state.jug.state_status = 1;
+    engine_state.jug.juggernaut_delay_ticks = 1;
     juggernaut_update_active_player_index();
-    assert(engine_state.jug.active_player_index == NONE && !game_engine_team_is_enemy(0,1));
-    engine_state.jug.active_player_index = 9; // absent player
-    engine_state.jug.state_status = 0;
+    assert(engine_state.jug.juggernaut_player_index_at_game_update_start == NONE && !game_engine_team_is_enemy(0,1));
+    engine_state.jug.juggernaut_player_index_at_game_update_start = 9; // absent player
+    engine_state.jug.juggernaut_delay_ticks = 0;
     assert(game_engine_team_is_enemy(0,1));
     reset();
     campaign();
@@ -437,7 +437,7 @@ void lethal() {
     object_deplete_body_internal(0,&shot,&shot.owner_data,&repeat,true,0);
     assert(seen.kills == 1 && repeat.flags == 0);
     reset();
-    game.options.simulation_type = 4;
+    game.options.game_simulation = 4;
     fire(140);
     assert(dead() && seen.kills == 1 && !(seen.aftermath.flags & 1));
     assert(seen.stat_requests == 0 && seen.unit_requests == 1);
@@ -480,10 +480,10 @@ void section_responses(int rate) {
     section.responses = {3,responses};
     responses[0].threshold = responses[1].threshold = 0.5f;
     fire(90);
-    assert(victim.state.flags == 3 && seen.response_count == 2 && seen.response_mask == 3);
+    assert(victim.state.response_flags == 3 && seen.response_count == 2 && seen.response_mask == 3);
     assert(victim.state.damage == 0 && victim.body_vitality == 1);
     fire(50);
-    assert(victim.state.flags == 7 && seen.response_count == 3 && seen.response_mask == 7);
+    assert(victim.state.response_flags == 7 && seen.response_count == 3 && seen.response_mask == 7);
 
     reset(rate);
     section.vitality = 1;
@@ -496,7 +496,7 @@ void section_responses(int rate) {
     advance(rate/2-1);
     assert(victim.state.delayed_response == 1 && seen.response_count == 0);
     advance(1);
-    assert(victim.state.flags == 1 && seen.response_count == 1 && seen.response_owner == 1);
+    assert(victim.state.response_flags == 1 && seen.response_count == 1 && seen.response_owner == 1);
 
     reset(rate);
     section.vitality = 1;
@@ -504,7 +504,7 @@ void section_responses(int rate) {
     section.responses = {1,responses};
     responses[0].delay = 0.5f;
     responses[0].region_a = 0;
-    responses[0].state_a = 1;
+    responses[0].transition_region_new_state = 1;
     fire(140);
     assert(victim.state.delayed_response == rate/2);
     region.state = 1;
@@ -561,7 +561,7 @@ void recovery(int rate) {
     advance(rate);
     assert(near(victim.shield_vitality,0.875f));
     reset(rate);
-    game.options.simulation_type = 4;
+    game.options.game_simulation = 4;
     fire(90);
     advance(rate);
     assert(victim.shield_stun_ticks == 2*rate && victim.body_stun_ticks == rate);
@@ -709,7 +709,7 @@ void report() {
     stats.m_stats_started = false;
     sample("statistics stopped",140);
     reset();
-    game.options.simulation_type = 4;
+    game.options.game_simulation = 4;
     sample("forced predicted dispatch",140);
     reset();
     shot.flags |= FLAG(15);

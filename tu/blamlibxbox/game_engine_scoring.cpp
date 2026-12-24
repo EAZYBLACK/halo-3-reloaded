@@ -157,7 +157,7 @@ static __forceinline bool game_engine_scoring_is_team_ever_active(long team)
 // 0x29e4a8
 void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, long mode, bool include_inactive)
 {
-    if (tls_game_time_globals()->time != g_game_engine_score_cache[mode].time)
+    if (tls_game_time_globals()->time != g_game_engine_score_cache[mode].last_ranking_calculation_tick)
     {
         s_game_engine_score_list *list = &g_game_engine_score_cache[mode].score_list;
         const char *keys = game_engine_scoring_get_keys(mode);
@@ -195,7 +195,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, 
             for (long index = 0; index < list->team_count; index++)
                 list->team_ranks[index] = game_engine_scoring_compute_team_compound_rank((e_game_team)list->team_indices[index], list, mode);
         }
-        g_game_engine_score_cache[mode].time = tls_game_time_globals()->time;
+        g_game_engine_score_cache[mode].last_ranking_calculation_tick = tls_game_time_globals()->time;
     }
     *score_list = g_game_engine_score_cache[mode].score_list;
 }
@@ -511,7 +511,7 @@ static __forceinline bool game_engine_scoring_is_predicted()
 
 static __forceinline void game_engine_scoring_initialize_event(long type, long event, s_game_engine_event_data *event_data)
 {
-    event_data->type = type;
+    event_data->event_type = type;
     event_data->event = event;
     event_data->identifier = -1;
     event_data->audience_player_index = -1;
@@ -520,7 +520,7 @@ static __forceinline void game_engine_scoring_initialize_event(long type, long e
     event_data->effect_player_index = -1;
     event_data->effect_team_index = -1;
     event_data->event_quantity = 0;
-    event_data->data_word = -1;
+    event_data->territory_index = -1;
 }
 
 static __forceinline int game_engine_scoring_find_team_rank(const s_game_engine_score_list *source, long index, const s_game_engine_score_list *list)

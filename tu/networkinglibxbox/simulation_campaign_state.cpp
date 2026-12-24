@@ -247,7 +247,7 @@ bool campaign_state_simulation_is(long simulation_type)
 {
     const game_globals_storage *globals = tls_game_globals();
     return globals && globals->options.game_mode == 1 && globals->options.game_playback == 0 &&
-        globals->options.simulation_type == simulation_type;
+        globals->options.game_simulation == simulation_type;
 }
 bool campaign_state_is_host() { return campaign_state_simulation_is(5); }
 bool campaign_state_is_client() { return campaign_state_simulation_is(4); }
@@ -302,8 +302,8 @@ bool encode_object(command &entry, long index, long object_index)
         entry.set(index, campaign_protocol::_argument_cinematic, hash);
         return true;
     }
-    if (object->object_name_index != -1) {
-        entry.set(index, campaign_protocol::_argument_name, object->object_name_index);
+    if (object->name_index != -1) {
+        entry.set(index, campaign_protocol::_argument_name, object->name_index);
         return true;
     }
     return false;
@@ -534,9 +534,9 @@ void speak(const s_speech_message &message)
     item.sound_index = message.sound_index;
     item.vocalization_record_index = -1;
     item.pause_time = message.delay;
-    item.information.type = -1;
-    item.information.subject = -1;
-    item.information.target = -1;
+    item.ai.dialogue_index = -1;
+    item.ai.listener_object_index = -1;
+    item.ai.prop_ref_index = -1;
     unit_speak(unit_index, &item);
 }
 
@@ -546,27 +546,27 @@ bool action_prepare(action_request *request)
 {
     switch (request->action) {
     case _action_custom_animation:
-        return request->custom_animation.animation != -1 &&
+        return request->custom_animation.animation_graph_index != -1 &&
             (!request->custom_animation.alignment_and_position_valid ||
                 (valid_real_point3d(&request->custom_animation.position) && valid_real_vector3d(&request->custom_animation.alignment)));
     case _action_posture:
         return activities_try_and_get_posture(request->posture.mode_name) != 0 && (!request->posture.point_and_alignment_valid ||
-            (valid_real_point3d(&request->posture.position) && valid_real_vector3d(&request->posture.alignment)));
+            (valid_real_point3d(&request->posture.point) && valid_real_vector3d(&request->posture.alignment)));
     case _action_ai_impulse:
-        return !request->animation.has_vector || valid_real_point3d(&request->animation.vector);
+        return !request->animation.valid_alignment || valid_real_point3d(&request->animation.alignment);
     case _action_melee_ai:
         return !request->melee_ai.align_facing || (request->melee_ai.alignment_vector.i == request->melee_ai.alignment_vector.i &&
             request->melee_ai.alignment_vector.j == request->melee_ai.alignment_vector.j);
     case _action_smash:
-        request->melee.target = -1;
+        request->melee.smash_object_index = -1;
         return true;
     case _action_berserk:
         request->bytes.a = false;
         return true;
     case _action_vault:
     case _action_hoist:
-        request->hoist.reference.a = -1;
-        request->hoist.reference.b = -1;
+        request->hoist.target.object_index = -1;
+        request->hoist.target.interaction_type = -1;
         return valid_real_point3d(&request->position) && valid_real_vector3d(&request->alignment);
     case _action_stop_custom_animation:
     case _action_posture_exit:
@@ -594,7 +594,7 @@ bool act(s_action_message message)
     if (unit->unit.player_index != -1 || unit->object.object_type == _object_type_vehicle || !action_prepare(&request))
         return true;
     if (request.action == _action_custom_animation) {
-        if (!tag_index_valid('jmad', request.custom_animation.animation))
+        if (!tag_index_valid('jmad', request.custom_animation.animation_graph_index))
             return true;
         const long target = message.target_entity_index == -1 ? -1 : object_from_entity(message.target_entity_index);
         request.custom_animation.relative_object_index = target != -1 && object_try_and_get_and_verify_type(target, ~0ul) ? target : -1;
@@ -695,9 +695,9 @@ s_recipient *recipient_for(const c_simulation_view *view)
 
 bool player_driven(const unit_datum *u)
 {
-    if (u->unit.player_index != -1 || u->unit.controller_player_index != -1) return true;
-    if (u->unit.driver_object_index == -1) return false;
-    const auto *driver = (const unit_datum *)object_try_and_get_and_verify_type(u->unit.driver_object_index, _object_mask_unit);
+    if (u->unit.player_index != -1 || u->unit.last_player_index != -1) return true;
+    if (u->unit.motion_control_unit_index == -1) return false;
+    const auto *driver = (const unit_datum *)object_try_and_get_and_verify_type(u->unit.motion_control_unit_index, _object_mask_unit);
     return driver && driver->unit.player_index != -1;
 }
 
@@ -732,7 +732,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         if (entity == -1) continue;
         const unsigned slot = campaign_gameplay::entity_slot(entity);
         const auto &entry = view->m_distributed_view->entities.entries[slot];
-        if (entry.id != entity || entry.state != _replication_entity_view_state_active) continue;
+        if (entry.entity_index != entity || entry.state != _replication_entity_view_state_active) continue;
         auto &history = peer.motion[slot];
         history.observe(entity, now, o->parent_object_index);
         if (o->parent_object_index != -1) continue; // the parent carries the passenger
@@ -785,7 +785,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         periods[at] = period;
         auto &pose = message.poses[at];
         pose.entity = entity;
-        pose.mode = (short)u->unit.animation_state;
+        pose.mode = (short)u->unit.desired_animation_seat;
         pose.x = campaign_gameplay::axis(u->unit.throttle.i);
         pose.y = campaign_gameplay::axis(u->unit.throttle.j);
         pose.z = campaign_gameplay::axis(u->unit.throttle.k);
@@ -1187,7 +1187,7 @@ void simulation_campaign_state_exit_seat(long unit_index, long parent_index, lon
 {
     if (!campaign_state_is_host() && !campaign_state_is_client()) return;
     const auto *u = (const unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
-    if (!u || u->unit.player_index != -1 || u->unit.controller_player_index != -1 ||
+    if (!u || u->unit.player_index != -1 || u->unit.last_player_index != -1 ||
         u->object.gamestate_index == -1 || u->object.parent_object_index != -1) return;
     const long entity = entity_from_gamestate(u->object.gamestate_index);
     if (entity == -1) return;
@@ -1265,7 +1265,7 @@ static void check_motion(const unit_datum *unit, long entity)
 
 void simulation_campaign_state_apply_pose(unit_datum *unit)
 {
-    if (!campaign_state_is_client() || unit->unit.simulation_player_index != -1 ||
+    if (!campaign_state_is_client() || unit->unit.predicted_player_index != -1 ||
         player_driven(unit) || unit->object.gamestate_index == -1 ||
         (unit->object.damage_flags & 4) || g_campaign_state.waiting_for_map_reset)
         return;
@@ -1280,11 +1280,11 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
     case _string_id_combat: case _string_id_patrol: case _string_id_asleep:
     case _string_id_armored: case _string_id_protected: case _string_id_berserk:
     case _string_id_flee: case _string_id_flaming: case _string_id_stunned:
-        unit->unit.animation_state = remote.pose.mode;
+        unit->unit.desired_animation_seat = remote.pose.mode;
         break;
     }
     // Never override a live control stream, an action or a player.
-    if (unit->unit.simulation_actor_datum_index == -1 && unit->unit.simulation_player_identifier == -1 &&
+    if (unit->unit.simulation_actor_datum_index == -1 && unit->unit.predicted_simulation_actor_index == -1 &&
         !unit->unit.m_unit_flags.test(_unit_flag_running_blindly) &&
         !unit->unit.m_unit_flags.test(_unit_possessed_by_recording_bit)) {
         unit->unit.throttle.i = remote.pose.x / 127.0f;

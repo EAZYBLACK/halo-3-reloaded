@@ -304,8 +304,8 @@ static __forceinline s_saved_film_timer_globals &saved_films_get_globals()
 static __forceinline void saved_films_dispose()
 {
     saved_films_get_globals().film.dispose();
+    saved_films_get_globals().has_saved_film_name = false;
     saved_films_get_globals().initialized = false;
-    saved_films_get_globals().delete_on_level_load = false;
 }
 }
 
@@ -368,8 +368,8 @@ extern "C" void game_state_handle_after_load(long arg)
     }
     ::tag_resources_unlock_game((*(long *)(&token)));
     __lwsync();
-    _InterlockedExchange(&g_game_state_shared_lock.lock.value, 0);
-    unlock_resources_and_resume_render_thread(g_game_state_shared_lock.render_thread_lock);
+    _InterlockedExchange(&g_game_state_shared_lock.state.value, 0);
+    unlock_resources_and_resume_render_thread(g_game_state_shared_lock.thread_inlock_token);
 }
 
 // @address 0x1f1468 saved_game_files_find_latest_film_path
@@ -414,10 +414,10 @@ s_saved_game_files_globals g_saved_game_files_globals =
     0,
     { -1, NULL, NULL, NULL, -1 },
     {
-        c_magic_string_game_tag_parser(L"<map_variant_name", &g_saved_game_files_globals.context, saved_game_files_parse_first_string),
-        c_magic_string_game_tag_parser(L"<game_variant_name", &g_saved_game_files_globals.context, saved_game_files_parse_second_string),
-        c_magic_string_game_tag_parser(L"<campaign_map_name", &g_saved_game_files_globals.context, saved_game_files_parse_third_string),
-        c_magic_string_game_tag_parser(L"<difficulty", &g_saved_game_files_globals.context, saved_game_files_parse_difficulty_string),
+        c_magic_string_game_tag_parser(L"<map_variant_name", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_first_string),
+        c_magic_string_game_tag_parser(L"<game_variant_name", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_second_string),
+        c_magic_string_game_tag_parser(L"<campaign_map_name", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_third_string),
+        c_magic_string_game_tag_parser(L"<difficulty", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_difficulty_string),
     },
 };
 
@@ -426,7 +426,7 @@ void saved_game_files_initialize(void)
 {
     long index = 0;
     g_saved_game_files_globals.flags = 0;
-    memset(&g_saved_game_files_globals.context, 0, sizeof(g_saved_game_files_globals.context));
+    memset(&g_saved_game_files_globals.saved_game_file_text_parse_data, 0, sizeof(g_saved_game_files_globals.saved_game_file_text_parse_data));
     for (; index < 14; index++) {
         long value = 0;
         if (!saved_game_files_requests_blocked()) {
@@ -446,11 +446,11 @@ void saved_game_files_initialize(void)
 void saved_game_files_reset(void)
 {
     g_saved_game_files_globals.flags = 0;
-    g_saved_game_files_globals.context.user_index = 0;
-    g_saved_game_files_globals.context.first_string = 0;
-    g_saved_game_files_globals.context.second_string = 0;
-    g_saved_game_files_globals.context.third_string = 0;
-    g_saved_game_files_globals.context.campaign_difficulty = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.user_index = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.map_variant_name = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.game_variant_name = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_map_name = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_difficulty = 0;
     saved_game_files_reset_film_state();
 }
 
@@ -498,13 +498,13 @@ void saved_game_files_reset_film_state(void)
             }
         }
         if (((unsigned char)map_digest_valid) == 0) {
-            if (((unsigned int)(signed char)saved_films_get_globals().request_pending == 0)) {
-                saved_films_get_globals().request_pending = 1;
-                saved_films_get_globals().requested_state = 15;
+            if (((unsigned int)(signed char)saved_films_get_globals().playback_aborted == 0)) {
+                saved_films_get_globals().playback_aborted = 1;
+                saved_films_get_globals().playback_abort_reason = 15;
             }
         }
     }
-    saved_films_get_globals().timer_target = tls_game_globals()->options.playback_start_in_ticks;
+    saved_films_get_globals().snippet_start_tick = tls_game_globals()->options.playback_start_in_ticks;
     saved_film_reset_work_globals();
     g_saved_film_work_globals.playback_length = tls_game_globals()->options.playback_length_in_ticks;
     saved_film_reset_recording_state();
@@ -785,8 +785,8 @@ static bool saved_game_files_decode_console_content(unsigned char *bytes, unsign
     char *payload = buffer + layout.payload + sizeof(s_blf_header);
     c_game_variant decoded, checked;
     if (!game_variant_decode_blf(payload, sizeof(s_blf_game_variant_payload), true, &decoded) ||
-        decoded.get_game_engine_index() != metadata.game_engine_type ||
-        game_engine_index_to_saved_game_file_type((e_game_engine_type)metadata.game_engine_type) != metadata.file_type)
+        decoded.get_game_engine_index() != metadata.game_engine_index ||
+        game_engine_index_to_saved_game_file_type((e_game_engine_type)metadata.game_engine_index) != metadata.file_type)
         return false;
     checked.copy_from_and_validate(&decoded);
     game_variant_encode_blf(payload, &checked);
@@ -1049,9 +1049,9 @@ bool saved_game_files_get_film_name(long controller_index, unsigned long type, c
     long campaign_difficulty, long unused, wchar_t *output)
 {
     s_saved_game_files_context context;
-    context.first_string = first_string;
-    context.second_string = second_string;
-    context.third_string = first_string;
+    context.map_variant_name = first_string;
+    context.game_variant_name = second_string;
+    context.campaign_map_name = first_string;
     context.campaign_difficulty = campaign_difficulty;
     short user_index = controller_globals().controllers[controller_index].user_index;
     context.user_index = user_index;
@@ -1086,9 +1086,9 @@ bool saved_game_files_get_film_description(long controller_index, unsigned long 
     long campaign_difficulty, wchar_t *output, long output_capacity)
 {
     s_saved_game_files_context context;
-    context.first_string = first_string;
-    context.second_string = second_string;
-    context.third_string = first_string;
+    context.map_variant_name = first_string;
+    context.game_variant_name = second_string;
+    context.campaign_map_name = first_string;
     context.campaign_difficulty = campaign_difficulty;
     short user_index = controller_globals().controllers[controller_index].user_index;
     context.user_index = user_index;
@@ -1174,7 +1174,7 @@ void saved_game_files_initialize_metadata(s_saved_game_item_metadata_record *out
     }
 
     out->unique_id = identifier;
-    saved_game_files_metadata_ustrnzcpy(out->name, name, 16);
+    saved_game_files_metadata_ustrnzcpy(out->display_name, name, 16);
     wchar_string_to_utf8_string(description, out->description, 128, 0);
     {
         const wchar_t *s = short_name;
@@ -1200,15 +1200,15 @@ void saved_game_files_initialize_metadata(s_saved_game_item_metadata_record *out
     out->size_in_bytes = size_in_bytes;
     out->date = _time64(0);
     out->length_seconds = 0;
-    out->game_engine_type = 0;
+    out->game_engine_index = 0;
     out->campaign_survival_enabled = 0;
     out->game_id = 0;
     out->campaign_id = -1;
     out->map_id = -1;
     out->campaign_difficulty = -1;
-    out->campaign_insertion_point = static_cast<unsigned short>(NONE);
+    out->hopper_id = static_cast<unsigned short>(NONE);
     if (s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)value) == _saved_game_file_category_game_variant)
-        out->game_engine_type = game_content_type_to_game_engine_type(saved_game_file_type_to_game_content_type((e_saved_game_file_type)value));
+        out->game_engine_index = game_content_type_to_game_engine_type(saved_game_file_type_to_game_content_type((e_saved_game_file_type)value));
 }
 
 
@@ -1222,11 +1222,11 @@ extern "C" void saved_game_files_initialize_metadata_from_game(s_saved_game_item
     saved_game_files_initialize_metadata(out, controller_index, file_type, name, description, identifier, size_in_bytes);
     out->campaign_id = globals->options.campaign_id;
     out->map_id = globals->options.map_id;
-    out->game_engine_type = globals->options.multiplayer_variant.engine_type;
+    out->game_engine_index = globals->options.multiplayer_variant.m_game_engine_index;
     out->game_id = globals->options.game_instance;
     out->campaign_difficulty = globals->options.campaign_difficulty;
     if (globals->options.matchmade_game != 0) {
-        out->campaign_insertion_point = globals->options.matchmaking_options.hopper_identifier;
+        out->hopper_id = globals->options.matchmaking_options.hopper_identifier;
     }
 }
 
@@ -1235,39 +1235,39 @@ bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_packed *metad
 {
     const char zero[sizeof(metadata->author_flag_zero_fill)] = { 0 };
     bool valid = true;
-    for (unsigned int index = saved_game_files_ustrnlen(metadata->name, 16); index < 16; index++)
-        valid = valid && metadata->name[index] == 0;
+    for (unsigned int index = saved_game_files_ustrnlen(metadata->display_name, 16); index < 16; index++)
+        valid = valid && metadata->display_name[index] == 0;
     for (unsigned int index = csstrnlen(metadata->description, 128); index < 128; index++)
         valid = valid && metadata->description[index] == 0;
     for (unsigned int index = csstrnlen(metadata->author, 16); index < 16; index++)
         valid = valid && metadata->author[index] == 0;
     valid = valid && memcmp(metadata->author_flag_zero_fill, zero, sizeof(zero)) == 0;
     valid = valid && metadata->campaign_survival_enabled == 0;
-    valid = valid && metadata->game_engine_type >= 0 && metadata->game_engine_type < 11;
+    valid = valid && metadata->game_engine_index >= 0 && metadata->game_engine_index < 11;
     valid = valid && metadata->file_type >= 0 && metadata->file_type < 14;
     valid = valid && metadata->campaign_difficulty >= 0 && metadata->campaign_difficulty < 4 || metadata->campaign_difficulty == -1;
     switch (saved_game_files_file_type_category((e_saved_game_file_type)metadata->file_type)) {
     case _saved_game_file_category_film:
     case _saved_game_file_category_clip:
         if (metadata->campaign_id != -1) {
-            valid = valid && metadata->game_engine_type == 0;
+            valid = valid && metadata->game_engine_index == 0;
             valid = valid && metadata->campaign_difficulty != -1;
         }
         break;
     case _saved_game_file_category_map:
         valid = valid && metadata->campaign_difficulty == -1;
-        valid = valid && metadata->campaign_insertion_point == static_cast<unsigned short>(NONE);
+        valid = valid && metadata->hopper_id == static_cast<unsigned short>(NONE);
         break;
     case _saved_game_file_category_screenshot:
         if (metadata->campaign_id != -1) {
-            valid = valid && metadata->game_engine_type == 0;
+            valid = valid && metadata->game_engine_index == 0;
             valid = valid && metadata->campaign_difficulty != -1;
         }
         break;
     case _saved_game_file_category_game_variant:
-        valid = valid && metadata->game_engine_type != 0;
+        valid = valid && metadata->game_engine_index != 0;
         valid = valid && metadata->campaign_difficulty == -1;
-        valid = valid && metadata->campaign_insertion_point == static_cast<unsigned short>(NONE);
+        valid = valid && metadata->hopper_id == static_cast<unsigned short>(NONE);
         break;
     }
     return valid;
@@ -1291,7 +1291,7 @@ bool saved_game_files_try_and_get_metadata_property(const s_saved_game_item_meta
         if ((metadata->file_type >= _saved_game_file_type_ctf && metadata->file_type <= _saved_game_file_type_vip) ||
             ((metadata->file_type == _saved_game_file_type_film || metadata->file_type == _saved_game_file_type_clip) && metadata->campaign_id == -1))
         {
-            *out_value = metadata->game_engine_type;
+            *out_value = metadata->game_engine_index;
         }
         result = true;
         break;
@@ -1335,12 +1335,12 @@ long saved_game_files_compute_film_type(const s_saved_game_item_metadata_packed 
             return 0;
         }
     }
-    if (metadata->game_engine_type >= _game_engine_type_ctf && metadata->game_engine_type <= _game_engine_type_zombiez) {
+    if (metadata->game_engine_index >= _game_engine_type_ctf && metadata->game_engine_index <= _game_engine_type_zombiez) {
         result = 2;
-        if (metadata->campaign_insertion_point != static_cast<unsigned short>(NONE)) {
+        if (metadata->hopper_id != static_cast<unsigned short>(NONE)) {
             return 1;
         }
-        if (metadata->game_engine_type == _game_engine_type_sandbox) {
+        if (metadata->game_engine_index == _game_engine_type_sandbox) {
             return 3;
         }
     }
@@ -1356,7 +1356,7 @@ class c_bitstream;
 void saved_game_files_encode_metadata(const s_saved_game_item_metadata_packed *metadata, c_bitstream *stream)
 {
     stream->write_value_internal(metadata->unique_id, 64);
-    stream->write_string_wchar("name", (const unsigned short *)metadata->name, 16);
+    stream->write_string_wchar("name", (const unsigned short *)metadata->display_name, 16);
     {
         unsigned long length = csstrnlen(metadata->description, 128);
         stream->m_potential_bit_position += ((length ? 128 - 1 : 0) + 1) * 8;
@@ -1376,9 +1376,9 @@ void saved_game_files_encode_metadata(const s_saved_game_item_metadata_packed *m
     stream->write_integer("length_seconds", metadata->length_seconds, 32);
     stream->write_integer("campaign_id", metadata->campaign_id, 32);
     stream->write_integer("map_id", metadata->map_id, 32);
-    stream->write_integer("game_engine_type", metadata->game_engine_type, 4);
+    stream->write_integer("game_engine_type", metadata->game_engine_index, 4);
     stream->write_integer("campaign_difficulty", metadata->campaign_difficulty + 1, 3);
-    stream->write_integer("campaign_insertion_point", metadata->campaign_insertion_point, 16);
+    stream->write_integer("campaign_insertion_point", metadata->hopper_id, 16);
     stream->write_value_internal(metadata->game_id, 64);
 }
 
@@ -1387,7 +1387,7 @@ void saved_game_files_encode_metadata(const s_saved_game_item_metadata_packed *m
 void saved_game_files_decode_metadata(s_saved_game_item_metadata_packed *metadata, c_bitstream *stream)
 {
     metadata->unique_id = bitstream_read_window_bits(stream, 64);
-    stream->read_string_wchar("name", (unsigned short *)metadata->name, 16);
+    stream->read_string_wchar("name", (unsigned short *)metadata->display_name, 16);
     stream->read_string("description", metadata->description, 128);
     stream->read_string("author", metadata->author, 16);
     metadata->file_type = stream->read_integer("file_type", 5) - 1;
@@ -1398,19 +1398,19 @@ void saved_game_files_decode_metadata(s_saved_game_item_metadata_packed *metadat
     metadata->length_seconds = stream->read_integer("length_seconds", 32);
     metadata->campaign_id = stream->read_integer("campaign_id", 32);
     metadata->map_id = stream->read_integer("map_id", 32);
-    metadata->game_engine_type = (e_game_engine_type)stream->read_integer("game_engine_type", 4);
+    metadata->game_engine_index = (e_game_engine_type)stream->read_integer("game_engine_type", 4);
     metadata->campaign_difficulty = stream->read_integer("campaign_difficulty", 3) - 1;
-    metadata->campaign_insertion_point = static_cast<unsigned short>(stream->read_integer("campaign_insertion_point", 16));
+    metadata->hopper_id = static_cast<unsigned short>(stream->read_integer("campaign_insertion_point", 16));
     metadata->game_id = bitstream_read_window_bits(stream, 64);
 }
 
 // @address 0x1fa0e8 saved_game_files_get_metadata_string
 extern "C" bool saved_game_files_get_metadata_string(const s_gui_selected_items_block *metadata, long string_id, c_static_wchar_string<1024> *string)
 {
-    return saved_game_files_try_and_get_metadata_string(metadata->unique_id, metadata->name, metadata->description, metadata->author,
+    return saved_game_files_try_and_get_metadata_string(metadata->unique_id, metadata->display_name, metadata->description, metadata->author,
         metadata->file_type, metadata->author_is_online, metadata->author_id, metadata->size_in_bytes,
         metadata->date, metadata->length_seconds, metadata->campaign_id, metadata->map_id,
-        metadata->game_engine_type, metadata->campaign_difficulty, metadata->campaign_insertion_point,
+        metadata->game_engine_index, metadata->campaign_difficulty, metadata->hopper_id,
         metadata->game_id, string_id, string);
 }
 
@@ -1528,7 +1528,7 @@ extern "C" int saved_game_write_metadata_to_open_file(s_file_reference *referenc
 // @address 0x1fb270 saved_game_files_set_text_parse_context
 void saved_game_files_set_text_parse_context(const s_saved_game_files_context *context)
 {
-    g_saved_game_files_globals.context = *context;
+    g_saved_game_files_globals.saved_game_file_text_parse_data = *context;
     g_parse_manager.register_parser(&g_saved_game_files_globals.parsers[0], 'save');
     g_parse_manager.register_parser(&g_saved_game_files_globals.parsers[1], 'save');
     g_parse_manager.register_parser(&g_saved_game_files_globals.parsers[2], 'save');
@@ -1543,19 +1543,19 @@ void saved_game_files_reset_text_parse_context(void)
     user_interface_text_parser_unregister(&g_saved_game_files_globals.parsers[1], 'save');
     user_interface_text_parser_unregister(&g_saved_game_files_globals.parsers[2], 'save');
     user_interface_text_parser_unregister(&g_saved_game_files_globals.parsers[3], 'save');
-    g_saved_game_files_globals.context.user_index = 0;
-    g_saved_game_files_globals.context.first_string = 0;
-    g_saved_game_files_globals.context.second_string = 0;
-    g_saved_game_files_globals.context.third_string = 0;
-    g_saved_game_files_globals.context.campaign_difficulty = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.user_index = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.map_variant_name = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.game_variant_name = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_map_name = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_difficulty = 0;
 }
 // 0x1eaea0
 // @address 0x1fb368 saved_game_files_parse_first_string
 bool saved_game_files_parse_first_string(void *context, wchar_t *output, long capacity)
 {
     const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
-    if (files_context->first_string) {
-        ustrnzcpy(output, files_context->first_string, capacity);
+    if (files_context->map_variant_name) {
+        ustrnzcpy(output, files_context->map_variant_name, capacity);
         return true;
     }
     output[0] = 0;
@@ -1567,8 +1567,8 @@ bool saved_game_files_parse_first_string(void *context, wchar_t *output, long ca
 bool saved_game_files_parse_second_string(void *context, wchar_t *output, long capacity)
 {
     const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
-    if (files_context->second_string) {
-        ustrnzcpy(output, files_context->second_string, capacity);
+    if (files_context->game_variant_name) {
+        ustrnzcpy(output, files_context->game_variant_name, capacity);
         return true;
     }
     output[0] = 0;
@@ -1580,8 +1580,8 @@ bool saved_game_files_parse_second_string(void *context, wchar_t *output, long c
 bool saved_game_files_parse_third_string(void *context, wchar_t *output, long capacity)
 {
     const s_saved_game_files_context *files_context = static_cast<const s_saved_game_files_context *>(context);
-    if (files_context->third_string) {
-        ustrnzcpy(output, files_context->third_string, capacity);
+    if (files_context->campaign_map_name) {
+        ustrnzcpy(output, files_context->campaign_map_name, capacity);
         return true;
     }
     output[0] = 0;
@@ -1849,9 +1849,9 @@ extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_g
 {
     variant->m_metadata = *(const s_saved_game_item_metadata *)metadata;
     wchar_t name[16];
-    ustrnzcpy_inline(name, variant->m_metadata.name, 16);
-    memset(variant->m_metadata.name, 0, sizeof(variant->m_metadata.name));
-    ustrnzcpy_inline(variant->m_metadata.name, name, 16);
+    ustrnzcpy_inline(name, variant->m_metadata.display_name, 16);
+    memset(variant->m_metadata.display_name, 0, sizeof(variant->m_metadata.display_name));
+    ustrnzcpy_inline(variant->m_metadata.display_name, name, 16);
     char description[128];
     csstrnzcpy(description, variant->m_metadata.description, 128);
     memset(variant->m_metadata.description, 0, sizeof(variant->m_metadata.description));
@@ -1933,7 +1933,7 @@ static bool saved_game_files_update_blf_rules(char *payload, unsigned long bytes
 {
     c_game_variant decoded;
     if (!game_variant_decode_blf(payload, bytes, false, &decoded)
-        || decoded.get_game_engine_index() != metadata->game_engine_type)
+        || decoded.get_game_engine_index() != metadata->game_engine_index)
         return false;
     saved_game_files_apply_variant_metadata(decoded.get_active_variant_writeable(), metadata);
     game_variant_encode_blf(payload, &decoded);
@@ -1951,7 +1951,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
         return 0;
     s_saved_game_item_metadata_packed metadata;
     memcpy(&metadata, data + 0x40, sizeof(metadata));
-    if (!metadata.name[0] || !saved_game_metadata_is_valid(&metadata))
+    if (!metadata.display_name[0] || !saved_game_metadata_is_valid(&metadata))
         return 0;
     e_saved_game_file_type type = (e_saved_game_file_type)metadata.file_type;
     e_game_content_type content = saved_game_file_type_to_game_content_type(type);
@@ -1959,7 +1959,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
 #ifdef HALO3_64BIT
         c_game_variant decoded;
         char *payload = (char *)data + 324;
-        if (size != 956 || metadata.game_engine_type != game_content_type_to_game_engine_type(content) ||
+        if (size != 956 || metadata.game_engine_index != game_content_type_to_game_engine_type(content) ||
             !game_variant_decode_blf(payload, sizeof(s_blf_game_variant_payload), true, &decoded))
             return 0;
         saved_game_files_apply_variant_metadata(decoded.get_active_variant_writeable(), &metadata);
@@ -1978,7 +1978,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
             return 4;
         c_game_variant decoded;
         if (!game_variant_decode_blf((const char *)&options.multiplayer_variant, sizeof(s_blf_game_variant_payload), true, &decoded) ||
-            decoded.get_game_engine_index() != metadata.game_engine_type || options.campaign_id != -1 ||
+            decoded.get_game_engine_index() != metadata.game_engine_index || options.campaign_id != -1 ||
             options.game_tick_rate != 30 || options.map_id != metadata.map_id)
             return 0;
         // Resolve DLC using this installation. Never pass the recorded console
@@ -2007,9 +2007,9 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
     long index;
     {
         c_saved_game_scope_lock lock;
-        if (catalogue->try_and_get_personal_storage_item(metadata.name, (e_content_item_status)content) != -1)
+        if (catalogue->try_and_get_personal_storage_item(metadata.display_name, (e_content_item_status)content) != -1)
             return 2;
-        index = content_catalogue_new_item(catalogue, metadata.name, label, content, false, 0, true);
+        index = content_catalogue_new_item(catalogue, metadata.display_name, label, content, false, 0, true);
     }
     if (index == -1)
         return 0;
@@ -2933,9 +2933,9 @@ extern "C" bool saved_game_files_try_write_checkpoint(const game_state_header *h
 static_assert(offsetof(s_blffile_map_variant, end_of_file) == 0xe1d8, "Forge BLF footer");
 static_assert(offsetof(c_map_variant, m_bounds) == 0x104, "Forge world bounds");
 static_assert(offsetof(s_variant_object_datum, properties) == 0x3c, "Forge object properties");
-static_assert(offsetof(c_map_variant, object_type_start) == 0xd330, "Forge object type indices");
+static_assert(offsetof(c_map_variant, m_object_type_start_index) == 0xd330, "Forge object type indices");
 static_assert(offsetof(c_map_variant, quotas) == 0xd34c, "Forge quotas");
-static_assert(offsetof(c_map_variant, m_simulation_indices) == 0xdf4c, "Forge simulation indices");
+static_assert(offsetof(c_map_variant, m_gamestate_indices) == 0xdf4c, "Forge simulation indices");
 
 // Use the normal async lifetime and completion signals. Only saved maps need
 // exact-length reads and unpadded, atomic writes through _eof.
@@ -3039,8 +3039,8 @@ extern "C" e_async_completion saved_game_files_update_metadata_callback(s_async_
                     if (saved_game_read_metadata_from_file(&file, &metadata)) {
                         const wchar_t *name = bitmap_task->name;
                         if (name != 0) {
-                            memset(metadata.name, 0, sizeof(metadata.name));
-                            saved_game_files_delete_ustrnzcpy((unsigned short *)metadata.name, (const unsigned short *)name, 16);
+                            memset(metadata.display_name, 0, sizeof(metadata.display_name));
+                            saved_game_files_delete_ustrnzcpy((unsigned short *)metadata.display_name, (const unsigned short *)name, 16);
                         }
                         const wchar_t *author = bitmap_task->description;
                         if (author != 0) {
@@ -3104,8 +3104,8 @@ extern "C" e_async_completion saved_game_files_copy_file_callback(s_saved_game_f
                 e_game_content_type content_type = saved_game_file_type_to_game_content_type((e_saved_game_file_type)file_type);
                 if ((unsigned long)content_type <= (unsigned long)_game_content_type_shot) {
                     const char *file_name = (const char *)::saved_game_files_get_saved_game_file_name((e_saved_game_file_type)metadata->file_type);
-                    saved_game_files_find_unique_name(controller_index, file_type, metadata->name, 16);
-                    if (saved_game_files_create_content_item_file(task->controller_index, content_type, task->metadata->name, file_name,
+                    saved_game_files_find_unique_name(controller_index, file_type, metadata->display_name, 16);
+                    if (saved_game_files_create_content_item_file(task->controller_index, content_type, task->metadata->display_name, file_name,
                         task->destination, &task->content_item_index) &&
                         task->content_item_index != -1) {
                         success = true;
@@ -3152,8 +3152,8 @@ extern "C" e_async_completion saved_game_files_copy_file_callback(s_saved_game_f
                         if ((unsigned long)file_header.chunk_size >= sizeof(content_header) &&
                             file_read(task->source, sizeof(content_header) - sizeof(file_header), true,
                                 (char *)&content_header + sizeof(file_header))) {
-                            memset(content_header.metadata.name, 0, sizeof(content_header.metadata.name));
-                            saved_game_files_ustrncpy(content_header.metadata.name, task->metadata->name, 16);
+                            memset(content_header.metadata.display_name, 0, sizeof(content_header.metadata.display_name));
+                            saved_game_files_ustrncpy(content_header.metadata.display_name, task->metadata->display_name, 16);
                             content_catalogue_set_item_metadata(catalogue, task->content_item_index, &content_header.metadata);
                             if (file_write(task->destination, sizeof(content_header), &content_header))
                                 success = true;
@@ -3631,7 +3631,7 @@ e_async_completion saved_game_files_enumerate_from_content_catalogue_callback(s_
                     {
                         memset(&metadata, 0, sizeof(metadata));
                         if (content_catalogue_item_metadata_matches(catalogue, content_item_index, &metadata)) {
-                            content_catalogue_get_item_display_name(catalogue, content_item_index, metadata.name, 16);
+                            content_catalogue_get_item_display_name(catalogue, content_item_index, metadata.display_name, 16);
                             if (content_catalogue_set_item_metadata(catalogue, content_item_index, &metadata)) {
                                 if (((bool (*)(s_file_reference *, const s_saved_game_item_metadata_packed *, int,
                                         int))saved_game_write_metadata_to_file)(&file, &metadata, content_type, 1))
@@ -3844,8 +3844,8 @@ extern "C" void saved_game_files_write_map_autosave(bool)
         if (!engine_globals->sandbox.legal_accepted)
             return;
         engine_globals->runtime_map_variant.save_to(&file_data.map_variant.map_variant);
-        if (wcslen(file_data.map_variant.map_variant.m_metadata.name) == 0)
-            game_engine_set_map_info_name(&file_data.map_variant.map_variant, options->map_variant.m_metadata.name);
+        if (wcslen(file_data.map_variant.map_variant.m_metadata.display_name) == 0)
+            game_engine_set_map_info_name(&file_data.map_variant.map_variant, options->map_variant.m_metadata.display_name);
     }
     else
     {

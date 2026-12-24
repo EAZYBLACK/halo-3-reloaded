@@ -213,7 +213,7 @@ static __forceinline bool aim_assist_object_in_cone(long index,const real_point3
 // @address 0xb2a08 ?aim_assist_targeting_encode@@YAXPAVc_bitstream@@PBUs_aim_assist_targeting_result@@@Z
 void aim_assist_targeting_encode(c_bitstream *bitstream, const s_aim_assist_targeting_result *aim_assist)
 {
-    if ((aim_assist->flags & 2) || aim_assist->target_object_index != -1)
+    if ((aim_assist->flags & 2) || aim_assist->object_index != -1)
     {
         bitstream->write_bool("autoaim-exists", true);
         float zero = real_constant_pool_zero();
@@ -232,8 +232,8 @@ void aim_assist_targeting_encode(c_bitstream *bitstream, const s_aim_assist_targ
 #else
             bitstream->write_vector("lead-vector", &aim_assist->lead_vector, k_real_hundredth_storage, 15.0f, 8);
 #endif
-        bitstream->write_integer("target-object", aim_assist->target_object_index, 32);
-        if (aim_assist->target_object_index != -1)
+        bitstream->write_integer("target-object", aim_assist->object_index, 32);
+        if (aim_assist->object_index != -1)
         {
             bitstream->write_bool("model-target-exists", aim_assist->model_target != -1);
             if (aim_assist->model_target != -1)
@@ -244,10 +244,10 @@ void aim_assist_targeting_encode(c_bitstream *bitstream, const s_aim_assist_targ
     {
         bitstream->write_bool("autoaim-exists", false);
     }
-    bitstream->write_bool("target-player-exists", aim_assist->target_player_index != -1);
-    if (aim_assist->target_player_index != -1)
+    bitstream->write_bool("target-player-exists", aim_assist->player_index != -1);
+    if (aim_assist->player_index != -1)
     {
-        long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(aim_assist->target_player_index);
+        long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(aim_assist->player_index);
         bitstream->write_integer("target-player", absolute_index, 4);
     }
 }
@@ -700,7 +700,7 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *paramet
                 s_player_control_constants *information = (s_player_control_constants *)
                     tag_block_get_element_with_size(&((s_game_globals *)global_game_globals)->player_control, 0,
                         sizeof(s_player_control_constants));
-                strength = information->aim_assist_scale;
+                strength = information->magnetism_inconsequential_target_scale;
             }
         }
         if (target_count < 64 &&
@@ -814,11 +814,11 @@ extern "C" bool aim_assist_retrieve_targeting_info(const s_aim_assist_targeting_
 {
     bool result = false;
 
-    if (targeting_result->target_object_index != -1 &&
-        object_try_and_get_unsafe_and_verify_type(targeting_result->target_object_index, (unsigned long)-1) != 0 &&
+    if (targeting_result->object_index != -1 &&
+        object_try_and_get_unsafe_and_verify_type(targeting_result->object_index, (unsigned long)-1) != 0 &&
         (targeting_result->flags & 2) == 0)
     {
-        *object_index = targeting_result->target_object_index;
+        *object_index = targeting_result->object_index;
         *model_target_index = targeting_result->model_target;
         if (*model_target_index == -1)
         {
@@ -925,11 +925,11 @@ bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags,
     float autoaim_angle = definition->autoaim_angle;
     float inverse_magnification = 1.0f / magnification;
     parameters->autoaim_angle = autoaim_angle * inverse_magnification;
-    parameters->autoaim_range = definition->autoaim_range * magnification;
-    parameters->autoaim_falloff_range = definition->autoaim_falloff_range * magnification;
+    parameters->autoaim_range = definition->primary_autoaim_distance * magnification;
+    parameters->autoaim_falloff_range = definition->primary_autoaim_falloff_distance * magnification;
     parameters->magnetism_angle = definition->magnetism_angle * inverse_magnification;
-    parameters->magnetism_range = definition->magnetism_range * magnification;
-    parameters->magnetism_falloff_range = definition->magnetism_falloff_range * magnification;
+    parameters->magnetism_range = definition->magnetism_distance * magnification;
+    parameters->magnetism_falloff_range = definition->magnetism_falloff_distance * magnification;
     if ((definition->secondary_flags & 1) != 0 && magnification == 1.0f)
     {
         parameters->magnetism_angle = 0.0f;
@@ -981,14 +981,14 @@ bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags,
         float secondary_magnification = weapon_get_zoom_magnification(secondary_weapon_index, zoom_level);
         float secondary_inverse_magnification = 1.0f / secondary_magnification;
         parameters->secondary_autoaim_angle = secondary_definition->autoaim_angle;
-        parameters->secondary_autoaim_range = secondary_definition->autoaim_range;
-        parameters->secondary_autoaim_falloff_range = secondary_definition->autoaim_falloff_range;
+        parameters->secondary_autoaim_range = secondary_definition->primary_autoaim_distance;
+        parameters->secondary_autoaim_falloff_range = secondary_definition->primary_autoaim_falloff_distance;
         parameters->magnetism_angle = MAX(parameters->magnetism_angle,
     secondary_definition->magnetism_angle * secondary_inverse_magnification);
         parameters->magnetism_range = MAX(parameters->magnetism_range,
-    secondary_definition->magnetism_range * secondary_magnification);
+    secondary_definition->magnetism_distance * secondary_magnification);
         parameters->magnetism_falloff_range = MAX(parameters->magnetism_falloff_range,
-    secondary_definition->magnetism_falloff_range * secondary_magnification);
+    secondary_definition->magnetism_falloff_distance * secondary_magnification);
         if ((secondary_definition->secondary_flags & 1) != 0 && secondary_magnification == 1.0f)
         {
             parameters->magnetism_angle = 0.0f;
@@ -1126,12 +1126,12 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         real_point3d camera_position;
         real_vector3d camera_forward;
         aim_assist_director_camera_deterministic(player->unit_index, &camera_position, &camera_forward);
-        if ((targeting->flags & 4) != 0 && targeting->target_object_index != -1 &&
-            object_try_and_get_and_verify_type(targeting->target_object_index, (unsigned long)-1) != 0)
+        if ((targeting->flags & 4) != 0 && targeting->object_index != -1 &&
+            object_try_and_get_and_verify_type(targeting->object_index, (unsigned long)-1) != 0)
         {
             real_point3d target_point;
             real_point3d led_target_point;
-            aim_assist_get_target_position(targeting->target_object_index, targeting->model_target, &target_point);
+            aim_assist_get_target_position(targeting->object_index, targeting->model_target, &target_point);
             point_from_line3d(&target_point, &targeting->lead_vector, 1.0f, &led_target_point);
             vector_from_points3d(&camera_position, &led_target_point, &camera_forward);
             normalize3d(&camera_forward);
@@ -1273,7 +1273,7 @@ extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_
         out_aim_assist_targeting->flags |= 1;
     long player_index = -1;
     if (input_user_index != -1)
-        player_index = player_mapping_globals->player_user_mapping[input_user_index];
+        player_index = player_mapping_globals->input_user_player_mapping[input_user_index];
     player_datum *player = datum_get_typed<player_datum>(player_data, player_index);
     long aiming_unit_index = unit_get_aiming_unit_index(player->unit_index);
     long source_object_index;
@@ -1354,21 +1354,21 @@ extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_
             }
             if (out_aim_assist_targeting->primary_autoaim_level > 0.0f || out_aim_assist_targeting->secondary_autoaim_level > 0.0f || target.friendly)
             {
-                out_aim_assist_targeting->target_object_index = target.object_index;
+                out_aim_assist_targeting->object_index = target.object_index;
                 out_aim_assist_targeting->model_target = target.model_target;
             }
-            if (out_aim_assist_targeting->target_object_index != -1)
+            if (out_aim_assist_targeting->object_index != -1)
             {
-                if (((1 << object_get_type(out_aim_assist_targeting->target_object_index)) & 0x1003) != 0)
+                if (((1 << object_get_type(out_aim_assist_targeting->object_index)) & 0x1003) != 0)
                 {
                     const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(
-                        out_aim_assist_targeting->target_object_index, 0x1003);
-                    out_aim_assist_targeting->target_player_index = unit->unit.player_index;
+                        out_aim_assist_targeting->object_index, 0x1003);
+                    out_aim_assist_targeting->player_index = unit->unit.player_index;
                 }
                 if (flags.test(_aim_assist_compute_target_lead_vector_bit))
                 {
                     real_point3d target_position;
-                    aim_assist_get_target_position(out_aim_assist_targeting->target_object_index,
+                    aim_assist_get_target_position(out_aim_assist_targeting->object_index,
     out_aim_assist_targeting->model_target, &target_position);
                     real_vector3d normal;
                     vector_from_points3d(&target_position, &aim_point, &normal);
@@ -1446,7 +1446,7 @@ extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters
                 target->flags &= ~2;
             else
                 target->flags |= 2;
-            target->lock_on_distance = definition->autoaim_width;
+            target->lock_on_distance = definition->lock_on_distance;
             target->radius = object->bounding_radius;
             target->cone_angle = 0.0f;
             result = true;
@@ -1473,7 +1473,7 @@ extern "C" bool aim_assist_compute_target_from_model(const aim_assist_parameters
             target->flags &= ~2;
         else
             target->flags |= 2;
-        target->lock_on_distance = model_target->damage_modifier;
+        target->lock_on_distance = model_target->lock_on_distance;
         target->radius = model_target->radius_or_width;
         target->cone_angle = model_target->cone_angle;
         target->cone_axis = matrix->forward;
@@ -1508,7 +1508,7 @@ static __forceinline long aim_assist_crosshair_player_index(long user_index)
 {
     long player_index = -1;
     if (user_index != -1)
-        player_index = player_mapping_globals->player_indices[user_index];
+        player_index = player_mapping_globals->output_user_player_mapping[user_index];
     return player_index;
 }
 
@@ -1529,7 +1529,7 @@ long player_aim_assist_get_player_under_crosshair(long user_index)
         player_datum *player = datum_get_typed<player_datum>(player_data, player_index);
         if (player->unit_index != -1) {
             long aiming_unit_index = unit_get_aiming_unit_index(player->unit_index);
-            const real_point3d *camera_position = &g_observer_globals->blocks[user_index].camera.position;
+            const real_point3d *camera_position = &g_observer_globals->observers[user_index].camera.position;
             real_vector3d aiming_vector;
             aim_assist_player_control_get_aiming_vector(user_index, &aiming_vector);
             s_cluster_reference cluster_reference = scenario_cluster_reference_from_point(camera_position);

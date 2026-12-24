@@ -40,7 +40,7 @@ bool unit_can_vocalize(long unit_index, short vocalization_index, long *out_soun
     char *unit = (char *)object_get_and_verify_type(unit_index, -1);
     long sound_index = -1;
     bool found = false;
-    long dialogue_index = *(long *)(unit + ((unit_datum *)unit)->unit.dialogue_reference.offset);
+    long dialogue_index = *(long *)(unit + ((unit_datum *)unit)->unit.speech_storage.offset);
     if (dialogue_index != -1) {
         s_unit_dialogue_definition *definition = (s_unit_dialogue_definition *)tag_get('udlg', dialogue_index);
         if (vocalization_index >= 0 && vocalization_index < definition->vocalizations.count) {
@@ -58,7 +58,7 @@ bool unit_can_vocalize(long unit_index, short vocalization_index, long *out_soun
 bool unit_test_speech(long unit_index, short speech_type, short marker_index, long *debug_output, long *out_sound_index)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.dialogue_reference.offset);
+    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.speech_storage.offset);
     bool result = false;
     long sound_index = -1;
     if (out_sound_index)
@@ -68,7 +68,7 @@ bool unit_test_speech(long unit_index, short speech_type, short marker_index, lo
     if (sound_index != -1 || marker_index == -1) {
         bool locked = (object->object.damage_flags >> 2) & 1;
         if (!locked || speech_type == _dialogue_priority_death) {
-            signed char current_type = (signed char)entry->current.type.get();
+            signed char current_type = (signed char)entry->current.priority.get();
             if (current_type == _dialogue_priority_none) {
                 result = true;
             } else {
@@ -121,10 +121,10 @@ bool unit_test_speech(long unit_index, short speech_type, short marker_index, lo
 void unit_dialogue_interrupt(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    unit_dialogue_update_state *block = (unit_dialogue_update_state *)((char *)unit + unit->unit.dialogue_reference.offset);
-    if (block->current.dialogue_index != -1)
-        ai_dialogue_queue_vocalization_interrupted(unit_index, block->current.dialogue_index);
-    block->current.type = 0;
+    unit_dialogue_update_state *block = (unit_dialogue_update_state *)((char *)unit + unit->unit.speech_storage.offset);
+    if (block->current.vocalization_record_index != -1)
+        ai_dialogue_queue_vocalization_interrupted(unit_index, block->current.vocalization_record_index);
+    block->current.priority = 0;
 }
 
 // @address 0x368410 ?unit_dialogue_get_speech_duration@@YAFFJPBUs_game_sound_deterministic_permutation@@@Z
@@ -146,19 +146,19 @@ short unit_dialogue_get_speech_duration(short speech_type, long sound_index, con
 void unit_speak(long unit_index, struct unit_speech_item *speech_item)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.dialogue_reference.offset);
+    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.speech_storage.offset);
     bool locked = (object->object.damage_flags >> 2) & 1;
-    if (!locked || ((unit_dialogue_speech_item *)speech_item)->type.get() == _dialogue_priority_death) {
-        if (entry->current.type > 0)
+    if (!locked || ((unit_dialogue_speech_item *)speech_item)->priority.get() == _dialogue_priority_death) {
+        if (entry->current.priority > 0)
             unit_dialogue_interrupt(unit_index);
         entry->current = *((unit_dialogue_speech_item *)speech_item);
-        entry->started = 0;
+        entry->played = 0;
         entry->notified = 0;
         entry->finished = 0;
-        entry->sound_handle = -1;
-        entry->finish_delay = entry->current.delay;
-        entry->notify_delay = entry->current.notify_delay;
-        entry->duration = unit_dialogue_get_speech_duration((short)((unit_dialogue_speech_item *)speech_item)->type.get(), entry->current.sound_index,
+        entry->impulse_sound_index = -1;
+        entry->post_delay_timer = entry->current.pause_time;
+        entry->ai_delay_timer = entry->current.notify_delay;
+        entry->sound_timer = unit_dialogue_get_speech_duration((short)((unit_dialogue_speech_item *)speech_item)->priority.get(), entry->current.sound_index,
             (const s_game_sound_deterministic_permutation *)&((unit_dialogue_speech_item *)speech_item)->permutation);
     }
 }
@@ -166,31 +166,31 @@ void unit_speak(long unit_index, struct unit_speech_item *speech_item)
 static __forceinline void unit_dialogue_information_packet_new(unit_dialogue_information_packet *packet)
 {
     memset(packet, 0, sizeof(*packet));
-    packet->type = -1;
-    packet->subject = -1;
-    packet->target = -1;
-    packet->cause = 0;
+    packet->dialogue_index = -1;
+    packet->listener_object_index = -1;
+    packet->prop_ref_index = -1;
+    packet->information_type = 0;
 }
 
 // @address 0x368608 ?unit_notify_impulse_sound@@YAXJJJ@Z
 void __cdecl unit_notify_impulse_sound(long unit_index, long sound_index, long handle)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.dialogue_reference.offset);
+    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.speech_storage.offset);
     long out_sound_index = sound_index;
     unit_test_speech(unit_index, 14, -1, 0, &out_sound_index);
     unit_dialogue_speech_item item;
     memset(&item, 0, sizeof(item));
     item.sound_index = sound_index;
-    item.type = 14;
+    item.priority = 14;
     item.vocalization = -1;
-    item.dialogue_index = -1;
-    item.delay = (short)unit_dialogue_seconds_to_ticks_round(0.8f);
-    unit_dialogue_information_packet_new(&item.information);
+    item.vocalization_record_index = -1;
+    item.pause_time = (short)unit_dialogue_seconds_to_ticks_round(0.8f);
+    unit_dialogue_information_packet_new(&item.ai);
     ::unit_speak(unit_index, (unit_speech_item *)&item);
     if (entry->current.sound_index == sound_index) {
-        entry->sound_handle = handle;
-        entry->started = 1;
+        entry->impulse_sound_index = handle;
+        entry->played = 1;
         ai_dialogue_started(unit_index, (struct unit_speech_item *)&entry->current);
     }
 }
@@ -209,7 +209,7 @@ static __forceinline void unit_dialogue_set_permutation(unit_dialogue_speech_ite
             const s_cache_file_sound_pitch_range *range = &g_sound_cache_file_gestalt.data->pitch_ranges.begin()[sound->pitch_range_index + pitch];
             if (index >= 0 && index < unit_dialogue_permutation_count(range)) {
                 item->permutation = *(const unsigned short *)permutation;
-                item->deterministic = true;
+                item->permutation_valid = true;
             }
         }
     }
@@ -226,14 +226,14 @@ bool unit_scream(long unit_index, short scream_type, short vocalization, short s
         if (unit_test_speech(unit_index, speech_type, vocalization, 0, &sound_index)) {
             unit_dialogue_speech_item item;
             memset(&item, 0, sizeof(item));
-            item.type = (signed char)speech_type;
+            item.priority = (signed char)speech_type;
             item.vocalization = vocalization;
             item.sound_index = sound_index;
-            item.dialogue_index = -1;
-            item.delay = (short)unit_dialogue_seconds_to_ticks_round(0.25f);
+            item.vocalization_record_index = -1;
+            item.pause_time = (short)unit_dialogue_seconds_to_ticks_round(0.25f);
             if (((const unit_dialogue_sound_permutation *)sound_permutation))
                 unit_dialogue_set_permutation(&item, sound_index, ((const unit_dialogue_sound_permutation *)sound_permutation));
-            unit_dialogue_information_packet_new(&item.information);
+            unit_dialogue_information_packet_new(&item.ai);
             ::unit_speak(unit_index, (unit_speech_item *)&item);
             result = true;
         }
@@ -243,7 +243,7 @@ bool unit_scream(long unit_index, short scream_type, short vocalization, short s
 
 static inline void unit_dialogue_ai_notify_internal(long unit_index, unit_dialogue_speech_item item, unit_dialogue_information_packet *information)
 {
-    ai_dialogue_notify_vocalization(unit_index, item.vocalization, item.dialogue_index, (char *)information);
+    ai_dialogue_notify_vocalization(unit_index, item.vocalization, item.vocalization_record_index, (char *)information);
 }
 
 // match: 0xe9488: without this second by-value inline level every object fetch swaps its base and index registers.
@@ -255,16 +255,16 @@ static inline void unit_dialogue_ai_notify(long unit_index, unit_dialogue_speech
 static inline void unit_dialogue_ai_queue_finished(long unit_index, unit_dialogue_speech_item item)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
-    if (item.dialogue_index != -1) {
+    if (item.vocalization_record_index != -1) {
         team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
-        if (queue_remove_record(team, item.dialogue_index))
-            record_delete(item.dialogue_index);
+        if (queue_remove_record(team, item.vocalization_record_index))
+            record_delete(item.vocalization_record_index);
     }
 }
 
 static inline void unit_dialogue_ai_finished(long unit_index, unit_dialogue_speech_item item, unit_dialogue_information_packet *information)
 {
-    if (item.dialogue_index != -1)
+    if (item.vocalization_record_index != -1)
         unit_dialogue_ai_queue_finished(unit_index, item);
 }
 
@@ -276,57 +276,57 @@ static inline long unit_dialogue_update_seconds_to_ticks_round(float seconds)
 
 static __forceinline void unit_dialogue_update_speech(long unit_index, unit_dialogue_update_state *speech)
 {
-    if (speech->pain_time > 0) {
-        if (--speech->pain_time == 0 && speech->pain_count > 0) {
-            --speech->pain_count;
-            speech->pain_time = (short)unit_dialogue_update_seconds_to_ticks_round(1.5f);
+    if (speech->damage_minor_decay_timer > 0) {
+        if (--speech->damage_minor_decay_timer == 0 && speech->damage_minor_sounds > 0) {
+            --speech->damage_minor_sounds;
+            speech->damage_minor_decay_timer = (short)unit_dialogue_update_seconds_to_ticks_round(1.5f);
         }
     }
-    if (speech->major_time > 0)
-        --speech->major_time;
-    if (speech->minor_time > 0)
-        --speech->minor_time;
-    if (speech->current.type > 0) {
-        if (!speech->started) {
+    if (speech->damage_major_timer > 0)
+        --speech->damage_major_timer;
+    if (speech->damage_minor_timer > 0)
+        --speech->damage_minor_timer;
+    if (speech->current.priority > 0) {
+        if (!speech->played) {
             if (speech->current.sound_index != -1) {
-                long playback_label = speech->playback_label;
-                if (speech->current.dialogue_index == -1 && !speech->current.deterministic)
+                long playback_label = speech->dialogue_effect_id;
+                if (speech->current.vocalization_record_index == -1 && !speech->current.permutation_valid)
                     game_sound_deterministic_pick_permutation(
                         speech->current.sound_index, (s_game_sound_deterministic_permutation *)&speech->current.permutation, 0);
-                speech->sound_handle = c_game_sound_impulse_parameters(speech->current.sound_index, k_real_one)
+                speech->impulse_sound_index = c_game_sound_impulse_parameters(speech->current.sound_index, k_real_one)
                     .set_playback_label(playback_label)
                     .set_deterministic_permutation((const s_game_sound_deterministic_permutation *)&speech->current.permutation)
                     .submit_attached_sound_from_marker(unit_index, 157);
             }
             ai_dialogue_started(unit_index, (unit_speech_item *)&speech->current);
-            speech->started = true;
+            speech->played = true;
         }
-        if (speech->notify_delay > 0)
-            --speech->notify_delay;
-        if (speech->duration > 0) {
-            --speech->duration;
-            if (speech->duration == 0)
-                speech->sound_handle = -1;
+        if (speech->ai_delay_timer > 0)
+            --speech->ai_delay_timer;
+        if (speech->sound_timer > 0) {
+            --speech->sound_timer;
+            if (speech->sound_timer == 0)
+                speech->impulse_sound_index = -1;
         } else {
             if (!speech->finished)
                 speech->finished = true;
-            if (speech->finish_delay > 0)
-                --speech->finish_delay;
+            if (speech->post_delay_timer > 0)
+                --speech->post_delay_timer;
         }
     }
-    if (speech->current.type > 0 && speech->notify_delay == 0 && !speech->notified) {
+    if (speech->current.priority > 0 && speech->ai_delay_timer == 0 && !speech->notified) {
         if (tls_actor_globals()->ai_initialized_for_map)
-            unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.information);
+            unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.ai);
         speech->notified = true;
     }
-    if (speech->current.type > 0 && speech->duration == 0 && speech->finish_delay == 0) {
+    if (speech->current.priority > 0 && speech->sound_timer == 0 && speech->post_delay_timer == 0) {
         if (!speech->notified) {
             if (tls_actor_globals()->ai_initialized_for_map)
-                unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.information);
+                unit_dialogue_ai_notify(unit_index, speech->current, &speech->current.ai);
             speech->notified = true;
         }
-        unit_dialogue_ai_finished(unit_index, speech->current, &speech->current.information);
-        speech->current.type = 0;
+        unit_dialogue_ai_finished(unit_index, speech->current, &speech->current.ai);
+        speech->current.priority = 0;
     }
 }
 
@@ -334,7 +334,7 @@ static __forceinline void unit_dialogue_update_speech(long unit_index, unit_dial
 void unit_dialogue_update(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
-    unit_dialogue_update_state *speech = (unit_dialogue_update_state *)object_header_block_get(unit_index, &unit->unit.dialogue_reference);
+    unit_dialogue_update_state *speech = (unit_dialogue_update_state *)object_header_block_get(unit_index, &unit->unit.speech_storage);
     unit_dialogue_update_speech(unit_index, speech);
     float aperture = unit->unit.mouth_aperture;
     float rate = 0.1f;
@@ -349,7 +349,7 @@ static __forceinline unit_dialogue_vocalization_record *unit_dialogue_next_vocal
     unit_dialogue_vocalization_record *vocalization = 0;
     for (long index = team->first; index != -1; ) {
         unit_dialogue_vocalization_record *record = datum_get<unit_dialogue_vocalization_record>(g_ai_dialogue_records, index);
-        if (record->unit_index == unit_index && !record->marked_for_deletion && !record->keep_without_secondary_object) {
+        if (record->speaker_unit_index == unit_index && !record->remove && !record->started) {
             vocalization = record;
             break;
         }
@@ -360,8 +360,8 @@ static __forceinline unit_dialogue_vocalization_record *unit_dialogue_next_vocal
 static __forceinline bool unit_dialogue_unit_is_speaking(long unit_index)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.dialogue_reference.offset);
-    return entry->current.type > 0;
+    unit_dialogue_update_state *entry = (unit_dialogue_update_state *)((char *)object + (short)object->unit.speech_storage.offset);
+    return entry->current.priority > 0;
 }
 // @address 0x368d08 unit_grunt
 extern "C" bool unit_grunt(
@@ -382,7 +382,7 @@ extern "C" bool unit_grunt(
 bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, bool violent, float body_damage, float shield_damage)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    unit_dialogue_update_state *state = (unit_dialogue_update_state *)((char *)unit + unit->unit.dialogue_reference.offset);
+    unit_dialogue_update_state *state = (unit_dialogue_update_state *)((char *)unit + unit->unit.speech_storage.offset);
     short involuntary = -1;
     bool result = false;
     bool major = false;
@@ -419,7 +419,7 @@ bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, boo
             involuntary = 5;
         else
             involuntary = violent ? 4 : 0;
-    } else if (state->major_time == 0) {
+    } else if (state->damage_major_timer == 0) {
         bool alive = unit->object.body_damage > 0.0f;
         long ping;
         unit_check_ping_thresholds(unit_index, shield_damage, body_damage, &ping);
@@ -435,8 +435,8 @@ bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, boo
             }
             else
                 involuntary = 12;
-        } else if (state->minor_time == 0 && state->pain_count < 3) {
-            if (!state->current.type.get() || ((float)(random_seed_next(tls_random_seed()) >> 16) * (1.0f / 65535.0f)) < 0.4f)
+        } else if (state->damage_minor_timer == 0 && state->damage_minor_sounds < 3) {
+            if (!state->current.priority.get() || ((float)(random_seed_next(tls_random_seed()) >> 16) * (1.0f / 65535.0f)) < 0.4f)
                 involuntary = alive ? 9 : 12;
         }
     }
@@ -447,25 +447,25 @@ bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, boo
         if (vocalization != -1 && unit_test_speech(unit_index, speech_type, vocalization, 0, &sound_index)) {
             unit_dialogue_speech_item item;
             memset(&item, 0, sizeof(item));
-            item.type = (signed char)speech_type;
+            item.priority = (signed char)speech_type;
             item.vocalization = vocalization;
             item.sound_index = sound_index;
-            item.dialogue_index = -1;
-            item.delay = (short)unit_dialogue_seconds_to_ticks_round(0.25f);
-            unit_dialogue_information_packet_new(&item.information);
+            item.vocalization_record_index = -1;
+            item.pause_time = (short)unit_dialogue_seconds_to_ticks_round(0.25f);
+            unit_dialogue_information_packet_new(&item.ai);
             ::unit_speak(unit_index, (unit_speech_item *)&item);
             result = true;
         }
     }
     if (result) {
         if (major)
-            state->major_time = (short)unit_dialogue_seconds_to_ticks_round(2.0f);
+            state->damage_major_timer = (short)unit_dialogue_seconds_to_ticks_round(2.0f);
         else {
-            state->minor_time = (short)unit_dialogue_seconds_to_ticks_round(0.5f);
-            state->pain_time = (short)unit_dialogue_seconds_to_ticks_round(1.5f);
-            ++state->pain_count;
-            if (state->pain_count == 3)
-                state->minor_time = (short)unit_dialogue_seconds_to_ticks_round(2.0f);
+            state->damage_minor_timer = (short)unit_dialogue_seconds_to_ticks_round(0.5f);
+            state->damage_minor_decay_timer = (short)unit_dialogue_seconds_to_ticks_round(1.5f);
+            ++state->damage_minor_sounds;
+            if (state->damage_minor_sounds == 3)
+                state->damage_minor_timer = (short)unit_dialogue_seconds_to_ticks_round(2.0f);
         }
     }
     return result;

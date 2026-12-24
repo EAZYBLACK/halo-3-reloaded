@@ -204,7 +204,7 @@ bool c_matchmaking_seeker::get_session_to_join(s_suitable_matchmaking_session *s
     bool found;
     long session_count;
     found = false;
-    session_count = session_tracker_globals.count;
+    session_count = session_tracker_globals.session_count;
     if ((m_flags.m_storage & 16) != 0)
     {
         update_tracked_sessions();
@@ -236,7 +236,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
     bool joinable;
     e_network_session_tracker_session_undesirable_reason reason;
     s_network_session_tracker_session_status status;
-    session_count = session_tracker_globals.count;
+    session_count = session_tracker_globals.session_count;
     for (session_index = 0; session_index < session_count; ++session_index)
     {
         ((c_session_tracker *)&session_tracker_globals)->get_session_status(session_index, &status);
@@ -252,7 +252,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
         s_matchmaking_session_search &search = m_session_searches[m_current_session_search_index];
         if (!(bool)(_rotl(search.query.flags.m_storage, 26) & 1))
         {
-            if (session_data.qos_status.ping_msec_median > search.query.maximum_latency)
+            if (session_data.qos_status.ping_msec_median > search.query.connection_threshold_ms)
             {
 #if !defined(_XBOX) || defined(__clang__)
                 // While the undesirable flag is clear, remember one pending latency confirmation.
@@ -287,12 +287,12 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
 {
     bool final_step = step == g_network_configuration.strict_skill_steps;
 
-    query->search_type = 0;
-    query->step = step;
-    query->preference = m_search_preference;
+    query->stage = 0;
+    query->stage_round = step;
+    query->search_preference = m_search_preference;
     query->hopper_identifier = m_session_properties.hopper_identifier;
-    query->hopper_ranking = m_session_properties.player_count;
-    query->composition_flag_2 = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0);
+    query->party_size = m_session_properties.player_count;
+    query->mixed_skill_party = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0);
     query->nat_type = logic_matchmaking_seeker_maximum_compatible_nat_type((e_online_nat_type)m_session_properties.most_restrictive_nat_type);
 
     long skill_range = long_interpolate_with_bounds(g_network_configuration.strict_skill_range_start,
@@ -321,8 +321,8 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     query->language = m_session_properties.gamer_zone;
     query->country = m_session_properties.gamer_region;
     query->region = m_session_properties.language;
-    query->maximum_latency = g_network_configuration.maximum_latency;
-    query->composition_flag_0 = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0);
+    query->connection_threshold_ms = g_network_configuration.maximum_latency;
+    query->session_of_quitters = ((m_session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0);
 
     if (final_step)
     {
@@ -353,11 +353,11 @@ void c_matchmaking_seeker::build_query_skill(long step, s_matchmaking_session_se
 {
     bool last = step == g_network_configuration.skill_steps;
     build_query_strict_skill(g_network_configuration.strict_skill_steps, query);
-    query->search_type = 1;
-    query->step = step;
-    query->preference = m_search_preference;
+    query->stage = 1;
+    query->stage_round = step;
+    query->search_preference = m_search_preference;
     if (m_search_preference != 2)
-        query->maximum_latency = g_network_configuration.skill_limit;
+        query->connection_threshold_ms = g_network_configuration.skill_limit;
     if (m_ranked) {
         if (step >= 0 || last)
             logic_matchmaking_seeker_set_query_flag(&query->flags.m_storage, 4, true);
@@ -398,96 +398,96 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
     parameters->property_count = 0;
     parameters->properties[parameters->property_count].id = 30;
     parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(30);
-    parameters->properties[parameters->property_count].value = hopper_identifier;
+    parameters->properties[parameters->property_count].value_as_long = hopper_identifier;
     ++parameters->property_count;
     parameters->properties[parameters->property_count].id = 58;
     parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(58);
-    parameters->properties[parameters->property_count].value = query->minimum_skill;
+    parameters->properties[parameters->property_count].value_as_long = query->minimum_skill;
     ++parameters->property_count;
     parameters->properties[parameters->property_count].id = 59;
     parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(59);
-    parameters->properties[parameters->property_count].value = query->maximum_skill;
+    parameters->properties[parameters->property_count].value_as_long = query->maximum_skill;
     ++parameters->property_count;
     parameters->properties[parameters->property_count].id = 40;
     parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(40);
-    parameters->properties[parameters->property_count].value = query->composition_flag_2 != 0;
+    parameters->properties[parameters->property_count].value_as_long = query->mixed_skill_party != 0;
     ++parameters->property_count;
     parameters->properties[parameters->property_count].id = 50;
     parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(50);
-    parameters->properties[parameters->property_count].value = query->nat_type;
+    parameters->properties[parameters->property_count].value_as_long = query->nat_type;
     ++parameters->property_count;
-    if (query->hopper_ranking > 8)
+    if (query->party_size > 8)
     {
         parameters->properties[parameters->property_count].id = 49;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(49);
     }
     else
     {
-        long hopper_ranking_property = query->hopper_ranking + 40;
+        long hopper_ranking_property = query->party_size + 40;
         parameters->properties[parameters->property_count].id = hopper_ranking_property;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(hopper_ranking_property);
     }
-    parameters->properties[parameters->property_count].value = 1;
+    parameters->properties[parameters->property_count].value_as_long = 1;
     ++parameters->property_count;
     if (!(bool)(_rotl(query->flags.m_storage, 25) & 1))
     {
         parameters->properties[parameters->property_count].id = 36;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(36);
-        parameters->properties[parameters->property_count].value = query->composition_flag_0 != 0;
+        parameters->properties[parameters->property_count].value_as_long = query->session_of_quitters != 0;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 27) & 1))
     {
         parameters->properties[parameters->property_count].id = 37;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(37);
-        parameters->properties[parameters->property_count].value = query->region;
+        parameters->properties[parameters->property_count].value_as_long = query->region;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 29) & 1))
     {
         parameters->properties[parameters->property_count].id = 38;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(38);
-        parameters->properties[parameters->property_count].value = query->language;
+        parameters->properties[parameters->property_count].value_as_long = query->language;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 28) & 1))
     {
         parameters->properties[parameters->property_count].id = 39;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(39);
-        parameters->properties[parameters->property_count].value = query->country;
+        parameters->properties[parameters->property_count].value_as_long = query->country;
         ++parameters->property_count;
     }
     if (!(bool)(query->flags.m_storage & 1))
     {
         parameters->properties[parameters->property_count].id = 52;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(52);
-        parameters->properties[parameters->property_count].value = query->minimum_average_skill_level;
+        parameters->properties[parameters->property_count].value_as_long = query->minimum_average_skill_level;
         ++parameters->property_count;
         parameters->properties[parameters->property_count].id = 53;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(53);
-        parameters->properties[parameters->property_count].value = query->maximum_average_skill_level;
+        parameters->properties[parameters->property_count].value_as_long = query->maximum_average_skill_level;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 30) & 1))
     {
         parameters->properties[parameters->property_count].id = 54;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(54);
-        parameters->properties[parameters->property_count].value = query->minimum_average_experience;
+        parameters->properties[parameters->property_count].value_as_long = query->minimum_average_experience;
         ++parameters->property_count;
         parameters->properties[parameters->property_count].id = 55;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(55);
-        parameters->properties[parameters->property_count].value = query->maximum_average_experience;
+        parameters->properties[parameters->property_count].value_as_long = query->maximum_average_experience;
         ++parameters->property_count;
     }
     if (!(bool)(_rotl(query->flags.m_storage, 31) & 1))
     {
         parameters->properties[parameters->property_count].id = 56;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(56);
-        parameters->properties[parameters->property_count].real_value = query->minimum_average_mu;
+        parameters->properties[parameters->property_count].value_as_real = query->minimum_average_mu;
         ++parameters->property_count;
         parameters->properties[parameters->property_count].id = 57;
         parameters->properties[parameters->property_count].type = logic_matchmaking_seeker_get_property_data_type(57);
-        parameters->properties[parameters->property_count].real_value = query->maximum_average_mu;
+        parameters->properties[parameters->property_count].value_as_real = query->maximum_average_mu;
         ++parameters->property_count;
     }
 }
@@ -504,7 +504,7 @@ static __forceinline bool logic_matchmaking_seeker_session_contacted(long index)
 // @address 0x4563c0 ?update_tracked_session_statistics@c_matchmaking_seeker@@AAAXXZ
 void c_matchmaking_seeker::update_tracked_session_statistics()
 {
-    long session_count = session_tracker_globals.count;
+    long session_count = session_tracker_globals.session_count;
     s_matchmaking_session_search &search = m_session_searches[m_current_session_search_index];
     m_sessions_contacted = 0;
     search.uncontacted = 0;
@@ -608,7 +608,7 @@ void c_matchmaking_seeker::update_online_session_search()
                         (const s_transport_secure_address *)local_address, &result->description.secure_address))
                     ((c_session_tracker *)&session_tracker_globals)->add_session(buffer.name, &result->description);
             }
-            long session_count = session_tracker_globals.count;
+            long session_count = session_tracker_globals.session_count;
             if (session_count > 0) {
                 long unsuitable = 0;
                 long undesirable = 0;
@@ -635,10 +635,10 @@ void c_matchmaking_seeker::build_query_any(long step, s_matchmaking_session_sear
 {
     bool last = step == g_network_configuration.matchmaking_search_state_timeout;
     build_query_skill(g_network_configuration.skill_steps, query);
-    query->search_type = 2;
-    query->step = step;
-    query->preference = m_search_preference;
-    if (query->preference != 1) {
+    query->stage = 2;
+    query->stage_round = step;
+    query->search_preference = m_search_preference;
+    if (query->search_preference != 1) {
         long delta = long_interpolate_with_bounds(g_network_configuration.strict_skill_range_end,
             multiplayer_game_hopper_compute_skill_match_delta(m_session_properties.minimum_adjusted_skill_level),
             g_network_configuration.matchmaking_search_state_timeout, step);
@@ -651,7 +651,7 @@ void c_matchmaking_seeker::build_query_any(long step, s_matchmaking_session_sear
         else {
             long limit = long_interpolate_with_bounds(g_network_configuration.skill_limit,
                 g_network_configuration.any_maximum_latency, g_network_configuration.matchmaking_search_state_timeout - 1, step);
-            query->maximum_latency = limit;
+            query->connection_threshold_ms = limit;
         }
     }
     if (last)
@@ -752,7 +752,7 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
         return;
     }
     m_session_searches[m_current_session_search_index].start_time = (int)network_time_get();
-    m_session_searches[m_current_session_search_index].search_type = m_session_searches[m_current_session_search_index].query.search_type;
+    m_session_searches[m_current_session_search_index].search_type = m_session_searches[m_current_session_search_index].query.stage;
     m_flags.m_storage |= 4;
 }
 

@@ -31,7 +31,7 @@ typedef char gv_queue_size[(sizeof(void *) != 4 || ((sizeof(s_gv_enumeration_que
 class c_gui_game_variant_subitem_selectable_item_datasource : public c_gui_ordered_data {
 public:
     __forceinline c_gui_game_variant_subitem_selectable_item_datasource() :
-        m_game_engine_type(_game_engine_type_none), m_item_count(0), m_controller_index(-1), m_enumeration_complete(false) {}
+        m_game_engine_type(_game_engine_type_none), m_game_variant_count(0), m_controller_index(-1), m_enumeration_complete(false) {}
     virtual void dispose();
     virtual void update();
     virtual bool is_busy();
@@ -47,7 +47,7 @@ protected:
 public:
     e_game_engine_type m_game_engine_type;
     c_gui_game_variant_selected_item m_entries[151];
-    long m_item_count;
+    long m_game_variant_count;
     long m_controller_index;
     bool m_enumeration_complete;
     s_gv_enumeration_queue m_queue;
@@ -55,7 +55,7 @@ public:
 typedef char gv_subitem_entries_offset[
     (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_entries) == 0x110) ? 1 : -1];
 typedef char gv_subitem_count_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_item_count) == 0x196e0) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_game_variant_count) == 0x196e0) ? 1 : -1];
 typedef char gv_subitem_queue_offset[
     (sizeof(void *) != 4 || offsetof(c_gui_game_variant_subitem_selectable_item_datasource, m_queue) == 0x196f0) ? 1 : -1];
 

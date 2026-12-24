@@ -56,9 +56,9 @@ long c_scenerio_sky_objects_helper::create_sky_object(long sky_index)
     scenario_sky_reference *sky = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->skies, sky_index, scenario_sky_reference);
     long object_index = NONE;
 
-    if (sky->object.group_tag == 'scen')
+    if (sky->sky_reference.group_tag == 'scen')
     {
-        long definition_index = sky->object.index;
+        long definition_index = sky->sky_reference.index;
         object_placement_data data;
         object_placement_data_new(&data, definition_index, NONE, NULL);
         data.object_identifier.create_from_sky(_object_type_scenery, sky_index);
@@ -67,13 +67,13 @@ long c_scenerio_sky_objects_helper::create_sky_object(long sky_index)
         {
             data.flags |= 64;
             object_index = object_new(&data);
-            if (object_index != NONE && sky->name_index != 0xffff)
+            if (object_index != NONE && sky->object_name_index != 0xffff)
             {
-                short name_index = (short)sky->name_index;
+                short name_index = (short)sky->object_name_index;
                 if (name_index >= 0 && name_index < global_scenario_get()->object_names.count)
                     tls_object_name_list()[name_index] = object_index;
 
-                ((object_datum *)object_get_and_verify_type(object_index, NONE))->object_name_index = sky->name_index;
+                ((object_datum *)object_get_and_verify_type(object_index, NONE))->name_index = sky->object_name_index;
             }
         }
     }

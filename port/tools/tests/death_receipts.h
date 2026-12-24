@@ -66,7 +66,7 @@ void replay_deaths() {
             if (player!=NONE || object!=NONE)
                 unit_record_damage(0,total,0,death,handle(player),e_game_team(unit_side),object,info);
             if (!step) {
-                assert(total==.5f && units[0].unit.damage_records[0].damage==total);
+                assert(total==.5f && units[0].unit.attackers[0].damage==total);
                 ++tick;
                 continue;
             }

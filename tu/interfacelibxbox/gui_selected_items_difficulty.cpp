@@ -45,7 +45,7 @@ e_gui_selected_item_location c_gui_simple_selected_item::get_location() const
 // @address 0x232600 ?get_title@c_gui_simple_selected_item@@UBAPB_WXZ
 const wchar_t *c_gui_simple_selected_item::get_title() const
 {
-    return m_metadata.name;
+    return m_metadata.display_name;
 }
 
 // @address 0x232608 ?get_description@c_gui_simple_selected_item@@UBAPB_WXZ

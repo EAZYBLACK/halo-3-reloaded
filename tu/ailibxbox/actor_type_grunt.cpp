@@ -50,7 +50,7 @@ short behavior_scared_by_leader_next(long actor_index, c_behavior_state *behavio
     if (joint_state->scared_actor_index == -1 || joint_state->leader_actor_index == -1) {
         result = -1;
     } else if (joint_data->initiator) {
-        if (joint_state->leader_scared) {
+        if (joint_state->leader_played_berserk) {
             long ticks = game_seconds_integer_to_ticks(3);
             if (actor_type_grunt_behavior_flee_setup((c_flee_state_data *)next_state, actor_index, joint_state->leader_actor_index, ticks))
                 result = 84;
@@ -65,7 +65,7 @@ short behavior_scared_by_leader_next(long actor_index, c_behavior_state *behavio
         normalize3d(&direction);
         if (dot_product3d(&actor->facing_vector, &direction) > 0.8 &&
             ::actor_impulse_submit(actor_index, 51, false, &direction)) {
-            joint_state->leader_scared = true;
+            joint_state->leader_played_berserk = true;
             result = -1;
         }
     }
@@ -94,10 +94,10 @@ void behavior_scared_by_leader_control(long actor_index, c_behavior_state *behav
     actor_datum *leader = (actor_datum *)inl_datum_try_and_get(tls_actor_data(), leader_actor_index);
     if (leader) {
         real_vector3d direction;
-        vector_from_points3d(&actor->position.head, &leader->position.head, &direction);
+        vector_from_points3d(&actor->position.head_position, &leader->position.head_position, &direction);
         normalize3d(&direction);
-        actor->look_mode = 3;
-        actor->look_direction.to_vector(&direction);
+        actor->aim_type = 3;
+        actor->aim_direction.to_vector(&direction);
     }
 }
 
@@ -132,15 +132,15 @@ bool behavior_scared_by_leader_perform(long actor_index, c_behavior_state *behav
         if (second_leader != -1) {
             if (joint_data->initiator) {
                 actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-                if (actor->uncovering != 0) {
+                if (actor->pathfinding_timeslice != 0) {
                     actor_datum *leader = (actor_datum *)datum_try_and_get(tls_actor_data(), second_leader);
                     if (leader != 0) {
                         c_destination_orders orders;
-                        memset(&orders.action.direction, 0, sizeof(orders.action.direction));
+                        memset(&orders.action.alignment, 0, sizeof(orders.action.alignment));
                         memset(&orders.action, 0, sizeof(orders.action));
                         memset(&orders, 0, sizeof(orders));
                         actor_find_pathfinding_location(second_leader);
-                        orders.to_point(&leader->pathfinding_point, &leader->pathfinding_sector);
+                        orders.to_point(&leader->pathfinding_point, &leader->pathfinding_sector_ref);
                         result = actor_move(actor_index, &orders, 0);
                     } else {
                         result = false;

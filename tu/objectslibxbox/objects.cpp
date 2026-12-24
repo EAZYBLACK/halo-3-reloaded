@@ -489,10 +489,10 @@ real_point3d *object_get_origin(long object_index, real_point3d *origin)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (object->parent_object_index == -1)
-        *origin = object->position;
+        *origin = object->relative_position;
     else {
         real_matrix4x3 *node_matrix = objects_get_node_matrix(object->parent_object_index, object->parent_node_index);
-        matrix4x3_transform_point(node_matrix, &object->position, origin);
+        matrix4x3_transform_point(node_matrix, &object->relative_position, origin);
     }
     return origin;
 }
@@ -565,7 +565,7 @@ void object_get_velocities(long object_index, real_vector3d *linear_velocity, re
     }
     if (!found) {
         if (linear_velocity)
-            *linear_velocity = object->linear_velocity;
+            *linear_velocity = object->translational_velocity;
         if (angular_velocity)
             *angular_velocity = object->angular_velocity;
     }
@@ -703,7 +703,7 @@ real_matrix4x3 *object_get_world_matrix(long object_index, real_matrix4x3 *matri
 {
     object_datum *object = object_get(object_index);
     matrix4x3_rotation_from_vectors(matrix, &object->forward, &object->up);
-    matrix->position = object->position;
+    matrix->position = object->relative_position;
     if (object->parent_object_index != -1) {
         object_datum *parent = object_get(object->parent_object_index);
         matrix4x3_compute_product((const real_matrix4x3 *)((char *)parent + parent->node_matrices.offset) + object->parent_node_index, matrix, matrix);
@@ -828,7 +828,7 @@ long object_get_player_index(long object_index)
         s_object_header *header = object_header_get(object_index);
         long controller_index = -1;
         if ((1 << header->object_type) & 1)
-            controller_index = ((unit_datum *)header->datum)->unit.controller_player_index;
+            controller_index = ((unit_datum *)header->datum)->unit.last_player_index;
         if (controller_index != -1 && datum_try_and_get(player_data, controller_index))
             player_index = controller_index;
         else if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10 &&
@@ -945,9 +945,9 @@ void object_set_invalid_for_recycling(long object_index, bool enable)
 void object_name_list_delete(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    if (object->object_name_index != -1) {
+    if (object->name_index != -1) {
         scenario *scenario = global_scenario;
-        object->object_name_index = -1;
+        object->name_index = -1;
         for (short name_index = 0; name_index < scenario->object_names.count; name_index++) {
             if (((long *)g_object_name_list)[name_index] == object_index)
                 ((long *)g_object_name_list)[name_index] = -1;
@@ -1027,7 +1027,7 @@ bool object_force_inside_bsp(long object_index, const real_point3d *point, long 
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     collision_result collision;
     bool success = false;
-    if (!::collision_test_line(flags, point, &object->position, object_index,
+    if (!::collision_test_line(flags, point, &object->relative_position, object_index,
             ignore_object_index, &collision) &&
         objects_location_valid(&object->location))
     {
@@ -1159,7 +1159,7 @@ bool c_object_iterator_base::object_iterator_next_internal(void)
         index++;
         if (datum->identifier != 0 &&
             (datum->flags & m_header_mask) == m_header_mask &&
-            ((1 << datum->object_type) & m_type_mask) != 0) {
+            ((1 << datum->object_type) & m_type_flags) != 0) {
             value = datum->datum;
             m_index = datum_index;
             break;
@@ -1486,9 +1486,9 @@ void objects_hierarchy_list_add_cluster(s_objects_hierarchy_list *list, const s_
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
             if (payload->flags & 8) {
-                if (!list->object_set.test(object_index & 0xffff))
+                if (!list->visited_objects.test(object_index & 0xffff))
                     objects_hierarchy_list_add_object(list, object_index);
-                list->cluster_object_count++;
+                list->object_visit_count++;
             }
         }
     }
@@ -1501,9 +1501,9 @@ void objects_hierarchy_list_add_cluster(s_objects_hierarchy_list *list, const s_
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
             if (payload->flags & 8) {
-                if (!list->object_set.test(object_index & 0xffff))
+                if (!list->visited_objects.test(object_index & 0xffff))
                     objects_hierarchy_list_add_object(list, object_index);
-                list->cluster_object_count++;
+                list->object_visit_count++;
             }
         }
     }
@@ -1516,7 +1516,7 @@ void objects_hierarchy_list_add_object(s_objects_hierarchy_list *list, long obje
         object_datum *object = object_get(object_index);
         list->object_indices.add(object_index);
         list->definition_indices.add(object);
-        list->object_set.set(object_index & 0xffff);
+        list->visited_objects.set(object_index & 0xffff);
         if (object->next_object_index != -1)
             objects_hierarchy_list_add_object(list, object->next_object_index);
         object_index = object->first_child_object_index;
@@ -1857,7 +1857,7 @@ void object_set_velocities_internal(long object_index, const real_vector3d *line
     object_datum *object = object_get(object_index);
     unsigned long flags = 0;
     if (linear_velocity != 0) {
-        object->linear_velocity = *linear_velocity;
+        object->translational_velocity = *linear_velocity;
         flags |= 16;
     }
     if (angular_velocity != 0) {
@@ -1871,7 +1871,7 @@ void object_set_velocities_internal(long object_index, const real_vector3d *line
 static __forceinline bool objects_object_is_multiplayer_cinematic_object(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    return (bool)((object->flags_d6 >> 1) & 1);
+    return (bool)((object->simulation_flags >> 1) & 1);
 }
 
 
@@ -1989,7 +1989,7 @@ void object_reconnect_to_physics(long object_index)
         component->connect_to_havok_world();
     }
     objects_physics_flags_set(&object->physics_flags, 7, true);
-    object->physics_reconnect_time = -32768;
+    object->in_water_ticks = -32768;
 }
 
 // 0x31ad80
@@ -2041,7 +2041,7 @@ s_cluster_reference objects_cluster_reference_get_first(s_cluster_reference_iter
 static __forceinline bool object_has_marker_object(const object_datum *object)
 {
     bool result = false;
-    if (((const item_datum *)object)->owner_relation == 1)
+    if (((const item_datum *)object)->inventory_state == 1)
         result = true;
     return result;
 }
@@ -2052,7 +2052,7 @@ long object_get_marker_object(long object_index)
     if (object->parent_object_index != -1 && object_definition_uses_parent_markers(object))
         result = object_get_marker_object(object->parent_object_index);
     else if ((object->flags & 1) != 0 && ((1 << object->identifier_type) & 0xc) != 0 && object_has_marker_object(object))
-        result = ((item_datum *)object)->unit_object_index;
+        result = ((item_datum *)object)->inventory_unit_index;
     return result;
 }
 
@@ -2300,7 +2300,7 @@ void object_detach_gamestate_entity(long object_index, long gamestate_index)
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     object_type_detach_gamestate_entity(object_index);
     object->gamestate_index = -1;
-    object->flags_d6 = 0;
+    object->simulation_flags = 0;
 }
 
 void object_header_delete(long object_index)
@@ -2442,8 +2442,8 @@ void object_connect_lights_recursive(long object_index, bool disconnect, bool re
         done = true;
     if (!done) {
         if ((bool)((object->flags >> 4) & 1)) {
-            long count = object->attached_lights.size / sizeof(s_objects_attached_light);
-            s_objects_attached_light *lights = (s_objects_attached_light *)((char *)object + object->attached_lights.offset);
+            long count = object->attachments.size / sizeof(s_objects_attached_light);
+            s_objects_attached_light *lights = (s_objects_attached_light *)((char *)object + object->attachments.offset);
             for (long i = 0; i < count; i++) {
                 if (lights[i].type == 0 && lights[i].light_index != -1 && !hidden) {
                     if (disconnect)
@@ -2480,9 +2480,9 @@ void object_update_ai_flags(long object_index)
     const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
     if (definition->ai_properties.count > 0) {
         if ((bool)(((unsigned long)((object_ai_properties *)definition->ai_properties.address)->flags >> 3) & 1))
-            object->flags_bb |= 4;
+            object->ai_flags |= 4;
         else
-            object->flags_bb &= ~4;
+            object->ai_flags &= ~4;
     }
 }
 
@@ -2490,11 +2490,11 @@ void object_update_ai_flags(long object_index)
 bool object_try_and_get_location(long object_index, s_location *location)
 {
     object_datum *object = object_get(object_index);
-    scenario_location_from_point(location, &object->bounding_sphere_center);
+    scenario_location_from_point(location, &object->attached_bounds_center);
     if (*(unsigned char *)location == 255 &&
         object_placement_find_surface_from_sphere(
-            g_active_structure_bsp_mask, &object->bounding_sphere_center, object->bounding_sphere_radius, (surface_identifier *)location) == 0)
-        scenario_location_from_point(location, &object->position);
+            g_active_structure_bsp_mask, &object->attached_bounds_center, object->attached_bounds_radius, (surface_identifier *)location) == 0)
+        scenario_location_from_point(location, &object->relative_position);
     return (signed char)*(unsigned char *)location + 1 != 0;
 }
 
@@ -2582,7 +2582,7 @@ void object_reverse_compute_node_orientations_from_matrices(long object_index, u
         parent_mirrored = (bool)((((object_datum *)object_get_and_verify_type(object->parent_object_index, -1))->flags >> 10) & 1);
     }
     real_matrix4x3 origin_matrix;
-    object_compute_origin_matrix(object_index, &object->position, &object->forward, &object->up, object->scale,
+    object_compute_origin_matrix(object_index, &object->relative_position, &object->forward, &object->up, object->scale,
         (bool)((object->flags >> 10) & 1), parent_matrix, parent_mirrored, &origin_matrix);
     real_matrix4x3 inverse_origin_matrix;
     matrix4x3_inverse(&origin_matrix, &inverse_origin_matrix);
@@ -2783,7 +2783,7 @@ void objects_unregister_scenario_object(long object_index)
 {
     if (game_globals->options.game_mode != 2) {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-        short name_index = object->name_index;
+        short name_index = object->scenario_datum_index;
         if (name_index != -1) {
             long first_name_index = object_globals->first_name_index[object->identifier_type];
             if (first_name_index != -1)
@@ -3542,10 +3542,10 @@ bool object_visible_to_any_player(long object_index)
         float view_distance_squared;
         if (definition->model.index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
-            if (model->fade.disappear_distance > 0.0f)
+            if (model->level_of_detail.max_draw_distance > 0.0f)
             {
-                float view_distance = objects_visibility_distances[1] * model->fade.disappear_distance;
-                view_distance_squared = view_distance * (objects_visibility_distances[1] * model->fade.disappear_distance);
+                float view_distance = objects_visibility_distances[1] * model->level_of_detail.max_draw_distance;
+                view_distance_squared = view_distance * (objects_visibility_distances[1] * model->level_of_detail.max_draw_distance);
             }
             else
                 view_distance_squared = objects_visibility_distances[0] * objects_visibility_distances[0];
@@ -3659,7 +3659,7 @@ static __forceinline bool objects_render_object_has_lightmap_shadow(long object_
     if (!(bool)((object->flags >> 16) & 1)) {
         const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
         if (!(definition->flags & 1)) {
-            long object_type = definition->object_type;
+            long object_type = definition->type;
             unsigned long lightmap_shadow_mode = definition->lightmap_shadow_mode;
             if (lightmap_shadow_mode >= 1) {
                 if (lightmap_shadow_mode != 1)
@@ -3718,15 +3718,15 @@ void cluster_build_object_payload(long object_index, s_object_cluster_payload *_
         flags &= ~4;
     if (!object_is_hidden(object_index) && object->identifier_type != 9) {
         flags |= 8;
-        payload->bounding_sphere_radius = object->bounding_sphere_radius;
+        payload->bounding_sphere_radius = object->attached_bounds_radius;
     } else {
         flags &= ~8;
-        payload->bounding_sphere_radius = object->bounding_sphere_radius;
+        payload->bounding_sphere_radius = object->attached_bounds_radius;
     }
     payload->object_type = object->identifier_type;
     payload->cull_flags = cull_flags;
     payload->flags = flags;
-    payload->bounding_sphere_center = object->bounding_sphere_center;
+    payload->bounding_sphere_center = object->attached_bounds_center;
 }
 
 // 0xe3258
@@ -4152,23 +4152,23 @@ bool unit_compute_function_value(long unit_index, long function_name, long argum
         function_value = unit->unit.active_camouflage;
         break;
     case _string_id_emp_disabled:
-        function_value = unit->unit.stun_ticks ? 1.0f : 0.0f;
+        function_value = unit->unit.emp_timer ? 1.0f : 0.0f;
         break;
     case _string_id_boost:
         function_value = ::unit_compute_boost_fraction(unit_index);
         break;
     case _string_id_driver_seat_power: {
-        const signed char acceleration_flags = unit->unit.seat_acceleration_mask;
+        const signed char acceleration_flags = unit->unit.seat_power_valid_flags;
         if (acceleration_flags & 1)
-            function_value = unit->unit.seat_acceleration_fractions[0];
+            function_value = unit->unit.seat_power[0];
         else
             result = false;
         break;
     }
     case _string_id_gunner_seat_power: {
-        const signed char acceleration_flags = unit->unit.seat_acceleration_mask;
+        const signed char acceleration_flags = unit->unit.seat_power_valid_flags;
         if (acceleration_flags & 2)
-            function_value = unit->unit.seat_acceleration_fractions[1];
+            function_value = unit->unit.seat_power[1];
         else
             result = false;
         break;
@@ -4177,22 +4177,22 @@ bool unit_compute_function_value(long unit_index, long function_name, long argum
         function_value = (float)unit->unit.aiming_change / 255.0f;
         break;
     case _string_id_horizontal_aiming_change:
-        function_value = (float)unit->unit.looking_change / 255.0f;
+        function_value = (float)unit->unit.horizontal_aiming_change / 255.0f;
         break;
     case _string_id_mouth_aperture:
         function_value = unit->unit.mouth_aperture;
         break;
     case _string_id_integrated_light_power:
-        function_value = unit->unit.vision_mode_fraction;
+        function_value = unit->unit.integrated_light_power;
         break;
     case _string_id_can_blink:
         function_value = !(bool)((unit->object.damage_flags >> 2) & 1) && !(bool)((unit->unit.unit_flags >> 17) & 1) ? 1.0f : 0.0f;
         break;
     case _string_id_driver_seat_occupied:
-        function_value = unit->unit.driver_object_index == -1 && !(bool)((unit->unit.unit_flags >> 1) & 1) ? 0.0f : 1.0f;
+        function_value = unit->unit.motion_control_unit_index == -1 && !(bool)((unit->unit.unit_flags >> 1) & 1) ? 0.0f : 1.0f;
         break;
     case _string_id_gunner_seat_occupied:
-        function_value = unit->unit.gunner_object_index != -1 ? 1.0f : 0.0f;
+        function_value = unit->unit.weapon_control_unit_index != -1 ? 1.0f : 0.0f;
         break;
     case _string_id_unit_open:
         function_value = unit_get_boarding_progress(unit_index);
@@ -4220,9 +4220,9 @@ bool unit_compute_function_value(long unit_index, long function_name, long argum
             case _string_id_emblem_active: function_value = 1.0f; result = true; break;
             case _string_id_emblem_foreground_index: function_value = (float)g_emblem_render_info.foreground_emblem; result = true; break;
             case _string_id_emblem_background_index: function_value = (float)g_emblem_render_info.background_emblem; result = true; break;
-            case _string_id_emblem_alternate_foreground_enabled: function_value = (g_emblem_render_info.flags & 1) ? 0.0f : 1.0f; result = true; break;
-            case _string_id_emblem_flip_foreground_image: function_value = (g_emblem_render_info.flags & 2) ? 1.0f : 0.0f; result = true; break;
-            case _string_id_emblem_flip_background_image: function_value = (g_emblem_render_info.flags & 4) ? 1.0f : 0.0f; result = true; break;
+            case _string_id_emblem_alternate_foreground_enabled: function_value = (g_emblem_render_info.emblem_info_flags & 1) ? 0.0f : 1.0f; result = true; break;
+            case _string_id_emblem_flip_foreground_image: function_value = (g_emblem_render_info.emblem_info_flags & 2) ? 1.0f : 0.0f; result = true; break;
+            case _string_id_emblem_flip_background_image: function_value = (g_emblem_render_info.emblem_info_flags & 4) ? 1.0f : 0.0f; result = true; break;
             case _string_id_emblem_primary_color_index: function_value = (float)g_emblem_render_info.primary_color; result = true; break;
             case _string_id_emblem_secondary_color_index: function_value = (float)g_emblem_render_info.secondary_color; result = true; break;
             case _string_id_emblem_background_color_index: function_value = (float)g_emblem_render_info.background_color; result = true; break;
@@ -4259,7 +4259,7 @@ void object_set_garbage(long object_index, bool garbage, long garbage_time)
     if (garbage) {
         if (!objects_recycling_flags_test(&object->recycling_flags, 1) && !objects_recycling_flags_test(&object->recycling_flags, 0)) {
             s_object_header *header = object_header_get(object_index);
-            object->next_garbage_object_index = object_globals->first_garbage_object_index;
+            object->next_recycling_object_index = object_globals->first_garbage_object_index;
             object_globals->first_garbage_object_index = object_index;
             objects_recycling_flags_set(&object->recycling_flags, 1, true);
             if ((header->flags & 1) && !(header->flags & 0x80) && !objects_recycling_flags_test(&object->recycling_flags, 2)) {
@@ -4269,14 +4269,14 @@ void object_set_garbage(long object_index, bool garbage, long garbage_time)
             object->parent_recycling_group = -1;
             object->next_recycling_group_member = -1;
         }
-        object->garbage_time = object->garbage_time > game_time_get() + garbage_time ? object->garbage_time : game_time_get() +
+        object->recycling_time = object->recycling_time > game_time_get() + garbage_time ? object->recycling_time : game_time_get() +
             garbage_time;
     } else if (objects_recycling_flags_test(&object->recycling_flags, 1)) {
         long *object_index_reference = &object_globals->first_garbage_object_index;
         while (*object_index_reference != object_index)
-            object_index_reference = &((object_datum *)object_get_and_verify_type(*object_index_reference, -1))->next_garbage_object_index;
-        *object_index_reference = object->next_garbage_object_index;
-        object->next_garbage_object_index = -1;
+            object_index_reference = &((object_datum *)object_get_and_verify_type(*object_index_reference, -1))->next_recycling_object_index;
+        *object_index_reference = object->next_recycling_object_index;
+        object->next_recycling_object_index = -1;
         if (objects_recycling_flags_test(&object->recycling_flags, 2)) {
             object_globals->active_garbage_object_count--;
             objects_recycling_flags_set(&object->recycling_flags, 2, false);
@@ -4334,7 +4334,7 @@ void object_detach_from_node(long object_index, const real_matrix4x3 *node_matri
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     real_matrix4x3 matrix;
-    objects_matrix4x3_translation(&matrix, &object->position);
+    objects_matrix4x3_translation(&matrix, &object->relative_position);
     real_matrix4x3 rotation;
     matrix4x3_rotation_from_vectors(&rotation, &object->forward, &object->up);
     real_matrix4x3 temp;
@@ -4527,7 +4527,7 @@ static __forceinline void objects_object_name_set(long object_index, short name)
     object_datum *object = object_get(object_index);
     if (((long *)g_object_name_list)[name] == -1) {
         ((long *)g_object_name_list)[name] = object_index;
-        object->object_name_index = name;
+        object->name_index = name;
     }
 }
 
@@ -4625,8 +4625,8 @@ void object_deactivate(long object_index, bool deactivate_children)
     if ((flags & 1) != 0) {
         object_datum *object = header->datum;
         const s_scenario_object *placement;
-        if (object->name_index != -1)
-            placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->name_index);
+        if (object->scenario_datum_index != -1)
+            placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->scenario_datum_index);
         else
             placement = 0;
         header->flags &= ~1;
@@ -4707,11 +4707,11 @@ void object_delete_recursive(long object_index, bool recursive)
     if (widget_index != -1) {
         do {
             s_widget_datum *widget = &((s_widget_datum *)g_widget_data->data)[(unsigned short)widget_index];
-            long datum_index = widget->type_data;
+            long datum_index = widget->type_datum_index;
             long next_index = widget->next_widget;
             if (datum_index != -1) {
                 s_widget_type *type = (s_widget_type *)&g_widget_types[widget->type];
-                type->delete_widget(datum_index);
+                type->delete_proc(datum_index);
             }
             ::datum_delete(g_widget_data, widget_index);
             widget_index = next_index;
@@ -4826,8 +4826,8 @@ static __forceinline void objects23_flags_set(unsigned long *flags, long bit, bo
 void attachments_delete(long object_index)
 {
     object_datum *object = object_get(object_index);
-    long size = object->attached_lights.size;
-    long offset = object->attached_lights.offset;
+    long size = object->attachments.size;
+    long offset = object->attachments.offset;
     long count = (unsigned long)size >> 3;
     char *base = (char *)object + offset;
     // match: 0x3355a0: value range assumption guides branch lowering
@@ -4870,7 +4870,7 @@ void attachments_delete(long object_index)
 // @address 0x32dd88 ?objects_dispose_from_old_structure_bsp@@YAXK@Z
 void objects_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask)
 {
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_monitor_globals.can_modify_state++;
     lights_dispose_from_old_structure_bsp(old_structure_bsp_mask);
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);
@@ -4892,7 +4892,7 @@ void objects_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask
     }
     object_globals->can_connect_to_map = 0;
     widgets_dispose_from_old_structure_bsp(old_structure_bsp_mask);
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_monitor_globals.can_modify_state--;
 }
 
 // match: intrinsic pragma selects hardware instruction form
@@ -4973,7 +4973,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
 {
     s_location location;
     c_object_iterator<object_datum> iterator;
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_monitor_globals.can_modify_state++;
     iterator.begin(-1, 0);
     object_globals->can_connect_to_map = true;
     while (iterator.next()) {
@@ -4994,7 +4994,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
         if (mask & (1 << slot)) objects_setup_structure_bsp_fake_lightprobes(slot);
     lights_initialize_for_new_structure_bsp(mask);
     objects_initialize_structure_widgets(mask);
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_monitor_globals.can_modify_state--;
 }
 
 /* ---- the object position/connectivity entry points ---- */
@@ -5030,7 +5030,7 @@ bool object_set_position_internal(long object_index, const real_point3d *positio
                 result = false;
         }
         if (result) {
-            object->position = *position;
+            object->relative_position = *position;
             ::simulation_action_object_update(object_index, 2);
         }
     }
@@ -5073,9 +5073,9 @@ void object_reconnect_to_map(long object_index, bool broadphase, const s_locatio
         float pad26 = 0.0f, pad27 = 0.0f, pad28 = 0.0f, pad29 = 0.0f, pad30 = 0.0f;
         real_point4d center_of_mass;
         object_get_center_of_mass(object_index, &center_of_mass.point);
-        float bounding_radius = object->bounding_sphere_radius - 0.001f;
-        if (point_distance_squared3d(&center_of_mass.point, &object->bounding_sphere_center) > bounding_radius * bounding_radius) {
-            scenario_location_from_point(&location_buffer, &object->bounding_sphere_center);
+        float bounding_radius = object->attached_bounds_radius - 0.001f;
+        if (point_distance_squared3d(&center_of_mass.point, &object->attached_bounds_center) > bounding_radius * bounding_radius) {
+            scenario_location_from_point(&location_buffer, &object->attached_bounds_center);
         } else {
             scenario_location_from_point(&location_buffer, &center_of_mass.point);
             if (!objects_location_valid(&location_buffer)) {
@@ -5106,8 +5106,8 @@ void object_reconnect_to_map(long object_index, bool broadphase, const s_locatio
         cluster_build_object_payload(object_index, &payload);
         cluster_partition *partition = (bool)((object->flags >> 9) & 1) ? &tls_collideable_object_cluster_partition() :
             &tls_noncollideable_object_cluster_partition();
-        cluster_partition_reconnect(partition, object_index, &object->first_cluster_reference, &object->bounding_sphere_center,
-                                    object->bounding_sphere_radius, &object->location, visibility, sizeof(payload),
+        cluster_partition_reconnect(partition, object_index, &object->first_cluster_reference, &object->attached_bounds_center,
+                                    object->attached_bounds_radius, &object->location, visibility, sizeof(payload),
                                     &payload, &overflow);
         object->flags |= 1u << 8;
         header->flags |= 0x40;
@@ -5139,7 +5139,7 @@ void object_align_marker_to_matrix(long object_index, const object_marker *marke
     real_matrix4x3 inverse;
     real_matrix4x3 relative;
     matrix4x3_rotation_from_vectors(&world, &object->forward, &object->up);
-    world.position = object->position;
+    world.position = object->relative_position;
     matrix4x3_inverse(&world, &inverse);
     matrix4x3_compute_product(&inverse, &marker->matrix, &relative);
     matrix4x3_inverse(&relative, &inverse);
@@ -5182,7 +5182,7 @@ void object_detach_immediate(long object_index)
     long cursor = parent_index;
     unsigned long *flags = &object->flags;
     *flags &= ~0x4000000u;
-    object->marker = -1;
+    object->child_variant_index = -1;
     if (parent_index != -1) {
         do {
             root_index = cursor;
@@ -5584,10 +5584,10 @@ bool object_compute_change_colors(long object_index)
                 const s_object_change_color_function *function =
                     (const s_object_change_color_function *)tag_block_get_element_with_size(
                         &entry->functions, j, sizeof(s_object_change_color_function));
-                if (function->tint_function)
+                if (function->scaled_by)
                 {
-                    float value = objects_get_function_value_simple(object_index, function->tint_function, object->definition_index);
-                    rgb_colors_interpolate(color, function->flags, &function->color_a, &function->color_b, value);
+                    float value = objects_get_function_value_simple(object_index, function->scaled_by, object->definition_index);
+                    rgb_colors_interpolate(color, function->scale_flags, &function->color_a, &function->color_b, value);
                 }
             }
             for (long j = 0; j < entry->functions.count; ++j)
@@ -5595,9 +5595,9 @@ bool object_compute_change_colors(long object_index)
                 const s_object_change_color_function *function =
                     (const s_object_change_color_function *)tag_block_get_element_with_size(
                         &entry->functions, j, sizeof(s_object_change_color_function));
-                if (function->scale_function)
+                if (function->darken_by)
                 {
-                    float scale = objects_get_function_value_simple(object_index, function->scale_function, object->definition_index);
+                    float scale = objects_get_function_value_simple(object_index, function->darken_by, object->definition_index);
                     color->red *= scale;
                     color->green *= scale;
                     color->blue *= scale;
@@ -5654,9 +5654,9 @@ extern "C" void objects_initialize_structure_widgets(unsigned long mask)
                             if (datum_index != -1) {
                                 s_widget_datum *widget = &((s_widget_datum *)g_widget_data->data)[(unsigned short)datum_index];
                                 widget->type = type;
-                                if (widget_type->new_on_map) {
-                                    widget->type_data = widget_type->new_on_map(reference->widget.index, -1, &matrix);
-                                    if (widget->type_data != -1)
+                                if (widget_type->new_proc) {
+                                    widget->type_datum_index = widget_type->new_proc(reference->widget.index, -1, &matrix);
+                                    if (widget->type_datum_index != -1)
                                         widget->next_widget = -1;
                                     else
                                         ::datum_delete(g_widget_data, datum_index);
@@ -5732,10 +5732,10 @@ extern "C" void object_apply_acceleration_info(const s_object_acceleration_info 
     case _object_type_machine:
     case _object_type_crate:
         if (ignore_node_index) {
-            object_apply_acceleration(object_index, -1, &info->point, &acceleration, 0);
+            object_apply_acceleration(object_index, -1, &info->epicenter, &acceleration, 0);
             return;
         }
-        object_apply_acceleration(object_index, node_index, &info->point, &acceleration, 0);
+        object_apply_acceleration(object_index, node_index, &info->epicenter, &acceleration, 0);
         return;
     case _object_type_projectile:
         projectile_accelerate(object_index, &acceleration, 0);
@@ -5858,12 +5858,12 @@ bool object_compute_bounding_sphere(long object_index)
         radius = object->bounding_radius + OBJECT_BOUNDING_SPHERE_PAD;
         center = object->bounding_center;
     }
-    if (!connected_to_map || !objects_lw_spheres_equal(&object->bounding_sphere_center, object->bounding_sphere_radius, &center, radius,
+    if (!connected_to_map || !objects_lw_spheres_equal(&object->attached_bounds_center, object->attached_bounds_radius, &center, radius,
         OBJECT_BOUNDING_SPHERE_PAD)) {
     if (connected_to_map)
         object_disconnect_from_map(object_index, false);
-    object->bounding_sphere_radius = radius;
-    object->bounding_sphere_center = center;
+    object->attached_bounds_radius = radius;
+    object->attached_bounds_center = center;
     if (connected_to_map) {
         object_reconnect_to_map(object_index, false, 0);
         if ((bool)(_rotl(object->flags, 23) & 1))
@@ -5976,7 +5976,7 @@ static __forceinline void objects_postprocess_biped_node_matrices(long object_in
     if (node_matrices && node_matrices_count > 0) {
         const s_object_definition *definition = (const s_object_definition *)tag_get('obje', ((object_datum
             *)object_get_and_verify_type(object_index, -1))->definition_index);
-        if ((1 << definition->object_type) & 1)
+        if ((1 << definition->type) & 1)
             biped_adjust_node_matrices(object_index, node_matrices_count, node_matrices);
     }
 }
@@ -5993,10 +5993,10 @@ void object_compute_node_matrices_non_recursive(long object_index)
     objects_flags_set(&object->flags, 14, false);
     simulation_controlled_nodes.clear();
     if (object->havok_component_index != -1 && objects_physics_flags_test(object, 7)) {
-        if (!((1 << definition->object_type) & 1) || !objects_biped_flags_test(object_index, 9)) {
+        if (!((1 << definition->type) & 1) || !objects_biped_flags_test(object_index, 9)) {
             c_havok_component *component = objects_havok_component_get(object->havok_component_index);
             float z_offset;
-            if ((1 << definition->object_type) & 1)
+            if ((1 << definition->type) & 1)
                 z_offset = biped_get_physics_model_node_matrix_z_offset(object_index);
             else
                 z_offset = 0.0f;
@@ -6025,7 +6025,7 @@ void object_compute_node_matrices_non_recursive(long object_index)
                 parent_mirrored = (bool)((((object_datum *)object_get_and_verify_type(object->parent_object_index, -1))->flags >> 10) & 1);
             }
             if (!objects_node_orientations_frozen(object_index)
-                && !((1 << definition->object_type) & 1 && motor_system_is_relaxed(object_index) != 0 && !objects_biped_flags_test(object_index, 9))) {
+                && !((1 << definition->type) & 1 && motor_system_is_relaxed(object_index) != 0 && !objects_biped_flags_test(object_index, 9))) {
                 if (!node_orientations_initialized)
                     object_initialize_node_orientations((s_objects_element_array *)render_model, node_matrices_count, (char (*)[32])node_orientations);
                 if (objects_has_animation_manager(object_index)) {
@@ -6057,10 +6057,10 @@ void object_compute_node_matrices_non_recursive(long object_index)
                 if (world_relative) {
                     matrix4x3_from_orientation(&node_matrices[0], &node_orientations[0]);
                 } else {
-                    real_point3d position = object->position;
+                    real_point3d position = object->relative_position;
                     real_vector3d forward = object->forward;
                     real_vector3d up = object->up;
-                    if (object->gamestate_index != -1 && (object->flags_d6 & 1)) {
+                    if (object->gamestate_index != -1 && (object->simulation_flags & 1)) {
                         real_point3d interpolated_position;
                         if (simulation_get_object_interpolated_position(object_index, &interpolated_position))
                             position = interpolated_position;
@@ -6109,7 +6109,7 @@ void object_compute_node_matrices_non_recursive(long object_index)
             parent_matrix = objects_get_node_matrix(object->parent_object_index, object->parent_node_index);
             parent_mirrored = (bool)((((object_datum *)object_get_and_verify_type(object->parent_object_index, -1))->flags >> 10) & 1);
         }
-        object_compute_origin_matrix(object_index, &object->position, &object->forward, &object->up, object->scale,
+        object_compute_origin_matrix(object_index, &object->relative_position, &object->forward, &object->up, object->scale,
             (bool)((object->flags >> 10) & 1), parent_matrix, parent_mirrored, node_matrices);
     }
 }
@@ -6137,7 +6137,7 @@ void object_attach_to_node(long parent_index, long child_index, short node_index
     bool can_attach = true;
     if (child->parent_object_index != -1 || child->next_object_index != -1)
         can_attach = false;
-    if (((1 << child->identifier_type) & 12) != 0 && ((item_datum *)child)->owner_relation != 0 && ((item_datum *)child)->unit_object_index !=
+    if (((1 << child->identifier_type) & 12) != 0 && ((item_datum *)child)->inventory_state != 0 && ((item_datum *)child)->inventory_unit_index !=
         parent_index)
         can_attach = false;
     for (long ancestor = parent_index; ancestor != -1; ancestor = headers[datum_index_to_absolute_index(ancestor)].datum->parent_object_index) {
@@ -6170,7 +6170,7 @@ void object_attach_to_node(long parent_index, long child_index, short node_index
         real_point3d position;
         real_vector3d forward;
         real_vector3d up;
-        matrix4x3_transform_point(&inverse, &child->position, &position);
+        matrix4x3_transform_point(&inverse, &child->relative_position, &position);
         objects_lw_transform_vector(&inverse, &child->forward, &forward);
         objects_lw_transform_vector(&inverse, &child->up, &up);
         object_prepare_axis_vectors(child_index, &forward, &up);
@@ -6258,7 +6258,7 @@ extern "C" void object_attach_to_node_with_type(long parent_index, long child_in
 static __forceinline bool objects_lw_placement_is_multiplayer_cinematic_object(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    return (bool)((object->flags_d6 >> 1) & 1);
+    return (bool)((object->simulation_flags >> 1) & 1);
 }
 
 // @rdata 0x820222ec
@@ -6384,8 +6384,8 @@ void object_apply_acceleration(long object_index, long unknown, const real_point
         object_set_velocities(applied_object_index, &linear_velocity, &angular_velocity);
         if (linear_acceleration != NULL)
         {
-            short t = applied_object->physics_reconnect_time;
-            applied_object->physics_reconnect_time = t < 0 ? t : 0;
+            short t = applied_object->in_water_ticks;
+            applied_object->in_water_ticks = t < 0 ? t : 0;
         }
         return;
     }
@@ -6414,8 +6414,8 @@ void object_apply_acceleration(long object_index, long unknown, const real_point
 void objects_move()
 {
     s_owner_table *early_movers = g_object_early_movers_globals;
-    const long *owners = early_movers->owners;
-    long owner_count = early_movers->owner_count;
+    const long *owners = early_movers->object_indexes;
+    long owner_count = early_movers->object_index_count;
     object_globals->garbage_collection_cannot_run = true;
     for (long owner_index = 0; owner_index < owner_count; owner_index++)
     {
@@ -6443,8 +6443,8 @@ void objects_move()
 void objects_update()
 {
     s_owner_table *early_movers = g_object_early_movers_globals;
-    const long *owners = early_movers->owners;
-    long owner_count = early_movers->owner_count;
+    const long *owners = early_movers->object_indexes;
+    long owner_count = early_movers->object_index_count;
     object_globals->garbage_collection_cannot_run = true;
     object_globals->current_object_update_absolute_index = 0;
     for (long owner_index = 0; owner_index < owner_count; owner_index++)
@@ -6516,8 +6516,8 @@ extern "C" bool object_physics_update(long object_index)
     }
     if ((bool)(_rotl(object->flags, 24) & 1))
         object_in_early_mover_physics_update(object_index);
-    if (!game_simulation::game_is_predicted() && ((crate_datum *)object)->lifetime_ticks != -1) {
-        if (--((crate_datum *)object)->lifetime_ticks <= 0) {
+    if (!game_simulation::game_is_predicted() && ((crate_datum *)object)->self_destruction_timer != -1) {
+        if (--((crate_datum *)object)->self_destruction_timer <= 0) {
             object_delete(object_index);
             return false;
         }
@@ -6548,8 +6548,8 @@ void object_set_initial_change_colors(long object_index, unsigned long flags, co
                 long variant_name = 0;
                 float total = 0.0f;
                 float random_choice = (float)i * 431.12894f +
-                    (object->position.y * 587.12946f + (object->position.z * 744.12415f + object->position.x * 315.89313f));
-                float random_color = (float)i * 0.71211f + object->position.y;
+                    (object->relative_position.y * 587.12946f + (object->relative_position.z * 744.12415f + object->relative_position.x * 315.89313f));
+                float random_color = (float)i * 0.71211f + object->relative_position.y;
                 random_choice = (float)fmod((double)fabsf(random_choice), 1.0);
                 random_color = (float)fmod((double)fabsf(random_color), 1.0);
                 if (object->variant_index != -1 && definition->model.index != -1)
@@ -6618,7 +6618,7 @@ bool object_update(long object_index)
             bool simulate = false;
             if ((unsigned long)(game_globals->options.game_simulation - 4) <= 1)
                 simulate = true;
-            if (simulate && (object->flags_d6 & 1))
+            if (simulate && (object->simulation_flags & 1))
                 simulation_update_object_interpolation(object_index);
             if (objects_has_animation_manager(object_index))
             {
@@ -6658,12 +6658,12 @@ bool object_update(long object_index)
 // @address 0xfb978 ?object_animation_callback@@YAXPBUs_animation_event_data@@J@Z
 void object_animation_callback(const s_animation_event_data *event_data, long user_param)
 {
-    if (event_data->event_type == 1 && event_data->definition_index != -1)
+    if (event_data->event_type == 1 && event_data->event_tag_index != -1)
     {
         long player_index = -1;
         if (((1 << object_get(user_param)->identifier_type) & 0x1003) != 0)
             player_index = objects_player_index_from_unit_index(user_param);
-        if (((event_data->flags & 1) != 0) || player_index == -1)
+        if (((event_data->event_flags & 1) != 0) || player_index == -1)
         {
             object_marker marker;
             long marker_name = event_data->marker_name;
@@ -6674,24 +6674,24 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
                 marker.node_matrix.position = *global_origin3d;
                 marker.node_matrix.forward = *global_forward3d;
             }
-            object_impulse_sound_new(user_param, event_data->definition_index, marker.node_index,
+            object_impulse_sound_new(user_param, event_data->event_tag_index, marker.node_index,
                 &marker.node_matrix.position, &marker.node_matrix.forward, 1.0f);
         }
     }
-    else if (event_data->event_type == 2 && event_data->definition_index != -1)
+    else if (event_data->event_type == 2 && event_data->event_tag_index != -1)
     {
         s_damage_owner owner;
         damage_compute_damage_owner_from_object_index(user_param, &owner);
         if (event_data->marker_name == -1 || event_data->marker_name == 0)
         {
             long tag_storage;
-            c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->definition_index);
+            c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->event_tag_index);
             effect_new_from_object(*tag, &owner, 104, user_param, 0.0f, 0.0f, 0, 0, 1);
         }
         else
         {
             long tag_storage;
-            c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->definition_index);
+            c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->event_tag_index);
             ::effect_new_attached_from_marker_name(*tag, &owner, 104, user_param, -1, event_data->marker_name,
                 0.0f, 0.0f, 0, 0, 0, 1);
         }
@@ -6752,7 +6752,7 @@ static __forceinline bool objects_user_has_player(long user_index)
 {
     bool result = false;
     if (user_index != -1)
-        result = player_mapping_globals->player_indices[user_index] != -1;
+        result = player_mapping_globals->output_user_player_mapping[user_index] != -1;
     return result;
 }
 static __forceinline float objects_observer_distance_squared(const object_datum *object, const s_player_block *observer)
@@ -6779,7 +6779,7 @@ extern "C" bool object_compute_animation_blend(long object_index, float inner_ra
     {
         if (objects_user_has_player(user_index))
         {
-            const s_player_block *observer = &observer_get_globals()->blocks[user_index];
+            const s_player_block *observer = &observer_get_globals()->observers[user_index];
             float distance_squared = objects_observer_distance_squared(object, observer);
             if (distance_squared < closest_distance_squared)
                 closest_distance_squared = distance_squared;
@@ -6869,7 +6869,7 @@ long object_new_by_name(short name_index, bool clone, bool cinematic)
             object_name_list_delete(object_index);
             object_index = -1;
             objects_unregister_scenario_object(object_index);
-            object->name_index = -1;
+            object->scenario_datum_index = -1;
             objects_identifier_create_dynamic(&object->identifier, type);
             object->bsp_placement_policy = 0;
         }
@@ -6877,11 +6877,11 @@ long object_new_by_name(short name_index, bool clone, bool cinematic)
     if (object_index == -1)
     {
         const s_scenario_object_name *name = &((const s_scenario_object_name *)global_scenario->object_names.address)[name_index];
-        placement_index = name->placement_index;
+        placement_index = name->runtime_scenario_datum_index;
         if (placement_index != -1)
         {
             scenario *current_scenario = global_scenario;
-            e_object_type type = (e_object_type)name->object_type;
+            e_object_type type = (e_object_type)name->runtime_object_type;
             long table_offset = type * sizeof(object_type_definition *);
             short datum_size;
             s_tag_block *datums = objects_name_scenario_datums(current_scenario, table_offset, &datum_size);
@@ -6908,9 +6908,9 @@ static __forceinline long light_new_attached(long definition_index, long object_
     long light_index = datum_new(*(s_data_array **)&light_data);
     if (light_index != -1) {
         light_datum *light = datum_get<light_datum>(light_data, light_index);
-        light->initial_scale = 1.0f;
+        light->current_scale = 1.0f;
         light->definition_index = definition_index;
-        light->scale = 1.0f;
+        light->maximum_scale = 1.0f;
         light->creation_time = -1;
         light->scenario_index = -1;
         light->attached_object_index = object_index;
@@ -6933,7 +6933,7 @@ void attachments_new(long object_index)
     object_datum *object = object_get(object_index);
     const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
     if (definition->attachments.count > 0) {
-        s_objects_attached_light *slots = (s_objects_attached_light *)((char *)object + object->attached_lights.offset);
+        s_objects_attached_light *slots = (s_objects_attached_light *)((char *)object + object->attachments.offset);
         for (long i = 0; i < definition->attachments.count; i++) {
             const s_object_attachment_definition *attachment = &((s_object_attachment_definition *)definition->attachments.address)[i];
             short kind = -1;
@@ -6992,14 +6992,14 @@ static __forceinline long objects_attachments_effect_new_looping(s_attachment_ef
     void (&initialize_creation_data)(s_effect_creation_data *) = effect_creation_data_initialize;
     initialize_creation_data(&creation_data);
     creation_data.definition_index = parameters.definition_index;
-    creation_data.structure_bsp_index = object_index;
+    creation_data.object_index = object_index;
     creation_data.m_flags.set(_effect_creation_create_looping_bit, true);
     creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
     creation_data.m_flags.set(_effect_creation_create_attached_bit, true);
-    creation_data.parent_effect_index = parameters.marker_name;
-    creation_data.lightprobe_slot_index = parameters.primary_scale;
-    creation_data.user_mask = parameters.secondary_scale;
-    creation_data.first_person_user_index = parameters.change_color;
+    creation_data.input_marker_name = parameters.marker_name;
+    creation_data.scale_a_function_reference = parameters.primary_scale;
+    creation_data.scale_b_function_reference = parameters.secondary_scale;
+    creation_data.change_color_reference = parameters.change_color;
     creation_data.damage_reporting_type = damage_reporting_type;
     real_point3d origin;
     s_effect_vector vectors[2];
@@ -7020,7 +7020,7 @@ void attachments_update(long object_index)
     if (definition->attachments.count > 0) {
         long attachment_count;
         s_objects_attached_light *attachments = (s_objects_attached_light *)objects_object_header_block_get_with_count(
-            object, &object->attached_lights, sizeof(s_objects_attached_light), &attachment_count);
+            object, &object->attachments, sizeof(s_objects_attached_light), &attachment_count);
         for (long attachment_index = 0; attachment_index < definition->attachments.count; ++attachment_index) {
             s_objects_attached_light *attachment = &attachments[attachment_index];
             if (attachment->type == 2) {
@@ -7092,7 +7092,7 @@ void object_create_children(long object_index)
 #if !defined(_XBOX) || defined(__clang__)
                     // A predicted campaign's too: a dropship's turrets come from the host. Not those of an object the
                     // host's cutscene made, which each machine has to itself.
-                    const bool cutscene_object = simulation_campaign_state_applying() && object->name_index == -1;
+                    const bool cutscene_object = simulation_campaign_state_applying() && object->scenario_datum_index == -1;
                     if ((game_globals->options.game_mode == 2 || (simulation_campaign_state_is_client() && !cutscene_object))
 #else
                     if (game_globals->options.game_mode == 2
@@ -7108,7 +7108,7 @@ void object_create_children(long object_index)
                         objects_get_damage_owner(object_index, &damage_owner);
                         object_placement_data_new(&placement, child->child_object.index, object_index, &damage_owner);
                         placement.model_variant_index = child->child_variant;
-                        objects_identifier_create_from_parent(&placement.object_identifier, child_definition->object_type);
+                        objects_identifier_create_from_parent(&placement.object_identifier, child_definition->type);
                         object_get_origin(object_index, &placement.position);
                         if ((bool)((ultimate_object->physics_flags >> 9) & 1))
                             placement.flags |= 8;
@@ -7118,7 +7118,7 @@ void object_create_children(long object_index)
                         if (child_object_index != -1) {
                             object_datum *child_object = ((object_datum *)object_get_and_verify_type(child_object_index, -1));
                             object_attach_to_marker_with_type(object_index, child->parent_marker, child_object_index, child->child_marker);
-                            child_object->marker = (signed char)child_index;
+                            child_object->child_variant_index = (signed char)child_index;
                         }
                     }
                 }
@@ -7230,7 +7230,7 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         unsigned long hit_mask;
         scenario_soft_ceilings_query_triangles_in_sphere(
             &contacts, &hit_mask, type, vehicle_flag, definition->bounding_radius, &origin, &center, grounded, minimum_distance);
-        if (contacts.count > 0) {
+        if (contacts.contact_point_count > 0) {
             objects_soft_ceiling_indices push_indices;
             objects_soft_ceiling_indices pull_indices;
             real_vector3d push_normal;
@@ -7265,9 +7265,9 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
             unit_datum *unit = (unit_datum *)object_get(object_index);
             long minimum_ticks = (long)((float)game_time_globals->ticks_per_second * objects_soft_ceiling_three + 0.5f);
             long maximum_ticks = (long)((float)game_time_globals->ticks_per_second * objects_soft_ceiling_six + 0.5f);
-            long elapsed = unit->unit.soft_ceiling_contact_time == -1 ? -1 : game_time_get() - unit->unit.soft_ceiling_contact_time;
+            long elapsed = unit->unit.last_in_soft_kill_volume_time == -1 ? -1 : game_time_get() - unit->unit.last_in_soft_kill_volume_time;
             if (elapsed == -1 || elapsed > maximum_ticks)
-                unit->unit.soft_ceiling_contact_time = game_time_get();
+                unit->unit.last_in_soft_kill_volume_time = game_time_get();
             else if (elapsed >= minimum_ticks && object_index != -1) {
                 object_get(object_index)->damage_flags |= 64;
                 object_wake(object_index);
@@ -7334,7 +7334,7 @@ static __forceinline void objects_new_register_scenario_object(long object_index
 {
     if (game_globals->options.game_mode != 2) {
         object_datum *object = object_get(object_index);
-        long name_index = object->name_index;
+        long name_index = object->scenario_datum_index;
         if (name_index != -1) {
             long first_index = object_globals->first_name_index[object->identifier_type];
             if (first_index != -1)
@@ -7349,10 +7349,10 @@ static __forceinline void objects_new_early_mover(long object_index)
     const s_object_definition *definition = (const s_object_definition *)tag_get('obje', object->definition_index);
     if ((bool)((definition->flags >> 6) & 1)) {
         s_owner_table *globals = g_object_early_movers_globals;
-        long owner_count = globals->owner_count;
+        long owner_count = globals->object_index_count;
         if (owner_count < 32) {
             object->physics_flags |= 1;
-            globals->owners[globals->owner_count++] = object_index;
+            globals->object_indexes[globals->object_index_count++] = object_index;
         }
     }
 }
@@ -7416,7 +7416,7 @@ long object_new(object_placement_data *data)
     if (data->definition_index != -1 && objects_new_definition_can_be_placed(data->definition_index)) {
         const s_object_definition *definition = (const s_object_definition *)tag_get('obje', data->definition_index);
         const s_model_definition *model = 0;
-        object_type_definition *type_definition = object_type_definitions[definition->object_type];
+        object_type_definition *type_definition = object_type_definitions[definition->type];
         if (definition->model.index != -1)
             model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
         if (havok_object_needs_physics(-1, data->definition_index))
@@ -7432,27 +7432,27 @@ long object_new(object_placement_data *data)
             bool has_multiplayer_properties = definition->multiplayer_object.s_tag_block::count > 0;
             bool hide = false;
             header->flags |= 8;
-            header->object_type = definition->object_type;
+            header->object_type = definition->type;
             objects_flags_set(&object->flags, 2, true);
             object->definition_index = data->definition_index;
             object->map_variant_index = -1;
-            object->next_garbage_object_index = -1;
-            object->garbage_time = -1;
+            object->next_recycling_object_index = -1;
+            object->recycling_time = -1;
             object->parent_recycling_group = -1;
             object->next_recycling_group_member = -1;
-            object->cinematic_light_index = -1;
-            object->cinematic_object_index = -1;
+            object->stock_probe_index = -1;
+            object->air_probe_index = -1;
             if (data->object_identifier.m_source == -1) {
-                objects_new_identifier_create_dynamic(&object->identifier, (e_object_type)definition->object_type);
-                object->name_index = -1;
+                objects_new_identifier_create_dynamic(&object->identifier, (e_object_type)definition->type);
+                object->scenario_datum_index = -1;
             } else {
                 object->identifier = data->object_identifier;
-                object->name_index = (short)data->scenario_datum_index;
+                object->scenario_datum_index = (short)data->scenario_datum_index;
             }
-            object->position = data->position;
+            object->relative_position = data->position;
             object->forward = data->forward;
             object->up = data->up;
-            object->linear_velocity = data->translational_velocity;
+            object->translational_velocity = data->translational_velocity;
             object->angular_velocity = data->angular_velocity;
             object->scale = data->scale;
             if ((bool)(data->flags & 1))
@@ -7483,9 +7483,9 @@ long object_new(object_placement_data *data)
             object->next_object_index = -1;
             object->first_child_object_index = -1;
             object->first_widget_index = -1;
-            object->object_name_index = -1;
-            object->recycling_variant = -1;
-            object->recycling_permutation = -1;
+            object->name_index = -1;
+            object->shield_damage_decay_timer_signed = -1;
+            object->body_damage_decay_timer_signed = -1;
             object_set_hidden(object_index, false);
             object_set_damage_owner(object_index, &data->damage_owner, true);
             object->variant_index = -1;
@@ -7505,17 +7505,17 @@ long object_new(object_placement_data *data)
             else
                 objects_flags_set(&object->physics_flags, 9, false);
             object->gamestate_index = -1;
-            object->destroyed_regions = -1;
-            object->flags_d6 = 0;
-            object->marker = -1;
-            object->physics_reconnect_time = -32768;
-            object->broken_constraints = data->destroyed_constraints;
+            object->owner_team_index = -1;
+            object->simulation_flags = 0;
+            object->child_variant_index = -1;
+            object->in_water_ticks = -32768;
+            object->destroyed_constraints = data->destroyed_constraints;
             object->loosened_constraints = data->loosened_constraints;
             if (data->multiplayer_cinematic_object)
-                objects_new_simulation_flags_set(&object->flags_d6, 1, true);
+                objects_new_simulation_flags_set(&object->simulation_flags, 1, true);
             else
-                objects_new_simulation_flags_set(&object->flags_d6, 1, false);
-            object->simulation_object_index = -1;
+                objects_new_simulation_flags_set(&object->simulation_flags, 1, false);
+            object->simulation_last_position_time = -1;
             long node_count = 1;
             long region_count = 1;
             long instance_size = objects_flags_test_ptr(&object->flags, 11) ? 16 : 0;
@@ -7531,8 +7531,8 @@ long object_new(object_placement_data *data)
                 if (model->animation_graph.index != -1 &&
                     (objects_new_validate_graph(model->animation_graph.index, definition->model.index) || definition->model.index == -1)) {
                     has_animation = true;
-                    needs_orientations = ((1 << definition->object_type) & 0x23f0) == 0;
-                    if (((1 << definition->object_type) & 0x190) &&
+                    needs_orientations = ((1 << definition->type) & 0x23f0) == 0;
+                    if (((1 << definition->type) & 0x190) &&
                         ((const s_device_definition *)tag_get(0, data->definition_index))->device_flags & 4)
                         needs_orientations = true;
                 }
@@ -7583,8 +7583,8 @@ long object_new(object_placement_data *data)
                         hide = true;
                 }
                 if (definition->attachments.count > 0) {
-                    const long &attached_lights_size = object->attached_lights.size & ~7;
-                    memset((char *)object + object->attached_lights.offset, -1, attached_lights_size);
+                    const long &attached_lights_size = object->attachments.size & ~7;
+                    memset((char *)object + object->attachments.offset, -1, attached_lights_size);
                 }
                 initialized = true;
             }
@@ -7661,34 +7661,34 @@ long object_new(object_placement_data *data)
                 if (cinematic->airprobes.count > 0) {
                     long scenario_index;
                     s_scenario_object *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_index);
-                    if (scenario_object && scenario_object->cinematic_name != 0) {
+                    if (scenario_object && scenario_object->lit_airprobe_name != 0) {
                         long cinematic_index = -1;
                         for (long index = 0; index < cinematic->airprobes.count; index++) {
-                            if (scenario_object->cinematic_name == ((const s_lightmap_airprobe *)cinematic->airprobes.address)[index].name) {
+                            if (scenario_object->lit_airprobe_name == ((const s_lightmap_airprobe *)cinematic->airprobes.address)[index].name) {
                                 cinematic_index = index;
                                 break;
                             }
                         }
-                        if (cinematic_index == -1 && scenario_object->cinematic_name == _string_id_all)
+                        if (cinematic_index == -1 && scenario_object->lit_airprobe_name == _string_id_all)
                             cinematic_index = 30000;
-                        object->cinematic_object_index = cinematic_index;
+                        object->air_probe_index = cinematic_index;
                     }
                 }
                 if (cinematic->scenery_light_probes.count > 0) {
                     for (long light_index = 0; light_index < cinematic->scenery_light_probes.count; light_index++) {
                         if (object->identifier.is_equal(&((const s_lightmap_scenery_probe
                             *)cinematic->scenery_light_probes.address)[light_index].object_identifier)) {
-                            object->cinematic_light_index = light_index;
+                            object->stock_probe_index = light_index;
                             break;
                         }
                     }
                 }
-                if (object->cinematic_light_index == -1) {
-                    if (cinematic->machine_light_probes.count > 0) {
-                        for (long effect_index = 0; effect_index < cinematic->machine_light_probes.count; effect_index++) {
+                if (object->stock_probe_index == -1) {
+                    if (cinematic->device_probes.count > 0) {
+                        for (long effect_index = 0; effect_index < cinematic->device_probes.count; effect_index++) {
                             if (object->identifier.is_equal(&((const s_lightmap_machine_probe
-                                *)cinematic->machine_light_probes.address)[effect_index].object_identifier)) {
-                                object->cinematic_light_index = effect_index;
+                                *)cinematic->device_probes.address)[effect_index].object_identifier)) {
+                                object->stock_probe_index = effect_index;
                                 break;
                             }
                         }

@@ -37,7 +37,7 @@ struct s_levels_globals
 
 typedef char s_levels_default_map_offset[(sizeof(void *) != 4 || ((offsetof(s_levels_globals, default_map) == 0x10))) ? 1 : -1];
 typedef char s_levels_default_map_flags_offset[(offsetof(levels_map_datum, flags) == 2) ? 1 : -1];
-typedef char s_levels_default_map_id_offset[(offsetof(levels_map_datum, unique_id) == 4) ? 1 : -1];
+typedef char s_levels_default_map_id_offset[(offsetof(levels_map_datum, map_id) == 4) ? 1 : -1];
 typedef char s_levels_task_id_offset[(sizeof(void *) != 4 || ((offsetof(s_levels_globals, enumeration_task_id) == 0x370))) ? 1 : -1];
 typedef char s_levels_enumeration_file_data_offset[(sizeof(void *) != 4 || ((offsetof(s_levels_globals, enumeration_file_data) == 0x374))) ? 1 : -1];
 typedef char s_levels_completion_offset[(sizeof(void *) != 4 || ((offsetof(s_levels_globals, enumeration_complete) == 0x6fc))) ? 1 : -1];

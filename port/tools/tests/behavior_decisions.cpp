@@ -27,7 +27,7 @@ struct Behavior : Behavior_header {
 };
 struct Behavior_impulse : Behavior_header { short (*get_impulse)(long, c_behavior_state *); };
 struct behavior_info { Behavior_header *pointer; };
-struct actor_datum { int child_test_times[14], stimulus_flags; } subject;
+struct actor_datum { int behavior_check_timer[14], stimulus_flags; } subject;
 #define BEHAVIOR_DATUM_GET(data, type, index) (&subject)
 struct clock_data { int time; } timer_data{60}, *game_time_globals = &timer_data;
 float natural_game_ticks_to_seconds(float ticks) { return ticks / 30; }
@@ -100,10 +100,10 @@ static void selection() {
     a.test_type = 1;
     a.test_index = 0;
     a.test_seconds = 1;
-    subject.child_test_times[0] = 30;
+    subject.behavior_check_timer[0] = 30;
     assert(decide(1) == NONE); // Strictly greater than the timeout.
-    subject.child_test_times[0] = 29;
-    assert(decide(1) == 1 && subject.child_test_times[0] == 60);
+    subject.behavior_check_timer[0] = 29;
+    assert(decide(1) == 1 && subject.behavior_check_timer[0] == 60);
     a.test_type = 2;
     assert(decide(1) == NONE);
     state.activation_time = 60;

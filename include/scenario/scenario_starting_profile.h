@@ -9,13 +9,13 @@ struct s_scenario_starting_profile_weapon
 {
     s_tag_reference weapon;
     unsigned short rounds_loaded;
-    unsigned short rounds_inventory;
+    unsigned short rounds_total;
 };
 struct s_scenario_starting_profile
 {
     char name[32];
-    float body_vitality;
-    float shield_vitality;
+    float starting_health_damage;
+    float starting_shield_damage;
     s_scenario_starting_profile_weapon weapons[2];
     unsigned char grenade_counts[4];
 };

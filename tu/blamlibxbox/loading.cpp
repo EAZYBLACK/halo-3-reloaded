@@ -74,7 +74,7 @@ char *get_next_scenario_path(char *path,long path_size)
             e_map_id next_map = levels_get_campaign_next_map_id((e_campaign_id)campaign,(e_map_id)map);
             if (next_map != _map_id_none) {
                 levels_map_datum level;
-                if (levels_try_and_get_datum((s_data_array *)g_level_globals.map_levels,next_map,(s_datum *)&level)) csstrnzcpy(path,level.name,256);
+                if (levels_try_and_get_datum((s_data_array *)g_level_globals.map_levels,next_map,(s_datum *)&level)) csstrnzcpy(path,level.scenario_file,256);
             }
         }
     }

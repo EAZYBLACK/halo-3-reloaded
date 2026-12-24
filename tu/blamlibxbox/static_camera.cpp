@@ -33,7 +33,7 @@ void c_static_camera::update(long user_index, float elapsed_time, s_observer_com
     command->focus_distance = 0.0f;
     command->forward = m_forward;
     command->up = m_up;
-    command->field_of_view = m_field_of_view;
+    command->horizontal_field_of_view = m_field_of_view;
     command->flags = 1;
 }
 

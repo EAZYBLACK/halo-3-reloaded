@@ -16,8 +16,8 @@ struct s_gui_custom_bitmap_storage_globals
         s_data_array *data;
         c_gui_custom_bitmap_storage_manager manager;
     };
-    void *buffer;
-    long buffer_size;
+    void *d3dx_scratch_buffer;
+    long d3dx_scratch_buffer_length;
 };
 
 struct gui_custom_bitmap_storage_slot : s_datum_header
@@ -27,8 +27,8 @@ struct gui_custom_bitmap_storage_slot : s_datum_header
     c_gui_custom_bitmap_storage_item item;
 };
 
-typedef char gui_custom_bitmap_globals_buffer_offset[(sizeof(void *) != 4 || offsetof(s_gui_custom_bitmap_storage_globals, buffer) == 4) ? 1 : -1];
-typedef char gui_custom_bitmap_globals_size_offset[(sizeof(void *) != 4 || offsetof(s_gui_custom_bitmap_storage_globals, buffer_size) == 8) ? 1 : -1];
+typedef char gui_custom_bitmap_globals_d3dx_scratch_buffer_offset[(sizeof(void *) != 4 || offsetof(s_gui_custom_bitmap_storage_globals, d3dx_scratch_buffer) == 4) ? 1 : -1];
+typedef char gui_custom_bitmap_globals_size_offset[(sizeof(void *) != 4 || offsetof(s_gui_custom_bitmap_storage_globals, d3dx_scratch_buffer_length) == 8) ? 1 : -1];
 typedef char gui_custom_bitmap_slot_item_offset[(sizeof(void *) != 4 || offsetof(gui_custom_bitmap_storage_slot, item) == 12) ? 1 : -1];
 typedef char gui_custom_bitmap_item_initialized_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_storage_item, m_initialized) == 60) ? 1 : -1];
 struct s_autosave_queue;

@@ -580,8 +580,8 @@ c_http_buffer_downloader::c_http_buffer_downloader(char *buffer, long buffer_siz
     m_internal_status(0),
     m_request_cookie(0),
     m_cache_task_token(-1),
-    m_buffer(buffer),
-    m_buffer_size(buffer_size),
+    m_download_buffer(buffer),
+    m_download_buffer_length(buffer_size),
     m_download_buffer_count(0),
     m_automatic_retry_mode(0),
     m_next_retry_backoff_milliseconds(2000),
@@ -886,7 +886,7 @@ void network_leaderboard_get_results(long user_index)
      } else {
       for (long k=0;k<row->stat_count;k++) {
        s_online_stat_query_stat *column=&row->stats[k];
-       long statistic=network_leaderboard_find_statistic(column->column_id,board->leaderboard_id);
+       long statistic=network_leaderboard_find_statistic(column->id,board->leaderboard_id);
        if (statistic==-1) {
         error=true;
        } else if (column->data.type != 255) {
@@ -989,11 +989,11 @@ void network_leaderboard_build_user_stats(long user_index,s_queried_player_stati
  // and penalty (0 without a playlist). TU2-STAGE3: the UI that reads these fields changed with it.
  if (statistics->hopper.valid && user->statistics[_leaderboard_statistic_hopper_experience_base].valid
      && user->statistics[_leaderboard_statistic_hopper_experience_penalty].valid) {
-  statistics->displayed.unranked_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_base].data.value.integer,0,0x1ffff);
-  statistics->displayed.custom_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_penalty].data.value.integer,0,0x1ffff);
+  statistics->displayed.hopper_experience_base=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_base].data.value.integer,0,0x1ffff);
+  statistics->displayed.hopper_experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_penalty].data.value.integer,0,0x1ffff);
  } else {
-  statistics->displayed.unranked_won=0;
-  statistics->displayed.custom_won=0;
+  statistics->displayed.hopper_experience_base=0;
+  statistics->displayed.hopper_experience_penalty=0;
  }
  statistics->global.valid=true;
  statistics->displayed.valid=true;
@@ -1197,8 +1197,8 @@ void network_leaderboard_submit_query_for_user(long user_index)
  }
  s_leaderboard_user *user = &network_leaderboard_globals.users[user_index];
  unsigned long time;
- if (g_network_time_globals.enabled)
-  time = g_network_time_globals.time;
+ if (g_network_time_globals.time_locked)
+  time = g_network_time_globals.time_locked_timestamp;
  else
   time = GetTickCount();
  user->query_time = time;
@@ -1311,7 +1311,7 @@ void network_leaderboard_write_stats_internal(long session_index, const s_networ
      writes[0].properties[1].value.nData=player->properties.team_index;
      writes[0].properties[2].dwPropertyId=9;
      writes[0].properties[2].value.type=1;
-     writes[0].properties[2].value.nData=player->properties.hopper_weight;
+     writes[0].properties[2].value.nData=player->properties.hopper_skill_update_weight;
      network_leaderboard_build_stat_write(&writes[1],network_leaderboard_globals.playlist_skill_leaderboard,6,k_skill_statistics,game,player);   // TU2 (12070): 6
      network_leaderboard_build_stat_write(&writes[2],network_leaderboard_globals.global_leaderboard,11,k_global_statistics,game,player);
      network_leaderboard_globals.slots[player_index + 1].state =

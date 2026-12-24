@@ -132,7 +132,7 @@ static __forceinline void unit_animation_channel_set_target_emotion(c_facial_ani
         float scaled = value * 127.0f;
         scaled = MIN(MAX(scaled, -127.0f), 127.0f);
         channel->m_emotions[emotion].m_target.m_value = (signed char)(long)scaled;
-        channel->m_emotions[emotion].m_rate.m_value = real_to_short_fixed(rate);
+        channel->m_emotions[emotion].m_transition.m_value = real_to_short_fixed(rate);
     }
 }
 
@@ -328,7 +328,7 @@ void unit_animation_setup_mixing_board_channels(c_animation_manager *animation_m
 long unit_animation_get_desired_seat(long object_index, bool, bool)
 {
     long result = _string_id_current;
-    switch (((unit_datum *)object_get(object_index))->unit.animation_state) {
+    switch (((unit_datum *)object_get(object_index))->unit.desired_animation_seat) {
     case _string_id_asleep: result = _string_id_asleep; break;
     case _string_id_patrol: result = _string_id_patrol; break;
     case _string_id_combat: result = _string_id_combat; break;
@@ -759,10 +759,10 @@ void unit_animation_apply_eye_tracking(long unit_index, const c_static_flags<255
             long user = 0;
             do
             {
-                if (tls_player_mapping_globals()->player_indices[user] != -1)
+                if (tls_player_mapping_globals()->output_user_player_mapping[user] != -1)
                 {
                     if (user != -1)
-                        focus_point = &observer_get_globals()->blocks[user].camera_result.position;
+                        focus_point = &observer_get_globals()->observers[user].camera_result.position;
                     break;
                 }
                 user++;
@@ -771,10 +771,10 @@ void unit_animation_apply_eye_tracking(long unit_index, const c_static_flags<255
         object_marker marker;
         if (focus_point != 0 && internal_object_get_markers_by_string_id(unit_index, 157, &marker, 1, false) > 0)
         {
-            signed char marker_a = (signed char)unit->unit.left_eye_marker;
+            signed char marker_a = (signed char)unit->unit.left_eye_node;
             if (marker_a >= 0 && marker_a < count)
                 aim_eye_matrix_at_world_point(focus_point, &matrix[marker_a], &marker.matrix);
-            signed char marker_b = (signed char)unit->unit.right_eye_marker;
+            signed char marker_b = (signed char)unit->unit.right_eye_node;
             if (marker_b >= 0 && marker_b < count)
                 aim_eye_matrix_at_world_point(focus_point, &matrix[marker_b], &marker.matrix);
         }

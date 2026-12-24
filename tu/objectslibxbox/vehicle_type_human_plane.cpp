@@ -195,7 +195,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     acceleration_scale.j = PIN(m_slide, -maximum_speed, maximum_speed) / maximum_speed;
     acceleration_scale.k = PIN(m_rise, -maximum_speed, maximum_speed) / maximum_speed;
     multiply_vectors3d(&acceleration_scale, &acceleration_scale, &acceleration_scale);
-    scale_vector3d(&acceleration_scale, vehicle->unit.seat_acceleration_fractions[0], &acceleration_scale);
+    scale_vector3d(&acceleration_scale, vehicle->unit.seat_power[0], &acceleration_scale);
     real_vector3d up;
     set_real_vector3d(&up, -forward->i * forward->k, -forward->j * forward->k,
         1.0f - forward->k * forward->k);
@@ -291,8 +291,8 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     torque.i = torque_scale * (desired_angular_velocity.i - vehicle->object.angular_velocity.i);
     torque.j = torque_scale * (desired_angular_velocity.j - vehicle->object.angular_velocity.j);
     torque.k = torque_scale * (desired_angular_velocity.k - vehicle->object.angular_velocity.k);
-    scale_vector3d(&force, vehicle->unit.seat_acceleration_fractions[0], &force);
-    scale_vector3d(&torque, vehicle->unit.seat_acceleration_fractions[0], &torque);
+    scale_vector3d(&force, vehicle->unit.seat_power[0], &force);
+    scale_vector3d(&torque, vehicle->unit.seat_power[0], &torque);
     havok_vehicle_physics_update(vehicle_index, instance, 0.0f, false, &force, &torque, 0);
 }
 
@@ -336,14 +336,14 @@ static __forceinline void vehicle_type_human_plane_create_effect(
     effect_creation_data_initialize(&creation_data);
     creation_data.definition_index = effect_index;
     creation_data.effect_vector_count = 7;
-    creation_data.plane = 0;
+    creation_data.location_constraint_plane = 0;
     creation_data.flags = 4;
     creation_data.effect_vectors = effect_vectors;
     if (hint)
-        creation_data.location_hint = *hint;
+        creation_data.location = *hint;
     creation_data.scale_a = scale;
     creation_data.scale_b = scale;
-    creation_data.structure_bsp_index = -1;
+    creation_data.object_index = -1;
     effect_new_from_creation_data(&creation_data);
 }
 // @address 0x103230 vehicle_type_human_plane_create_effects

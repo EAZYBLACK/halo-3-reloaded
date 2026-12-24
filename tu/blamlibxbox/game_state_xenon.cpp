@@ -76,7 +76,7 @@ extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
 #if !defined(_XBOX) || defined(__clang__)
     cache_file_mod_log(clean_path, "opening direct");
 #endif
-    if (cached_map_file_open((s_file_handle *)&file->file_handle, clean_path) && game_state_read_from_file(file_index) &&
+    if (cached_map_file_open((s_file_handle *)&file->handle, clean_path) && game_state_read_from_file(file_index) &&
         game_state_xenon_header_matches(file_index))
     {
         char *file_path = &file->header.source_path[0];
@@ -106,7 +106,7 @@ extern "C" char *game_state_xenon_try_and_get_data(const char *path)
     if (game_state_xenon_is_file_valid(file_index))
     {
         s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
-        if (file->header.saved_game_data)
+        if (file->header.valid_shared_resource_usage)
             result = (char *)file->header.trailing_fields;
     }
     return result;
@@ -145,8 +145,8 @@ extern "C" long game_state_xenon_get_file_version(const char *path)
     if (file_index != -1 && game_state_xenon_file_index_valid(file_index))
         result = xenon_game_state_globals.files[file_index].header.file_size;
     else if (cache_files_windows_get_map_status(path) == 2 &&
-        g_cache_files_windows_pending_load.countdown >= _cache_file_copy_create_destination)
-        result = g_cache_files_windows_pending_load.bytes_total;
+        g_cache_files_windows_pending_load.copy_state >= _cache_file_copy_create_destination)
+        result = g_cache_files_windows_pending_load.source_file_size;
     return result;
 }
 
@@ -156,7 +156,7 @@ bool game_state_read_from_file(long file_index)
     c_synchronized_long done(0);
     c_synchronized_long bytes_read(0);
     s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
-    if (async_read_position(file->file_handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
+    if (async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
             _async_priority_blocking_below_sound, &bytes_read, &done) == -1)
         return false;
 #else
@@ -167,7 +167,7 @@ bool game_state_read_from_file(long file_index)
     s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
 
     cached_map_file_get_path((e_map_file_index)file_index, file_name, sizeof(file_name));
-    async_read_position(file->file_handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
+    async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
         _async_priority_blocking_below_sound, &bytes_read, &done);
 #endif
     async_block_until_done(&done, simple_yield_function, false, false, 0, 0);
@@ -179,7 +179,7 @@ bool game_state_read_from_file(long file_index)
         cache_file_header_to_host(&file->header);
     // Check the actual source length for both retail and offline maps.
     {
-        s_file_handle handle = { file->file_handle };
+        s_file_handle handle = { file->handle };
         c_synchronized_long size_done(0);
         unsigned long length = 0;
         if (async_get_file_size(handle, &length, _async_category_none,
@@ -209,7 +209,7 @@ bool game_state_xenon_compare_file_times(const s_cache_file_header *snapshot, un
     mismatch_mask[0] = 0;
     for (long slot = 0; slot < 3; slot++)
     {
-        if (snapshot->level_mask & (1 << slot))
+        if (snapshot->shared_map_usage & (1 << slot))
         {
             bool match = false;
             long file_index = -1;
@@ -222,7 +222,7 @@ bool game_state_xenon_compare_file_times(const s_cache_file_header *snapshot, un
             }
 
             if (xenon_game_state_globals.files[file_index].header.source_path[0] &&
-                CompareFileTime(&xenon_game_state_globals.files[file_index].header.timestamp, &snapshot->level_timestamps[slot]) ==
+                CompareFileTime(&xenon_game_state_globals.files[file_index].header.creation_date, &snapshot->shared_creation_date[slot]) ==
                     0)
                 match = true;
             if (!match)
@@ -261,7 +261,7 @@ extern "C" long game_state_xenon_write_file(long file_index, long category, long
     s_xenon_game_state_file *file = &xenon_game_state_globals.files[file_index];
 
     memset(file->buffer, 0, sizeof(file->buffer));
-    task.write_file.handle = file->file_handle;
+    task.write_file.handle = file->handle;
     task.write_file.count = sizeof(file->buffer);
     task.write_file.buffer = file->buffer;
     task.write_file.result = result;

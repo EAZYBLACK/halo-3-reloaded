@@ -32,7 +32,7 @@ bool security_calculate_hash(const char *data, unsigned long size, bool salted, 
 
 void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine_type engine)
 {
-    engine_type = engine;
+    m_game_engine_index = engine;
     memset(variant_storage, 0x53, sizeof(void *));
 }
 
@@ -54,7 +54,7 @@ void c_game_engine_base_variant::decode(c_bitstream *packet) { m_checksum = pack
 
 void c_game_variant::set_game_engine_index(e_game_engine_type engine)
 {
-    engine_type = engine;
+    m_game_engine_index = engine;
     new (variant_storage) c_game_engine_base_variant();
 }
 
@@ -82,7 +82,7 @@ static bool check_packet(int engine, int prefix)
         for (int i = 0; i < prefix; ++i) packet.read_integer("prefix", 1);
         const bool valid = size == length && engine >= 1 && engine < k_game_engine_type_count;
         CHECK(game_variant_decode(&dest, &packet) == valid);
-        CHECK(dest.m_checksum == (valid ? 0xab : 77) && dest.engine_type == (valid ? engine : 0));
+        CHECK(dest.m_checksum == (valid ? 0xab : 77) && dest.m_game_engine_index == (valid ? engine : 0));
     }
     return true;
 }
@@ -90,7 +90,7 @@ static bool check_packet(int engine, int prefix)
 static bool check_rules(int engine, int span)
 {
     c_game_variant source, decoded;
-    source.engine_type = engine;
+    source.m_game_engine_index = engine;
     memset(source.variant_storage, 0x35, sizeof(source.variant_storage));
     source.file_type = game_engine_index_to_saved_game_file_type((e_game_engine_type)engine);
     source.game_engine_type = engine;
@@ -160,14 +160,14 @@ static bool check_rules(int engine, int span)
     s_saved_game_item_metadata_packed metadata = {};
     metadata.unique_id = 12345;
     metadata.file_type = decoded.file_type;
-    metadata.game_engine_type = engine;
+    metadata.game_engine_index = engine;
     c_game_variant before = legacy;
     char *raw = (char *)&legacy;
     CHECK(!saved_game_files_update_blf_rules(raw, sizeof(legacy) - 1, &metadata));
-    metadata.game_engine_type = 0;
+    metadata.game_engine_index = 0;
     CHECK(!saved_game_files_update_blf_rules(raw, sizeof(legacy), &metadata));
     CHECK(!memcmp(&before, raw, sizeof(before)));
-    metadata.game_engine_type = engine;
+    metadata.game_engine_index = engine;
     CHECK(saved_game_files_update_blf_rules(raw, sizeof(legacy), &metadata));
     CHECK(!memcmp(raw + 4, "\0\0\0\0", 4));
     CHECK(game_variant_decode_blf(raw, sizeof(legacy), false, &decoded));

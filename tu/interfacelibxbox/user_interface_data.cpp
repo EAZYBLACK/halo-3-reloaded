@@ -531,7 +531,7 @@ bool c_gui_ordered_data::is_enabled(long element_handle)
     long value = -1;
     for (long index = 0; index < m_disabled_element_count; index++)
     {
-        if (get_string_id_value(element_handle, m_disabled_elements[index].element_handle, &value) && value == m_disabled_elements[index].reason)
+        if (get_string_id_value(element_handle, m_disabled_elements[index].name, &value) && value == m_disabled_elements[index].value)
         {
             result = false;
             break;
@@ -549,8 +549,8 @@ void c_gui_ordered_data::set_disabled_element(long element_handle, long reason)
 {
     if (m_disabled_element_count + 1 >= 0 && (unsigned long)(m_disabled_element_count + 1) < k_maximum_ordered_elements)
     {
-        m_disabled_elements[m_disabled_element_count].element_handle = element_handle;
-        m_disabled_elements[m_disabled_element_count].reason = reason;
+        m_disabled_elements[m_disabled_element_count].name = element_handle;
+        m_disabled_elements[m_disabled_element_count].value = reason;
         m_disabled_element_count++;
     }
 }
@@ -570,7 +570,7 @@ void c_gui_ordered_data::enable_element(long element_handle, long reason)
 {
     for (long index = 0; index < m_disabled_element_count; index++)
     {
-        if (m_disabled_elements[index].element_handle == element_handle && m_disabled_elements[index].reason == reason)
+        if (m_disabled_elements[index].name == element_handle && m_disabled_elements[index].value == reason)
         {
             m_disabled_element_count--;
             memmove(&m_disabled_elements[index], &m_disabled_elements[index + 1], (m_disabled_element_count - index) * sizeof(s_disabled_element));

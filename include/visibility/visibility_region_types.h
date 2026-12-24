@@ -27,8 +27,8 @@ struct s_visibility_region
 struct s_visibility_region_build : s_visibility_region
 {
     s_cluster_reference sphere_cluster_reference;
-    long option0;
-    long option1;
+    long user_index;
+    long player_window_index;
     long flags;
     short original_projection_count;
     real_point3d sphere_center;
@@ -37,7 +37,7 @@ struct s_visibility_region_build : s_visibility_region
     long collection_shape;
     long marker_index;
     unsigned long visible_cluster_bits[16][8];
-    c_static_array<c_static_array<char, 256>, 16> visible_cluster_region;
+    c_static_array<c_static_array<char, 256>, 16> cluster_to_visibility_cluster_lookup;
 };
 
 typedef char layout_check_1[(sizeof(visibility_cluster) == 0x1a) ? 1 : -1];

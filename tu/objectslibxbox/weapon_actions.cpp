@@ -220,8 +220,8 @@ void unit_action_weapon_set_unarmed_animation(long unit_index, bool force)
             weapon_datum *weapon = ((weapon_datum *)object_get(parent_weapon_index));
             weapon_definition *weapon_tag =
                 (weapon_definition *)tag_get('weap', weapon->definition_index);
-            weapon_class = weapon_tag->animation_weapon_class;
-            weapon_type = weapon_tag->animation_weapon_type;
+            weapon_class = weapon_tag->weapon_class_name;
+            weapon_type = weapon_tag->weapon_name;
         }
     }
     unit_animation_set_weapon(unit_index, weapon_class, weapon_type, force);
@@ -633,7 +633,7 @@ static __forceinline long weapon_actions_get_default_markers(long render_model_i
 
 static __forceinline long weapon_actions_grenade_player_index(const unit_datum *unit)
 {
-    return unit->unit.player_index != NONE ? unit->unit.player_index : unit->unit.controller_player_index;
+    return unit->unit.player_index != NONE ? unit->unit.player_index : unit->unit.last_player_index;
 }
 
 static __forceinline void weapon_actions_grenade_damage_owner_set(s_damage_owner *damage_owner, long object_index, long player_index, long team)
@@ -827,7 +827,7 @@ extern "C" void unit_throw_grenade_initiate(long unit_index, bool infinite)
     long projectile_definition = -1;
     bool create = false;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
-    long actor = unit->unit.actor;
+    long actor = unit->unit.actor_index;
     s_weapon_action_block *block = weapon_actions_header_block_get(unit);
     if (actor != -1 && weapon_actions_actor_get_grenade_override(actor, &projectile_definition))
     {
@@ -898,11 +898,11 @@ void unit_throw_grenade_release(long unit_index, bool release, const real_point3
             if (weapon_actions_seat_flag_test(seat->flags, 11))
                 attached = internal_object_get_markers_by_string_id(unit->object.parent_object_index, seat->boarding_grenade_marker, markers, 1, false) > 0;
         }
-        if (unit->unit.actor != -1 && grenade_type != -1)
+        if (unit->unit.actor_index != -1 && grenade_type != -1)
         {
             real_point3d grenade_origin;
             object_get_origin(grenade_index, &grenade_origin);
-            actor_aim_grenade(unit->unit.actor, &grenade_origin, &velocity);
+            actor_aim_grenade(unit->unit.actor_index, &grenade_origin, &velocity);
         }
         else
         {
@@ -946,7 +946,7 @@ void unit_throw_grenade_release(long unit_index, bool release, const real_point3
                 object_in_early_mover_join(unit_index, grenade_index);
                 object_header_get(grenade_index)->flags |= 8;
             }
-            scale_vector3d(&aiming_vector, definition->grenade_throw_speed, &velocity);
+            scale_vector3d(&aiming_vector, definition->grenade_velocity, &velocity);
             add_vectors3d(&inherited, &velocity, &velocity);
         }
         if (release)
@@ -1024,7 +1024,7 @@ bool unit_action_kamikaze_submit(long unit_index, const action_request *request)
 {
     bool result = false;
     unit_datum *unit = (unit_datum *)object_get(unit_index);
-    if (unit->unit.actor != -1) {
+    if (unit->unit.actor_index != -1) {
         char *element = 0;
         if (((s_game_globals *)global_game_globals)->grenades.count())
             element = (char *)((s_game_globals *)global_game_globals)->grenades.address + 68;
@@ -1050,7 +1050,7 @@ static __forceinline bool weapon_actions_actor_allow_weapon_stow(long actor_inde
 bool unit_action_weapon_stow_immediate(long unit_index, bool immediate)
 {
     bool result = false;
-    long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor;
+    long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor_index;
     if (actor_index == -1 || weapon_actions_actor_allow_weapon_stow(actor_index))
     {
         if (unit_action_weapon_put_away_submit(unit_index, -1, true, false, false, true))
@@ -1068,7 +1068,7 @@ void unit_action_kamikaze_event(long unit_index, e_action action, long flags)
 {
     if (flags & 1) {
         short activated = 0;
-        long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor;
+        long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor_index;
         short layer = actor_executing_layer(actor_index, 18);
         if (layer != -1) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -1176,7 +1176,7 @@ bool unit_action_weapon_pickup_submit(long unit_index, const action_request *req
     bool result = false;
     unit_weapon_pickup_result pickup;
     short task;
-    if (weapon->unit_object_index == -1 &&
+    if (weapon->inventory_unit_index == -1 &&
         ::unit_can_pickup_weapon(
             unit_index, request->weapon, (e_weapon_addition_method)request->mode, (unit_weapon_pickup_result *)&pickup) &&
         ::unit_test_pickup_with_mode(
@@ -1189,8 +1189,8 @@ bool unit_action_weapon_pickup_submit(long unit_index, const action_request *req
                 ::unit_unzoom(unit_index, false);
                 player_iterator iterator = { ((unit_datum *)object_get(unit_index))->unit.player_index, NONE };
                 while (player_iterate_output_users(&iterator)) {
-                    if (tls_player_mapping_globals()->local_player_count < 2 && !weapon_actions_invalid_controller(iterator.controller_index))
-                        ::chud_messaging_post(iterator.controller_index,
+                    if (tls_player_mapping_globals()->active_output_user_count < 2 && !weapon_actions_invalid_controller(iterator.output_user_index))
+                        ::chud_messaging_post(iterator.output_user_index,
                             ((weapon_definition *)tag_get('weap', weapon->object.definition_index))->item.picked_up_message,
                             (e_chud_message_context)false);
                 }
@@ -1232,14 +1232,14 @@ static __forceinline void weapon_actions_inventory_stow(long unit_index)
     for (long i = 0; i < NUMBEROF(unit->unit.weapon_object_indices); ++i)
     {
         long weapon_index = unit->unit.weapon_object_indices[i];
-        long ready_time = unit->unit.weapon_ages[i];
-        if (weapon_index != -1 && weapon_actions_ready_weapon_get(weapon_index)->owner_relation != 1 && newest_time < ready_time)
+        long ready_time = unit->unit.weapon_last_used_at_game_time[i];
+        if (weapon_index != -1 && weapon_actions_ready_weapon_get(weapon_index)->inventory_state != 1 && newest_time < ready_time)
         {
             newest_time = ready_time;
             stow_weapon = weapon_index;
         }
     }
-    if (stow_weapon != -1 && weapon_can_be_stowed(stow_weapon, unit_index) && weapon_actions_ready_weapon_get(stow_weapon)->owner_relation != 3)
+    if (stow_weapon != -1 && weapon_can_be_stowed(stow_weapon, unit_index) && weapon_actions_ready_weapon_get(stow_weapon)->inventory_state != 3)
     {
         item_show_inventory_unattached(stow_weapon, unit_index);
         weapon_stow(stow_weapon, unit_index);
@@ -1247,7 +1247,7 @@ static __forceinline void weapon_actions_inventory_stow(long unit_index)
     for (long i = 0; i < NUMBEROF(unit->unit.weapon_object_indices); ++i)
     {
         long weapon_index = unit->unit.weapon_object_indices[i];
-        if (weapon_index != -1 && weapon_index != stow_weapon && weapon_actions_ready_weapon_get(weapon_index)->owner_relation == 3)
+        if (weapon_index != -1 && weapon_index != stow_weapon && weapon_actions_ready_weapon_get(weapon_index)->inventory_state == 3)
             item_hide_inventory(weapon_index);
     }
 }
@@ -1255,9 +1255,9 @@ static __forceinline void weapon_actions_inventory_stow(long unit_index)
 static __forceinline void weapon_actions_aim_assist_clear(s_aim_assist_targeting_result *result)
 {
     memset(result, 0, sizeof(*result));
-    result->target_object_index = -1;
+    result->object_index = -1;
     result->model_target = -1;
-    result->target_player_index = -1;
+    result->player_index = -1;
 }
 
 // @address 0xfe018 ?unit_action_weapon_ready@@YAXJJ_N00@Z
@@ -1285,14 +1285,14 @@ void unit_action_weapon_ready(long unit_index, long animation, bool immediate, b
                 (weapon_definition *)tag_get('weap', weapon->object.definition_index);
             bool must_ready = weapon_actions_seat_flag_test(definition->flags, 3) || weapon_actions_seat_flag_test(definition->flags, 13);
             bool must_be_readied = must_ready && !is_vehicle && unit->object.parent_object_index == -1;
-            long weapon_class = definition->animation_weapon_class;
+            long weapon_class = definition->weapon_class_name;
             if (dual_wielding)
                 weapon_class = 486;
-            bool valid_animation = unit_animation_test_weapon(unit_index, animation, weapon_class, definition->animation_weapon_type, must_be_readied);
+            bool valid_animation = unit_animation_test_weapon(unit_index, animation, weapon_class, definition->weapon_name, must_be_readied);
             if (valid_animation || is_vehicle)
             {
                 block->flags |= 16;
-                unit_animation_set_weapon(unit_index, weapon_class, definition->animation_weapon_type, primary);
+                unit_animation_set_weapon(unit_index, weapon_class, definition->weapon_name, primary);
                 block->flags &= ~16;
                 if ((unsigned char)unit->unit.current_weapon_indices[weapon_set_index] != 255)
                 {
@@ -1306,7 +1306,7 @@ void unit_action_weapon_ready(long unit_index, long animation, bool immediate, b
             {
                 unit_show_weapon_from_inventory(weapon_index, unit_index, (e_unit_hand)weapon_set_index);
                 unit->unit.current_weapon_indices[weapon_set_index] = (signed char)inventory_index;
-                unit->unit.weapon_ages[inventory_index] = TLS_GAME_TIME_GLOBALS->time;
+                unit->unit.weapon_last_used_at_game_time[inventory_index] = TLS_GAME_TIME_GLOBALS->time;
                 bool overheated = unit_weapon_in_overheated_loop(unit_index, weapon_set_index);
                 weapon_ready(weapon_index, force, immediate);
                 if (!force)
@@ -1325,7 +1325,7 @@ void unit_action_weapon_ready(long unit_index, long animation, bool immediate, b
                     unit_action_send_message_to_first_person(unit_index, message);
                 }
                 unit_unzoom(unit_index, false);
-                weapon_actions_aim_assist_clear(&unit->unit.targeting);
+                weapon_actions_aim_assist_clear(&unit->unit.aim_assist_data);
                 if (!immediate && (!dual_wielding || !primary))
                 {
                     bool submitted = false;
@@ -1360,7 +1360,7 @@ static __forceinline bool weapon_actions_weapon_prevents_grenade_throwing(long w
         weapon_datum *weapon = (weapon_datum *)object_get(weapon_index);
         weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->definition_index);
         const bool &flags_prevent = definition->m_flags.test(_weapon_definition_prevents_grenade_throwing);
-        long weapon_type = weapon->weapon_state;
+        long weapon_type = weapon->state;
         bool in_range = weapon_type >= 5 && weapon_type <= 10;
         const bool &range_result = in_range;
         result = range_result | flags_prevent;
@@ -1479,7 +1479,7 @@ bool unit_action_throw_grenade_submit(long unit_index, const action_request *req
                 block->immediate = 0;
                 block->grenade_type = -1;
                 unit_throw_grenade_initiate(unit_index, request->force);
-                unit_throw_grenade_release(unit_index, false, &request->grenade.position, &request->grenade.direction);
+                unit_throw_grenade_release(unit_index, false, &request->grenade.network_aiming_origin, &request->grenade.network_aiming_vector);
             }
             else if (!action_executing(unit_index, _action_grenade))
             {
@@ -1601,16 +1601,16 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                     bool traded = false;
                     if (player_weapon_index != NONE)
                     {
-                        if (weapon_actions_ready_weapon_get(player_weapon_index)->owner_relation != 0)
+                        if (weapon_actions_ready_weapon_get(player_weapon_index)->inventory_state != 0)
                             unit_force_drop_inventory_weapon(player_unit_index, player_weapon_index, false, 0);
                         traded = ::unit_add_weapon_to_inventory(unit_index, player_weapon_index, (::e_weapon_addition_method)3);
                     }
-                    if (unit->unit.actor != NONE)
+                    if (unit->unit.actor_index != NONE)
                     {
                         if (traded)
-                            ai_handle_weapon_trade(unit->unit.actor, request->unit_index, weapon_index, player_weapon_index);
+                            ai_handle_weapon_trade(unit->unit.actor_index, request->unit_index, weapon_index, player_weapon_index);
                         else
-                            ai_handle_weapon_trade(unit->unit.actor, request->unit_index, weapon_index, NONE);
+                            ai_handle_weapon_trade(unit->unit.actor_index, request->unit_index, weapon_index, NONE);
                     }
                     if (action_executing(unit_index, _action_ai_impulse))
                     {
@@ -1625,10 +1625,10 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                 }
             }
         }
-        else if (unit->unit.actor != NONE && facing_checked)
+        else if (unit->unit.actor_index != NONE && facing_checked)
         {
             if (ai_globals->ai_initialized_for_map)
-                actor_handle_weapon_trade_refusal(unit->unit.actor, player->unit_index);
+                actor_handle_weapon_trade_refusal(unit->unit.actor_index, player->unit_index);
             result = true;
         }
     }

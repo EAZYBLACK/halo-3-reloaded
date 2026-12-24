@@ -56,7 +56,7 @@ s_async_xoverlapped_memory g_game_state_proc_default_handler = s_async_xoverlapp
 extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_compressed_buffer *buffer)
 {
     bool result = false;
-    if (buffer->active == 0) {
+    if (buffer->locked == 0) {
         void *token = game_state_procs_try_and_get_slot(5, 2, 0x400000, &g_game_state_compressor_listener);
         buffer->compressed_buffer = static_cast<s_game_state_compression_buffer *>(token);
         if (token != 0) {
@@ -64,8 +64,8 @@ extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_c
         }
         result = (token != 0);
         if (result != 0) {
-            buffer->active = 1;
-            buffer->acquire_requested = 0;
+            buffer->locked = 1;
+            buffer->lock_pending = 0;
         }
     }
     return result;
@@ -74,20 +74,20 @@ extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_c
 // @address 0x1ac388 game_state_dispose_compressed_buffer
 extern "C" void game_state_dispose_compressed_buffer(s_game_state_compressed_buffer *buffer)
 {
-    if (buffer->active != 0) {
+    if (buffer->locked != 0) {
         ::game_state_call_after_load_procs(5, buffer->compressed_buffer);
         buffer->compressed_buffer = 0;
         buffer->compressed_size = 0;
-        buffer->active = 0;
-        buffer->extra = 0;
-        buffer->last = 0;
+        buffer->locked = 0;
+        buffer->compressed_game_state_size = 0;
+        buffer->status = 0;
     }
 }
 
 // @address 0x1ac760 ?dispose@c_game_state_compressor_listener@@UAAXPAX@Z
 void c_game_state_compressor_listener::dispose(void *)
 {
-    if (game_state_globals.compressed.active != 0) {
+    if (game_state_globals.compressed.locked != 0) {
         game_state_dispose_compressed_buffer(&game_state_globals.compressed);
     }
 }
@@ -121,8 +121,8 @@ extern "C" void game_state_unlock_and_resume_render_thread(long arg)
         g_game_state_unlock_procs[i](arg);
     }
     ::tag_resources_unlock_game(token);
-    g_game_state_shared_lock.lock.set(0);
-    unlock_resources_and_resume_render_thread(g_game_state_shared_lock.render_thread_lock);
+    g_game_state_shared_lock.state.set(0);
+    unlock_resources_and_resume_render_thread(g_game_state_shared_lock.thread_inlock_token);
 }
 
 // The image's four before-save procs in slot order (0x74b120..0x74b130); March 2007's
@@ -152,11 +152,11 @@ extern "C" void game_state_lock_and_halt_render_thread(int lock_mode)
     short current;
     short next;
     long token;
-    g_game_state_shared_lock.render_thread_lock = _internal_halt_render_thread_and_lock_resources("..\\saved_games\\game_state_procs.cpp", 219);
+    g_game_state_shared_lock.thread_inlock_token = _internal_halt_render_thread_and_lock_resources("..\\saved_games\\game_state_procs.cpp", 219);
     fence = g_game_state_render_fence;
     D3DDevice_IsFencePending(fence);
     D3DDevice_BlockOnFence(fence);
-    g_game_state_shared_lock.lock.set(2);
+    g_game_state_shared_lock.state.set(2);
     token = ::tag_resources_lock_game();
     next = 0;
     do {
@@ -259,12 +259,12 @@ extern "C" {
 // @address 0x204b88 cache_files_windows_update_copy_buffer
 extern "C" void cache_files_windows_update_copy_buffer(long arg)
 {
-    if (g_cache_files_windows_pending_load.copy_buffer_size != arg) {
+    if (g_cache_files_windows_pending_load.buffer_size != arg) {
         cache_files_windows_call_pending_load_procs();
         char *buffer = static_cast<char *>(game_state_procs_try_and_get_slot(0, 0, arg, &g_cache_files_pending_load_listener));
-        g_cache_files_windows_pending_load.copy_buffer = buffer;
+        g_cache_files_windows_pending_load.buffer = buffer;
         if (buffer != 0) {
-            g_cache_files_windows_pending_load.copy_buffer_size = arg;
+            g_cache_files_windows_pending_load.buffer_size = arg;
         }
     }
 }

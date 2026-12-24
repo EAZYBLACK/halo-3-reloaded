@@ -29,19 +29,19 @@ void start(int hz,int mode) {
     bd.flags=3584;
     bd.damage_reporting_type=11;
     bd.prediction_type=2;
-    bd.rounds_per_second_lower=bd.rounds_per_second_upper=15;
+    bd.initial_rate_of_fire=bd.final_rate_of_fire=15;
     bd.shots_minimum=bd.shots_maximum=3;
     bd.recovery_time=.28f;
-    bd.rounds_per_shot=0;
-    bd.tracer_frequency=2;
+    bd.minimum_rounds_loaded_per_shot=0;
+    bd.rounds_between_tracers=2;
     bd.error_lower=.15f*.017453293f;
     bd.error_upper=.50f*.017453293f;
-    bd.error_rate_b=5;
-    bd.error_decay_rate_b=10;
+    bd.runtime_error_acceleration_rate=5;
+    bd.runtime_error_deceleration_rate=10;
     projectile_def.initial_velocity=180;
     projectile_def.targeting_flags=32;
-    mag.predicted_rounds_loaded=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum=36;
-    mag.predicted_rounds_inventory=mag.rounds_inventory=72;
+    mag.rounds_loaded_delayed=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum=36;
+    mag.rounds_inventory_delayed=mag.rounds_inventory=72;
     step(0);
 }
 }
@@ -116,7 +116,7 @@ void deliver(Report report,Change change=clean,int mode=5,int shift=0,bool delet
         headers[2].datum=&other_weapon; // reused slot, same definition
         fire::mag.rounds_loaded=17;
         break;
-    case gunner_changed: headers[1].object_type=1; owner.unit.gunner_object_index=4; break;
+    case gunner_changed: headers[1].object_type=1; owner.unit.weapon_control_unit_index=4; break;
     default: break;
     }
     simulation_queue_event_apply(&element);
@@ -127,7 +127,7 @@ void deliver(Report report,Change change=clean,int mode=5,int shift=0,bool delet
 // Use the real setter with a layout adapter. Only the four round counts
 // cross the adapter. The unit entity packet itself is not simulated.
 namespace ammo {
-struct s_weapon_magazine { short rounds_loaded,rounds_inventory,predicted_rounds_loaded,predicted_rounds_inventory; };
+struct s_weapon_magazine { short rounds_loaded,rounds_inventory,rounds_loaded_delayed,rounds_inventory_delayed; };
 struct weapon_datum { long definition_index; unsigned char predicted; s_weapon_magazine magazines[1]; } slot;
 struct s_weapon_magazine_definition { short rounds_loaded_maximum,rounds_inventory_maximum; };
 struct weapon_definition { s_weapon_magazine_definition magazines[1]; } tag{{{36,108}}};
@@ -138,12 +138,12 @@ void *tag_get(long,long) { return &tag; }
 #include "ammo.inc"
 void update(short loaded,short reserve) {
     auto &m=fire::mag;
-    slot.predicted=fire::w.prediction_ticks;
+    slot.predicted=fire::w.predicted_delay_timer;
     auto &a=slot.magazines[0];
-    a={m.rounds_loaded,m.rounds_inventory,m.predicted_rounds_loaded,m.predicted_rounds_inventory};
+    a={m.rounds_loaded,m.rounds_inventory,m.rounds_loaded_delayed,m.rounds_inventory_delayed};
     units_weapon_set_magazine_rounds(1,loaded,reserve);
     m.rounds_loaded=a.rounds_loaded; m.rounds_inventory=a.rounds_inventory;
-    m.predicted_rounds_loaded=a.predicted_rounds_loaded; m.predicted_rounds_inventory=a.predicted_rounds_inventory;
+    m.rounds_loaded_delayed=a.rounds_loaded_delayed; m.rounds_inventory_delayed=a.rounds_inventory_delayed;
 }
 }
 
@@ -161,16 +161,16 @@ void predict(int hz,Report *out) {
         }
     }
     assert(count==3 && fire::launch.updates==3 && fire::mag.rounds_loaded==33);
-    assert(fire::w.prediction_ticks==hz);
+    assert(fire::w.predicted_delay_timer==hz);
 }
 void reconcile(int hz,int host_loaded,int host_reserve,bool late=false) {
     Report scratch[3];
     predict(hz,scratch);
     if (!late) ammo::update(host_loaded,host_reserve);
     tick(hz-1);
-    assert(fire::w.prediction_ticks==1 && fire::mag.rounds_loaded==33 && fire::mag.rounds_inventory==72);
+    assert(fire::w.predicted_delay_timer==1 && fire::mag.rounds_loaded==33 && fire::mag.rounds_inventory==72);
     tick(1);
-    assert(!fire::w.prediction_ticks && fire::mag.rounds_loaded==(late ? 36 : host_loaded));
+    assert(!fire::w.predicted_delay_timer && fire::mag.rounds_loaded==(late ? 36 : host_loaded));
     if (late) ammo::update(host_loaded,host_reserve);
     assert(fire::mag.rounds_loaded==host_loaded && fire::mag.rounds_inventory==host_reserve);
 }
@@ -268,8 +268,8 @@ void transitions(int hz,Report r) {
         fire::mag.rounds_loaded=0;
         fire::def.magazines.data[0].rounds_reload=36;
         assert(fire::weapon_magazine_start_or_continue_reload(fire::gun,0));
-        fire::mag.fire_id=hz/10+offset;
-        if (recovering) { fire::b.state_1=2; fire::b.ticks=hz/5; }
+        fire::mag.reload_timer=hz/10+offset;
+        if (recovering) { fire::b.state_1=2; fire::b.state_timer=hz/5; }
         events::deliver(r);
         assert(events::seen.interrupts==1 && events::seen.checks==1);
         assert(events::PM_QUEUE_REJECTIONS==recovering && events::seen.dispatches==!recovering);
@@ -293,7 +293,7 @@ void moving(int hz) {
             assert((fire::launch.placements[0].forward.i<0)==(kind==1));
             // A distinct cosmetic handler uses the node at effect receipt.
             s_simulation_projectile_object_impact_effect_event_data fx{};
-            fx.material_index=7; fx.position.x=2;
+            fx.material_index=7; fx.collision_point.x=2;
             long ref=kind==2 ? -1 : 13;
             assert(object_effect.apply_game_event(1,&ref,sizeof(fx),&fx));
             assert(seen.effects==(kind<2));

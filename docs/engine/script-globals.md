@@ -60,7 +60,7 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 
 - **220 eligible** entries have ordinary address initializers and permitted scalar types. One additional boolean needs the pointer check below.
 - **1,038** fail the pointer check. The upper bound excludes slot **1261** before the pointer check. That last slot also has a zero pointer. The different table and relay limits therefore exclude no additional backed variable in this checkout.
-- **Two AI values** fail the type check. `ai_current_squad` maps to [`global_script_context.object_index`](../../tu/blamlibxbox/hs.cpp#L1408). `ai_current_actor` maps to [`global_script_context.ai_index`](../../tu/blamlibxbox/hs.cpp#L1409). [`hs_runtime_update_setup_script_context`](../../tu/blamlibxbox/hs_runtime.cpp#L748) clears both and fills them for a type 4 thread with a valid actor. The squad value is the low 16 bits of the squad index ORed with `0x20000000`, or zero for no squad. The update loop calls [`hs_runtime_update_clear_script_context`](../../tu/blamlibxbox/hs_runtime.cpp#L816) after each iteration.
+- **Two AI values** fail the type check. `ai_current_squad` maps to [`global_script_context.current_squad_index`](../../tu/blamlibxbox/hs.cpp#L1408). `ai_current_actor` maps to [`global_script_context.current_actor_index`](../../tu/blamlibxbox/hs.cpp#L1409). [`hs_runtime_update_setup_script_context`](../../tu/blamlibxbox/hs_runtime.cpp#L748) clears both and fills them for a type 4 thread with a valid actor. The squad value is the low 16 bits of the squad index ORed with `0x20000000`, or zero for no squad. The update loop calls [`hs_runtime_update_clear_script_context`](../../tu/blamlibxbox/hs_runtime.cpp#L816) after each iteration.
 
 ## Follow the separate AI record
 

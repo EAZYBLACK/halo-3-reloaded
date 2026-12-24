@@ -184,11 +184,11 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
     float max_change = settings->maximum_displacement_velocity * seconds;
     for (long i = 0; i < 3; ++i) {
         const s_unit_camera_acceleration_axis *axis = &settings->axes[i];
-        float aligned_scale = axis->aligned_scale;
-        float unaligned_scale = axis->unaligned_scale;
+        float aligned_scale = axis->camera_scale_axial;
+        float unaligned_scale = axis->camera_scale_perpendicular;
         float value = local_acceleration.n[i];
         float sign = value > 0.0f ? -1.0f : 1.0f;
-        float desired = axis->magnitude * (float)pow(fabs(axis->scale * value), axis->exponent) * sign;
+        float desired = axis->scale * (float)pow(fabs(axis->k * value), axis->power) * sign;
         float lower = desired > -axis->maximum ? desired : -axis->maximum;
         if (lower < axis->maximum) {
             if (desired <= -axis->maximum)
@@ -355,7 +355,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         return;
     long controller_unit = -1;
     if (user_index != -1)
-        controller_unit = tls_player_mapping_globals()->unit_indices[user_index];
+        controller_unit = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
     s_unit_camera_info camera_info;
     real_euler_angles2d angles;
     real_vector3d forward;
@@ -369,10 +369,10 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         {
             biped_datum *biped = OBJECT_GET(m_target, biped_datum, _object_mask_unit);
             float scale =
-                TAG_GET('bipd', biped_definition, biped->object.definition_index)->following_camera_scale;
-            camera_info.unit_origin.x += biped->biped.following_camera_offset.x * scale;
-            camera_info.unit_origin.y += biped->biped.following_camera_offset.y * scale;
-            camera_info.unit_origin.z += biped->biped.following_camera_offset.z * scale;
+                TAG_GET('bipd', biped_definition, biped->object.definition_index)->root_offset_camera_scale;
+            camera_info.unit_origin.x += biped->biped.root_offset.x * scale;
+            camera_info.unit_origin.y += biped->biped.root_offset.y * scale;
+            camera_info.unit_origin.z += biped->biped.root_offset.z * scale;
         }
     }
     else
@@ -383,14 +383,14 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     }
     bool variable_up = false;
     bool fixed_yaw = false;
-    result->field_of_view = g_observer_default_field_of_view;
+    result->horizontal_field_of_view = g_observer_default_field_of_view;
     result->focus_position = camera_info.unit_origin;
     result->timer = 0.0f;
     result->flags = 0;
-    result->field_of_view = chud_get_cinematic_fov_scale() * result->field_of_view;
+    result->horizontal_field_of_view = chud_get_cinematic_fov_scale() * result->horizontal_field_of_view;
     // PC: the Field of View setting (camera/camera_field_of_view_setting.h), in the third-person vehicle view too.
-    result->field_of_view *= camera_field_of_view_setting_scale();
-    result->field_of_view = PIN(result->field_of_view, k_following_camera_fov_min, k_following_camera_fov_max);
+    result->horizontal_field_of_view *= camera_field_of_view_setting_scale();
+    result->horizontal_field_of_view = PIN(result->horizontal_field_of_view, k_following_camera_fov_min, k_following_camera_fov_max);
     result->flags |= 0x800;
     if (camera_info.unit_index != m_last_unit_index || camera_info.seat_index != m_last_seat_index)
     {

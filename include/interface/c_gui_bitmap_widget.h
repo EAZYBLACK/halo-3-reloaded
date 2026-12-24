@@ -13,13 +13,13 @@ struct s_bitmap_widget_block;
 struct s_runtime_bitmap_widget_definition : s_runtime_core_widget_definition
 {
     long bitmap_definition_index;
-    long shader_definition_index;
-    long blend_method;
+    long explicit_shader_reference_index;
+    long render_blend_mode;
     short initial_sprite_sequence;
     short initial_sprite_frame;
     long value_override_list;
     long value_identifier;
-    __forceinline s_runtime_bitmap_widget_definition() : bitmap_definition_index(-1), shader_definition_index(-1), blend_method(0),
+    __forceinline s_runtime_bitmap_widget_definition() : bitmap_definition_index(-1), explicit_shader_reference_index(-1), render_blend_mode(0),
         initial_sprite_sequence(0), initial_sprite_frame(0), value_override_list(0), value_identifier(0) {}
 };
 

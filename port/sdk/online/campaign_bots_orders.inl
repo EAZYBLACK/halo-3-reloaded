@@ -28,7 +28,7 @@ static bool campaign_flanker_moving(const s_bot_brain &b, long now)
     for (long i = 0; i < 4; ++i) {
         const s_bot_brain &other = g_brains[i];
         if (&other != &b && other.active && other.mode == _bot_mode_fight && other.target_unit == b.target_unit &&
-            now - other.last_tick <= 2 && other.action.velocity_exceeds_motion_tracker_threshold &&
+            now - other.last_tick <= 2 && other.action.player_velocity_exceeds_motion_sensor_threshold &&
             campaign_flank(i, other, now))
             return true;
     }
@@ -165,7 +165,7 @@ static bool campaign_seek_seat(long user, long self, const unit_datum *me, const
             (root == o.avoid && now < o.avoid_until) || (root != convoy &&
             bot_is_enemy_team(me->unit.team, vehicle->unit.team)))
             continue;
-        const float distance = dist3(pos, vehicle->object.position);
+        const float distance = dist3(pos, vehicle->object.relative_position);
         if (distance > (root == convoy ? 22.0f : 10.0f))
             continue;
         unit_seat_source seats[32];
@@ -422,17 +422,17 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
         campaign_avoid(o, root, now);
         o.stuck_since = 0;
     }
-    action->unit_valid = 1;
-    action->unit_flags = (unsigned char)(me->unit.unit_input_flags & 0xfu);
+    action->control_context = 1;
+    action->control_context_identifier = (unsigned char)(me->unit.control_context_identifier & 0xfu);
     action->move.x = forward;
     action->move.y = left;
-    action->facing.yaw = b.yaw < 0 ? b.yaw + 2.0f*k_bot_pi : b.yaw;
-    if (action->facing.yaw >= 2.0f*k_bot_pi)
-        action->facing.yaw = 0.0f;
-    action->facing.pitch = b.pitch;
+    action->desired_facing_angles.yaw = b.yaw < 0 ? b.yaw + 2.0f*k_bot_pi : b.yaw;
+    if (action->desired_facing_angles.yaw >= 2.0f*k_bot_pi)
+        action->desired_facing_angles.yaw = 0.0f;
+    action->desired_facing_angles.pitch = b.pitch;
     action->secondary = 0;
     action->extra_short = lift;
-    action->flags = flags;
+    action->control_flags = flags;
     action->zoom = -1;
-    action->velocity_exceeds_motion_tracker_threshold = speed > 1.0f;
+    action->player_velocity_exceeds_motion_sensor_threshold = speed > 1.0f;
 }

@@ -11,12 +11,12 @@ struct s_object_hierarchy
 {
     short flags;
     unsigned short region_cluster_bitvector_index;
-    long first_object;
-    unsigned short object_count;
+    long first_visibility_object_index;
+    unsigned short visibility_object_index_count;
     union
     {
-        struct { render_objects_static_lighting_hierarchy_levels levels; short hierarchy_padding; };
-        struct { long levels_word; short hierarchy_word_padding; };
+        struct { render_objects_static_lighting_hierarchy_levels lod_transparency; short hierarchy_padding; };
+        struct { long lod_transparency_word; short hierarchy_word_padding; };
     };
 };
 #pragma pack(pop)
@@ -80,7 +80,7 @@ struct s_visible_instance_list
         s_cluster_reference cluster_reference;
         struct { signed char bsp_index; unsigned char cluster_index; };
     };
-    unsigned short unknown;
+    unsigned short zone_index;
     short subpart_index;
     unsigned short first_instance;
     unsigned short instance_count;
@@ -100,7 +100,7 @@ struct s_visible_clusters
 {
     short flags;
     s_cluster_reference cluster_reference;
-    short pad4;
+    short zone_index;
     unsigned short region_cluster;
     unsigned short mesh_index;
     unsigned long *part_bitvector;
@@ -117,14 +117,14 @@ struct s_visible_items
     simple_list<s_visible_clusters, 348> clusters;
     simple_list<long, 50> objects_to_render;
     simple_list<long, 6> skies;
-    long instance_visibility[512];
-    unsigned short instance_visibility_count;
-    unsigned short instance_visibility_bit_count;
+    long visible_subpart_bitvector[512];
+    unsigned short visible_subpart_bitvector_count;
+    unsigned short visibility_region_cluster_bitvector_count;
     unsigned long region_cluster_bitvectors[512][4];
 };
 
 typedef char visible_hierarchy_size[(sizeof(s_object_hierarchy) == 0x10) ? 1 : -1];
-typedef char visible_hierarchy_levels_offset[(offsetof(s_object_hierarchy, levels) == 0xa) ? 1 : -1];
+typedef char visible_hierarchy_lod_transparency_offset[(offsetof(s_object_hierarchy, lod_transparency) == 0xa) ? 1 : -1];
 typedef char visible_object_size[(sizeof(void *) != 4 || ((sizeof(s_object_visibility) == 0x58))) ? 1 : -1];
 typedef char visible_object_flags_offset[(sizeof(void *) != 4 || offsetof(s_object_visibility, render_setup) +
     offsetof(s_render_objects_static_lighting_setup, flags) == 0x54) ? 1 : -1];

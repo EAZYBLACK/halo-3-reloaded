@@ -31,14 +31,14 @@ struct s_networking_join_data {
   s_network_session_remote_session_join_data queued_group_join;
   long group_join_result;
   union {
-    unsigned char join_payload[0x1d0 - 0xf4];
+    unsigned char requested_payload[0x1d0 - 0xf4];
     struct {
       long group_join_state;
       s_matchmaking_search_party_properties search_properties;
     };
   };
-  bool request_group_disband;
-  long group_disband_type;
+  bool request_leave_group;
+  long requested_group_to_leave;
   e_network_join_queue_mode join_queue_mode;
   long join_queue_entry_count;
   long membership_peer_count;

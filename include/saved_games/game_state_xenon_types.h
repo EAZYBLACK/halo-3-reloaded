@@ -12,17 +12,17 @@ struct s_xenon_game_state_file
         header.source_path[0] = false;
         header.build[0] = 0;
         header.name[0] = 0;
-        header.scenario_path[0] = 0;
-        header.copyright[0] = 0;
+        header.tag_path[0] = 0;
+        header.creator_name[0] = 0;
         header.checksums.game_state_xenon_checksum_zero();
     }
-    void *file_handle;
+    void *handle;
     union
     {
         char buffer[0x3000];
         s_cache_file_header header;
     };
-    long io_file_index;
+    long bulk_read_handle;
     void *overlapped_handle;
 };
 
@@ -50,6 +50,6 @@ struct s_xenon_game_state_globals : s_xenon_game_state_globals_base
 
 typedef char xenon_game_state_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_xenon_game_state_file) == 0x3010))) ? 1 : -1];
 typedef char xenon_game_state_file_header_offset_check[(offsetof(s_xenon_game_state_file, header) == 8) ? 1 : -1];
-typedef char xenon_game_state_file_io_index_offset_check[(offsetof(s_xenon_game_state_file, io_file_index) == 0x3008) ? 1 : -1];
+typedef char xenon_game_state_file_io_index_offset_check[(offsetof(s_xenon_game_state_file, bulk_read_handle) == 0x3008) ? 1 : -1];
 
 #endif

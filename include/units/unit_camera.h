@@ -16,12 +16,12 @@ struct s_unit_camera_track
 
 struct s_unit_camera_acceleration_axis
 {
+    float k;
     float scale;
-    float magnitude;
-    float exponent;
+    float power;
     float maximum;
-    float aligned_scale;
-    float unaligned_scale;
+    float camera_scale_axial;
+    float camera_scale_perpendicular;
 };
 
 struct s_unit_camera_acceleration

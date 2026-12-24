@@ -11,7 +11,7 @@ struct s_model_widget_block;
 struct s_model_widget_definition;
 struct s_gui_model_widget_render_data : s_gui_widget_render_data
 {
-    long object_index;
+    long unit_index;
     s_player_appearance player_appearance;
     real_point3d camera_position;
     real_vector3d camera_up;
@@ -27,15 +27,15 @@ typedef char model_widget_render_tint_offset[(offsetof(s_gui_model_widget_render
 // pointers at runtime; the rest of each 12-byte block slot is never read.
 struct s_runtime_model_widget_element
 {
-    long identifier;
-    float field_of_view;
-    float lower;
-    float upper;
-    float scale;
-    float height_lower;
-    float height_upper;
-    float height_scale;
-    float rotation_scale;
+    long name;
+    float camera_fov_degrees;
+    float initial_camera_radial_offset;
+    float final_camera_radial_offset;
+    float camera_radial_step_size;
+    float initial_camera_vertical_offset;
+    float final_camera_vertical_offset;
+    float camera_vertical_step_size;
+    float camera_rotational_step_size_degrees;
     const c_function_definition *distance_function;
     long pad28;
     long pad2c;

@@ -175,14 +175,14 @@ bool aim_assist_targeting_decode(c_bitstream *packet, s_aim_assist_targeting_res
         if (result->flags & 4)
             packet->read_vector("lead-vector", &result->lead_vector, k_simulation_encoding_lead_vector_minimum_magnitude,
                 k_simulation_encoding_lead_vector_maximum_magnitude, 8);
-        result->target_object_index = packet->read_integer("target-object", 32);
-        if (result->target_object_index != NONE && packet->read_bool("model-target-exists"))
+        result->object_index = packet->read_integer("target-object", 32);
+        if (result->object_index != NONE && packet->read_bool("model-target-exists"))
             result->model_target = packet->read_integer("model-target", 5);
     }
     if (packet->read_bool("target-player-exists"))
     {
         long absolute_player_index = packet->read_integer("target-player", 4);
-        result->target_player_index = player_index_from_absolute_player_index(absolute_player_index);
+        result->player_index = player_index_from_absolute_player_index(absolute_player_index);
     }
     return success;
 }
@@ -315,13 +315,13 @@ extern "C" {
 // @address 0xb25f0 ?player_action_encode@@YAXPAVc_bitstream@@PBUplayer_action@@@Z
 void player_action_encode(c_bitstream *bitstream, const player_action *action)
 {
-    bitstream->write_integer("control-flags", action->unit_valid, 1);
-    if (action->unit_valid == 1)
-        bitstream->write_integer("action-flags", action->unit_flags, 4);
-    bitstream->write_integer("turn", action->flags, 32);
+    bitstream->write_integer("control-flags", action->control_context, 1);
+    if (action->control_context == 1)
+        bitstream->write_integer("action-flags", action->control_context_identifier, 4);
+    bitstream->write_integer("turn", action->control_flags, 32);
     bitstream->write_integer("triggers", action->action_flags, 14);
-    bitstream->write_quantized_real("yaw", action->facing.yaw, 0.0f, 6.2831855f, 13, false, false);
-    bitstream->write_quantized_real("pitch", action->facing.pitch, -3.1415927f, 3.1415927f, 12, false, false);
+    bitstream->write_quantized_real("yaw", action->desired_facing_angles.yaw, 0.0f, 6.2831855f, 13, false, false);
+    bitstream->write_quantized_real("pitch", action->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
     bitstream->write_quantized_real("throttle-x", action->move.x, -1.0f, 1.0f, 5, true, false);
     bitstream->write_quantized_real("throttle-y", action->move.y, -1.0f, 1.0f, 5, true, false);
     bitstream->write_bool("map-editor-rotation-valid", action->map_editor_rotation_valid);
@@ -351,7 +351,7 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
             break;
         case 1:
         case 9:
-            bitstream->write_integer("interaction-pickup-flags", action->action_context.interaction.weapon_flags, 4);
+            bitstream->write_integer("interaction-pickup-flags", action->action_context.interaction.pick_up_flags, 4);
             break;
         }
     }
@@ -359,7 +359,7 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
     if (action->action_context.melee_target_unit != -1)
         bitstream->write_integer("melee-target-unit", action->action_context.melee_target_unit, 32);
     aim_assist_targeting_encode(bitstream, &action->aim_assist);
-    bitstream->write_bool("velocity-exceeds-motion-tracker-threshold", action->velocity_exceeds_motion_tracker_threshold);
+    bitstream->write_bool("velocity-exceeds-motion-tracker-threshold", action->player_velocity_exceeds_motion_sensor_threshold);
 }
 
 // @address 0xb2c90 ?player_action_decode@@YA_NPAVc_bitstream@@PAUplayer_action@@@Z
@@ -367,13 +367,13 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
 {
     bool success = true;
     player_action_clear(action);
-    action->unit_valid = bitstream->read_integer("control-flags", 1);
-    if (action->unit_valid == 1)
-        action->unit_flags = (unsigned char)bitstream->read_integer("action-flags", 4);
-    action->flags = bitstream->read_integer("turn", 32);
+    action->control_context = bitstream->read_integer("control-flags", 1);
+    if (action->control_context == 1)
+        action->control_context_identifier = (unsigned char)bitstream->read_integer("action-flags", 4);
+    action->control_flags = bitstream->read_integer("turn", 32);
     action->action_flags = (unsigned short)bitstream->read_integer("triggers", 14);
-    action->facing.yaw = bitstream->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
-    action->facing.pitch = bitstream->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
+    action->desired_facing_angles.yaw = bitstream->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
+    action->desired_facing_angles.pitch = bitstream->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
     action->move.x = bitstream->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
     action->move.y = bitstream->read_quantized_real("throttle-y", -1.0f, 1.0f, 5, true);
     action->map_editor_rotation_valid = bitstream->read_bool("map-editor-rotation-valid");
@@ -404,7 +404,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
             break;
         case 1:
         case 9:
-            action->action_context.interaction.weapon_flags = (unsigned char)bitstream->read_integer("interaction-pickup-flags", 4);
+            action->action_context.interaction.pick_up_flags = (unsigned char)bitstream->read_integer("interaction-pickup-flags", 4);
             break;
         }
     }
@@ -417,7 +417,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
     else
         action->action_context.melee_target_unit = NONE;
     aim_assist_targeting_decode(bitstream, &action->aim_assist);
-    action->velocity_exceeds_motion_tracker_threshold = bitstream->read_bool("velocity-exceeds-motion-tracker-threshold");
+    action->player_velocity_exceeds_motion_sensor_threshold = bitstream->read_bool("velocity-exceeds-motion-tracker-threshold");
     success = success && player_is_action_valid(action);
     return success;
 }
@@ -428,9 +428,9 @@ bool player_action_compare(const player_action *action1, player_action *action2)
     const s_aim_assist_targeting_result *state1 = &action1->aim_assist;
     s_aim_assist_targeting_result *state2 = &action2->aim_assist;
     bool result = true;
-    result = result && c_bitstream::compare_quantized_reals(action1->facing.yaw, action2->facing.yaw,
+    result = result && c_bitstream::compare_quantized_reals(action1->desired_facing_angles.yaw, action2->desired_facing_angles.yaw,
         0.0f, 6.2831855f, 13, false, true);
-    result = result && c_bitstream::compare_quantized_reals(action1->facing.pitch, action2->facing.pitch,
+    result = result && c_bitstream::compare_quantized_reals(action1->desired_facing_angles.pitch, action2->desired_facing_angles.pitch,
         -3.1415927f, 3.1415927f, 12, false, false);
     result = result && c_bitstream::compare_quantized_reals(action1->move.x, action2->move.x,
         -1.0f, 1.0f, 5, true, false);
@@ -456,7 +456,7 @@ bool player_action_compare(const player_action *action1, player_action *action2)
         k_simulation_encoding_lead_vector_minimum_magnitude, k_simulation_encoding_lead_vector_maximum_magnitude, 8);
     if (result)
     {
-        action2->facing = action1->facing;
+        action2->desired_facing_angles = action1->desired_facing_angles;
         action2->move = action1->move;
         action2->primary = action1->primary;
         action2->secondary = action1->secondary;
@@ -613,7 +613,7 @@ bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *contro
 {
     bitstream->write_integer("animation-seat", control->animation_seat, 32);
     bitstream->write_integer("animation-speed", control->aiming_speed, 32);
-    bitstream->write_integer("weapon-set-id", control->weapon_set_id, 32);
+    bitstream->write_integer("weapon-set-id", control->set_identifier, 32);
     bitstream->write_raw_data("weapon-set-indices", control->weapon_set_indices, 16);
     bitstream->write_integer("grenade-index", control->grenade_index, 32);
     bitstream->write_integer("zoom-level", control->zoom_level, 32);
@@ -627,7 +627,7 @@ bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *contro
     simulation_encoding_write_unit_vector(bitstream, &control->aiming);
     simulation_encoding_write_unit_vector(bitstream, &control->looking);
     simulation_write_quantized_position(bitstream, &control->gaze_position, 16, false, 0);
-    bitstream->write_raw_data("aim-assist-data", control->aim_assist_data, 288);
+    bitstream->write_raw_data("aim-assist-data", control->aim_assist_data_bytes, 288);
     return !bitstream->error_occurred();
 }
 
@@ -635,7 +635,7 @@ bool unit_control_decode(c_bitstream *bitstream, unit_control_data *control)
 {
     control->animation_seat = bitstream->read_integer("animation-seat", 32);
     control->aiming_speed = (short)bitstream->read_integer("animation-speed", 32);
-    control->weapon_set_id = (short)bitstream->read_integer("weapon-set-id", 32);
+    control->set_identifier = (short)bitstream->read_integer("weapon-set-id", 32);
     simulation_encoding_read_bits(bitstream, control->weapon_set_indices, 16);
     control->grenade_index = (short)bitstream->read_integer("grenade-index", 32);
     control->zoom_level = (short)bitstream->read_integer("zoom-level", 32);
@@ -649,7 +649,7 @@ bool unit_control_decode(c_bitstream *bitstream, unit_control_data *control)
     simulation_encoding_read_unit_vector(bitstream, &control->aiming);
     simulation_encoding_read_unit_vector(bitstream, &control->looking);
     ::simulation_read_quantized_position(bitstream, &control->gaze_position, 16, 0);
-    bitstream->read_raw_data("aim-assist-data", control->aim_assist_data, 288);
+    bitstream->read_raw_data("aim-assist-data", control->aim_assist_data_bytes, 288);
     return !bitstream->error_occurred();
 }
 

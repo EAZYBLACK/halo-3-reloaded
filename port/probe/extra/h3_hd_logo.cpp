@@ -118,11 +118,11 @@ bool scan_mainmenu_for_logo_tags()
         && __builtin_bswap32(disk_header.header_signature) == k_cache_file_header_signature
         && __builtin_bswap32(disk_header.version) == k_cache_file_version;
     if (ok) {
-        count = __builtin_bswap32(disk_header.tag_name_count);
-        size = __builtin_bswap32(disk_header.tag_name_buffer_size);
+        count = __builtin_bswap32(disk_header.debug_tag_name_count);
+        size = __builtin_bswap32(disk_header.debug_tag_name_data_size);
         const unsigned long base = __builtin_bswap32(disk_header.section_address_to_offsets[0]);
-        const unsigned long indices_at = base + __builtin_bswap32(disk_header.tag_name_indices_offset);
-        const unsigned long names_at = base + __builtin_bswap32(disk_header.tag_name_buffer_offset);
+        const unsigned long indices_at = base + __builtin_bswap32(disk_header.debug_tag_name_index_offset);
+        const unsigned long names_at = base + __builtin_bswap32(disk_header.debug_tag_name_data_offset);
         const unsigned long index_bytes = count * sizeof(*offsets);
         const unsigned long file_size = file_get_eof(&file);
         ok = count > 0 && count <= 0x10000 && size > 0

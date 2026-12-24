@@ -26,7 +26,7 @@ struct weapons_create_projectile {
 struct projectile_definition {
     unsigned char reporting_type;
     long targeting_flags;
-    struct { int count; } conical_distribution;
+    struct { int count; } conical_projection;
     float initial_velocity;
 } projectile_def;
 #ifdef REPLAY_HANDS
@@ -34,24 +34,24 @@ projectile_definition other_projectile_def;
 #endif
 struct vehicle_definition { unsigned long flags; } vehicle_def;
 struct cache_file_tag_instance { void *definition; } global_tag_instances[12];
-struct actor_datum { long combat_aim_mode; } actor;
+struct actor_datum { long fire_state; } actor;
 int actor_data;
 template<class T> T *datum_get(int,long) { return &actor; }
 // Match the direct and flat views read in the launch loop.
 struct weapons_unit_datum_flat_view {
     object_datum object;
-    long player_index, actor_index, gunner_object_index, parent_seat_index;
+    long player_index, actor_index, weapon_control_unit_index, parent_seat_index;
     decltype(unit_datum::unit.current_weapon_set) current_weapon_set;
     long weapon_object_indices[4];
     short current_weapon_index, secondary_weapon_index, current_weapon_indices[2];
 #ifdef REPLAY_HANDS
     unsigned char dual_error_ticks[2];
 #endif
-    s_aim_assist_targeting_result targeting;
+    s_aim_assist_targeting_result aim_assist_data;
 };
 static_assert(sizeof(weapons_unit_datum_flat_view)==sizeof(unit_datum));
 using e_object_type = unsigned long;
-struct { struct { int simulation_type, game_mode; } options; } simulation, *game_globals = &simulation;
+struct { struct { int game_simulation, game_mode; } options; } simulation, *game_globals = &simulation;
 template<class T,int N> struct c_static_array {
     T data[N];
     int get_count() const { return N; }
@@ -87,8 +87,8 @@ weapon_definition *weapon_definition_get(long index) {
     return reinterpret_cast<weapon_definition *>(&projectile_def);
 }
 auto tls_game_globals() { return game_globals; }
-bool game_is_predicted() { return simulation.options.simulation_type==4; }
-bool game_is_distributed() { return simulation.options.simulation_type==4 || simulation.options.simulation_type==5; }
+bool game_is_predicted() { return simulation.options.game_simulation==4; }
+bool game_is_distributed() { return simulation.options.game_simulation==4 || simulation.options.game_simulation==5; }
 bool weapons_create_unit_is_dual_wielding(long) { return world.paired; }
 unsigned char weapons_create_reporting_info(unsigned char type, unsigned char mods) { return (type<<2)|mods; }
 #ifdef TRIGGER_TO_SCORE

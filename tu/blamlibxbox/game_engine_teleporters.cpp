@@ -428,14 +428,14 @@ extern "C" void teleporter_update_players_in_area(c_teleporter_area *area)
                 if (teleporter_teleport_object(area, receiver, player->unit_index))
                 {
                     s_game_engine_event_data event;
-                    event.type = 0;
+                    event.event_type = 0;
                     event.event = 22;
                     event.identifier = -1;
                     event.cause_team_index = -1;
                     event.effect_player_index = -1;
                     event.effect_team_index = -1;
                     event.event_quantity = 0;
-                    event.data_word = -1;
+                    event.territory_index = -1;
                     event.cause_player_index = player_index;
                     event.audience_player_index = player_index;
                     game_engine_send_event(&event);
@@ -514,7 +514,7 @@ void teleporter_update_vehicles(c_teleporter_area *area)
             unit_datum *object = teleporter_get_object_datum(object_index);
             if (object->object.parent != -1)
                 continue;
-            long driver_index = object->unit.driver_object_index;
+            long driver_index = object->unit.motion_control_unit_index;
             if (driver_index == -1)
                 continue;
             unit_datum *driver = teleporter_get_object_datum(driver_index);
@@ -1106,9 +1106,9 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *area, c_t
                 player_increment_teleport_counter(player_index);
                 simulation_action_game_engine_player_update((short)player_index, 0x10000);
             }
-            else if (player_object->object.identifier.m_type == 1 && player_object->object.parent == -1 && player_object->unit.driver_object_index != -1)
+            else if (player_object->object.identifier.m_type == 1 && player_object->object.parent == -1 && player_object->unit.motion_control_unit_index != -1)
             {
-                long driver_player_index = teleporter_get_object_datum(player_object->unit.driver_object_index)->unit.player_index;
+                long driver_player_index = teleporter_get_object_datum(player_object->unit.motion_control_unit_index)->unit.player_index;
                 if (driver_player_index != -1)
                 {
                     float zero = k_teleporter_zero;

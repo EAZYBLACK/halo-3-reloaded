@@ -577,7 +577,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
             long user_index = controller->user_index;
             if (user_index != -1)
             {
-                long player_index = tls_player_mapping_globals()->player_user_mapping[user_index];
+                long player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
                 if (player_index != -1)
                 {
                     game_engine_sandbox_editor_action action;
@@ -586,11 +586,11 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
                         unsigned int count = 8;
                         do { *p++ = 0; } while (--count);
                     }
-                    action.action = 0;
-                    action.definition_index = object.object_definition_index;
-                    action.player_index = player_index & 0xffff;
+                    action.type = 0;
+                    action.object_definition_index = object.object_definition_index;
+                    action.player_absolute_index = player_index & 0xffff;
                     s_sandbox_globals *sandbox = &globals->sandbox;
-                    action.position = sandbox->cursor_position[action.player_index];
+                    action.position = sandbox->cursor_position[action.player_absolute_index];
                     simulation_queue_editor_action_insert(&action);
                 }
             }
@@ -918,7 +918,7 @@ static __forceinline long gui_screen_sandbox_menu_player_from_user(long user)
 {
     long player = -1;
     if (user != -1)
-        player = tls_player_mapping_globals()->player_user_mapping[user];
+        player = tls_player_mapping_globals()->input_user_player_mapping[user];
     return player;
 }
 // @address 0x4be760 ?handle_global_messages@c_sandbox_budget_summary_screen_widget@@SA_NPBVc_controller_input_message@@@Z
@@ -1032,7 +1032,7 @@ static __forceinline long gui_screen_sandbox_menu_controller_player(const c_cont
     long result;
     long user_index;
     if (input && (user_index = input->user_index) != -1)
-        result = tls_player_mapping_globals()->player_user_mapping[user_index];
+        result = tls_player_mapping_globals()->input_user_player_mapping[user_index];
     else
         result = -1;
     return result;
@@ -1099,29 +1099,29 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                 unsigned int count = 8;
                 do { *p++ = 0; } while (--count);
             }
-            action.definition_index = quota->object_definition_index;
-            action.minimum_count = quota->minimum_count;
-            action.maximum_count = quota->maximum_count;
-            action.action = 6;
-            action.player_index = player_index & 0xffff;
+            action.object_definition_index = quota->object_definition_index;
+            action.quota_min = quota->minimum_count;
+            action.quota_max = quota->maximum_count;
+            action.type = 6;
+            action.player_absolute_index = player_index & 0xffff;
             switch (name)
             {
             case _sandbox_menu_string_budget_minumum:
             {
                 long value;
                 view->get_integer_value(handle, _string_id_value, &value);
-                action.minimum_count = (unsigned char)value;
+                action.quota_min = (unsigned char)value;
             }
             break;
             case _sandbox_menu_string_budget_maximum:
             {
                 long value;
                 view->get_integer_value(handle, _string_id_value, &value);
-                action.maximum_count = (unsigned char)value;
+                action.quota_max = (unsigned char)value;
             }
             break;
             }
-            if (action.maximum_count != quota->maximum_count || action.minimum_count != quota->minimum_count)
+            if (action.quota_max != quota->maximum_count || action.quota_min != quota->minimum_count)
                 simulation_queue_editor_action_insert(&action);
         }
         item->handle_widget_back_out();

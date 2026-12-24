@@ -14,14 +14,14 @@ struct s_weapon_barrel_definition {
 struct weapon_definition { long barrel_count; s_weapon_barrel_definition barrels[2]; } definition;
 struct weapon_datum {
     long definition_index,tracked_object_index,tracked_model_target_index;
-    struct { bool owner_relation; long unit_object_index; struct { long definition_index; } object; } item;
+    struct { bool inventory_state; long inventory_unit_index; struct { long definition_index; } object; } item;
 } weapon;
 struct unit_datum {
     struct { long damage_flags; struct { long type; long get_type() { return type; } } identifier; } object;
     struct {
-        long gunner_object_index,driver_object_index,player_index,actor_index;
+        long weapon_control_unit_index,motion_control_unit_index,player_index,actor_index;
         long current_weapon_indices[2],weapon_object_indices[4];
-        s_aim_assist_targeting_result targeting;
+        s_aim_assist_targeting_result aim_assist_data;
         real_vector3d aiming_vector;
     } unit;
 } owner, gunner;
@@ -30,7 +30,7 @@ struct object_datum { struct { long size,offset; } node_matrices; real_matrix4x3
 struct s_object_header { int object_type; void *datum; } headers[5];
 struct s_data_array { s_object_header *data; } storage{headers}, *object_header_data=&storage;
 struct Tag { weapon_definition *definition; } global_tag_instances[1]={{&definition}};
-struct game_options { int game_simulation,simulation_type,game_mode; };
+struct game_options { int game_simulation,game_mode; };
 struct game_globals_storage { game_options options; } game;
 struct Time { int time; } clock_data;
 struct Config { struct { long delay_msec; } event_relevance[3]; } g_network_configuration{{{17}}};
@@ -92,10 +92,10 @@ long simulation_object_get_authoritative_entity_internal(long i,bool) { return i
 long simulation_entity_get_gamestate_index(long i) { return input.lost_target && i%100==3 ? NONE : 10+i%100; }
 long simulation_gamestate_entity_get_object_index(long i) { return i>=11 && i<=14 ? i-10 : NONE; }
 void simulation_game_build_predicted_aim_assist(const s_aim_assist_targeting_result *a,s_player_predicted_aim_assist *p) {
-    p->entity_index=a->target_object_index;
+    p->entity_index=a->object_index;
 }
 void simulation_game_reconstruct_predicted_aim_assist(const s_player_predicted_aim_assist *p,s_aim_assist_targeting_result *a) {
-    a->target_object_index=p->entity_index;
+    a->object_index=p->entity_index;
 }
 void simulation_event_build_entity_reference_indices(long n,const long *references,long *indices,long cap) {
     assert(n==1 && cap==2);
@@ -198,7 +198,7 @@ struct s_effect_creation_data {
         void clear() { value=0; }
         void set(int i,bool b) { assert(b); value|=1<<i; }
     } m_flags;
-    long structure_bsp_index,node_index,effect_vector_count,definition_index;
+    long object_index,node_index,effect_vector_count,definition_index;
     float scale_a,scale_b;
     s_effect_vector *effect_vectors;
 };
@@ -215,7 +215,7 @@ void material_effect_find_effects(bool,const real_point3d *,long,c_global_materi
 }
 void effect_new_from_creation_data(s_effect_creation_data *d) {
     assert(d->effect_vector_count==7 && seen.effects<4);
-    seen.object=(d->m_flags.value&1) ? d->structure_bsp_index : NONE;
+    seen.object=(d->m_flags.value&1) ? d->object_index : NONE;
     seen.deterministic+=(d->m_flags.value>>1)&1;
     seen.effect_ids[seen.effects++]=d->definition_index;
 }

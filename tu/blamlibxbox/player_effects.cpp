@@ -105,23 +105,23 @@ static __forceinline void rumble_player_clear(long user_index)
     s_rumble_player *player = &((s_rumble_globals *)g_rumble_globals)->players[user_index];
     memset(player, 0, sizeof(*player));
     for (long index = 0; index < 8; ++index) {
-        player->entries[index].rumble_index = NONE;
-        player->entries[index].rumble_type = NONE;
-        player->entries[index].intensity = 1.0f;
+        player->entries[index].damage_response_index = NONE;
+        player->entries[index].class_index = NONE;
+        player->entries[index].rumble_scale = 1.0f;
     }
 }
 // @address 0x12a788 ?player_effect_update@@YAXXZ
 void player_effect_update()
 {
-    if (((s_player_effect_globals *)g_player_effect_globals)->player_effect_index != NONE &&
-        game_time_get() - ((s_player_effect_globals *)g_player_effect_globals)->fade_start_time
-            > ((s_player_effect_globals *)g_player_effect_globals)->player_effect_index &&
-        !((s_player_effect_globals *)g_player_effect_globals)->fade_out)
-        ((s_player_effect_globals *)g_player_effect_globals)->player_effect_index = NONE;
+    if (((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks != NONE &&
+        game_time_get() - ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_start_time
+            > ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks &&
+        !((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out)
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = NONE;
     if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 1) {
         s_scripted_player_effect *effect = &((s_player_effect_globals *)g_player_effect_globals)->scripted_effect;
-        if (effect->ticks > 0)
-            --effect->ticks;
+        if (effect->timer > 0)
+            --effect->timer;
         else if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 2) {
             ((s_player_effect_globals *)g_player_effect_globals)->global_flags &= ~1;
             rumble_player_clear_scripted_effect();
@@ -163,7 +163,7 @@ void player_effect_initialize_for_new_map()
 #endif
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
     memset(globals, 0, sizeof(s_player_effect_globals));
-    globals->player_effect_index = NONE;
+    globals->screen_fade_ticks = NONE;
     globals->reference_time = game_time_get();
     const real_rgb_color *black = &global_real_argb_colors[_real_argb_black].rgb;
     g_scripted_player_effect_screen_fade_color = *black;
@@ -350,9 +350,9 @@ void scripted_player_effect_screen_fade_in(float red, float green, float blue, s
         g_scripted_player_effect_screen_fade_color.red = player_effects_pin(red, 0.0f, 1.0f);
         g_scripted_player_effect_screen_fade_color.green = player_effects_pin(green, 0.0f, 1.0f);
         g_scripted_player_effect_screen_fade_color.blue = player_effects_pin(blue, 0.0f, 1.0f);
-        ((s_player_effect_globals *)g_player_effect_globals)->player_effect_index = (short)player_effect_seconds_to_ticks_round(seconds);
-        ((s_player_effect_globals *)g_player_effect_globals)->fade_out = false;
-        ((s_player_effect_globals *)g_player_effect_globals)->fade_start_time = game_time_get();
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = (short)player_effect_seconds_to_ticks_round(seconds);
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out = false;
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_start_time = game_time_get();
     }
 }
 
@@ -364,9 +364,9 @@ void scripted_player_effect_screen_fade_out(float red, float green, float blue, 
         g_scripted_player_effect_screen_fade_color.red = player_effects_pin(red, 0.0f, 1.0f);
         g_scripted_player_effect_screen_fade_color.green = player_effects_pin(green, 0.0f, 1.0f);
         g_scripted_player_effect_screen_fade_color.blue = player_effects_pin(blue, 0.0f, 1.0f);
-        ((s_player_effect_globals *)g_player_effect_globals)->player_effect_index = (short)player_effect_seconds_to_ticks_round(seconds);
-        ((s_player_effect_globals *)g_player_effect_globals)->fade_out = true;
-        ((s_player_effect_globals *)g_player_effect_globals)->fade_start_time = game_time_get();
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = (short)player_effect_seconds_to_ticks_round(seconds);
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out = true;
+        ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_start_time = game_time_get();
     }
 }
 
@@ -392,7 +392,7 @@ void player_effect_get_screen_tint_multiplier(long user_index, real_rgb_color *m
         if (effect->motion_blur_time_left > 0 || (effect->flags & 2)) {
             float scale = 1.0f;
             if (tint->duration > 0.0f)
-                scale = transition_function_evaluate(tint->transition, (float)effect->motion_blur_time_left / tint->duration);
+                scale = transition_function_evaluate(tint->fade_function, (float)effect->motion_blur_time_left / tint->duration);
             multiplier->red = player_effect_tint_multiplier(tint->amount[1], scale);
             multiplier->green = player_effect_tint_multiplier(tint->amount[0], scale);
             multiplier->blue = player_effect_tint_multiplier(tint->amount[2], scale);
@@ -406,14 +406,14 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
 {
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
     flash->intensity = 0.0f;
-    if (globals->player_effect_index != NONE) {
+    if (globals->screen_fade_ticks != NONE) {
         flash->type = 2;
         flash->color.rgb = g_scripted_player_effect_screen_fade_color;
         flash->color.alpha = 1.0f;
-        flash->intensity = globals->player_effect_index > 0
-            ? transition_function_evaluate(5, PIN((float)(game_time_get() - globals->fade_start_time) / (float)globals->player_effect_index, 0.0f, 1.0f))
+        flash->intensity = globals->screen_fade_ticks > 0
+            ? transition_function_evaluate(5, PIN((float)(game_time_get() - globals->screen_fade_start_time) / (float)globals->screen_fade_ticks, 0.0f, 1.0f))
             : 1.0f;
-        if (!globals->fade_out)
+        if (!globals->screen_fading_out)
             flash->intensity = 1.0f - flash->intensity;
         flash->intensity = PIN(flash->intensity, 0.0f, 1.0f);
     } else if (user_index != NONE) {
@@ -685,20 +685,20 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
         g_damage_camera_interpolation[user_index].valid = false;
         float intensity = script->intensity;
         effect = k_real_math_identity_matrix_storage;
-        if (script->ticks > 0) {
-            const float ticks = player_effect_camera_ticks(script->ticks, leftover);
+        if (script->timer > 0) {
+            const float ticks = player_effect_camera_ticks(script->timer, leftover);
             intensity *= (scripted_flags & 2) ? ticks / script->total_ticks : 1.0f - ticks / script->total_ticks;
         }
         intensity = PIN(intensity, 0.0f, 1.0f);
         ((s_rumble_globals *)g_rumble_globals)->scripted_scale = intensity;
         matrix4x3_rotation_from_angles(&effect,
-            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 0, leftover) * script->angles[0] * intensity,
-            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 1, leftover) * script->angles[1] * intensity,
-            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 2, leftover) * script->angles[2] * intensity);
+            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 0, leftover) * script->max_rotation[0] * intensity,
+            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 1, leftover) * script->max_rotation[1] * intensity,
+            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 2, leftover) * script->max_rotation[2] * intensity);
         set_real_point3d(&effect.position,
-            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 3, leftover) * script->position[1] * intensity,
-            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 4, leftover) * script->position[0] * intensity,
-            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 5, leftover) * script->position[2] * intensity);
+            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 3, leftover) * script->max_translation[1] * intensity,
+            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 4, leftover) * script->max_translation[0] * intensity,
+            player_effect_shake_scalar(user_index, k_shake_stream_scripted + 5, leftover) * script->max_translation[2] * intensity);
     } else {
         player_effect_apply_damage_camera_interpolated(user_index, leftover, matrix);
         if (g_chud_cinematic_state->index == -1) return;
@@ -707,11 +707,11 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
         s_cortana_effect_definition *definition
             = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_chud_cinematic_state->index)].definition;
         if (definition->postprocessing.count() && definition->postprocessing.address &&
-            ((s_cortana_effect_postprocessing *)definition->postprocessing.address)->hud_shake_amount.count) {
+            ((s_cortana_effect_postprocessing *)definition->postprocessing.address)->shake_effect.count) {
             real_point2d point; real_point3d offset;
             chud_compute_follower_value_2d(
                 (s_chud_curve_follower_2d *)((s_cortana_effect_postprocessing *)definition->postprocessing.address)
-                    ->hud_shake_amount.address,
+                    ->shake_effect.address,
                 g_chud_cinematic_state->frame, &point, &offset, &offset);
             translation = point.x; rotation = point.y;
         }
@@ -739,16 +739,16 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     if (scripted_flags & 1) {
         float intensity = script->intensity;
         effect = k_real_math_identity_matrix_storage;
-        if (script->ticks > 0)
-            intensity *= (scripted_flags & 2) ? (float)script->ticks / script->total_ticks
-                                              : 1.0f - (float)script->ticks / script->total_ticks;
+        if (script->timer > 0)
+            intensity *= (scripted_flags & 2) ? (float)script->timer / script->total_ticks
+                                              : 1.0f - (float)script->timer / script->total_ticks;
         intensity = PIN(intensity, 0.0f, 1.0f);
         ((s_rumble_globals *)g_rumble_globals)->scripted_scale = intensity;
-        matrix4x3_rotation_from_angles(&effect, player_effect_camera_random() * script->angles[0] * intensity,
-            player_effect_camera_random() * script->angles[1] * intensity, player_effect_camera_random() * script->angles[2] * intensity);
-        set_real_point3d(&effect.position, player_effect_camera_random() * script->position[1] * intensity,
-            player_effect_camera_random() * script->position[0] * intensity,
-            player_effect_camera_random() * script->position[2] * intensity);
+        matrix4x3_rotation_from_angles(&effect, player_effect_camera_random() * script->max_rotation[0] * intensity,
+            player_effect_camera_random() * script->max_rotation[1] * intensity, player_effect_camera_random() * script->max_rotation[2] * intensity);
+        set_real_point3d(&effect.position, player_effect_camera_random() * script->max_translation[1] * intensity,
+            player_effect_camera_random() * script->max_translation[0] * intensity,
+            player_effect_camera_random() * script->max_translation[2] * intensity);
     } else {
         player_effect_datum *user_effect = player_effect_get(user_index);
         player_effect_datum *datum = user_effect;
@@ -789,11 +789,11 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
         s_cortana_effect_definition *definition
             = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_chud_cinematic_state->index)].definition;
         if (definition->postprocessing.count() && definition->postprocessing.address &&
-            ((s_cortana_effect_postprocessing *)definition->postprocessing.address)->hud_shake_amount.count) {
+            ((s_cortana_effect_postprocessing *)definition->postprocessing.address)->shake_effect.count) {
             real_point2d point; real_point3d offset;
             chud_compute_follower_value_2d(
                 (s_chud_curve_follower_2d *)((s_cortana_effect_postprocessing *)definition->postprocessing.address)
-                    ->hud_shake_amount.address,
+                    ->shake_effect.address,
                 g_chud_cinematic_state->frame, &point, &offset, &offset);
             translation = point.x; rotation = point.y;
         }

@@ -51,10 +51,10 @@ typedef char banhammer_controller_highest_skill_offset[(offsetof(s_network_banha
 
 struct s_network_banhammer_map_signatures {    // 0x5178
     bool valid;
-    bool disabled;
-    long last_retry_count;
-    long count;
-    unsigned char signatures[128][256];
+    bool map_file_manifest_failed;
+    long map_file_manifest_attempt_index;
+    long map_file_manifest_entry_count;
+    unsigned char map_file_manifest_entries[128][256];
 };
 struct s_network_banhammer_globals_base
 {

@@ -1117,7 +1117,7 @@ static void rasterizer_tag_shell_surfaces()
         if (!group.surfaces || !group.count)
             continue;
         c_render_surface *view = group.get_specialized_surface((c_rasterizer::e_surface)role);
-        const int views = (group.description.flags & 8) ? 4 : 1;
+        const int views = (group.description.specialization_flags & 8) ? 4 : 1;
         view -= (view - group.surfaces) % views;
         if (view < group.surfaces || view - group.surfaces + views > group.count)
             continue;

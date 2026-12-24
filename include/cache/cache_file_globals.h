@@ -55,8 +55,8 @@ static __forceinline long cache_file_get_global_tag_index(unsigned long group_ta
     long tag_index = -1;
     for (long i = 0; i < g_cache_file_globals.tags_header->global_tag_count; i++)
     {
-        if (g_cache_file_globals.tags_header->global_tags[i].group == group_tag)
-            tag_index = g_cache_file_globals.tags_header->global_tags[i].index;
+        if (g_cache_file_globals.tags_header->global_tags[i].group_tag == group_tag)
+            tag_index = g_cache_file_globals.tags_header->global_tags[i].tag_index;
     }
     return tag_index;
 }

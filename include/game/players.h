@@ -41,7 +41,7 @@ static __forceinline long inl_players_first_active_user(void)
     long result = -1;
     long user_index = 0;
     do {
-        if (players->player_indices[user_index] != -1) {
+        if (players->output_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -62,7 +62,7 @@ static __forceinline long inl_next_active_user(long user_index)
         user_index++;
     for (long index = user_index; index < 4; index++)
     {
-        if (player_mapping_globals->player_indices[index] != -1)
+        if (player_mapping_globals->output_user_player_mapping[index] != -1)
         {
             result = index;
             break;

@@ -15,17 +15,17 @@ struct s_chud_curvature_info {
     float sensor_radius, blip_radius;
     real_vector2d safe_bounds_scale;
     real_vector2d pixel_bounds_inset;
-    float notification_vertical_offset;
-    float state_left_right_vertical_offset;
     float message_anchor_vertical_offset;
     float state_message_vertical_offset;
-    float medal_width, medal_height;
-    float state_text_scale, message_height_scale, message_offset_scale;
-    long message_row_count;
+    float bottom_state_vertical_offset;
+    float bottom_primary_vertical_offset;
+    float medal_scale, medal_width;
+    float state_message_scale, message_height_scale, message_height;
+    long delta_message_count;
 };
 typedef s_chud_curvature_info chud_table_entry;
 typedef char chud_curvature_info_size[(sizeof(s_chud_curvature_info) == 0x60) ? 1 : -1];
-typedef char chud_curvature_info_count_offset[(offsetof(s_chud_curvature_info, message_row_count) == 0x5c) ? 1 : -1];
+typedef char chud_curvature_info_count_offset[(offsetof(s_chud_curvature_info, delta_message_count) == 0x5c) ? 1 : -1];
 
 struct s_chud_draw_globals {
     real_rectangle2d display_bounds;
@@ -57,7 +57,7 @@ extern "C" s_chud_draw_globals g_chud_draw_globals;
 typedef char s_chud_curvature_info_sensor_radius_check[(offsetof(s_chud_curvature_info, sensor_radius) == 0x20) ? 1 : -1];
 typedef char s_chud_curvature_info_safe_bounds_scale_check[(offsetof(s_chud_curvature_info, safe_bounds_scale) == 0x28) ? 1 : -1];
 typedef char s_chud_curvature_info_pixel_bounds_inset_check[(offsetof(s_chud_curvature_info, pixel_bounds_inset) == 0x30) ? 1 : -1];
-typedef char s_chud_curvature_info_notification_vertical_offset_check[(offsetof(s_chud_curvature_info, notification_vertical_offset) == 0x38) ? 1 : -1];
+typedef char s_chud_curvature_info_message_anchor_vertical_offset_check[(offsetof(s_chud_curvature_info, message_anchor_vertical_offset) == 0x38) ? 1 : -1];
 typedef char s_chud_draw_globals_pixel_bounds_check[(offsetof(s_chud_draw_globals, pixel_bounds) == 0x80) ? 1 : -1];
 typedef char s_chud_draw_globals_width_check[(offsetof(s_chud_draw_globals, width) == 0x88) ? 1 : -1];
 typedef char s_chud_draw_globals_curvature_info_check[(offsetof(s_chud_draw_globals, curvature_info) == 0x90) ? 1 : -1];

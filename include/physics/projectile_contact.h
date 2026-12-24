@@ -48,9 +48,9 @@ namespace hit_registration
             collision_bsp_test_vector_result candidate = {};
             if (!collision_bsp_test_vector(flags, (const collision_bsp *)it.bsp, 0, 0, 0,
                     &local_start, &local_segment, nearest, &candidate) ||
-                candidate.fraction * traversal_scale > 1.000001f)
+                candidate.t * traversal_scale > 1.000001f)
                 continue;
-            nearest = candidate.fraction;
+            nearest = candidate.t;
             hit->bsp_result = candidate;
             hit->bsp_reference = it.bsp_reference;
             hit->node_index = (short)node;
@@ -60,7 +60,7 @@ namespace hit_registration
         // Report a contact now. Never rewind the projectile or grant it extra
         // travel. The caller still resolves ties, obstruction and materials.
         if (found)
-            hit->bsp_result.fraction = 0.0f;
+            hit->bsp_result.t = 0.0f;
         return found;
     }
 }

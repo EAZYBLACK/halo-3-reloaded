@@ -258,7 +258,7 @@ s_entry_table *s_gpu_global_vertex_shader<c_contrail_gpu::s_render_vertex_shader
         (s_rasterizer_global_vertex_shader_definition *)((char *)global_tag_instances[(unsigned short)render_method->shared_vertex_shader.index].definition);
     s_tag_block *passes = (s_tag_block *)shader->vertex_types.address;
     s_tag_block *pass = &passes[pass_index];
-    long constant_index = ((s_global_vertex_shader_entry_point *)pass->address)->constant_index;
+    long constant_index = ((s_global_vertex_shader_entry_point *)pass->address)->default_compiled_shader_index;
     c_rasterizer_compiled_vertex_shader *constants = (c_rasterizer_compiled_vertex_shader *)shader->shaders.address;
     c_rasterizer_compiled_vertex_shader *constant = &constants[constant_index];
     return constant ? constant->get_constant_table() : 0;
@@ -540,7 +540,7 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_render_vertex_shader_con
     state.profile_count = (float)profile_count;
     state.uv_tiling_rate = definition->uv_tiling_rate;
     state.uv_scroll_rate = definition->uv_scroll_rate;
-    state.initial = contrail->initial;
+    state.initial = contrail->uv_offset;
     state.time = (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length;
     state.origin = location->origin;
     state.origin_fade_scale = 1.0f / definition->origin_fade_range;
@@ -571,7 +571,7 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_update_vertex_shader_con
     state.profile_count = (float)profile_count;
     state.uv_tiling_rate = definition->uv_tiling_rate;
     state.uv_scroll_rate = definition->uv_scroll_rate;
-    state.initial = contrail->initial;
+    state.initial = contrail->uv_offset;
     state.time = (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length;
     state.origin = location->origin;
     state.origin_fade_scale = 1.0f / definition->origin_fade_range;
@@ -721,7 +721,7 @@ extern "C" long contrail_gpu_new_row(unsigned long allocation_context, long owne
 {
     long result = -1;
     if (((s_data_array *)g_contrail_gpu_row_data)->actual_count + 1
-        <= g_effect_budget_limits->table->blocks[_contrail_gpu_row_budget].limits[(unsigned char)allocation_context].maximum_count) {
+        <= g_effect_budget_limits->table->blocks[_contrail_gpu_row_budget].limits[(unsigned char)allocation_context].budget) {
         long index = ::datum_new((s_data_array *)g_contrail_gpu_row_data);
         c_contrail_gpu::s_row *row = datum_get<c_contrail_gpu::s_row>((s_data_array *)g_contrail_gpu_row_data, index);
         row->lifespan = 0.0f;
@@ -747,9 +747,9 @@ extern "C" void contrail_gpu_destroy(unsigned long handle)
 {
     if (handle != 0xffffffff) {
         s_contrail_chain_element *element = &((s_contrail_chain_element *)g_contrail_chain_data->data)[(unsigned short)handle];
-        contrail_gpu_destroy_links(element->first_link, 1);
-        element->first_link = 0xffffffff;
-        element->link_count = 0;
+        contrail_gpu_destroy_links(element->row_head, 1);
+        element->row_head = 0xffffffff;
+        element->profile_count = 0;
         ::datum_delete(g_contrail_chain_data, handle);
     }
 }
@@ -820,7 +820,7 @@ extern "C" s_entry_table *contrail_gpu_get_constant_table(void)
         (s_rasterizer_global_vertex_shader_definition *)((char *)global_tag_instances[(unsigned short)render_method->shared_vertex_shader.index].definition);
     s_tag_block *passes = (s_tag_block *)shared_shader->vertex_types.address;
     s_tag_block *pass = &passes[pass_index];
-    long constant_index = ((s_global_vertex_shader_entry_point *)pass->address)->constant_index;
+    long constant_index = ((s_global_vertex_shader_entry_point *)pass->address)->default_compiled_shader_index;
     c_rasterizer_compiled_vertex_shader *constants = (c_rasterizer_compiled_vertex_shader *)shared_shader->shaders.address;
     c_rasterizer_compiled_vertex_shader *constant = &constants[constant_index];
     return constant ? constant->get_constant_table() : 0;
@@ -930,9 +930,9 @@ extern "C" void contrail_gpu_set_effect_constants(s_handle *handle, s_gpu_consta
     s_effect_constants constants;
     s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, handle->index);
     s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-    c_light_volume_system *owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->owner_index);
+    c_light_volume_system *owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->parent_system_index);
     contrail_gpu_tag_definition *definition = TAG_GET('ltvl', contrail_gpu_tag_definition, owner->m_definition_index);
-    s_effect_entry *entry = &definition->entries[instance->definition_index];
+    s_effect_entry *entry = &definition->entries[instance->definition_block_index];
     location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
     constants.count.x = (float)entry->count;
     constants.scale.x = entry->scale;
@@ -957,10 +957,10 @@ void c_contrail_gpu::set_shader_functions(c_constant_table *table) const
 {
     s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, contrail_index);
     s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-    c_light_volume_system *effect_owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->owner_index);
+    c_light_volume_system *effect_owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->parent_system_index);
     contrail_gpu_tag_definition *definition =
         TAG_GET('ltvl', contrail_gpu_tag_definition, effect_owner->m_definition_index);
-    s_effect_entry *data = &definition->entries[instance->definition_index];
+    s_effect_entry *data = &definition->entries[instance->definition_block_index];
     ((c_constant_table *)table)->set_scaled(3, data->gpu_functions.count, data->gpu_functions.address);
     ((c_constant_table *)table)->set(4, (unsigned char)data->gpu_colors.count, data->gpu_colors.address);
     ((c_constant_table *)table)->set(5, (unsigned char)data->gpu_properties.count, data->gpu_properties.address);
@@ -1132,7 +1132,7 @@ void c_contrail_gpu::frame_advance(s_object_14 *states)
     if (count > 0) {
         contrail_states_set_definition((s_object_14 *)states,
             (s_definition_14 *)&((c_light_volume_system *)g_particle_instance_owner_data->data)
-            [(unsigned short)((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index].owner_index]);
+            [(unsigned short)((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index].parent_system_index]);
         s_effect_contrail_location *location = &((s_effect_contrail_location *)g_particle_instance_location_data->data)
             [(unsigned short)instance->location_index];
         if (location != states->location) {
@@ -1414,7 +1414,7 @@ void c_contrail_gpu::queue_profile(unsigned long queue_context, const c_contrail
 {
     unsigned long allocation = queue_context & 0xff;
     unsigned long index = x_queued_buffer_system.next->count;
-    if (index + 1 <= g_effect_budget_limits->table->blocks[_contrail_gpu_profile_budget].limits[allocation].maximum_count && profile_count < 128) {
+    if (index + 1 <= g_effect_budget_limits->table->blocks[_contrail_gpu_profile_budget].limits[allocation].budget && profile_count < 128) {
         unsigned long profile_address = allocate_profile(queue_context, profile);
         if (profile_address != -1) {
             if (temporary)

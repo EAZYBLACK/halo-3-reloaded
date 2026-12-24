@@ -538,7 +538,7 @@ extern "C" unsigned char main_has_pending_state_changes(void)
         if (main_globals.request58 != 0) break;
         if ((unsigned char)saved_film_is_update_pending() != 0) break;
         if (main_globals.play_requested != 0) break;
-        if (game_state_globals.compressed.acquire_requested != 0) break;
+        if (game_state_globals.compressed.lock_pending != 0) break;
         if (main_globals.stop_requested != 0) break;
         if (main_globals.active_flag != 0) break;
         if (main_globals.secondary_flag != 0) break;
@@ -1442,7 +1442,7 @@ extern "C" bool main_crash_get_upload_status(char *buffer, long buffer_size)
 // @address 0x1f49a0 main_crash_set_user_input_finished
 extern "C" void main_crash_set_user_input_finished(bool, void *)
 {
-    g_main_crash_report_globals.finished = true;
+    g_main_crash_report_globals.upload_completed = true;
 }
 
 
@@ -1468,17 +1468,17 @@ extern "C" void main_crash_initialize_upload(void)
     s_progress_globals *globals = &progress_globals;
     if (globals->currently_valid)
     {
-        globals->last_percentage = 0;
-        globals->last_update_time = tick;
+        globals->last_progress = 0;
+        globals->last_milliseconds = tick;
         if (!globals->disable_callbacks)
         {
             if (globals->custom_callbacks.progress_update_proc != NULL)
             {
-                globals->custom_callbacks.progress_update_proc(globals->description, 0, 0, globals->custom_callbacks.progress_data);
+                globals->custom_callbacks.progress_update_proc(globals->description, 0, 0, globals->custom_callbacks.user_data);
             }
             else if (globals->default_callbacks.progress_update_proc != NULL)
             {
-                globals->default_callbacks.progress_update_proc(globals->description, 0, 0, globals->default_callbacks.progress_data);
+                globals->default_callbacks.progress_update_proc(globals->description, 0, 0, globals->default_callbacks.user_data);
             }
         }
     }
@@ -1543,8 +1543,8 @@ extern "C" int main_crash_update_user_input_file()
     writer.buffer = writer.m_buffer;
     writer.buffer_size = sizeof(writer.m_buffer);
     writer.buffer_position = 0;
-    g_main_crash_report_globals.user_input[1023] = 0;
-    bool written = opened && buffered_file_write(&writer, g_main_crash_report_globals.user_input, strlen(g_main_crash_report_globals.user_input));
+    g_main_crash_report_globals.buffer[1023] = 0;
+    bool written = opened && buffered_file_write(&writer, g_main_crash_report_globals.buffer, strlen(g_main_crash_report_globals.buffer));
     success = written && buffered_file_writer_flush(&writer);
     file_close(&reference);
     return success;
@@ -1552,12 +1552,12 @@ extern "C" int main_crash_update_user_input_file()
 
 extern "C" void main_crash_set_user_input(const char *source, long size)
 {
-    char *destination = g_main_crash_report_globals.user_input;
+    char *destination = g_main_crash_report_globals.buffer;
     strncpy(destination, source, size);
-    g_main_crash_report_globals.user_input[size - 1] = 0;
+    g_main_crash_report_globals.buffer[size - 1] = 0;
     main_crash_update_user_input_file();
     c_main_crash_report_path crash_report_path;
-    g_main_crash_report_globals.user_input_available = true;
+    g_main_crash_report_globals.upload_in_progress = true;
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
         "crash_user_input.txt");
     bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, NULL, main_crash_set_user_input_finished, NULL);
@@ -2128,7 +2128,7 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     long global_rank = 0;
     long global_grade = 0;
     entry->hopper_identifier = hopper->get_hopper_identifier();
-    entry->hopper_rank_index = hopper->get_hopper_configuration()->image_index;
+    entry->hopper_rank_index = hopper->get_hopper_configuration()->xlast_index;
     multiplayer_game_hopper_get_player_experience_ranks(player, &global_experience, &global_rank, &global_grade,
         &entry->hopper_experience, &entry->hopper_rank, &entry->hopper_grade);
     entry->games_completed = player->client.hopper_statistics.games_completed;
@@ -2184,7 +2184,7 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
             long rank_grade = (entry->hopper_rank << 2) | entry->hopper_grade;
             const s_player_profile_hopper_rank *saved = &player_profile->last_played.hopper_ranks[entry->hopper_rank_index];
-            long saved_rank_grade = saved->rank_grade;
+            long saved_rank_grade = saved->best_rank_index;
             if ((unsigned short)saved->hopper_identifier != entry->hopper_identifier) {
                 player_profile->set_hopper_rank(entry->hopper_rank_index, entry->hopper_identifier, 0, true);
                 saved_rank_grade = 0;
@@ -2869,7 +2869,7 @@ static __forceinline long main_loop_first_active_user()
 {
     long result = -1;
     for (long i = 0; i < 4; ++i)
-        if (tls_player_mapping_globals()->player_indices[i] != -1)
+        if (tls_player_mapping_globals()->output_user_player_mapping[i] != -1)
         {
             result = i;
             break;
@@ -2900,7 +2900,7 @@ static __forceinline void closed_caption_update()
         s_closed_caption_entry *caption = &g_closed_caption_globals.captions[index];
         if (caption->flags & 1)
         {
-            unsigned long elapsed = current_time - caption->creation_time;
+            unsigned long elapsed = current_time - caption->entry_time_milliseconds;
             if (elapsed >= 5000)
                 memset(caption, 0, sizeof(*caption));
         }
@@ -3415,7 +3415,7 @@ void main_loop_process_global_state_changes()
         game_state_load_from_compressed_buffer(&game_state_globals.compressed, 1, 1, 0);
         main_globals.play_requested = 0;
     }
-    if (game_state_globals.compressed.acquire_requested != 0)
+    if (game_state_globals.compressed.lock_pending != 0)
         game_state_try_and_get_compressed_buffer(&game_state_globals.compressed);
     if (main_globals.stop_requested != 0)
         main_globals.stop_requested = 0;
@@ -3737,7 +3737,7 @@ extern "C" void main_demand_update()
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
         s_tag_resource_cache_external_access_tables tables = { &manager->m_external_access, 0 };
         main_update_resource_demands(manager->get_resource_cache(),
-            tables.original_table ? &tables : 0,
+            tables.fixed_predictor ? &tables : 0,
             &context);
         g_main_resource_demands_invalidated = false;
     }
@@ -3809,13 +3809,13 @@ static void main_crash_set_test_options()
 
 static __forceinline void network_webstats_force_reset()
 {
-    if (g_webstats_enabled && g_webstats_globals.upload_state != 0)
+    if (g_webstats_enabled && g_webstats_globals.upload_ready != 0)
         upload_failed(true);
 }
 
 static __forceinline void network_webstats_update()
 {
-    if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_state != 0)
+    if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_ready != 0)
         upload_failed(false);
 }
 

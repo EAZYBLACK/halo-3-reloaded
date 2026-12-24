@@ -264,7 +264,7 @@ extern "C" void render_player_view_update_particle_systems(int particle_user)
             bucket_list = &g_particle_system_lists[visibility_bucket];
             entry_handle = iteration_state.iterator.index;
             is_first_person = *(bool *)iteration_state.visibility;
-            bucket_list->entries[bucket_list->count].particle_system_index = entry_handle;
+            bucket_list->entries[bucket_list->count].datum_index = entry_handle;
             bucket_list->entries[bucket_list->count].first_person = is_first_person;
             ++bucket_list->count;
         }
@@ -571,11 +571,11 @@ void render_texture_camera_set_field_of_view(float field_of_view_degrees)
     if (field_of_view_degrees > clamped) {
         clamped = 179.9f;
         if (field_of_view_degrees < clamped) {
-            g_render_texture_camera_globals->field_of_view = field_of_view_degrees * render_player_view_radians_per_degree;
+            g_render_texture_camera_globals->fov_target_scale = field_of_view_degrees * render_player_view_radians_per_degree;
             return;
         }
     }
-    g_render_texture_camera_globals->field_of_view = clamped * render_player_view_radians_per_degree;
+    g_render_texture_camera_globals->fov_target_scale = clamped * render_player_view_radians_per_degree;
 }
 
 static __forceinline void render_player_view_texture_camera_off()
@@ -683,7 +683,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 // @address 0x4667f0 render_texture_slot_get_surface
 extern "C" c_render_surface *render_texture_slot_get_surface(const c_render_surface_group *slot, long surface, long resolution, long unused)
 {
-    long flags = slot->description.flags;
+    long flags = slot->description.specialization_flags;
     unsigned int value = 0;
     if (flags & 1)
         value = c_rasterizer::g_screen_resolution;
@@ -863,7 +863,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     camera->window_title_safe_pixel_bounds.y1 -= y;
     camera->window_title_safe_pixel_bounds.y0 -= y;
     bool widescreen = rasterizer_main_get_video_mode()->fIsWideScreen != 0;
-    antialiasing_mode = splitscreen_view_config(widescreen, count, user).extra;
+    antialiasing_mode = splitscreen_view_config(widescreen, count, user).render_target_resolution;
     window_type = 0;
     switch (count)
     {
@@ -899,7 +899,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
         *destination = *source;
     }
     else
-        observer_flags.values[0] = 0;
+        observer_flags.depth_of_field[0] = 0;
     real_rectangle2d bounds;
     render_camera_build_viewport_frustum_bounds(camera, &bounds);
     render_projection *projection = &rasterizer_projection;
@@ -949,7 +949,7 @@ extern "C" void player_view_handle_occlusion_callback(long)
 {
     s_main_render_view_layout layout;
     main_render_get_view_layout(&layout);
-    bool should_set_z_buffer = !c_rasterizer::get_is_tiling_enabled() && layout.view_count == 1;
+    bool should_set_z_buffer = !c_rasterizer::get_is_tiling_enabled() && layout.window_count == 1;
     c_transparency_renderer::render(should_set_z_buffer);
     long height = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52)->description.height;
     c_render_surface *surface = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52);
@@ -1115,7 +1115,7 @@ void render_texture_camera_initialize_for_new_map()
     set_real_point3d(&g_render_texture_camera_globals->position, 0.0f, 0.0f, 0.0f);
     set_real_point3d(&g_render_texture_camera_globals->position_offset_point, 0.0f, 0.0f, 0.0f);
     set_real_point3d(&g_render_texture_camera_globals->target, 1.0f, 0.0f, 0.0f);
-    g_render_texture_camera_globals->field_of_view = 1.0f;
+    g_render_texture_camera_globals->fov_target_scale = 1.0f;
     g_render_texture_camera_globals->aspect_ratio = k_widescreen_aspect_ratio;
     g_render_texture_camera_globals->width = 384;
     g_render_texture_camera_globals->height = 384;
@@ -1286,7 +1286,7 @@ extern "C" bool render_texture_camera_try_and_get(long camera_type, s_render_tex
 #endif
     camera->width = width;
     camera->height = height;
-    camera->vertical_field_of_view = globals->field_of_view;
+    camera->vertical_field_of_view = globals->fov_target_scale;
     bool result;
     switch (camera_type) {
     case 1: {
@@ -1327,7 +1327,7 @@ extern "C" bool render_texture_camera_try_and_get(long camera_type, s_render_tex
                 long object_index = globals->target_object_index;
                 target_object = (object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
                 if (target_object) {
-                    if (internal_object_get_markers_by_string_id(object_index, globals->target_marker_name, &target_marker, 1, false)) {
+                    if (internal_object_get_markers_by_string_id(object_index, globals->target_marker_id, &target_marker, 1, false)) {
                         target_point = &target_marker.matrix.position;
                         target_marker_valid = true;
                     } else {
@@ -1396,11 +1396,11 @@ extern "C" bool render_texture_camera_try_and_get(long camera_type, s_render_tex
 
                 switch (globals->field_of_view_type) {
                 case 0:
-                    camera->vertical_field_of_view = globals->field_of_view;
+                    camera->vertical_field_of_view = globals->fov_target_scale;
                     break;
                 case 1:
                     if (target_point && target_object) {
-                        float radius = target_object->bounding_radius * globals->field_of_view;
+                        float radius = target_object->bounding_radius * globals->fov_target_scale;
                         float distance = render_player_view_distance3d(&camera->position, &target_object->bounding_center);
                         camera->vertical_field_of_view = (float)atan2(radius, MAX(distance, 0.01f)) * 2.0f;
                     } else {
@@ -1458,7 +1458,7 @@ extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
         {
             long first_person_unit_index = -1;
             if (r != -1)
-                first_person_unit_index = player_mapping_globals->unit_indices[r];
+                first_person_unit_index = player_mapping_globals->output_user_unit_mapping[r];
             unit_index = first_person_unit_index;
             if (first_person_unit_index != -1)
                 lightmap_shadows_view_render_object(&p0->lightmap_shadows_view, first_person_unit_index, p0->user_index);
@@ -1496,7 +1496,7 @@ void c_player_view::submit_attachments()
     {
         long object = c_visible_items::m_items.objects_to_render.entries[i];
         if (object != -1)
-            light_render_lens_flare(object, g_visibility_globals.collection_input->option0);
+            light_render_lens_flare(object, g_visibility_globals.collection_input->user_index);
     }
 }
 
@@ -1852,7 +1852,7 @@ extern "C" void player_view_setup_lighting(long view_index, long user_index)
 // @address 0x18c088 lightmap_shadows_view_render_object
 extern "C" void lightmap_shadows_view_render_object(c_lightmap_shadows_view *view, long object_index, long user_index)
 {
-    if (TEST_BIT(g_player_render_tuning.flags, 2))
+    if (TEST_BIT(g_player_render_tuning.throttle_flags, 2))
         return;
 
     real one = 1.0f;
@@ -1940,7 +1940,7 @@ void c_player_view::render_first_person()
         s_controllers *g = g_director_globals;
         if (user != -1 && g->slots[user].perspective == 0)
         {
-            long unit = player_mapping_globals->unit_indices[user];
+            long unit = player_mapping_globals->output_user_unit_mapping[user];
             if (unit != -1)
                 visibility_render_objects_add_first_person(user, unit, true, true);
         }
@@ -2166,7 +2166,7 @@ extern "C" void player_view_render_distortion(c_player_view *player_view)
     s_effects_particle_system_list *list = &g_particle_system_lists[2];
     for (long i = 0; i < list->count; ++i) {
         s_effects_particle_system_entry *entry = &list->entries[i];
-        c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[(unsigned short)entry->particle_system_index];
+        c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[(unsigned short)entry->datum_index];
         particle_system_render(system, window_index, entry->first_person, 2);
     }
     if (render_player_view_get_distortion_visible()) {
@@ -2192,7 +2192,7 @@ extern "C" void player_view_render_distortion(c_player_view *player_view)
         }
         rasterizer_set_global_shader_parameter(3);
         main_render_get_view_layout(&layout);
-        bool special = !c_rasterizer::get_is_tiling_enabled() && layout.view_count == 1;
+        bool special = !c_rasterizer::get_is_tiling_enabled() && layout.window_count == 1;
         rasterizer_setup_distortion_targets(&bounds, special);
         rasterizer_occlusion_submit(_occlusion_query_type_distortion, 6, 0, player_view->user_index, player_view_handle_occlusion_callback);
         rasterizer_occlusions_get_result(_occlusion_query_type_distortion, 0, player_view->user_index, &occlusion_result, &g_distortion_occlusion_context);
@@ -2235,7 +2235,7 @@ void render_player_view_build_lighting(
     lights->render_target1 = surface1;
     lights->user_index = user;
     lights->depth_stencil = surface2;
-    render_lights_iterate_lights(lights, user, window, g_player_render_tuning.lighting_pass, true, false, lights->exposure,
+    render_lights_iterate_lights(lights, user, window, g_player_render_tuning.cpu_dynamic_light_max_count, true, false, lights->exposure,
         reinterpret_cast<void (*)(int, int, float, void *)>(&render_lights_render_light));
 }
 
@@ -2425,7 +2425,7 @@ void c_player_view::render_static_lighting()
     for (long i = 0; i < list->count; ++i)
     {
         s_effects_particle_system_entry *entry = &list->entries[i];
-        c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[(unsigned short)entry->particle_system_index];
+        c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[(unsigned short)entry->datum_index];
         particle_system_render(system, window_index, entry->first_person, 0);
     }
     g_rasterizer_device->m_Pending.m_Mask[0] &= 0xf00000000000007fui64;
@@ -2533,7 +2533,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
     s_controllers *director_globals = (s_controllers *)g_director_globals;
     if (user_index != -1 && director_globals->slots[user_index].perspective == 0)
     {
-        long player_index = player_mapping_globals->unit_indices[user_index];
+        long player_index = player_mapping_globals->output_user_unit_mapping[user_index];
         if (player_index != -1)
             visibility_render_objects_add_first_person(user_index, player_index, true, true);
     }

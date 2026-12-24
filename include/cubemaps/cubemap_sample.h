@@ -30,17 +30,17 @@ public:
         m_blend_factor = 1.0f;
         m_current.cluster_reference = invalid_cluster_reference_get();
         m_current.cubemap_index = -1;
-        m_current.next_cubemap_index = -1;
+        m_current.bitmap_index = -1;
         m_last.cluster_reference = invalid_cluster_reference_get();
         m_last.cubemap_index = -1;
-        m_last.next_cubemap_index = -1;
+        m_last.bitmap_index = -1;
     }
 
     struct s_sample
     {
         s_cluster_reference cluster_reference;
         short cubemap_index;
-        short next_cubemap_index;
+        short bitmap_index;
     };
 
     s_sample m_current;

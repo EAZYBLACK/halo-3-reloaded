@@ -29,8 +29,8 @@ struct s_sound_transmission_transform
 
 struct s_xaudio_speaker_cross_mix
 {
-    float direct;
-    float cross;
+    float front_surround_mix;
+    float rear_surround_mix;
 };
 
 typedef char platform_sound_voice_update_size[(sizeof(s_platform_sound_voice_update_definition) == 0x4c) ? 1 : -1];

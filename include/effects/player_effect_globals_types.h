@@ -25,16 +25,16 @@ struct player_effect_datum {
 };
 struct s_scripted_player_effect
 {
-    float position[3];
-    float angles[3];
+    float max_translation[3];
+    float max_rotation[3];
     float intensity;
-    short ticks;
+    short timer;
     short total_ticks;
 };
 struct s_player_effect_globals {
-    long fade_start_time;
-    short player_effect_index;
-    bool fade_out;
+    long screen_fade_start_time;
+    short screen_fade_ticks;
+    bool screen_fading_out;
     s_scripted_player_effect scripted_effect;
     unsigned long global_flags;
     long reference_time;

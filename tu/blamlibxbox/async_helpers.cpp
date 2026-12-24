@@ -535,12 +535,12 @@ extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task)
         long completed = read_task->completion.done.peek();
         if (completed && !read_task->completion.error)
         {
-                read_task->total_bytes_read += read_task->completion.bytes_read;
-                read_task->position += read_task->completion.bytes_read;
+                read_task->total_bytes_read += read_task->completion.bytes_transferred;
+                read_task->position += read_task->completion.bytes_transferred;
                 if (read_task->progress)
                     read_task->progress->set(read_task->total_bytes_read);
                 if (read_task->total_bytes_read == read_task->size ||
-                    read_task->completion.requested_size != read_task->completion.bytes_read)
+                    read_task->completion.requested_size != read_task->completion.bytes_transferred)
                     return _async_completion_done;
                 read_task->pending = false;
                 result = _async_completion_retry;
@@ -1405,10 +1405,10 @@ bool async_compare_tasks(s_compare_tasks_data *__restrict compare_data, e_async_
             unsigned long b_x = address_from_pointer(b->read_position.handle);
             unsigned long a_y = a->read_position.position;
             unsigned long b_y = b->read_position.position;
-            a_x -= compare_data->x;
-            b_x -= compare_data->x;
-            a_y -= compare_data->y;
-            b_y -= compare_data->y;
+            a_x -= compare_data->handle;
+            b_x -= compare_data->handle;
+            a_y -= compare_data->offset;
+            b_y -= compare_data->offset;
             if (a_x < b_x)
                 result = true;
             else if (a_x > b_x)
@@ -1420,8 +1420,8 @@ bool async_compare_tasks(s_compare_tasks_data *__restrict compare_data, e_async_
     if (callback_b == async_read_position_callback)
     {
         const s_async_task *b = (const s_async_task *)task_b;
-        compare_data->x = address_from_pointer(b->read_position.handle);
-        compare_data->y = b->read_position.position;
+        compare_data->handle = address_from_pointer(b->read_position.handle);
+        compare_data->offset = b->read_position.position;
         compare_data->valid = true;
     }
     return result;

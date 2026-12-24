@@ -42,8 +42,8 @@ struct s_start_request_description
 struct s_start_request_item
 {
     s_start_request_item(long request_id, s_start_request_queue *queue, long service_type, const s_start_request_description *description) :
-        m_request_id(request_id),
-        m_attempt_count(0),
+        m_request_cookie(request_id),
+        m_request_state(0),
         m_queue(queue),
         m_description(*description),
         m_service_type(service_type),
@@ -57,11 +57,11 @@ struct s_start_request_item
         {
             s_start_request_critical_section_scope lock(28);
         }
-        m_state = state;
+        m_retries_remaining = state;
     }
     void set_client_usage_type(long usage_type) { m_client_usage_type = usage_type; }
-    long m_request_id;
-    long m_attempt_count;
+    long m_request_cookie;
+    long m_request_state;
     s_start_request_queue *m_queue;
     s_start_request_description m_description;
     long m_client_usage_type;
@@ -69,7 +69,7 @@ struct s_start_request_item
     char *m_fill_buffer;
     long m_fill_buffer_length;
     long m_fill_buffer_progress;
-    long m_state;
+    long m_retries_remaining;
 };
 
 struct s_start_request_queue
@@ -93,18 +93,18 @@ struct s_http_client_request_queue
 
 struct s_queue_item
 {
-    long id;
-    long phase;
+    long m_request_cookie;
+    long m_request_state;
 #ifdef HALO3_64BIT
     struct s_network_http_request_queue *m_queue;
     char url[256];
     char description_rest[sizeof(nhrq_http_description) - 256];
     long client_usage_type;
     long service_type;
-    char *buffer;
-    long buffer_size;
-    long buffer_position;
-    long retry_count;
+    char *m_fill_buffer;
+    long m_fill_buffer_length;
+    long m_fill_buffer_progress;
+    long m_retries_remaining;
 #else
     long attempt_count;
     char url[256];

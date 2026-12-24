@@ -8,9 +8,9 @@ struct s_observer_result;
 
 struct s_main_render_view_layout
 {
-    long view_count;
-    long layout;
-    long current_camera_index;
+    long window_count;
+    long window_arrangement;
+    long next_window_index;
     long current_user_index;
     const s_observer_result *current_observer_result;
 };
@@ -23,7 +23,7 @@ struct s_main_pregame_frame_colors
 };
 
 typedef char main_render_view_layout_size[(sizeof(void *) != 4 || ((sizeof(s_main_render_view_layout) == 0x14))) ? 1 : -1];
-typedef char main_render_view_layout_camera_offset[(offsetof(s_main_render_view_layout, current_camera_index) == 8) ? 1 : -1];
+typedef char main_render_view_layout_camera_offset[(offsetof(s_main_render_view_layout, next_window_index) == 8) ? 1 : -1];
 typedef char main_render_view_layout_user_offset[(offsetof(s_main_render_view_layout, current_user_index) == 12) ? 1 : -1];
 typedef char main_render_view_layout_observer_offset[(offsetof(s_main_render_view_layout, current_observer_result) == 16) ? 1 : -1];
 typedef char main_render_pregame_frame_colors_size[(sizeof(s_main_pregame_frame_colors) == 0x24) ? 1 : -1];

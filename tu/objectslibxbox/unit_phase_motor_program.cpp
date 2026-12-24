@@ -19,14 +19,14 @@
 struct unit_phase_motor_state {
     c_motor_program_state program;
     bool initialized;
-    short counter;
-    real_point3d position;
+    short phase_ticks;
+    real_point3d phase_destination;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char unit_phase_motor_initialized_offset[(offsetof(unit_phase_motor_state, initialized) == 8) ? 1 : -1];
-typedef char unit_phase_motor_counter_offset[(offsetof(unit_phase_motor_state, counter) == 0xa) ? 1 : -1];
-typedef char unit_phase_motor_position_offset[(offsetof(unit_phase_motor_state, position) == 0xc) ? 1 : -1];
+typedef char unit_phase_motor_phase_ticks_offset[(offsetof(unit_phase_motor_state, phase_ticks) == 0xa) ? 1 : -1];
+typedef char unit_phase_motor_phase_destination_offset[(offsetof(unit_phase_motor_state, phase_destination) == 0xc) ? 1 : -1];
 #endif
 
 static __forceinline mover_datum *unit_phase_object_get(long object_index)
@@ -57,10 +57,10 @@ void unit_phase_deactivate(long object_index)
 e_motor_program unit_phase_move(long object_index)
 {
     mover_datum *object = unit_phase_object_get(object_index);
-    unit_phase_motor_state *state = (unit_phase_motor_state *)object_header_block_get(object, &object->motor_program);
+    unit_phase_motor_state *state = (unit_phase_motor_state *)object_header_block_get(object, &object->motor_state);
     e_motor_program program = _motor_program_none;
-    state->counter = state->counter - 1;
-    if (state->counter <= 0)
+    state->phase_ticks = state->phase_ticks - 1;
+    if (state->phase_ticks <= 0)
         program = mover_default_program(object_index);
     return program;
 }
@@ -72,18 +72,18 @@ static __forceinline void unit_phase_update_position(long object_index, unit_pha
     object_get_origin(object_index, &origin);
     if (!motor->initialized)
     {
-        motor->counter = 0;
+        motor->phase_ticks = 0;
         motor->initialized = true;
-        motor->position = origin;
+        motor->phase_destination = origin;
     }
     else
     {
         real_vector3d delta;
-        vector_from_points3d(&origin, &motor->position, &delta);
+        vector_from_points3d(&origin, &motor->phase_destination, &delta);
         float length = normalize3d(&delta);
-        if (length > 0.0f && motor->counter > 0)
+        if (length > 0.0f && motor->phase_ticks > 0)
         {
-            point_from_line3d(&origin, &delta, length / (float)motor->counter, &origin);
+            point_from_line3d(&origin, &delta, length / (float)motor->phase_ticks, &origin);
             object_set_position_direct(object_index, &origin, 0, 0, 0, false);
         }
     }
@@ -95,24 +95,24 @@ bool unit_phase_update(long object_index, s_animation_control_data *control_data
     s_animation_control_data local_control;
     local_control.set_defaults();
     mover_datum *object = unit_phase_object_get(object_index);
-    unit_phase_motor_state *motor = (unit_phase_motor_state *)object_header_block_get(object, &object->motor_program);
+    unit_phase_motor_state *motor = (unit_phase_motor_state *)object_header_block_get(object, &object->motor_state);
     {
         real_point3d origin;
         object_get_origin(object_index, &origin);
         if (!motor->initialized)
         {
-            motor->counter = 0;
+            motor->phase_ticks = 0;
             motor->initialized = true;
-            motor->position = origin;
+            motor->phase_destination = origin;
         }
         else
         {
             real_vector3d delta;
-            vector_from_points3d(&origin, &motor->position, &delta);
+            vector_from_points3d(&origin, &motor->phase_destination, &delta);
             float length = normalize3d(&delta);
-            if (length > 0.0f && motor->counter > 0)
+            if (length > 0.0f && motor->phase_ticks > 0)
             {
-                point_from_line3d(&origin, &delta, length / (float)motor->counter, &origin);
+                point_from_line3d(&origin, &delta, length / (float)motor->phase_ticks, &origin);
                 object_set_position_direct(object_index, &origin, 0, 0, 0, false);
             }
         }

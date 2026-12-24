@@ -4,6 +4,6 @@
 #include "math/real_math_types.h"
 #include "memory/data_types.h"
 
-struct s_compare_tasks_data { unsigned long x; unsigned long y; bool valid; };
+struct s_compare_tasks_data { unsigned long handle; unsigned long offset; bool valid; };
 
 #endif // CSERIES_COMPARE_TASKS_DATA_TYPES_H

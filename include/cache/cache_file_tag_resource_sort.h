@@ -7,7 +7,7 @@ struct s_cache_file_tag_resource_sort_predicate
 {
     bool operator()(const s_cache_file_tag_resource_relocation &a, const s_cache_file_tag_resource_relocation &b) const
     {
-        return a.buffer.m_address < b.buffer.m_address;
+        return a.page_buffer.m_address < b.page_buffer.m_address;
     }
 };
 

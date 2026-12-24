@@ -1133,14 +1133,14 @@ extern "C" void tag_resource_page_table_set_page_ready(
         cache_file_resource_page_to_host(&g_cache_file_globals.header, g_cache_file_globals.tag_cache_base_address, &page);
 #endif
         table->set_page_state(handle, 3);
-        c_tag_resource_cache_new *owner = listener->m_owner;
+        c_tag_resource_cache_new *owner = listener->m_resource_cache;
         long index = handle & 0xffff;
-        long resource_count = ((s_tag_resource_cache_external_access_slot *)owner->m_inverse_page_table.table->data)[index].count;
+        long resource_count = ((s_tag_resource_cache_external_access_slot *)owner->m_inverse_page_table.page_resource_references->data)[index].used_resource_handle_count;
         for (long resource_index = 0; resource_index < resource_count; resource_index++)
         {
             s_tag_resource_cache_external_access_slot_owner *map = &owner->m_inverse_page_table;
             long resource_handle =
-                map->list.begin()[((s_tag_resource_cache_external_access_slot *)map->table->data)[index].first +
+                map->m_resource_handle_storage.begin()[((s_tag_resource_cache_external_access_slot *)map->page_resource_references->data)[index].first_resource_handle_index +
                     resource_index];
             c_wrapped_flags *ready = (c_wrapped_flags *)&owner->m_controller.m_pending_release.m_storage;
             ready->set(resource_handle & 0xffff, true);

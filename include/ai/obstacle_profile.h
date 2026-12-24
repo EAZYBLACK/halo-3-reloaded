@@ -22,7 +22,7 @@ struct s_obstacle_profile
     real_vector3d direction;
     bool in_vehicle;
     long ignore_object_index;
-    long ignore_object_index2;
+    long ignore_target_object_index;
     float projected_min_z;
     float projected_max_z;
     __forceinline float forward_projection(const real_vector3d *vector) const

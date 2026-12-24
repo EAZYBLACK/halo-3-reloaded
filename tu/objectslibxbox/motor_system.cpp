@@ -43,7 +43,7 @@ static __forceinline c_motor_program_definition *debug_motor_program_definition_
 static __forceinline c_motor_program_definition *motor_system_program_definition_get(long object_index)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
-    long program = *(long *)((char *)object + object->motor_program.offset);
+    long program = *(long *)((char *)object + object->motor_state.offset);
     return program != -1 ? g_program_definition[program] : 0;
 }
 
@@ -206,7 +206,7 @@ bool motor_system_update(long object_index)
 {
     bool result = false;
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
-    short program_offset = object->motor_program.offset;
+    short program_offset = object->motor_state.offset;
     long program = *(long *)((char *)object + program_offset);
     if (program != -1 && g_program_definition[program]) {
         bool interrupted = motor_task_update(object_index);
@@ -225,7 +225,7 @@ bool motor_system_update(long object_index)
 e_motor_result motor_system_submit(long object_index, const c_motor_request *request)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, 12291);
-    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get_and_verify_type(object_index, ~0UL), &object->motor_program);
+    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get_and_verify_type(object_index, ~0UL), &object->motor_state);
     e_motor_result result = _motor_result_failed;
     if (state->program >= 0 && state->program < 16) {
         c_motor_program_definition *definition = state->definition_get();

@@ -180,11 +180,11 @@ static __forceinline void cl_engine_actor_path_clear(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     actor->path.valid = 0;
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
-    actor->path_result_time = 0;
-    actor->path_result_count = 0;
-    actor->path_state = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags_value = 0;
+    actor->path_error_stage = 0;
+    actor->path_error_num_thresholds = 0;
+    actor->path_status = 0;
     actor->destination_orders.clear();
 }
 }
@@ -224,8 +224,8 @@ short cs_helper(long actor_index,short mask,cl_engine_command_function function,
             cs_command *cmd=&s->command[0];
             creature_datum *c;
             while((c=swarm_creature_iterator_next(&iter))!=0) {
-                swarm_creature_state *state=c->creature.link_type==0?(swarm_creature_state *)object_header_block_get(c,
-                    &c->creature.creature_reference):0;
+                swarm_creature_state *state=c->creature.ai_state_type==0?(swarm_creature_state *)object_header_block_get(c,
+                    &c->creature.ai_state_storage):0;
                 if(state) {
                     state->obey.status=function(actor_index,iter.current_object_index,cmd,&state->obey,script_index);
                     if(state->obey.status==1) success++;
@@ -479,7 +479,7 @@ namespace {
 static __forceinline int cl_engine_object_variant_int(object_datum *object)
 {
     unit_datum *unit = (unit_datum *)object;
-    c_motor_program_state *motor = (c_motor_program_state *)object_header_block_get(object, &unit->unit.motor_program);
+    c_motor_program_state *motor = (c_motor_program_state *)object_header_block_get(object, &unit->unit.motor_state);
     return motor->program;
 }
 }
@@ -518,8 +518,8 @@ extern "C" void cs_remove_command_script(long owner_index, long member_index)
         }
     }
 
-    if (owner->command_script_index == member_index)
-        owner->command_script_index = -1;
+    if (owner->command_list_active == member_index)
+        owner->command_list_active = -1;
     ::datum_delete(tls_command_script_data(), member_index);
 }
 
@@ -547,7 +547,7 @@ long cs_attach_command_script(long actor_index, short script_index, long thread_
             while (actor->command_index != -1)
                 cs_remove_command_script(actor_index, actor->command_index);
             actor->command_index = new_script_index;
-            actor->command_script_index = new_script_index;
+            actor->command_list_active = new_script_index;
             cs_helper(actor_index, 7, cs_control_clear, new_script_index);
             cl_engine_actor_path_clear(actor_index);
         }
@@ -565,7 +565,7 @@ long cs_stack_command_script(long actor_index, short script_index, long thread_i
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), new_script_index);
         script->next_cs = actor->command_index;
         actor->command_index = new_script_index;
-        actor->command_script_index = new_script_index;
+        actor->command_list_active = new_script_index;
         cs_helper(actor_index, 7, cs_control_clear, new_script_index);
         cl_engine_actor_path_clear(actor_index);
     }
@@ -760,7 +760,7 @@ static __forceinline void actor_perception_set_target_inline(long actor_index, l
 void cs_actor_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    actor->command_script_index = -1;
+    actor->command_list_active = -1;
     long index = actor->command_index;
     while (index != -1)
     {
@@ -832,7 +832,7 @@ void cs_actor_update(long actor_index)
             actor_perception_set_target_inline(actor_index, -1);
         }
         if (!first->enable_moving || ::cs_atom_executing(actor_index, actor->command_index, 7))
-            actor->command_script_index = actor->command_index;
+            actor->command_list_active = actor->command_index;
     }
 }
 
@@ -1007,7 +1007,7 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
     return result;
   if (line && line->variants.count() > 0) {
     unit_datum *object = (unit_datum *)object_get(actor->unit_index);
-    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)object + object->unit.dialogue_offset);
+    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)object + object->unit.speech_storage_offset);
     if (dialogue->dialogue_index != -1) {
       bool role_found = false;
       for (short index = 0; index < role_count; index++) {
@@ -1018,7 +1018,7 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
       }
       if (!role_found) {
         for (short index = 0; index < line->variants.count(); index++) {
-          if (line->variants.begin()[index].id == dialogue->designator) {
+          if (line->variants.begin()[index].variant_name == dialogue->designator) {
             *out_id = dialogue->designator;
             found = true;
             designated = true;
@@ -1033,7 +1033,7 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
             const s_ai_mission_dialogue_variant *entry = &line->variants.begin()[line_index];
             bool covered = false;
             for (short role_index = 0; role_index < role_count; role_index++) {
-              if (role_set->variants[role_index] == entry->id) {
+              if (role_set->variants[role_index] == entry->variant_name) {
                 covered = true;
                 break;
               }
@@ -1041,7 +1041,7 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
             if (!covered) {
               for (short variant_index = 0; variant_index < voice->voices.count(); variant_index++) {
                 s_character_voice *variant = &voice->voices.begin()[variant_index];
-                if (variant->designator == entry->id) {
+                if (variant->designator == entry->variant_name) {
                   *out_id = variant->designator;
                   *out_index = variant_index;
                   found = true;
@@ -1171,7 +1171,7 @@ static __forceinline void cs_reset_thread_order(long thread_index)
 static __forceinline void cl_engine_unit_dialogue_set(long unit_index, long dialogue_index, long designator)
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
-    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)unit + unit->unit.dialogue_offset);
+    s_unit_dialogue *dialogue = (s_unit_dialogue *)((char *)unit + unit->unit.speech_storage_offset);
     dialogue->dialogue_index = dialogue_index;
     dialogue->designator = designator;
 }
@@ -1231,7 +1231,7 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
                         for (short role_index = 0; role_index < set->count; role_index++) {
                             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), set->roles[role_index]);
                             unit_datum *unit = (unit_datum *)object_get(actor->unit_index);
-                            s_unit_dialogue *unit_dialogue = (s_unit_dialogue *)((char *)unit + unit->unit.dialogue_offset);
+                            s_unit_dialogue *unit_dialogue = (s_unit_dialogue *)((char *)unit + unit->unit.speech_storage_offset);
                             short variant = set->voice_index[role_index];
                             if (unit_dialogue->designator != set->variants[role_index] && set->variants[role_index] != 0 && variant != -1) {
                                 character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);
@@ -1280,36 +1280,36 @@ void cs_apply_persistent_state(long actor_index)
     if (actor->command_index != -1) {
         command_script_datum *script = command_script_get(actor->command_index);
         if (script->shoot_at_target || script->enable_targeting) {
-            actor->lower_weapon_blocked_b = true;
-            actor->lower_weapon_blocked_c = true;
-            actor->direction_dirty = false;
+            actor->shoot_at_target = true;
+            actor->raise_weapon = true;
+            actor->lower_weapon = false;
         } else if (script->aim_at_target) {
             if (script->face_lower_weapon) {
-                actor->lower_weapon_blocked_c = false;
-                actor->direction_dirty = true;
+                actor->raise_weapon = false;
+                actor->lower_weapon = true;
             } else {
-                actor->lower_weapon_blocked_c = true;
-                actor->direction_dirty = false;
+                actor->raise_weapon = true;
+                actor->lower_weapon = false;
             }
         } else {
-            actor->lower_weapon_blocked_c = false;
-            actor->direction_dirty = true;
+            actor->raise_weapon = false;
+            actor->lower_weapon = true;
         }
         if (script->shoot_secondary_trigger)
-            actor->bypass = true;
+            actor->use_secondary_trigger = true;
         bool aim_locked = false;
         bool look_locked = false;
-        if (actor->command_index == actor->command_script_index) {
-            aim_locked = actor->aim_mode >= 2;
-            look_locked = actor->look_mode >= 2;
+        if (actor->command_index == actor->command_list_active) {
+            aim_locked = actor->look_type >= 2;
+            look_locked = actor->aim_type >= 2;
         }
         if (!aim_locked) {
             if (script->look_at_target) {
                 bool found = false;
                 switch ((short)script->look_target.type) {
                 case 1:
-                    actor->aim_mode = 2;
-                    actor->aim_direction.to_object(script->look_target.index);
+                    actor->look_type = 2;
+                    actor->look_direction.to_object(script->look_target.index);
                     found = true;
                     break;
                 case 2:
@@ -1318,15 +1318,15 @@ void cs_apply_persistent_state(long actor_index)
                             script->look_target.index & 0xffff, cs_point);
                         real_point3d position;
                         ai_point_get_position(&point->position, &position);
-                        actor->aim_mode = 2;
-                        actor->aim_direction.to_point(&position);
+                        actor->look_type = 2;
+                        actor->look_direction.to_point(&position);
                         found = true;
                     }
                     break;
                 }
                 if (!found) {
-                    actor->aim_mode = 2;
-                    actor->aim_direction.to_vector(&actor->facing_vector);
+                    actor->look_type = 2;
+                    actor->look_direction.to_vector(&actor->facing_vector);
                 }
             }
         }
@@ -1337,8 +1337,8 @@ void cs_apply_persistent_state(long actor_index)
                     switch ((short)script->aim_target.type) {
                     case 1:
                         if (object_try_and_get_and_verify_type(script->aim_target.index, (unsigned long)-1)) {
-                            actor->look_mode = 3;
-                            actor->look_direction.to_object(script->aim_target.index);
+                            actor->aim_type = 3;
+                            actor->aim_direction.to_object(script->aim_target.index);
                             found = true;
                         }
                         break;
@@ -1348,23 +1348,23 @@ void cs_apply_persistent_state(long actor_index)
                                 script->aim_target.index & 0xffff, cs_point);
                             real_point3d position;
                             ai_point_get_position(&point->position, &position);
-                            actor->look_mode = 3;
-                            actor->look_direction.to_point(&position);
+                            actor->aim_type = 3;
+                            actor->aim_direction.to_point(&position);
                             found = true;
                         }
                         break;
                     }
                     if (found)
-                        actor->path_aim = script->face_exactly;
+                        actor->move_face_exactly = script->face_exactly;
                 } else if (!script->enable_looking) {
-                    actor->look_mode = 2;
-                    actor->look_direction.to_movement();
+                    actor->aim_type = 2;
+                    actor->aim_direction.to_movement();
                 } else if (script->enable_targeting) {
-                    actor->look_mode = 4;
-                    actor->look_direction.to_target();
+                    actor->aim_type = 4;
+                    actor->aim_direction.to_target();
                 } else {
-                    actor->look_mode = 2;
-                    actor->look_direction.to_danger();
+                    actor->aim_type = 2;
+                    actor->aim_direction.to_danger();
                 }
             } else {
                 bool found = false;
@@ -1372,8 +1372,8 @@ void cs_apply_persistent_state(long actor_index)
                 switch ((short)script->aim_target.type) {
                 case 1:
                     if (object_try_and_get_and_verify_type(script->aim_target.index, (unsigned long)-1)) {
-                        actor->look_mode = 4;
-                        actor->look_direction.to_object(script->aim_target.index);
+                        actor->aim_type = 4;
+                        actor->aim_direction.to_object(script->aim_target.index);
                         real_point3d center_of_mass;
                         ai_get_center_of_mass(script->aim_target.index, &center_of_mass);
                         destination.set(&center_of_mass);
@@ -1386,8 +1386,8 @@ void cs_apply_persistent_state(long actor_index)
                             script->aim_target.index & 0xffff, cs_point);
                         real_point3d position;
                         ai_point_get_position(&point->position, &position);
-                        actor->look_mode = 4;
-                        actor->look_direction.to_point(&position);
+                        actor->aim_type = 4;
+                        actor->aim_direction.to_point(&position);
                         destination = point->position;
                         found = true;
                     }
@@ -1397,14 +1397,14 @@ void cs_apply_persistent_state(long actor_index)
                     if (script->shoot_at_target) {
                         actor->move_target_type = 2;
                         actor->move_target_point = destination;
-                        actor->allow_unseen_target_fire = true;
-                        actor->ready = true;
+                        actor->disregard_visibility = true;
+                        actor->override_firing_restrictions = true;
                     }
                 } else {
-                    actor->look_mode = 2;
-                    actor->look_direction.to_movement();
+                    actor->aim_type = 2;
+                    actor->aim_direction.to_movement();
                 }
-                actor->path_aim = script->face_exactly;
+                actor->move_face_exactly = script->face_exactly;
             }
         }
         actor->ignore_obstacles = script->ignore_obstacles;
@@ -1413,18 +1413,18 @@ void cs_apply_persistent_state(long actor_index)
         if (script->suppress_global_dialogue)
             ai_globals_dialogue_suppress(2.0f);
         if (script->turn_urgency_valid)
-            actor->urgency_override = script->turn_urgency;
+            actor->scripted_turn_urgency = script->turn_urgency;
         else
-            actor->urgency_override = 0.0f;
+            actor->scripted_turn_urgency = 0.0f;
         if (script->vehicle_speed_valid)
             actor->destination_orders.scripted_speed = script->vehicle_speed;
         else
             actor->destination_orders.scripted_speed = 0.0f;
         if (script->animation_mode != -1)
-            actor->control_type = script->animation_mode;
+            actor->override_movement_type = script->animation_mode;
         actor->crouch = script->crouch;
         actor->moving_crouch = script->crouch;
-        actor->throttle_close |= script->walk;
+        actor->walk |= script->walk;
         if (!cs_atom_executing(actor_index, actor->command_index, 3))
             actor->pose_allowed = true;
     }

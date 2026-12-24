@@ -92,9 +92,9 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
 {
     c_render_surface_group *slot = this;
     int index = 0;
-    if (slot->description.flags & 1)
+    if (slot->description.specialization_flags & 1)
         index = c_rasterizer::g_screen_resolution;
-    if (slot->description.flags & 2) {
+    if (slot->description.specialization_flags & 2) {
         int variant = c_rasterizer::g_tiling_configuration;
         if (!(D3DDevice_GetDeviceState(c_rasterizer::get_device()) & 1) && (variant == 1 || variant == 2))
             variant = 0;
@@ -111,7 +111,7 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
         }
         index = index * 6 + variant;
     }
-    if (slot->description.flags & 8) {
+    if (slot->description.specialization_flags & 8) {
         index *= 4;
         switch (mode) {
         case c_rasterizer::_surface_accum_HDR:
@@ -130,7 +130,7 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
             break;
         }
     }
-    if (slot->description.flags & 0x20)
+    if (slot->description.specialization_flags & 0x20)
         index = index * 4 + g_antialiasing_mode;
     return &slot->surfaces[index];
 }
@@ -677,12 +677,12 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     description->exponent_bias = group_description->exponent_bias;
     description->surface_width = (long)group_description->surface_width_param;
     description->surface_height = (long)group_description->surface_height_param;
-    description->resolve_format = group_description->resolve_format;
+    description->resolve_format = group_description->surface_format;
     description->srgb = group_description->srgb;
     description->surface_exp_bias = group_description->surface_exp_bias;
     description->resolve_exponent_bias = group_description->resolve_exponent_bias;
     description->multisample = group_description->surface_msaa;
-    description->alias_surface = (!(group_description->flags & 32) && surface_index > 0) ? surface : group_description->alias_surface;
+    description->alias_surface = (!(group_description->specialization_flags & 32) && surface_index > 0) ? surface : group_description->alias_surface;
     description->alias_offset = 0;
     description->base = group_description->surface_EDRAM_offset;
     description->hierarchical_z = group_description->surface_HiZ_offset;
@@ -690,7 +690,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     long view = 0;
     long tiling_configuration = 0;
     long level = 0;
-    const long flags = group_description->flags;
+    const long flags = group_description->specialization_flags;
     if (flags & 32)
     {
         level = surface_index % 4;
@@ -812,7 +812,7 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
     c_render_surface_group *group = this;
     group->count = 1;
     memcpy(&group->description, &surface_group_description, sizeof(group->description));
-    long group_flags = group->description.flags;
+    long group_flags = group->description.specialization_flags;
     if (group_flags & 2)
         group->count = 6;
     if (group_flags & 8)
@@ -855,7 +855,7 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
         long view = 0;
         long tiling_configuration = 0;
         long level = 0;
-        long flags = group->description.flags;
+        long flags = group->description.specialization_flags;
         if (flags & 32)
         {
             level = surface_index % 4;
@@ -895,7 +895,7 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
                 break;
             }
         }
-        flags = group->description.flags;
+        flags = group->description.specialization_flags;
         if (flags & 32)
         {
             switch (level)

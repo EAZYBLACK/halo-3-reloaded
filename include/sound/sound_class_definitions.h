@@ -9,7 +9,7 @@ struct sound_class_ducker
 {
     real_decibel gain_db;
     float fade_in_time;
-    float hold_time;
+    float sustain_time;
     float fade_out_time;
 };
 
@@ -28,12 +28,12 @@ struct sound_class_definition
     short cache_miss_mode;
     union
     {
-        struct { real_decibel gain_db; float reserved14; float direct_lpf; float reverb_lpf; };
+        struct { real_decibel gain_db; float air_direct_gain_db; float air_base_obstruction; float air_base_occlusion; };
         float normal[4];
     };
     union
     {
-        struct { real_decibel alternate_gain_db; float reserved24; float alternate_direct_lpf; float alternate_reverb_lpf; };
+        struct { real_decibel underwater_reverb_gain_db; float underwater_direct_gain_db; float underwater_base_obstruction; float underwater_base_occlusion; };
         float alternate[4];
     };
     real_decibel speaker_gain_db;

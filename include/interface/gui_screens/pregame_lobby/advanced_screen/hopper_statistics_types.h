@@ -3,7 +3,7 @@
 
 struct s_hopper_statistics
 {
-    long unused;
+    long total_online_population;
     long population;
 };
 

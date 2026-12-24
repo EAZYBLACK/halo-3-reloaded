@@ -9,11 +9,11 @@ struct s_cache_file_sound_permutation;
 
 struct s_platform_sound_playback_submit_parameters {
     long random_seed;
-    float effect_scale;
+    float playback_scale;
     char pad8[1048];
     long output;
     long channel;
-    bool special;
+    bool use_3d_radio;
 };
 
 struct sound_manager_output_quad { float n[4]; };
@@ -72,7 +72,8 @@ struct sound_channel_datum {    /* 36 bytes */
 #include "sound/sound_datum.h"
 
 enum e_platform_sound_source_bit { _platform_sound_source_bit_first };
-struct sound_manager_channel_unknown28 { long values[6]; };
+// how loud a sound is through something in the way, and how much of its low end is left
+struct s_platform_sound_reverb_filter { float gain; float low_frequency_ratio; };
 struct s_platform_sound_source_properties {
     long listener_index;
     long samples_per_second;
@@ -85,7 +86,9 @@ struct s_platform_sound_source_properties {
     real_decibel first_person_gain_db;
     real_decibel left_stereo_mix_db;
     real_decibel right_stereo_mix_db;
-    sound_manager_channel_unknown28 unknown28;
+    s_platform_sound_reverb_filter obstruction;
+    s_platform_sound_reverb_filter occlusion;
+    s_platform_sound_reverb_filter exclusion;
     float cone_rolloff_factor;
     s_sound_transmission_transform transmission;
     short output_3d_channel_index;
@@ -93,7 +96,7 @@ struct s_platform_sound_source_properties {
     long hardware_synch_id;
     c_flags<e_platform_sound_source_bit, unsigned long, 10> flags;
     long effect;
-    real_decibel_volumes output_gains;
+    real_decibel_volumes override_speaker_gain_db;
 };
 
 typedef char sound_source_properties_size[(sizeof(s_platform_sound_source_properties) == 0x78) ? 1 : -1];
@@ -101,7 +104,7 @@ typedef char sound_source_properties_size[(sizeof(s_platform_sound_source_proper
 struct s_sound_channel_properties {
     s_platform_sound_source_properties source_properties;
     s_platform_sound_playback_submit_parameters submit_parameters;
-    sound_manager_output_quad tail;
+    sound_manager_output_quad low_frequency_output;
 };
 typedef char sound_channel_submit_offset[(offsetof(s_sound_channel_properties, submit_parameters) == 0x78) ? 1 : -1];
 
@@ -122,7 +125,7 @@ typedef char sound_channel_properties_hardware_voice_offset[
 typedef char sound_channel_effect_offset[
     (offsetof(s_platform_sound_source_properties, effect) == 0x64) ? 1 : -1];
 typedef char sound_channel_output_gains_offset[
-    (offsetof(s_platform_sound_source_properties, output_gains) == 0x68) ? 1 : -1];
+    (offsetof(s_platform_sound_source_properties, override_speaker_gain_db) == 0x68) ? 1 : -1];
 
 struct sound_idle_geometry_globals;
 struct s_player_globals;

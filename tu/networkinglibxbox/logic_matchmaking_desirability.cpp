@@ -164,8 +164,8 @@ void network_matchmaking_session_properties_encode(c_bitstream *packet, const s_
     packet->write_integer("max-skill", properties->minimum_adjusted_skill_level, 6);
     packet->write_raw_data("avg-mu", &properties->average_mu, 32);
     packet->write_integer("avg-rank", properties->average_experience, 4);
-    packet->write_integer("party-needed", properties->preferred_party_size_mask, 16);
-    packet->write_integer("party-join", properties->acceptable_party_size_mask, 16);
+    packet->write_integer("party-needed", properties->party_needed_mask, 16);
+    packet->write_integer("party-join", properties->party_can_join_mask, 16);
     packet->write_integer("good-host-count", properties->good_host_count, 5);
     packet->write_integer("party-nat-type", properties->most_restrictive_nat_type, 2);
     packet->write_integer("gamer-zone", properties->gamer_zone, 3);
@@ -229,8 +229,8 @@ bool network_matchmaking_session_properties_decode(c_bitstream *packet, s_matchm
     properties->minimum_adjusted_skill_level = packet->read_integer("max-skill", 6);
     logic_matchmaking_desirability_read_raw_data(packet, "avg-mu", &properties->average_mu, 32);
     properties->average_experience = packet->read_integer("avg-rank", 4);
-    properties->preferred_party_size_mask = packet->read_integer("party-needed", 16);
-    properties->acceptable_party_size_mask = packet->read_integer("party-join", 16);
+    properties->party_needed_mask = packet->read_integer("party-needed", 16);
+    properties->party_can_join_mask = packet->read_integer("party-join", 16);
     properties->good_host_count = packet->read_integer("good-host-count", 5);
     properties->most_restrictive_nat_type = packet->read_integer("party-nat-type", 2);
     properties->gamer_zone = packet->read_integer("gamer-zone", 3);
@@ -397,7 +397,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
     long search_count = search->session_properties.player_count;
     const c_hopper_configuration *hopper;
     long total_count;
-    if (!(gather->session_properties.acceptable_party_size_mask & (1 << (search_count - 1))))
+    if (!(gather->session_properties.party_can_join_mask & (1 << (search_count - 1))))
         result = _matchmaking_desirability_temporarily_undesirable;
 
     if (result == _matchmaking_desirability_desirable) {
@@ -435,10 +435,10 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         if (total_count > maximum_count)
             result = _matchmaking_desirability_temporarily_undesirable;
         else {
-            score = g_network_configuration.matchmaking_desirability.base_desirability +
+            score = g_network_configuration.matchmaking_desirability.add_to_match_desirability_bonus +
                 g_network_configuration.matchmaking_desirability.desirability_per_player * total_count;
             if (gather_count < minimum_count && total_count >= minimum_count)
-                score += g_network_configuration.matchmaking_desirability.minimum_player_count_reached_desirability;
+                score += g_network_configuration.matchmaking_desirability.fill_out_match_desirability_bonus;
         }
     }
     if (result == _matchmaking_desirability_desirable) {
@@ -491,16 +491,16 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             result = _matchmaking_desirability_temporarily_undesirable;
     }
     if (result == _matchmaking_desirability_desirable) {
-        if (gather->session_properties.preferred_party_size_mask & (1 << (search->session_properties.player_count - 1)))
-            score += g_network_configuration.matchmaking_desirability.preferred_party_size_desirability;
+        if (gather->session_properties.party_needed_mask & (1 << (search->session_properties.player_count - 1)))
+            score += g_network_configuration.matchmaking_desirability.needed_party_size_desirability_bonus;
         if (gather->gather_seconds >= g_network_configuration.matchmaking_desirability.gather_seconds_threshold)
-            score += g_network_configuration.matchmaking_desirability.gather_seconds_desirability;
+            score += g_network_configuration.matchmaking_desirability.gather_time_desirability_bonus;
         if (search->seconds >= g_network_configuration.matchmaking_desirability.search_seconds_threshold)
-            score += g_network_configuration.matchmaking_desirability.search_seconds_desirability;
+            score += g_network_configuration.matchmaking_desirability.search_time_desirability_bonus;
         long skill_difference = ABS(gather->session_properties.average_skill_level - search->session_properties.average_skill_level);
-        if (skill_difference <= g_network_configuration.matchmaking_desirability.skill_difference_maximum)
-            score += (g_network_configuration.matchmaking_desirability.skill_difference_maximum - skill_difference) *
-                g_network_configuration.matchmaking_desirability.skill_difference_desirability;
+        if (skill_difference <= g_network_configuration.matchmaking_desirability.average_skill_range_for_desirability_bonus)
+            score += (g_network_configuration.matchmaking_desirability.average_skill_range_for_desirability_bonus - skill_difference) *
+                g_network_configuration.matchmaking_desirability.average_skill_desirability_bonus_factor;
 #if !defined(_XBOX) || defined(__clang__)
         // Across the widened 1-50 range, keep preferring closer-skill lobbies monotonically without overriding
         // fullness or retail's strict +-2 skill bonus.
@@ -508,28 +508,28 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             score += (50 - skill_difference) / 2;
 #endif
         float experience_difference = fabsf(gather->session_properties.average_mu - search->session_properties.average_mu);
-        if (!(experience_difference > g_network_configuration.matchmaking_desirability.experience_difference_maximum))
-            score += (g_network_configuration.matchmaking_desirability.experience_difference_maximum - experience_difference) *
-                g_network_configuration.matchmaking_desirability.experience_difference_desirability;
+        if (!(experience_difference > g_network_configuration.matchmaking_desirability.average_mu_range_for_desirability_bonus))
+            score += (g_network_configuration.matchmaking_desirability.average_mu_range_for_desirability_bonus - experience_difference) *
+                g_network_configuration.matchmaking_desirability.average_mu_desirability_bonus_factor;
         long rank_difference = ABS(gather->session_properties.average_experience - search->session_properties.average_experience);
-        if (rank_difference <= g_network_configuration.matchmaking_desirability.rank_difference_maximum)
-            score += (g_network_configuration.matchmaking_desirability.rank_difference_maximum - rank_difference) *
-                g_network_configuration.matchmaking_desirability.rank_difference_desirability;
+        if (rank_difference <= g_network_configuration.matchmaking_desirability.average_experience_rank_range_for_desirability_bonus)
+            score += (g_network_configuration.matchmaking_desirability.average_experience_rank_range_for_desirability_bonus - rank_difference) *
+                g_network_configuration.matchmaking_desirability.average_experience_rank_desirability_bonus_factor;
         if (gather->session_properties.good_host_count + search->session_properties.good_host_count == 1)
-            score += g_network_configuration.matchmaking_desirability.single_guest_desirability;
+            score += g_network_configuration.matchmaking_desirability.good_host_desirability_bonus;
         if (gather->session_properties.language == search->session_properties.language)
-            score += g_network_configuration.matchmaking_desirability.region_desirability;
-        score += g_network_configuration.matchmaking_desirability.country_desirability;
+            score += g_network_configuration.matchmaking_desirability.language_match_desirability_bonus;
+        score += g_network_configuration.matchmaking_desirability.gamer_region_match_desirability_bonus;
         if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) && gather->session_properties.gamer_zone == search->session_properties.gamer_zone)
-            score += g_network_configuration.matchmaking_desirability.language_desirability;
+            score += g_network_configuration.matchmaking_desirability.gamer_zone_match_desirability_bonus;
         if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) &&
             ((gather->session_properties.composition_flags & (1 << 0)) != 0) ==
                 ((search->session_properties.composition_flags & (1 << 0)) != 0))
-            score += g_network_configuration.matchmaking_desirability.composition_flag_desirability;
-        if (search->latency <= g_network_configuration.matchmaking_desirability.latency_maximum)
-            score += g_network_configuration.matchmaking_desirability.latency_maximum -
-                search->latency * g_network_configuration.matchmaking_desirability.latency_scale /
-                    (float)g_network_configuration.matchmaking_desirability.latency_divisor;
+            score += g_network_configuration.matchmaking_desirability.quitter_match_desirability_bonus;
+        if (search->latency <= g_network_configuration.matchmaking_desirability.maximum_ping_for_desirability_bonus)
+            score += g_network_configuration.matchmaking_desirability.maximum_ping_for_desirability_bonus -
+                search->latency * g_network_configuration.matchmaking_desirability.desirability_bonus_per_ping_interval /
+                    (float)g_network_configuration.matchmaking_desirability.ping_desirability_bonus_interval;
         *desirability_out = score;
     }
     return result;

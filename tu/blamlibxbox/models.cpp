@@ -78,12 +78,12 @@ void model_instance_group_choose_instances(const s_model_definition *model, long
 {
     const s_model_instance_group *group = (const s_model_instance_group *)tag_block_get_element_with_size(
         &model->groups, group_index, sizeof(s_model_instance_group));
-    float random = _real_random_range(get_local_random_seed_address(), 0.0f, group->weight);
-    bool choose_all = group->mode == 1;
+    float random = _real_random_range(get_local_random_seed_address(), 0.0f, group->total_probability);
+    bool choose_all = group->choice == 1;
     for (long member_index = 0; member_index < group->members.count; ++member_index) {
         const s_model_instance_group_member *member = (const s_model_instance_group_member *)tag_block_get_element_with_size(
             &group->members, member_index, sizeof(s_model_instance_group_member));
-        if (choose_all || random < member->weight) {
+        if (choose_all || random < member->probability) {
             if (member->subgroup != -1) {
                 unsigned long subgroup_instances[2] = {0, 0};
                 model_instance_group_choose_instances(model, member->subgroup, subgroup_instances);
@@ -95,7 +95,7 @@ void model_instance_group_choose_instances(const s_model_definition *model, long
             if (!choose_all)
                 break;
         } else {
-            random -= member->weight;
+            random -= member->probability;
         }
     }
 }
@@ -249,10 +249,10 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
                         creation.flags = 0;
                         effect_creation_data_initialize(&creation);
                         creation.definition_index = possibility->effect;
-                        creation.structure_bsp_index = object_index;
-                        creation.lightprobe_slot_index = 574;
-                        creation.user_mask = 574;
-                        creation.parent_effect_index = possibility->looping_effect_marker_name;
+                        creation.object_index = object_index;
+                        creation.scale_a_function_reference = 574;
+                        creation.scale_b_function_reference = 574;
+                        creation.input_marker_name = possibility->looping_effect_marker_name;
                         creation.flags = 3;
                         region->effect = effect_new_from_creation_data(&creation);
                     }
@@ -324,16 +324,16 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                     for (long state_index = 0; state_index < permutation->states.count; state_index++) {
                         const s_model_permutation_state *state = (const s_model_permutation_state *)tag_block_get_element_with_size(
                             &permutation->states, state_index, sizeof(s_model_permutation_state));
-                        if (state->weight + accumulated_weight > random_value) {
+                        if (state->initial_probability + accumulated_weight > random_value) {
                             permutation_index = state->permutation_index;
                             effect = state->looping_effect.index;
-                            flags = state->flags;
-                            selected_type = state->type;
+                            flags = state->looping_effect_marker_name;
+                            selected_type = state->state;
                             selected_property = state->property;
                             found = true;
                             break;
                         }
-                        accumulated_weight += state->weight;
+                        accumulated_weight += state->initial_probability;
                     }
                     if (!found) {
                         permutation_index = permutation->index;
@@ -346,10 +346,10 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                     for (long state_index = 0; state_index < permutation->states.count; state_index++) {
                         const s_model_permutation_state *state = (const s_model_permutation_state *)tag_block_get_element_with_size(
                             &permutation->states, state_index, sizeof(s_model_permutation_state));
-                        if (state->type == type && state->property == property) {
+                        if (state->state == type && state->property == property) {
                             permutation_index = state->permutation_index;
                             effect = state->looping_effect.index;
-                            flags = state->flags;
+                            flags = state->looping_effect_marker_name;
                             found = true;
                             break;
                         }

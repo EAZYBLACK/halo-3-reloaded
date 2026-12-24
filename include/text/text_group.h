@@ -27,7 +27,7 @@ struct s_string_reference
 struct s_string_definition
 {
     s_tag_block string_references;
-    s_tag_data string_data_utf8;
+    s_tag_data text_data;
     s_string_reference languages[12];
 };
 

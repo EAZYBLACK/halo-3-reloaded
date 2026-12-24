@@ -149,11 +149,11 @@ static __forceinline void ai_script_squad_group_squad_iterator_new(squad_group_s
     squad_group_datum *group = datum_get<squad_group_datum>(g_ai_squad_group_data, index);
     iterator->last_squad_index = -1;
     iterator->squad_index = -1;
-    iterator->squad_group = group;
+    iterator->current_group = group;
     iterator->root_squad_group = group;
-    for (long parent = group->first_group_child_index; parent != -1; parent = iterator->squad_group->first_group_child_index)
-        iterator->squad_group = datum_get<squad_group_datum>(g_ai_squad_group_data, parent);
-    iterator->next_squad_index = iterator->squad_group->first_leaf_child_index;
+    for (long parent = group->first_group_child_index; parent != -1; parent = iterator->current_group->first_group_child_index)
+        iterator->current_group = datum_get<squad_group_datum>(g_ai_squad_group_data, parent);
+    iterator->next_squad_index = iterator->current_group->first_leaf_child_index;
 }
 
 namespace {
@@ -192,8 +192,8 @@ static __forceinline unit_datum *script_swarm_next(script_swarm_iterator *iterat
     if (iterator->next_object_index != NONE) {
         result = script_object_get(iterator->next_object_index);
         iterator->index = iterator->next_object_index;
-        swarm_creature_state *link = ((creature_datum *)result)->creature.link_type == 0
-            ? (swarm_creature_state *)((char *)result + ((creature_datum *)result)->creature.creature_reference.offset)
+        swarm_creature_state *link = ((creature_datum *)result)->creature.ai_state_type == 0
+            ? (swarm_creature_state *)((char *)result + ((creature_datum *)result)->creature.ai_state_storage.offset)
             : 0;
         if (link) iterator->next_object_index = link->next_swarm_creature_index;
         else iterator->next_object_index = NONE;
@@ -270,7 +270,7 @@ long ai_index_get_actor(long ai_index)
                         actor_datum *actor;
                         squad_actor_iterator_new(&iterator, squad_index, false);
                         while ((actor = ::squad_actor_iterator_next(&iterator)) != 0) {
-                            if (actor->starting_location_data == starting_location->starting_location_name) {
+                            if (actor->starting_location_name == starting_location->starting_location_name) {
                                 actor_index = iterator.index;
                                 break;
                             }
@@ -801,7 +801,7 @@ long ai_scripting_get_turret_ai(long ai_index, short turret_index) {
                         if (child_unit->unit.parent_seat_index == -1) {
                             unit_definition *definition =
                                 (unit_definition *)tag_get(NONE, child_unit->object.definition_index);
-                            if (definition->spawned_actor.index != NONE) {
+                            if (definition->automatic_spawn_character.index != NONE) {
                                 if (current_turret == turret_index) {
                                     if (child_unit->unit.actor_index != NONE) result = (child_unit->unit.actor_index & 0x1fffffff) | 0x60000000;
                                     break;
@@ -997,7 +997,7 @@ void ai_scripting_erase(long ai_index)
         ai_index_actor_iterator_new(ai_index, &actors);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&actors)) != 0) {
-            if (actors.actor_index == g_updating_actor_index) ((actor_datum *)actor)->deleted = true;
+            if (actors.actor_index == g_updating_actor_index) ((actor_datum *)actor)->erase_next_tick = true;
             else actor_erase(actors.actor_index, false);
         }
         ai_index_squad_iterator squads;
@@ -1030,9 +1030,9 @@ extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
     short thirty_ticks = (short)(int)((float)game_time_globals->ticks_per_second * 30.0f + rounding);
     long fifteen_ticks = (long)((float)game_time_globals->ticks_per_second * 15.0f + rounding);
     if (fifteen_ticks == NONE)
-        ai_globals->scripted_unknown_time = NONE;
+        ai_globals->infection_allowed_time = NONE;
     else
-        ai_globals->scripted_unknown_time = game_time_globals->time + fifteen_ticks;
+        ai_globals->infection_allowed_time = game_time_globals->time + fifteen_ticks;
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor;
@@ -1065,7 +1065,7 @@ extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
             script_swarm_new(view->swarm_index, &creatures);
             unit_datum *creature;
             while ((creature = script_swarm_next(&creatures)) != 0) {
-                ((creature_datum *)creature)->creature.form_lifetime =
+                ((creature_datum *)creature)->creature.lifetime_ticks =
                     (short)(int)(ai_script_swarm_random_delay(TLS_RANDOM_SEED, minimum_delay) * (float)game_time_globals->ticks_per_second +
                         rounding);
             }
@@ -1218,7 +1218,7 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *out_aliv
                 count = 1;
             alive_count = 1;
             health = unit->body_vitality * unit->maximum_body_vitality;
-            weight = actor->weight;
+            weight = actor->original_vitality;
         }
     } else {
         ai_index_squad_iterator iterator;
@@ -1331,7 +1331,7 @@ extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index)
             while (ai_index_actor_iterator_next(&actor_iterator) != 0) {
                 long actor_index = actor_iterator.actor_index;
                 actor_datum *actor_view = datum_get<actor_datum>(actor_data, actor_index);
-                if (actor_view->attached_vehicle_index != NONE && actor_view->vehicle_desire >= 3)
+                if (actor_view->attached_vehicle_index != NONE && actor_view->attachment_status >= 3)
                     continue;
                 actor_change_squad(actor_index, (short)squad_index);
                 count++;
@@ -1339,7 +1339,7 @@ extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index)
         }
         ai_globals_type *globals = ai_globals;
         for (short i = 0; i < 8; i++) {
-            long unit_index = globals->mission_critical[i].unit_index;
+            long unit_index = globals->mission_critical[i].object_index;
             if (unit_index == NONE)
                 continue;
             biped_datum *unit = (biped_datum *)object_get_and_verify_type(unit_index, 1);
@@ -1393,7 +1393,7 @@ void ai_scripting_migrate_internal(long ai_index, long squad_index, bool, bool)
     }
     ai_globals_type *globals = ai_globals;
     for (short i = 0; i < 8; i++) {
-        long unit_index = globals->mission_critical[i].unit_index;
+        long unit_index = globals->mission_critical[i].object_index;
         if (unit_index == NONE)
             continue;
         biped_datum *unit = (biped_datum *)object_get_and_verify_type(unit_index, 1);
@@ -1555,12 +1555,12 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                     long reserved_actor_index = ai_vehicle_get_reservation(unit_index, unit_seat_index, team);
                     if (reserved_actor_index != NONE) {
                         actor_datum *reserved_actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(reserved_actor_index)];
-                        if (reserved_actor->vehicle_desire == 2) {
+                        if (reserved_actor->attachment_status == 2) {
                             actor_handle_seat_attach(reserved_actor_index,
-                                reserved_actor->destination_unit_index,
-                                    reserved_actor->vehicle_seat_index);
-                            reserved_actor->vehicle_desire = 3;
-                            reserved_actor->reserved_timer = 0;
+                                reserved_actor->attached_seat_unit_index,
+                                    reserved_actor->attached_seat_index);
+                            reserved_actor->attachment_status = 3;
+                            reserved_actor->attachment_locked_ticks = 0;
                         }
                     }
                 }
@@ -1571,7 +1571,7 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                 short total_actor_count = 0;
                 for (short actor_index = 0; actor_index < num_actors; actor_index++) {
                     actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
-                    if (actor->attached_vehicle_index != NONE && actor->vehicle_desire == 3) {
+                    if (actor->attached_vehicle_index != NONE && actor->attachment_status == 3) {
                         for (short seat_index = 0; seat_index < num_seats; seat_index++) {
                             if (actor->attached_vehicle_index == seats[seat_index].unit_index) {
                                 SET_BIT(assigned_actors[actor_index >> 5], actor_index & 31, true);
@@ -1714,9 +1714,9 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                             best_unit_seat_index,
                                 team)) {
                         actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(best_actor_index)];
-                        if (actor->destination_unit_index != NONE &&
-                            actor->destination_unit_index != best_unit_index &&
-                            actor->vehicle_seat_index != best_unit_seat_index) {
+                        if (actor->attached_seat_unit_index != NONE &&
+                            actor->attached_seat_unit_index != best_unit_index &&
+                            actor->attached_seat_index != best_unit_seat_index) {
                             action_submit_by_type(actor->unit_index, force ? 20 : 13);
                         }
                         actor_attach_to_vehicle(best_actor_index, best_root_unit_index, true);
@@ -1725,10 +1725,10 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                             action_request request;
                             ai_script_action_request_clear(&request);
                             request.action = 17;
-                            request.enter_vehicle.vehicle = best_unit_index;
-                            request.enter_vehicle.seat = best_unit_seat_index;
+                            request.enter_vehicle.vehicle_index = best_unit_index;
+                            request.enter_vehicle.seat_index = best_unit_seat_index;
                             request.enter_vehicle.immediate = true;
-                            request.enter_vehicle.force = false;
+                            request.enter_vehicle.force_entry = false;
                             action_submit(actor->unit_index, &request);
                         }
                         if (ai_script_actor_has_scary_weapon(best_actor_index))
@@ -1788,7 +1788,7 @@ void ai_scripting_exit_vehicle(long ai_index, long seat)
             action_request request;
             ai_script_action_request_clear(&request);
             request.action = 13;
-            request.exit_vehicle.exit = true;
+            request.exit_vehicle.detach = true;
             long unit = actor->unit_index;
             ::action_submit(unit, &request);
         }
@@ -1833,8 +1833,8 @@ extern "C" void ai_scripting_set_actor_value(long ai_index, short value, unsigne
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            actor->target_ticks = value;
-            actor->unowned_target_salient_raw = flag;
+            actor->target_group = value;
+            actor->target_group_include_player = flag;
         }
     }
 }
@@ -1867,7 +1867,7 @@ static __forceinline creature_datum *teleport_swarm_creature_iterator_next(telep
         iterator->creature_index = iterator->next_creature_index;
         creature = teleport_object_get_datum(iterator->creature_index);
         swarm_creature_state *data;
-        if (creature->creature.link_type == 0 && (data = (swarm_creature_state *)((char *)creature + creature->creature.creature_reference.offset)) != 0)
+        if (creature->creature.ai_state_type == 0 && (data = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset)) != 0)
             iterator->next_creature_index = data->next_swarm_creature_index;
         else
             iterator->next_creature_index = -1;
@@ -1935,11 +1935,11 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
                     object_reset(object_index);
                     actor_datum *path_actor = datum_get<actor_datum>(actor_data, iterator.actor_index);
                     path_actor->path.valid = false;
-                    path_actor->path.obstacle_object_index = -1;
-                    path_actor->path.result_value = 0;
-                    path_actor->path_result_time = 0;
-                    path_actor->path_result_count = 0;
-                    path_actor->path_state = 0;
+                    path_actor->path.ignorable_object_index = -1;
+                    path_actor->path.ignorable_object_flags_value = 0;
+                    path_actor->path_error_stage = 0;
+                    path_actor->path_error_num_thresholds = 0;
+                    path_actor->path_status = 0;
                     path_actor->destination_orders.clear();
                 } else if (actor->swarm_index != -1) {
                     real_vector3d swarm_offset = offset;
@@ -2072,7 +2072,7 @@ extern "C" bool ai_vehicle_reserve(long unit_index, bool reserve)
 
 static __forceinline void ai_play_line_direction_to_object(c_ai_direction *direction, long object_index)
 {
-    direction->type = 7;
+    direction->direction_type = 7;
     direction->object_index = object_index;
 }
 static __forceinline void ai_play_line_prop_iterator_new(actor_prop_ref_iterator *iterator, long actor_index)
@@ -2132,12 +2132,12 @@ short ai_play_line_at_player(long p0, long p1)
             if (best_index != -1) {
                 prop_ref_datum *best_ref = datum_get<prop_ref_datum>(prop_ref_data, best_index);
                 actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-                if (actor->attention_level <= 2) {
+                if (actor->glance_priority <= 2) {
                     short ticks = game_time_globals->ticks_per_second;
                     long ticks_value = (long)((float)ticks * 2.0f + rounding);
-                    actor->attention_ticks = (short)ticks_value;
-                    ai_play_line_direction_to_object(&actor->attention_direction, best_ref->object_index);
-                    actor->attention_level = 2;
+                    actor->glance_timer = (short)ticks_value;
+                    ai_play_line_direction_to_object(&actor->glance_direction, best_ref->object_index);
+                    actor->glance_priority = 2;
 
                 }
             }
@@ -2379,7 +2379,7 @@ static __forceinline bool script_actor_path_executing(long actor_index)
 {
     actor_datum *actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
     bool result = false;
-    if (actor->path.valid && actor->path_state == 1)
+    if (actor->path.valid && actor->path_status == 1)
         result = true;
     return result;
 }
@@ -2454,14 +2454,14 @@ extern "C" void squads_test_activation()
         if (actor_runtime_within_structure_bsp(current_actor_index)) {
             active = actor_test_activation_cluster_bit_vector(current_actor_index, pvs);
             if (active) {
-                actor->attach_time = time;
+                actor->last_in_pvs_time = time;
             }
-            else if (actor->active && time - actor->attach_time < game_seconds_to_ticks_round(15.0f) &&
+            else if (actor->active && time - actor->last_in_pvs_time < game_seconds_to_ticks_round(15.0f) &&
                 script_actor_path_executing(current_actor_index))
             {
                 real_point3d point;
                 s_location location;
-                ai_point_get_position(&actor->path.destination, &point);
+                ai_point_get_position(&actor->path.destination_point, &point);
                 ai_find_location(&point, &location);
                 if (location.cluster_reference.bsp_index != NONE)
                     active = game_cluster_bit_vector_test(pvs, location.cluster_reference.bsp_index, location.cluster_reference.cluster_index);

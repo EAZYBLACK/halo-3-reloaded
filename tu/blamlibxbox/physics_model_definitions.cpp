@@ -151,7 +151,7 @@ struct physics_fixup_multi_sphere { s_character_physics_shape_properties propert
 struct physics_fixup_box { s_character_physics_shape_properties properties; c_box_shape shape; c_convex_transform_shape transform; };
 struct physics_fixup_triangle { s_character_physics_shape_properties properties; c_triangle_shape shape; };
 struct physics_fixup_convex { s_character_physics_shape_properties properties; c_convex_vertices_shape shape; };
-struct physics_fixup_phantom { c_bv_shape bounding; c_phantom_shape phantom; };
+struct physics_fixup_phantom { c_bv_shape bv_shape; c_phantom_shape phantom; };
 
 // Serialized extents agree with the corresponding canonical Havok layouts.
 typedef char physics_model_layout_6[(sizeof(void *) != 4 || ((sizeof(physics_fixup_box) == 0xb0))) ? 1 : -1];
@@ -763,7 +763,7 @@ static void physics_model_unpack_shapes_64(s_physics_model_definition *physics_m
                 const unsigned char *src = src_base + (size_t)i * 0x2C;
                 physics_fixup_phantom *dst = &dst_base[i];
                 unsigned int raw_bounding_ref = *(const unsigned int *)(src + 0x10);
-                dst->bounding.m_bounding_shape = (const phys_shape *)(uintptr_t)raw_bounding_ref;
+                dst->bv_shape.m_bounding_shape = (const phys_shape *)(uintptr_t)raw_bounding_ref;
                 unsigned int raw_material_index = *(const unsigned int *)(src + 0x24);
                 dst->phantom.set_user_data((phys_ulong)(long)raw_material_index);
             }
@@ -888,7 +888,7 @@ void physics_model_fixup(long physics_model_index, bool vtables_only)
     for (long phantom_index = 0; phantom_index < physics_model->phantom_shapes.s_tag_block::count; phantom_index++)
     {
         physics_fixup_phantom *phantom = TAG_BLOCK_GET_ELEMENT(&physics_model->phantom_shapes, phantom_index, physics_fixup_phantom);
-        c_bv_shape *bv_shape = &phantom->bounding;
+        c_bv_shape *bv_shape = &phantom->bv_shape;
         c_phantom_shape *phantom_shape = &phantom->phantom;
         long material_index = phantom_shape->get_phantom_material_index();
         phys_shape *bounding_shape = physics_model_fixup_shape_pointer((s_physics_model_definition *)physics_model, bv_shape->get_bounding_volume_shape());

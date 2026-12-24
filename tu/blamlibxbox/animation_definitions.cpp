@@ -36,7 +36,7 @@ static const float animation_definitions_minimum_time = 0.033333335f;
 #include "tag_files/tag_groups.h"
 #include "memory/datum_index.h"
 #include "animations/animation_inheritence.h"
-struct s_animation_event_reference { s_tag_reference reference; unsigned short flags, pad2; };
+struct s_animation_event_reference { s_tag_reference sound; unsigned short flags, pad2; };
 class c_weapon_class;
 class c_animation_mode;
 class c_weapon_type;
@@ -80,7 +80,7 @@ struct s_transition_source {
     s_tag_block destinations;
 };
 
-struct s_ik_point { long marker; long attach_to_marker; };
+struct s_ik_point { long marker; long parent; };
 #include "animations/ik_point_iterator.h"
 
 #include "animations/animation_data.h"
@@ -110,8 +110,8 @@ static __forceinline const c_model_animation_graph *definition_get_child(const c
   if (index == -1)
     return definition;
   c_model_animation_graph *result = 0;
-  if (index < definition->m_inheritence_list.count) {
-    long tag_index = (*TAG_BLOCK_GET_ELEMENT(&definition->m_inheritence_list, index, s_animation_inheritence)).reference.index;
+  if (index < definition->m_inheritance_block.count) {
+    long tag_index = (*TAG_BLOCK_GET_ELEMENT(&definition->m_inheritance_block, index, s_animation_inheritence)).reference.index;
     if (tag_index != -1)
       result = (c_model_animation_graph *)tag_get(0, tag_index);
   }
@@ -128,8 +128,8 @@ static __forceinline const c_model_animation *definition_get_part(const c_model_
 __forceinline const c_model_animation_graph *c_model_animation_graph::get_inherited_graph(long index) const
 {
     const c_model_animation_graph *result = 0;
-    if (index < m_inheritence_list.count) {
-        const s_animation_inheritence *child = TAG_BLOCK_GET_ELEMENT(&m_inheritence_list, index, s_animation_inheritence);
+    if (index < m_inheritance_block.count) {
+        const s_animation_inheritence *child = TAG_BLOCK_GET_ELEMENT(&m_inheritance_block, index, s_animation_inheritence);
         if (child->reference.index != -1)
             result = (const c_model_animation_graph *)tag_get(0, child->reference.index);
     }
@@ -242,8 +242,8 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       const s_animation_asset_event *event = (const s_animation_asset_event *)a->sound_events.address + i;
       float frame = (float)event->frame;
       if (frame >= lower && frame < upper) {
-        const s_animation_event_reference *ref = animation_definitions_sound_reference(g, event->reference);
-        if (ref && ref->reference.index != -1 && callback) {
+        const s_animation_event_reference *ref = animation_definitions_sound_reference(g, event->sound_index);
+        if (ref && ref->sound.index != -1 && callback) {
           if ((!(ref->flags & 2) || play->test(13)) && (!(ref->flags & 4) || play->test(12))) {
             bool valid = true;
             if ((ref->flags & 16) && start > end)
@@ -256,7 +256,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
               data.frame = event->frame;
               data.u.asset.marker = event->marker;
               data.u.asset.flags = ref->flags;
-              data.u.asset.asset = ref->reference.index;
+              data.u.asset.asset = ref->sound.index;
               callback(&data, context);
             }
           }
@@ -284,8 +284,8 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       const s_animation_asset_event *event = (const s_animation_asset_event *)a->effect_events.address + i;
       float frame = (float)event->frame;
       if (frame >= lower && frame < upper) {
-        const s_animation_event_reference *ref = animation_definitions_effect_reference(g, event->reference);
-        if (ref && ref->reference.index != -1) {
+        const s_animation_event_reference *ref = animation_definitions_effect_reference(g, event->sound_index);
+        if (ref && ref->sound.index != -1) {
           if ((!(ref->flags & 2) || play->test(13)) && (!(ref->flags & 4) || play->test(12))) {
             bool valid = true;
             if ((ref->flags & 16) && start > end)
@@ -298,7 +298,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
               data.frame = event->frame;
               data.u.asset.marker = event->marker;
               data.u.asset.flags = ref->flags;
-              data.u.asset.asset = ref->reference.index;
+              data.u.asset.asset = ref->sound.index;
               callback(&data, context);
             }
           }
@@ -582,7 +582,7 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
             if (next_index < mode->m_ik_points.count) {
                 const s_ik_point *point = TAG_BLOCK_GET_ELEMENT(&mode->m_ik_points, next_index, s_ik_point);
                 iterator->marker = point->marker;
-                iterator->attach_to_marker = point->attach_to_marker;
+                iterator->attach_to_marker = point->parent;
                 iterator->index = (short)next_index;
                 return true;
             } else {
@@ -643,7 +643,7 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
             if (next_index < weapon_class->m_ik_points.count) {
                 const s_ik_point *point = TAG_BLOCK_GET_ELEMENT(&weapon_class->m_ik_points, next_index, s_ik_point);
                 iterator->marker = point->marker;
-                iterator->attach_to_marker = point->attach_to_marker;
+                iterator->attach_to_marker = point->parent;
                 iterator->index = (short)next_index;
                 return true;
             } else {
@@ -793,7 +793,7 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode, long we
         search_mode = 200;
     }
     if (!found) {
-        const s_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&m_foot_tracking, member_index, s_foot_tracking_member);
+        const s_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&m_foot_markers, member_index, s_foot_tracking_member);
         defaults = member->defaults;
     }
     if (defaults == 1)
@@ -819,7 +819,7 @@ c_animation_id c_model_animation_graph::find_animation(long name) const
         }
         if (!result.valid()) {
             ++graph_index;
-            if (graph_index < m_inheritence_list.count)
+            if (graph_index < m_inheritance_block.count)
                 graph = get_inherited_graph(graph_index);
             else
                 graph = 0;

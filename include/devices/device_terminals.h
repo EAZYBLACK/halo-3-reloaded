@@ -17,31 +17,31 @@ struct s_terminal_datum : device_datum
 {
     union { short flags; c_flags_no_init<long, short, 4> screen_flags; };
     c_enum<e_terminal_state, short, 0, k_terminal_state_count> state;
-    short state_ticks;
+    short state_timer;
     short screen_state;
-    short screen_state_ticks;
-    long hidden_object_index;
-    real_vector3d orientation;
-    real_vector2d velocity;
-    real_point2d position;
-    float reading_transition;
-    bool reading_mode;
-    short reading_ticks;
-    short reading_duration;
+    short screen_state_timer;
+    long reader_unit_index;
+    real_vector3d activation_error_and_frame_color_values;
+    real_vector2d scroll_velocity;
+    real_point2d scroll_position;
+    float reading_mode;
+    bool desired_reading_mode;
+    short reading_mode_transition_ticks;
+    short reading_mode_max_transition_ticks;
     float overlay_intensity;
-    float hex_intensity_limit;
-    bool seeking;
-    bool seek_finished;
+    float hex_intensity;
+    bool currently_seeking;
+    bool finished_seek;
+    short seek_transition_ticks;
+    short seek_transition_max_ticks;
     short seek_ticks;
-    short seek_duration;
-    short seek_end_duration;
-    real_vector2d seek_velocity;
-    real_vector2d seek_start_velocity;
-    bool seeking_zero;
-    real_point2d seek_start_position;
-    real_vector2d seek_acceleration;
-    real_vector2d seek_jerk;
-    bool final_screen_state;
+    real_vector2d seek_desired_velocity;
+    real_vector2d seek_original_velocity;
+    bool seek_transitioning_to_zero;
+    real_point2d seek_initial_position;
+    real_vector2d seek_b;
+    real_vector2d seek_c;
+    bool can_exit;
 };
 struct s_terminal_definition : s_device_definition
 {
@@ -64,8 +64,8 @@ typedef char terminal_action_string_offset[(offsetof(s_terminal_definition, acti
 typedef char terminal_exposure_offset[(offsetof(s_terminal_definition, exposure) == 0x19c) ? 1 : -1];
 typedef char terminal_activation_sound_offset[(offsetof(s_terminal_definition, activation_sound) + offsetof(s_tag_reference, index) == 0x1ac) ? 1 : -1];
 typedef char terminal_screen_state_offset[(offsetof(s_terminal_datum, screen_state) == 0x22e) ? 1 : -1];
-typedef char terminal_hidden_object_offset[(offsetof(s_terminal_datum, hidden_object_index) == 0x234) ? 1 : -1];
-typedef char terminal_final_screen_offset[(offsetof(s_terminal_datum, final_screen_state) == 0x29c) ? 1 : -1];
+typedef char terminal_hidden_object_offset[(offsetof(s_terminal_datum, reader_unit_index) == 0x234) ? 1 : -1];
+typedef char terminal_final_screen_offset[(offsetof(s_terminal_datum, can_exit) == 0x29c) ? 1 : -1];
 
 // Functions defined in tu/objectslibxbox/device_terminals.cpp that other units call.
 

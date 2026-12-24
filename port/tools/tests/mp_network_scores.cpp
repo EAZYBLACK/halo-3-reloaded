@@ -67,7 +67,7 @@ int main() {
     // Inject an old row after the final update. The cumulative receipt mask
     // alone cannot tell us if the values in it are current.
     assert(transfer(live,2,210)==2);
-    assert(tracker.update_mask==mask && tracker.m_finalized && !tracker.players[1].round_locked);
+    assert(tracker.m_stats_valid_mask==mask && tracker.m_finalized && !tracker.players[1].round_locked);
     assert(tracker.get_player_stat(1,_statborg_entry_kills)==1 && row(rows_for(),1).score!=3);
     std::printf("Final with stale killer: %ld instead of 3, team %ld\n",
         long(row(rows_for(),1).score),long(rows_for().rows[0].score));

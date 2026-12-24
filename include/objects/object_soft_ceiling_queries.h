@@ -5,20 +5,20 @@
 
 struct objects_soft_ceiling_hit {
     long bsp_index;
-    unsigned short plane_index;
-    unsigned short record_index;
-    void *plane;
+    unsigned short triangle_index;
+    unsigned short ceiling_index;
+    void *triangle;
     float plane_distance;
-    float clearance;
+    float distance;
     real_point3d point;
 };
 
 struct objects_soft_ceiling_results {
     long best_index;
-    float best_clearance;
+    float best_point_distance;
     real_point3d best_point;
-    long count;
-    objects_soft_ceiling_hit hits[256];
+    long contact_point_count;
+    objects_soft_ceiling_hit contact_points[256];
 };
 
 struct objects_soft_ceiling_indices {

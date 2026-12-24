@@ -39,7 +39,7 @@ class c_network_storage_item_interface {
 public:
     s_network_storage_item_definition *m_definition;
     unsigned short flags;
-    unsigned short flags2;
+    unsigned short m_online_action_flags;
     short valid_state;
     short current_task;
     short previous_task;

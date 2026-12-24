@@ -257,7 +257,7 @@ static const float k_render_texture_camera_zero = 0.0f;
 
 static __forceinline void render_texture_camera_build_simple_lights(c_lights_view *lights)
 {
-    render_lights_iterate_lights(lights, lights->user_index, 0, g_player_render_tuning.simple_lighting_pass, 0, 1, lights->exposure,
+    render_lights_iterate_lights(lights, lights->user_index, 0, g_player_render_tuning.gpu_dynamic_light_max_count, 0, 1, lights->exposure,
         render_lights_add_simple_light);
 }
 
@@ -294,7 +294,7 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
     lights->depth_stencil = surface_c;
     const s_player_tuning &settings = g_player_render_tuning;
     render_lights_iterate_lights(
-        lights, lights->user_index, window_index, settings.lighting_pass, 1, 0, lights->exposure, (void (*)(int, int, float,
+        lights, lights->user_index, window_index, settings.cpu_dynamic_light_max_count, 1, 0, lights->exposure, (void (*)(int, int, float,
         void *))render_lights_render_light);
 }
 

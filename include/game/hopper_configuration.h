@@ -9,7 +9,7 @@
 typedef char hopper_configuration_type_offset[
     (offsetof(s_hopper_configuration_table_entry, hopper_type) == 0x3c) ? 1 : -1];
 typedef char hopper_configuration_image_index_offset[
-    (offsetof(s_hopper_configuration_table_entry, image_index) == 0x44) ? 1 : -1];
+    (offsetof(s_hopper_configuration_table_entry, xlast_index) == 0x44) ? 1 : -1];
 typedef char hopper_configuration_matchmaking_seconds_offset[
     (offsetof(s_hopper_configuration_table_entry, maximum_total_matchmaking_seconds) == 0xc4) ? 1 : -1];
 typedef char hopper_configuration_skill_match_delta_offset[

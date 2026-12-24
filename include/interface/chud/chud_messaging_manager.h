@@ -15,13 +15,13 @@ struct s_chud_text_entry
 {
     wchar_t text[k_chud_message_length];
     long : 32;
-    long duration;
+    long active_ticks;
     unsigned char precached;
-    long start_time;
-    bool active;
-    float scale;
+    long precached_time;
+    bool valid;
+    float character_scale;
     float alpha;
-    float offset;
+    float flash;
 };
 
 struct c_chud_messaging_manager
@@ -38,14 +38,14 @@ struct c_chud_messaging_manager
         for (long message_index = 0; message_index < k_chud_message_count; message_index++)
         {
             s_chud_message *message = &m_messages[message_index];
-            if (!message->active)
+            if (!message->valid)
             {
                 index = message_index;
                 break;
             }
-            else if (message->time < oldest_time)
+            else if (message->post_time < oldest_time)
             {
-                oldest_time = message->time;
+                oldest_time = message->post_time;
                 oldest_index = message_index;
             }
         }
@@ -66,7 +66,7 @@ public:
     __forceinline void clear_medals()
     {
         for (long i = 0; i < 4; i++)
-            m_medals[i].active = false;
+            m_medals[i].valid = false;
     }
     __forceinline void reset()
     {
@@ -80,7 +80,7 @@ private:
 };
 
 typedef char chud_text_entry_size[(sizeof(s_chud_text_entry) == 0xe0) ? 1 : -1];
-typedef char chud_text_entry_active_offset[(offsetof(s_chud_text_entry, active) == 0xd0) ? 1 : -1];
+typedef char chud_text_entry_valid_offset[(offsetof(s_chud_text_entry, valid) == 0xd0) ? 1 : -1];
 typedef char chud_manager_state_messages_offset[(offsetof(c_chud_messaging_manager, m_state_messages) == 0x518) ? 1 : -1];
 typedef char chud_messaging_manager_size[(sizeof(c_chud_messaging_manager) == 0x898) ? 1 : -1];
 

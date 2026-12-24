@@ -84,7 +84,7 @@
  static __forceinline long hs_flag_list_first(long list, long *iterator) {
     long result = -1;
     if (list != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list)->first_list_reference;
+        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list)->first_reference_index;
         result = object_list_get_first(list, iterator);
     }
     return result;
@@ -148,7 +148,7 @@ extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index
     long reference_iterator_storage;
     first_trigger_object = -1;
     if (test_object_list != -1) {
-        reference_iterator_storage = datum_get<s_object_list_header>(tls_object_list_header_data(), test_object_list)->first_list_reference;
+        reference_iterator_storage = datum_get<s_object_list_header>(tls_object_list_header_data(), test_object_list)->first_reference_index;
         first_trigger_object = object_list_get_first(test_object_list, &reference_iterator_storage);
     }
     object_index = first_trigger_object;
@@ -193,7 +193,7 @@ extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index
  static __forceinline long hs_library_external_distance_list_first(long list, long *iterator) {
     long result = -1;
     if (list != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list)->first_list_reference;
+        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list)->first_reference_index;
         result = object_list_get_first(list, iterator);
     }
     return result;
@@ -431,7 +431,7 @@ void hs_objects_predict(long object_list_index,bool low_priority)
   long reference_index;
   long object_index = -1;
   if (object_list_index != -1) {
-      reference_index = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index)->first_list_reference;
+      reference_index = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index)->first_reference_index;
       object_index = object_list_get_first(object_list_index, &reference_index);
   }
   for (; object_index != -1;
@@ -626,10 +626,10 @@ extern "C" void hs_objects_delete_by_name_in_table(int id, s_tag_block *table, v
             }
         } else if ((bits & 4) != 0) {
             item_datum *bit2_datum = (item_datum *)object_get(object_index);
-            if (bit2_datum->owner_relation != 0 && bit2_datum->unit_object_index != -1)
+            if (bit2_datum->inventory_state != 0 && bit2_datum->inventory_unit_index != -1)
                 keep = false;
         } else if ((bits & 8) != 0) {
-            if (((item_datum *)object_get(object_index))->owner_relation != 0)
+            if (((item_datum *)object_get(object_index))->inventory_state != 0)
                 keep = false;
         }
         if (keep != 0)
@@ -653,7 +653,7 @@ bool hs_objects_can_see_object(long object_list_index, long target_object_index,
     long first_index = -1;
     if (object_list_index != -1) {
         long list_slot = object_list_index & 0xffff;
-        reference_index = ((s_object_list_header *)(tls_object_list_header_data()->data + 12 * list_slot))->first_list_reference;
+        reference_index = ((s_object_list_header *)(tls_object_list_header_data()->data + 12 * list_slot))->first_reference_index;
         first_index = object_list_get_first(object_list_index, &reference_index);
     }
     long object_index = first_index;
@@ -705,7 +705,7 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, float ang
     long first_index = -1;
     if (object_list_index != -1) {
         long list_slot = object_list_index & 0xffff;
-        reference_index = ((s_object_list_header *)(tls_object_list_header_data()->data + 12 * list_slot))->first_list_reference;
+        reference_index = ((s_object_list_header *)(tls_object_list_header_data()->data + 12 * list_slot))->first_reference_index;
         first_index = object_list_get_first(object_list_index, &reference_index);
     }
     long object_index = first_index;

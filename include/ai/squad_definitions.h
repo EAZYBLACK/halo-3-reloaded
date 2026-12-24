@@ -16,10 +16,10 @@ struct actor_starting_location_definition;
 struct fire_team_definition {
     short difficulty_mask;
     short spare_after_difficulty_mask;
-    short initial_count;
+    short spawn_count;
     short upgrade;
     union { short character; short character_index; };
-    short primary_weapon;
+    short weapon_palette_index;
     short secondary_weapon;
     short grenade;
     short equipment;
@@ -29,9 +29,9 @@ struct fire_team_definition {
     short script_index;
     long activity;
     short activity_type;
-    short activity_variant;
-    short patrol_point_count;
-    s_tag_block patrol_block;
+    short point_set_index;
+    short patrol_mode;
+    s_tag_block patrol_points;
     union {
         s_tag_block starting_locations;
         struct {
@@ -105,8 +105,8 @@ typedef char squad_definition_editor_folder_offset
 typedef char squad_definition_header_size[(sizeof(squad_definition) == 64) ? 1 : -1];
 typedef char fire_team_definition_header_size[(sizeof(fire_team_definition) == 96) ? 1 : -1];
 typedef char starting_location_definition_header_size[(sizeof(actor_starting_location_definition) == 136) ? 1 : -1];
-typedef char fire_team_patrol_count_offset[(offsetof(fire_team_definition, patrol_point_count) == 68) ? 1 : -1];
-typedef char fire_team_patrol_block_offset[(offsetof(fire_team_definition, patrol_block) == 72) ? 1 : -1];
+typedef char fire_team_patrol_count_offset[(offsetof(fire_team_definition, patrol_mode) == 68) ? 1 : -1];
+typedef char fire_team_patrol_points_offset[(offsetof(fire_team_definition, patrol_points) == 72) ? 1 : -1];
 typedef char starting_location_patrol_count_offset[(offsetof(actor_starting_location_definition, patrol_mode) == 122) ? 1 : -1];
 typedef char starting_location_patrol_points_offset[(offsetof(actor_starting_location_definition, patrol_points) == 124) ? 1 : -1];
 typedef char actor_starting_location_definition_initial_movement_mode_offset

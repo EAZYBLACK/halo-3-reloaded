@@ -19,11 +19,11 @@ struct s_object_change_color_initial_permutation {
 struct s_object_change_color_function {
     // TagTool ChangeColorFunction Unused: 4 pad bytes on Original (MCC drops them, size 0x24).
     char function_padding[4];
-    unsigned long flags;     // +4
+    unsigned long scale_flags;     // +4
     real_rgb_color color_a;     // +8
     real_rgb_color color_b;     // +20
-    long scale_function;        // +32
-    long tint_function;         // +36
+    long darken_by;        // +32
+    long scaled_by;         // +36
 };
 
 struct s_object_change_color_definition {
@@ -38,7 +38,7 @@ typedef char object_tag_layout_5[(offsetof(s_object_change_color_definition, fun
 
 struct s_object_definition
 {
-    short object_type;
+    short type;
     union
     {
         unsigned short flags;
@@ -63,7 +63,7 @@ struct s_object_definition
     s_tag_reference melee_sound;
     s_tag_block ai_properties;
     s_tag_block functions;
-    short hud_text_message_index;
+    short icon_text_index;
     unsigned short secondary_flags;
     s_tag_block attachments;
     s_tag_block widgets;

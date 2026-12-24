@@ -10,7 +10,7 @@ struct firing_position {
  union {
   firing_position_ref original_index;
   long reference;
-  struct { short area; unsigned short flags; };
+  struct { short firing_position_index; unsigned short source_index; };
  };
  short line_of_sight;
  short pad0a;

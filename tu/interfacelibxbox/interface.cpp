@@ -134,17 +134,17 @@ void interface_splitscreen_render(void)
         if (rasterizer_main_get_video_mode()->fIsWideScreen && (player_count == 2 || player_count == 3))
         {
             const view_config *bounds = &splitscreen_view_config(true, player_count, 0);
-            if (bounds->x0 == 0.0f)
+            if (bounds->left == 0.0f)
                 return;
             if (player_count == 2)
             {
-                interface_splitscreen_draw_rectangle(-1, -1, height, (short)(width * bounds->x0));
-                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->x1 - 1.0f), height, width);
+                interface_splitscreen_draw_rectangle(-1, -1, height, (short)(width * bounds->left));
+                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->right - 1.0f), height, width);
             }
             else if (player_count == 3)
             {
-                interface_splitscreen_draw_rectangle(-1, -1, (short)(height * bounds->y1), (short)(width * bounds->x0));
-                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->x1 - 1.0f), (short)(height * bounds->y1), width);
+                interface_splitscreen_draw_rectangle(-1, -1, (short)(height * bounds->bottom), (short)(width * bounds->left));
+                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->right - 1.0f), (short)(height * bounds->bottom), width);
             }
         }
     }

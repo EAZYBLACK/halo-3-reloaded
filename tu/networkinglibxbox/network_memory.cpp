@@ -105,7 +105,7 @@ struct s_network_memory_event_handler {
     bool initialized;
     c_simulation_world *world;
     c_replication_event_manager *event_manager;
-    c_simulation_type_collection *types;
+    c_simulation_type_collection *type_collection;
     c_simulation_entity_database *entity_database;
 };
 
@@ -125,7 +125,7 @@ public:
         // match: 0x3ccf60: retain construction through the handler subobject;
         // flattened high-offset stores generate separate indexed addresses.
         s_network_memory_event_handler *h = &handler;
-        h->initialized = false; h->world = 0; h->event_manager = 0; h->types = 0; h->entity_database = 0;
+        h->initialized = false; h->world = 0; h->event_manager = 0; h->type_collection = 0; h->entity_database = 0;
     }
 };
 

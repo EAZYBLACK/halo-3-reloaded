@@ -91,20 +91,20 @@ long actor_can_advance(long actor_index, const real_vector3d *direction, float d
     }
     actor_path *movement = &actor->path;
     result = false;
-    char index = movement->point_index;
-    bool indices_equal = (movement->point_index == movement->point_count - 1);
+    char index = movement->step_index;
+    bool indices_equal = (movement->step_index == movement->step_count - 1);
     if (distance < limit) {
         actor_path *element = (actor_path *)((actor_path_point *)movement + index);
         actor_path_point *leg = 0;
         bool advanced = false;
         result = true;
-        actor_path_point *positions = &element->points[0];
+        actor_path_point *positions = &element->steps[0];
         if (!indices_equal)
-            leg = &element->points[1];
+            leg = &element->steps[1];
         float zero = 0.0f;
         if (!indices_equal) {
 
-            if (leg->frame_index == 1 || leg->frame_index == 6) {
+            if (leg->type == 1 || leg->type == 6) {
                 real_vector3d leg_vector;
                 ai_vector_from_points3d(&positions->point, &leg->point, &leg_vector);
                 if (dot_product3d(direction, &leg_vector) < zero)
@@ -112,7 +112,7 @@ long actor_can_advance(long actor_index, const real_vector3d *direction, float d
                 advanced = true;
             }
         }
-        if (!advanced && !indices_equal && (unsigned short)leg->frame_index == 0xffff) {
+        if (!advanced && !indices_equal && (unsigned short)leg->type == 0xffff) {
             s_object_header *header = object_header_get(actor->unit_index);
             unit_datum *object = (unit_datum *)header->datum;
             short field_offset = object->unit.motor_offset;
@@ -120,20 +120,20 @@ long actor_can_advance(long actor_index, const real_vector3d *direction, float d
                 real_vector3d path_vector;
                 real_vector3d actor_vector;
                 if (index - 1 >= 0) {
-                    actor_path *element2 = (actor_path *)((actor_path_point *)movement + movement->point_index);
-                    ai_vector_from_points3d(&element2->points[-1].point, &element2->points[0].point, &path_vector);
+                    actor_path *element2 = (actor_path *)((actor_path_point *)movement + movement->step_index);
+                    ai_vector_from_points3d(&element2->steps[-1].point, &element2->steps[0].point, &path_vector);
                 } else {
-                    ai_vector_from_points3d(&movement->start_point, &element->points[0].point, &path_vector);
+                    ai_vector_from_points3d(&movement->start_point, &element->steps[0].point, &path_vector);
                 }
-                ai_vector_from_points3d(&actor->position.body, &element->points[0].point, &actor_vector);
+                ai_vector_from_points3d(&actor->position.body, &element->steps[0].point, &actor_vector);
                 normalize3d(&path_vector);
                 if (!(dot_product3d(&path_vector, &actor_vector) < limit * 0.5f)) {
-                    actor_path_point *target = &element->points[1];
+                    actor_path_point *target = &element->steps[1];
                     result = false;
-                    if ((unsigned short)target->frame_index == 0xffff) {
+                    if ((unsigned short)target->type == 0xffff) {
                         actor_find_pathfinding_location(actor_index);
-                        if (actor->sector_valid != 0) {
-                            if (actor->pathfinding_sector.valid()) {
+                        if (actor->pathfinding_location_valid != 0) {
+                            if (actor->pathfinding_sector_ref.valid()) {
                                 float prop_value;
                                 if (props != 0)
                                     prop_value = props->pathfinding_radius;
@@ -152,7 +152,7 @@ long actor_can_advance(long actor_index, const real_vector3d *direction, float d
                                 test_vector.k = zero;
                                 float length = normalize3d(&test_vector);
                                 if (!(length <= zero)) {
-                                    bool blocked = pathfinding_test_pill2d(false, 0, -1, 2, true, &start, actor->pathfinding_sector,
+                                    bool blocked = pathfinding_test_pill2d(false, 0, -1, 2, true, &start, actor->pathfinding_sector_ref,
                                         target->sector, &test_vector, prop_value, length, false, true, false, 0, &test_result);
                                     if (!blocked) {
                                         result = true;
@@ -217,7 +217,7 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
         {
             actor_special_movement_new(actor_index, &special);
             obstacle_profile_initialize(&profile, &actor->position.body, 4.0f, 128, (profile_source *)&special,
-                &actor->throttle, actor->unit_index, actor->destination_orders.target_index);
+                &actor->moving_towards_vector, actor->unit_index, actor->destination_orders.target_index);
             obstacle_profile_set_actor(actor_index, 0, movement_vector, 2, 1, &profile);
             obstacle_list.obstacle_count = 0;
             obstacle_list.disc_count = 0;
@@ -231,12 +231,12 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
                 if (other == actor)
                     continue;
                 long unit = other->unit_index;
-                if (unit == -1 || unit == actor->movement_obstacle_index)
+                if (unit == -1 || unit == actor->deceleration_object_index)
                     continue;
                 path_obstacle_avoidance_add_object_discs(actor_index, unit, &profile, 2, 1, 0, &obstacle_list);
             }
-            if (actor->movement_obstacle_index != -1)
-                path_obstacle_avoidance_add_object_discs(actor_index, actor->movement_obstacle_index, &profile, 2, 1, 0, &obstacle_list);
+            if (actor->deceleration_object_index != -1)
+                path_obstacle_avoidance_add_object_discs(actor_index, actor->deceleration_object_index, &profile, 2, 1, 0, &obstacle_list);
             if (obstacle_list.disc_count > 0) {
                 obstacle_flags.clear();
                 actor_find_pathfinding_location(actor_index);
@@ -245,8 +245,8 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
                     obstacle_flags.test(7))
                 {
                     stop_distance = k_actor_ground_half;
-                    actor->movement_obstacle_index = object_index;
-                    actor->movement_obstacle_ticks = (short)actor_ground_seconds_to_ticks_round(1.0f);
+                    actor->deceleration_object_index = object_index;
+                    actor->deceleration_ticks = (short)actor_ground_seconds_to_ticks_round(1.0f);
                 }
             }
         }
@@ -264,13 +264,13 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
         float outer = stop_distance;
         if (params != 0 && params[5] > 0.0f)
             outer = params[5];
-        if (actor->berserking != 0) {
-            actor->movement_object_index = -1;
+        if (actor->berserk != 0) {
+            actor->last_deceleration_to_zero_time = -1;
         } else {
-            if (actor->movement_object_index != -1 && game_time_get() - actor->movement_object_index < actor_ground_seconds_to_ticks_round(outer)) {
+            if (actor->last_deceleration_to_zero_time != -1 && game_time_get() - actor->last_deceleration_to_zero_time < actor_ground_seconds_to_ticks_round(outer)) {
                 actor->flags &= ~1;
                 attenuation = 0.0f;
-            } else if (actor->movement_obstacle_index != -1) {
+            } else if (actor->deceleration_object_index != -1) {
                 float deceleration_distance = k_actor_ground_default_deceleration_distance;
                 float deceleration_velocity = 1.5f;
                 float deceleration_stop_distance = k_actor_ground_half;
@@ -285,21 +285,21 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
                 }
                 attenuation = deceleration_obstacle_attenuation(actor_index, actor->unit_index, movement->pathfinding_radius, deceleration_distance,
                     deceleration_velocity, deceleration_stop_distance, &avoidance_direction->xy, 0, 0, 0);
-                if (actor->movement_object_index != -1)
+                if (actor->last_deceleration_to_zero_time != -1)
                     enter_threshold = exit_threshold;
                 if (attenuation < enter_threshold) {
                     actor->flags &= ~1;
                     attenuation = 0.0f;
-                    if (actor->movement_object_index == -1) {
-                        actor->movement_object_index = game_time_get();
+                    if (actor->last_deceleration_to_zero_time == -1) {
+                        actor->last_deceleration_to_zero_time = game_time_get();
                         stop_distance = k_actor_ground_half;
                     }
                 } else {
-                    actor->movement_object_index = -1;
+                    actor->last_deceleration_to_zero_time = -1;
                     stop_distance = k_actor_ground_half;
                 }
             } else {
-                actor->movement_object_index = -1;
+                actor->last_deceleration_to_zero_time = -1;
             }
         }
     }
@@ -309,11 +309,11 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
     }
     float throttle_scale = 1.0f;
     float limited_attenuation = MIN(attenuation, 1.0f);
-    if (actor->speed_override_valid != 0)
-        throttle_scale = actor->speed_override;
-    else if (actor->throttle_close != 0)
+    if (actor->override_throttle != 0)
+        throttle_scale = actor->override_throttle_value;
+    else if (actor->walk != 0)
         actor->control_flags |= 0x20000;
-    else if (actor->moving_crouch == 0 && (actor->flags & (1 << 28)) != 0 && (unsigned)(actor->output_animation_state - 138) <= 2)
+    else if (actor->moving_crouch == 0 && (actor->flags & (1 << 28)) != 0 && (unsigned)(actor->output_movement_type - 138) <= 2)
         throttle_scale = stop_distance;
     if (movement->throttle_scale > 0.0f) {
         if (throttle_scale > movement->throttle_scale)
@@ -362,9 +362,9 @@ static __forceinline long actor_get_combat_movement_type(long actor_index)
 {
     actor_datum *actor = actor_ground_calc_actor_get(actor_index);
     long result = 138;
-    if (actor->throttle_ticks > 0)
+    if (actor->protecting > 0)
         result = 140;
-    else if (actor->had_shield)
+    else if (actor->armored)
         result = 139;
     return result;
 }
@@ -375,9 +375,9 @@ static __forceinline short actor_get_next_hint_step(long actor_index)
     if (actor_path_executing(actor_index)) {
         actor_datum *actor = actor_ground_calc_actor_get(actor_index);
         actor_path *movement = &actor->path;
-        for (short step_index = 0; step_index < movement->point_count; step_index++) {
-            actor_path_point *step = &movement->points[step_index];
-            if (step->frame_index != -1) {
+        for (short step_index = 0; step_index < movement->step_count; step_index++) {
+            actor_path_point *step = &movement->steps[step_index];
+            if (step->type != -1) {
                 result = step_index;
                 break;
             }
@@ -390,10 +390,10 @@ static __forceinline void actor_ground_set_leap_control(
     actor_datum *actor, const real_vector2d *direction, float angle1, float angle2, long hint_index)
 {
     actor->flags |= (1 << 6);
-    actor->jump_aim = *direction;
-    actor->jump_horizontal_velocity = angle1;
-    actor->jump_vertical_velocity = angle2;
-    actor->movement_index = hint_index;
+    actor->jump_alignment_vector = *direction;
+    actor->jump_target_horizontal_velocity = angle1;
+    actor->jump_target_vertical_velocity = angle2;
+    actor->jump_target_prop_ref_index = hint_index;
 }
 
 // @address 0xd5060 ?actor_move_calculate_ground_movement@@YA?AW4e_movement_result@@JPBTreal_vector3d@@PAT2@1F@Z
@@ -429,8 +429,8 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     if (actor_path_executing(actor_index)) {
-        current_step = &movement->points[movement->point_index];
-        on_final_step = (movement->point_index == movement->point_count - 1);
+        current_step = &movement->steps[movement->step_index];
+        on_final_step = (movement->step_index == movement->step_count - 1);
     }
 
     real_vector3d movement_vector;
@@ -456,7 +456,7 @@ e_movement_result actor_move_calculate_ground_movement(
     float distance = normalize3d(&movement_vector);
     if (variable_up && current_step != 0) {
         // match: 0xd5060: March tests current_step->frame_index != 0xffff directly (82fa72f8); without this reference binding the function is 24 bytes short.
-        const unsigned long &step_type = (unsigned short)current_step->frame_index;
+        const unsigned long &step_type = (unsigned short)current_step->type;
         if (step_type != 0xffff) {
             distance = actor_ground_magnitude3d(desired_vector);
         }
@@ -465,7 +465,7 @@ e_movement_result actor_move_calculate_ground_movement(
         movement_vector = actor->facing_vector;
     }
 
-    if (actor->blind_panic_control_active) {
+    if (actor->override_movement_direction) {
         result = _movement_result_none;
     } else if (actor_path_executing(actor_index)) {
         result = (e_movement_result)actor_can_advance(actor_index, &movement_vector, distance);
@@ -482,12 +482,12 @@ e_movement_result actor_move_calculate_ground_movement(
             actor_exit_posture(actor_index);
             handled = true;
         }
-        if (!handled && !actor->destination_orders.ground_destination() && !actor->use_object && TEST_BIT(movement_props->flags, 9)) {
+        if (!handled && !actor->destination_orders.ground_destination() && !actor->flying && TEST_BIT(movement_props->flags, 9)) {
             action_submit_event(actor->unit_index, 27);
             actor->flags &= ~(1 << 0);
             handled = true;
         }
-        if (!handled && current_step->frame_index == -1 && motor_program == 5) {
+        if (!handled && current_step->type == -1 && motor_program == 5) {
             character_general_properties *general_props = character_definition_general_properties_get(actor->character_index);
             if (!TEST_BIT(movement_props->flags, 9) && (general_props == 0 || !TEST_BIT(general_props->flags, 1))) {
                 actor_exit_posture(actor_index);
@@ -497,7 +497,7 @@ e_movement_result actor_move_calculate_ground_movement(
         }
     }
 
-    if (!actor->search_active && actor_path_executing(actor_index) && actor->destination_orders.type == 3 && TEST_BIT(actor->flags, 1)) {
+    if (!actor->arrived && actor_path_executing(actor_index) && actor->destination_orders.m_destination_type == 3 && TEST_BIT(actor->flags, 1)) {
         float min_distance = 5.0f;
         bool far_enough = false;
         if (!TEST_BIT(actor->flags, 26)) {
@@ -559,14 +559,14 @@ e_movement_result actor_move_calculate_ground_movement(
         }
     }
     if (movement_type != -1) {
-        actor->output_animation_state = movement_type;
+        actor->output_movement_type = movement_type;
     }
 
     if (result != _movement_complete) {
-        if (actor->movement_3d) {
+        if (actor->movement_disallowed) {
             result = _movement_failed;
             actor->flags &= ~(1 << 0);
-            if (actor->type != 15 && actor->controlled_unit_index == -1 && actor->root_vehicle_index != -1) {
+            if (actor->type != 15 && actor->gunning_unit_index == -1 && actor->root_vehicle_index != -1) {
                 actor->flags &= ~(1 << 9);
             } else {
                 actor->flags |= (1 << 9);
@@ -580,10 +580,10 @@ e_movement_result actor_move_calculate_ground_movement(
                 actor->flags &= ~(1 << 0);
                 actor->flags &= ~(1 << 9);
                 result = _movement_failed;
-            } else if (actor->airborne && !actor->use_object) {
+            } else if (actor->in_midair && !actor->flying) {
                 actor->flags &= ~(1 << 0);
                 actor->flags |= (1 << 9);
-            } else if (actor->player_visibility_ticks > 0) {
+            } else if (actor->moving_into_player_line_of_fire_timer > 0) {
                 actor->flags &= ~(1 << 0);
                 result = _movement_failed;
             }
@@ -591,41 +591,41 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     if (result == _movement_result_none) {
-        if ((actor->output_animation_state != 138 && actor->output_animation_state != 139 && actor->output_animation_state != 140) ||
+        if ((actor->output_movement_type != 138 && actor->output_movement_type != 139 && actor->output_movement_type != 140) ||
             (movement_props != 0 && TEST_BIT(movement_props->flags, 1))) {
             actor->flags &= ~(1 << 1);
         }
     }
 
-    if (actor->player_visible) {
+    if (actor->crouch_blocking_player_line_of_fire) {
         actor->crouch = true;
         actor->moving_crouch = true;
     }
-    if (actor->path_aim) {
+    if (actor->move_face_exactly) {
         actor->flags |= (1 << 10);
     }
 
     if (result == _movement_result_none && TEST_BIT(actor->flags, 0)) {
-        if (!actor->zigzag || distance <= 0.8f) {
-            actor->zigzag_timer = 0;
+        if (!actor->zig_zag || distance <= 0.8f) {
+            actor->zig_zag_ticks = 0;
         } else {
             character_retreat_properties *retreat_props = character_definition_retreat_multi_properties_get(actor_index);
             if (retreat_props == 0 || retreat_props->zigzag_period <= 0.0f || retreat_props->zigzag_angle <= 0.0f) {
-                actor->zigzag_timer = 0;
+                actor->zig_zag_ticks = 0;
             } else {
                 actor_find_pathfinding_location(actor_index);
-                if (actor->pathfinding_sector.valid()) {
+                if (actor->pathfinding_sector_ref.valid()) {
                     float angle = retreat_props->zigzag_angle;
                     real_vector3d rotated_vector = movement_vector;
                     short period_ticks = (short)(long)(retreat_props->zigzag_period * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
                     if (distance < 1.6f) {
                         angle = (distance - 0.8f) * angle * 1.25f;
                     }
-                    short phase = (short)((actor->zigzag_timer << 1) / period_ticks);
+                    short phase = (short)((actor->zig_zag_ticks << 1) / period_ticks);
                     if (phase == 1) {
                         angle = -angle;
                     } else if (phase > 1) {
-                        actor->zigzag_timer = 0;
+                        actor->zig_zag_ticks = 0;
                     }
                     float c = (float)cos(angle);
                     float s = (float)sin(angle);
@@ -634,15 +634,15 @@ e_movement_result actor_move_calculate_ground_movement(
                     ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.reference_frame(), &rotated_vector, &transformed_vector);
                     path_collision_result collision_result;
                     pathfinding_test_vector(
-                        &actor->pathfinding_point.point, actor->pathfinding_sector, g_sector_none, &transformed_vector, 0.5f, 0, &collision_result);
+                        &actor->pathfinding_point.point, actor->pathfinding_sector_ref, g_sector_none, &transformed_vector, 0.5f, 0, &collision_result);
                     if (!collision_result.collision) {
                         movement_vector = rotated_vector;
-                        actor->zigzag_timer++;
+                        actor->zig_zag_ticks++;
                     } else {
-                        actor->zigzag_timer = 0;
+                        actor->zig_zag_ticks = 0;
                     }
                 } else {
-                    actor->zigzag_timer = 0;
+                    actor->zig_zag_ticks = 0;
                 }
             }
         }
@@ -657,29 +657,29 @@ e_movement_result actor_move_calculate_ground_movement(
     *out_facing_vector = facing_vector;
     *out_throttle = throttle_vector;
 
-    if (actor->output_animation_state == 138 || actor->output_animation_state == 139 || actor->output_animation_state == 140) {
+    if (actor->output_movement_type == 138 || actor->output_movement_type == 139 || actor->output_movement_type == 140) {
         short next_hint_step = actor_get_next_hint_step(actor_index);
         if (next_hint_step != -1) {
-            actor_path_point *step = &movement->points[next_hint_step];
-            if ((step->frame_index == 1 || step->frame_index == 6 || step->frame_index == 5) &&
+            actor_path_point *step = &movement->steps[next_hint_step];
+            if ((step->type == 1 || step->type == 6 || step->type == 5) &&
                 actor_path_distance_remaining(actor_index, next_hint_step) < 1.0f &&
-                actor->look_mode < 4) {
+                actor->aim_type < 4) {
                 real_vector3d step_vector;
                 if (actor_path_step_get_vector(actor_index, next_hint_step, &step_vector) && normalize3d(&step_vector) > 0.0f) {
-                    actor->look_mode = 4;
-                    actor->look_direction.to_vector(&step_vector);
-                    actor->steering_vector = step_vector;
+                    actor->aim_type = 4;
+                    actor->aim_direction.to_vector(&step_vector);
+                    actor->moving_forced_aim_direction = step_vector;
                     actor->flags |= (1 << 1);
                     real_point3d step_point;
                     ai_point_get_position(&step->point, &step_point);
-                    actor->aim_mode = 2;
-                    actor->aim_direction.to_point(&step_point);
+                    actor->look_type = 2;
+                    actor->look_direction.to_point(&step_point);
                 }
             }
         }
     }
 
-    if (actor_path_executing(actor_index) && !motor_animation_busy(actor->unit_index) && current_step->frame_index != -1) {
+    if (actor_path_executing(actor_index) && !motor_animation_busy(actor->unit_index) && current_step->type != -1) {
         c_hint_ref *hint_ref = &current_step->hint;
         pathfinding_hint *hint_data = 0;
         if (hint_ref->valid()) {
@@ -687,7 +687,7 @@ e_movement_result actor_move_calculate_ground_movement(
         }
         hint_handled = true;
         const real_vector3d *facing = &actor->facing_vector;
-        switch (current_step->frame_index) {
+        switch (current_step->type) {
         case 1:
         case 6:
             actor_find_pathfinding_location(actor_index);
@@ -695,20 +695,20 @@ e_movement_result actor_move_calculate_ground_movement(
             *out_throttle = *global_zero_vector3d;
             actor->flags |= (1 << 10);
             actor->flags &= ~(1 << 9);
-            if (actor->pathfinding_sector == current_step->sector) {
+            if (actor->pathfinding_sector_ref == current_step->sector) {
                 result = _movement_complete;
             } else {
                 bool can_jump = false;
-                if (movement_props != 0 && TEST_BIT(movement_props->flags, 8) && current_step->frame_index == 6) {
+                if (movement_props != 0 && TEST_BIT(movement_props->flags, 8) && current_step->type == 6) {
                     can_jump = true;
                 } else if (TEST_BIT(actor->flags, 0)) {
-                    if (TEST_BIT(actor->flags, 1) && current_step->frame_index != 6) {
+                    if (TEST_BIT(actor->flags, 1) && current_step->type != 6) {
                         can_jump = true;
                     } else {
                         can_jump = actor_ground_dot3d_yzx(facing, &movement_vector) > 0.95;
                     }
                 }
-                if (can_jump && current_step->frame_index == 1 && hint_data != 0 && TEST_BIT(hint_data->raw_data[2], 0)) {
+                if (can_jump && current_step->type == 1 && hint_data != 0 && TEST_BIT(hint_data->raw_data[2], 0)) {
                     can_jump = false;
                 }
                 if (can_jump) {
@@ -721,12 +721,12 @@ e_movement_result actor_move_calculate_ground_movement(
                         actor->flags &= ~(1 << 0);
                         result = _movement_failed;
                     } else {
-                        actor->leap_requested = true;
-                        actor->leap_target_valid = true;
-                        actor->leap_direction = movement_vector.xy;
-                        actor->leap_speed = 1.5f;
-                        actor->leap_height = 1.5f;
-                        actor->leap_prop_index = -1;
+                        actor->order_jump = true;
+                        actor->order_jump_targeted = true;
+                        actor->order_jump_alignment_vector = movement_vector.xy;
+                        actor->order_jump_target_horizontal_velocity = 1.5f;
+                        actor->order_jump_target_vertical_velocity = 1.5f;
+                        actor->order_jump_target_prop_ref_index = -1;
                     }
                 } else {
                     actor->flags &= ~(1 << 0);
@@ -746,10 +746,10 @@ e_movement_result actor_move_calculate_ground_movement(
                     real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&pf_data->vertices, (unsigned short)hint_data->raw_data[1], real_point3d);
                     action_request hoist_request;
                     actor_ground_action_request_new(&hoist_request, 41);
-                    hoist_request.hoist.position = *vertex;
+                    hoist_request.hoist.point = *vertex;
                     scale_vector3d(TAG_BLOCK_GET_ELEMENT(&pf_data->vertices, hint_data->alignment_vertex, real_vector3d), -1.0f,
                         &hoist_request.hoist.alignment);
-                    ((c_interaction_target *)&hoist_request.hoist.reference)->set_hint(*hint_ref);
+                    ((c_interaction_target *)&hoist_request.hoist.target)->set_hint(*hint_ref);
                     if (action_submit(actor->unit_index, &hoist_request)) {
                         actor_hint_reserve(actor_index, *hint_ref, true);
                         result = _movement_complete;
@@ -763,13 +763,13 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     if (movement_props != 0) {
-        if (movement->obstacle_object_index != -1) {
+        if (movement->ignorable_object_index != -1) {
             if (!motor_animation_busy(actor->unit_index) && TEST_BIT(actor->flags, 0)) {
                 hint_handled = actor_moving_handle_object_hint(
-                    actor_index, movement->obstacle_object_index, &movement->obstacle_flags.m_storage, out_facing_vector, out_throttle);
+                    actor_index, movement->ignorable_object_index, &movement->ignorable_object_flags.m_storage, out_facing_vector, out_throttle);
             }
-            if (!hint_handled && movement->obstacle_flags.test(1) && !motor_animation_busy(actor->unit_index) && TEST_BIT(actor->flags, 0)) {
-                object_datum *obstacle_object = object_get(movement->obstacle_object_index);
+            if (!hint_handled && movement->ignorable_object_flags.test(1) && !motor_animation_busy(actor->unit_index) && TEST_BIT(actor->flags, 0)) {
+                object_datum *obstacle_object = object_get(movement->ignorable_object_index);
                 real_vector3d obstacle_vector;
                 obstacle_vector.i = 0.0f;
                 obstacle_vector.j = 0.0f;
@@ -801,9 +801,9 @@ e_movement_result actor_move_calculate_ground_movement(
                             c_ai_point3d jump_ai_point;
                             jump_ai_point.set(&jump_dest_point);
                             if (actor_moving_jump(actor_index, 0, true, force_velocity, &jump_ai_point, g_sector_none, true)) {
-                                ignored_obstacle_register(actor_index, actor->path.obstacle_object_index, 1, false);
-                                actor->path.obstacle_object_index = -1;
-                                actor->path.obstacle_flags.clear();
+                                ignored_obstacle_register(actor_index, actor->path.ignorable_object_index, 1, false);
+                                actor->path.ignorable_object_index = -1;
+                                actor->path.ignorable_object_flags.clear();
                             }
                         } else {
                             *out_facing_vector = movement_vector;
@@ -816,61 +816,61 @@ e_movement_result actor_move_calculate_ground_movement(
                     }
                 }
             }
-            if (!hint_handled && (movement_props->movement_hint_flags & 0xe0) != 0 && movement->obstacle_flags.test(4) &&
+            if (!hint_handled && (movement_props->movement_hint_flags & 0xe0) != 0 && movement->ignorable_object_flags.test(4) &&
                 !motor_animation_busy(actor->unit_index) && TEST_BIT(actor->flags, 0)) {
                 object_marker mount_marker;
                 real_point3d mount_point;
-                if (ai_hint_find_mount_marker(actor_index, movement->obstacle_object_index, movement_props->pathfinding_radius, &mount_marker, &mount_point)) {
+                if (ai_hint_find_mount_marker(actor_index, movement->ignorable_object_index, movement_props->pathfinding_radius, &mount_marker, &mount_point)) {
                     real_vector3d mount_vector;
                     vector_from_points3d(&actor->position.body, &mount_point, &mount_vector);
                     float mount_dist = actor_ground_magnitude3d(&mount_vector);
                     if (mount_dist > 0.0f) {
-                        object_datum *obstacle_object = object_get(movement->obstacle_object_index);
+                        object_datum *obstacle_object = object_get(movement->ignorable_object_index);
                         float max_dist = obstacle_object->bounding_radius + movement_props->pathfinding_radius * k_actor_ground_jump_scale;
                         if (mount_dist < max_dist && actor_moving_jump(actor_index, &mount_point, true)) {
-                            ignored_obstacle_register(actor_index, actor->path.obstacle_object_index, 4, false);
-                            actor->path.obstacle_object_index = -1;
-                            actor->path.obstacle_flags.clear();
+                            ignored_obstacle_register(actor_index, actor->path.ignorable_object_index, 4, false);
+                            actor->path.ignorable_object_index = -1;
+                            actor->path.ignorable_object_flags.clear();
                         }
                     }
                 }
             }
         }
-        if (!actor->leap_requested && TEST_BIT(actor->flags, 0) &&
-            actor->path.obstacle_object_index == -1 && actor->combat_status >= 3 &&
-            game_time_get() - actor->last_combat_jump_time > actor_ground_game_seconds_integer_to_ticks(3)) {
+        if (!actor->order_jump && TEST_BIT(actor->flags, 0) &&
+            actor->path.ignorable_object_index == -1 && actor->combat_status >= 3 &&
+            game_time_get() - actor->last_hop_time > actor_ground_game_seconds_integer_to_ticks(3)) {
             real_point3d jump_point;
-            if (TEST_BIT(movement_props->flags, 4) && actor->combat_jump_allowed) {
-                ai_point_get_position(&actor->path.destination, &jump_point);
+            if (TEST_BIT(movement_props->flags, 4) && actor->allow_path_jump) {
+                ai_point_get_position(&actor->path.destination_point, &jump_point);
                 if (distance_squared3d(&jump_point, &actor->position.body) > 16.0f &&
                     actor_moving_jump(actor_index, &jump_point, false)) {
-                    actor->last_combat_jump_time = game_time_get();
+                    actor->last_hop_time = game_time_get();
                 }
             }
-            if (TEST_BIT(movement_props->flags, 3) && !actor->leap_requested && on_final_step && distance > k_actor_ground_jump_scale) {
+            if (TEST_BIT(movement_props->flags, 3) && !actor->order_jump && on_final_step && distance > k_actor_ground_jump_scale) {
                 const real_point3d *body = &actor->position.body;
                 point_from_line3d(body, desired_vector, 1.0f, &jump_point);
                 actor_moving_jump(actor_index, &jump_point, false);
-                actor->last_combat_jump_time = game_time_get();
+                actor->last_hop_time = game_time_get();
             }
         }
     }
 
-    if (!actor->airborne && actor->root_vehicle_index == -1) {
-        if (actor->leap_requested && !actor_move_animation_busy(actor_index)) {
+    if (!actor->in_midair && actor->root_vehicle_index == -1) {
+        if (actor->order_jump && !actor_move_animation_busy(actor_index)) {
             bool submitted = false;
-            if (actor->leap_active || actor->jump_boosted != 0) {
+            if (actor->order_jump_leap || actor->jump_boosted != 0) {
                 action_request request;
                 memset(&request, 0, sizeof(request));
                 actor_ground_action_request_new(&request, 31);
-                request.jump.has_position = true;
-                request.jump_flag = actor->jump_boosted;
-                if (actor->leap_target_valid) {
-                    request.jump.direction = actor->leap_direction;
+                request.jump.align_facing = true;
+                request.jump_boosted = actor->jump_boosted;
+                if (actor->order_jump_targeted) {
+                    request.jump.alignment_vector = actor->order_jump_alignment_vector;
                 } else {
-                    request.jump.direction = actor->facing_vector.xy;
-                    if (normalize2d(&request.jump.direction) == 0.0f) {
-                        request.jump.direction = global_forward3d->xy;
+                    request.jump.alignment_vector = actor->facing_vector.xy;
+                    if (normalize2d(&request.jump.alignment_vector) == 0.0f) {
+                        request.jump.alignment_vector = global_forward3d->xy;
                     }
                 }
                 submitted = action_submit(actor->unit_index, &request);
@@ -880,8 +880,8 @@ e_movement_result actor_move_calculate_ground_movement(
             } else {
                 actor_ground_calc_actor_get(actor_index)->control_flags |= 2;
             }
-            if (actor->leap_target_valid) {
-                actor_ground_set_leap_control(actor, &actor->leap_direction, actor->leap_speed, actor->leap_height, actor->leap_prop_index);
+            if (actor->order_jump_targeted) {
+                actor_ground_set_leap_control(actor, &actor->order_jump_alignment_vector, actor->order_jump_target_horizontal_velocity, actor->order_jump_target_vertical_velocity, actor->order_jump_target_prop_ref_index);
             }
         }
     } else {

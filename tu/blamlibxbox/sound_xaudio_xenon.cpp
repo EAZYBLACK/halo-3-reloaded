@@ -208,7 +208,7 @@ bool sound_xaudio_xenon_run_source_update_loop(void)
         if (sound_xaudio_xenon_current_thread_should_exit())
             break;
 #endif
-        g_sound_manager_globals->bink_playing = bink_is_idle_and_drive_empty();
+        g_sound_manager_globals->custom_music_playing = bink_is_idle_and_drive_empty();
         long source_count = sound_xaudio_xenon_source_count();
         for (long source_index = 0; source_index < source_count; source_index++)
             g_xaudio_mix_master.update_source_hardware_output(&g_xaudio_source_manager, &g_xaudio_voice_manager, source_index);
@@ -503,9 +503,9 @@ static __forceinline s_sound_xaudio_packet_completion_entry *sound_xaudio_xenon_
 // The fade-time cursor walks the five parallel arrays in sound_class_datum.
 // Strides from the time cursor to the sibling gain arrays, in floats.
 static const int k_reverb_target_stride =
-    ((int)offsetof(sound_class_datum, target_gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
-static const int k_reverb_gain_stride =
     ((int)offsetof(sound_class_datum, gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
+static const int k_reverb_gain_stride =
+    ((int)offsetof(sound_class_datum, desired_gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
 // @address 0x149660 sound_xaudio_xenon_update_reverb_levels
 extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
 {

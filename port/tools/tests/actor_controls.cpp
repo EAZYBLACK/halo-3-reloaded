@@ -14,7 +14,7 @@ using real_euler_angles2d = vector2;
 struct unit_control_data {
     throttle3 throttle;
     int animation_seat, primary_trigger, secondary_trigger, facing, aiming, looking;
-    int aiming_speed, control_flags, gaze_position, weapon_set, zoom_level, targeting;
+    int aiming_speed, control_flags, gaze_position, weapon_set, zoom_level, aim_assist_data;
 };
 static_assert(sizeof(unit_control_data) <= 32 * sizeof(int));
 void unit_control_clear(unit_control_data *c) { *c = {}; }
@@ -88,7 +88,7 @@ struct c_simulation_world {
     long create_actor(long, long);
     void distributed_authority_dispatch_actor_control(unsigned long, const unit_control_data *);
 } world;
-struct game_globals_storage { struct { int game_mode, simulation_type, map_id; } options; };
+struct game_globals_storage { struct { int game_mode, game_simulation, map_id; } options; };
 game_globals_storage game_data{{1, 5, 0}}, *game_globals = &game_data;
 game_globals_storage *tls_game_globals() { return game_globals; }
 struct simulation_data { bool aborted; c_simulation_world *world; } sim{false, &world};
@@ -105,9 +105,9 @@ void port_write_error(const char *) { ++warnings; }
 
 struct actor_datum {
     long unit_index = 73;
-    int flags, output_animation_state, control_flags, output_primary_trigger, output_secondary_trigger;
+    int flags, output_movement_type, control_flags, output_analog_primary_trigger, output_analog_secondary_trigger;
     throttle3 output_throttle;
-    int output_facing, output_aiming, output_looking, output_aiming_speed, output_gaze, actively_controlled;
+    int output_facing_vector, output_aiming_vector, output_looking_vector, output_aiming_speed, output_gaze_position, frozen;
 } actor{};
 int actor_data;
 template<typename T> T *datum_get(int, long index) { assert(index == 6); return &actor; }
@@ -120,8 +120,8 @@ struct unit_datum {
     } object;
     struct {
         long player_index = -1, actor_index = 6, simulation_actor_datum_index = -1;
-        long simulation_player_identifier = -1, simulation_player_index = -1;
-        int animation_state = 0;
+        long predicted_simulation_actor_index = -1, predicted_player_index = -1;
+        int desired_animation_seat = 0;
         struct { bool test(int) const { return false; } } m_unit_flags;
         throttle3 throttle{};
     } unit;
@@ -204,10 +204,10 @@ static void pose() {
     simulation_campaign_state_apply_pose(&subject);
     assert(u.animation_state == _string_id_patrol && u.throttle.k == 0);
     u.simulation_actor_datum_index = -1;
-    u.simulation_player_identifier = 11;
+    u.predicted_simulation_actor_index = 11;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.throttle.k == 0);
-    u.simulation_player_identifier = -1;
+    u.predicted_simulation_actor_index = -1;
     remote.received = 899;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.throttle.k == 0);

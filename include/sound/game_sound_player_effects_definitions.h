@@ -6,14 +6,14 @@
 
 struct s_damage_effect_player_response_sound
 {
-    string_id playback_label;
-    float duration;
+    string_id effect_id;
+    float effect_time;
     c_function_definition function;
 };
 
 struct s_damage_effect_player_response
 {
-    short response_type;
+    short type;
     unsigned short : 16;
     s_damage_response_screen_flash_definition screen_flash;
     s_damage_response_rumble_frequency rumble[2];

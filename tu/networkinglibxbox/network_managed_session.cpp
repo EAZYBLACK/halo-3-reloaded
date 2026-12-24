@@ -360,7 +360,7 @@ extern "C" void managed_session_reset_session(long index, bool reset_time)
     operation_flag_set(session->secondary_flags, 8, true);
     if (reset_time) {
         session_flag_set(session->flags, 2, true);
-        session->modification_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+        session->modification_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     } else {
         session_flag_set(session->flags, 2, false);
         session->modification_time = 0;
@@ -1287,7 +1287,7 @@ void managed_session_creation_complete(long index, bool success, unsigned long e
         session_flag_set(session->flags, 5, true);
         operation_flag_set(session->secondary_flags, 2, true);
         session_flag_set(session->flags, 2, true);
-        session->modification_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+        session->modification_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     } else {
         managed_session_successful_creation_complete(index);
     }

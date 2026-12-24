@@ -7,17 +7,17 @@
 class phys_rigid_body;
 struct s_havok_globals
 {
-    phys_rigid_body *rigid_bodies[16];
-    long structure_bsp_state;
-    long entity_count;
-    long initialize_time;
-    long lock_count_4c;
-    bool initialized_for_new_map;
+    phys_rigid_body *environment_bodies[16];
+    long gamestate_disconnection_level;
+    long rigid_bodies_connected_to_world_count;
+    long last_time_object_rigid_bodies_added_to_world;
+    long can_modify_state;
+    bool rigid_bodies_active;
     bool environment_active;
-    bool allocated_state_deferred;
+    bool disable_rebuilding_environment_mopp;
     bool garbage_collection_locked;
-    bool update_in_progress;
     bool inside_simulation_step;
+    bool broadphase_attachment_disabled;
     __declspec(align(8)) char base_system_object[sizeof(phys_thread_memory)];
 #ifdef HALO3_64BIT
     __declspec(align(8)) char thread_memory[sizeof(phys_thread_memory)];

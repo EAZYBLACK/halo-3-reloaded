@@ -10,7 +10,7 @@ enum e_controller_index { player };
 struct game_options {};
 struct game_player_options {};
 struct s_game_state_header {
-    struct { int digest; } scenario;
+    struct { int gamestate_hash; } scenario;
     int checkpoint;
 };
 using game_state_header = s_game_state_header;
@@ -94,7 +94,7 @@ bool saved_game_files_get_game_state_options(e_controller_index, game_state_head
 bool saved_game_files_get_saved_game_state_header(e_controller_index, game_state_header *out, long) {
     assert(out != &live);
     *out = disk;
-    if (fault == mixed_pair) ++out->scenario.digest;
+    if (fault == mixed_pair) ++out->scenario.gamestate_hash;
     return fault != short_read;
 }
 struct c_synchronized_long {

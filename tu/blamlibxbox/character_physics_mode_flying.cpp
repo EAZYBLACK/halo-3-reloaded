@@ -30,8 +30,8 @@ void c_character_physics_mode_flying_datum::update(s_character_physics_update_ou
     }
 
     real_vector3d throttle;
-    scale_vector3d(&input->flying.throttle, input->speed, &throttle);
-    if (input->definition->flying.flags & 1)
+    scale_vector3d(&input->flying.desired_movement_speed, input->speed, &throttle);
+    if (input->definition->flying.flying_flags & 1)
         up = global_identity4x3->up;
 
     real_vector3d desired;
@@ -104,8 +104,8 @@ void c_character_physics_mode_flying_datum::snap_facing(real_vector3d *forward, 
             rotated = *global_forward3d;
             axis = *global_left3d;
         }
-        float cosine = ::cosine(input->flying_friction);
-        float sine = ::sine(input->flying_friction);
+        float cosine = ::cosine(input->bank);
+        float sine = ::sine(input->bank);
         scale_vector3d(&rotated, cosine, &rotated);
         normalize3d(&axis);
         point_from_line3d(&rotated, &axis, sine, up);

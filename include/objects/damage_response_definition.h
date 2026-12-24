@@ -7,7 +7,7 @@
 // The serialized response class is 192 bytes.
 struct s_damage_response_rumble_frequency
 {
-    float range;
+    float time_period_in_seconds;
     c_function_definition function;
 };
 struct s_damage_response_directional_flash
@@ -26,7 +26,7 @@ struct s_damage_response_class
     s_damage_response_screen_flash_definition screen_flash;
     s_damage_response_screen_tint_definition motion_blur;
     s_damage_response_directional_flash directional_flash;
-    s_damage_response_rumble_frequency tracks[2];
+    s_damage_response_rumble_frequency rumble[2];
     s_damage_response_camera_impulse_definition camera_impulse;
     s_damage_response_camera_shake_definition camera_shake;
 };
@@ -35,5 +35,5 @@ struct s_damage_response_definition
     c_typed_tag_block<s_damage_response_class> classes;
 };
 typedef char damage_response_class_size[(sizeof(s_damage_response_class) == 0xc0) ? 1 : -1];
-typedef char damage_response_rumble_offset[(offsetof(s_damage_response_class, tracks) == 0x5c) ? 1 : -1];
+typedef char damage_response_rumble_offset[(offsetof(s_damage_response_class, rumble) == 0x5c) ? 1 : -1];
 #endif

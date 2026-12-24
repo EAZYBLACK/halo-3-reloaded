@@ -146,9 +146,9 @@ bool s_saved_game_item_metadata::get_metadata_text(long metadata_string_id, c_st
 {
     wchar_t description_text[NUMBEROF(description)];
     utf8_string_to_wchar_string((const utf8 *)description, description_text, NUMBEROF(description_text), NULL);
-    return saved_game_files_try_and_get_metadata_string(unique_id, name, description_text, author,
+    return saved_game_files_try_and_get_metadata_string(unique_id, display_name, description_text, author,
         file_type, author_is_online, author_id, size_in_bytes, date, length_seconds, campaign_id, map_id,
-        game_engine_type, campaign_difficulty, campaign_insertion_point, game_id, metadata_string_id, output_string);
+        game_engine_index, campaign_difficulty, hopper_id, game_id, metadata_string_id, output_string);
 }
 void tint_widget_to_change_color(c_gui_widget *widget, long color_index, bool team_color)
 {
@@ -546,8 +546,8 @@ extern "C" long user_interface_find_menu_character(const s_player_appearance *ap
                     if (object_name && *object_name)
                     {
                         const char *biped_object_name = 0;
-                        if (biped->object.object_name_index != NONE)
-                            biped_object_name = ((const s_scenario_object_name *)global_scenario->object_names.address)[biped->object.object_name_index].name;
+                        if (biped->object.name_index != NONE)
+                            biped_object_name = ((const s_scenario_object_name *)global_scenario->object_names.address)[biped->object.name_index].name;
                         if (biped_object_name && *biped_object_name && ::csstricmp((char const *)(biped_object_name), (char const *)(object_name)) == 0)
                             object_index = iterator.get_index();
                     }
@@ -557,11 +557,11 @@ extern "C" long user_interface_find_menu_character(const s_player_appearance *ap
                         {
                             const actor_datum *actor = (const actor_datum *)(tls_actor_data()->data +
                                 datum_index_to_absolute_index(biped->unit.actor_index) * sizeof(actor_datum));
-                            if (actor->squad_index != NONE && actor->cell_index != NONE && actor->starting_location_index != NONE)
+                            if (actor->squad_index != NONE && actor->fire_team_index != NONE && actor->starting_location_index != NONE)
                             {
                                 const squad_definition *squad = &((const squad_definition *)global_scenario->squads.address)[
                                     datum_index_to_absolute_index(actor->squad_index)];
-                                const fire_team_definition *cell = &((const fire_team_definition *)squad->fire_team_block.address)[actor->cell_index];
+                                const fire_team_definition *cell = &((const fire_team_definition *)squad->fire_team_block.address)[actor->fire_team_index];
                                 const actor_starting_location_definition *starting_location = &(
                                     (const actor_starting_location_definition *)cell->starting_locations.address)[actor->starting_location_index];
                                 if (::csstricmp((char const *)(squad->name), (char const *)(squad_name)) == 0 &&

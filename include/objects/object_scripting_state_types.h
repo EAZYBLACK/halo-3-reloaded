@@ -5,11 +5,11 @@
 
 struct s_object_scripting_function_variable
 {
-    long variable_index;
-    float start_value;
-    float end_value;
-    long start_time;
-    long duration;
+    long function_variable_string;
+    float old_value;
+    float new_value;
+    long new_value_set_time;
+    long interpolation_time;
 };
 struct s_object_scripting_state {
     s_object_scripting_function_variable function_variables[32];

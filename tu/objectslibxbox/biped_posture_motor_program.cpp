@@ -104,7 +104,7 @@ extern "C" long external_biped_posture_submit(long object_index,const c_motor_re
             else if(finished) result=1;
         }
         if(result!=0) {
-            void *state=(char*)biped+biped->motor_program.offset;
+            void *state=(char*)biped+biped->motor_state.offset;
             if(!((c_motor_program_state*)state)->set_program(object_index,_motor_program_posture)) result=0;
         }
     }
@@ -118,7 +118,7 @@ e_motor_program biped_bunker_move(long object_index, c_motor_request *request)
 {
     e_motor_program result = _motor_program_none;
     mover_datum *biped = posture_object_datum_get(object_index);
-    posture_motor_state *state = (posture_motor_state *)((char *)biped + biped->motor_program.offset);
+    posture_motor_state *state = (posture_motor_state *)((char *)biped + biped->motor_state.offset);
     s_character_physics_move_output_datum output;
     motor_system_biped_move(object_index, false, false, false, false, &output);
     if (state->active) {

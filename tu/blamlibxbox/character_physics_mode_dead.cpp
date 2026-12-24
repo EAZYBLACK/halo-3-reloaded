@@ -122,9 +122,9 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
         m_active_ticks = character_physics_mode_dead_increment_ticks(m_active_ticks);
     }
 
-    if (input->dead_size_reset) {
+    if (input->in_relaxation_state) {
         m_dead_size = 0;
-    } else if (input->dead_size_increase && get_dead_size() < 2) {
+    } else if (input->update_size && get_dead_size() < 2) {
         float radius_offset = g_havok_constants.minimum_radius + 0.001f;
         long new_dead_size = NONE;
         phys_transform transform;
@@ -180,17 +180,17 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 // @address 0x2f4ac0 ?snap_facing@c_character_physics_mode_dead_datum@@QAAXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 void c_character_physics_mode_dead_datum::snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input)
 {
-    if ((input->flags & (1 << 9)) || input->force_facing || m_contact_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
+    if ((input->flags & (1 << 9)) || input->in_relaxation_state || m_contact_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
         *forward = input->forward;
         *up = input->up;
     } else {
-        float dot = dot_product3d(&input->up, &input->desired_up);
+        float dot = dot_product3d(&input->up, &input->resting_surface_normal);
         dot = PIN(dot, -1.0f, 1.0f);
         if (fabs(dot - 1.0f) >= 0.0001f) {
             float angle = ::arccosine(dot);
             if (angle != 0.0f) {
                 real_vector3d axis;
-                cross_product3d(&input->up, &input->desired_up, &axis);
+                cross_product3d(&input->up, &input->resting_surface_normal, &axis);
                 if (normalize3d(&axis) != 0.0f) {
                     *up = input->up;
                     *forward = input->forward;

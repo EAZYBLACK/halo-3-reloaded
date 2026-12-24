@@ -4,11 +4,11 @@
 #include <stddef.h>
 
 struct s_font_cache_character_metrics {
-    short advance;
-    unsigned short pixel_count;
+    short character_width;
+    unsigned short packed_size;
     short width;
     short height;
-    short origin_x;
+    short initial_offset;
     short origin_y;
 };
 
@@ -50,16 +50,16 @@ struct s_font_cache_page_entry
 struct font_cache_character_data
 {
     long key;
-    long frame_index;
+    long last_used_time;
     long hardware_block_index;
-    s_font_cache_character_metrics metrics;
+    s_font_cache_character_metrics character;
 };
 
 
 typedef char font_cache_metrics_size[(sizeof(s_font_cache_character_metrics) == 12) ? 1 : -1];
 typedef char font_cache_character_data_size[(sizeof(font_cache_character_data) == 24) ? 1 : -1];
 typedef char font_cache_character_hardware_offset[(offsetof(font_cache_character_data, hardware_block_index) == 8) ? 1 : -1];
-typedef char font_cache_character_metrics_offset[(offsetof(font_cache_character_data, metrics) == 12) ? 1 : -1];
+typedef char font_cache_character_character_offset[(offsetof(font_cache_character_data, character) == 12) ? 1 : -1];
 typedef char font_cache_page_header_size[(sizeof(s_font_cache_page_header) == 8) ? 1 : -1];
 typedef char font_cache_page_entry_size[(sizeof(s_font_cache_page_entry) == 8) ? 1 : -1];
 

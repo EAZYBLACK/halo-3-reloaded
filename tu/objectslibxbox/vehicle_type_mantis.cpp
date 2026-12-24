@@ -79,10 +79,10 @@ void c_vehicle_type_mantis::update_movement_leg_turn_and_displacment(long vehicl
     float zero = 0.0f;
     s_vehicle_mantis_definition *definition = get_type_definition(vehicle_index);
     float tick_length = mantis_tick_length();
-    unsigned char forward_overtravel = (!(m_forward_position < zero) ? m_forward_position : -m_forward_position) > definition->walker_physics.overtravel + 1.0f;
-    unsigned char lateral_overtravel = (!(m_lateral_position < zero) ? m_lateral_position : -m_lateral_position) > definition->walker_physics.overtravel + 1.0f;
+    unsigned char forward_overtravel = (!(m_forward_position < zero) ? m_forward_position : -m_forward_position) > definition->walker_physics.walk_cycle_overshoot_fraction + 1.0f;
+    unsigned char lateral_overtravel = (!(m_lateral_position < zero) ? m_lateral_position : -m_lateral_position) > definition->walker_physics.walk_cycle_overshoot_fraction + 1.0f;
     unsigned char turn_overtravel = (!(m_turn_control < zero) ? m_turn_control : -m_turn_control) >
-        (definition->walker_physics.overtravel + 1.0f) * definition->walker_physics.maximum_turn;
+        (definition->walker_physics.walk_cycle_overshoot_fraction + 1.0f) * definition->walker_physics.maximum_turn;
     if (forward_overtravel || lateral_overtravel || turn_overtravel)
     {
         m_planted_leg_group = m_planted_leg_group != 1;
@@ -140,7 +140,7 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     s_vehicle_mantis_definition *definition = get_type_definition(vehicle_index);
-    bool jump_requested = ((vehicle->unit.control_flags & 1) != 0) || vehicle->unit.seat_acceleration_fractions[0] == 0.0f;
+    bool jump_requested = ((vehicle->unit.control_flags & 1) != 0) || vehicle->unit.seat_power[0] == 0.0f;
     const long crouch_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time);
     const long crouch_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time * definition->jump_set_interpolation_fraction);
     const long leap_ticks = mantis_seconds_to_ticks_round(definition->jump_leap_time);
@@ -216,7 +216,7 @@ void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_p
     c_havok_component *havok = &((c_havok_component *)g_havok_component_data->data)[(unsigned short)vehicle->object.havok_component_index];
     long controlling_body = havok->m_object_postion_controlling_rigid_body_index;
     long rigid_body_index = (short)((controlling_body >= 0 && controlling_body < havok->get_rigid_body_count()) ? controlling_body : -1);
-    if (vehicle->unit.seat_acceleration_fractions[0] != 0.0f)
+    if (vehicle->unit.seat_power[0] != 0.0f)
         object_set_at_rest(vehicle_index, false);
     float turn;
     real_vector3d displacement;

@@ -53,7 +53,7 @@ struct s_blind_panic_timer_state : public c_behavior_state
 struct s_blind_panic_state : public c_behavior_state
 {
     short ticks;                     // 36
-    real_point3d panic_point;        // 40
+    real_point3d direction;        // 40
 };
 struct s_blind_panic_activate_state : public c_behavior_state
 {
@@ -124,9 +124,9 @@ void behavior_blind_panic_control(long actor_index, c_behavior_state *state)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     s_blind_panic_state *blind_panic_state = (s_blind_panic_state *)state;
 
-    actor->control_point = blind_panic_state->panic_point;
-    actor->control_type = 145;
-    actor->blind_panic_control_active = true;
+    actor->override_movement_direction_vector_as_point = blind_panic_state->direction;
+    actor->override_movement_type = 145;
+    actor->override_movement_direction = true;
 }
 
 static __forceinline sector_link *behavior_misc_link_get(pathfinding_data *data, long index)
@@ -157,7 +157,7 @@ bool smash_obstacle_test_direction(long actor_index, const real_point3d *point, 
 static __forceinline long behavior_misc_unit_get_motor_program(long unit_index)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, 0xffffffff);
-    return *(long *)((char *)unit + unit->unit.motor_program_offset);
+    return *(long *)((char *)unit + unit->unit.motor_state_offset);
 }
 
 // @address 0x589d70 ?behavior_plan_grenade_throw@@YA_NJPBVc_ai_point3d@@JF@Z
@@ -231,7 +231,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
             ai_point_get_position(&actor->target, &target_position);
             vector_from_points3d(&actor->position.body, &target_position, &target_direction);
             unit_datum *mover_unit = (unit_datum *)headers[datum_index_to_absolute_index(actor->unit_index)].datum;
-            long mover_type = *(long *)((char *)mover_unit + mover_unit->unit.motor_program_offset);
+            long mover_type = *(long *)((char *)mover_unit + mover_unit->unit.motor_state_offset);
             bool variable_camera_up = false;
             if (mover_type == 7 || mover_type == 8)
                 variable_camera_up = true;
@@ -253,7 +253,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
                 throw_flags |= 2;
             else
                 throw_flags &= ~2;
-            result = behavior_plan_grenade_throw(actor_index, &actor->target, actor->target_unit, throw_flags);
+            result = behavior_plan_grenade_throw(actor_index, &actor->target, actor->grenade_current_prop_index, throw_flags);
         }
     }
     return result;
@@ -289,7 +289,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
             if (object_pathfinding_immediate(actor->unit_index))
             {
                 actor_find_pathfinding_location(actor_index);
-                if (actor->pathfinding_sector.valid())
+                if (actor->pathfinding_sector_ref.valid())
                 {
                     bool found = false;
                     real_vector3d original;
@@ -305,7 +305,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
                         float sine = (float)sin(angle);
                         rotate_vector_about_axis(&trial, global_up3d, sine, cosine);
                         path_collision_result collision;
-                        pathfinding_test_vector(&actor->pathfinding_point.point, actor->pathfinding_sector, g_sector_none, &trial, 5.0f, 0, &collision);
+                        pathfinding_test_vector(&actor->pathfinding_point.point, actor->pathfinding_sector_ref, g_sector_none, &trial, 5.0f, 0, &collision);
                         float score = (original.i * trial.i + (trial.k * original.k + trial.j * original.j) + 1.0f) * (collision.t * distance_scale);
                         if (score > best_score)
                         {
@@ -333,14 +333,14 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_path *path = &actor->path;
-    if (path->obstacle_object_index == -1 || (_rotl((unsigned short)path->result_value, 30) & 1) == 0)
+    if (path->ignorable_object_index == -1 || (_rotl((unsigned short)path->ignorable_object_flags_value, 30) & 1) == 0)
         return -1;
     if (motor_animation_busy(actor->unit_index) || (actor->flags & 1) == 0)
         return -1;
 
-    unit_datum *obstacle = OBJECT_GET(path->obstacle_object_index, unit_datum, 0xffffffff);
+    unit_datum *obstacle = OBJECT_GET(path->ignorable_object_index, unit_datum, 0xffffffff);
 
-    real_vector3d direction = actor->throttle;
+    real_vector3d direction = actor->moving_towards_vector;
     direction.k = 0.0f;
     real_vector3d facing = actor->facing_vector;
     facing.k = 0.0f;
@@ -385,18 +385,18 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
     float distance2 = 0.0f;
     c_sector_ref sector;
     c_ai_point3d point;
-    object_get_pathfinding_location(path->obstacle_object_index, &sector, &point);
+    object_get_pathfinding_location(path->ignorable_object_index, &sector, &point);
     real_vector3d right;
     scale_vector3d(&left, -1.0f, &right);
 
-    if (smash_obstacle_test_direction(path->obstacle_object_index, &point.point, &left, sector, &distance1) && lateral > 0.0f)
+    if (smash_obstacle_test_direction(path->ignorable_object_index, &point.point, &left, sector, &distance1) && lateral > 0.0f)
     {
         mode = 1;
         found = true;
     }
     if (!found)
     {
-        if (smash_obstacle_test_direction(path->obstacle_object_index, &point.point, &right, sector, &distance2) && lateral < 0.0f)
+        if (smash_obstacle_test_direction(path->ignorable_object_index, &point.point, &right, sector, &distance2) && lateral < 0.0f)
         {
             mode = 2;
             found = true;
@@ -449,12 +449,12 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
             csmemset(&request, 0, sizeof(request));
             request.action = 39;
             request.melee.direction = mode;
-            request.melee.target = path->obstacle_object_index;
-            request.melee.flags = 0;
+            request.melee.smash_object_index = path->ignorable_object_index;
+            request.melee.smash_blind = 0;
             bool submitted = action_submit(actor->unit_index, &request);
-            ignored_obstacle_register(actor_index, path->obstacle_object_index, -1, submitted);
-            actor->path.result_value = 0;
-            actor->path.obstacle_object_index = -1;
+            ignored_obstacle_register(actor_index, path->ignorable_object_index, -1, submitted);
+            actor->path.ignorable_object_flags_value = 0;
+            actor->path.ignorable_object_index = -1;
         }
     }
     return -1;

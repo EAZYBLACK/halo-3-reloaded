@@ -21,17 +21,17 @@ struct s_network_message_peer_properties_data
 {
     wchar_t peer_name[16];
     wchar_t peer_session_name[32];
-    long estimated_upstream_bandwidth;
-    long estimated_downstream_bandwidth;
+    long available_multiplayer_map_mask;
+    long peer_map_id;
     long map_status;
     long map_progress_percentage;
-    unsigned __int64 bandwidth;
+    unsigned __int64 peer_game_instance;
     long ready_hopper_id;
     long game_start_error;
     bool has_hard_drive;
-    in_addr address;
-    in_addr online_address;
-    bool address_flag;
+    in_addr peer_estimated_downstream_bandwidth_bps;
+    in_addr peer_estimated_upstream_bandwidth_bps;
+    bool peer_upstream_estimate_is_reliable;
     long nat_type;
     long connectivity_badness_rating;
     long host_badness_rating;
@@ -90,10 +90,10 @@ struct s_network_message_membership_update_peer_properties
     long client_badness_rating;
     long language;
     unsigned short connectivity_mask;
-    unsigned short probe_mask;
-    long latency_min;
+    unsigned short peer_to_peer_probed_mask;
+    long latency_minimum_msec;
     long latency_est;
-    long latency_max;
+    long latency_maximum_msec;
     bool peer_properties_version_updated;
     long determinism_version;
     long determinism_compatible_version;
@@ -154,8 +154,8 @@ struct s_network_message_membership_update
     bool slot_counts_updated;
     long private_slot_count;
     long public_slot_count;
+    bool friends_only;
     bool are_slots_locked;
-    bool request_modification;
     long checksum;
 };
 

@@ -175,7 +175,7 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
     unsigned char type = definition->get_type();
     if (definition->get_allowed_to_create() && definition->get_valid()) {
         if ((unsigned long)(g_particle_system_data_array->actual_count + 1) <=
-            g_effect_budget_limits->table->blocks[_particle_system_budget].limits[type].maximum_count) {
+            g_effect_budget_limits->table->blocks[_particle_system_budget].limits[type].budget) {
             result = datum_new((s_data_array *)g_particle_system_data_array);
             c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, result);
             system->set_flag(2, false);
@@ -192,7 +192,7 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
             for (long i = 0; i < 4; i++)
                 system->m_random_seeds[i] = _real_random_range(&system->m_random_seed, 0.0f, 1.0f);
             system->m_effect_index = effect_index;
-            system->m_tag_index = tag_index;
+            system->m_definition_index = tag_index;
             system->m_priority = definition->get_type();
             system->m_next_sibling_index = -1;
             system->m_previous_sibling_index = -1;
@@ -228,7 +228,7 @@ static __forceinline bool particle_system_test_long_flag(unsigned long flags, lo
 }
 void c_particle_system::frame_advance_all(float dt)
 {
-    float render_delta = g_player_render_tuning.delta;
+    float render_delta = g_player_render_tuning.effects_lod_distance_scale;
     if (!(render_delta >= 0.001f))
         render_delta = 0.001f;
     g_particle_inv_render_delta = 1.0f / render_delta;
@@ -266,7 +266,7 @@ static __forceinline long particle_system_first_active_user()
 {
     long result = -1;
     for (long user_index = 0; user_index < 4; ++user_index) {
-        if (tls_player_mapping_globals()->player_indices[user_index] != -1) {
+        if (tls_player_mapping_globals()->output_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -288,11 +288,11 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
         return 1.0f;
     if (user_index != -1) {
         const real_point3d *position = &location->matrix.position;
-        float dy = location->matrix.position.y - g_observer_globals->blocks[user_index].camera_result.position.y;
-        float dz = position->z - g_observer_globals->blocks[user_index].camera_result.position.z;
-        float dx = position->x - g_observer_globals->blocks[user_index].camera_result.position.x;
+        float dy = location->matrix.position.y - g_observer_globals->observers[user_index].camera_result.position.y;
+        float dz = position->z - g_observer_globals->observers[user_index].camera_result.position.z;
+        float dx = position->x - g_observer_globals->observers[user_index].camera_result.position.x;
         return particle_system_lod::compute_distance_fade(system,
-            __fsqrts(dx * dx + (dz * dz + dy * dy)) * g_observer_globals->blocks[user_index].camera_result.field_of_view_scale);
+            __fsqrts(dx * dx + (dz * dz + dy * dy)) * g_observer_globals->observers[user_index].camera_result.field_of_view_scale);
     }
     float result = 0.0f;
     long user = particle_system_first_active_user();
@@ -302,13 +302,13 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
         float z = location->matrix.position.z;
         const s_player_globals *observers = g_observer_globals;
         do {
-            const real_point3d *camera = &observers->blocks[user].camera_result.position;
+            const real_point3d *camera = &observers->observers[user].camera_result.position;
             float dx = x - camera->x;
             float dz = z - camera->z;
             float dy = y - camera->y;
             float dx_squared = dx * dx;
             float value = particle_system_lod::compute_distance_fade(system,
-                __fsqrts(dy * dy + (dz * dz + dx_squared)) * observers->blocks[user].camera_result.field_of_view_scale);
+                __fsqrts(dy * dy + (dz * dz + dx_squared)) * observers->observers[user].camera_result.field_of_view_scale);
             if (!(result > value))
                 result = value;
             user = players_next_active_user(user);

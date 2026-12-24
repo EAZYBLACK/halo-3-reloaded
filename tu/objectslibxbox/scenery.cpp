@@ -29,8 +29,8 @@
 #include "animations/animation_id.h"
 
 typedef char scenery_layout_33[(sizeof(s_scenery_object) == 0x170) ? 1 : -1];
-typedef char scenery_layout_34[(offsetof(s_scenery_object, instance_index) == 0x168) ? 1 : -1];
-typedef char scenery_layout_35[(offsetof(s_scenery_object, linked_object_index) == 0x16c) ? 1 : -1];
+typedef char scenery_layout_34[(offsetof(s_scenery_object, lightmap_object_index) == 0x168) ? 1 : -1];
+typedef char scenery_layout_35[(offsetof(s_scenery_object, animation_relative_object_index) == 0x16c) ? 1 : -1];
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 
 #include "models/model_types.h"
@@ -39,7 +39,7 @@ void scenery_preprocess_root_node_matrix(long scenery_index, real_matrix4x3 *mat
 {
   s_object_header *headers = (s_object_header *)object_header_data->data;
   s_scenery_object *scenery = (s_scenery_object *)headers[datum_index_to_absolute_index(scenery_index)].datum;
-  unsigned int linked_object_index = scenery->linked_object_index;
+  unsigned int linked_object_index = scenery->animation_relative_object_index;
   if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, 0xffffffff) != 0)
   {
     s_scenery_object *linked_object = (s_scenery_object *)headers[datum_index_to_absolute_index(linked_object_index)].datum;
@@ -61,7 +61,7 @@ extern "C" bool scenery_animation_has_active_overlay(long scenery_index)
 void scenery_animation_clear_pending_index(long scenery_index)
 {
   s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
-  scenery->instance_index = -1;
+  scenery->lightmap_object_index = -1;
 }
 
 // @address 0x376e90 ?scenery_place@@YAXJPAUs_scenario_scenery@@@Z
@@ -190,8 +190,8 @@ bool scenery_new(long scenery_index, object_placement_data *placement_data, bool
   s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
   s_scenery_definition *definition =
       (s_scenery_definition *)tag_get(0, scenery->object.definition_index);
-  scenery->instance_index = -1;
-  scenery->linked_object_index = -1;
+  scenery->lightmap_object_index = -1;
+  scenery->animation_relative_object_index = -1;
   scenery->pathfinding_policy = 3;
   ::object_set_at_rest(scenery_index, true);
   scenery_animation_start_idle(scenery_index);
@@ -302,7 +302,7 @@ bool scenery_animation_start_private(
             scenery_set_state_position(manager, frame_index);
             scenery->flags &= ~1;
             object_wake(scenery_index);
-            scenery->linked_object_index = linked_object_index;
+            scenery->animation_relative_object_index = linked_object_index;
             if (linked_object_index != -1)
             {
               if (scenery->object.parent_object_index != -1)

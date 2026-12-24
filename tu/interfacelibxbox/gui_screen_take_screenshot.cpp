@@ -166,7 +166,7 @@ bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long buffer_leng
     else if (tls_game_globals()->options.game_mode == 2)
     {
         const c_game_variant *variant = current_game_variant();
-        switch (variant->engine_type)
+        switch (variant->m_game_engine_index)
         {
         case 1:
             take_screenshot_global_string_get(233, &string);
@@ -226,7 +226,7 @@ bool gui_screen_take_screenshot_parse_map_name(void *context, wchar_t *buffer, l
         (tls_game_globals()->options.game_mode == 2
         && (map_id = sc->map_id, data = g_level_globals.multiplayer_levels, levels_try_and_get_datum(data, map_id, &level))))
     {
-        string.set(level.display_name);
+        string.set(level.name);
     }
     if (string.length() > 0)
     {
@@ -256,10 +256,10 @@ void c_gui_screen_take_screenshot::dispose()
     c_gui_screen_widget::dispose();
     if (g_screenshot_capture_storage.slot != 0)
     {
-        long count = g_saved_film_slots.streams[1].count - 1;
-        g_saved_film_slots.streams[1].count = count;
+        long count = g_saved_film_slots.systems[1].reference_count - 1;
+        g_saved_film_slots.systems[1].reference_count = count;
         if (count == 0)
-            g_saved_film_slots.streams[1].state = count;
+            g_saved_film_slots.systems[1].state = count;
         g_screenshot_capture_storage.slot = 0;
     }
     g_screenshot_capture_storage.slot_size = 0;
@@ -719,8 +719,8 @@ extern "C" bool gui_screen_take_screenshot_begin_capture(s_screenshot_capture_st
                 storage->texture_size = XGSetTextureHeader(texture_width, texture_height, 1, 4, 0x18280086, 1, 0, -1, 0, 0, 0, 0);
                 storage->rows_per_block = (short)(storage->texture_size / texture_height);
                 storage->aligned_texture_size = (storage->texture_size + 0xfff) & ~0xfff;
-                uintptr_t slot_memory = (uintptr_t)slot_state->memory;
-                storage->slot_size = slot_state->memory_size;
+                uintptr_t slot_memory = (uintptr_t)slot_state->buffer;
+                storage->slot_size = slot_state->buffer_length;
                 storage->scratch_size = 0x96000;
                 storage->buffer = (void *)((slot_memory + 0xfff) & ~(uintptr_t)0xfff);
                 storage->scratch_buffer = (char *)storage->buffer + storage->aligned_texture_size;
@@ -815,15 +815,15 @@ bool c_gui_screen_saved_film_snippet::handle_list_item_chosen(const c_controller
                 gui_screen_take_screenshot_virtual_reset(this);
                 break;
             case _take_screenshot_string_snippet_preview:
-                if (saved_film_is_recording() && g_saved_film_recording_globals.state == 4)
+                if (saved_film_is_recording() && g_saved_film_recording_globals.current_state == 4)
                 {
                     if (!saved_film_reset_cameras_to_authored())
                     {
                         s_saved_film_timer_globals *timer = &g_saved_film_timer_globals;
-                        if (!timer->request_pending)
+                        if (!timer->playback_aborted)
                         {
-                            timer->request_pending = true;
-                            timer->requested_state = 6;
+                            timer->playback_aborted = true;
+                            timer->playback_abort_reason = 6;
                         }
                     }
                     else

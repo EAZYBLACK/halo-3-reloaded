@@ -48,23 +48,23 @@ class nhrq_http_post_source
 {
 public:
     __forceinline nhrq_http_post_source() :
-        m_type(0),
+        m_source_type(0),
         m_content_type("text/plain"),
         m_filename("blob"),
         m_contents(0),
         m_contents_file(0),
         m_contents_length(0),
-        m_contents_offset(0)
+        m_start_position(0)
     {
     }
 private:
-    long m_type;
+    long m_source_type;
     c_static_string<32> m_content_type;
     c_static_string<260> m_filename;
     const char *m_contents;
     s_file_reference *m_contents_file;
     long m_contents_length;
-    long m_contents_offset;
+    long m_start_position;
 };
 
 class nhrq_http_description

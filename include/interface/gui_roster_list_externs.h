@@ -8,9 +8,9 @@
 struct s_roster_team
 {
     bool active;
-    long color;
-    long change_start_time;
-    unsigned long display_until;
+    long desired_team;
+    long set_time;
+    unsigned long lying_end_time;
 };
 
 class c_gui_roster_list_widget : public c_gui_list_widget

@@ -22,7 +22,7 @@ struct s_queued_work_item_status
     e_queued_work_item_type type;
     s_online_file_description description;
     long priority;
-    long state;
+    long status_state;
     unsigned __int64 share_identifier;
     long slot;
     float progress;

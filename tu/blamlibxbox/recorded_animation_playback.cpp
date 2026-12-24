@@ -23,7 +23,7 @@
 
 struct s_unit_control { short s[6]; };
 
-struct s_recorded_delta { signed char first; signed char second; };
+struct s_recorded_delta { signed char delta_yaw; signed char delta_pitch; };
 
 struct s_recorded_short_delta { short first, second; };
 
@@ -71,12 +71,12 @@ void apply_throttle(animation_playback_controller *controller, unit_control_data
 
 extern "C" void update_controller_char(const s_recorded_delta *delta, direction_playback_controller *pair)
 {
-    pair->yaw += delta->first;
+    pair->yaw += delta->delta_yaw;
     if (pair->yaw > 1000)
         pair->yaw -= 1000;
     else if (pair->yaw < -1000)
         pair->yaw += 1000;
-    pair->pitch += delta->second;
+    pair->pitch += delta->delta_pitch;
 }
 
 

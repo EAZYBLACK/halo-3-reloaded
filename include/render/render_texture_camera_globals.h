@@ -21,11 +21,11 @@ struct s_render_texture_camera_globals
     };
     union {
         real_point3d target;
-        struct { long target_object_index, target_marker_name; };
+        struct { long target_object_index, target_marker_id; };
     };
     real_vector3d camera_forward;
     real_vector3d camera_up;
-    float field_of_view;
+    float fov_target_scale;
     float aspect_ratio;
     long width, height;
 };

@@ -185,7 +185,7 @@ bool c_network_session_parameter_session_mode::set(e_network_session_mode mode)
         if (m_data.mode != value || (m_flags & 1) == 0) {
             m_data.mode = (e_network_session_mode)value;
             m_data.sequence++;
-            m_data.session_mode_timestamp = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+            m_data.session_mode_timestamp = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
             set_update_required();
         }
         result = true;
@@ -250,7 +250,7 @@ bool network_session_request_parameter_set_value(
         const c_network_session *session = parameter->m_session;
         long display_cookie = parameter->m_data.display_cookie + 1;
         unsigned long flags = parameter->m_flags;
-        parameter->m_data.message_type = message_type;
+        parameter->m_data.type = message_type;
         parameter->m_data.display_cookie = display_cookie % 16;
         long player_sequence_number = session->get_session_membership()->get_current_membership()->player_sequence_number;
         parameter->m_flags = flags | 1;

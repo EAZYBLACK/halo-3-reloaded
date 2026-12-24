@@ -19,7 +19,7 @@ static __forceinline e_vehicle_type vehicle_get_type(const object_datum *vehicle
     const vehicle_definition *definition = (const vehicle_definition *)tag_get(0, vehicle->definition_index);
     long result = _vehicle_type_none;
     for (long type = 0; type < k_vehicle_type_count; type++) {
-        if (definition->types[type].count != 0) {
+        if (definition->physics_types[type].count != 0) {
             result = type;
             break;
         }

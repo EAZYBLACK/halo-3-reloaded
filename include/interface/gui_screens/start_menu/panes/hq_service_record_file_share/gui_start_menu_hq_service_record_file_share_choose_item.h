@@ -29,7 +29,7 @@ enum e_file_share_item_string_id
 struct s_gui_content_file_share_item
 {
     s_file_reference file_reference;
-    long valid;
+    long state;
     s_saved_game_item_metadata metadata;
     s_file_last_modification_date modification_date;
 };
@@ -94,9 +94,9 @@ public:
             "gui_start_menu_hq_service_record_file_share_choose_item.cpp",
             223, _controller_index_none, 0, 0, 0, 256, 0)),
         m_async_task_id(NONE),
-        m_async_complete(),
+        m_async_task_done(),
         m_async_succeeded(),
-        m_unused(0)
+        m_async_task_saved_game_result(0)
     {
     }
     virtual void update_render_state(unsigned long current_milliseconds);
@@ -114,9 +114,9 @@ private:
 public:
     void setup(unsigned __int64 owner_xuid, unsigned __int64 target_xuid, long a, long b, long c, e_saved_game_file_type file_type)
     {
-        m_owner_xuid = owner_xuid;
-        m_target_xuid = target_xuid;
-        m_a = a;
+        m_user_xuid = owner_xuid;
+        m_share_xuid = target_xuid;
+        m_slot_index = a;
         m_quota_used = b;
         m_quota_total = c;
         m_file_type = file_type;
@@ -124,9 +124,9 @@ public:
     long get_quota_used() { return m_quota_used; }
     long get_quota_total() { return m_quota_total; }
 
-    unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_target_xuid;
-    long m_a;
+    unsigned __int64 m_user_xuid;
+    unsigned __int64 m_share_xuid;
+    long m_slot_index;
     long m_quota_used;
     long m_quota_total;
     int m_file_type;
@@ -140,9 +140,9 @@ public:
     wchar_t m_new_name[256];
     long m_selected_item_index;
     long m_async_task_id;
-    c_synchronized_long m_async_complete;
+    c_synchronized_long m_async_task_done;
     c_synchronized_long m_async_succeeded;
-    long m_unused;
+    long m_async_task_saved_game_result;
 };
 typedef char file_share_choose_item_file_name_offset[(sizeof(void *) != 4
     || offsetof(c_gui_start_menu_hq_service_record_file_share_choose_item, m_file_name) == 0x1bb8) ? 1 : -1];

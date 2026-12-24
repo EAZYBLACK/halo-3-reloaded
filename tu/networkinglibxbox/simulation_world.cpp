@@ -125,9 +125,9 @@ struct s_server_update_queue_element {
 };
 
 struct s_simulation_player_acknowledgement {
-    unsigned long update;
-    unsigned long flags;
-    s_player_identifier players[16];
+    unsigned long player_valid_mask;
+    unsigned long player_in_game_mask;
+    s_player_identifier player_identifiers[16];
 };
 
 // match: 0x3d3300, 0x3d2e60: compact lifecycle layout differs from the virtual database interface; see field-disputes.tsv.
@@ -184,7 +184,7 @@ static __forceinline long simulation_world_find_machine(const s_players_globals 
     long machine_index = 0;
     while (mask != 0) {
         if (mask & 1) {
-            unsigned __int64 candidate = ((const s_simulation_world_machine_address *)&table->machines[machine_index])->value;
+            unsigned __int64 candidate = ((const s_simulation_world_machine_address *)&table->machine_identifiers[machine_index])->value;
             if (address == candidate)
                 return machine_index;
         }
@@ -314,7 +314,7 @@ extern "C" void update_queue_delete_ready_head(c_simulation_world *world)
         }
     }
     if (applied) {
-        g_saved_film_timer_globals.timer_other = received_time;
+        g_saved_film_timer_globals.desired_revert_index = received_time;
         g_simulation_globals.simulation_deferred = true;
     }
 }
@@ -1090,7 +1090,7 @@ void c_simulation_world::claim_authority_gameworld()
 {
     bool distributed = false;
     unsigned char multiplayer_engine;
-    if ((unsigned int)(tls_game_globals()->options.simulation_type - 4) <= 1)
+    if ((unsigned int)(tls_game_globals()->options.game_simulation - 4) <= 1)
         distributed = true;
     if (distributed)
     {
@@ -1149,7 +1149,7 @@ void c_simulation_world::change_state_internal(e_simulation_world_state state)
         if (adjust_time) {
             long saved_time = m_join_start_time;
             m_joining_total_wait_msec = m_joining_total_wait_msec - saved_time
-                + (g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount());
+                + (g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount());
         }
         if (state != _simulation_world_state_active)
             m_unsuccessful_join_attempts++;
@@ -1168,8 +1168,8 @@ void c_simulation_world::change_state_joining(unsigned long flags)
 {
     change_state_internal(_simulation_world_state_joining);
     unsigned long now;
-    if (g_network_time_globals.enabled)
-        now = g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        now = g_network_time_globals.time_locked_timestamp;
     else
         now = GetTickCount();
     long state_flags = m_join_flags;
@@ -1666,7 +1666,7 @@ void c_simulation_world::send_player_acknowledgements(bool force)
         s_machine_identifier machines[16];
         s_simulation_player_acknowledgement message;
         if (((c_simulation_watcher *)m_watcher)->get_pending_acknowledgement(force,
-            &acknowledgement_type, machines, &message.update, &message.flags, message.players))
+            &acknowledgement_type, machines, &message.player_valid_mask, &message.player_in_game_mask, message.player_identifiers))
             view->send_message(_network_message_type_player_acknowledge, sizeof(message), &message, false);
     }
 }
@@ -1741,7 +1741,7 @@ void simulation_world_build_network_status(long *values)
             for (long index = 0; index < 32; index++) {
                 const c_network_observer::s_channel_observer *channel = &observer->m_channel_observers[index];
                 if (channel->state != 0 && channel->stream_packet_rate_halved) {
-                    long latency = channel->latency_average;
+                    long latency = channel->average_rtt_msec;
                     if (latency != -1) {
                         if (latency <= 50)
                             values[0] = 5;
@@ -2202,7 +2202,7 @@ extern "C" void simulation_world_update_active(c_simulation_world *world)
                 && game_is_cooperative())
             {
                 bool distributed_client = false;
-                if (tls_game_globals()->options.simulation_type == _game_simulation_distributed_client)
+                if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
                     distributed_client = true;
                 if (!distributed_client)
                 {

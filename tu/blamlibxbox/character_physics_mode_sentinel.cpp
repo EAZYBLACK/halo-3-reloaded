@@ -76,16 +76,16 @@ void c_character_physics_mode_sentinel_datum::update(
     update_origin(physics_output, physics_input);
 
     real_point3d future_position;
-    point_from_line3d(&physics_input->position, &physics_input->velocity, game_tick_length(), &future_position);
+    point_from_line3d(&physics_input->animation_position, &physics_input->desired_velocity, game_tick_length(), &future_position);
 
     real_vector3d displacement;
-    vector_from_points3d(&physics_input->previous_position, &future_position, &displacement);
+    vector_from_points3d(&physics_input->position, &future_position, &displacement);
 
     real_vector3d velocity;
     scale_vector3d(&displacement, (float)game_tick_rate(), &velocity);
 
     real_vector3d acceleration;
-    subtract_vectors3d(&velocity, &physics_input->velocity, &acceleration);
+    subtract_vectors3d(&velocity, &physics_input->desired_velocity, &acceleration);
 
     float acceleration_squared = magnitude_squared3d(&acceleration);
     float maximum_instantaneous_acceleration = 0.5f * game_tick_length();
@@ -97,10 +97,10 @@ void c_character_physics_mode_sentinel_datum::update(
     {
         real_vector3d limited_acceleration;
         scale_vector3d(&acceleration, maximum_instantaneous_acceleration / (sqrtf(acceleration_squared) * game_tick_length()), &limited_acceleration);
-        add_vectors3d(&physics_input->velocity, &limited_acceleration, &physics_output->velocity);
+        add_vectors3d(&physics_input->desired_velocity, &limited_acceleration, &physics_output->velocity);
     }
 
-    m_sentinel_velocity = physics_input->velocity;
+    m_sentinel_velocity = physics_input->desired_velocity;
     m_animation_id = physics_input->animation;
 }
 
@@ -110,7 +110,7 @@ void c_character_physics_mode_sentinel_datum::update_origin(
 {
     if (!(m_animation_id != physics_input->animation))
     {
-        if (distance_squared3d(&physics_input->position, &physics_input->previous_position) > 0.010000001f)
+        if (distance_squared3d(&physics_input->animation_position, &physics_input->position) > 0.010000001f)
         {
             physics_output->flags |= FLAG(2);
         }
@@ -119,7 +119,7 @@ void c_character_physics_mode_sentinel_datum::update_origin(
     if (m_accumulated_sentinel_physics_translation_flag)
     {
         point_from_line3d(&physics_input->origin, &m_accumulated_sentinel_physics_translation, 1.0f, &physics_output->origin);
-        physics_output->origin_valid = true;
+        physics_output->is_origin_translated_flag = true;
         m_accumulated_sentinel_physics_translation_flag = false;
     }
 }

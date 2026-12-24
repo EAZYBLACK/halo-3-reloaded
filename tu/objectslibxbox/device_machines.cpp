@@ -50,7 +50,7 @@
 struct s_animation_event_data;
 
 typedef char machine_datum_flags_offset[(offsetof(s_machine_datum, machine_flags) == 0x228) ? 1 : -1];
-typedef char machine_datum_pathfinding_offset[(offsetof(s_machine_datum, pathfinding_object_index) == 0x232) ? 1 : -1];
+typedef char machine_datum_pathfinding_offset[(offsetof(s_machine_datum, door_machine_first_portal_index) == 0x232) ? 1 : -1];
 typedef char machine_definition_policy_offset[(offsetof(s_machine_definition, pathfinding_policy) == 0x1a4) ? 1 : -1];
 namespace
 {
@@ -140,11 +140,11 @@ bool machine_update(long object_index)
     {
         if ((machine->device_flags & 0x20) == 0)
         {
-            float previous_position = machine->device_position;
+            float previous_position = machine->position;
             float playback_ratio;
-            bool finished = device_update_animation_control(object_index, &machine->position_control, manager,
+            bool finished = device_update_animation_control(object_index, &machine->position_track, manager,
                 &machine->position_channel, previous_position, &playback_ratio);
-            machine->device_position = playback_ratio;
+            machine->position = playback_ratio;
             machine->position_velocity = (playback_ratio - previous_position) / tls_game_time_globals()->tick_length;
             if (finished)
                 machine->device_flags |= 0x20;
@@ -157,12 +157,12 @@ bool machine_update(long object_index)
     else if (machine->position_group_index != -1)
     {
         s_device_group_datum *group = device_machines_group_get(machine->position_group_index);
-        if (group->actual_value != machine->device_position || machine->position_velocity != zero
+        if (group->desired_value != machine->position || machine->position_velocity != zero
             || (machine->device_flags & 0x80) != 0)
         {
             if (manager != 0 && machine->position_channel.valid())
             {
-                float playback_ratio = machine->device_position;
+                float playback_ratio = machine->position;
                 if ((machine->device_flags & 1) != 0)
                     playback_ratio = one - playback_ratio;
                 machine->position_channel.set_frame_position_from_playback_ratio(playback_ratio);
@@ -181,13 +181,13 @@ bool machine_update(long object_index)
                 machine->device_flags &= ~0x100UL;
 
             if ((float)machine->delay_ticks * tls_game_time_globals()->tick_length >= definition->delay_time
-                || machine->device_position != zero || group->actual_value < machine->device_position)
+                || machine->position != zero || group->desired_value < machine->position)
             {
                 float old_velocity = machine->position_velocity;
-                float previous_position = machine->device_position;
+                float previous_position = machine->position;
                 if (fabsf(old_velocity) > maximum_velocity)
                     machine->position_velocity = opening ? maximum_velocity : -maximum_velocity;
-                if (real_update_smooth_value(&machine->device_position, &machine->position_velocity, group->actual_value,
+                if (real_update_smooth_value(&machine->position, &machine->position_velocity, group->desired_value,
                         tls_game_time_globals()->tick_length, acceleration, maximum_velocity, zero, one,
                         (definition->device_flags & 1) != 0))
                 {
@@ -199,16 +199,16 @@ bool machine_update(long object_index)
                         device_effect_new(object_index, machine->position_velocity > old_velocity
                             ? definition->open_up.index : definition->close_down.index);
                 }
-                if (previous_position != machine->device_position || (machine->device_flags & 0x80) != 0)
+                if (previous_position != machine->position || (machine->device_flags & 0x80) != 0)
                 {
                     device_set_animation_changed(object_index);
                     if (manager != 0 && machine->position_channel.valid())
                     {
                         float playback_ratio;
                         if ((machine->device_flags & 1) != 0)
-                            playback_ratio = one - machine->device_position;
+                            playback_ratio = one - machine->position;
                         else
-                            playback_ratio = machine->device_position;
+                            playback_ratio = machine->position;
                         machine->position_channel.update_to_playback_ratio(playback_ratio, manager,
                             object_animation_callback, object_index);
                     }
@@ -232,7 +232,7 @@ bool machine_update(long object_index)
     {
         if ((machine->device_flags & 0x40) == 0)
         {
-            bool finished = device_update_animation_control(object_index, &machine->power_and_overlay_control, manager,
+            bool finished = device_update_animation_control(object_index, &machine->power_and_overlay_track, manager,
                 &machine->power_and_overlay_track_channel, zero, 0);
             if (finished)
                 machine->device_flags |= 0x40;
@@ -245,13 +245,13 @@ bool machine_update(long object_index)
     else if ((machine->device_flags & 8) == 0 && machine->power_group_index != -1)
     {
         s_device_group_datum *group = device_machines_group_get(machine->power_group_index);
-        if (group->actual_value != machine->power || machine->power_velocity != zero)
+        if (group->desired_value != machine->power || machine->power_velocity != zero)
         {
             if (manager != 0 && machine->power_and_overlay_track_channel.valid())
                 machine->power_and_overlay_track_channel.set_frame_position_from_playback_ratio(machine->power);
 
             float previous_power = machine->power;
-            real_update_smooth_value(&machine->power, &machine->power_velocity, group->actual_value,
+            real_update_smooth_value(&machine->power, &machine->power_velocity, group->desired_value,
                 tls_game_time_globals()->tick_length, definition->power_acceleration_time, definition->power_transition_time,
                 zero, one, false);
             if (previous_power != machine->power)
@@ -365,9 +365,9 @@ bool machine_new(long object_index, object_placement_data *placement, bool *out_
         (const s_machine_definition *)tag_get('mach', machine->definition_index);
     machine->object_flag_bits().set(_object_static_lighting_recompute_bit, machine_definition_flag_test(definition, 2));
     machine->object_flag_bits().set(_object_static_lighting_raycast_sideways_bit, machine_definition_flag_test(definition, 2));
-    machine->pathfinding_object_index = -1;
-    machine->pathfinding_count = 0;
-    machine->pathfinding_bsp_index = -1;
+    machine->door_machine_first_portal_index = -1;
+    machine->door_machine_portal_index_count = 0;
+    machine->door_machine_portal_structure_bsp_index = -1;
     return true;
 }
 
@@ -375,15 +375,15 @@ bool machine_new(long object_index, object_placement_data *placement, bool *out_
 void machine_delete(long object_index)
 {
     s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
-    if (machine->pathfinding_count > 0)
+    if (machine->door_machine_portal_index_count > 0)
     {
-        for (long door_index = machine->pathfinding_object_index;
-             door_index < machine->pathfinding_object_index + machine->pathfinding_count; door_index++)
+        for (long door_index = machine->door_machine_first_portal_index;
+             door_index < machine->door_machine_first_portal_index + machine->door_machine_portal_index_count; door_index++)
         {
             s_portal_reference portal = device_machines_door_portal_reference_get(
-                global_zone_set_index, machine->pathfinding_bsp_index, door_index);
+                global_zone_set_index, machine->door_machine_portal_structure_bsp_index, door_index);
             device_machines_portal_activation_set_active(portal, true);
-            device_machines_set_door_occlusion(machine->pathfinding_bsp_index, door_index, 0.0f);
+            device_machines_set_door_occlusion(machine->door_machine_portal_structure_bsp_index, door_index, 0.0f);
         }
     }
 }
@@ -413,7 +413,7 @@ bool machine_door_test_object(long machine_index, long *objects, short count)
                     opens = false;
                 if (opens && ((machine->machine_flags.m_storage & 4)
                     || ((machine->machine_flags.m_storage & 8) && unit->unit.player_index != -1))
-                    && machine->device_position == 0.0f)
+                    && machine->position == 0.0f)
                 {
                     object_marker marker;
                     if (internal_object_get_markers_by_string_id(machine_index, 674, &marker, 1, false) <= 0)
@@ -441,12 +441,12 @@ bool machine_compute_activation(long object_index, const s_game_cluster_bit_vect
 {
     bool result = false;
     s_machine_datum *machine = (s_machine_datum *)object_get_and_verify_type(object_index, 128);
-    if (machine->pathfinding_count > 0)
+    if (machine->door_machine_portal_index_count > 0)
     {
-        long bsp_index = machine->pathfinding_bsp_index;
+        long bsp_index = machine->door_machine_portal_structure_bsp_index;
         const structure_bsp *definition = structure_bsp_get(bsp_index);
-        long end_index = machine->pathfinding_object_index + machine->pathfinding_count;
-        for (long i = machine->pathfinding_object_index; i < end_index; i++)
+        long end_index = machine->door_machine_first_portal_index + machine->door_machine_portal_index_count;
+        for (long i = machine->door_machine_first_portal_index; i < end_index; i++)
         {
             s_portal_reference reference = device_machines_door_portal_reference_get(global_zone_set_index, bsp_index, i);
             const cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&definition->cluster_portals, device_machines_portal_index(reference), cluster_portal);

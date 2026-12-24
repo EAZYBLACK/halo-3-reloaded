@@ -20,16 +20,16 @@ enum
     _chud_widget_text_font_main_menu,
 };
 
-// March chud.obj 8363c278 picks elite_sound (+0x18) instead of sound when its alternate flag is set.
+// March chud.obj 8363c278 picks dervish_sound (+0x18) instead of sound when its alternate flag is set.
 struct chud_sound_reference
 {
     s_tag_reference sound;
-    long mask;
-    float gain;
-    s_tag_reference elite_sound;
+    long type_flags;
+    float scale;
+    s_tag_reference dervish_sound;
 };
 typedef char chud_sound_reference_size[(sizeof(chud_sound_reference) == 0x28) ? 1 : -1];
-typedef char chud_sound_reference_elite_sound_offset[(offsetof(chud_sound_reference, elite_sound) == 0x18) ? 1 : -1];
+typedef char chud_sound_reference_dervish_sound_offset[(offsetof(chud_sound_reference, dervish_sound) == 0x18) ? 1 : -1];
 
 struct s_chud_widget_animation_entry
 {
@@ -64,11 +64,11 @@ struct state
 
 struct s_chud_widget_base
 {
-    string_id name;
+    string_id artist_name;
     short scripting_class;
-    unsigned char flags;
+    unsigned char base_flags;
     unsigned char sort_layer;
-    c_typed_tag_block<state> states;
+    c_typed_tag_block<state> state_data;
     s_tag_block placement;
     s_tag_block animations;
     s_tag_block render_data;
@@ -94,7 +94,7 @@ struct s_chud_text_widget
     long runtime_index;
     unsigned short flags;
     short font;
-    long string_id;
+    long input_string;
 };
 struct s_chud_widget_collection {
  string_id name; short scripting_class; unsigned char flags; unsigned char anchor; c_typed_tag_block<state> states;
@@ -119,19 +119,19 @@ struct s_chud_definition
     long widget_collection_count;
     TAG_POINTER(s_chud_widget_collection) widget_collections;
     long widget_collection_definition;
-    long rounds_loaded_warning;
-    long rounds_total_warning;
-    long age_warning;
+    long low_ammo_loaded_threshold;
+    long low_ammo_reserve_threshold;
+    long low_battery_threshold;
 };
-typedef char chud_definition_loaded_warning_offset[(offsetof(s_chud_definition, rounds_loaded_warning) == 0xc) ? 1 : -1];
-typedef char chud_definition_total_warning_offset[(offsetof(s_chud_definition, rounds_total_warning) == 0x10) ? 1 : -1];
-typedef char chud_definition_age_warning_offset[(offsetof(s_chud_definition, age_warning) == 0x14) ? 1 : -1];
+typedef char chud_definition_loaded_warning_offset[(offsetof(s_chud_definition, low_ammo_loaded_threshold) == 0xc) ? 1 : -1];
+typedef char chud_definition_total_warning_offset[(offsetof(s_chud_definition, low_ammo_reserve_threshold) == 0x10) ? 1 : -1];
+typedef char chud_definition_low_battery_threshold_offset[(offsetof(s_chud_definition, low_battery_threshold) == 0x14) ? 1 : -1];
 
 typedef char chud_bitmap_widget_flags_offset[(offsetof(s_chud_bitmap_widget, flags) == 0x3c) ? 1 : -1];
 typedef char chud_bitmap_widget_bitmap_offset[(offsetof(s_chud_bitmap_widget, bitmap) == 0x40) ? 1 : -1];
 typedef char chud_bitmap_widget_size[(sizeof(s_chud_bitmap_widget) == 0x54) ? 1 : -1];
 typedef char chud_text_widget_flags_offset[(offsetof(s_chud_text_widget, flags) == 0x3c) ? 1 : -1];
-typedef char chud_text_widget_string_offset[(offsetof(s_chud_text_widget, string_id) == 0x40) ? 1 : -1];
+typedef char chud_text_widget_string_offset[(offsetof(s_chud_text_widget, input_string) == 0x40) ? 1 : -1];
 typedef char chud_text_widget_size[(sizeof(s_chud_text_widget) == 0x44) ? 1 : -1];
 typedef char chud_widget_collection_size[(sizeof(s_chud_widget_collection) == 0x50) ? 1 : -1];
 

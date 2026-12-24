@@ -20,8 +20,8 @@ struct s_data_array;
 struct hs_runtime_globals
 {
     bool initialized;
-    bool require_gc;
-    bool require_object_list_gc;
+    bool syntax_data_needs_gc;
+    bool object_lists_need_gc;
     bool globals_initializing;
     long executing_thread_index;
 };

@@ -9,7 +9,7 @@
 struct s_gui_selected_items_block
 {
     unsigned __int64 unique_id;
-    wchar_t name[16];
+    wchar_t display_name[16];
     wchar_t description[128];
     char author[16];
     long file_type;
@@ -20,15 +20,15 @@ struct s_gui_selected_items_block
     long length_seconds;
     long campaign_id;
     long map_id;
-    long game_engine_type;
+    long game_engine_index;
     long campaign_difficulty;
-    short campaign_insertion_point;
+    short hopper_id;
     short campaign_survival_enabled;
     unsigned __int64 game_id;
 };
 
 typedef char gui_selected_items_block_size[(sizeof(s_gui_selected_items_block) == 0x178) ? 1 : -1];
-typedef char gui_selected_items_name_offset[(offsetof(s_gui_selected_items_block, name) == 0x8) ? 1 : -1];
+typedef char gui_selected_items_display_name_offset[(offsetof(s_gui_selected_items_block, display_name) == 0x8) ? 1 : -1];
 typedef char gui_selected_items_description_offset[(offsetof(s_gui_selected_items_block, description) == 0x28) ? 1 : -1];
 typedef char gui_selected_items_author_offset[(offsetof(s_gui_selected_items_block, author) == 0x128) ? 1 : -1];
 typedef char gui_selected_items_date_offset[(offsetof(s_gui_selected_items_block, date) == 0x150) ? 1 : -1];

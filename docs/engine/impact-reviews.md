@@ -40,7 +40,7 @@ All rows supply a maximum impulse of 8. Without a valid maximum, the two-call ca
 
 **Verified** · [`damage_compute_damage_owner_from_object_index`](../../tu/objectslibxbox/damage_owner.cpp#L43)
 
-The [`damage_compute_damage_owner_from_object_index`](../../tu/blamlibxbox/havok_collision_damage.cpp#L679) call resolved to the player driving the test vehicle. The request also retained the vehicle as the source object in [`damage_owner_object_index`](../../tu/blamlibxbox/havok_collision_damage.cpp#L680). Active vehicle auto-control took priority over the driver. Without either, a vehicle with an actor supplied its own identity and a vehicle with neither actor nor player used its stored owner. Missing object index returned the unknown owner. Scoreboard credit remains downstream.
+The [`damage_compute_damage_owner_from_object_index`](../../tu/blamlibxbox/havok_collision_damage.cpp#L679) call resolved to the player driving the test vehicle. The request also retained the vehicle as the source object in [`collision_damage_object_index`](../../tu/blamlibxbox/havok_collision_damage.cpp#L680). Active vehicle auto-control took priority over the driver. Without either, a vehicle with an actor supplied its own identity and a vehicle with neither actor nor player used its stored owner. Missing object index returned the unknown owner. Scoreboard credit remains downstream.
 
 ## What the damage request means
 

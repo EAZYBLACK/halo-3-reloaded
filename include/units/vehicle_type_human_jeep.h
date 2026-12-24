@@ -41,8 +41,8 @@ public:
  c_animation_id ground_speed_animation_id, ground_rear_animation_id, turn_animation_id;
  real_vector3d up;
  float wheel, rear_wheel, turn;
- c_vehicle_stop_counter stop_counter;
- c_vehicle_braking_counter braking_counter;
+ c_vehicle_stop_counter stop_ticks;
+ c_vehicle_braking_counter braking_ticks;
  bool e_braking;
  void update_control(long vehicle_index);
  bool compute_function_value(long vehicle_index, long function_name, float *value, bool *active);

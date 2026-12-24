@@ -55,10 +55,10 @@ typedef c_gui_data gui_screen_campaign_select_level_element;
 
 
 typedef c_gui_level_selected_item gui_screen_campaign_select_level_selected_item;
-typedef char campaign_selection_campaign_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_sort_key) == 0x190))) ? 1 : -1];
+typedef char campaign_selection_campaign_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_campaign_id) == 0x190))) ? 1 : -1];
 typedef char campaign_selection_map_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_map_id) == 0x194))) ? 1 : -1];
-typedef char campaign_selection_locked_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_flag3) == 0x198))) ? 1 : -1];
-typedef char campaign_selection_insertion_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_extra) == 0x19a))) ? 1 : -1];
+typedef char campaign_selection_locked_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_level_is_locked) == 0x198))) ? 1 : -1];
+typedef char campaign_selection_insertion_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_insertion_point) == 0x19a))) ? 1 : -1];
 
 
 
@@ -96,15 +96,15 @@ c_gui_bitmap_widget * c_gui_screen_campaign_select_level::create_bitmap_widget(c
 // @address 0x4db7f8 ?get_current_item_count_internal@c_gui_campaign_insertion_datasource@@MAAJXZ
 long c_gui_campaign_insertion_datasource::get_current_item_count_internal()
 {
-    return m_count;
+    return m_insertion_point_count;
 }
 
 // @address 0x4db808 ?initialize@c_gui_campaign_insertion_datasource@@UAA_NJ@Z
 bool c_gui_campaign_insertion_datasource::initialize(long name)
 {
     m_name = name;
-    m_count = 0;
-    m_flags = 1;
+    m_insertion_point_count = 0;
+    m_insertion_point_unlocked = 1;
     return 1;
 }
 #define TEST_BIT16(flags, bit) (_rotl((flags), 32 - (bit)) & 1)
@@ -125,7 +125,7 @@ static __forceinline bool gui_screen_campaign_select_level_insertion_unlocked(
         if (insertion_index >= 0 && insertion_index < 4)
         {
             long index = level_index * 4 + insertion_index;
-            unlocked = (profile->campaign.campaign_map_completion[index >> 5] & (1 << (index & 31))) != 0;
+            unlocked = (profile->campaign.insertion_point_flags[index >> 5] & (1 << (index & 31))) != 0;
         }
     return unlocked;
 }
@@ -140,11 +140,11 @@ short c_gui_campaign_insertion_datasource::update_insertions(long campaign_id, l
         long level_index = (short)levels_get_campaign_map_index(campaign_id, map_id);
         if (map_id != -1)
         {
-            m_flags = 0;
-            m_count = insertion.insertion_count;
-            for (short insertion_index = 0; insertion_index < m_count; insertion_index++)
+            m_insertion_point_unlocked = 0;
+            m_insertion_point_count = insertion.insertion_count;
+            for (short insertion_index = 0; insertion_index < m_insertion_point_count; insertion_index++)
             {
-                ustrnzcpy_inline(m_names[insertion_index], insertion.names[insertion_index], 32);
+                ustrnzcpy_inline(m_insertion_point_names[insertion_index], insertion.insertion_point_names[insertion_index], 32);
                 ustrnzcpy_inline(m_descriptions[insertion_index], insertion.descriptions[insertion_index], 128);
             }
             for (e_controller_index controller_index = first_controller();
@@ -156,13 +156,13 @@ short c_gui_campaign_insertion_datasource::update_insertions(long campaign_id, l
                 if (signed_in)
                 {
                     const c_player_profile_interface *profile = controller->get_player_profile_interface();
-                    for (long insertion_index = 0; insertion_index < m_count; insertion_index++)
+                    for (long insertion_index = 0; insertion_index < m_insertion_point_count; insertion_index++)
                     {
-                        if ((m_flags & (1 << insertion_index)) == 0 &&
+                        if ((m_insertion_point_unlocked & (1 << insertion_index)) == 0 &&
                             (gui_screen_campaign_select_level_insertion_unlocked(profile, level_index, (short)insertion_index) || insertion_index == 0))
                         {
                             unlocked_count++;
-                            m_flags |= 1 << insertion_index;
+                            m_insertion_point_unlocked |= 1 << insertion_index;
                         }
                     }
                 }
@@ -185,14 +185,14 @@ void c_gui_campaign_insertion_datasource::get_column_names(long *const value_nam
 bool c_gui_campaign_insertion_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_count)
+    if (element_handle >= 0 && element_handle < m_insertion_point_count)
     {
         switch (value_name)
         {
         case _campaign_select_level_string_insertion_point:
-            if ((m_flags & (1 << element_handle)) != 0)
+            if ((m_insertion_point_unlocked & (1 << element_handle)) != 0)
             {
-                value->set(m_names[element_handle]);
+                value->set(m_insertion_point_names[element_handle]);
                 result = true;
             }
             else
@@ -204,7 +204,7 @@ bool c_gui_campaign_insertion_datasource::get_text_value(long element_handle, lo
             }
             break;
         case _campaign_select_level_string_insertion_point_description:
-            if ((m_flags & (1 << element_handle)) != 0)
+            if ((m_insertion_point_unlocked & (1 << element_handle)) != 0)
             {
                 value->set(m_descriptions[element_handle]);
                 result = true;
@@ -248,7 +248,7 @@ void c_gui_screen_campaign_select_level::post_initialize()
     for (long item_index = data->get_first_element_handle(); item_index != -1; item_index = data->get_next_element_handle(item_index))
     {
         gui_screen_campaign_select_level_selected_item *item = gui_screen_campaign_select_level_get(data, item_index);
-        if (item != 0 && item->m_type == 0 && item->m_sort_key == m_campaign_id && item->m_map_id == m_map_id)
+        if (item != 0 && item->m_type == 0 && item->m_campaign_id == m_campaign_id && item->m_map_id == m_map_id)
         {
             (this)->transfer_focus_to_list(list, item_index, false, false);
             return;
@@ -357,9 +357,9 @@ extern "C" void gui_screen_campaign_select_level_handle_selection(c_gui_screen_c
         {
             c_gui_level_selected_item item(*selected);
             if (insertion_list != 0)
-                item.m_extra = (short)(insertion_list)->get_focused_element_handle();
+                item.m_insertion_point = (short)(insertion_list)->get_focused_element_handle();
             else
-                item.m_extra = 0;
+                item.m_insertion_point = 0;
             switch (screen->m_mode)
             {
             case 0:
@@ -368,14 +368,14 @@ extern "C" void gui_screen_campaign_select_level_handle_selection(c_gui_screen_c
                     (c_player_profile_interface *)controller_get((e_controller_index)controller_index)->get_player_profile_interface();
                 if (profile != 0)
                 {
-                    long campaign_id = item.m_sort_key;
+                    long campaign_id = item.m_campaign_id;
                     long map_id = item.m_map_id;
                     void *memory = user_interface_malloc_tracked(sizeof(c_load_campaign_select_difficulty_screen_message), 0, 0);
                     if (memory != 0)
                     {
                         c_load_campaign_select_difficulty_screen_message *message = new (memory) c_load_campaign_select_difficulty_screen_message(
                             (e_controller_index)controller_index, screen->get_render_window(), screen->m_name,
-            1, campaign_id, map_id, profile->campaign.look_sensitivity);
+            1, campaign_id, map_id, profile->campaign.current_difficulty);
                         message->set_parent_screen_index(screen->m_screen_index);
                         ::user_interface_messaging_post(message);
                     }
@@ -423,7 +423,7 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
         const c_gui_level_selected_item *selected =
             (const c_gui_level_selected_item *)levels->get_gui_selected_item(list_item->get_element_handle());
         if (selected->m_map_id != -1) {
-            long campaign_id = selected->m_sort_key;
+            long campaign_id = selected->m_campaign_id;
             short count = insertions->update_insertions(campaign_id, selected->m_map_id);
             if (count > 0) {
                 if (gui_widget_get_parent_list_widget(list_item)->invoke_submenu(
@@ -534,7 +534,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
                 short index = (short)handle;
                 bool bit = false;
                 if (index >= 0 && index < 32)
-                    bit = ((1 << (index & 31)) & profile->campaign.campaign_map_unlocked[index >> 5]) != 0;
+                    bit = ((1 << (index & 31)) & profile->campaign.map_flags[index >> 5]) != 0;
                 enabled = bit || (long)handle == 0;
             }
             item->set_enabled(enabled);
@@ -576,7 +576,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
                     bool visible = false;
                     if ((level == -1 || (level >= 0 && (unsigned long)level < 32)) && (unsigned long)difficulty <= 3)
                     {
-                        visible = (level != -1) ? ((profile->campaign.map_completed_flags[row][level] & (1 << difficulty)) != 0) : false;
+                        visible = (level != -1) ? ((profile->campaign.map_difficulties_completed[row][level] & (1 << difficulty)) != 0) : false;
                     }
                     icon->set_visible(visible);
                     ((c_gui_bitmap_widget *)icon)->set_sprite_frame(difficulty);

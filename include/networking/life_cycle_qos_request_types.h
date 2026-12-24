@@ -4,7 +4,7 @@
 #include "math/real_math_types.h"
 #include "memory/data_types.h"
 
-struct s_life_cycle_qos_request { long size; long words[6]; };
+struct s_life_cycle_qos_request { long data_size; long words[6]; };
 
 // Lightweight XDK QoS statistics bridge; request is the 28-byte XNQOSLISTENSTATS block.
 #ifndef _XTL_

@@ -12,8 +12,8 @@ struct s_depth_of_field_focus {
   int flags;
   float near_distance;
   float far_distance;
-  float transition;
-  float scale;
+  float focal_depth;
+  float blur_amount;
 };
 
 #include "cache/restricted_memory_layout.h"
@@ -112,7 +112,7 @@ void s_depth_of_field::dispose_from_old_map(void)
 extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus)
 {
     float distance = g_depth_of_field_game_globals->actual_blur;
-    if (focus != 0 && (focus->flags & 1) != 0) distance = focus->scale * 10.124f;
+    if (focus != 0 && (focus->flags & 1) != 0) distance = focus->blur_amount * 10.124f;
     float square = distance * distance;
     if (sqrtf(distance * distance - 2.5f) <= 0.004f) return 0.004f;
     return sqrtf(square - 2.5f);

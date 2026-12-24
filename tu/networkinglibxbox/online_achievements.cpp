@@ -42,14 +42,14 @@
 class c_achievements_enumerate_overlapped_task : public c_overlapped_task {
 public:
  c_achievements_enumerate_overlapped_task() : c_overlapped_task(0, 0), controller_index(k_no_controller),
-     enumerator(0), details(0), achievement_count(0) {} 
+     enumeration_handle(0), achievements(0), achievement_count(0) {} 
  virtual const char *get_context_string() const;
  virtual void complete();
  virtual void success(unsigned long achievement_count);
  virtual unsigned long start(void *overlapped);
  e_controller_index controller_index;
- void *enumerator;
- XACHIEVEMENT_DETAILS *details;
+ void *enumeration_handle;
+ XACHIEVEMENT_DETAILS *achievements;
  long achievement_count;
 };
 class c_achievement_write_overlapped_task : public c_overlapped_task {
@@ -126,12 +126,12 @@ unsigned long c_achievements_enumerate_overlapped_task::start(void *overlapped)
  controller_reset_achievements(controller);
  unsigned long buffer_size;
  result = ((c_controller_interface *)controller)->is_signed_in_to_machine()
-  ? XUserCreateAchievementEnumerator(0, controller_index, 0, 32, 0, k_number_of_achievements, &buffer_size, &enumerator)
+  ? XUserCreateAchievementEnumerator(0, controller_index, 0, 32, 0, k_number_of_achievements, &buffer_size, &enumeration_handle)
   : 0x80004005;
  if (result == 0) {
   if (buffer_size <= sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements) {
-   details = (XACHIEVEMENT_DETAILS *)overlapped_malloc_tracked(sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements, 0, 0);
-   if (details) result = XEnumerate(enumerator, details, sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements, 0, overlapped);
+   achievements = (XACHIEVEMENT_DETAILS *)overlapped_malloc_tracked(sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements, 0, 0);
+   if (achievements) result = XEnumerate(enumeration_handle, achievements, sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements, 0, overlapped);
    else result = 8;
   } else result = 8;
  }
@@ -151,17 +151,17 @@ void c_achievements_enumerate_overlapped_task::success(unsigned long return_resu
  memset(g_achievement_progress, 0, sizeof(g_achievement_progress));
 #endif
  for(long achievement_index=0;achievement_index<achievement_count;achievement_index++) {
-  bool earned=(details[achievement_index].dwFlags & 0x20000)!=0;
+  bool earned=(achievements[achievement_index].dwFlags & 0x20000)!=0;
 #if !defined(_XBOX) || defined(__clang__)
   {
-   long achievement=achievement_get_by_id(details[achievement_index].dwId);
-   if(achievement>=0 && achievement<k_number_of_achievements) g_achievement_progress[achievement]=details[achievement_index].dwCred;
+   long achievement=achievement_get_by_id(achievements[achievement_index].dwId);
+   if(achievement>=0 && achievement<k_number_of_achievements) g_achievement_progress[achievement]=achievements[achievement_index].dwCred;
   }
 #else
   g_achievement_progress[achievement_index]=details[achievement_index].dwCred;
 #endif
   if(earned) {
-   unsigned long id=details[achievement_index].dwId;
+   unsigned long id=achievements[achievement_index].dwId;
    long achievement=achievement_get_by_id(id);
    if(achievement>=0 && achievement<k_number_of_achievements) controller->achievements.m_storage[achievement >> 5] |= 1 << (achievement & 31);
   }
@@ -170,13 +170,13 @@ void c_achievements_enumerate_overlapped_task::success(unsigned long return_resu
 
 void c_achievements_enumerate_overlapped_task::complete()
 {
- if (enumerator && enumerator != (void *)-1) {
-  CloseHandle(enumerator);
-  enumerator = (void *)-1;
+ if (enumeration_handle && enumeration_handle != (void *)-1) {
+  CloseHandle(enumeration_handle);
+  enumeration_handle = (void *)-1;
  }
- if (details) {
-  overlapped_free(details);
-  details = 0;
+ if (achievements) {
+  overlapped_free(achievements);
+  achievements = 0;
  }
 }
 

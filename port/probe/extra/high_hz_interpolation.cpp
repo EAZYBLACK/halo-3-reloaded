@@ -571,7 +571,7 @@ bool object_root_transform(const object_datum *object, real_matrix4x3 *transform
     transform->left.i = object->up.j * object->forward.k - object->up.k * object->forward.j;
     transform->left.j = object->up.k * object->forward.i - object->up.i * object->forward.k;
     transform->left.k = object->up.i * object->forward.j - object->up.j * object->forward.i;
-    transform->position = object->position;
+    transform->position = object->relative_position;
     return finite_matrix(transform);
 }
 
@@ -601,9 +601,9 @@ void record_objects(s_tick_record *record)
         entry->identifier = header->identifier;
         entry->node_count = (short)node_count;
         entry->first_node = record->node_count;
-        entry->position = object->position;
+        entry->position = object->relative_position;
         entry->bounding_center = object->bounding_center;
-        entry->bounding_sphere_center = object->bounding_sphere_center;
+        entry->bounding_sphere_center = object->attached_bounds_center;
         entry->dynamic_light_sphere_center = object->dynamic_light_sphere_center;
         entry->root_valid = object_root_transform(object, &entry->root);
         entry->render_animated = false;
@@ -649,8 +649,8 @@ bool camera_result_valid(const s_player_block *block)
 real_point3d observer_world_focus_point(const s_player_block *block)
 {
     real_point3d p = block->focus_point;
-    if (block->using_matrix) {
-        const real_matrix4x3 *m = &block->matrix;
+    if (block->is_relative) {
+        const real_matrix4x3 *m = &block->focus_space;
         const float x = p.x * m->scale;
         const float y = p.y * m->scale;
         const float z = p.z * m->scale;
@@ -742,7 +742,7 @@ bool build_object_blend_cache(const s_tick_record *previous, const s_tick_record
             rc->absolute_index = (short)absolute_index;
             rc->identifier = header->identifier;
             rc->scale = object->scale;
-            rc->position = object->position;
+            rc->position = object->relative_position;
             rc->forward = object->forward;
             rc->up = object->up;
         }
@@ -750,7 +750,7 @@ bool build_object_blend_cache(const s_tick_record *previous, const s_tick_record
         const long node_count = object->node_matrices.size / (long)sizeof(real_matrix4x3);
         if (entry->identifier != header->identifier || entry->node_count != node_count)
             continue;
-        if (distance_squared(&entry->position, &object->position) > max_d2)
+        if (distance_squared(&entry->position, &object->relative_position) > max_d2)
             continue;
         total_objects++;
 
@@ -787,11 +787,11 @@ bool build_object_blend_cache(const s_tick_record *previous, const s_tick_record
             moving_objects++;
 
         unsigned char pos_mask = 0;
-        if (!same_point3d(&entry->position, &object->position))
+        if (!same_point3d(&entry->position, &object->relative_position))
             pos_mask |= 1u;
         if (!same_point3d(&entry->bounding_center, &object->bounding_center))
             pos_mask |= 2u;
-        if (!same_point3d(&entry->bounding_sphere_center, &object->bounding_sphere_center))
+        if (!same_point3d(&entry->bounding_sphere_center, &object->attached_bounds_center))
             pos_mask |= 4u;
         if (!same_point3d(&entry->dynamic_light_sphere_center, &object->dynamic_light_sphere_center))
             pos_mask |= 8u;
@@ -840,7 +840,7 @@ bool cached_roots_unchanged()
         if (object == 0 || object->parent_object_index != -1)
             return false;
         if (!same_float_bits(object->scale, rc->scale) ||
-            !same_point3d(&object->position, &rc->position) ||
+            !same_point3d(&object->relative_position, &rc->position) ||
             !same_vector3d(&object->forward, &rc->forward) ||
             !same_vector3d(&object->up, &rc->up))
             return false;
@@ -904,11 +904,11 @@ void blend_objects_cached(const s_tick_record *previous, const s_tick_record *cu
         if (co->pos_mask != 0) {
             const s_object_record *entry = &previous->objects[co->absolute_index];
             if (co->pos_mask & 1u)
-                point_lerp(&entry->position, &object->position, t, &object->position);
+                point_lerp(&entry->position, &object->relative_position, t, &object->relative_position);
             if (co->pos_mask & 2u)
                 point_lerp(&entry->bounding_center, &object->bounding_center, t, &object->bounding_center);
             if (co->pos_mask & 4u)
-                point_lerp(&entry->bounding_sphere_center, &object->bounding_sphere_center, t, &object->bounding_sphere_center);
+                point_lerp(&entry->bounding_sphere_center, &object->attached_bounds_center, t, &object->attached_bounds_center);
             if (co->pos_mask & 8u)
                 point_lerp(&entry->dynamic_light_sphere_center, &object->dynamic_light_sphere_center, t,
                            &object->dynamic_light_sphere_center);
@@ -965,7 +965,7 @@ void blend_objects(const s_tick_record *previous, const s_tick_record *current, 
         const long node_count = object->node_matrices.size / (long)sizeof(real_matrix4x3);
         if (entry->identifier != header->identifier || entry->node_count != node_count)
             continue; // a new object in this slot, or a new model: shown as it is
-        if (distance_squared(&entry->position, &object->position) > k_teleport_distance * k_teleport_distance)
+        if (distance_squared(&entry->position, &object->relative_position) > k_teleport_distance * k_teleport_distance)
             continue;
         counts->objects++;
         real_matrix4x3 *nodes = (real_matrix4x3 *)((char *)object + object->node_matrices.offset);
@@ -1013,15 +1013,15 @@ void blend_objects(const s_tick_record *previous, const s_tick_record *current, 
         const long node_count = object->node_matrices.size / (long)sizeof(real_matrix4x3);
         if (entry->identifier != header->identifier || entry->node_count != node_count)
             continue;
-        if (distance_squared(&entry->position, &object->position) > k_teleport_distance * k_teleport_distance)
+        if (distance_squared(&entry->position, &object->relative_position) > k_teleport_distance * k_teleport_distance)
             continue;
         if (g_interpolation.pass_driven_objects[absolute_index].identifier == header->identifier &&
             holds_until(g_interpolation.pass_driven_objects[absolute_index].until, time, k_pass_driven_ticks) &&
             entry->root_valid)
             continue;
-        point_lerp(&entry->position, &object->position, t, &object->position);
+        point_lerp(&entry->position, &object->relative_position, t, &object->relative_position);
         point_lerp(&entry->bounding_center, &object->bounding_center, t, &object->bounding_center);
-        point_lerp(&entry->bounding_sphere_center, &object->bounding_sphere_center, t, &object->bounding_sphere_center);
+        point_lerp(&entry->bounding_sphere_center, &object->attached_bounds_center, t, &object->attached_bounds_center);
         point_lerp(&entry->dynamic_light_sphere_center, &object->dynamic_light_sphere_center, t,
                    &object->dynamic_light_sphere_center);
     }
@@ -1179,11 +1179,11 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
     s_player_globals *observer = g_observer_globals;
     for (long user = 0; user < 4; user++) {
         s_camera_record *seen = &record->cameras[user];
-        if (observer == 0 || !camera_result_valid(&observer->blocks[user])) {
+        if (observer == 0 || !camera_result_valid(&observer->observers[user])) {
             seen->valid = false;
             continue;
         }
-        s_player_block *block = &observer->blocks[user];
+        s_player_block *block = &observer->observers[user];
         s_observer_result *result = &block->camera_result;
         const real_point3d anchor = camera_anchor(user, block);
         if (same_tick && seen->valid &&
@@ -1322,16 +1322,16 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             continue;
         if (holds_until(g_interpolation.anchor_pass_driven_until[user], time, k_pass_driven_ticks))
             continue; // pass-driven: drawn as it is
-        const bool player_attached = block->parent_unit_index != -1 || block->parent_object_index != -1;
+        const bool player_attached = block->collision_ignore_object_b != -1 || block->collision_ignore_object_a != -1;
         const bool first_person =
-            g_director_globals && g_director_globals->slots[user].camera_type == _camera_mode_first_person;
+            g_director_globals && g_director_globals->slots[user].camera_mode == _camera_mode_first_person;
         const bool look_driven = first_person || player_attached ||
             holds_until(g_interpolation.look_driven_until[user], time, k_look_driven_ticks);
         if (look_driven) {
             // the observer's own transition (parameter timers) moves the focus every pass: drawn as it is
             real_vector3d shift;
             shift.i = shift.j = shift.k = 0.0f;
-            if (block->previous.parameter_timers[0] <= 0.0f &&
+            if (block->last_command.parameter_timers[0] <= 0.0f &&
                 distance_squared(&entry->anchor, &seen->anchor) <= k_camera_cut_distance * k_camera_cut_distance &&
                 memcmp(&entry->anchor, &seen->anchor, sizeof(seen->anchor)) != 0) {
                 const float inv_t = 1.0f - t;
@@ -1372,7 +1372,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             }
             // a following camera whose up is its unit's (mover_has_variable_camera_up, command flag 0x200) takes it
             // from the tick pose: blend the up of the two ticks and keep it square to the forward the player turned to
-            if ((block->previous.flags & 0x200u) != 0 &&
+            if ((block->last_command.flags & 0x200u) != 0 &&
                 memcmp(&entry->up, &seen->up, sizeof(seen->up)) != 0) {
                 real_vector3d up;
                 if (unit_vector_blend(&entry->up, &seen->up, t, &up)) {
@@ -1471,7 +1471,7 @@ void published_camera_positions(real_point3d positions[4])
     const s_player_globals *observer = g_observer_globals;
     for (long user = 0; user < 4; user++) {
         if (observer != 0)
-            positions[user] = observer->blocks[user].camera_result.position;
+            positions[user] = observer->observers[user].camera_result.position;
         else
             positions[user].x = positions[user].y = positions[user].z = 0.0f;
     }
@@ -1486,7 +1486,7 @@ void record_camera_offsets(const s_tick_record *record, const real_point3d posit
         offset->i = offset->j = offset->k = 0.0f;
         if (observer == 0 || !record->cameras[user].valid)
             continue;
-        const real_point3d *drawn = &observer->blocks[user].camera_result.position;
+        const real_point3d *drawn = &observer->observers[user].camera_result.position;
         offset->i = drawn->x - positions[user].x;
         offset->j = drawn->y - positions[user].y;
         offset->k = drawn->z - positions[user].z;
@@ -1508,8 +1508,8 @@ void record_lights(s_tick_record *record)
         s_light_record *entry = &record->lights[i];
         entry->identifier = light->identifier;
         entry->position = light->position;
-        entry->endpoint = light->endpoint;
-        entry->valid_point = light->valid_point;
+        entry->endpoint = light->target_position;
+        entry->valid_point = light->offset_origin;
         entry->bounding_sphere_center = light->bounding_sphere_center;
         entry->lod_bounding_sphere_center = light->lod_bounding_sphere_center;
         entry->collision_sphere_center = light->origin;
@@ -1535,10 +1535,10 @@ void blend_lights(const s_tick_record *previous, float t)
             continue;
         if (!same_point3d(&entry->position, &light->position))
             point_lerp(&entry->position, &light->position, t, &light->position);
-        if (!same_point3d(&entry->endpoint, &light->endpoint))
-            point_lerp(&entry->endpoint, &light->endpoint, t, &light->endpoint);
-        if (!same_point3d(&entry->valid_point, &light->valid_point))
-            point_lerp(&entry->valid_point, &light->valid_point, t, &light->valid_point);
+        if (!same_point3d(&entry->endpoint, &light->target_position))
+            point_lerp(&entry->endpoint, &light->target_position, t, &light->target_position);
+        if (!same_point3d(&entry->valid_point, &light->offset_origin))
+            point_lerp(&entry->valid_point, &light->offset_origin, t, &light->offset_origin);
         if (!same_point3d(&entry->bounding_sphere_center, &light->bounding_sphere_center))
             point_lerp(&entry->bounding_sphere_center, &light->bounding_sphere_center, t, &light->bounding_sphere_center);
         if (!same_point3d(&entry->lod_bounding_sphere_center, &light->lod_bounding_sphere_center))
@@ -1647,13 +1647,13 @@ void record_chud(s_tick_record *record)
             seen->valid = navpoint->valid;
             if (!seen->valid)
                 continue;
-            seen->id = navpoint->id;
-            seen->type = navpoint->arrow_index;
-            seen->position = navpoint->position;
+            seen->id = navpoint->navpoint_identifier;
+            seen->type = navpoint->arrow_type;
+            seen->position = navpoint->position_worldspace;
             seen->scale = navpoint->scale;
         }
-        entry->tracking = data->m_display_state.point_tracker_enabled;
-        entry->tracked_position = data->m_display_state.point_tracker_position;
+        entry->tracking = data->m_display_state.lockable_target_available;
+        entry->tracked_position = data->m_display_state.lockable_target_point;
     }
 }
 
@@ -1673,20 +1673,20 @@ long blend_chud(const s_tick_record *previous, float t)
             const s_navpoint_record *seen = &entry->navpoints[index];
             // the slot held another navpoint at the previous tick (submit_navpoint reuses a slot by id), or the
             // navpoint jumped (a respawn waypoint, a teleport): shown as it is
-            if (!navpoint->valid || !seen->valid || seen->id != navpoint->id || seen->type != navpoint->arrow_index ||
-                distance_squared(&seen->position, &navpoint->position) > max_d2)
+            if (!navpoint->valid || !seen->valid || seen->id != navpoint->navpoint_identifier || seen->type != navpoint->arrow_type ||
+                distance_squared(&seen->position, &navpoint->position_worldspace) > max_d2)
                 continue;
-            if (memcmp(&seen->position, &navpoint->position, sizeof(navpoint->position)) != 0) {
-                point_lerp(&seen->position, &navpoint->position, t, &navpoint->position);
+            if (memcmp(&seen->position, &navpoint->position_worldspace, sizeof(navpoint->position_worldspace)) != 0) {
+                point_lerp(&seen->position, &navpoint->position_worldspace, t, &navpoint->position_worldspace);
                 moved++;
             }
             navpoint->scale = lerp(seen->scale, navpoint->scale, t);
         }
         s_chud_persistent_display_state *display = &data->m_display_state;
-        if (display->point_tracker_enabled && entry->tracking &&
-            distance_squared(&entry->tracked_position, &display->point_tracker_position) <= max_d2 &&
-            memcmp(&entry->tracked_position, &display->point_tracker_position, sizeof(real_point3d)) != 0) {
-            real_point3d *tracked = &display->point_tracker_position;
+        if (display->lockable_target_available && entry->tracking &&
+            distance_squared(&entry->tracked_position, &display->lockable_target_point) <= max_d2 &&
+            memcmp(&entry->tracked_position, &display->lockable_target_point, sizeof(real_point3d)) != 0) {
+            real_point3d *tracked = &display->lockable_target_point;
             point_lerp(&entry->tracked_position, tracked, t, tracked);
             moved++;
         }
@@ -1705,11 +1705,11 @@ void offset_camera_relative_chud(long time)
         const real_vector3d *offset = &g_interpolation.camera_offset[user];
         if (offset->i == 0.0f && offset->j == 0.0f && offset->k == 0.0f)
             continue;
-        s_directional_damage *entries = users[user].m_directional_damage.entries;
+        s_directional_damage *entries = users[user].m_directional_damage.instances;
         for (long index = 0; index < k_directional_damage_count; index++) {
             if (entries[index].end_time <= time)
                 continue; // not drawn (chud_draw_directional_damage_overlay)
-            real_point3d *point = &entries[index].tracker.m_world_position;
+            real_point3d *point = &entries[index].tracker.m_position;
             point->x += offset->i;
             point->y += offset->j;
             point->z += offset->k;
@@ -1846,7 +1846,7 @@ void render_interpolation_apply()
         const s_player_globals *observer = g_observer_globals;
         const s_camera_record *published = &record->cameras[0];
         if (observer != 0 && published->valid) {
-            const s_observer_result *drawn = &observer->blocks[0].camera_result;
+            const s_observer_result *drawn = &observer->observers[0].camera_result;
             char line[320];
             csnzprintf(line, sizeof(line),
                        "interp: ms %lu time %ld leftover %.4f t %.4f cam %.4f %.4f %.4f fwd %.5f %.5f %.5f "

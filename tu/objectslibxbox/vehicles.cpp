@@ -150,7 +150,7 @@ e_vehicle_type vehicle_get_type(long object_index)
     vehicle_definition *definition = (vehicle_definition *)tag_get(0, object->object.definition_index);
     int result = _vehicle_type_none;
     for (int i = 0; i < k_vehicle_type_count; i++) {
-        if (definition->types[i].count != 0) {
+        if (definition->physics_types[i].count != 0) {
             result = i;
             break;
         }
@@ -379,24 +379,24 @@ bool c_vehicle_type_turret::init_auto_turret(long object_index, long trigger, fl
 {
     vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(object_index);
     const float zero = 0.0f;
-    this->m_auto_control.active = false;
+    this->m_auto_control.damage_owner_valid = false;
     this->m_auto_control.damage_owner = *damage_owner_unknown();
     this->m_min_range = zero;
-    this->m_max_range = zero;
+    this->m_alt_range = zero;
     this->m_auto_control.target_object_index = -1;
-    this->m_lost_seconds = zero;
+    this->m_alt_time = zero;
     this->m_auto_control.target_time = -1;
     this->m_auto_control.minimum_range_start_time = -1;
     this->m_auto_control.target_lost_time = -1;
     this->m_volume_index = trigger;
     if (trigger != -1) {
         this->m_min_range = minimum_range <= zero ? zero : minimum_range;
-        this->m_max_range = maximum_range;
-        this->m_lost_seconds = angle;
+        this->m_alt_range = maximum_range;
+        this->m_alt_time = angle;
     }
     if (owner_index != -1) {
         damage_compute_damage_owner_from_object_index(owner_index, &this->m_auto_control.damage_owner);
-        this->m_auto_control.active = true;
+        this->m_auto_control.damage_owner_valid = true;
     }
     vehicle->vehicle.auto_aiming_vector = vehicle->object.forward;
     return true;
@@ -527,9 +527,9 @@ void vehicle_reset(long object_index)
         vehicle->vehicle.acceleration_animation_id[i].clear();
     vehicle->vehicle.type_component.reset(object_index);
     vehicle->vehicle.auto_aiming_vector = *global_forward3d;
-    vehicle->vehicle.velocity = 0.0f;
-    vehicle->vehicle.angular_velocity = 0.0f;
-    real_point3d *position = &vehicle->vehicle.last_position;
+    vehicle->vehicle.driver_force_scale = 0.0f;
+    vehicle->vehicle.driver_force_position = 0.0f;
+    real_point3d *position = &vehicle->vehicle.last_soft_ceiling_update_position;
     position->x = 65536.0f;
     position->y = 65536.0f;
     position->z = 65536.0f;

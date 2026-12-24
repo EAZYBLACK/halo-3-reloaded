@@ -10,7 +10,7 @@
 struct s_hopper_configuration_category
 {
   unsigned short identifier;
-  unsigned short category_flags;
+  unsigned short category_image;
   utf8 name[32];
 };
 
@@ -44,33 +44,33 @@ struct s_hopper_configuration_table_entry
   unsigned short hopper_identifier;
   long hopper_category;
   long hopper_type;
-  union { long sort_key; long retail_image_index; };
   long image_index;
-  unsigned char xlast_index;
-  unsigned __int64 start_time;
-  unsigned __int64 end_time;
+  long xlast_index;
+  unsigned char rich_presence_context_id;
+  unsigned __int64 hopper_start_time;
+  unsigned __int64 hopper_end_time;
   long hopper_regions;
-  long minimum_skill;
-  long maximum_skill;
-  long minimum_experience;
-  long maximum_experience;
+  long minimum_base_xp;
+  long maximum_base_xp;
+  long minimum_games_played;
+  long maximum_games_played;
   long minimum_party_size;
   long maximum_party_size;
   long hopper_access_bit;
   long account_type_access;
-  bool require_all_party_members_meet_experience_requirements;
+  bool require_all_party_members_meet_games_played_requirements;
+  bool require_all_party_members_meet_base_xp_requirements;
   bool require_all_party_members_meet_access_requirements;
   bool require_all_party_members_meet_live_account_access_requirements;
-  bool hide_hopper_from_experience_restricted_players;
+  bool hide_hopper_from_games_played_restricted_players;
+  bool hide_hopper_from_xp_restricted_players;
   bool hide_hopper_from_access_restricted_players;
   bool hide_hopper_from_live_account_access_restricted_players;
-  bool requires_beta_rights;
+  bool hide_hopper_due_to_time_restriction;
   bool requires_all_downloadable_maps;
   bool veto_enabled;
   bool guests_allowed;
-  union { bool require_hosts_on_multiple_teams; bool runtime_veto_enabled; };
-  union { bool balance_network_bandwidth_between_teams; bool runtime_guests_allowed; };
-  bool runtime_require_hosts_on_multiple_teams;
+  bool require_hosts_on_multiple_teams;
   long stats_write;
   long language_filter;
   long country_code_filter;
@@ -89,7 +89,7 @@ struct s_hopper_configuration_table_entry
   unsigned char chance_of_gathering[16];
   long experience_points_per_win;
   long experience_penalty_per_drop;
-  union { long minimum_mu_per_level[49]; float skill_thresholds[49]; };
+  union { long minimum_mu_per_level_bits[49]; float minimum_mu_per_level[49]; };
   unsigned char maximum_skill_level_match_delta[50];
   union { long trueskill_sigma_multiplier; float runtime_sigma_multiplier; };
   union { long trueskill_beta_performance_variation; float runtime_beta_performance_variation; };
@@ -111,10 +111,10 @@ struct s_hopper_configuration_table_entry
   long quality_update_weight_q50;
   long quality_update_weight_q75;
   long quality_update_weight_q100;
-  long runtime_stats_write;
-  long runtime_language_filter;
-  long runtime_country_code_filter;
-  bool runtime_gamerzone_filter;
+  long pre_match_voice_configuration;
+  long in_match_voice_configuration;
+  long post_match_voice_configuration;
+  bool restrict_open_channel;
   s_hopper_team_configuration team_configuration;
   __forceinline bool is_ffa() const { return hopper_type == 0 || hopper_type == 1; }
   __forceinline bool is_ranked() const { return hopper_type == 1 || hopper_type == 3; }
@@ -175,9 +175,9 @@ public:
   __forceinline long get_gather_start_game_early_seconds() const { return m_configuration.gather_start_game_early_seconds; }
   __forceinline long get_gather_give_up_seconds() const { return m_configuration.gather_give_up_seconds; }
   __forceinline long get_hopper_category() const { return m_configuration.hopper_category; }
-  __forceinline long get_image_index() const { return m_configuration.retail_image_index; }
-  __forceinline long get_xlast_index() const { return m_configuration.image_index; }
-  __forceinline unsigned char get_rich_presence_context_id() const { return m_configuration.xlast_index; }
+  __forceinline long get_image_index() const { return m_configuration.image_index; }
+  __forceinline long get_xlast_index() const { return m_configuration.xlast_index; }
+  __forceinline unsigned char get_rich_presence_context_id() const { return m_configuration.rich_presence_context_id; }
   __forceinline long get_rematch_countdown_timer() const { return m_configuration.rematch_countdown_timer; }
   __forceinline long get_rematch_group_formation() const { return m_configuration.rematch_group_formation; }
   __forceinline long get_repeated_opponents_to_consider_for_penalty() const { return m_configuration.repeated_opponents_to_consider_for_penalty; }
@@ -191,8 +191,8 @@ public:
   __forceinline const utf8 *get_hopper_name() const { return m_configuration.name; }
   __forceinline bool is_ranked() const { return m_configuration.hopper_type == 1 || m_configuration.hopper_type == 3; }
   __forceinline bool is_team_based() const { return m_configuration.hopper_type == 2 || m_configuration.hopper_type == 3; }
-  __forceinline bool is_veto_enabled() const { return m_configuration.runtime_veto_enabled; }
-  __forceinline bool require_hosts_on_multiple_teams() const { return m_configuration.runtime_require_hosts_on_multiple_teams; }
+  __forceinline bool is_veto_enabled() const { return m_configuration.veto_enabled; }
+  __forceinline bool require_hosts_on_multiple_teams() const { return m_configuration.require_hosts_on_multiple_teams; }
   __forceinline float get_scaled_trueskill_beta_performance_variation() const { return m_configuration.runtime_beta_performance_variation / 8.3333f; }
   __forceinline float get_scaled_trueskill_tau_dynamics_factor() const { return m_configuration.runtime_tau_dynamics_factor / 8.3333f; }
   long get_maximum_team_imbalance() const;
@@ -205,11 +205,11 @@ typedef char hopper_configuration_wrapper_size[(sizeof(c_hopper_configuration) =
 struct s_hopper_description
 {
   unsigned short hopper_identifier;
-  long flag;
+  long type;
   utf8 description[256];
 };
 
-struct s_hopper_description_table { long count; s_hopper_description entries[64]; };
+struct s_hopper_description_table { long hopper_description_count; s_hopper_description hopper_descriptions[64]; };
 
 struct s_hopper_configuration_table
 {
@@ -235,7 +235,7 @@ struct s_hopper_http_downloader : c_http_buffer_downloader
 struct s_hopper_game_entry {
   long weight;
   long minimum_player_count;
-  bool optional;
+  bool skip_after_veto;
   unsigned char optional_content;
   long map_id;
   char game_variant_name[32];

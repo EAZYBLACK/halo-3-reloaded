@@ -172,23 +172,23 @@ STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, stream) == 0x
 STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_page_state, buffer) == 0x23c, resource_state_buffer_offset);
 struct s_cache_file_tag_resource_page_request
 {
-    __forceinline s_cache_file_tag_resource_page_request() : id(-1) {}
+    __forceinline s_cache_file_tag_resource_page_request() : task_id(-1) {}
 
     __forceinline bool is_ready() const
     {
-        const volatile long &request_id = id;
-        return request_id != -1 && ready;
+        const volatile long &request_id = task_id;
+        return request_id != -1 && task_done;
     }
 
-    long id;
-    unsigned char ready;
+    long task_id;
+    unsigned char task_done;
     c_synchronized_long done;
-    c_synchronized_long progress;
+    c_synchronized_long task_abort_signal;
     c_asynchronous_io_marker *marker;
     bool success;
-    long slot;
-    c_sound_cache_hash_source *source;
-    c_basic_buffer<void> buffer;
+    long active_decompressor_identifier;
+    c_sound_cache_hash_source *active_decompressor;
+    c_basic_buffer<void> active_decompression_buffer;
 };
 
 extern "C" void cache_file_bulk_reader_complete_request(

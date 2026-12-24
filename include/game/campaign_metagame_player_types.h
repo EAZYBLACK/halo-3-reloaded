@@ -19,12 +19,12 @@ typedef char campaign_metagame_player_slot_size[(sizeof(s_campaign_metagame_play
 
 struct s_campaign_metagame_player_globals
 {
-    long ticks;
-    unsigned char active;
+    long total_elapsed_tick_count;
+    unsigned char initialized;
     char : 8;
     char : 8;
     char : 8;
-    s_campaign_metagame_player_slot slots[4];
+    s_campaign_metagame_player_slot stats[4];
 };
 typedef char campaign_metagame_player_globals_size[(sizeof(s_campaign_metagame_player_globals) == 0x68) ? 1 : -1];
 extern "C" s_campaign_metagame_player_globals g_campaign_metagame_player_globals;

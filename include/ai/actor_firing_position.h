@@ -18,12 +18,12 @@ struct firing_position_definition;
 struct actor_firing_position_combat_test {
  short type;
  real_point3d origin;
- real_vector3d aiming;
+ real_vector3d vector;
  long object_index;
 };
 struct actor_firing_position_influence {
  bool reject;
- bool positive;
+ bool attract;
  float radius;
  real_point3d position;
 };
@@ -32,13 +32,13 @@ struct firing_position_evaluation_context {
  // The mode-specific evaluation data starts on a word boundary.
  __declspec(align(4)) bool panic;
  union {
-  float panic_distance;
-  long panic_prop_index;
+  float panic_minimum_distance;
+  long pursue_orphan_prop_index;
  };
- float danger_minimum_distance;
+ float panic_minimum_target_distance;
  union {
-  float danger_maximum_distance;
-  struct { bool danger; bool danger_maximum; };
+  float panic_ideal_target_distance;
+  struct { bool pursue_tenacious; bool pursue_friendly_pursuit; };
  };
  bool allow_rejected_positions;
  bool allow_outside_range;
@@ -91,13 +91,13 @@ struct firing_position_evaluation_context {
   bool attack;
  };
  float target_current_distance;
- real_point3d target_position;
+ real_point3d target_point;
  real_point3d target_head_position;
- real_point3d line_of_sight_target;
+ real_point3d target_line_of_sight_position;
  bool target_line_of_sight_optional;
- long target_object_index;
- c_sector_ref target_sector;
- c_ai_point3d target_point;
+ long target_ignore_object_index;
+ c_sector_ref target_pathfinding_sector_ref;
+ c_ai_point3d target_pathfinding_point;
  s_cluster_reference target_cluster;
  long target_prop_index;
  float target_danger_radius;
@@ -215,7 +215,7 @@ typedef char actor_firing_position_influence_radius_layout[
     (offsetof(actor_firing_position_influence, radius) == 4) ? 1 : -1];
 typedef char firing_position_evaluation_context_mode_data_layout[
     (offsetof(firing_position_evaluation_context, panic) == 4 &&
-     offsetof(firing_position_evaluation_context, panic_distance) == 8) ? 1 : -1];
+     offsetof(firing_position_evaluation_context, panic_minimum_distance) == 8) ? 1 : -1];
 typedef char firing_position_evaluation_context_ignore_dynamic_firing_positions_layout[
     (offsetof(firing_position_evaluation_context, disallow_dynamic_positions) == 0x16) ? 1 : -1];
 typedef char firing_position_evaluation_context_target_override_position_layout[
@@ -231,7 +231,7 @@ typedef char firing_position_evaluation_context_estimate_direction_layout[
 typedef char firing_position_evaluation_context_hide_distance_layout[
     (offsetof(firing_position_evaluation_context, target_current_distance) == 0x71c) ? 1 : -1];
 typedef char firing_position_evaluation_context_target_object_index_layout[
-    (offsetof(firing_position_evaluation_context, target_object_index) == 0x748) ? 1 : -1];
+    (offsetof(firing_position_evaluation_context, target_ignore_object_index) == 0x748) ? 1 : -1];
 typedef char firing_position_evaluation_context_target_prop_index_layout[
     (offsetof(firing_position_evaluation_context, target_prop_index) == 0x764) ? 1 : -1];
 typedef char firing_position_evaluation_context_score_layout[

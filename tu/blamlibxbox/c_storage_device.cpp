@@ -55,7 +55,7 @@ const char *c_storage_device_selector_overlapped_task::get_context_string() cons
 unsigned long c_storage_device_selector_overlapped_task::start(void *overlapped) {
     unsigned long result = 0;
     m_storage_device->set_device_selection_cancelled(false);
-    result = online_guide_show_device_selector_ui(m_controller_index, m_storage_bytes, m_device_id, m_force_selection, overlapped);
+    result = online_guide_show_device_selector_ui(m_controller_index, m_minimum_required_bytes, m_device_id, m_always_show, overlapped);
     return result;
 }
 void c_storage_device_selector_overlapped_task::success(unsigned long return_result) {

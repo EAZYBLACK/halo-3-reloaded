@@ -294,11 +294,11 @@ void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *list_widge
     c_player_profile_interface *profile = controller_get(index)->get_player_profile_interface();
     long value;
     switch (list_widget->m_name - _start_menu_string_camera_horizontal_inversion) {
-    case 0: value = profile->camera.unknown_setting_20; break;
-    case 1: value = profile->camera.unknown_setting_24; break;
-    case 2: value = profile->camera.unknown_setting_28; break;
-    case 3: value = profile->camera.unknown_setting_2c; break;
-    case 4: value = profile->camera.unknown_setting_30; break;
+    case 0: value = profile->camera.attached_horizontal; break;
+    case 1: value = profile->camera.panning; break;
+    case 2: value = profile->camera.look_sensitivity; break;
+    case 3: value = profile->camera.flying_movement; break;
+    case 4: value = profile->camera.flying_thrust; break;
     default: return;
     }
     if (value != -1)
@@ -456,9 +456,9 @@ void c_start_menu_settings_appearance_colors::update_model_widget()
                 appearance.change_colors[0] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
                 appearance.change_colors[1] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
                 appearance.change_colors[2] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
-                appearance.emblem_primary_color = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
-                appearance.emblem_secondary_color = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
-                appearance.emblem_background_color = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);
+                appearance.primary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
+                appearance.secondary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
+                appearance.background_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);
                 ((c_gui_model_widget *)model)->set_player_appearance(&appearance, -1);
             }
         }

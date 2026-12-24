@@ -11,9 +11,9 @@ struct game_sound_restore_iterator
 struct game_sound_restore_state
 {
     long definition_index;
-    unsigned long mode;
-    float volume;
-    long sound_identifier;
+    unsigned long refresh_state;
+    float scale;
+    long music_identifier;
     bool alternate;
 };
 

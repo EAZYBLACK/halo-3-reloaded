@@ -72,11 +72,11 @@ typedef char render_surface_last_address_offset[(sizeof(void *) != 4 || ((offset
 typedef char render_surface_mask_offset[(sizeof(void *) != 4 || ((offsetof(c_render_surface, clear_mask) == 0x90))) ? 1 : -1];
 
 struct s_surface_group_description {
-    long flags;
+    long specialization_flags;
     unsigned char depth_stencil;
     float surface_width_param;
     float surface_height_param;
-    int resolve_format;
+    int surface_format;
     unsigned int surface_exp_bias;
     unsigned char srgb;
     int surface_msaa;

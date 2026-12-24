@@ -20,8 +20,8 @@ struct s_text_value_pair
 
 struct s_object_property_definition
 {
-    long name;
-    c_typed_tag_block<s_text_value_pair> values;
+    long property_name;
+    c_typed_tag_block<s_text_value_pair> allowed_values;
 };
 
 struct s_object_properties_tag_block_definition
@@ -33,7 +33,7 @@ struct s_object_properties_tag_block_definition
 typedef char sandbox_text_value_pair_size[(sizeof(s_text_value_pair) == 20) ? 1 : -1];
 typedef char sandbox_text_value_pair_integer_offset[(offsetof(s_text_value_pair, value) == 4) ? 1 : -1];
 typedef char sandbox_object_property_size[(sizeof(s_object_property_definition) == 16) ? 1 : -1];
-typedef char sandbox_object_property_values_offset[(offsetof(s_object_property_definition, values) == 4) ? 1 : -1];
+typedef char sandbox_object_property_allowed_values_offset[(offsetof(s_object_property_definition, allowed_values) == 4) ? 1 : -1];
 typedef char sandbox_object_properties_size[(sizeof(s_object_properties_tag_block_definition) == 12) ? 1 : -1];
 #endif
 

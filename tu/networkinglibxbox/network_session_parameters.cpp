@@ -1353,16 +1353,16 @@ template<> void c_network_session_parameter_chunked<s_network_session_parameter_
     s_network_session_parameter_chunked_change_request *update = (s_network_session_parameter_chunked_change_request *)payload;
     if (m_update_chunk_count > 0 && m_update_size > 0)
     {
-        update->chunk_index = m_peer_chunk_indices[peer_index] + 1;
-        if (update->chunk_index == 0)
+        update->index = m_peer_chunk_indices[peer_index] + 1;
+        if (update->index == 0)
         {
-            update->chunk_count = m_update_chunk_count;
-            update->transmit_size = m_update_size;
-            update->transmit_checksum = m_update_checksum;
+            update->count = m_update_chunk_count;
+            update->encoded_size = m_update_size;
+            update->encoded_checksum = m_update_checksum;
         }
         long chunk_size = 0;
-        const char *chunk = get_update_chunk(update->chunk_index, &chunk_size);
-        memcpy(update->chunk_data, chunk, chunk_size);
+        const char *chunk = get_update_chunk(update->index, &chunk_size);
+        memcpy(update->payload, chunk, chunk_size);
     }
 }
 
@@ -1391,19 +1391,19 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     bool success = false;
     bool valid = false;
 
-    if (update->chunk_index == 0)
+    if (update->index == 0)
     {
-        if (update->chunk_count > 0 && update->chunk_count <= m_maximum_chunk_count &&
-            update->transmit_size > 0 && (unsigned long)update->transmit_size <= sizeof(m_update_data))
+        if (update->count > 0 && update->count <= m_maximum_chunk_count &&
+            update->encoded_size > 0 && (unsigned long)update->encoded_size <= sizeof(m_update_data))
         {
-            m_update_chunk_count = update->chunk_count;
-            m_update_size = update->transmit_size;
-            m_update_checksum = update->transmit_checksum;
+            m_update_chunk_count = update->count;
+            m_update_size = update->encoded_size;
+            m_update_checksum = update->encoded_checksum;
             valid = true;
         }
     }
-    else if (update->chunk_index >= 0 && update->chunk_index < m_update_chunk_count &&
-             update->chunk_index == m_received_update_chunk_index + 1)
+    else if (update->index >= 0 && update->index < m_update_chunk_count &&
+             update->index == m_received_update_chunk_index + 1)
     {
         valid = true;
     }
@@ -1412,14 +1412,14 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     {
         long chunk_size = 0;
         char *chunk_destination = network_session_parameters_get_chunk_offset_by_chunk_index(
-            m_update_data, sizeof(m_update_data), m_update_size, update->chunk_index,
+            m_update_data, sizeof(m_update_data), m_update_size, update->index,
             m_update_chunk_count, k_network_session_parameter_chunk_size, &chunk_size);
 
-        memcpy(chunk_destination, update->chunk_data, chunk_size);
-        m_received_update_chunk_index = update->chunk_index;
+        memcpy(chunk_destination, update->payload, chunk_size);
+        m_received_update_chunk_index = update->index;
         success = true;
 
-        if (update->chunk_index == m_update_chunk_count - 1)
+        if (update->index == m_update_chunk_count - 1)
         {
             unsigned long checksum = network_session_parameters_crc_new();
             checksum = crc_checksum_buffer(checksum, m_update_data, m_update_size);
@@ -1459,16 +1459,16 @@ void c_network_session_parameter_chunked<t_type>::get_change_request_payload(lon
     s_network_session_parameter_chunked_change_request *request = (s_network_session_parameter_chunked_change_request *)payload;
     if (m_transmit_chunk_count > 0 && m_transmit_size > 0)
     {
-        request->chunk_index = m_change_request_chunk_index + 1;
-        if (request->chunk_index == 0)
+        request->index = m_change_request_chunk_index + 1;
+        if (request->index == 0)
         {
-            request->chunk_count = m_transmit_chunk_count;
-            request->transmit_size = m_transmit_size;
-            request->transmit_checksum = m_transmit_checksum;
+            request->count = m_transmit_chunk_count;
+            request->encoded_size = m_transmit_size;
+            request->encoded_checksum = m_transmit_checksum;
         }
         long chunk_size;
-        const char *chunk = get_chunk(request->chunk_index, &chunk_size);
-        memcpy(request->chunk_data, chunk, chunk_size);
+        const char *chunk = get_chunk(request->index, &chunk_size);
+        memcpy(request->payload, chunk, chunk_size);
     }
 }
 template void c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::get_change_request_payload(long, void *) const;
@@ -1480,19 +1480,19 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     bool success = false;
     bool valid = false;
 
-    if (request->chunk_index == 0)
+    if (request->index == 0)
     {
-        if (request->chunk_count > 0 && request->chunk_count <= m_maximum_chunk_count &&
-            request->transmit_size > 0)
+        if (request->count > 0 && request->count <= m_maximum_chunk_count &&
+            request->encoded_size > 0)
         {
-            m_transmit_chunk_count = request->chunk_count;
-            m_transmit_size = request->transmit_size;
-            m_transmit_checksum = request->transmit_checksum;
+            m_transmit_chunk_count = request->count;
+            m_transmit_size = request->encoded_size;
+            m_transmit_checksum = request->encoded_checksum;
             valid = true;
         }
     }
-    else if (request->chunk_index >= 0 && request->chunk_index < m_transmit_chunk_count &&
-             request->chunk_index == m_received_change_request_chunk_index + 1)
+    else if (request->index >= 0 && request->index < m_transmit_chunk_count &&
+             request->index == m_received_change_request_chunk_index + 1)
     {
         valid = true;
     }
@@ -1501,14 +1501,14 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     {
         long chunk_size = 0;
         char *chunk_destination = network_session_parameters_get_chunk_offset_by_chunk_index(
-            m_transmit_data, sizeof(m_transmit_data), m_transmit_size, request->chunk_index,
+            m_transmit_data, sizeof(m_transmit_data), m_transmit_size, request->index,
             m_transmit_chunk_count, k_network_session_parameter_chunk_size, &chunk_size);
 
-        memcpy(chunk_destination, request->chunk_data, chunk_size);
-        m_received_change_request_chunk_index = request->chunk_index;
+        memcpy(chunk_destination, request->payload, chunk_size);
+        m_received_change_request_chunk_index = request->index;
         success = true;
 
-        if (request->chunk_index == m_transmit_chunk_count - 1)
+        if (request->index == m_transmit_chunk_count - 1)
         {
             unsigned long checksum = network_session_parameters_crc_new();
             checksum = crc_checksum_buffer(checksum, m_transmit_data, m_transmit_size);
@@ -1664,18 +1664,18 @@ template<> void c_network_session_parameter_chunked<s_network_session_parameter_
 {
     s_network_session_parameter_chunked_change_request *update = (s_network_session_parameter_chunked_change_request *)payload;
     if (m_update_chunk_count > 0 && m_update_size > 0) {
-        update->chunk_index = m_peer_chunk_indices[peer_index] + 1;
-        if (update->chunk_index == 0) {
-            update->chunk_count = m_update_chunk_count;
-            update->transmit_size = m_update_size;
-            update->transmit_checksum = m_update_checksum;
+        update->index = m_peer_chunk_indices[peer_index] + 1;
+        if (update->index == 0) {
+            update->count = m_update_chunk_count;
+            update->encoded_size = m_update_size;
+            update->encoded_checksum = m_update_checksum;
         }
         long chunk_size = k_network_session_parameter_chunk_size;
-        long offset = update->chunk_index * k_network_session_parameter_chunk_size;
+        long offset = update->index * k_network_session_parameter_chunk_size;
         const char *chunk = &m_update_data[offset];
-        if (update->chunk_index == m_update_chunk_count - 1)
+        if (update->index == m_update_chunk_count - 1)
             chunk_size = m_update_size - offset;
-        memcpy(update->chunk_data, chunk, chunk_size);
+        memcpy(update->payload, chunk, chunk_size);
     }
 }
 
@@ -1686,19 +1686,19 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     bool success = false;
     bool valid = false;
 
-    if (update->chunk_index == 0)
+    if (update->index == 0)
     {
-        if (update->chunk_count > 0 && update->chunk_count <= m_maximum_chunk_count &&
-            update->transmit_size > 0 && (unsigned long)update->transmit_size <= sizeof(m_update_data))
+        if (update->count > 0 && update->count <= m_maximum_chunk_count &&
+            update->encoded_size > 0 && (unsigned long)update->encoded_size <= sizeof(m_update_data))
         {
-            m_update_chunk_count = update->chunk_count;
-            m_update_size = update->transmit_size;
-            m_update_checksum = update->transmit_checksum;
+            m_update_chunk_count = update->count;
+            m_update_size = update->encoded_size;
+            m_update_checksum = update->encoded_checksum;
             valid = true;
         }
     }
-    else if (update->chunk_index >= 0 && update->chunk_index < m_update_chunk_count &&
-             update->chunk_index == m_received_update_chunk_index + 1)
+    else if (update->index >= 0 && update->index < m_update_chunk_count &&
+             update->index == m_received_update_chunk_index + 1)
     {
         valid = true;
     }
@@ -1707,14 +1707,14 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     {
         long chunk_size = 0;
         char *chunk_destination = network_session_parameters_get_chunk_offset_by_chunk_index(
-            m_update_data, sizeof(m_update_data), m_update_size, update->chunk_index,
+            m_update_data, sizeof(m_update_data), m_update_size, update->index,
             m_update_chunk_count, k_network_session_parameter_chunk_size, &chunk_size);
 
-        memcpy(chunk_destination, update->chunk_data, chunk_size);
-        m_received_update_chunk_index = update->chunk_index;
+        memcpy(chunk_destination, update->payload, chunk_size);
+        m_received_update_chunk_index = update->index;
         success = true;
 
-        if (update->chunk_index == m_update_chunk_count - 1)
+        if (update->index == m_update_chunk_count - 1)
         {
             unsigned long checksum = network_session_parameters_crc_new();
             checksum = crc_checksum_buffer(checksum, m_update_data, m_update_size);
@@ -1755,18 +1755,18 @@ void c_network_session_parameter_chunked<s_network_session_parameter_map_variant
     s_network_session_parameter_chunked_change_request *request = (s_network_session_parameter_chunked_change_request *)payload;
     if (m_transmit_chunk_count <= 0 || m_transmit_size <= 0)
         return;
-    request->chunk_index = m_change_request_chunk_index + 1;
-    if (request->chunk_index == 0) {
-        request->chunk_count = m_transmit_chunk_count;
-        request->transmit_size = m_transmit_size;
-        request->transmit_checksum = m_transmit_checksum;
+    request->index = m_change_request_chunk_index + 1;
+    if (request->index == 0) {
+        request->count = m_transmit_chunk_count;
+        request->encoded_size = m_transmit_size;
+        request->encoded_checksum = m_transmit_checksum;
     }
     long chunk_size = k_network_session_parameter_chunk_size;
-    long offset = request->chunk_index * k_network_session_parameter_chunk_size;
+    long offset = request->index * k_network_session_parameter_chunk_size;
     const char *chunk = &m_transmit_data[offset];
-    if (request->chunk_index == m_transmit_chunk_count - 1)
+    if (request->index == m_transmit_chunk_count - 1)
         chunk_size = m_transmit_size - offset;
-    memcpy(request->chunk_data, chunk, chunk_size);
+    memcpy(request->payload, chunk, chunk_size);
 }
 
 // 0x3fa728
@@ -1776,19 +1776,19 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     bool success = false;
     bool valid = false;
 
-    if (request->chunk_index == 0)
+    if (request->index == 0)
     {
-        if (request->chunk_count > 0 && request->chunk_count <= m_maximum_chunk_count &&
-            request->transmit_size > 0)
+        if (request->count > 0 && request->count <= m_maximum_chunk_count &&
+            request->encoded_size > 0)
         {
-            m_transmit_chunk_count = request->chunk_count;
-            m_transmit_size = request->transmit_size;
-            m_transmit_checksum = request->transmit_checksum;
+            m_transmit_chunk_count = request->count;
+            m_transmit_size = request->encoded_size;
+            m_transmit_checksum = request->encoded_checksum;
             valid = true;
         }
     }
-    else if (request->chunk_index >= 0 && request->chunk_index < m_transmit_chunk_count &&
-             request->chunk_index == m_received_change_request_chunk_index + 1)
+    else if (request->index >= 0 && request->index < m_transmit_chunk_count &&
+             request->index == m_received_change_request_chunk_index + 1)
     {
         valid = true;
     }
@@ -1797,14 +1797,14 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     {
         long chunk_size = 0;
         char *chunk_destination = network_session_parameters_get_chunk_offset_by_chunk_index(
-            m_transmit_data, sizeof(m_transmit_data), m_transmit_size, request->chunk_index,
+            m_transmit_data, sizeof(m_transmit_data), m_transmit_size, request->index,
             m_transmit_chunk_count, k_network_session_parameter_chunk_size, &chunk_size);
 
-        memcpy(chunk_destination, request->chunk_data, chunk_size);
-        m_received_change_request_chunk_index = request->chunk_index;
+        memcpy(chunk_destination, request->payload, chunk_size);
+        m_received_change_request_chunk_index = request->index;
         success = true;
 
-        if (request->chunk_index == m_transmit_chunk_count - 1)
+        if (request->index == m_transmit_chunk_count - 1)
         {
             unsigned long checksum = network_session_parameters_crc_new();
             checksum = crc_checksum_buffer(checksum, m_transmit_data, m_transmit_size);
@@ -2675,18 +2675,18 @@ void c_network_session_parameter_chunked<s_network_session_parameter_saved_film_
         return;
     if (m_update_size <= 0)
         return;
-    update->chunk_index = m_peer_chunk_indices[peer_index] + 1;
-    if (update->chunk_index == 0) {
-        update->chunk_count = m_update_chunk_count;
-        update->transmit_size = m_update_size;
-        update->transmit_checksum = m_update_checksum;
+    update->index = m_peer_chunk_indices[peer_index] + 1;
+    if (update->index == 0) {
+        update->count = m_update_chunk_count;
+        update->encoded_size = m_update_size;
+        update->encoded_checksum = m_update_checksum;
     }
     long chunk_size = k_network_session_parameter_chunk_size;
-    long offset = update->chunk_index * k_network_session_parameter_chunk_size;
+    long offset = update->index * k_network_session_parameter_chunk_size;
     const char *chunk = m_update_data + offset;
-    if (update->chunk_index == m_update_chunk_count - 1)
+    if (update->index == m_update_chunk_count - 1)
         chunk_size = m_update_size - offset;
-    memcpy(update->chunk_data, chunk, chunk_size);
+    memcpy(update->payload, chunk, chunk_size);
 }
 
 // 0x3fb170
@@ -2746,19 +2746,19 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     bool success = false;
     bool valid = false;
 
-    if (update->chunk_index == 0)
+    if (update->index == 0)
     {
-        if (update->chunk_count > 0 && update->chunk_count <= m_maximum_chunk_count &&
-            update->transmit_size > 0 && (unsigned long)update->transmit_size <= sizeof(m_update_data))
+        if (update->count > 0 && update->count <= m_maximum_chunk_count &&
+            update->encoded_size > 0 && (unsigned long)update->encoded_size <= sizeof(m_update_data))
         {
-            m_update_chunk_count = update->chunk_count;
-            m_update_size = update->transmit_size;
-            m_update_checksum = update->transmit_checksum;
+            m_update_chunk_count = update->count;
+            m_update_size = update->encoded_size;
+            m_update_checksum = update->encoded_checksum;
             valid = true;
         }
     }
-    else if (update->chunk_index >= 0 && update->chunk_index < m_update_chunk_count &&
-             update->chunk_index == m_received_update_chunk_index + 1)
+    else if (update->index >= 0 && update->index < m_update_chunk_count &&
+             update->index == m_received_update_chunk_index + 1)
     {
         valid = true;
     }
@@ -2767,14 +2767,14 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     {
         long chunk_size = 0;
         char *chunk_destination = network_session_parameters_get_chunk_offset_by_chunk_index(
-            m_update_data, sizeof(m_update_data), m_update_size, update->chunk_index,
+            m_update_data, sizeof(m_update_data), m_update_size, update->index,
             m_update_chunk_count, k_network_session_parameter_chunk_size, &chunk_size);
 
-        memcpy(chunk_destination, update->chunk_data, chunk_size);
-        m_received_update_chunk_index = update->chunk_index;
+        memcpy(chunk_destination, update->payload, chunk_size);
+        m_received_update_chunk_index = update->index;
         success = true;
 
-        if (update->chunk_index == m_update_chunk_count - 1)
+        if (update->index == m_update_chunk_count - 1)
         {
             unsigned long checksum = network_session_parameters_crc_new();
             checksum = crc_checksum_buffer(checksum, m_update_data, m_update_size);
@@ -2814,19 +2814,19 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     bool success = false;
     bool valid = false;
 
-    if (request->chunk_index == 0)
+    if (request->index == 0)
     {
-        if (request->chunk_count > 0 && request->chunk_count <= m_maximum_chunk_count &&
-            request->transmit_size > 0)
+        if (request->count > 0 && request->count <= m_maximum_chunk_count &&
+            request->encoded_size > 0)
         {
-            m_transmit_chunk_count = request->chunk_count;
-            m_transmit_size = request->transmit_size;
-            m_transmit_checksum = request->transmit_checksum;
+            m_transmit_chunk_count = request->count;
+            m_transmit_size = request->encoded_size;
+            m_transmit_checksum = request->encoded_checksum;
             valid = true;
         }
     }
-    else if (request->chunk_index >= 0 && request->chunk_index < m_transmit_chunk_count &&
-             request->chunk_index == m_received_change_request_chunk_index + 1)
+    else if (request->index >= 0 && request->index < m_transmit_chunk_count &&
+             request->index == m_received_change_request_chunk_index + 1)
     {
         valid = true;
     }
@@ -2835,14 +2835,14 @@ template<> bool c_network_session_parameter_chunked<s_network_session_parameter_
     {
         long chunk_size = 0;
         char *chunk_destination = network_session_parameters_get_chunk_offset_by_chunk_index(
-            m_transmit_data, sizeof(m_transmit_data), m_transmit_size, request->chunk_index,
+            m_transmit_data, sizeof(m_transmit_data), m_transmit_size, request->index,
             m_transmit_chunk_count, k_network_session_parameter_chunk_size, &chunk_size);
 
-        memcpy(chunk_destination, request->chunk_data, chunk_size);
-        m_received_change_request_chunk_index = request->chunk_index;
+        memcpy(chunk_destination, request->payload, chunk_size);
+        m_received_change_request_chunk_index = request->index;
         success = true;
 
-        if (request->chunk_index == m_transmit_chunk_count - 1)
+        if (request->index == m_transmit_chunk_count - 1)
         {
             unsigned long checksum = network_session_parameters_crc_new();
             checksum = crc_checksum_buffer(checksum, m_transmit_data, m_transmit_size);
@@ -2891,18 +2891,18 @@ void c_network_session_parameter_chunked<s_network_session_parameter_saved_film_
         return;
     if (m_transmit_size <= 0)
         return;
-    request->chunk_index = m_change_request_chunk_index + 1;
-    if (request->chunk_index == 0) {
-        request->chunk_count = m_transmit_chunk_count;
-        request->transmit_size = m_transmit_size;
-        request->transmit_checksum = m_transmit_checksum;
+    request->index = m_change_request_chunk_index + 1;
+    if (request->index == 0) {
+        request->count = m_transmit_chunk_count;
+        request->encoded_size = m_transmit_size;
+        request->encoded_checksum = m_transmit_checksum;
     }
     long chunk_size = k_network_session_parameter_chunk_size;
-    long offset = request->chunk_index * k_network_session_parameter_chunk_size;
+    long offset = request->index * k_network_session_parameter_chunk_size;
     const char *chunk = m_transmit_data + offset;
-    if (request->chunk_index == m_transmit_chunk_count - 1)
+    if (request->index == m_transmit_chunk_count - 1)
         chunk_size = m_transmit_size - offset;
-    memcpy(request->chunk_data, chunk, chunk_size);
+    memcpy(request->payload, chunk, chunk_size);
 }
 
 template<> bool c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>::parameter_data_ready_for_consumption() const
@@ -2991,7 +2991,7 @@ bool c_generic_network_session_parameter_data<s_network_session_parameter_saved_
 extern "C" s_network_session_parameter_initial_participants *network_session_parameters_clear_entries(
     s_network_session_parameter_initial_participants *participants)
 {
-    game_player_options *entry = participants->player_options;
+    game_player_options *entry = participants->initial_players;
     int count = 16;
     while (--count >= 0) {
         network_session_parameters_entry_clear(entry);

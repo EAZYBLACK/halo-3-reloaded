@@ -88,10 +88,10 @@ struct s_breakable_surface_damage_cache {
 struct s_havok_collision_damage_game_cache {
   real_point3d position;
   long object_index;
-  float speed;
-  real_vector3d velocity;
-  long other_object_index;
-  float impulse;
+  float object_velocity_magnitude_a;
+  real_vector3d object_velocity_a;
+  long object_index_b;
+  float object_b_acceleration_maximum;
   c_global_material_type material_type;
 };
 // @address 0x76b940 g_havok_monitor_globals
@@ -528,7 +528,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     if (!game_simulation::game_is_predicted())
       object_cause_damage(&damage, object_index, NONE, NONE, NONE, NULL);
     if (definition->material_effects.index != NONE && havok_collision_damage_test_physics_flag(object->physics_flags, 7)) {
-      real_vector3d direction = object->linear_velocity;
+      real_vector3d direction = object->translational_velocity;
       normalize3d_with_default(&direction, global_up3d);
       havok_collision_damage_material_effect_new(definition->material_effects.index, object_index, _effect_type_collision_damage, _sweetener_size_large,
           material_type, true, point, &direction, &direction, &object->location, damage.scale);
@@ -552,7 +552,7 @@ static __forceinline bool havok_collision_damage_index_is_valid(long index)
 
 static __forceinline bool havok_collision_damage_object_is_type(const s_object_definition *definition, e_object_type type)
 {
-  bool result = definition->object_type == type;
+  bool result = definition->type == type;
   return result;
 }
 
@@ -711,7 +711,7 @@ extern "C" bool havok_collision_damage_apply_impact_damage(const s_collision_dam
               }
             }
             if (velocity_direction && !was_dead && havok_collision_damage_test_physics_flag(object->damage_flags, 2) &&
-                TEST_BIT(1 << definition->object_type, _object_type_biped)) {
+                TEST_BIT(1 << definition->type, _object_type_biped)) {
               real_vector3d direction = velocity;
               float magnitude = normalize3d(&direction);
               if (magnitude != 0.0f) {
@@ -728,7 +728,7 @@ extern "C" bool havok_collision_damage_apply_impact_damage(const s_collision_dam
                   float impulse_magnitude = normalize3d(&impulse_direction);
                   if (impulse_magnitude != 0.0) {
                     point_from_line3d(global_zero_vector3d, &impulse_direction, impulse_magnitude + k_havok_collision_damage_death_acceleration, &impulse);
-                    biped->unit.death_state = 4;
+                    biped->unit.special_death_type = 4;
                     biped->biped.physics.get_mode_dead()->set_death_node_acceleration(0, &impulse);
                   }
                 }
@@ -774,9 +774,9 @@ struct s_breakable_surfaces_event_material;
 static __forceinline bool havok_collision_damage_is_disabled()
 {
   bool result = false;
-  if (g_havok_monitor_globals.initialize_time != NONE)
-    result = g_havok_monitor_globals.initialize_time >= game_time_get() - 3 &&
-        g_havok_monitor_globals.initialize_time <= game_time_get();
+  if (g_havok_monitor_globals.last_time_object_rigid_bodies_added_to_world != NONE)
+    result = g_havok_monitor_globals.last_time_object_rigid_bodies_added_to_world >= game_time_get() - 3 &&
+        g_havok_monitor_globals.last_time_object_rigid_bodies_added_to_world <= game_time_get();
   return result;
 }
 static __forceinline bool havok_collision_damage_has_contact_points(long object_index)
@@ -937,10 +937,10 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
           {
             collision_damage_cache_entries[game_collision_damage_cache_count].position = position;
             collision_damage_cache_entries[game_collision_damage_cache_count].object_index = other_object_index;
-            collision_damage_cache_entries[game_collision_damage_cache_count].speed = 0.0f;
-            collision_damage_cache_entries[game_collision_damage_cache_count].velocity = *global_zero_vector3d;
-            collision_damage_cache_entries[game_collision_damage_cache_count].other_object_index = object_index;
-            collision_damage_cache_entries[game_collision_damage_cache_count].impulse = relative_impulse;
+            collision_damage_cache_entries[game_collision_damage_cache_count].object_velocity_magnitude_a = 0.0f;
+            collision_damage_cache_entries[game_collision_damage_cache_count].object_velocity_a = *global_zero_vector3d;
+            collision_damage_cache_entries[game_collision_damage_cache_count].object_index_b = object_index;
+            collision_damage_cache_entries[game_collision_damage_cache_count].object_b_acceleration_maximum = relative_impulse;
             collision_damage_cache_entries[game_collision_damage_cache_count].material_type = contact_point->m_global_material_type_a;
             game_collision_damage_cache_count++;
           }
@@ -949,15 +949,15 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
       havok_collision_damage_object_marker_end();
       object_datum *collision_object = (object_datum *)object;
       if (keyframed_penetration) {
-        collision_object->keyframed_contact_ticks = MIN(collision_object->keyframed_contact_ticks + 1, 254);
-        if (collision_object->keyframed_contact_ticks ==
+        collision_object->keyframed_object_collision_damage_ticks = MIN(collision_object->keyframed_object_collision_damage_ticks + 1, 254);
+        if (collision_object->keyframed_object_collision_damage_ticks ==
             havok_collision_damage_round_ticks(havok_collision_damage_seconds_to_ticks(k_havok_collision_damage_keyframe_duration)))
           damage_keyframed = true;
-        if (collision_object->keyframed_contact_ticks ==
+        if (collision_object->keyframed_object_collision_damage_ticks ==
             havok_collision_damage_round_ticks(havok_collision_damage_seconds_to_ticks(k_havok_collision_damage_rounding)))
           delete_keyframed = true;
       } else {
-        collision_object->keyframed_contact_ticks = 0;
+        collision_object->keyframed_object_collision_damage_ticks = 0;
       }
       if (best_object_index != NONE) {
         object_datum *other_object = object_get(best_object_index);
@@ -1002,9 +1002,9 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
       for (long i = 0; i < game_collision_damage_cache_count; i++) {
         s_havok_collision_damage_game_cache *entry = &collision_damage_cache_entries[i];
         if (havok_collision_damage_collision_damage_definition_get(entry->object_index, &collision_damage_b) &&
-            havok_collision_damage_collision_damage_definition_get(entry->other_object_index, &collision_damage_a))
+            havok_collision_damage_collision_damage_definition_get(entry->object_index_b, &collision_damage_a))
           havok_collision_damage_apply_impact_damage(&collision_damage_b, &collision_damage_a, &entry->position, entry->object_index,
-              entry->speed, NULL, &entry->velocity, entry->other_object_index, entry->material_type, entry->impulse);
+              entry->object_velocity_magnitude_a, NULL, &entry->object_velocity_a, entry->object_index_b, entry->material_type, entry->object_b_acceleration_maximum);
       }
       if (damage_keyframed && (collision_object->collision_damage_scale == 0 || (float)collision_object->collision_damage_scale *
           k_havok_collision_damage_scale < 1.0f)) {
@@ -1022,18 +1022,18 @@ extern "C" void havok_collision_damage_update_object(long object_index, long hav
     if (!havok_collision_damage_disabled && !((1 << havok_collision_damage_get_object_type(object_index)) & 1)) {
       object_datum *collision_object = (object_datum *)object;
       if (environment_penetration)
-        collision_object->environment_contact_ticks = PIN(collision_object->environment_contact_ticks + 1, 0, 32766);
+        collision_object->environment_interpenetration_ticks = PIN(collision_object->environment_interpenetration_ticks + 1, 0, 32766);
       else
-        collision_object->environment_contact_ticks = MAX(collision_object->environment_contact_ticks - 1, -32767);
+        collision_object->environment_interpenetration_ticks = MAX(collision_object->environment_interpenetration_ticks - 1, -32767);
       if (!havok_collision_damage_test_physics_flag(object->physics_flags, 23)) {
-        if (collision_object->environment_contact_ticks >=
+        if (collision_object->environment_interpenetration_ticks >=
             (long)((float)game_time_globals->ticks_per_second * k_havok_collision_damage_contact_duration + k_havok_collision_damage_rounding))
         {
           havok_collision_damage_set_physics_flag(&object->physics_flags, true);
           havok_object_rebuild(object_index, 0);
         }
       } else {
-        if (-collision_object->environment_contact_ticks >=
+        if (-collision_object->environment_interpenetration_ticks >=
             (long)((float)game_time_globals->ticks_per_second * k_havok_collision_damage_reconnect_duration + k_havok_collision_damage_rounding))
         {
           havok_collision_damage_set_physics_flag(&object->physics_flags, false);

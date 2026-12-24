@@ -6,7 +6,7 @@ struct s_online_stat_query { long leaderboard_id; long column_count; long column
 
 struct s_online_stat_query_stat
 {
-    long column_id;
+    long id;
     XUSER_DATA data;
 };
 struct s_online_stat_query_player

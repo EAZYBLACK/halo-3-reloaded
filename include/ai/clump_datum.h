@@ -33,13 +33,13 @@ struct clump_datum {
     float min_importance;
     float max_salience;
     short importance_threshold_freeze_ticks;
-    union { short s58; unsigned short fought_flags; }; // clump_new and clump_update_behavior_state reset this counter.
+    union { short fought_flags_signed; unsigned short fought_flags; }; // clump_new and clump_update_behavior_state reset this counter.
     union {
         s_task_group group;
         struct {
-            union { short combat_state; short count; };
+            short behavior_current_state;
             short state_flags;
-            long state_time;
+            long behavior_state_timer;
         };
     };
     float max_clump_perception_distance;
@@ -69,13 +69,13 @@ typedef char clump_datum_activation_offset[(offsetof(clump_datum, importance_thr
 typedef char clump_datum_min_importance_offset[(offsetof(clump_datum, min_importance) == 0x30) ? 1 : -1];
 typedef char clump_datum_max_salience_offset[(offsetof(clump_datum, max_salience) == 0x34) ? 1 : -1];
 typedef char clump_datum_acquisition_delay_offset[(offsetof(clump_datum, importance_threshold_freeze_ticks) == 0x38) ? 1 : -1];
-typedef char clump_datum_combat_state_offset[(offsetof(clump_datum, combat_state) == 0x3c) ? 1 : -1];
+typedef char clump_datum_behavior_current_state_offset[(offsetof(clump_datum, behavior_current_state) == 0x3c) ? 1 : -1];
 typedef char clump_datum_perception_distance_offset[(offsetof(clump_datum, max_clump_perception_distance) == 0x44) ? 1 : -1];
 typedef char clump_datum_visible_enemy_offset[(offsetof(clump_datum, last_relevance_time) == 0x4c) ? 1 : -1];
 typedef char clump_datum_disposable_offset[(offsetof(clump_datum, contains_disposable) == 0x50) ? 1 : -1];
 
 typedef char clump_group_offset[(offsetof(clump_datum, group) == 0x3c) ? 1 : -1];
-typedef char clump_state_counter_offset[(offsetof(clump_datum, s58) == 0x3a) ? 1 : -1];
+typedef char clump_state_counter_offset[(offsetof(clump_datum, fought_flags_signed) == 0x3a) ? 1 : -1];
 typedef char clump_last_new_enemy_sighted_time_offset[(offsetof(clump_datum, last_new_enemy_sighted_time) == 0x48) ? 1 : -1];
 
 typedef char clump_fought_flags_offset[(offsetof(clump_datum, fought_flags) == 0x3a) ? 1 : -1];

@@ -153,7 +153,7 @@ struct s_scenario_multiplayer_object_properties
     signed char quota_maximum;
     c_flags<e_multiplayer_object_placement_spawn_flags, char, 2> spawn_flags;
     short spawn_time;
-    unsigned short abandon_time;
+    unsigned short abandoned_time_seconds;
     c_enum<e_multiplayer_object_remapping_policy, char, 0, 3> remapping_policy;
     c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> override_shape;
     c_enum<e_teleporter_channel, unsigned char, 0, 26> teleporter_channel;

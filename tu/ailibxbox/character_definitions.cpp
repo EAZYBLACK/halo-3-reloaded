@@ -403,7 +403,7 @@ extern "C" void actor_update_emotion(unsigned short actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   short level = actor->situation.highest_prop_class;
-  actor->activity_scariness = 0.0f;
+  actor->instantaneous_danger = 0.0f;
   s_game_globals *globals = global_game_globals;
   if (globals != 0 && globals->ai_globals.s_tag_block::count > 0) {
     s_ai_globals_definition *ai = (s_ai_globals_definition *)globals->ai_globals.address;
@@ -418,34 +418,34 @@ extern "C" void actor_update_emotion(unsigned short actor_index)
           second = vitality->extended_shield_damage_threshold;
       }
       if (actor->body_damage > first)
-        actor->activity_scariness = ai->danger_extended_body_damage;
+        actor->instantaneous_danger = ai->danger_extended_body_damage;
       else if (actor->body_damage > 0.0f)
-        actor->activity_scariness = ai->danger_body_damage;
+        actor->instantaneous_danger = ai->danger_body_damage;
       else if (actor->shield_damage > second)
-        actor->activity_scariness = ai->danger_extended_shield_damage;
+        actor->instantaneous_danger = ai->danger_extended_shield_damage;
       else
-        actor->activity_scariness = ai->danger_shield_damage;
+        actor->instantaneous_danger = ai->danger_shield_damage;
     } else if (level >= 12) {
-      actor->activity_scariness = ai->danger_extremely_close;
+      actor->instantaneous_danger = ai->danger_extremely_close;
     } else if (level >= 11) {
-      actor->activity_scariness = ai->danger_shooting_at;
+      actor->instantaneous_danger = ai->danger_shooting_at;
     } else if (level >= 10) {
-      actor->activity_scariness = ai->danger_shooting_near;
+      actor->instantaneous_danger = ai->danger_shooting_near;
     } else if (level >= 9) {
-      actor->activity_scariness = ai->danger_broadly_facing;
+      actor->instantaneous_danger = ai->danger_broadly_facing;
     } else {
-      actor->activity_scariness = 0.0f;
+      actor->instantaneous_danger = 0.0f;
     }
   }
   float decay;
-  if (actor->activity_scariness > actor->danger) {
+  if (actor->instantaneous_danger > actor->danger) {
     long ticks = game_seconds_to_ticks_round(0.25f);
     decay = (float)exp((double)(-0.6931472f / (float)ticks));
   } else {
     long ticks = game_seconds_to_ticks_round(1.0f);
     decay = (float)exp((double)(-0.6931472f / (float)ticks));
   }
-  actor->danger = actor->danger + (actor->activity_scariness - actor->danger) * (1.0f - decay);
+  actor->danger = actor->danger + (actor->instantaneous_danger - actor->danger) * (1.0f - decay);
   if (actor->combat_status >= 2)
     actor->behavior_mode = 4;
   else if (actor->combat_status >= 1)

@@ -21,8 +21,8 @@ void network_recruiting_search_update(void)
             if (entry->active) {
                 int entry_time = entry->last_reply_time;
                 int now;
-                if (g_network_time_globals.enabled) {
-                    now = g_network_time_globals.time;
+                if (g_network_time_globals.time_locked) {
+                    now = g_network_time_globals.time_locked_timestamp;
                 } else {
                     now = GetTickCount();
                 }

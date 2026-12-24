@@ -619,7 +619,7 @@ bool c_session_tracker::update_sort_by_desirability()
     if (have_search_properties) {
         int i = 0;
         result = 1;
-        for (; i < session_tracker_globals.count; i++) {
+        for (; i < session_tracker_globals.session_count; i++) {
             s_session_tracker_session_data *session = &((s_session_tracker_session_data *)session_tracker_globals.sessions)[i];
             ((c_session_tracker *)&session_tracker_globals)->get_session_status(i, &session_status);
             int type = (int)session_status.status;
@@ -641,7 +641,7 @@ bool c_session_tracker::update_sort_by_desirability()
                 }
             }
         }
-        qsort(session_tracker_globals.sessions, (unsigned int)session_tracker_globals.count,
+        qsort(session_tracker_globals.sessions, (unsigned int)session_tracker_globals.session_count,
             sizeof(s_session_tracker_session_data), compare_session_desirability);
     }
     return result;

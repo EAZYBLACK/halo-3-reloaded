@@ -99,7 +99,7 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
         if (internal_object_get_markers_by_string_id(actor->unit_index, 0x250, &marker, 1, false) > 0)
             origin = marker.matrix.position;
         else
-            origin = actor->position.head;
+            origin = actor->position.head_position;
         if (properties && (properties->flags & 1))
         {
             float best_distance_squared = 25.0f;
@@ -147,9 +147,9 @@ short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *beh
 void behavior_flood_eject_parasite_control(long actor_index, c_behavior_state *behavior_state)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    actor->blind_panic_control_active = true;
-    actor->control_type = 137;
-    actor->control_vector = actor->facing_vector;
+    actor->override_movement_direction = true;
+    actor->override_movement_type = 137;
+    actor->override_movement_direction_vector = actor->facing_vector;
 }
 
 
@@ -177,14 +177,14 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
         if (combatform != 0)
         {
             prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
-            if ((int)(((unsigned int)prop->flags_1e << 24) & 0xf0000000u) >= 0x20000000
+            if ((int)(((unsigned int)prop->visibility_and_line_of_sight << 24) & 0xf0000000u) >= 0x20000000
                 && prop->distance < combatform->berserk_distance
-                && prop_state_get(prop)->object_index == -1)
+                && prop_state_get(prop)->vehicle_index == -1)
             {
                 actor_set_berserk(actor_index, true, false);
                 return -1;
             }
-            if (actor->uncovering != 0)
+            if (actor->pathfinding_timeslice != 0)
             {
                 chance = ai_chance_this_tick(combatform->berserk_chance);
                 seed = *tls_random_seed() * 0x19660du + 0x3c6ef35fu;
@@ -207,7 +207,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
     if (style != 0)
         attitude = style->attitude;
     if (attitude < 2)
-        actor->throttle_close = true;
+        actor->walk = true;
     return -1;
 }
 

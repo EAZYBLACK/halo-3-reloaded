@@ -537,7 +537,7 @@ void c_vehicle_type_component::reset(long object_index)
         w->m_engine.gear = -1;
         w->m_engine.desired_gear = -2;
         w->m_ground_speed_animation.clear();
-        w->m_stop_counter.m_ticks = 254;
+        w->m_stop_counter.m_stop_ticks = 254;
         return;
     }
     case 1:
@@ -549,8 +549,8 @@ void c_vehicle_type_component::reset(long object_index)
         w->ground_speed_animation_id.clear();
         w->ground_rear_animation_id.clear();
         w->turn_animation_id.clear();
-        w->stop_counter.m_ticks = 254;
-        w->braking_counter.m_ticks = 0;
+        w->stop_ticks.m_stop_ticks = 254;
+        w->braking_ticks.m_braking_ticks = 0;
         w->up = *global_up3d;
         return;
     }
@@ -584,13 +584,13 @@ void c_vehicle_type_component::reset(long object_index)
     {
         float zero = vehicle_type_component_reset_zero();
         s_vehicle_auto_control *d = &get_type_turret()->m_auto_control;
-        d->active = 0;
+        d->damage_owner_valid = 0;
         const s_damage_owner *owner = damage_owner_unknown();
         d->damage_owner = *owner;
         get_type_turret()->m_volume_index = -1;
         get_type_turret()->m_min_range = zero;
-        get_type_turret()->m_max_range = zero;
-        get_type_turret()->m_lost_seconds = zero;
+        get_type_turret()->m_alt_range = zero;
+        get_type_turret()->m_alt_time = zero;
         d->target_object_index = -1;
         d->target_time = -1;
         d->minimum_range_start_time = -1;
@@ -607,13 +607,13 @@ void c_vehicle_type_component::reset(long object_index)
         float zero = vehicle_type_component_reset_zero();
         s_vehicle_auto_turret_control *d = &get_type_guardian()->m_auto_control;
         get_type_guardian()->m_steering = zero;
-        d->active = 0;
+        d->damage_owner_valid = 0;
         const s_damage_owner *owner = damage_owner_unknown();
         d->damage_owner = *owner;
         d->m_volume_index = -1;
         d->m_min_range = zero;
-        d->m_max_range = zero;
-        d->m_lost_seconds = zero;
+        d->m_alt_range = zero;
+        d->m_alt_time = zero;
         d->target_object_index = -1;
         d->target_time = -1;
         d->minimum_range_start_time = -1;
@@ -636,8 +636,8 @@ void c_vehicle_type_component::reset(long object_index)
         w->engine.desired_gear = -2;
         w->ground_speed_animation_id.clear();
         w->turn_animation_id.clear();
-        w->stop_counter.m_ticks = 254;
-        w->braking_counter.m_ticks = 0;
+        w->stop_ticks.m_stop_ticks = 254;
+        w->braking_ticks.m_braking_ticks = 0;
         return;
     }
     default:

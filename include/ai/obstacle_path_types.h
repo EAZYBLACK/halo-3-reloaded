@@ -12,13 +12,13 @@ struct obstacle_node
     float distance;
     short obstacle_index;
     short disc_index;
-    bool side;
+    bool obstacle_direction_index;
     bool turning_point;
-    short children[2];
-    float cost;
-    union { short previous; short parent; };
-    short a, b, c;
-    bool visited;
+    short obstructed_goal_step_indices[2];
+    float total_distance;
+    short previous_step_index;
+    short child_count, children_failed_count, blocking_obstacle_index;
+    bool failed;
 };
 struct obstacle_path
 {

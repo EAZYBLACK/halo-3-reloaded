@@ -76,7 +76,7 @@ void cache_file_sound_definitions_initialize_for_new_map() {
  // Dialogue permutation retries advance the simulation RNG. Use the normal installed
  // map counts on both lockstep peers even if one local utility drive failed to mount.
  const game_globals_storage *game = tls_game_globals();
- if (game && campaign_gameplay::lockstep_campaign(game->options.game_mode, game->options.simulation_type))
+ if (game && campaign_gameplay::lockstep_campaign(game->options.game_mode, game->options.game_simulation))
      g_sound_cache_file_gestalt.use_uncompressed_permutation_counts = false;
 #endif
  if(!main_game_reset_in_progress()) {
@@ -85,7 +85,7 @@ void cache_file_sound_definitions_initialize_for_new_map() {
   for(long i=0;i<g_sound_cache_file_gestalt.data->chunks.count();i++) {
    sound_chunk *chunk=&g_sound_cache_file_gestalt.data->chunks[i];
    if(chunk->file_offset!=-1 && !chunk->test_flag(1)) {
-    chunk->runtime_offset=-1;
+    chunk->cache_block_index=-1;
     chunk->set_flag(1,true);
    }
   }

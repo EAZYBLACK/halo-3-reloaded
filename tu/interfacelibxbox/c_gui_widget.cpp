@@ -194,9 +194,9 @@ s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifi
     s_gui_tag_reference defaults(0x77616364);
     animation = defaults;
 }
-__forceinline s_text_widget_definition::s_text_widget_definition() : value_override_list(0), value_identifier(0), color_name(0), font(0), pad3a(0) {}
+__forceinline s_text_widget_definition::s_text_widget_definition() : value_override_list(0), value_identifier(0), text_color_preset(0), font(0), pad3a(0) {}
 inline s_bitmap_widget_definition::s_bitmap_widget_definition() :
-    blend_method(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
+    render_blend_mode(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
 {
     bitmap.index = -1;
     shader.index = -1;
@@ -284,7 +284,7 @@ void c_saved_film_load_in_progress_screen_message::apply_initial_state(c_gui_scr
     in_progress_screen->m_message = msg;
     if (!m_blocking)
         in_progress_screen->m_responds_to_controller_events = false;
-    in_progress_screen->m_show_progress = m_loaded_manually;
+    in_progress_screen->m_loaded_manually = m_loaded_manually;
     gui_widget_set_alternate_state(screen, m_alternate_state);
 }
 
@@ -517,7 +517,7 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
     }
 
     if (source_definition->animation.index != -1 && source_definition->animation.index != 0)
-        dest_definition->animation_definition_index = source_definition->animation.index;
+        dest_definition->animation_collection_reference_index = source_definition->animation.index;
 }
 
 // @address 0x4a11d8 ?create_and_add_children_from_skin_definition@c_gui_widget@@QAAXPBUs_gui_skin_definition@@JF@Z
@@ -739,7 +739,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
             list_item_widget->m_list_item_index = list_item_index;
             list_item_widget->initialize(list_item_block);
             list_item_widget->create_and_add_children_from_skin_definition(gui_skin,
-                list_item_widget->m_definition.animation_definition_index,
+                list_item_widget->m_definition.animation_collection_reference_index,
                 (short)list_item_widget->get_core_definition()->render_depth_bias);
         }
     }
@@ -1031,9 +1031,9 @@ extern "C" void gui_widget_render_data(long user_index, const s_gui_widget_rende
 void c_gui_widget::start_animation_at_time(e_animation_state animation_state, unsigned long milliseconds, bool recursive)
 {
     struct s_time_field {
-        unsigned __int64 mask;
-        unsigned __int64 cleared;
-        long *time;
+        unsigned __int64 match_state_mask;
+        unsigned __int64 clear_state_mask;
+        long *timer;
     };
 
     unsigned long time;
@@ -1052,12 +1052,12 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
         { 0x300000, 0x300000, &get_animated_state()->timer_list_item_indicator_activated_start },
     };
     for (unsigned int i = 0; i < 4; i++) {
-        if ((state_mask & fields[i].mask) != 0) {
-            flags &= ~fields[i].cleared;
-            if (fields[i].mask == screen_mask && m_type != _gui_screen_widget && get_parent_screen())
-                *fields[i].time = get_parent_screen()->get_animated_state()->screen_transition_start_time;
+        if ((state_mask & fields[i].match_state_mask) != 0) {
+            flags &= ~fields[i].clear_state_mask;
+            if (fields[i].match_state_mask == screen_mask && m_type != _gui_screen_widget && get_parent_screen())
+                *fields[i].timer = get_parent_screen()->get_animated_state()->screen_transition_start_time;
             else
-                *fields[i].time = time;
+                *fields[i].timer = time;
         }
     }
     m_animated_state.animation_state_flags = flags | state_mask;
@@ -1106,9 +1106,9 @@ const s_widget_animation_definition *c_gui_widget::get_widget_animation_definiti
 {
     const s_widget_animation_definition *result = 0;
     const s_runtime_core_widget_definition *definition = get_core_definition();
-    if (definition->animation_definition_index != -1)
+    if (definition->animation_collection_reference_index != -1)
     {
-        const s_tag_reference *animations = (const s_tag_reference *)tag_get(0x77616364, definition->animation_definition_index);
+        const s_tag_reference *animations = (const s_tag_reference *)tag_get(0x77616364, definition->animation_collection_reference_index);
         long animation_index = animations[state].index;
         if (animation_index != -1)
             result = (const s_widget_animation_definition *)tag_get(0x7767616e, animation_index);
@@ -1955,29 +1955,29 @@ c_gui_model_widget::c_gui_model_widget() : c_gui_widget(_gui_model_widget)
     s_runtime_model_widget_definition *definition;
     definition = &m_definition;
     definition->elements[0].distance_function = 0;
-    definition->elements[0].field_of_view = 0.0f;
+    definition->elements[0].camera_fov_degrees = 0.0f;
     definition->elements[0].pad28 = 0;
-    definition->elements[0].lower = 0.0f;
+    definition->elements[0].initial_camera_radial_offset = 0.0f;
     definition->elements[0].height_function = 0;
-    definition->elements[0].upper = 0.0f;
+    definition->elements[0].final_camera_radial_offset = 0.0f;
     definition->elements[0].pad34 = 0;
-    definition->elements[0].scale = 0.0f;
+    definition->elements[0].camera_radial_step_size = 0.0f;
     definition->elements[1].distance_function = 0;
-    definition->elements[0].height_lower = 0.0f;
+    definition->elements[0].initial_camera_vertical_offset = 0.0f;
     definition->elements[1].pad28 = 0;
-    definition->elements[0].height_upper = 0.0f;
+    definition->elements[0].final_camera_vertical_offset = 0.0f;
     definition->elements[1].height_function = 0;
-    definition->elements[0].height_scale = 0.0f;
+    definition->elements[0].camera_vertical_step_size = 0.0f;
     definition->elements[1].pad34 = 0;
-    definition->elements[0].rotation_scale = 0.0f;
-    definition->elements[1].field_of_view = 0.0f;
-    definition->elements[1].lower = 0.0f;
-    definition->elements[1].upper = 0.0f;
-    definition->elements[1].scale = 0.0f;
-    definition->elements[1].height_lower = 0.0f;
-    definition->elements[1].height_upper = 0.0f;
-    definition->elements[1].height_scale = 0.0f;
-    definition->elements[1].rotation_scale = 0.0f;
+    definition->elements[0].camera_rotational_step_size_degrees = 0.0f;
+    definition->elements[1].camera_fov_degrees = 0.0f;
+    definition->elements[1].initial_camera_radial_offset = 0.0f;
+    definition->elements[1].final_camera_radial_offset = 0.0f;
+    definition->elements[1].camera_radial_step_size = 0.0f;
+    definition->elements[1].initial_camera_vertical_offset = 0.0f;
+    definition->elements[1].final_camera_vertical_offset = 0.0f;
+    definition->elements[1].camera_vertical_step_size = 0.0f;
+    definition->elements[1].camera_rotational_step_size_degrees = 0.0f;
     memset((char *)&m_player_appearance, 0, sizeof(m_player_appearance));
     m_yaw = 0.0f;
     m_zoom = 0.0f;

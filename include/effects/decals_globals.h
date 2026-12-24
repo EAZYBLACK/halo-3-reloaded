@@ -22,9 +22,9 @@ struct s_game_cluster_bit_vectors;
 struct s_decals_pass_counts
 {
     unsigned long system_count;
-    unsigned long child_count;
-    long first_cache_total;
-    long second_cache_total;
+    unsigned long decal_count;
+    long vertex_count;
+    long index_count;
 };
 typedef char decals_pass_counts_size[(sizeof(s_decals_pass_counts) == 0x10) ? 1 : -1];
 

@@ -182,7 +182,7 @@ template<typename t_type> static __forceinline void store_ordered(t_type *destin
 struct s_window_manager_render_snapshot
 {
     __declspec(align(4)) unsigned char render_data_buffer[k_render_data_size_large];
-    long buffer_size;
+    long render_data_buffer_count;
     s_window_manager_render_list_entry render_list[384];
     long current_count;
 };
@@ -354,7 +354,7 @@ static __forceinline bool window_manager_screen_is_busy(c_gui_screen_widget *scr
     bool result;
     if (screen->running_in_codeless_mode())
         result = true;
-    else if (state->m_show_progress)
+    else if (state->m_loaded_manually)
         result = true;
     else
         result = window_manager_screen_has_parent(screen);
@@ -481,9 +481,9 @@ extern "C" void window_manager_dispose_unused_bitmaps(s_data_array **bitmap_data
                 c_gui_custom_bitmap_storage_item *item = &slot->item;
                 gui_custom_bitmap_storage_release_texture(item);
                 internal_critical_section_enter(20);
-                if (item->m_requested_size != 0) {
-                    user_interface_free((const void *)item->m_requested_size);
-                    item->m_requested_size = 0;
+                if (item->m_bitmap_pixel_buffer_allocation != 0) {
+                    user_interface_free((const void *)item->m_bitmap_pixel_buffer_allocation);
+                    item->m_bitmap_pixel_buffer_allocation = 0;
                 }
                 item->m_initialized = false;
                 window_manager_critical_section_leave(20);
@@ -1117,7 +1117,7 @@ extern "C" void window_manager_render_window(
                 s_window_manager_screen_render_data *render_state = window_manager_screen_get_render_state(screen_handle->screen);
                 if (render_state && memcmp(&render_state->built_for_viewport_bounds, window_bounds, sizeof(rectangle2d)) == 0) {
                     memcpy(snapshot.render_data_buffer, render_state->render_data_buffer, render_state->current_buffer_offset);
-                    snapshot.buffer_size = render_state->current_buffer_offset;
+                    snapshot.render_data_buffer_count = render_state->current_buffer_offset;
                     memcpy(snapshot.render_list, render_state->render_list, sizeof(snapshot.render_list));
                     snapshot.current_count = render_state->current_count;
                 }
@@ -1125,7 +1125,7 @@ extern "C" void window_manager_render_window(
         }
         long render_count = snapshot.current_count;
         if (render_count > 0) {
-            c_basic_buffer<const void> buffer(snapshot.render_data_buffer, snapshot.buffer_size);
+            c_basic_buffer<const void> buffer(snapshot.render_data_buffer, snapshot.render_data_buffer_count);
             long entry_count = render_count & 0x1ff;
             float near_plane;
             float camera_distance;

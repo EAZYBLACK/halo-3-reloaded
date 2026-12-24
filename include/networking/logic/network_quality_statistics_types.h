@@ -20,9 +20,9 @@ struct s_network_observer_quality_statistics_set
 struct s_network_quality_statistics
 {
     s_network_observer_quality_statistics_set quality_statistics;
-    s_bandwidth_history bandwidth_history;
+    s_bandwidth_history bandwidth_data;
 };
-typedef char network_quality_statistics_bandwidth_offset[(offsetof(s_network_quality_statistics, bandwidth_history) == 0x50) ? 1 : -1];
+typedef char network_quality_statistics_bandwidth_offset[(offsetof(s_network_quality_statistics, bandwidth_data) == 0x50) ? 1 : -1];
 typedef char network_quality_statistics_size[(sizeof(s_network_quality_statistics) == 0xc0) ? 1 : -1];
 
 #endif // NETWORKING_LOGIC_NETWORK_QUALITY_STATISTICS_TYPES_H

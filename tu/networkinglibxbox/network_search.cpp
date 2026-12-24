@@ -147,8 +147,8 @@ static __forceinline bool network_search_recruiting_search_begin(long controller
 s_available_session *network_search_session(long index)
 {
   s_available_session *result = 0;
-  if (index >= 0 && index < g_network_search_globals.count) {
-    s_available_session *slot = &g_network_search_globals.slots[index];
+  if (index >= 0 && index < g_network_search_globals.available_sessions_count) {
+    s_available_session *slot = &g_network_search_globals.available_sessions[index];
     if (slot_ready(slot))
       result = slot;
   }
@@ -163,15 +163,15 @@ extern "C" bool network_search_begin(long controller)
 #else
   s_available_squad_globals &g = network_search_globals.squads;
 #endif
-  if (!g.slots)
-    g.slots = (session *)((c_allocation_base *)g.allocator)->allocate(sizeof(session) * g.maximum, "session_array");
-  if (g.slots)
+  if (!g.available_sessions)
+    g.available_sessions = (session *)((c_allocation_base *)g.allocator)->allocate(sizeof(session) * g.maximum_sessions, "session_array");
+  if (g.available_sessions)
   {
-    g.count = g.maximum;
-    switch (g.active)
+    g.available_sessions_count = g.maximum_sessions;
+    switch (g.search_category)
     {
-    case 0: result = network_search_broadcast_search_begin(controller, g.count, g.slots); break;
-    case 1: result = network_search_recruiting_search_begin(controller, g.flags, g.count, g.slots); break;
+    case 0: result = network_search_broadcast_search_begin(controller, g.available_sessions_count, g.available_sessions); break;
+    case 1: result = network_search_recruiting_search_begin(controller, g.squad_search_flags, g.available_sessions_count, g.available_sessions); break;
     case 2: result = true; break;
     // match: 0x419908: without it the switch gains a cmplwi 3/bge range check before the jump table
     default: __assume(0);
@@ -186,7 +186,7 @@ static __forceinline void network_search_recruiting_search_end()
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
   long start = g.seeker.start_time;
-  long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+  long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
   g.matchmaking_quality.m_search_time = (now - start) / 1000;
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.
   if (g.seeker.flags.m_storage & 4)
@@ -200,15 +200,15 @@ static __forceinline void network_search_recruiting_search_end()
 void network_search_end()
 {
   s_available_squad_globals &g = g_network_search_globals;
-  switch (g.active)
+  switch (g.search_category)
   {
   case 0: network_broadcast_search_end(); break;
   case 1: network_search_recruiting_search_end(); break;
   }
-  if (g.slots)
+  if (g.available_sessions)
   {
-    ((c_allocation_base *)g.allocator)->deallocate(g.slots);
-    g.slots = 0;
-    g.count = 0;
+    ((c_allocation_base *)g.allocator)->deallocate(g.available_sessions);
+    g.available_sessions = 0;
+    g.available_sessions_count = 0;
   }
 }

@@ -41,10 +41,10 @@ struct s_network_squad_status_data_game_details {
   long map_id;
   wchar_t map_variant_name[16];
   wchar_t film_name[16];
-  bool teams_enabled;
+  bool game_has_teams;
   char team_alignment;
-  short maximum_team_count;
-  short score_to_win_round;
+  short game_team_count;
+  short target_score;
   short best_player_score;
   short player_count;
   short player_alignment;
@@ -79,13 +79,13 @@ struct s_available_session
 };
 struct s_available_squad_globals
 {
-    long active;
+    long search_category;
     long reference_count;
-    long maximum;
-    long flags;
+    long maximum_sessions;
+    long squad_search_flags;
     const void *allocator;
-    long count;
-    s_available_session *slots;
+    long available_sessions_count;
+    s_available_session *available_sessions;
 };
 typedef char network_search_status_details_offset[(offsetof(s_network_squad_status_data, details) == 0x18) ? 1 : -1];
 typedef char network_search_status_players_offset[(offsetof(s_network_squad_status_data_game_details, players) == 0x128) ? 1 : -1];
@@ -96,7 +96,7 @@ typedef char network_search_slot_status_offset[(offsetof(s_available_session, st
 typedef char network_search_slot_pending_offset[
     (offsetof(s_available_session, status) + offsetof(s_network_squad_status_data, flags) == 0x3a) ? 1 : -1];
 typedef char network_search_slot_size[(sizeof(s_available_session) == 0x1400) ? 1 : -1];
-typedef char network_search_globals_count_offset[(sizeof(void *) != 4 || offsetof(s_available_squad_globals, count) == 0x14) ? 1 : -1];
+typedef char network_search_globals_available_sessions_count_offset[(sizeof(void *) != 4 || offsetof(s_available_squad_globals, available_sessions_count) == 0x14) ? 1 : -1];
 
 typedef char network_search_status_session_type_offset[(offsetof(s_network_squad_status_data, details.session_type) == 0x1c) ? 1 : -1];
 typedef char network_search_status_join_mode_offset[(offsetof(s_network_squad_status_data, details.join_mode) == 0x20) ? 1 : -1];

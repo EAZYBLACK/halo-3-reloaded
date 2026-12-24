@@ -18,7 +18,7 @@ struct vehicle_datum {
     struct {
         struct { real_vector2d xy; float i; } throttle;
         float throttle_scale;
-        int driver_object_index, control_flags;
+        int motion_control_unit_index, control_flags;
     } unit;
     struct { int slipping_wheels_bit_vector; } vehicle;
 } car;
@@ -35,7 +35,7 @@ struct s_friction_vehicle_physics_point_datum {
 struct s_havok_vehicle_physics_instance {
     s_havok_vehicle_physics_definition *physics;
     s_friction_vehicle_physics_point_datum friction_points[4];
-    struct { float strength; } anti_gravity_points[1];
+    struct { float antigrav_fraction; } anti_gravity_points[1];
     int friction_points_on_slip_surface_count, anti_gravity_points_on_slip_surface_count;
     float mass, wheel_total_frictional_torque;
     real_matrix4x3 world_matrix;
@@ -52,8 +52,8 @@ struct s_vehicle_human_tank_definition {
 #include "units/vehicle_counters.h"
 struct c_vehicle_type_human_jeep {
     s_vehicle_engine engine;
-    c_vehicle_stop_counter stop_counter;
-    c_vehicle_braking_counter braking_counter;
+    c_vehicle_stop_counter stop_ticks;
+    c_vehicle_braking_counter braking_ticks;
     float turn, wheel, rear_wheel;
     bool e_braking;
     real_vector3d up;

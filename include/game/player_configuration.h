@@ -39,9 +39,9 @@ struct s_player_appearance {
                     unsigned char foreground_emblem;
                     unsigned char background_emblem;
                     unsigned char emblem_flags;
-                    signed char emblem_primary_color;
-                    signed char emblem_secondary_color;
-                    signed char emblem_background_color;
+                    signed char primary_color_index;
+                    signed char secondary_color_index;
+                    signed char background_color_index;
                     unsigned short emblem_pad;
                 };
             };
@@ -95,9 +95,9 @@ struct s_player_displayed_statistics {
     long ranked_won;
     long unranked_played;
     long unranked_completed;
-    long unranked_won;
+    long hopper_experience_base;
     long custom_completed;
-    long custom_won;
+    long hopper_experience_penalty;
     long first_played;
     long last_played;
 };
@@ -148,7 +148,7 @@ struct s_player_matchmaking_properties {
     bool hopper_stats_valid;
     long hopper_skill;
     long hopper_skill_display;
-    long hopper_weight;
+    long skill_update_weight;
 };
 
 struct s_player_configuration_from_host {
@@ -169,23 +169,13 @@ struct s_player_configuration_from_host {
             union {
                 long team_index;
                 long team;
-                long default_e8;
                 long results_team_index;
             };
-            union {
-                long assigned_team_index;
-                long default_ec;
-            };
+            long assigned_team_index;
             union {
                 struct {
-            union {
-                bool global_stats_valid;
-                bool game_team_override;
-            };
-            union {
-                long global_experience;
-                long game_team_index;
-            };
+            bool global_stats_valid;
+            long global_experience;
             union {
                 long global_rank;
                 long rank;
@@ -196,13 +186,10 @@ struct s_player_configuration_from_host {
             };
             union {
                 struct {
-                    union {
-                        bool hopper_stats_valid;
-                        bool team_override;
-                    };
+                    bool hopper_stats_valid;
                     long hopper_skill;
                     long hopper_skill_display;
-                    long hopper_weight;
+                    long hopper_skill_update_weight;
                 };
                 s_player_matchmaking_properties matchmaking;
             };

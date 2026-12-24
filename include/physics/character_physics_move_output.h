@@ -11,7 +11,7 @@ struct s_character_physics_move_output_datum
     long object_index;
     unsigned long flags;
     s_havok_contact_point_reference contact;
-    long material;
+    long bumped_object_index;
 };
 
 typedef char character_physics_move_output_size[(sizeof(s_character_physics_move_output_datum) == 16) ? 1 : -1];

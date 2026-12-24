@@ -94,7 +94,7 @@ void c_life_cycle_state_handler_end_game_write_stats::enter(c_life_cycle_state_h
     m_flags.clear();
     if (from_handler->get_state() != 3)
         m_flags.set(12, true);
-    m_time = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    m_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     network_group_session_set_disable_host_election(0);
     if (g_network_join_data.join_queue_mode != _network_join_open_to_join_squad)
         network_join_flush_join_queue();
@@ -178,7 +178,7 @@ static __forceinline bool life_cycle_handler_end_game_write_stats_peer_complete(
 }
 static __forceinline long life_cycle_handler_end_game_write_stats_time_since(unsigned long time)
 {
-    unsigned long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     return now - time;
 }
 static __forceinline void life_cycle_handler_end_game_write_stats_mark_complete()

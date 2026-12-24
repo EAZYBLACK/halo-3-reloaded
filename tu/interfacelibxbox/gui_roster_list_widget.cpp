@@ -32,9 +32,9 @@ c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_par
     for (long i = 0; i < 16; i = i + 1)
     {
         m_teams[i].active = false;
-        m_teams[i].color = -1;
-        m_teams[i].change_start_time = 0;
-        m_teams[i].display_until = 0;
+        m_teams[i].desired_team = -1;
+        m_teams[i].set_time = 0;
+        m_teams[i].lying_end_time = 0;
     }
 }
 
@@ -52,8 +52,8 @@ __forceinline void c_gui_roster_list_widget::update_team_mode()
             if (m_teams[team_index].active)
             {
                 m_teams[team_index].active = false;
-                m_teams[team_index].change_start_time = 0;
-                m_teams[team_index].display_until = 0;
+                m_teams[team_index].set_time = 0;
+                m_teams[team_index].lying_end_time = 0;
             }
         }
     }
@@ -253,7 +253,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                         wchar_t team_suffix[2] = { 0xe105, 0 };
                         team_text.append(team_prefix);
                         team_text.append(L" ");
-                        game_engine_get_team_name(m_teams[team_index].color, &team_name);
+                        game_engine_get_team_name(m_teams[team_index].desired_team, &team_name);
                         team_text.append(team_name.get_string());
                         team_text.append(L" ");
                         team_text.append(team_suffix);
@@ -315,10 +315,10 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
             party_bitmap->set_visible(player_present && m_show_party_bar_internal && party_index > 0);
             if (team_game)
             {
-                bool team_active = team_index != -1 && (m_teams[team_index].active || m_teams[team_index].display_until >= current_milliseconds);
+                bool team_active = team_index != -1 && (m_teams[team_index].active || m_teams[team_index].lying_end_time >= current_milliseconds);
                 if (team_active)
                 {
-                    team_color = m_teams[team_index].color;
+                    team_color = m_teams[team_index].desired_team;
                 }
                 else
                 {

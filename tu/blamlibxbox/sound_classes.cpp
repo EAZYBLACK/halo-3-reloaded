@@ -103,8 +103,8 @@ void sound_classes_initialize_for_new_map(void)
 
         for (long channel_index = 0; channel_index < k_sound_class_channel_count; channel_index++)
         {
-            datum->target_gain_db[channel_index] = k_sound_classes_zero_gain_db;
             datum->gain_db[channel_index] = k_sound_classes_zero_gain_db;
+            datum->desired_gain_db[channel_index] = k_sound_classes_zero_gain_db;
             datum->seconds[channel_index] = 0.0f;
         }
     }
@@ -127,10 +127,10 @@ extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decib
 {
     sound_class_datum *datum = &sound_class_data()[sound_class_index];
 
-    datum->gain_db[channel_index] = pin_gain_db(gain_db);
+    datum->desired_gain_db[channel_index] = pin_gain_db(gain_db);
     datum->seconds[channel_index] = time < k_sound_class_minimum_fade_time ? k_sound_class_minimum_fade_time : time;
     if (time == k_sound_class_minimum_fade_time)
-        datum->target_gain_db[channel_index] = datum->gain_db[channel_index];
+        datum->gain_db[channel_index] = datum->desired_gain_db[channel_index];
 }
 
 // @address 0x20b7c8 sound_class_update_ducking_gain
@@ -174,7 +174,7 @@ extern "C" void sound_class_update_ducking_gain(short sound_class_index)
     }
 
     datum->seconds[k_sound_class_ducking_channel] = time;
-    datum->gain_db[k_sound_class_ducking_channel] = real_gain_to_decibels(gain);
+    datum->desired_gain_db[k_sound_class_ducking_channel] = real_gain_to_decibels(gain);
 }
 
 // 0x1fb270

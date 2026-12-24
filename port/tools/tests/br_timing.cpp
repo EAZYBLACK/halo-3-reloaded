@@ -23,11 +23,11 @@ int main() {
         } else if(scene.hits) {
             auto &hit=scene.direct[0];
             auto &d=hit.data;
-            assert(scene.hits==1 && hit.target==target && d.shot_id==id && near_value(d.position.x,5));
+            assert(scene.hits==1 && hit.target==target && d.shot_id==id && near_value(d.epicenter.x,5));
             assert(d.damage_owner.player_index==1 && d.damage_owner.team==1 && d.flags==8);
-            std::cout<<"target "<<d.scale[0]<<' '<<d.scale[1]<<' '<<d.scale[2]<<' '<<int(d.reporting_info)<<'\n';
+            std::cout<<"target "<<d.scales[0]<<' '<<d.scales[1]<<' '<<d.scales[2]<<' '<<int(d.reporting_info)<<'\n';
         } else {
-            if(scene.contact_count) assert(edge>0 && near_value(p.position.x,4));
+            if(scene.contact_count) assert(edge>0 && near_value(p.relative_position.x,4));
             std::cout<<(scene.contact_count ? "cover" : "clear")<<" 0 0 0 0\n";
         }
     }
@@ -50,9 +50,9 @@ int main() {
             shot.owner_data.set(1,1,1);
             shot.shot_id=short(id);
             shot.flags=8;
-            shot.scale[0]=scale;
-            shot.scale[1]=shield;
-            shot.scale[2]=multiplier;
+            shot.scales[0]=scale;
+            shot.scales[1]=shield;
+            shot.scales[2]=multiplier;
             shot.reporting_info=static_cast<unsigned char>(report);
             fire(10); // Fixed synthetic damage to measure eligibility, not BR balance.
             assert(seen.shots==1 && seen.shot_identifier==id);
@@ -66,11 +66,9 @@ int main() {
 #include "br_trace.cpp"
 
 namespace cutoff {
-using capacity::c_simulation_queue;
 using capacity::s_simulation_queue_element;
-using simulation_update=c_simulation_queue;
-struct c_simulation_world : c_simulation_queue {
-    void build_player_actions(simulation_update *);
+struct c_simulation_queue : capacity::c_simulation_queue {
+    void transfer_elements(c_simulation_queue *);
 };
 // Only game-global events take the bitstream branch. Never silently simulate one.
 struct c_bitstream {
@@ -100,7 +98,7 @@ void replay(int last_insert,int sixth_snapshot) {
             pending.allocated_bytes+=sizeof(marker);
             pending.enqueue(&marker);
         }
-        c_simulation_world update{};
+        c_simulation_queue update{};
         update.initialized=true;
         simulation_world_build_move_queue(&update,&pending);
         for(auto *e=update.get_first_element();e;e=update.get_next_element(e)) {

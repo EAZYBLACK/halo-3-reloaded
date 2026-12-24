@@ -38,7 +38,7 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     real_rectangle2d limits;
     real_vector3d axis;
     bool turning = false;
-    if (magnitude_squared3d(&object->linear_velocity) < 0.25f)
+    if (magnitude_squared3d(&object->translational_velocity) < 0.25f)
     {
         if (magnitude_squared3d(&object->angular_velocity) < k_flying_angular_velocity_threshold * k_flying_angular_velocity_threshold)
         {

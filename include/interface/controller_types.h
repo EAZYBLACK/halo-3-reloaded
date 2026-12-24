@@ -100,7 +100,7 @@ public:
     c_player_profile_interface player_profile;
     wchar_t display_name[16];
     unsigned __int64 hash_bits;
-    unsigned __int64 hash_key;
+    unsigned __int64 m_hash_bits_last_game_instance;
     c_static_flags_no_init<96> achievements;   // TU2 (12070): 96 bits (79 achievements); TU0: 64
     void *m_user;                                // controller update state
     unsigned long sign_out_time;
@@ -135,7 +135,7 @@ typedef char controller_profile_offset_check[(offsetof(c_controller_interface, p
 typedef char controller_user_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, m_user) == 0xacc))) ? 1 : -1];
 typedef char controller_display_name_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, display_name) == 0xa90))) ? 1 : -1];
 typedef char controller_hash_bits_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, hash_bits) == 0xab0))) ? 1 : -1];
-typedef char controller_hash_key_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, hash_key) == 0xab8))) ? 1 : -1];
+typedef char controller_m_hash_bits_last_game_instance_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, m_hash_bits_last_game_instance) == 0xab8))) ? 1 : -1];
 typedef char controller_achievements_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, achievements) == 0xac0))) ? 1 : -1];
 typedef char controller_sign_out_time_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, sign_out_time) == 0xad0) )) ? 1 : -1];
 typedef char controller_windows_offset_check[(sizeof(void *) != 4 || ((offsetof(s_controller_globals, controller_windows) == 0x2b60) )) ? 1 : -1];

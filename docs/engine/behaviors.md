@@ -51,7 +51,7 @@ The root uses [`behavior_decide_prioritized`](../../tu/ailibxbox/behavior.cpp#L1
 | 2 | Current game time equals the state start tick |
 | 3 | The actor has the specified stimulus bit |
 
-An accepted impulse must return an in-range ID that passes another stamp, condition and style check. Its score is 3. Other candidates call their desire callback if present. For any passing test with an index in 0–13, the time is written at [`child_test_times`](../../tu/ailibxbox/behavior.cpp#L7600), even if that candidate does not win.
+An accepted impulse must return an in-range ID that passes another stamp, condition and style check. Its score is 3. Other candidates call their desire callback if present. For any passing test with an index in 0–13, the time is written at [`behavior_check_timer`](../../tu/ailibxbox/behavior.cpp#L7600), even if that candidate does not win.
 
 ## Evidence limits
 

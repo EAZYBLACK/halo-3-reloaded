@@ -23,14 +23,14 @@ typedef char campaign_metagame_window_offset[(offsetof(s_campaign_metagame_defin
 struct s_campaign_metagame_time_entry
 {
     float time;
-    float value;
+    float point_count_multiplier;
 };
 struct s_campaign_metagame_time_curve
 {
-    c_typed_tag_block<s_campaign_metagame_time_entry> entries;
-    float score_threshold;
+    c_typed_tag_block<s_campaign_metagame_time_entry> completion_bonus_block;
+    float achievement_threshold;
 };
 typedef char campaign_metagame_time_entry_size[(sizeof(s_campaign_metagame_time_entry) == 8) ? 1 : -1];
-typedef char campaign_metagame_time_threshold_offset[(offsetof(s_campaign_metagame_time_curve, score_threshold) == 0xc) ? 1 : -1];
+typedef char campaign_metagame_time_threshold_offset[(offsetof(s_campaign_metagame_time_curve, achievement_threshold) == 0xc) ? 1 : -1];
 typedef char campaign_metagame_time_curve_size[(sizeof(s_campaign_metagame_time_curve) == 0x10) ? 1 : -1];
 #endif

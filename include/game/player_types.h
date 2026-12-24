@@ -75,7 +75,7 @@ struct player_datum {
     unsigned char locking_warning_ticks;
     long tracking_ticks;
     short grace_ticks;
-    unsigned char b2ae;
+    unsigned char recently_spawned_timer_is_initial_spawn;
     signed char campaign_player_slot;
     union { long equipment_touch_time; long invisibility_time; };
     union { float equipment_touch_scale; float invisibility_duration; };

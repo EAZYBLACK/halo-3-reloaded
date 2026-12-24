@@ -793,7 +793,7 @@ void c_gui_screen_widget::post_initialize()
         }
         // match: 0x49c830: the script type is read sign-extended; hs.h stores it unsigned.
         window_manager->m_script_thread_index = hs_runtime_script_begin(script_index,
-            (e_hs_script_type)(short)((s_hs_script_definition *)global_scenario->scripts.address)[script_index].type,
+            (e_hs_script_type)(short)((s_hs_script_definition *)global_scenario->scripts.address)[script_index].script_type,
             _hs_thread_type_script);
     }
     this->c_gui_widget::post_initialize();
@@ -1073,11 +1073,11 @@ bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long index,
                         int expect = -1;
                         int k;
                         switch (found) {
-                        case _start_menu_string_camera_horizontal_inversion: expect = profile->camera.unknown_setting_20; break;
-                        case _start_menu_string_camera_panning: expect = profile->camera.unknown_setting_24; break;
-                        case _start_menu_string_camera_look_sensitivity: expect = profile->camera.unknown_setting_28; break;
-                        case _start_menu_string_camera_speed: expect = profile->camera.unknown_setting_2c; break;
-                        case _start_menu_string_camera_thrust: expect = profile->camera.unknown_setting_30; break;
+                        case _start_menu_string_camera_horizontal_inversion: expect = profile->camera.attached_horizontal; break;
+                        case _start_menu_string_camera_panning: expect = profile->camera.panning; break;
+                        case _start_menu_string_camera_look_sensitivity: expect = profile->camera.look_sensitivity; break;
+                        case _start_menu_string_camera_speed: expect = profile->camera.flying_movement; break;
+                        case _start_menu_string_camera_thrust: expect = profile->camera.flying_thrust; break;
                         }
                         k = item->get_first_element_handle();
                         while (k != -1) {

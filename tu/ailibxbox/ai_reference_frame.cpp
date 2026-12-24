@@ -62,9 +62,9 @@ bool object_refresh_reference_frames(long object_index)
                 s_attachment_state *state = &g_ai_reference_frame_data[index];
                 state->object_index = object_index;
                 if (set_flag)
-                    state->flags |= 1;
+                    state->runtime_flags |= 1;
                 else
-                    state->flags &= -2;
+                    state->runtime_flags &= -2;
                 result = true;
             }
         }
@@ -81,7 +81,7 @@ void ai_refresh_reference_frames(void)
     s_attachment_state *frames = g_ai_reference_frame_data;
     do {
         frames[index].object_index = -1;
-        frames[index].flags = 0;
+        frames[index].runtime_flags = 0;
         frames[index].reserved = 0;
         index = (short)(index + 1);
     } while (index < 150);
@@ -235,9 +235,9 @@ bool ai_reference_frames_are_incompatible(short a, short b)
     if (a != b) {
         s_attachment_state *state_a = a != -1 ? &g_ai_reference_frame_data[a] : 0;
         s_attachment_state *state_b = b != -1 ? &g_ai_reference_frame_data[b] : 0;
-        if (state_a && (state_a->flags & 1))
+        if (state_a && (state_a->runtime_flags & 1))
             result = true;
-        else if (state_b && (state_b->flags & 1))
+        else if (state_b && (state_b->runtime_flags & 1))
             result = true;
     }
     return result;

@@ -242,12 +242,12 @@ union water_texture_size_constant
 
 struct s_water_ripple_definition
 {
-    unsigned long flags;                // drift, pendulum, foam, foam game unit
-    float size;
-    float height;
+    unsigned long behavior_flag;                // drift, pendulum, foam, foam game unit
+    float radius;
+    float amplitude;
     float spread;
     float velocity_bias;
-    float position_random_range;
+    float position_random_bias;
     float duration_maximum;
     float duration_minimum;
     float rise_period;
@@ -375,7 +375,7 @@ static __forceinline void water_interaction_events_dispose(void)
     if (g_water_interaction_events) {
         for (unsigned int event_index = 0; event_index < 128; ++event_index) {
             s_water_interaction_event *event = &g_water_interaction_events[event_index];
-            event->type = -1;
+            event->water_ripple_definition_index = -1;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -473,10 +473,10 @@ void c_water_renderer::game_interation_event_add(long type, const real_point3d *
     if ((unsigned long)g_water_interaction_event_count < 128) {
         s_water_interaction_event *event = &g_water_interaction_events[g_water_interaction_event_count];
         ++g_water_interaction_event_count;
-        event->type = type;
+        event->water_ripple_definition_index = type;
         event->position = *position;
-        event->direction = *direction;
-        event->velocity = *velocity;
+        event->object_velocity = *direction;
+        event->water_velocity = *velocity;
     }
 }
 
@@ -672,9 +672,9 @@ static void water_interaction_events_pre_overwrite(void *mirror_allocation)
         return;
 
     long count = 0;
-    while (count < 128 && primary[count].type != -1)
+    while (count < 128 && primary[count].water_ripple_definition_index != -1)
         ++count;
-    for (long index = 0; count < 128 && index < 128 && mirror[index].type != -1; ++index)
+    for (long index = 0; count < 128 && index < 128 && mirror[index].water_ripple_definition_index != -1; ++index)
     {
         primary[count] = mirror[index];
         ++count;
@@ -689,8 +689,8 @@ static void water_interaction_events_post_copy(void *mirror_allocation)
     if (!primary || primary == mirror_allocation)
         return;
 
-    for (long index = 0; index < 128 && primary[index].type != -1; ++index)
-        primary[index].type = -1;
+    for (long index = 0; index < 128 && primary[index].water_ripple_definition_index != -1; ++index)
+        primary[index].water_ripple_definition_index = -1;
     g_water_interaction_event_count = 0;
 }
 #endif
@@ -1603,21 +1603,21 @@ extern "C" void water_renderer_handle_interaction_events(unsigned long event_cou
         s_water_interaction_event *event = &g_water_interaction_events[event_index];
         // match: 0x461c20: tag_get changes constant-base register allocation.
         const s_water_ripple_definition *definition =
-            (const s_water_ripple_definition *)global_tag_instances[datum_index_to_absolute_index(event->type)].definition;
+            (const s_water_ripple_definition *)global_tag_instances[datum_index_to_absolute_index(event->water_ripple_definition_index)].definition;
         if (definition)
         {
             real_vector3d velocity;
             real_vector3d direction;
             real_vector3d shock;
-            scale_vector3d(&event->velocity, render_water_ripple_motion_scale, &velocity);
-            scale_vector3d(&event->direction, render_water_ripple_motion_scale, &direction);
+            scale_vector3d(&event->water_velocity, render_water_ripple_motion_scale, &velocity);
+            scale_vector3d(&event->object_velocity, render_water_ripple_motion_scale, &direction);
             subtract_vectors3d(&direction, &velocity, &shock);
 
-            float position_range = definition->position_random_range;
+            float position_range = definition->position_random_bias;
             float speed = (magnitude3d(&shock) + sqrtf(direction.j * direction.j +
                 direction.i * direction.i + direction.k * direction.k)) * 25.0f;
             float scale = sqrtf(1.0f + (speed - 1.0f) * definition->velocity_bias);
-            float height = definition->height * 10.0f;
+            float height = definition->amplitude * 10.0f;
             float spread = definition->spread * render_water_ripple_spread_scale;
             ripple->position = s_water_float2(
                 event->position.x + real_random_range_from_seed(get_local_random_seed_address(), -position_range, position_range),
@@ -1634,7 +1634,7 @@ extern "C" void water_renderer_handle_interaction_events(unsigned long event_cou
 
             normalize3d(&shock);
             ripple->shock = s_water_float2(shock.i, shock.j);
-            ripple->size = definition->size;
+            ripple->size = definition->radius;
             ripple->spread = PIN(spread * scale, 0.0f, render_water_ripple_motion_scale);
 
             ripple->pendulum_phase = real_random_range_from_seed(get_local_random_seed_address(), 0.0f, render_water_ripple_two_pi);
@@ -1646,10 +1646,10 @@ extern "C" void water_renderer_handle_interaction_events(unsigned long event_cou
             ripple->foam_fade_distance = definition->foam_fade_distance;
             ripple->foam_life = definition->foam_duration;
             ripple->foam_duration = definition->foam_duration;
-            ripple->flag_drift = (float)TEST_BIT(definition->flags, _water_ripple_drift_bit);
-            ripple->flag_pendulum = (float)TEST_BIT(definition->flags, _water_ripple_pendulum_bit);
-            ripple->flag_foam = (float)TEST_BIT(definition->flags, _water_ripple_foam_bit);
-            ripple->flag_foam_game_unit = (float)TEST_BIT(definition->flags, _water_ripple_foam_game_unit_bit);
+            ripple->flag_drift = (float)TEST_BIT(definition->behavior_flag, _water_ripple_drift_bit);
+            ripple->flag_pendulum = (float)TEST_BIT(definition->behavior_flag, _water_ripple_pendulum_bit);
+            ripple->flag_foam = (float)TEST_BIT(definition->behavior_flag, _water_ripple_foam_bit);
+            ripple->flag_foam_game_unit = (float)TEST_BIT(definition->behavior_flag, _water_ripple_foam_game_unit_bit);
             ripple->func_rise = (float)definition->rise_function;
             ripple->func_descend = (float)definition->descend_function;
             ripple->func_pattern = (float)definition->pattern_function;
@@ -1659,7 +1659,7 @@ extern "C" void water_renderer_handle_interaction_events(unsigned long event_cou
         {
             ripple->life = -1.0f;
         }
-        event->type = NONE;
+        event->water_ripple_definition_index = NONE;
     }
     c_rasterizer_vertex_buffer_factory_interface::unlock(&g_water_ripple_event_vertex_buffers[next_buffer_index]);
 

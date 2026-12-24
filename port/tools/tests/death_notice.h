@@ -39,7 +39,7 @@ struct c_player_with_unit_iterator {
     struct { s_data_array *data; long absolute_index,index; } iterator;
     bool next() { return false; }
 };
-struct weapon_definition { long animation_weapon_class; };
+struct weapon_definition { long weapon_class_name; };
 struct Tag { weapon_definition *definition; } global_tag_instances[1];
 bool notifications_kill_unit_is_action(s_object_header *) { return false; }
 constexpr int _unit_seat_driver_bit=0;

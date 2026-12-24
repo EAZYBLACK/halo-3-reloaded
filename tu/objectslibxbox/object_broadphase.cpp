@@ -454,8 +454,8 @@ float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_br
 void object_calculate_broadphase_aabb(long object_index, phys_aabb *aabb)
 {
     object_datum *object = object_broadphase_aabb_datum(object_index);
-    const real_point3d *center = &object->bounding_sphere_center;
-    float radius = object->bounding_sphere_radius;
+    const real_point3d *center = &object->attached_bounds_center;
+    float radius = object->attached_bounds_radius;
     aabb->m_min_limit.set(center->x - radius, center->y - radius, center->z - radius, 0.0f);
     aabb->m_max_limit.set(center->x + radius, center->y + radius, center->z + radius, 0.0f);
 }

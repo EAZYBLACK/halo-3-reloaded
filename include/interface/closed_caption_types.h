@@ -8,9 +8,9 @@
 struct s_closed_caption_entry
 {
     short flags;
-    short start_y;
-    long string_identifier;
-    unsigned long creation_time;
+    short vertical_position;
+    long sound_definition_index;
+    unsigned long entry_time_milliseconds;
 };
 
 struct s_closed_caption_globals
@@ -22,7 +22,7 @@ struct s_closed_caption_globals
 };
 
 typedef char closed_caption_entry_size[(sizeof(s_closed_caption_entry) == 12) ? 1 : -1];
-typedef char closed_caption_entry_time_offset[(offsetof(s_closed_caption_entry, creation_time) == 8) ? 1 : -1];
+typedef char closed_caption_entry_time_offset[(offsetof(s_closed_caption_entry, entry_time_milliseconds) == 8) ? 1 : -1];
 typedef char closed_caption_globals_size[(sizeof(s_closed_caption_globals) == 72) ? 1 : -1];
 typedef char closed_caption_globals_entries_offset[(offsetof(s_closed_caption_globals, captions) == 12) ? 1 : -1];
 

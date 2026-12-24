@@ -11,10 +11,10 @@ typedef char main_status_value_size[(sizeof(s_main_status_value) == 768) ? 1 : -
 struct s_main_flag_state;
 struct s_main_crash_report_globals
 {
-    char spare_before_user_input[2];
-    char user_input[1024];
-    bool user_input_available;
-    bool finished;
+    char end_count[2];
+    char buffer[1024];
+    bool upload_in_progress;
+    bool upload_completed;
 };
 class c_interlocked_long;
 

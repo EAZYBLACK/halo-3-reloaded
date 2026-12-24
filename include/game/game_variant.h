@@ -30,7 +30,6 @@ class c_game_variant {
 public:
     union {
         long m_game_engine_index;
-        long engine_type;
         long game_engine_index;
     };
     // Four-byte packing keeps the storage union aligned as before: the
@@ -139,7 +138,7 @@ public:
     }
     __forceinline bool has_teams() const { return (m_variant_storage[0x100 + sizeof(void *) - 4] & 1) != 0; }
     __forceinline void initialize() {
-        engine_type = 0;
+        m_game_engine_index = 0;
         memset(variant_storage, 0, sizeof(variant_storage));
         memset(variant_storage, 0, sizeof(variant_storage));
     }

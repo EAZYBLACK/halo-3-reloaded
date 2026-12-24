@@ -243,7 +243,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                             string_list_get_normal_string(runtime->multiplayer_text.index, 232, &round_count_format);
                             long player_index = -1;
                             if (user_index != -1)
-                                player_index = tls_player_mapping_globals()->player_indices[user_index];
+                                player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                             ::build_multiplayer_string(player_index, (wchar_t const *)(round_count_format.m_string),
                                 0, 256, (wchar_t *)(buffer));
                             result = true;
@@ -266,7 +266,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                     s_hud_state_entry *entry = (s_hud_state_entry *)tag_block_get_element_with_size(
                         &runtime->state_responses, g_local_game_engine_globals->player_states[user_index].state_response_index, sizeof(s_hud_state_entry));
                     if (user_index != -1) {
-                        long player_index = tls_player_mapping_globals()->player_indices[user_index];
+                        long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                         long state_index = -1;
                         if (player_index != -1)
                             state_index = game_engine_get_player_state_index(player_index);
@@ -297,7 +297,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                             &state_entry_format);
                         long player_index = -1;
                         if (user_index != -1)
-                            player_index = tls_player_mapping_globals()->player_indices[user_index];
+                            player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                         ::build_multiplayer_string(player_index, (wchar_t const *)(state_entry_format.m_string),
                             0, 256, (wchar_t *)(buffer));
                         result = true;

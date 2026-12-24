@@ -185,7 +185,7 @@ static __forceinline void visibility_collection_structure_region_bitvector_add_i
 }
 static __forceinline long visibility_collection_structure_region_bitvector_new(short region_index)
 {
-    long index = c_visible_items::get_global_items().instance_visibility_bit_count++;
+    long index = c_visible_items::get_global_items().visibility_region_cluster_bitvector_count++;
     if (index >= 0 && index < 512) {
         c_visible_items::get_global_items().region_cluster_bitvectors[index][0] =
         c_visible_items::get_global_items().region_cluster_bitvectors[index][1] =
@@ -222,13 +222,13 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                 const s_render_geometry *geometry = visibility_collection_structure_region_geometry_get(bsp_index);
                 if (bsp_cluster->mesh_index >= 0 && bsp_cluster->mesh_index < geometry->meshes.count) {
                     m_input->visible_cluster_bits[bsp_index][cluster->cluster_index >> 5] |= 1 << (cluster->cluster_index & 31);
-                    m_input->visible_cluster_region[cluster->bsp_index][cluster->cluster_index] = (unsigned char)region_index;
+                    m_input->cluster_to_visibility_cluster_lookup[cluster->bsp_index][cluster->cluster_index] = (unsigned char)region_index;
                     long cluster_entry_index = items.clusters.add();
                     if (cluster_entry_index != -1) {
                             s_visible_clusters *visible_cluster = &items.clusters[cluster_entry_index];
                             visible_cluster->flags = 3;
                             visible_cluster->cluster_reference = cluster->cluster_reference;
-                            visible_cluster->pad4 = 0;
+                            visible_cluster->zone_index = 0;
                             visible_cluster->region_cluster = region_index;
                             visible_cluster->mesh_index = bsp_cluster->mesh_index;
                             visible_cluster->part_bitvector = 0;
@@ -246,7 +246,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                     if (list_index != -1) {
                                     s_visible_instance_list *list = &items.instance_lists[list_index];
                                     list->cluster_reference = cluster->cluster_reference;
-                                    list->unknown = 0;
+                                    list->zone_index = 0;
                                     list->subpart_index = subpart_index;
                                     list->first_instance = items.instances.count;
                                     list->instance_count = 0;
@@ -480,7 +480,7 @@ float c_visibility_collection::compute_instance_alpha(structure_instanced_geomet
  if(structure->fade_start>0 && structure->fade_start>structure->fade_end){fade_start=structure->fade_start;fade_end=structure->fade_end;}
  if(geometry->fade_start>0 && geometry->fade_start>=geometry->fade_end){fade_start=geometry->fade_start;fade_end=geometry->fade_end;}
  if(fade_start>0 && fade_start>=fade_end){
-  float scale=PIN(g_player_render_tuning.instance_fade_scale,0.001f,1.0f);
+  float scale=PIN(g_player_render_tuning.instance_fade_modifier,0.001f,1.0f);
   if(view){
    float fade_range=(float)(fade_start-fade_end);
    long diameter=(long)render_camera_compute_projected_diameter(view->get_render_projection(),

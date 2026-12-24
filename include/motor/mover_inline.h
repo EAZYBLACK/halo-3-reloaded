@@ -8,7 +8,7 @@
 static __forceinline long mover_get_motor_program(long unit_index)
 {
     unit_datum *unit = (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
-    return *(long *)((char *)unit + unit->unit.motor_program_offset);
+    return *(long *)((char *)unit + unit->unit.motor_state_offset);
 }
 
 static __forceinline bool mover_has_variable_camera_up(long unit_index)

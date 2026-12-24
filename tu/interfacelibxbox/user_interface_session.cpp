@@ -1116,7 +1116,7 @@ bool user_interface_squad_can_user_join(long user_index)
   if (result == true)
   {
     if (user_index != -1)
-      return g_network_session_interface_globals.users[user_index].state != 1;
+      return g_network_session_interface_globals.users[user_index].user_state != 1;
   }
   return result;
 }
@@ -1442,10 +1442,10 @@ extern "C" void user_interface_session_update_string_verification()
       else
       {
         c_static_wchar_string<1024> text;
-        bool name_valid = !task_slot.name.length() || task->m_string_verified[0];
+        bool name_valid = !task_slot.name.length() || task->m_results[0];
         bool description_valid =
             !static_cast<long>(content_item_get_string_length(reinterpret_cast<const unsigned short *>(task_slot.description.m_string))) ||
-            task->m_string_verified[1];
+            task->m_results[1];
         if (index == 0)
         {
           bool error_posted = false;
@@ -1538,16 +1538,16 @@ extern "C" void user_interface_session_update_string_verification()
             s_saved_film_description film = *source;
             if (name_valid)
             {
-              memset(film.name, 0, sizeof(film.name));
-              ustrnzcpy(film.name, task_slot.name.m_string, 16);
+              memset(film.film_name, 0, sizeof(film.film_name));
+              ustrnzcpy(film.film_name, task_slot.name.m_string, 16);
             }
             else
             {
               user_interface_session_post_verification_error(0x20034);
               if (user_interface_session_global_string(0x10313, &text))
               {
-                memset(film.name, 0, sizeof(film.name));
-                ustrnzcpy(film.name, text.m_string, 128);
+                memset(film.film_name, 0, sizeof(film.film_name));
+                ustrnzcpy(film.film_name, text.m_string, 128);
                 name_valid = true;
               }
             }
@@ -1588,7 +1588,7 @@ extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *sour
             user_interface_session_global_string(0x1031c, &description))
         {
           g_user_interface_content_globals.tasks[0].name.set(
-              ((const c_game_engine_base_variant *)source->m_variant_storage)->m_metadata.name);
+              ((const c_game_engine_base_variant *)source->m_variant_storage)->m_metadata.display_name);
           ::utf8_string_to_wchar_string((utf8 const *)((const c_game_engine_base_variant *)source->m_variant_storage)->m_metadata.description,
         g_user_interface_content_globals.tasks[0].description.m_string,
         128,
@@ -1603,7 +1603,7 @@ extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *sour
       }
       else
       {
-        e_game_engine_type type = (e_game_engine_type)source->engine_type;
+        e_game_engine_type type = (e_game_engine_type)source->m_game_engine_index;
         if (c_gui_game_variant_selected_item::get_game_engine_item_count(type) > 0)
           game_engine_tag_defined_variant_get_built_in_variant(type, 0, &variant);
         else
@@ -1644,7 +1644,7 @@ extern "C" unsigned char user_interface_squad_set_map_variant(const c_map_varian
       if (user_interface_session_global_string(0x10323, &name) &&
           user_interface_session_global_string(0x10324, &description))
       {
-        g_user_interface_content_globals.tasks[1].name.set(source->metadata.name);
+        g_user_interface_content_globals.tasks[1].name.set(source->metadata.display_name);
         ::utf8_string_to_wchar_string((utf8 const *)source->metadata.description,
         g_user_interface_content_globals.tasks[1].description.m_string,
         128,
@@ -1706,10 +1706,10 @@ extern "C" bool user_interface_squad_set_film(const s_saved_film_description *so
         c_static_wchar_string<1024> name;
         if (user_interface_session_global_string(0x10314, &name))
         {
-          g_user_interface_content_globals.tasks[2].name.set(source->name);
+          g_user_interface_content_globals.tasks[2].name.set(source->film_name);
           g_user_interface_content_globals.tasks[2].description.set(L"");
-          memset(film.name, 0, sizeof(film.name));
-          ustrnzcpy(film.name, name.m_string, 128);
+          memset(film.film_name, 0, sizeof(film.film_name));
+          ustrnzcpy(film.film_name, name.m_string, 128);
           g_user_interface_content_globals.tasks[2].state = 1;
           result = true;
         }

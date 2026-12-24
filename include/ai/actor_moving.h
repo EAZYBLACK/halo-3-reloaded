@@ -65,7 +65,7 @@ public:
     __forceinline void set(e_destination_flags flag) { set(flag, true); }
     __forceinline void set(e_destination_flags flag, bool value) { flags.set(flag, value); }
 
-    short type;
+    short m_destination_type;
     c_flags<e_destination_flags, short, k_destination_flags_count> flags;
     union                                         // 0x04 per type (March clear() memsets each member)
     {

@@ -8,7 +8,7 @@
 struct s_mesh_instance_bucket
 {
     unsigned short mesh_index;
-    char alignment[2];
+    char definition_index[2];
     c_typed_tag_block<unsigned short> instances;
 };
 

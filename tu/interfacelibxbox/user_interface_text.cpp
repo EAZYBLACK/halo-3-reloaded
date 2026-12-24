@@ -421,14 +421,14 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
     memset(&level, 0, sizeof(level));
     e_campaign_id campaign_id;
     e_map_id map_id;
-    if (!level.display_name[0] && network_life_cycle_session_get_map(&campaign_id, &map_id))
+    if (!level.name[0] && network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         if (campaign_id != -1)
             levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level);
         else
             levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level);
     }
-    if (!level.display_name[0])
+    if (!level.name[0])
     {
         const s_user_interface_globals *session = &g_user_interface_globals;
         long campaign = session->campaign_id.peek();
@@ -436,8 +436,8 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
         if (campaign != -1 && map != -1)
             levels_try_and_get_datum(g_level_globals.map_levels, map, (s_datum *)&level);
     }
-    if (level.display_name[0])
-        g_last_known_session_state.map_name.set(level.display_name);
+    if (level.name[0])
+        g_last_known_session_state.map_name.set(level.name);
     string->set(g_last_known_session_state.map_name.get_string());
 }
 
@@ -448,7 +448,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *string)
     levels_map_datum map;
     if (levels_try_and_get_datum(g_level_globals.map_levels,
             map_id, (s_datum *)&map))
-        progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.name), _cache_file_progress_completed);
+        progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.scenario_file), _cache_file_progress_completed);
     string->print(L"%d", (long)(progress * 100.0f));
 }
 
@@ -602,7 +602,7 @@ void parse_coop_level_name(long user_index, e_utf32 character, c_static_wchar_st
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
         if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, (s_datum *)&level))
-            string->set(level.display_name);
+            string->set(level.name);
     }
 }
 
@@ -903,9 +903,9 @@ extern "C" bool user_interface_text_get_map_name(long user_index, wchar_t *outpu
     c_static_wchar_string<1024> text;
     const c_map_variant *map_variant =
         (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
-    if (map_variant != 0 && wcslen(map_variant->m_metadata.name) != 0)
+    if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
     {
-        text.set(map_variant->m_metadata.name);
+        text.set(map_variant->m_metadata.display_name);
     }
     else
     {
@@ -914,7 +914,7 @@ extern "C" bool user_interface_text_get_map_name(long user_index, wchar_t *outpu
         levels_map_datum level;
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
             && levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
-            text.set(level.display_name);
+            text.set(level.name);
     }
     unsigned long count = capacity;
     if (count > 1024)
@@ -1013,8 +1013,8 @@ void user_interface_text_fit_single_line(s_user_interface_text_render_data *data
 
     // Mirror the first glyph's bearing on the right and allow for pixel rounding.
     const float mirrored_span = (float)ink.x0 + (float)ink.x1 + 2.0f;
-    if (mirrored_span * data->scale > available)
-        data->scale = available / mirrored_span;
+    if (mirrored_span * data->glyph_scale > available)
+        data->glyph_scale = available / mirrored_span;
 }
 #endif
 
@@ -1187,7 +1187,7 @@ extern "C" void user_interface_text_render(const s_user_interface_text_render_da
     const real_point2d *origin = &data->rotation_origin;
     user_interface_text_apply_origin(&rasterizer_draw, origin);
     rasterizer_draw.set_rotation(data->rotation);
-    draw.m_scale = data->scale;
+    draw.m_scale = data->glyph_scale;
     user_interface_text_set_real_bounds(&draw, &bounds, &clip);
     draw.m_flags.set(c_draw_string::_text_flag_precache, true);
 
@@ -1221,7 +1221,7 @@ extern "C" void user_interface_text_render(const s_user_interface_text_render_da
             if (draw.compute_wchar_string_bounds(&cache, right_text, &right_px_bounds, 0) &&
                 right_px_bounds.x1 > right_px_bounds.x0)
             {
-                float max_left_x1 = (float)right_px_bounds.x0 - 12.0f * data->scale;
+                float max_left_x1 = (float)right_px_bounds.x0 - 12.0f * data->glyph_scale;
                 if (max_left_x1 < bounds.x0)
                     max_left_x1 = bounds.x0;
                 if (max_left_x1 < left_bounds.x1)

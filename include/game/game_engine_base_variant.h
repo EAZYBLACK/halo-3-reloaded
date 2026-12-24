@@ -199,7 +199,7 @@ public:
     void set(const s_game_engine_base_variant_definition *definition, bool force);
     void get_game_engine_name(c_static_wchar_string<1024> *name) const;
     void get_game_engine_description(c_static_wchar_string<1024> *description) const;
-    const wchar_t *get_name() const { return m_metadata.name; }
+    const wchar_t *get_name() const { return m_metadata.display_name; }
     // The metadata stores the description as UTF-8 text.
     const wchar_t *get_description() const;
     void set_name(const wchar_t *name);

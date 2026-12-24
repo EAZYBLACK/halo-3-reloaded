@@ -26,33 +26,33 @@ enum e_effect_definition_flags
 };
 struct s_effect_definition {
     c_flags_no_init<e_effect_definition_flags, unsigned long, 32> flags;
-    unsigned long seed;
-    float maximum_separation;
-    float minimum_separation;
+    unsigned long user_random;
+    float overlap_threshold;
+    float continue_threshold;
     float death_delay;
-    unsigned char limit_type;
+    unsigned char priority;
     char : 8;
     char : 8;
     char : 8;
-    short loop_start_event;
+    short loop_start_index;
     float danger_radius;
     s_tag_block locations;
     s_tag_block events;
     s_tag_reference sound;
     signed char location;
-    unsigned char sound_scale_source;
-    float minimum_distance;
-    float maximum_distance;
-    float lightprobe_fade_time;
+    unsigned char looping_sound_event_index;
+    float always_play_distance;
+    float never_play_distance;
+    float lightprobe_death_delay;
     float local_space_death_delay;
     s_tag_block conical_distribution;
 };
 struct s_effect_conical_distribution
 {
-    short angular_count;
-    short radial_count;
+    short yaw_count;
+    short pitch_count;
     float exponent;
-    float maximum;
+    float spread;
 };
 struct event_datum {            // 20 bytes
     short identifier;
@@ -69,7 +69,7 @@ typedef char event_datum_size[(sizeof(event_datum) == 0x14) ? 1 : -1];
 
 #if defined(_XBOX)
 typedef char s_effect_definition_sound_offset[(offsetof(s_effect_definition, sound) == 0x38) ? 1 : -1];
-typedef char s_effect_definition_minimum_distance_offset[(offsetof(s_effect_definition, minimum_distance) == 0x4c) ? 1 : -1];
+typedef char s_effect_definition_always_play_distance_offset[(offsetof(s_effect_definition, always_play_distance) == 0x4c) ? 1 : -1];
 typedef char s_effect_definition_danger_radius_offset[(offsetof(s_effect_definition, danger_radius) == 0x1c) ? 1 : -1];
 typedef char s_effect_definition_size[(sizeof(s_effect_definition) == 0x68) ? 1 : -1];
 #endif

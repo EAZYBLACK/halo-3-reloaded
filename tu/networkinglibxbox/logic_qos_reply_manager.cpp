@@ -349,8 +349,8 @@ void c_live_service_qos_manager::update()
                 network_bandwidth_notify_live_service_qos_measurement(&self->live_service_qos);
                 online_presence_user_slot(0).quality_valid = true;
                 memcpy(&online_presence_user_slot(0).quality, &self->live_service_qos, sizeof(self->live_service_qos));
-                online_presence_user_slot(0).nat_flags_a = bandwidth_globals_get()->bandwidth;
-                online_presence_user_slot(0).nat_flags_b = bandwidth_globals_get()->capacity;
+                online_presence_user_slot(0).nat_flags_a = bandwidth_globals_get()->estimated_bps;
+                online_presence_user_slot(0).nat_flags_b = bandwidth_globals_get()->estimated_max_machine_count;
                 self->flags.set(1, true);
                 self->flags.set(2, false);
             }

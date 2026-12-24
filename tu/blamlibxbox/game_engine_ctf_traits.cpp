@@ -292,14 +292,14 @@ void c_game_engine_ctf_variant::initialize()
     m_miscellaneous_options.set_teams_enabled(true);
     m_flags.clear();
     m_flags.set(_flag_at_home_to_score_bit, false);
-    m_option_a = (e_ctf_option_a)(1);
-    m_option_b = (e_ctf_option_b)(0);
-    m_option_c = (e_ctf_option_c)(0);
-    m_option_f = 5;
-    m_option_e = 0;
-    m_option_g = 30;
-    m_option_d = 5;
-    m_carrier_traits.clear();
+    m_home_flag_waypoint = (e_ctf_option_a)(1);
+    m_game_type = (e_ctf_option_b)(0);
+    m_respawn = (e_ctf_option_c)(0);
+    m_score_to_win = 5;
+    m_sudden_death_time = 0;
+    m_flag_reset_time = 30;
+    m_touch_return_time = 5;
+    m_carrier_player_traits.clear();
 }
 
 // @address 0x27a1b8 ?validate@c_game_engine_ctf_variant@@UAAXXZ
@@ -314,14 +314,14 @@ void c_game_engine_ctf_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
     packet->write_bool("ctf-flag-at-home-to-score", m_flags.test(_flag_at_home_to_score_bit));
-    packet->write_integer("ctf-home-flag-waypoint", m_option_a, 2);
-    packet->write_integer("ctf-game-type", m_option_b, 2);
-    packet->write_integer("ctf-respawn", m_option_c, 2);
-    packet->write_integer("ctf-score-to-win", m_option_f, 6);
-    packet->write_integer("ctf-sudden-death-time", m_option_e & 0x1ff, 9);
-    packet->write_integer("ctf-flag-reset-time", m_option_g, 9);
-    packet->write_integer("ctf-touch-return-time", m_option_d & 63, 6);
-    m_carrier_traits.encode(packet);
+    packet->write_integer("ctf-home-flag-waypoint", m_home_flag_waypoint, 2);
+    packet->write_integer("ctf-game-type", m_game_type, 2);
+    packet->write_integer("ctf-respawn", m_respawn, 2);
+    packet->write_integer("ctf-score-to-win", m_score_to_win, 6);
+    packet->write_integer("ctf-sudden-death-time", m_sudden_death_time & 0x1ff, 9);
+    packet->write_integer("ctf-flag-reset-time", m_flag_reset_time, 9);
+    packet->write_integer("ctf-touch-return-time", m_touch_return_time & 63, 6);
+    m_carrier_player_traits.encode(packet);
 }
 
 void c_game_engine_ctf_variant::custom_team_score_stats(long team_index, long old_score, long new_score) const
@@ -345,36 +345,36 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
     unsigned long option_a = packet->read_integer("ctf-home-flag-waypoint", 2);
     if (option_a <= 3)
     {
-        m_option_a = (e_ctf_option_a)((signed char)option_a);
+        m_home_flag_waypoint = (e_ctf_option_a)((signed char)option_a);
     }
     else
     {
-        m_option_a = (e_ctf_option_a)(1);
+        m_home_flag_waypoint = (e_ctf_option_a)(1);
     }
     unsigned long option_b = packet->read_integer("ctf-game-type", 2);
     if (option_b <= 2)
     {
-        m_option_b = (e_ctf_option_b)((signed char)option_b);
+        m_game_type = (e_ctf_option_b)((signed char)option_b);
     }
     else
     {
-        m_option_b = (e_ctf_option_b)(0);
+        m_game_type = (e_ctf_option_b)(0);
     }
     unsigned long option_c = packet->read_integer("ctf-respawn", 2);
     if (option_c <= 3)
     {
-        m_option_c = (e_ctf_option_c)((signed char)option_c);
+        m_respawn = (e_ctf_option_c)((signed char)option_c);
     }
     else
     {
-        m_option_c = (e_ctf_option_c)(0);
+        m_respawn = (e_ctf_option_c)(0);
     }
     short option_f = (short)packet->read_integer("ctf-score-to-win", 6);
     if (option_f < 0 || option_f > 50)
     {
         option_f = 5;
     }
-    m_option_f = option_f;
+    m_score_to_win = option_f;
     long option_e_bits = packet->read_integer("ctf-sudden-death-time", 9);
     if ((option_e_bits & 0x100u) != 0)
     {
@@ -383,23 +383,23 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
     short option_e = (short)option_e_bits;
     if (option_e < -1 || option_e > 300)
     {
-        m_option_e = 0;
+        m_sudden_death_time = 0;
     }
     else
     {
-        m_option_e = option_e;
+        m_sudden_death_time = option_e;
     }
     short option_g = (short)packet->read_integer("ctf-flag-reset-time", 9);
     if (option_g < 0 || option_g > 300)
     {
         option_g = 30;
     }
-    m_option_g = option_g;
+    m_flag_reset_time = option_g;
     long option_d = packet->read_integer("ctf-touch-return-time", 6);
     if ((option_d & 32u) != 0)
     {
         option_d |= -64;
     }
-    m_option_d = (unsigned short)option_d;
-    m_carrier_traits.decode(packet);
+    m_touch_return_time = (unsigned short)option_d;
+    m_carrier_player_traits.decode(packet);
 }

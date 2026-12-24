@@ -184,11 +184,11 @@ public:
     struct s_listener_link
     {
         __forceinline s_listener_link(c_cache_file_tag_resource_runtime_listener_storage *listener) :
-            m_address(NULL), m_size(0), m_flush_view(NULL), m_listener(listener)
+            m_handle(NULL), m_size(0), m_flush_view(NULL), m_listener(listener)
         {
         }
 
-        void *m_address;
+        void *m_handle;
         long m_size;
         s_cache_file_tag_resource_external_access_flush_view *m_flush_view;
         c_cache_file_tag_resource_runtime_listener_storage *m_listener;

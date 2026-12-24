@@ -344,7 +344,7 @@ bool c_game_engine_ctf_variant::can_be_cast_to(e_game_engine_type engine_type, c
 
 long c_game_engine_ctf_variant::get_score_to_win_round() const
 {
-    return m_option_f;
+    return m_score_to_win;
 }
 
 // March game_options.obj calls get_score_to_win(); m_score_to_win sits at ctf's m_option_f
@@ -470,8 +470,8 @@ bool c_game_engine_sandbox_variant::can_be_cast_to(e_game_engine_type engine_typ
 // @address 0x1d26a8 ?encode@c_game_variant@@QBAXPAVc_bitstream@@@Z
 void c_game_variant::encode(c_bitstream *packet) const
 {
-    packet->write_integer("variant-game-engine-index", engine_type, 4);
-    if (engine_type != 0) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
+    packet->write_integer("variant-game-engine-index", m_game_engine_index, 4);
+    if (m_game_engine_index != 0) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
 }
 
 // 0x1c28d8: the variant read back from a packet (c_game_variant::encode writes it)
@@ -518,7 +518,7 @@ extern "C" long game_variant_get_size(const c_game_variant *variant, long engine
 #else
     const long vptr_extra = 0;
 #endif
-    switch (variant->engine_type) {
+    switch (variant->m_game_engine_index) {
     case 0: return 0x1b0 + vptr_extra;
     case 1:
     case 4: return 0x1d8 + vptr_extra;
@@ -537,11 +537,11 @@ extern "C" long game_variant_get_size(const c_game_variant *variant, long engine
 
 bool c_game_variant::get_rules_are_symmetric() const
 {
-  switch (engine_type) {
+  switch (m_game_engine_index) {
   case 9:
     return ((const c_game_engine_assault_variant *)variant_storage)->m_game_type != 1;
   case 1:
-    return ((const c_game_engine_ctf_variant *)variant_storage)->m_option_b != 1;
+    return ((const c_game_engine_ctf_variant *)variant_storage)->m_game_type != 1;
   case 7:
   case _game_engine_infection:
     return false;
@@ -618,11 +618,11 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     case _game_engine_ctf:
     {
         auto &ctf = game_options_blf_mode<c_game_engine_ctf_variant>(variant);
-        game_options_blf_swap(ctf.m_option_d);
-        game_options_blf_swap(ctf.m_option_e);
-        game_options_blf_swap(ctf.m_option_f);
-        game_options_blf_swap(ctf.m_option_g);
-        game_options_blf_swap_traits(ctf.m_carrier_traits);
+        game_options_blf_swap(ctf.m_touch_return_time);
+        game_options_blf_swap(ctf.m_sudden_death_time);
+        game_options_blf_swap(ctf.m_score_to_win);
+        game_options_blf_swap(ctf.m_flag_reset_time);
+        game_options_blf_swap_traits(ctf.m_carrier_player_traits);
         break;
     }
     case _game_engine_slayer:
@@ -9790,10 +9790,10 @@ bool c_game_variant::is_equal_to(const c_game_variant *other) const
 void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine_type game_engine_index)
 {
     if (game_engine_index >= _game_engine_base_variant && game_engine_index < k_game_engine_type_count)
-        engine_type = game_engine_index;
+        m_game_engine_index = game_engine_index;
     else
-        engine_type = _game_engine_base_variant;
-    switch (engine_type)
+        m_game_engine_index = _game_engine_base_variant;
+    switch (m_game_engine_index)
     {
     case _game_engine_base_variant:
         new (variant_storage) c_game_engine_base_variant();
@@ -9841,8 +9841,8 @@ extern "C" void game_variant_set_from(c_game_variant *variant, const c_game_vari
     if (variant == source)
         return;
 #endif
-    variant->recreate_variant_vtable_for_game_engine_index((e_game_engine_type)source->engine_type);
-    long size = game_variant_get_size(variant, source->engine_type);
+    variant->recreate_variant_vtable_for_game_engine_index((e_game_engine_type)source->m_game_engine_index);
+    long size = game_variant_get_size(variant, source->m_game_engine_index);
 #ifdef HALO3_64BIT
     memcpy(variant_layout::fields(variant), variant_layout::fields(source), size - variant_layout::k_live_slot);
 #else
@@ -9925,9 +9925,9 @@ extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_ga
         char author[16];
     } scratch;
     char description[128];
-    ustrnzcpy_inline(scratch.name, base_variant->m_metadata.name, 16);
-    memset(base_variant->m_metadata.name, 0, sizeof(metadata->name));
-    ustrnzcpy_inline(base_variant->m_metadata.name, scratch.name, 16);
+    ustrnzcpy_inline(scratch.name, base_variant->m_metadata.display_name, 16);
+    memset(base_variant->m_metadata.display_name, 0, sizeof(metadata->display_name));
+    ustrnzcpy_inline(base_variant->m_metadata.display_name, scratch.name, 16);
     csstrnzcpy(description, base_variant->m_metadata.description, 128);
     memset(base_variant->m_metadata.description, 0, sizeof(metadata->description));
     csstrnzcpy(base_variant->m_metadata.description, description, 128);

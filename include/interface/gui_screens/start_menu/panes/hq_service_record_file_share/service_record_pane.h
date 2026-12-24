@@ -37,12 +37,12 @@ class c_gui_insignia_data : public c_gui_ordered_data
 public:
     __forceinline c_gui_insignia_data(c_gui_data *training, c_gui_data *spartan, c_gui_data *officer, c_gui_data *campaign)
     {
-        m_data[0] = training;
-        m_data[1] = spartan;
-        m_data[2] = officer;
-        m_data[3] = campaign;
+        m_insignia_data[0] = training;
+        m_insignia_data[1] = spartan;
+        m_insignia_data[2] = officer;
+        m_insignia_data[3] = campaign;
         for (long i = 0; i < 4; ++i)
-            m_selected_items[i] = -1;
+            m_insignia_index[i] = -1;
     }
 
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -55,7 +55,7 @@ public:
     {
         long result = -1;
         if (VALID_INDEX(element_handle, 4))
-            result = m_data[element_handle]->get_name();
+            result = m_insignia_data[element_handle]->get_name();
         return result;
     }
     __forceinline bool get_sprite_frame(long element_handle, long *frame)
@@ -69,7 +69,7 @@ public:
     {
         bool result = false;
         if (VALID_INDEX(element_handle, 4))
-            result = name == m_data[element_handle]->get_name();
+            result = name == m_insignia_data[element_handle]->get_name();
         return result;
     }
 
@@ -78,8 +78,8 @@ protected:
 
 public:
     long m_category;
-    c_gui_data *m_data[4];
-    long m_selected_items[4];
+    c_gui_data *m_insignia_data[4];
+    long m_insignia_index[4];
 };
 
 #endif

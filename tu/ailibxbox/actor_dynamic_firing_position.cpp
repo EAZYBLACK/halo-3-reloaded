@@ -292,7 +292,7 @@ void actor_dynamic_firing_set_support_object(long actor_index, long object_index
             dynamic_firing_set_discard(actor_index);
         }
         actor->support_object_index = object_index;
-        actor->support_index = 0;
+        actor->dynamic_firing_set_support_object_inaccessible_ticks = 0;
     }
 }
 
@@ -634,7 +634,7 @@ extern "C" bool dynamic_firing_set_find_and_attach(
                         object_marker *marker = &markers[point_index];
                         long marker_index = point_index;
                         if (context->evaluate_danger)
-                            vector_from_points3d(&marker->matrix.position, &context->target_position, &direction);
+                            vector_from_points3d(&marker->matrix.position, &context->target_point, &direction);
                         else if (context->direction_preference_valid)
                             direction = context->direction_preference_vector;
                         else
@@ -705,7 +705,7 @@ void actor_dynamic_firing_positions_update(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->root_vehicle_index == -1
         && actor->attached_vehicle_index != -1
-        && actor->vehicle_desire >= 2
+        && actor->attachment_status >= 2
         && actor->support_object_index != actor->attached_vehicle_index)
     {
         actor_dynamic_firing_set_support_object(actor_index, actor->attached_vehicle_index);
@@ -723,7 +723,7 @@ void actor_dynamic_firing_positions_update(long actor_index)
                 actor->dynamic_firing_set_index != -1);
             if (valid)
             {
-                actor->support_index = 0;
+                actor->dynamic_firing_set_support_object_inaccessible_ticks = 0;
                 if (actor->dynamic_firing_set_index == -1)
                 {
                     long firing_set_index = dynamic_firing_set_find(actor->support_object_index, 0);
@@ -740,10 +740,10 @@ void actor_dynamic_firing_positions_update(long actor_index)
 
                     if (firing_set_index != -1)
                     {
-                        long delay = actor->squad_seek_ticks + game_seconds_to_ticks_integer(5);
+                        long delay = actor->squad_adoption_timeout + game_seconds_to_ticks_integer(5);
                         long zero = 0;
                         long maximum = game_seconds_to_ticks_integer(8);
-                        actor->squad_seek_ticks = (short)firing_position_minimum(firing_position_maximum(delay,
+                        actor->squad_adoption_timeout = (short)firing_position_minimum(firing_position_maximum(delay,
                             zero), maximum);
                     }
                     else
@@ -764,11 +764,11 @@ void actor_dynamic_firing_positions_update(long actor_index)
 
                 if (actor->support_object_index != actor->attached_vehicle_index)
                 {
-                    actor->support_index++;
-                    if (game_ticks_to_seconds(actor->support_index) > 5.0f)
+                    actor->dynamic_firing_set_support_object_inaccessible_ticks++;
+                    if (game_ticks_to_seconds(actor->dynamic_firing_set_support_object_inaccessible_ticks) > 5.0f)
                     {
                         actor_dynamic_firing_set_support_object(actor_index, -1);
-                        actor->squad_seek_ticks = 0;
+                        actor->squad_adoption_timeout = 0;
                     }
                 }
             }

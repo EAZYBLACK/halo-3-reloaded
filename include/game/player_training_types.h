@@ -26,7 +26,7 @@ private:
 struct s_recent_action                 // 8 bytes
 {
     long time;
-    unsigned short type;
+    unsigned short action;
     short result; // action_submit records the submission result in the final halfword.
 };
 
@@ -60,20 +60,20 @@ struct s_player_training_look_state     // 16 bytes
     unsigned char initialized;
     float yaw;
     float pitch;
-    unsigned char left_seen;
-    unsigned char right_seen;
+    unsigned char enough_left;
+    unsigned char enough_right;
 };
 
 struct s_player_training_move_state     // 16 bytes
 {
     unsigned char initialized;
-    real_point3d position;
+    real_point3d initial_origin;
 };
 
 struct s_player_training_zoom_state     // 8 bytes
 {
     unsigned char initialized;
-    long ticks;
+    long zoom_ticks;
 };
 
 struct s_player_training_entry_data     // 532 bytes (March 460)

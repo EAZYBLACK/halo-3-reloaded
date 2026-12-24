@@ -206,40 +206,40 @@ void c_player_profile_interface::set_joystick_preset(e_joystick_presets value, b
 void c_player_profile_interface::set_unknown_setting_1c(int value, bool dirty)
 {
     if (value < 10) {
-        dirty_or(dirty && value != controls.unknown_setting_1c);
-        controls.unknown_setting_1c = value;
+        dirty_or(dirty && value != controls.look_sensitivity);
+        controls.look_sensitivity = value;
     }
 }
 
 void c_player_profile_interface::set_unknown_setting_20(int value, bool dirty)
 {
     if (value < 2) {
-        dirty_or(dirty && value != camera.unknown_setting_20);
-        camera.unknown_setting_20 = value;
+        dirty_or(dirty && value != camera.attached_horizontal);
+        camera.attached_horizontal = value;
     }
 }
 
 void c_player_profile_interface::set_unknown_setting_24(int value, bool dirty)
 {
     if (value < 2) {
-        dirty_or(dirty && value != camera.unknown_setting_24);
-        camera.unknown_setting_24 = value;
+        dirty_or(dirty && value != camera.panning);
+        camera.panning = value;
     }
 }
 
 void c_player_profile_interface::set_unknown_setting_28(int value, bool dirty)
 {
     if (value < 4) {
-        dirty_or(dirty && value != camera.unknown_setting_28);
-        camera.unknown_setting_28 = value;
+        dirty_or(dirty && value != camera.look_sensitivity);
+        camera.look_sensitivity = value;
     }
 }
 
 void c_player_profile_interface::set_unknown_setting_2c(int value, bool dirty)
 {
     if (value < 4) {
-        dirty_or(dirty && value != camera.unknown_setting_2c);
-        camera.unknown_setting_2c = value;
+        dirty_or(dirty && value != camera.flying_movement);
+        camera.flying_movement = value;
     }
 }
 
@@ -247,8 +247,8 @@ void c_player_profile_interface::set_unknown_setting_2c(int value, bool dirty)
 void c_player_profile_interface::set_unknown_setting_30(int value, bool dirty)
 {
     if (value < 3) {
-        dirty_or(dirty && value != camera.unknown_setting_30);
-        camera.unknown_setting_30 = value;
+        dirty_or(dirty && value != camera.flying_thrust);
+        camera.flying_thrust = value;
     }
 }
 
@@ -257,7 +257,7 @@ void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity value, 
 {
     if (value < 4) {
         dirty_or(dirty && value != get_look_sensitivity());
-        campaign.look_sensitivity = value;
+        campaign.current_difficulty = value;
     }
 }
 
@@ -273,8 +273,8 @@ void c_player_profile_interface::set_last_campaign_map_played_absolute_index(sho
 bool c_player_profile_interface::get_unknown_level_flag_40(long table, long level, e_campaign_difficulty_level difficulty) const
 {
     bool result = false;
-    if ((level == -1 || level >= 0 && level < sizeof(campaign.map_completed_flags[table])) && difficulty >= 0 && difficulty < 4)
-        result = level != -1 ? (campaign.map_completed_flags[table][level] & (1 << difficulty)) != 0 : false;
+    if ((level == -1 || level >= 0 && level < sizeof(campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
+        result = level != -1 ? (campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
     return result;
 }
 
@@ -285,9 +285,9 @@ void c_player_profile_interface::set_unknown_level_flag_40(long table, long leve
     {
         dirty_or(notify && value != get_unknown_level_flag_40(table, level, difficulty));
         if (value)
-            campaign.map_completed_flags[table][level] |= 1 << difficulty;
+            campaign.map_difficulties_completed[table][level] |= 1 << difficulty;
         else
-            campaign.map_completed_flags[table][level] &= ~(1 << difficulty);
+            campaign.map_difficulties_completed[table][level] &= ~(1 << difficulty);
     }
 }
 
@@ -299,10 +299,10 @@ void c_player_profile_interface::set_unknown_level_flag_40(long table, long leve
 void c_player_profile_interface::set_map_completed_at_difficulty_level(short map, short difficulty, bool completed, bool dirty)
 {
     unsigned long old_campaign_map_completion[4];
-    memcpy(old_campaign_map_completion, campaign.campaign_map_completion, sizeof(campaign.campaign_map_completion));
+    memcpy(old_campaign_map_completion, campaign.insertion_point_flags, sizeof(campaign.insertion_point_flags));
     if (map >= 0 && map < 32 && difficulty >= 0 && difficulty < 4)
-        BIT_VECTOR_SET_FLAG(campaign.campaign_map_completion, map * 4 + difficulty, completed);
-    dirty_or(dirty && memcmp(old_campaign_map_completion, campaign.campaign_map_completion, sizeof(campaign.campaign_map_completion)) != 0);
+        BIT_VECTOR_SET_FLAG(campaign.insertion_point_flags, map * 4 + difficulty, completed);
+    dirty_or(dirty && memcmp(old_campaign_map_completion, campaign.insertion_point_flags, sizeof(campaign.insertion_point_flags)) != 0);
 }
 
 // 0x47d080
@@ -311,7 +311,7 @@ bool c_player_profile_interface::get_map_completed_at_difficulty_level(short map
     bool completed = false;
     if (map >= 0 && map < 32 && difficulty >= 0 && difficulty < 4) {
         long bit = map * 4 + difficulty;
-        completed = (campaign.campaign_map_completion[bit >> 5] & (1 << (bit & 31))) != 0;
+        completed = (campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
     }
     return completed;
 }
@@ -320,14 +320,14 @@ bool c_player_profile_interface::get_map_completed_at_difficulty_level(short map
 void c_player_profile_interface::set_unknown_flag_9c(short index, bool enabled, bool dirty)
 {
     unsigned long old_campaign_map_unlocked[1];
-    memcpy(old_campaign_map_unlocked, campaign.campaign_map_unlocked, sizeof(campaign.campaign_map_unlocked));
+    memcpy(old_campaign_map_unlocked, campaign.map_flags, sizeof(campaign.map_flags));
     if (index >= 0 && index < 32) {
         if (enabled)
-            campaign.campaign_map_unlocked[index >> 5] |= 1 << (index & 31);
+            campaign.map_flags[index >> 5] |= 1 << (index & 31);
         else
-            campaign.campaign_map_unlocked[index >> 5] &= ~(1 << (index & 31));
+            campaign.map_flags[index >> 5] &= ~(1 << (index & 31));
     }
-    dirty_or(dirty && memcmp(old_campaign_map_unlocked, campaign.campaign_map_unlocked, sizeof(campaign.campaign_map_unlocked)) != 0);
+    dirty_or(dirty && memcmp(old_campaign_map_unlocked, campaign.map_flags, sizeof(campaign.map_flags)) != 0);
 }
 
 // 0x47d1a0
@@ -367,9 +367,9 @@ void c_player_profile_interface::set_campaign_difficulty(e_campaign_difficulty_l
 void c_player_profile_interface::set_hopper_rank(long index, short hopper_identifier, long rank_grade, bool dirty)
 {
     s_player_profile_hopper_rank *entry = &last_played.hopper_ranks[index];
-    dirty_or(dirty && ((unsigned short)entry->hopper_identifier != (unsigned short)hopper_identifier || entry->rank_grade != rank_grade));
+    dirty_or(dirty && ((unsigned short)entry->hopper_identifier != (unsigned short)hopper_identifier || entry->best_rank_index != rank_grade));
     entry->hopper_identifier = hopper_identifier;
-    entry->rank_grade = rank_grade;
+    entry->best_rank_index = rank_grade;
 }
 
 // 0x47d3c0
@@ -457,21 +457,21 @@ char c_player_profile_interface::get_model_customization_selection(e_player_mode
     s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(model);
     if (model_character && model >= 0 && (unsigned long)model < 2 && part >= 0 && part < model_character->regions.count()) {
         s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->regions.address)[part];
-        if (customization.model_customization_selections[model][part] >= 0 &&
-            customization.model_customization_selections[model][part] < selection->permutations.count()) {
+        if (customization.model_area_selections[model][part] >= 0 &&
+            customization.model_area_selections[model][part] < selection->permutations.count()) {
             s_multiplayer_customized_model_permutation *entry = &(
-                (s_multiplayer_customized_model_permutation *)selection->permutations.address)[customization.model_customization_selections[model][part]];
+                (s_multiplayer_customized_model_permutation *)selection->permutations.address)[customization.model_area_selections[model][part]];
             bool allowed = true;
             if (entry->flags & 1) {
-                if (!get_hidden_unlockable_unlocked(entry->unlockable, model, part, customization.model_customization_selections[model][part]))
+                if (!get_hidden_unlockable_unlocked(entry->unlocked_by_achievement, model, part, customization.model_area_selections[model][part]))
                     allowed = false;
             }
             if (entry->flags & 2) {
-                if (!get_hidden_unlockable_unlocked(entry->unlockable, model, part, customization.model_customization_selections[model][part]))
+                if (!get_hidden_unlockable_unlocked(entry->unlocked_by_achievement, model, part, customization.model_area_selections[model][part]))
                     allowed = false;
             }
             if (allowed)
-                result = customization.model_customization_selections[model][part];
+                result = customization.model_area_selections[model][part];
         }
     }
     return result;
@@ -483,10 +483,10 @@ void c_player_profile_interface::set_model_customization_selection(e_player_mode
     if (model_character && model >= 0 && (unsigned long)model < 2 && part >= 0 && part < model_character->regions.count()) {
         s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->regions.address)[part];
         if (choice >= 0 && choice < selection->permutations.count()) {
-            dirty_or(dirty && customization.model_customization_selections[model][part] != choice);
-            customization.model_customization_selections[model][part] = choice;
+            dirty_or(dirty && customization.model_area_selections[model][part] != choice);
+            customization.model_area_selections[model][part] = choice;
         } else {
-            customization.model_customization_selections[model][part] = 0;
+            customization.model_area_selections[model][part] = 0;
         }
     }
 }
@@ -575,8 +575,8 @@ void c_player_profile_interface::set_service_tag_failed_verification(bool failed
 void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting value, bool dirty)
 {
     if (value < 2) {
-        dirty_or(dirty && value != voice.voice_output_setting);
-        voice.voice_output_setting = value;
+        dirty_or(dirty && value != voice.mute_setting);
+        voice.mute_setting = value;
     }
 }
 
@@ -584,8 +584,8 @@ void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting
 void c_player_profile_interface::set_voice_mask(e_voice_mask value, bool dirty)
 {
     if (value < 2) {
-        dirty_or(dirty && value != voice.voice_mask);
-        voice.voice_mask = value;
+        dirty_or(dirty && value != voice.output_setting);
+        voice.output_setting = value;
     }
 }
 
@@ -593,8 +593,8 @@ void c_player_profile_interface::set_voice_mask(e_voice_mask value, bool dirty)
 void c_player_profile_interface::set_unknown_setting_104(int value, bool dirty)
 {
     if (value < 2) {
-        dirty_or(dirty && value != voice.unknown_setting_104);
-        voice.unknown_setting_104 = value;
+        dirty_or(dirty && value != voice.matchmaking_setting);
+        voice.matchmaking_setting = value;
     }
 }
 
@@ -795,7 +795,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     profile_read_retry_time = 0;
     controls.button_preset = button_preset_default;
     controls.joystick_preset = joystick_preset_default;
-    controls.unknown_setting_1c = 0;
+    controls.look_sensitivity = 0;
     memset(&camera, 0, sizeof(camera));
     memset(&campaign, 0, sizeof(campaign));
     memset(&last_played, 0, sizeof(last_played));
@@ -821,7 +821,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     set_look_sensitivity_inline((e_look_sensitivity)_campaign_difficulty_level_normal, false);
     set_last_campaign_played_absolute_index(-1, false);
     set_last_campaign_map_played_absolute_index(-1, false);
-    memset(campaign.map_completed_flags, 0, sizeof(campaign.map_completed_flags));
+    memset(campaign.map_difficulties_completed, 0, sizeof(campaign.map_difficulties_completed));
     set_last_network_game_hopper_played(-1, false);
     set_last_variant_played(0, -1, false);
     set_last_custom_multiplayer_map_played(-1, false);
@@ -840,7 +840,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     emblem.flags = 0;
     set_emblem_info(&emblem, false);
 
-    memset((long *)customization.model_customization_selections, 0, sizeof(customization.model_customization_selections));
+    memset((long *)customization.model_area_selections, 0, sizeof(customization.model_area_selections));
     customization.service_tag[0] = '0';
     customization.service_tag[1] = '0';
     customization.service_tag[2] = '0';
@@ -970,12 +970,12 @@ void c_player_profile_interface::propagate_settings()
     float setting30_values[3] = {0.5f, 1.0f, 1.5f};
     s_controller_look_settings settings;
     input_abstraction_get_default_preferences(&settings.preferences);
-    settings.preferences.vertical_look_sensitivity = vertical_sensitivity[controls.unknown_setting_1c];
-    settings.preferences.horizontal_look_sensitivity = horizontal_sensitivity[controls.unknown_setting_1c];
-    settings.camera_control_scheme = (short)camera.unknown_setting_24;
+    settings.preferences.vertical_look_sensitivity = vertical_sensitivity[controls.look_sensitivity];
+    settings.preferences.horizontal_look_sensitivity = horizontal_sensitivity[controls.look_sensitivity];
+    settings.camera_control_scheme = (short)camera.panning;
     settings.preferences.joystick_preset = (short)controls.joystick_preset;
-    settings.camera_speed = setting2c_values[camera.unknown_setting_2c];
-    settings.camera_boost_scale = setting30_values[camera.unknown_setting_30];
+    settings.camera_speed = setting2c_values[camera.flying_movement];
+    settings.camera_boost_scale = setting30_values[camera.flying_thrust];
     switch (controls.button_preset) {
     case button_preset_south_paw:
         settings.preferences.buttons[7] = 1;

@@ -50,7 +50,7 @@ For the first pair, the larger shield capacity changes the denominator. The two 
 | [`weapon_owner_update`](../../tu/objectslibxbox/weapons.cpp#L568) and [`weapon_update`](../../tu/objectslibxbox/weapons.cpp#L698) | 24 each |
 | [`game_engine_notify_shot_fired`](../../tu/blamlibxbox/game_engine_notifications.cpp#L159), [`projectile_new`](../../tu/objectslibxbox/projectiles.cpp#L1532), [`projectile_initial_update`](../../tu/objectslibxbox/projectiles.cpp#L3114) and [`projectile_collision`](../../tu/objectslibxbox/projectiles.cpp#L2073) | 22 each |
 | [`object_cause_damage`](../../tu/objectslibxbox/damage.cpp#L3825), [`unit_damage_aftermath_apply`](../../tu/objectslibxbox/units.cpp#L4713), [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1126) and [`unit_record_damage`](../../tu/objectslibxbox/units.cpp#L1891) | 20 each |
-| [`object_kill`](../../tu/objectslibxbox/damage.cpp#L1041), [`record_kill`](../../tu/blamlibxbox/game_statborg.cpp#L420) and [`player_killed_player`](../../tu/blamlibxbox/game_engine_slayer.cpp#L142) | 8 each |
+| [`object_deplete_body_internal`](../../tu/objectslibxbox/damage.cpp#L1041), [`record_kill`](../../tu/blamlibxbox/game_statborg.cpp#L420) and [`player_killed_player`](../../tu/blamlibxbox/game_engine_slayer.cpp#L142) | 8 each |
 | [`player_assisted_with_kill`](../../tu/blamlibxbox/game_engine_slayer.cpp#L80) | 3 |
 | [`update_for_scoreboard_mode`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1202) | 24 |
 

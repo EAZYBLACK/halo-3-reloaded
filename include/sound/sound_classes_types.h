@@ -12,8 +12,8 @@ struct sound_classes { long count; TAG_POINTER(sound_class_definition) classes; 
 
 struct sound_class_datum
 {
+    real_decibel desired_gain_db[5];
     real_decibel gain_db[5];
-    real_decibel target_gain_db[5];
     float seconds[5];
     unsigned short flags;
     long ui_suppression_state;

@@ -227,14 +227,14 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long o
     unsigned long updated_mask = 0;
     unsigned long object_update_mask = update_mask & 0x3fff;
     updated_mask |= c_simulation_object_entity_definition::object_handle_update(object_index, object_update_mask, (s_simulation_object_state_data *)state);
-    if ((update_mask & 0x4000) != 0 && state->position != device->device_position) {
-        state->position = device->device_position;
+    if ((update_mask & 0x4000) != 0 && state->position != device->position) {
+        state->position = device->position;
         updated_mask |= 0x4000;
     }
     if ((update_mask & 0x8000) != 0 && device->position_group_index != -1) {
         s_device_group_datum *group = datum_get<s_device_group_datum>(tls_device_groups_data(), device->position_group_index);
-        if (state->position_group != group->actual_value) {
-            state->position_group = group->actual_value;
+        if (state->position_group != group->desired_value) {
+            state->position_group = group->desired_value;
             updated_mask |= 0x8000;
         }
     }
@@ -244,8 +244,8 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long o
     }
     if ((update_mask & 0x20000) != 0 && device->power_group_index != -1) {
         s_device_group_datum *group = datum_get<s_device_group_datum>(tls_device_groups_data(), device->power_group_index);
-        if (state->power_group != group->actual_value) {
-            state->power_group = group->actual_value;
+        if (state->power_group != group->desired_value) {
+            state->power_group = group->desired_value;
             updated_mask |= 0x20000;
         }
     }
@@ -316,14 +316,14 @@ bool gear_predicted_position(long object_index, const device_datum *device, real
     if (fabsf(speed) <= k_gear_speed_epsilon)
         return false;
     // the position turns once from 0 to 1: the error the shorter way round
-    real error = position - device->device_position;
+    real error = position - device->position;
     if (error > 0.5f)
         error -= 1.0f;
     else if (error < -0.5f)
         error += 1.0f;
     if (fabsf(error) > fabsf(speed) * k_gear_position_correction_limit_seconds)
         return false;
-    real result = device->device_position + error * k_gear_position_correction_fraction;
+    real result = device->position + error * k_gear_position_correction_fraction;
     if (result >= 1.0f)
         result -= 1.0f;
     else if (result < 0.0f)
@@ -351,11 +351,11 @@ void c_simulation_device_entity_definition::apply_device_position_update(long ob
             if (!force && gear_predicted_position(object_index, device, position, &corrected))
                 position = corrected;
 #endif
-            device->device_position = position;
+            device->position = position;
             device->position_velocity = 0.0f;
             device_set_animation_changed(object_index);
             if (device->position_group_index != -1)
-                datum_get<s_device_group_datum>(tls_device_groups_data(), device->position_group_index)->actual_value = position;
+                datum_get<s_device_group_datum>(tls_device_groups_data(), device->position_group_index)->desired_value = position;
         }
     }
     if (force || position_group_changed)
@@ -378,7 +378,7 @@ void c_simulation_device_entity_definition::apply_device_position_update(long ob
             device->power_velocity = 0.0f;
             device_set_animation_changed(object_index);
             if (device->power_group_index != -1)
-                datum_get<s_device_group_datum>(tls_device_groups_data(), device->power_group_index)->actual_value = power;
+                datum_get<s_device_group_datum>(tls_device_groups_data(), device->power_group_index)->desired_value = power;
         }
     }
     if (force || power_group_changed)
@@ -403,7 +403,7 @@ long c_simulation_device_entity_definition::create_object(long p1, const void *p
     const s_simulation_device_state_data *state = (const s_simulation_device_state_data *)p5;
     long result = -1;
     object_placement_data placement;
-    if (creation->definition_index != -1 && tag_try_and_get_unsafe(0x64657669, creation->definition_index) != 0)
+    if (creation->object_definition_index != -1 && tag_try_and_get_unsafe(0x64657669, creation->object_definition_index) != 0)
     {
         ::c_simulation_object_entity_definition::object_setup_placement_data((s_simulation_object_creation_data const *)p2,
             (s_simulation_object_state_data const *)p5, (unsigned long *)(p3), (object_placement_data *)&placement);

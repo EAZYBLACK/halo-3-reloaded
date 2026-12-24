@@ -96,7 +96,7 @@ float simulation_calculate_position_relevance(const real_point3d *position, floa
         real_vector3d player_to_position;
         vector_from_points3d(&telemetry_data->players[player_index].position, position, &player_to_position);
         float distance = relevance_normalize3d(&player_to_position);
-        if (distance < configuration->minimum_distance)
+        if (distance < configuration->distance_to_player_threshold)
         {
             relevance = 1.0f;
             break;
@@ -104,12 +104,12 @@ float simulation_calculate_position_relevance(const real_point3d *position, floa
         else
         {
             float cosine = dot_product3d(&player_to_position, &telemetry_data->players[player_index].desired_aiming_vector);
-            if (cosine > configuration->maximum_cosine)
+            if (cosine > configuration->aiming_vector_high_tolerance)
             {
                 relevance = 1.0f;
                 break;
             }
-            else if ((cosine >= configuration->minimum_cosine && distance < maximum_distance) || distance < configuration->minimum_view_distance)
+            else if ((cosine >= configuration->aiming_vector_medium_tolerance && distance < maximum_distance) || distance < configuration->distance_to_player_medium_tolerance)
             {
                 relevance = MAX(relevance, (maximum_distance - distance) / maximum_distance);
             }
@@ -163,7 +163,7 @@ bool object_is_dead_or_dying_biped(long object_index)
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
         if ((simulation_game_internal_damage_flag_test(biped) && !motor_system_in_airborne_state(object_index)) ||
-            ::unit_is_dying(object_index) || biped->unit.death_state != 0)
+            ::unit_is_dying(object_index) || biped->unit.special_death_type != 0)
             result = true;
     }
     return result;
@@ -318,7 +318,7 @@ static __forceinline bool simulation_game_internal_query_local_predictive_contro
 {
     bool result = false;
     bool predicted_mode = false;
-    if ((unsigned long)(tls_game_globals()->options.simulation_type - 4) <= 1)
+    if ((unsigned long)(tls_game_globals()->options.game_simulation - 4) <= 1)
         predicted_mode = true;
     unit_datum *object = simulation_game_internal_object_datum(object_index);
     if (predicted_mode && ((1 << object->object.object_type) & 0x1003))
@@ -326,7 +326,7 @@ static __forceinline bool simulation_game_internal_query_local_predictive_contro
         long player_index = object->unit.player_index;
         if (player_index == -1)
         {
-            long parent_index = object->unit.driver_object_index;
+            long parent_index = object->unit.motion_control_unit_index;
             player_index = parent_index != -1 ? simulation_game_internal_object_datum(parent_index)->unit.player_index : object->unit.player_index;
         }
         if (player_index != -1)
@@ -359,7 +359,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
     if (position)
     {
         bool is_biped = object_header_get(object_index)->object_type == 0;
-        bool far_away = distance_squared3d(&object->object.position, position) > 1.0f;
+        bool far_away = distance_squared3d(&object->object.relative_position, position) > 1.0f;
         bool has_parent = object->object.parent_object_index != -1;
         bool predicted = simulation_game_internal_query_local_predictive_control(object_index);
         interpolate = !far_away && !has_parent && !predicted && is_biped;
@@ -373,9 +373,9 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
             if (simulation_object_get_interpolation_data(object_index, &interpolation_data))
             {
                 interpolation_data.flags |= 1;
-                unsigned char *interpolation_flags = &object->object.flags_d6;
+                unsigned char *interpolation_flags = &object->object.simulation_flags;
                 *interpolation_flags = (unsigned char)(*interpolation_flags | 1);
-                interpolation_data.position = object->object.position;
+                interpolation_data.relative_position = object->object.relative_position;
                 simulation_object_set_interpolation_data(object_index, &interpolation_data);
             }
         }
@@ -438,7 +438,7 @@ void simulation_apply_position_update(long object_index, long context, long resu
         simulation_campaign_state_is_client();
     if (position && (campaign_motion || port_diag_enabled()) &&
         simulation_game_internal_object_datum(object_index)->object.parent_object_index == -1) {
-        const auto &origin = simulation_game_internal_object_datum(object_index)->object.position;
+        const auto &origin = simulation_game_internal_object_datum(object_index)->object.relative_position;
         const float x = origin.x - position->x, y = origin.y - position->y, z = origin.z - position->z;
         const bool warp = result == _simulation_game_position_update_result_warp ||
                           result == _simulation_game_position_update_result_warp_position;
@@ -520,20 +520,20 @@ void simulation_apply_position_update(long object_index, long context, long resu
         }
     }
     bool simulation_mode_4 = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         simulation_mode_4 = true;
     if (simulation_mode_4 && position)
     {
         unit_datum *object = simulation_game_internal_object_datum(object_index);
-        object->object.simulation_object_index = tls_game_time_globals()->time;
-        object->object.simulation_update_position = *position;
+        object->object.simulation_last_position_time = tls_game_time_globals()->time;
+        object->object.simulation_last_position = *position;
     }
 }
 
 static __forceinline bool simulation_game_internal_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -580,7 +580,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
         if (object_is_dead_or_dying_biped(object_index))
         {
             biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
-            small_distance = biped->unit.death_state ? 1.5f : 0.8f;
+            small_distance = biped->unit.special_death_type ? 1.5f : 0.8f;
         }
         float large_distance;
         if (context == _position_update_context_correction)

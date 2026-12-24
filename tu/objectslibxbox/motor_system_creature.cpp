@@ -36,9 +36,9 @@
 static __forceinline void motor_system_creature_move_input_initialize_ground(
     s_character_physics_move_input_datum *input, c_character_physics_component *component, bool enabled)
 {
-    input->ground_havok_component_index = component->get_mode_ground()->get_support_havok_component_index();
-    input->ground_rigid_body_index = component->get_mode_ground()->get_support_rigid_body_index();
-    input->ground_enabled = enabled;
+    input->last_support_havok_component_index = component->get_mode_ground()->get_support_havok_component_index();
+    input->last_support_rigid_body_index = component->get_mode_ground()->get_support_rigid_body_index();
+    input->simple_ground_plane_calculation = enabled;
     input->sub_initialized = true;
 }
 static __forceinline void motor_system_creature_move_input_initialize_flying(
@@ -49,9 +49,9 @@ static __forceinline void motor_system_creature_move_input_initialize_flying(
 static __forceinline void motor_system_creature_input_initialize_dead(s_character_physics_update_input_datum *input,
     c_character_physics_component *component)
 {
-    input->desired_up = *component->get_mode_dead()->get_resting_surface_normal();
-    input->dead_size_increase = false;
-    input->dead_size_reset = false;
+    input->resting_surface_normal = *component->get_mode_dead()->get_resting_surface_normal();
+    input->update_size = false;
+    input->in_relaxation_state = false;
     input->sub_initialized = true;
 }
 static __forceinline void object_set_desired_velocities(
@@ -59,7 +59,7 @@ static __forceinline void object_set_desired_velocities(
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 4096);
     if (linear_velocity)
-        object->linear_velocity = *linear_velocity;
+        object->translational_velocity = *linear_velocity;
     havok_object_set_velocities(object_index, linear_velocity, angular_velocity, unknown);
 }
 static __forceinline bool motor_system_creature_velocities_unknown(long object_index)
@@ -84,7 +84,7 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
     real_vector3d linear_velocity;
     object_get_origin(object_index, &origin);
     if (test_bit(definition->physics.flags, 5))
-        linear_velocity = creature->object.linear_velocity;
+        linear_velocity = creature->object.translational_velocity;
     else
         object_get_velocities(object_index, &linear_velocity, 0);
     c_character_physics_component *component = &creature->creature.physics;
@@ -108,7 +108,7 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
         break;
     case c_character_physics_component::_mode_flying:
         character_physics_update_input_datum_initialize_flying(object_index, input, component,
-            creature->creature.turning_amount, 0.0f);
+            creature->creature.bank, 0.0f);
     switch (component->get_mode()) {
     case c_character_physics_component::_mode_ground:
         component->get_mode_ground()->snap_facing(&creature->object.forward, &creature->object.up, input);
@@ -166,7 +166,7 @@ bool motor_system_creature_move(long object_index, s_character_physics_move_outp
                 &creature->creature.physics); break;
             case c_character_physics_component::_mode_ground: motor_system_creature_move_input_initialize_ground(&input,
                 &creature->creature.physics, true); break;
-            default: input.dead_enabled = false; input.sub_initialized = true; break;
+            default: input.in_relaxation_state = false; input.sub_initialized = true; break;
             }
             creature->creature.physics.move(output, &input);
             unsigned long output_flags = output->flags;

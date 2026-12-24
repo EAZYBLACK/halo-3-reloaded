@@ -1681,9 +1681,9 @@ __forceinline float c_particle_emitter::calc_matrix(
 {
     const real_matrix4x3 *parent_orientation = datum_get<c_particle_location>(g_particle_location_data_array, m_location_index)->get_matrix();
     float scale = 1.0f;
-    definition->evaluate_emitter_offset_if_not_constant_over_time(states, &m_property_values.emitter_offset);
-    definition->evaluate_emitter_direction_if_not_constant_over_time(states, &m_property_values.emitter_direction);
-    real_vector3d direction = m_property_values.emitter_direction;
+    definition->evaluate_emitter_offset_if_not_constant_over_time(states, &m_property_values.translational_offset_as_point);
+    definition->evaluate_emitter_direction_if_not_constant_over_time(states, &m_property_values.direction);
+    real_vector3d direction = m_property_values.direction;
     normalize3d(&direction);
     float yaw = (float)atan2(direction.j, direction.i);
     float pitch = (float)asin(direction.k);
@@ -1698,7 +1698,7 @@ __forceinline float c_particle_emitter::calc_matrix(
         matrix3x3_multiply(&m_matrix.rotation, &rotation, &m_matrix.rotation);
     }
     real_vector3d offset;
-    matrix3x3_transform_vector(&m_matrix.rotation, &m_property_values.emitter_offset_vector, &offset);
+    matrix3x3_transform_vector(&m_matrix.rotation, &m_property_values.translational_offset, &offset);
     m_matrix.position.x += offset.i;
     m_matrix.position.y += offset.j;
     m_matrix.position.z += offset.k;

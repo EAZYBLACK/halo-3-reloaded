@@ -38,13 +38,13 @@ struct unit_datum {
         short parent_seat_index,current_weapon_index;
         long weapon_object_indices[4];
         e_game_team team;
-        long player_index,driver_object_index,gunner_object_index,killing_spree_time,killing_spree_count;
-        s_unit_damage_record damage_records[4];
-        unsigned char damage_record_flags[4];
+        long player_index,motion_control_unit_index,weapon_control_unit_index,killing_spree_time,killing_spree_count;
+        s_unit_damage_record attackers[4];
+        unsigned char attacker_damage_reporting_infos[4];
 #ifdef CHAIN_SCORE
-        long actor_index, damage_type, damaging_object_index;
-        short damage_timer, damage_stun_ticks;
-        float damage, look_difficulty_scale;
+        long actor_index, delayed_damage_category, delayed_damage_owner_object_index;
+        short damage_timer, movement_stun_ticks;
+        float damage, movement_stun;
 #endif
     } unit;
 } units[10];
@@ -72,7 +72,7 @@ int tick,hz;
 long game_time_get() { return tick; }
 long game_seconds_to_ticks_round(float f) { return long(f*hz+.5f); }
 float game_ticks_to_seconds(float t) { return t/hz; }
-struct Game { struct { int game_mode,determinism_version; union { int game_simulation,simulation_type; }; } options;
+struct Game { struct { int game_mode,determinism_version; int game_simulation; } options;
     union { int game_finished,game_finished_state; }; } game;
 struct Allegiance { unsigned long enemy_bits[8]; } allegiance;
 struct Mapping { int player_input_user_mapping[8]; } mapping;
@@ -96,7 +96,7 @@ struct c_game_statborg {
     void record_player_death(long,long,bool,bool,unsigned char);
 #ifdef SLAYER_SCORING
     union { short m_team_stats[8][12]; s_statborg_team teams[8]; };
-    unsigned long update_mask;
+    unsigned long m_stats_valid_mask;
     union { bool m_finalized; unsigned char flag; };
     void stats_reset_for_round_switch();
     void build_statborg_update(unsigned long *,long,void *);

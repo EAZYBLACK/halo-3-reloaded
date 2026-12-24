@@ -7,11 +7,7 @@
 // Storage view shared with the owner in interfacelibxbox/chud.cpp.
 struct chud_script_flags
 {
-    union
-    {
-        bool enabled;
-        bool show;
-    };
+    bool show_all;
     // Script element indices 1..8 share these named boolean slots.
     union
     {

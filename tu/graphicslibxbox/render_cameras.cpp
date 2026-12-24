@@ -199,10 +199,10 @@ void render_view_compute_window_bounds(long screen, long arrangement, rectangle2
     const view_config *view = &splitscreen_view_config(widescreen, arrangement, screen);
     long width = fullscreen_bounds.x1 - fullscreen_bounds.x0;
     long height = fullscreen_bounds.y1 - fullscreen_bounds.y0;
-    bounds->x0 = (short)(view->x0 * width);
-    bounds->x1 = (short)(view->x1 * width);
-    bounds->y0 = (short)(view->y0 * height);
-    bounds->y1 = (short)(view->y1 * height);
+    bounds->x0 = (short)(view->left * width);
+    bounds->x1 = (short)(view->right * width);
+    bounds->y0 = (short)(view->top * height);
+    bounds->y1 = (short)(view->bottom * height);
     if (arrangement > 1 && port_config_splitscreen_symmetric_hud())
     {
         // Round 2.5% of the viewport width and 3.5% of its height once for each pair of edges.
@@ -215,7 +215,7 @@ void render_view_compute_window_bounds(long screen, long arrangement, rectangle2
         return;
     }
     rectangle2d safe_bounds;
-    rasterizer_get_view_title_safe_pixel_bounds(&safe_bounds, widescreen && view->extra == 1);
+    rasterizer_get_view_title_safe_pixel_bounds(&safe_bounds, widescreen && view->render_target_resolution == 1);
     render_cameras_calculate_safe_bounds(bounds, &safe_bounds, clipped);
 }
 
@@ -462,8 +462,8 @@ static __forceinline const real_matrix4x3 *render_cameras_first_person_adjustmen
 {
     s_first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(render_cameras_first_person_get(user_index), 0);
     const real_matrix4x3 *result = 0;
-    if (weapon->hands_node_count != -1 && (weapon->flags & 16))
-        result = &weapon->camera_adjustment;
+    if (weapon->camera_control_node != -1 && (weapon->flags & 16))
+        result = &weapon->camera_control_offset_matrix;
     return result;
 }
 
@@ -532,7 +532,7 @@ extern "C" long render_camera_build_first_person_models(long user_index, long ob
                 }
                 if (unit_model && weapon->object_indices[6] != -1)
                     first_person_weapon_build_model(object_index, weapon->object_indices[6], 1, &camera,
-                        weapon->node_matrix_count, weapon->node_matrices, weapon->hands_node_secondary_remapping, unit_model);
+                        weapon->node_matrix_count, weapon->node_matrices, weapon->hands_matrix_remapping_table, unit_model);
                 if (model_count < maximum_model_count && (weapon->flags & 4) && weapon->object_indices[4] != -1)
                 {
                     weapon_model = &models[model_count];

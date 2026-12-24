@@ -63,7 +63,7 @@ extern "C" bool actor_moving_flying_vehicle_compute_avoidance(long actor_index, 
     *urgency = 0.0f;
 
     actor_datum *actor = (actor_datum *)obstacle_avoidance_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
-    bool avoidance_disabled = actor->avoidance_disabled;
+    bool avoidance_disabled = actor->dont_do_avoidance;
     if (!avoidance_disabled && properties->ai_avoidance_distance > 0.0f)
     {
         float maximum_distance = properties->ai_avoidance_distance;

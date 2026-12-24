@@ -5,7 +5,7 @@
 // render_objects.cpp and atmosphere.cpp at +8 (128 indices).
 struct s_effect_render_globals
 {
-    bool render_unknown0;
+    bool motion_blur_enabled;
     bool camera_relative;
     bool patchy_fog;
     unsigned char first_person_hidden;

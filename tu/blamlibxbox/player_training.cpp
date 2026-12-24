@@ -111,7 +111,7 @@ __forceinline bool c_recent_actions::did_player_recently_perform_action(long act
     bool result = false;
     for (long i = 0; i < 4; i++)
     {
-        if (m_actions[i].type == action && time - m_actions[i].time < ticks)
+        if (m_actions[i].action == action && time - m_actions[i].time < ticks)
         {
             result = true;
             break;
@@ -126,7 +126,7 @@ __forceinline void c_hold_watcher::check_action(long input_user_index, const pla
     {
         m_current_interaction_type = action->action_context.interaction.type;
         m_object_index = action->action_context.interaction.object_index;
-        m_current_interaction_flags = action->action_context.interaction.weapon_flags;
+        m_current_interaction_flags = action->action_context.interaction.pick_up_flags;
         m_primary_hold_fails = 0;
         m_secondary_hold_fails = 0;
     }
@@ -351,12 +351,12 @@ bool training_is_triggerable(long input_user_index, long training_index)
     s_player_training_entry_data *user = &((s_player_training_entry_data *)player_training_globals)[input_user_index];
     long player_index = NONE;
     if (input_user_index != NONE)
-        player_index = player_mapping_globals->player_user_mapping[input_user_index];
+        player_index = player_mapping_globals->input_user_player_mapping[input_user_index];
     player_training_chud_entry *entry = 0;
     s_chud_globals_definition *definition = (s_chud_globals_definition *)chud_globals;
     if (definition && training_index >= 0 && training_index < definition->training_data.count)
         entry = &((player_training_chud_entry *)definition->training_data.address)[training_index];
-    if (player_index != NONE && entry && entry->text && !((entry->flags & 1) && tls_game_globals()->options.game_mode == 2))
+    if (player_index != NONE && entry && entry->display_string && !((entry->flags & 1) && tls_game_globals()->options.game_mode == 2))
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
         player_datum *player = player_get(player_index);
@@ -511,11 +511,11 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_assassination:
-                if (unit->object.parent_object_index == NONE && unit->unit.targeting.target_object_index != NONE)
+                if (unit->object.parent_object_index == NONE && unit->unit.aim_assist_data.object_index != NONE)
                 {
-                    unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(unit->unit.targeting.target_object_index, ~0UL);
-                    if (unit->unit.targeting.primary_autoaim_level >= 1.0f && target && ((1 << target->object.object_type) & 1)
-                        && unit_can_be_assassinated(unit->unit.targeting.target_object_index, &unit->object.position,
+                    unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(unit->unit.aim_assist_data.object_index, ~0UL);
+                    if (unit->unit.aim_assist_data.primary_autoaim_level >= 1.0f && target && ((1 << target->object.object_type) & 1)
+                        && unit_can_be_assassinated(unit->unit.aim_assist_data.object_index, &unit->object.relative_position,
                             &unit->unit.aiming_vector)
                         && player_training_target_distance_squared(&unit->object.bounding_center, &target->object.bounding_center) < 4.0f)
                     {
@@ -648,7 +648,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
     s_player_training_entry_data *user = &((s_player_training_entry_data *)player_training_globals)[input_user_index];
     long player_index = NONE;
     if (input_user_index != NONE)
-        player_index = player_mapping_globals->player_user_mapping[input_user_index];
+        player_index = player_mapping_globals->input_user_player_mapping[input_user_index];
     if (player_index != NONE)
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
@@ -663,14 +663,14 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     if (!user->look.initialized)
                     {
-                        user->look.yaw = user->current_action.facing.yaw;
-                        user->look.pitch = user->current_action.facing.pitch;
+                        user->look.yaw = user->current_action.desired_facing_angles.yaw;
+                        user->look.pitch = user->current_action.desired_facing_angles.pitch;
                         user->look.initialized = true;
                     }
                     else
                     {
-                        float yaw = user->current_action.facing.yaw;
-                        float pitch = user->current_action.facing.pitch;
+                        float yaw = user->current_action.desired_facing_angles.yaw;
+                        float pitch = user->current_action.desired_facing_angles.pitch;
                         float yaw_delta = yaw - user->look.yaw;
                         float pitch_delta = pitch - user->look.pitch;
                         float threshold = 0.17453292f;
@@ -688,7 +688,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     if (!user->move.initialized)
                     {
-                        object_get_origin(player->unit_index, &user->move.position);
+                        object_get_origin(player->unit_index, &user->move.initial_origin);
                         user->move.initialized = true;
                     }
                     else
@@ -696,7 +696,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                         float threshold = 0.25f;
                         real_point3d origin;
                         object_get_origin(player->unit_index, &origin);
-                        if (distance_squared3d(&origin, &user->move.position) > threshold)
+                        if (distance_squared3d(&origin, &user->move.initial_origin) > threshold)
                             result = true;
                     }
                 }
@@ -706,14 +706,14 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     if (!user->look.initialized)
                     {
-                        user->look.yaw = user->current_action.facing.yaw;
-                        user->look.pitch = user->current_action.facing.pitch;
+                        user->look.yaw = user->current_action.desired_facing_angles.yaw;
+                        user->look.pitch = user->current_action.desired_facing_angles.pitch;
                         user->look.initialized = true;
                     }
                     else
                     {
-                        float yaw = user->current_action.facing.yaw;
-                        float pitch = user->current_action.facing.pitch;
+                        float yaw = user->current_action.desired_facing_angles.yaw;
+                        float pitch = user->current_action.desired_facing_angles.pitch;
                         float yaw_delta = yaw - user->look.yaw;
                         float pitch_delta = pitch - user->look.pitch;
                         float threshold = 0.17453292f;
@@ -731,14 +731,14 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     if (!user->move.initialized)
                     {
-                        user->move.position = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.position;
+                        user->move.initial_origin = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.relative_position;
                         user->move.initialized = true;
                     }
                     else
                     {
                         float threshold = 0.25f;
-                        real_point3d origin = unit->object.position;
-                        if (distance_squared3d(&origin, &user->move.position) > threshold)
+                        real_point3d origin = unit->object.relative_position;
+                        if (distance_squared3d(&origin, &user->move.initial_origin) > threshold)
                             result = true;
                     }
                 }
@@ -752,14 +752,14 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     if (!user->look.initialized)
                     {
-                        user->look.left_seen = false;
-                        user->look.right_seen = false;
-                        user->look.yaw = user->current_action.facing.yaw;
+                        user->look.enough_left = false;
+                        user->look.enough_right = false;
+                        user->look.yaw = user->current_action.desired_facing_angles.yaw;
                         user->look.initialized = true;
                     }
                     else
                     {
-                        float yaw = user->current_action.facing.yaw;
+                        float yaw = user->current_action.desired_facing_angles.yaw;
                         float yaw_delta = yaw - user->look.yaw;
                         float threshold = 0.34906584f;
                         if (yaw_delta > 3.1415927f)
@@ -767,10 +767,10 @@ bool training_is_satisfied(long input_user_index, long training_index)
                         if (yaw_delta < -3.1415927f)
                             yaw_delta += 6.2831855f;
                         if (yaw_delta < -threshold)
-                            user->look.left_seen = true;
+                            user->look.enough_left = true;
                         if (yaw_delta > threshold)
-                            user->look.right_seen = true;
-                        if (user->look.right_seen && user->look.left_seen)
+                            user->look.enough_right = true;
+                        if (user->look.enough_right && user->look.enough_left)
                             result = true;
                     }
                 }
@@ -794,35 +794,35 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_flashlight:
-                if ((user->current_action.flags & 4) != 0 || (bool)(_rotl(unit->unit.unit_flags, 5) & 1))
+                if ((user->current_action.control_flags & 4) != 0 || (bool)(_rotl(unit->unit.unit_flags, 5) & 1))
                 {
                     result = true;
                     user->trigger_flags &= ~1;
                 }
                 break;
             case _player_training_crouch:
-                if ((user->current_action.flags & 1) != 0)
+                if ((user->current_action.control_flags & 1) != 0)
                 {
                     result = true;
                     user->trigger_flags &= ~2;
                 }
                 break;
             case _player_training_stealth:
-                if ((user->current_action.flags & 4) != 0)
+                if ((user->current_action.control_flags & 4) != 0)
                 {
                     result = true;
                     user->trigger_flags &= ~4;
                 }
                 break;
             case _player_training_equipment:
-                if ((user->current_action.flags & 16) != 0)
+                if ((user->current_action.control_flags & 16) != 0)
                 {
                     result = true;
                     user->trigger_flags &= ~8;
                 }
                 break;
             case _player_training_jump:
-                if ((user->current_action.flags & 2) != 0)
+                if ((user->current_action.control_flags & 2) != 0)
                 {
                     result = true;
                     user->trigger_flags &= ~16;
@@ -860,15 +860,15 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     if (!user->zoom.initialized)
                     {
                         user->zoom.initialized = true;
-                        user->zoom.ticks = 0;
+                        user->zoom.zoom_ticks = 0;
                     }
                     else
                     {
                         if (unit_get_zoom_level(player->unit_index) != NONE)
-                            user->zoom.ticks++;
+                            user->zoom.zoom_ticks++;
                         else
-                            user->zoom.ticks = 0;
-                        if (user->zoom.ticks > game_tick_rate() / 2)
+                            user->zoom.zoom_ticks = 0;
+                        if (user->zoom.zoom_ticks > game_tick_rate() / 2)
                             result = true;
                     }
                 }
@@ -900,11 +900,11 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_fire_secondary_weapon:
-                if ((user->current_action.flags & 0x800000) != 0)
+                if ((user->current_action.control_flags & 0x800000) != 0)
                     result = true;
                 break;
             case _player_training_ghost_guns:
-                if ((user->current_action.flags & 0x40000) != 0)
+                if ((user->current_action.control_flags & 0x40000) != 0)
                     result = true;
                 break;
             case _player_training_vehicle_trick:
@@ -912,16 +912,16 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_banshee_bomb:
-                if ((user->current_action.flags & 0x80000000) != 0)
+                if ((user->current_action.control_flags & 0x80000000) != 0)
                     result = true;
                 break;
             case _player_training_warthog_slide:
-                if ((user->current_action.flags & 0x4000) != 0)
+                if ((user->current_action.control_flags & 0x4000) != 0)
                     result = true;
                 break;
             case _player_training_banshee_boost:
             case _player_training_ghost_boost:
-                if ((user->current_action.flags & 0x800) != 0)
+                if ((user->current_action.control_flags & 0x800) != 0)
                     result = true;
                 break;
             case _player_training_shield_depleted:
@@ -971,12 +971,12 @@ bool increment_training_completion(long training_index, struct s_player_training
         ((s_training_entry *)_sym_p3)->state = 4;
         ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(5);
     }
-    else if (((const player_training_chud_entry *)_sym_p2)->completion_count == 0 ||
-        ((const player_training_chud_entry *)_sym_p2)->completion_count > 3)
+    else if (((const player_training_chud_entry *)_sym_p2)->display_count == 0 ||
+        ((const player_training_chud_entry *)_sym_p2)->display_count > 3)
     {
         ((s_training_entry *)_sym_p3)->state = 4;
         ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->delay_seconds);
-    } else if (completion_count + 1 >= ((const player_training_chud_entry *)_sym_p2)->completion_count) {
+    } else if (completion_count + 1 >= ((const player_training_chud_entry *)_sym_p2)->display_count) {
         result = true;
         ((s_training_entry *)_sym_p3)->state = 5;
         ((s_training_entry *)_sym_p3)->ticks = 0;
@@ -1072,7 +1072,7 @@ static __forceinline long player_training_first_input_user(void)
 {
     long result = NONE;
     for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
-        if (player_mapping_globals->player_user_mapping[input_user_index] != NONE) {
+        if (player_mapping_globals->input_user_player_mapping[input_user_index] != NONE) {
             result = input_user_index;
             break;
         }
@@ -1116,7 +1116,7 @@ void player_training_load_profiles(void)
     for (long user = player_training_first_input_user(); user != -1; user = players_get_next_user_with_player(user)) {
         long player = -1;
         if (user != -1)
-            player = users->player_user_mapping[user];
+            player = users->input_user_player_mapping[user];
         unsigned long controller_index = users->player_input_controller_mapping[(unsigned short)player];
         if (controller_index <= 3) {
             s_controller *controller = &controller_globals().controllers[controller_index];
@@ -1158,7 +1158,7 @@ void player_training_save_changes_to_profiles(e_training_data_save training_data
     for (long user = player_training_first_input_user(); user != NONE; user = players_get_next_user_with_player(user)) {
         long player = -1;
         if (user != -1)
-            player = player_mapping_globals->player_user_mapping[user];
+            player = player_mapping_globals->input_user_player_mapping[user];
         long controller_index = player_mapping_globals->player_input_controller_mapping[(unsigned short)player];
         if (controller_index < 0 || controller_index >= 4)
             continue;
@@ -1210,7 +1210,7 @@ static __forceinline player_training_chud_entry *get_player_training_entry_data(
 static __forceinline void chud_clear_player_training_text(long input_user_index)
 {
     if ((unsigned long)input_user_index <= 3)
-        c_chud_manager::x_persistent_user_data[input_user_index].m_display_state.display_active = 0;
+        c_chud_manager::x_persistent_user_data[input_user_index].m_display_state.player_training_available = 0;
 }
 
 // @address 0x127f48 ?player_training_update_player@@YAXJ@Z
@@ -1338,7 +1338,7 @@ void player_training_update_player(long player_index)
             {
             case 0:
                 state->state = 1;
-                state->ticks = (short)(entry ? game_seconds_to_ticks_round(entry->seconds) : 0);
+                state->ticks = (short)(entry ? game_seconds_to_ticks_round(entry->display_delay) : 0);
                 break;
             case 1:
                 if (training_is_satisfied(input_user_index, selected_index))
@@ -1375,7 +1375,7 @@ void player_training_update_player(long player_index)
                 else if (!training_is_triggerable(input_user_index, selected_index))
                 {
                     state->state = 3;
-                    state->ticks = (short)(entry ? player_training_seconds_to_ticks(entry->ticks) : 0);
+                    state->ticks = (short)(entry ? player_training_seconds_to_ticks(entry->disappear_delay) : 0);
                 }
                 break;
             case 3:
@@ -1462,14 +1462,14 @@ void player_training_update_player(long player_index)
                     player_training_chud_entry *entry = get_player_training_entry_data(globals->entries[input_user_index].unit_index);
                     if (entry)
                     {
-                        if (entry->delay == 0 || entry->delay * game_tick_rate() > globals->entries[input_user_index].state_ticks)
+                        if (entry->maximum_display_time == 0 || entry->maximum_display_time * game_tick_rate() > globals->entries[input_user_index].state_ticks)
                         {
                             has_text = true;
                             long text_result = 0;
                             player_training_chud_entry *text_entry =
                                 get_player_training_entry_data(globals->entries[input_user_index].unit_index);
                             if (text_entry)
-                                text_result = text_entry->text;
+                                text_result = text_entry->display_string;
                             string_index = text_result;
                         }
                     }

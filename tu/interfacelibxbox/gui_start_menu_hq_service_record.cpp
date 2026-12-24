@@ -70,9 +70,9 @@ struct s_service_record_url
 {
     c_static_string<256> m_string;
     long m_service_type;
-    long m_cache_mode;
+    long m_cachable_type;
     long m_lifetime_seconds;
-    long m_queue_type;
+    long m_request_type;
 };
 
 
@@ -102,7 +102,7 @@ bool c_gui_insignia_data::get_integer_value(long element_handle, long value_name
 {
     bool result = false;
     if ((unsigned long)element_handle <= 3)
-        result = m_data[element_handle]->get_integer_value(m_selected_items[element_handle], value_name, value);
+        result = m_insignia_data[element_handle]->get_integer_value(m_insignia_index[element_handle], value_name, value);
     return result;
 }
 
@@ -111,7 +111,7 @@ bool c_gui_insignia_data::get_string_id_value(long element_handle, long value_na
 {
     bool result = false;
     if ((unsigned long)element_handle <= 3)
-        result = m_data[element_handle]->get_string_id_value(m_selected_items[element_handle], value_name, value);
+        result = m_insignia_data[element_handle]->get_string_id_value(m_insignia_index[element_handle], value_name, value);
     return result;
 }
 
@@ -120,7 +120,7 @@ void c_gui_insignia_data::set_selected_item(long element_handle, long value)
 {
     if (element_handle < 4)
     {
-        c_gui_data *data = m_data[element_handle];
+        c_gui_data *data = m_insignia_data[element_handle];
         if (data)
         {
             long item = data->get_first_element_handle();
@@ -134,7 +134,7 @@ void c_gui_insignia_data::set_selected_item(long element_handle, long value)
                         return;
                 }
                 if (item != -1)
-                    m_selected_items[element_handle] = item;
+                    m_insignia_index[element_handle] = item;
             }
         }
     }
@@ -234,16 +234,16 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
     {
         s_service_record_url url;
         url.m_service_type = 0;
-        url.m_cache_mode = 0;
+        url.m_cachable_type = 0;
         url.m_lifetime_seconds = 0x258;
-        url.m_queue_type = 0;
+        url.m_request_type = 0;
         online_url_set_base_path((c_online_url_string *)&url);
         // TU2 (12070): the alternate title fetches "blue_motd.bin".
         const char *prefix = g_user_interface_is_alternate_title ? "blue_" : "";
         long language = get_current_language();
         url.m_string.append_print("%s/%smotd.bin", get_language_suffix((e_language)language, false), prefix);
-        url.m_cache_mode = 2;
-        url.m_queue_type = 1;
+        url.m_cachable_type = 2;
+        url.m_request_type = 1;
         http_buffer_downloader_set_url(m_motd_downloader.buffer_downloader(), (const s_network_http_buffer_url *)&url);
     }
     long motd_status;
@@ -254,16 +254,16 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         motd_status = motd_fetcher->get_data(&motd_data, &motd_size);
         if (motd_status == 2 && motd_data != 0)
         {
-            if (motd_fetcher->m_last_retry_count != motd_fetcher->get_retry_count())
-                motd_fetcher->m_data = (const s_service_record_motd_chunk *)network_blf_find_chunk_in_file(
-                    motd_data, motd_size, 0x6d6f7464, 1, _blf_file_authentication_none, (unsigned long *)&motd_fetcher->m_data_size);
+            if (motd_fetcher->m_last_attempt_index != motd_fetcher->get_retry_count())
+                motd_fetcher->m_last_chunk_data = (const s_service_record_motd_chunk *)network_blf_find_chunk_in_file(
+                    motd_data, motd_size, 0x6d6f7464, 1, _blf_file_authentication_none, (unsigned long *)&motd_fetcher->m_last_data_length);
         }
         else
         {
-            motd_fetcher->m_data = 0;
-            motd_fetcher->m_data_size = 0;
+            motd_fetcher->m_last_chunk_data = 0;
+            motd_fetcher->m_last_data_length = 0;
         }
-        const s_service_record_motd_chunk *motd_chunk = motd_fetcher->m_data;
+        const s_service_record_motd_chunk *motd_chunk = motd_fetcher->m_last_chunk_data;
         if (motd_status == 2 && motd_chunk != 0)
         {
             unsigned long text_size = network_blf_payload_unsigned_long(motd_chunk->text_size);
@@ -303,16 +303,16 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         {
             s_service_record_url url;
             url.m_service_type = 0;
-            url.m_cache_mode = 0;
+            url.m_cachable_type = 0;
             url.m_lifetime_seconds = 0x258;
-            url.m_queue_type = 0;
+            url.m_request_type = 0;
             online_url_set_base_path((c_online_url_string *)&url);
             // TU2 (12070): the alternate title fetches "blue_motd_image.jpg".
             const char *prefix = g_user_interface_is_alternate_title ? "blue_" : "";
             long language = get_current_language();
             url.m_string.append_print("%s/%smotd_image.jpg", get_language_suffix((e_language)language, false), prefix);
-            url.m_cache_mode = 2;
-            url.m_queue_type = 1;
+            url.m_cachable_type = 2;
+            url.m_request_type = 1;
             http_buffer_downloader_set_url(&m_image_downloader, (const s_network_http_buffer_url *)&url);
         }
         long image_status = m_image_downloader.get_data(&image_data, &image_size);

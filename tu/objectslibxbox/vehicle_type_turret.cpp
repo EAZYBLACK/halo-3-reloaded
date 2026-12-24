@@ -135,11 +135,11 @@ void c_vehicle_type_turret::track_auto_target(long vehicle_index)
         else if (m_auto_control.minimum_range_start_time == NONE)
             m_auto_control.minimum_range_start_time = game_time_get();
 
-        if (m_max_range != 0.0f && distance >= m_max_range) {
+        if (m_alt_range != 0.0f && distance >= m_alt_range) {
             lost = true;
-        } else if (m_lost_seconds != 0.0f && m_auto_control.minimum_range_start_time != NONE &&
+        } else if (m_alt_time != 0.0f && m_auto_control.minimum_range_start_time != NONE &&
                    game_time_get() - m_auto_control.minimum_range_start_time >
-                       game_seconds_to_ticks_round(m_lost_seconds)) {
+                       game_seconds_to_ticks_round(m_alt_time)) {
             lost = true;
         } else if (distance > m_min_range) {
             tracking = true;
@@ -181,7 +181,7 @@ bool c_vehicle_type_turret::auto_control(long vehicle_index)
         if (!bit_test(vehicle->vehicle.flags, 7))
             break;
         bool skip_update = false;
-        if (tls_game_globals()->options.simulation_type == 4)
+        if (tls_game_globals()->options.game_simulation == 4)
             skip_update = true;
         if (!skip_update) {
             if (m_volume_index != NONE && (m_volume_index < 0 || m_volume_index >= global_scenario->trigger_volumes.count)) {

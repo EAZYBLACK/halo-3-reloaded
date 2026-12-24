@@ -22,7 +22,7 @@ public:
     virtual long get_score_to_win_round() const;
     virtual void custom_team_score_stats(long team_index, long old_score, long new_score) const;
 public:
-    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_traits; }
+    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_player_traits; }
 
 #ifdef HALO3_64BIT
     char m_base_padding[4];
@@ -30,14 +30,14 @@ public:
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
 #endif
     c_flags_no_init<e_ctf_variant_flags, signed char, k_ctf_variant_flags> m_flags;
-    c_enum<e_ctf_option_a, signed char, 0, 301> m_option_a;
-    c_enum<e_ctf_option_b, signed char, 0, 301> m_option_b;
-    c_enum<e_ctf_option_c, signed char, 0, 301> m_option_c;
-    unsigned short m_option_d;
-    unsigned short m_option_e;
-    short m_option_f;
-    short m_option_g;
-    c_player_traits m_carrier_traits;
+    c_enum<e_ctf_option_a, signed char, 0, 301> m_home_flag_waypoint;
+    c_enum<e_ctf_option_b, signed char, 0, 301> m_game_type;
+    c_enum<e_ctf_option_c, signed char, 0, 301> m_respawn;
+    unsigned short m_touch_return_time;
+    unsigned short m_sudden_death_time;
+    short m_score_to_win;
+    short m_flag_reset_time;
+    c_player_traits m_carrier_player_traits;
 };
 
 #endif

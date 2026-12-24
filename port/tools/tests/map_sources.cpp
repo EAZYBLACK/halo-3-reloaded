@@ -20,11 +20,11 @@ struct s_file_handle { void *handle; };
 struct s_cache_file_header {
     char source_path[128];
     unsigned long file_size;
-    int timestamp, level_mask, level_timestamps[3], footer_signature;
+    int creation_date, shared_map_usage, shared_creation_date[3], footer_signature;
     struct { int hashes[4]; } digest;
 };
 struct s_xenon_game_state_file {
-    void *file_handle, *overlapped_handle;
+    void *handle, *overlapped_handle;
     s_cache_file_header header;
     char buffer[256];
 };
@@ -35,7 +35,7 @@ struct {
 struct s_cache_files_windows_cached_map { struct { char m_string[128]; } name; long level; };
 struct {
     c_synchronized_long task_done;
-    long task_id, destination_file_index;
+    long task_id, copying_to_map_file_index;
     s_cache_files_windows_cached_map m_cached_maps[2];
 } g_cache_files_windows_pending_load;
 struct { struct { int *handler; } entries[1]; } g_game_state_procs;

@@ -6,7 +6,7 @@
 struct light_geometry;
 struct s_oriented_bounding_box
 {
-    real_matrix4x3 matrix;
+    real_matrix4x3 transform;
     union
     {
         float extents[3];

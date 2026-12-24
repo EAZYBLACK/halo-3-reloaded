@@ -7,12 +7,12 @@
 struct swarms_spawner_definition
 {
     s_swarm_spawner_reference reference;
-    const real_matrix4x3 *matrix;
+    const real_matrix4x3 *local_transform;
     short node_index;
-    short count;
+    short lifetime_ticks;
     float values[8];
-    float minimum_delay;
-    float maximum_delay;
+    float time_between_min;
+    float time_between_max;
 };
 
 typedef char swarm_spawner_definition_size[(sizeof(void *) != 4 || sizeof(swarms_spawner_definition) == 0x3c) ? 1 : -1];

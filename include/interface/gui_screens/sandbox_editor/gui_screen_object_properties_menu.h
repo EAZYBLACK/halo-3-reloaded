@@ -40,14 +40,14 @@ class c_sandbox_object_properties_screen_widget : public c_gui_screen_widget
 {
 public:
     __forceinline c_sandbox_object_properties_screen_widget(long name) :
-        c_gui_screen_widget(name), source(0), map_variant_index(-1) {}
+        c_gui_screen_widget(name), datasource(0), map_variant_index(-1) {}
     virtual void post_initialize();
     virtual void initialize_datasource();
     void show_only_necessary_fields(const s_variant_object_datum *variant_object);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
     virtual void update(unsigned long current_milliseconds);
-    c_gui_data *source;
+    c_gui_data *datasource;
     long map_variant_index;
 };
 

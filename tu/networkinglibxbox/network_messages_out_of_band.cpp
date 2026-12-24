@@ -109,8 +109,8 @@ inline void c_network_message_type_collection::register_message_type(
         else
             definition->name = name;
         definition->flags = flags;
-        definition->minimum_size = minimum_size;
-        definition->maximum_size = maximum_size;
+        definition->message_size = minimum_size;
+        definition->message_size_maximum = maximum_size;
         definition->encode = encode;
         definition->decode = decode;
         definition->compare = compare;

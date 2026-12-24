@@ -6,7 +6,7 @@
 
 struct collision_bsp_test_vector_result
 {
-    float fraction;
+    float t;
     const real_plane3d *plane;
     long leaf_index;
     long surface_index;

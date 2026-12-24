@@ -320,7 +320,7 @@ void c_infection_engine::emit_game_start_event(long player_index) const
 {
     if (!infection_is_predicted()) {
         s_game_engine_event_data l50;
-        l50.type = 11;
+        l50.event_type = 11;
         l50.event = 0;
         l50.event_quantity = 0;
         l50.identifier = -1;
@@ -329,7 +329,7 @@ void c_infection_engine::emit_game_start_event(long player_index) const
         l50.cause_team_index = -1;
         l50.effect_player_index = -1;
         l50.effect_team_index = -1;
-        l50.data_word = -1;
+        l50.territory_index = -1;
         game_engine_send_event((s_game_engine_event_data *)&l50);
     }
 }
@@ -538,7 +538,7 @@ static __forceinline e_infection_initial_zombie_count_settings infection_initial
 }
 static __forceinline long infection_total_players_in_game()
 {
-    return tls_players_globals()->count;
+    return tls_players_globals()->players_in_game_count;
 }
 }
 // @address 0x30a338 ?get_initial_zombie_count@@YAJXZ
@@ -752,7 +752,7 @@ void infection_handle_player_infection(long p0, bool p1)
     }
     if ((unsigned int)(tr11 & 255) == 0) {
         s_game_engine_event_data l50;
-        l50.type = 11;
+        l50.event_type = 11;
         l50.event = (p1 != 0) + 2;
         l50.identifier = -1;
         l50.audience_player_index = -1;
@@ -761,7 +761,7 @@ void infection_handle_player_infection(long p0, bool p1)
         l50.effect_player_index = -1;
         l50.effect_team_index = -1;
         l50.event_quantity = 0;
-        l50.data_word = -1;
+        l50.territory_index = -1;
         game_engine_send_event((s_game_engine_event_data *)&l50);
     }
     return;
@@ -798,9 +798,9 @@ static __forceinline game_engine_infection_state *infection_kill_tracking() {
     return &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
 }
 static __forceinline void infection_initialize_event(long type, long index, s_game_engine_event_data *event) {
-    event->type = type; event->event = index;
+    event->event_type = type; event->event = index;
     event->identifier = -1; event->audience_player_index = -1; event->cause_player_index = -1; event->cause_team_index = -1;
-    event->effect_player_index = -1; event->effect_team_index = -1; event->event_quantity = 0; event->data_word = -1;
+    event->effect_player_index = -1; event->effect_team_index = -1; event->event_quantity = 0; event->territory_index = -1;
 }
 }
 

@@ -8,9 +8,9 @@
 struct s_object_list_header {
     short identifier;
     short padding;
-    unsigned short count;
-    short reference_count;
-    long first_list_reference;
+    unsigned short reference_count;
+    short count;
+    long first_reference_index;
 };
 
 typedef char object_list_header_size[(sizeof(s_object_list_header) == 12) ? 1 : -1];

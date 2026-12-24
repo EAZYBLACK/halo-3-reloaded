@@ -315,8 +315,8 @@ private:
                 if (donor->previous.index == NONE && blocks[j].list_widget_template.index != NONE)
                     donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].list_widget_template.index);
                 if (donor->previous.index == NONE || donor->next.index == NONE) continue;
-                list->m_definition.more_items_preceeding_bitmap_index = donor->previous.index;
-                list->m_definition.more_items_following_bitmap_index = donor->next.index;
+                list->m_definition.previous_indicator_bitmap_reference_index = donor->previous.index;
+                list->m_definition.next_indicator_bitmap_reference_index = donor->next.index;
                 list->create_and_add_additional_items_indicators_bitmaps();
                 for (auto *item = list->get_children(); item; item = item->get_next()) {
                     if (item->get_type() != _gui_list_item_widget) continue;

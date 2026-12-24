@@ -23,11 +23,11 @@ struct s_font_package_header
     unsigned long version;
     long font_count;
     s_font_package_entry fonts[16];
-    long font_indices[16];
-    unsigned long data_offset;
-    long data_size;
-    long package_size;
-    long character_count;
+    long font_mapping[16];
+    unsigned long header_data_offset;
+    long header_data_size;
+    long package_table_offset;
+    long package_table_count;
 };
 
 typedef s_font_package_header s_font_package;
@@ -44,7 +44,7 @@ struct s_font_globals {
     s_font_package_header *package;
     union
     {
-        char package_buffer[0x8000];
+        char package_file_header[0x8000];
         s_font_package_header package_header;
     };
 };

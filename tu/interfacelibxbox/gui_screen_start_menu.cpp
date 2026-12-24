@@ -170,9 +170,9 @@ void c_start_menu_screen_widget::post_initialize()
 void c_start_menu_screen_widget::reconstruct()
 {
     m_pane = -1;
-    m_return_breadcrumb.screen = -1;
-    m_return_breadcrumb.element_handle = -1;
-    m_returning = false;
+    m_breadcrumb_to_load.screen = -1;
+    m_breadcrumb_to_load.element_handle = -1;
+    m_breadcrumb_to_load_valid = false;
     m_breadcrumbs.clear();
     c_gui_screen_widget::reconstruct();
 }
@@ -189,7 +189,7 @@ void c_start_menu_screen_widget::update_pane()
         long pane_name;
         if (m_breadcrumbs.count() == 0) {
             c_gui_widget *sidebar = get_child_widget(_gui_list_widget, _start_menu_string_start_menu_sidebar);
-            m_root_pane_shown = true;
+            m_is_rooted = true;
             if (!sidebar)
                 return;
             c_gui_data *data = ((c_gui_data *)((c_gui_list_widget *)sidebar)->get_data());
@@ -213,16 +213,16 @@ void c_start_menu_screen_widget::update_pane()
         float fade_out = pane && start_menu_pane_is_valid_type(pane)
             ? ((c_start_menu_pane_screen_widget *)pane)->m_rotation : 0.0f;
         load_pane(pane_name, false, _screen_transition_normal, -1, -1, fade_in, fade_out);
-    } else if (pane && pane->get_focused_widget() && m_returning) {
+    } else if (pane && pane->get_focused_widget() && m_breadcrumb_to_load_valid) {
         c_gui_widget *focused = pane->get_focused_widget();
         if (focused->m_type == _gui_list_item_widget) {
             c_gui_widget *parent = gui_widget_get_parent_list_widget(focused);
             if (parent->m_name == _start_menu_string_start_menu_items)
                 focused->start_animation_at_time(static_cast<e_animation_state>(k_start_menu_sidebar_focus_animation), (unsigned long)-1, true);
         }
-        m_return_breadcrumb.screen = -1;
-        m_return_breadcrumb.element_handle = -1;
-        m_returning = false;
+        m_breadcrumb_to_load.screen = -1;
+        m_breadcrumb_to_load.element_handle = -1;
+        m_breadcrumb_to_load_valid = false;
     }
 }
 
@@ -531,7 +531,7 @@ void c_start_menu_screen_widget::initialize()
     }
     if (game_is_playback())
     {
-        state->m_saved_film_playback_speed = g_saved_film_timer_globals.playback_speed;
+        state->m_old_film_playback_speed = g_saved_film_timer_globals.playback_speed;
         saved_film_set_playback_game_speed(0.0f);
     }
     if (tls_game_globals()->options.game_mode == 1)
@@ -567,7 +567,7 @@ void c_start_menu_screen_widget::dispose()
 {
     c_gui_screen_widget::dispose();
     if (game_is_playback())
-        saved_film_set_playback_game_speed(m_saved_film_playback_speed);
+        saved_film_set_playback_game_speed(m_old_film_playback_speed);
     unsigned char paused;
     if (tls_game_time_globals()->initialized)
         paused = (tls_game_time_globals()->flags >> 2) & 1;
@@ -580,10 +580,10 @@ void c_start_menu_screen_widget::dispose()
 // 0x4977d0
 // @address 0x4aeac0 ??0c_start_menu_screen_widget@@QAA@J@Z
 c_start_menu_screen_widget::c_start_menu_screen_widget(long name)
-    : c_gui_screen_widget(name), m_breadcrumbs(), m_pane(-1), m_returning(false),
-      m_return_breadcrumb(), m_root_pane_shown(false), m_pause_game(false)
+    : c_gui_screen_widget(name), m_breadcrumbs(), m_pane(-1), m_breadcrumb_to_load_valid(false),
+      m_breadcrumb_to_load(), m_is_rooted(false), m_pause_game(false)
 {
-    m_return_breadcrumb.reset();
+    m_breadcrumb_to_load.reset();
     memset(&m_owner_player_identifier, 0, sizeof(m_owner_player_identifier));
     memset(&m_target_player_identifier, 0, sizeof(m_target_player_identifier));
     m_target_xuid = 0;
@@ -605,14 +605,14 @@ void c_start_menu_screen_widget::back_out_current_pane()
     }
     m_breadcrumbs.pop();
     s_start_menu_breadcrumb *breadcrumb = m_breadcrumbs.get_top();
-    m_return_breadcrumb = *breadcrumb;
-    m_returning = true;
+    m_breadcrumb_to_load = *breadcrumb;
+    m_breadcrumb_to_load_valid = true;
     float fade_in = pane && start_menu_pane_is_valid_type(pane)
         ? ((c_start_menu_pane_screen_widget *)pane)->m_translation : 0.0f;
     float fade_out = pane && start_menu_pane_is_valid_type(pane)
         ? ((c_start_menu_pane_screen_widget *)pane)->m_rotation : 0.0f;
-    load_pane_direct(m_return_breadcrumb.screen, _screen_transition_type_custom1,
-        _start_menu_string_start_menu_items, m_return_breadcrumb.element_handle, fade_in, fade_out);
+    load_pane_direct(m_breadcrumb_to_load.screen, _screen_transition_type_custom1,
+        _start_menu_string_start_menu_items, m_breadcrumb_to_load.element_handle, fade_in, fade_out);
 }
 
 
@@ -744,7 +744,7 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
             back_out_current_pane();
         handled = true;
     }
-    else if (gui_screen_start_menu_root_pane(m_root_pane_shown, m_breadcrumbs.count()) && (event == 2 || event == 4))
+    else if (gui_screen_start_menu_root_pane(m_is_rooted, m_breadcrumbs.count()) && (event == 2 || event == 4))
     {
         long pane_name = -1;
         c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list_widget(focused);

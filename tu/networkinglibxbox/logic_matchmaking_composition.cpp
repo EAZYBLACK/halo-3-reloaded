@@ -86,7 +86,7 @@ extern "C" long network_session_matchmaking_composition_build_guest_statistics(
             }
         }
     }
-    if (composition->guest_player_count > 0 && !hopper->m_configuration.runtime_guests_allowed)
+    if (composition->guest_player_count > 0 && !hopper->m_configuration.guests_allowed)
         result = _network_session_matchmaking_composition_build_result_guests_not_allowed;
     return result;
 }
@@ -518,10 +518,10 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
                 composition->session_properties.flags.set(2, true);
             for (long party_size = logic_matchmaking_composition_big_squad_threshold(hopper); party_size <= hopper->get_maximum_party_size(); party_size++) {
                 if (maximum_big_squad_size - party_size <= maximum_imbalance && party_size - minimum_big_squad_size <= maximum_imbalance)
-                    composition->session_properties.preferred_party_sizes.m_storage |= 1 << (party_size - 1);
+                    composition->session_properties.party_needed_flags.m_storage |= 1 << (party_size - 1);
             }
             big_squads_only = true;
-            composition->session_properties.acceptable_party_sizes = composition->session_properties.preferred_party_sizes;
+            composition->session_properties.party_can_join_flags = composition->session_properties.party_needed_flags;
         }
         if (big_squads_only && composition->party_count != composition->big_party_count)
             result = _network_session_matchmaking_composition_build_result_invalid_big_party_needs_more_big_parties_before_rabble;
@@ -572,11 +572,11 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
                     if (party_size <= player_space_available) {
                         bool can_add = network_team_picker_can_add_whole_squad(party_size, hopper->get_team_count(), hopper->get_maximum_team_size(),
                             hopper->get_maximum_team_imbalance(), composition->session_properties.player_count, players.begin());
-                        if (can_add) logic_matchmaking_composition_add_party_size(&composition->session_properties.acceptable_party_sizes, party_size);
+                        if (can_add) logic_matchmaking_composition_add_party_size(&composition->session_properties.party_can_join_flags, party_size);
                     }
                 }
-            } else if (player_space_available > 0) composition->session_properties.acceptable_party_sizes.set_unsafe(1);
-        } else composition->session_properties.acceptable_party_sizes.set_unsafe((1 << player_space_available) - 1);
+            } else if (player_space_available > 0) composition->session_properties.party_can_join_flags.set_unsafe(1);
+        } else composition->session_properties.party_can_join_flags.set_unsafe((1 << player_space_available) - 1);
     }
     return result;
 }
@@ -653,7 +653,7 @@ static __forceinline e_network_session_matchmaking_composition_build_result logi
         const s_network_session_peer *peer = membership->get_peer(peer_index);
         maximum_nat_type = maximum_nat_type > peer->properties.nat_type ? maximum_nat_type : peer->properties.nat_type;
     }
-    composition->session_properties.maximum_peer_nat_type = maximum_nat_type;
+    composition->session_properties.most_restrictive_nat_type = maximum_nat_type;
     matchmaking_calculate_best_possible_host(membership, 0, &composition->host_bandwidth, &composition->best_host_estimated_upstream_bandwidth_bps, 0,
         &composition->session_properties.good_host_count);
     return _network_session_matchmaking_composition_build_result_success;

@@ -384,7 +384,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
         if (helper.write_component_header(0, "respawn-timer-exists"))
         {
             packet->write_integer("respawn-timer", data->respawn_timer_ticks, 16);
-            packet->write_raw_data("dead-location", &data->dead_location, 96);
+            packet->write_raw_data("dead-location", &data->last_living_location, 96);
         }
         helper.finish_component();
         if (helper.write_component_header(1, "shield-traits-exist"))
@@ -430,7 +430,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
             packet->write_integer("last-betrayer", data->last_betrayer + 1, 5);
         helper.finish_component();
         if (helper.write_component_header(11, "respawn-timer-exists"))
-            packet->write_integer("respawn-timer", data->respawn_timer, 10);
+            packet->write_integer("respawn-timer", data->respawn_timer_seconds, 10);
         helper.finish_component();
         if (helper.write_component_header(12, "vehicle-entrance-ban-exists"))
             packet->write_bool("vehicle-entrance-ban", data->vehicle_entrance_ban);
@@ -443,7 +443,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
         helper.finish_component();
         if (helper.write_component_header(15, "desired-respawn-player-exists"))
             packet->write_integer("desired-respawn-player",
-                (data->desired_respawn_player == -1 ? -1 : (unsigned short)data->desired_respawn_player) + 1, 16);
+                (data->dead_camera_target_player_absolute_index == -1 ? -1 : (unsigned short)data->dead_camera_target_player_absolute_index) + 1, 16);
         helper.finish_component();
         if (helper.write_component_header(16, "player-control-aiming-exists"))
             packet->write_unit_vector("player-control-aiming", &data->desired_aiming_vector);
@@ -463,7 +463,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     if (packet->read_bool("respawn-timer-exists"))
     {
         data->respawn_timer_ticks = packet->read_integer("respawn-timer", 16);
-        packet->read_raw_data("dead-location", &data->dead_location, 96);
+        packet->read_raw_data("dead-location", &data->last_living_location, 96);
         mask |= 1;
     }
     if (packet->read_bool("shield-traits-exist"))
@@ -531,7 +531,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     }
     if (packet->read_bool("respawn-timer-exists"))
     {
-        data->respawn_timer = (unsigned short)packet->read_integer("respawn-timer", 10);
+        data->respawn_timer_seconds = (unsigned short)packet->read_integer("respawn-timer", 10);
         mask |= 2048;
     }
     if (packet->read_bool("vehicle-entrance-ban-exists"))
@@ -551,9 +551,9 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     }
     if (packet->read_bool("desired-respawn-player-exists"))
     {
-        data->desired_respawn_player = (short)(packet->read_integer("desired-respawn-player", 16) - 1);
-        if (data->desired_respawn_player != -1)
-            data->desired_respawn_player = (short)player_try_and_get_player_index_from_absolute_player_index(data->desired_respawn_player);
+        data->dead_camera_target_player_absolute_index = (short)(packet->read_integer("desired-respawn-player", 16) - 1);
+        if (data->dead_camera_target_player_absolute_index != -1)
+            data->dead_camera_target_player_absolute_index = (short)player_try_and_get_player_index_from_absolute_player_index(data->dead_camera_target_player_absolute_index);
         mask |= 32768;
     }
     if (packet->read_bool("player-control-aiming-exists"))
@@ -776,8 +776,8 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
         break;
     case 7:
         packet->write_integer("variant-index", data->edit_object_id, 32);
-        packet->write_integer("minimum-count", data->minimum_count, 8);
-        packet->write_integer("maximum-count", data->maximum_count, 8);
+        packet->write_integer("minimum-count", data->minimum, 8);
+        packet->write_integer("maximum-count", data->maximum, 8);
         break;
     }
 }
@@ -854,8 +854,8 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
         break;
     case 7:
         data->edit_object_id = packet->read_integer("variant-index", 32);
-        data->minimum_count = (unsigned char)packet->read_integer("minimum-count", 8);
-        data->maximum_count = (unsigned char)packet->read_integer("maximum-count", 8);
+        data->minimum = (unsigned char)packet->read_integer("minimum-count", 8);
+        data->maximum = (unsigned char)packet->read_integer("maximum-count", 8);
         break;
     }
     return true;

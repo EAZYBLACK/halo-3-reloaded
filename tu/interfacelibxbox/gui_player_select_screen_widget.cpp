@@ -154,7 +154,7 @@ private:
         }
     }
     e_controller_index m_controller_index;
-    s_player_identifier m_player;
+    s_player_identifier m_current_player_id;
     s_player_identifier m_target_player;
     s_player_configuration m_target_configuration;
     long m_actions[8];
@@ -521,8 +521,8 @@ short player_index_from_identifier(class c_game_results const * results, struct 
 void c_load_player_select_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_gui_player_select_screen_widget *screen = static_cast<c_gui_player_select_screen_widget *>(screen_widget);
-    screen->m_target_player_identifier = m_target_player_identifier;
-    screen->m_player_identifier = m_player_identifier;
+    screen->m_target_player_identifier = m_current_player_id;
+    screen->m_player_identifier = m_target_player_id;
     screen->m_configuration = m_configuration;
     screen->m_valid = m_valid;
     screen->m_show_service_record = m_full_details;
@@ -1314,7 +1314,7 @@ extern "C" bool parse_xml_matchmaking_progress_value(void *context, wchar_t *out
 
 // @address 0x4e4c30 ??0c_player_select_actions_datasource@@QAA@W4e_controller_index@@PBUs_player_identifier@@@Z
 c_player_select_actions_datasource::c_player_select_actions_datasource(e_controller_index controller_index, const s_player_identifier *player)
-    : m_controller_index(controller_index), m_player(*player), m_item_count(0)
+    : m_controller_index(controller_index), m_current_player_id(*player), m_item_count(0)
 {
 }
 
@@ -1351,8 +1351,8 @@ c_gui_player_select_screen_widget::c_gui_player_select_screen_widget(long name) 
 c_load_player_select_screen_message::c_load_player_select_screen_message(long screen_name, e_controller_index controller, e_window_index window,
     long layered_position, const s_player_identifier *target_player_identifier, const s_player_identifier *player_identifier, bool)
     : c_load_screen_message(screen_name, controller, window, layered_position),
-    m_target_player_identifier(*target_player_identifier),
-    m_player_identifier(*player_identifier),
+    m_current_player_id(*target_player_identifier),
+    m_target_player_id(*player_identifier),
     m_valid(false),
     m_full_details(true)
 {
@@ -1408,12 +1408,12 @@ extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions
     c_controller_interface *controller = &g_controller_globals.controllers[datasource->m_controller_index];
     if (controller && controller->in_use())
     {
-        long player_index = user_interface_session_player_get_player_index(&datasource->m_player);
+        long player_index = user_interface_session_player_get_player_index(&datasource->m_current_player_id);
         long target_index = user_interface_session_player_get_player_index(&datasource->m_target_player);
         long squad_index = ::user_interface_squad_get_player_index(&datasource->m_target_player);
         unsigned __int64 target_xuid = datasource->m_target_configuration.client.xuid;
         unsigned __int64 local_xuid = gui_player_select_screen_widget_user_xuid(controller->user_index);
-        bool same_player = 0 == memcmp(&datasource->m_player, &datasource->m_target_player, sizeof(s_player_identifier));
+        bool same_player = 0 == memcmp(&datasource->m_current_player_id, &datasource->m_target_player, sizeof(s_player_identifier));
         bool online = ::online_local_xuid_is_online_enabled();
         bool silver_or_gold_live = controller->is_silver_or_gold_live();
         bool local_guest = silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(local_xuid);

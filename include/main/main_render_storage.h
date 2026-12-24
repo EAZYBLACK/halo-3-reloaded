@@ -8,7 +8,7 @@ struct s_main_render_cinematic_objects;
 
 static __forceinline unsigned long &main_render_timing_settings()
 {
-    return g_player_render_tuning.flags;
+    return g_player_render_tuning.throttle_flags;
 }
 
 #endif

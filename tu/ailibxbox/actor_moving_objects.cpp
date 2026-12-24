@@ -80,8 +80,8 @@ static inline void actor_moving_objects_action_request_clear(action_request *req
 
 static __forceinline void actor_moving_objects_clear_obstacle(actor_datum *actor)
 {
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags_value = 0;
 }
 
 
@@ -179,9 +179,9 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                                 if (ai_hint_vault_range_valid(&actor->position.body, &point, &special)) {
                                     request.action = 40;
                                     submitted = true;
-                                    request.hint.object_index = object_index;
-                                    request.hint.hint = true;
-                                    request.hint.direction = direction;
+                                    request.hint.target_hint_ref = object_index;
+                                    request.hint.target_object_interaction = true;
+                                    request.hint.alignment = direction;
                                     request.hint.point = point;
                                 }
                                 break;
@@ -189,9 +189,9 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             case 5:
                                 request.action = 41;
                                 submitted = true;
-                                request.hint.object_index = object_index;
-                                request.hint.hint = true;
-                                request.hint.direction = direction;
+                                request.hint.target_hint_ref = object_index;
+                                request.hint.target_object_interaction = true;
+                                request.hint.alignment = direction;
                                 request.hint.point = point;
                                 break;
                             }

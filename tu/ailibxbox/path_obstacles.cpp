@@ -132,7 +132,7 @@ extern "C" void obstacle_profile_initialize(s_obstacle_profile * __restrict prof
     profile->movement_direction = direction_copy;
     profile->direction = direction_copy2;
     profile->ignore_object_index = index1;
-    profile->ignore_object_index2 = index2;
+    profile->ignore_target_object_index = index2;
 }
 
 void obstacle_profile_set_actor(long actor_index, union real_point3d const *position, union real_vector3d const *direction, short type,
@@ -787,7 +787,7 @@ extern "C" bool obstacles_find_avoidance_path(long actor_index, const path_state
                     real_point3d node_position;
                     inverse_project_point3d(&node->point, projection, projection_sign, &node_position);
                     step->point.set(&node_position, points[point_index].point.reference_frame());
-                    node_index = node->previous;
+                    node_index = node->previous_step_index;
                     if (step_count >= 64)
                     {
                         overflow = true;

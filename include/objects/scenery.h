@@ -8,8 +8,8 @@ struct s_scenery_object {
   object_datum object;
   long flags;
   unsigned short pathfinding_policy;
-  long instance_index;
-  long linked_object_index;
+  long lightmap_object_index;
+  long animation_relative_object_index;
 };
 
 typedef char scenery_pathfinding_policy_offset[
@@ -17,7 +17,7 @@ typedef char scenery_pathfinding_policy_offset[
 
 typedef char scenery_object_named_flags_offset[(offsetof(s_scenery_object, flags) == 0x160) ? 1 : -1];
 
-typedef char scenery_instance_index_offset[(offsetof(s_scenery_object, instance_index) == 0x168) ? 1 : -1];
+typedef char scenery_lightmap_object_index_offset[(offsetof(s_scenery_object, lightmap_object_index) == 0x168) ? 1 : -1];
 
 struct s_scenery_definition : s_object_definition
 {

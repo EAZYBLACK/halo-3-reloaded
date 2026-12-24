@@ -38,7 +38,7 @@ struct character_vitality_properties {
 character_vitality_properties *character_definition_vitality_properties_get(long) { assert(false); return nullptr; }
 struct c_game_variant { unsigned variant_flags, social_options_flags; };
 struct game_options {
-    int game_mode, simulation_type, campaign_difficulty, determinism_version;
+    int game_mode, game_simulation, campaign_difficulty, determinism_version;
     unsigned primary_skulls;
     c_game_variant multiplayer_variant;
 };
@@ -49,7 +49,7 @@ using e_game_team = int;
 constexpr int _game_team_player = 1, _game_team_none = -1;
 bool editing, passengers;
 bool game_is_multiplayer() { return game.options.game_mode == 2; }
-bool game_is_predicted() { return game.options.simulation_type == 4; }
+bool game_is_predicted() { return game.options.game_simulation == 4; }
 bool game_is_authoritative() { return !game_is_predicted(); }
 auto tls_game_globals() { return game_globals; }
 bool game_engine_running();
@@ -90,7 +90,7 @@ struct s_damage_section {
 } section;
 struct s_instantaneous_damage_response {
     float threshold, total_damage_threshold, skip_fraction, delay;
-    long region_a, region_b, state_a, state_b, custom_response_behavior, custom_response_label, delay_effect_marker;
+    long region_a, secondary_region_runtime_index, transition_region_new_state, secondary_region_new_state, custom_response_behavior, custom_response_label, delay_effect_marker;
     unsigned flags;
     reference delay_effect;
 } responses[3];
@@ -124,7 +124,7 @@ struct s_model_damage_info {
     float minimum_stun_damage, stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
 } info;
 struct unit_definition { reference model; s_tag_block seats; } unit_def;
-struct biped_definition { reference death_effect; } biped_def{{-1}};
+struct biped_definition { reference area_damage_effect; } biped_def{{-1}};
 struct s_model_definition { s_tag_block materials, damage_info, targets; } model;
 void *tag_get(int type, long index) {
     switch (type) {
@@ -149,16 +149,16 @@ struct flag_word {
 struct s_damage_object_datum {
     long object_type, definition_index, component_index, parent, first_child_object_index, next_object_index;
     struct {
-        long player_index, actor_index, team, gunner_object_index, parent_seat_index;
+        long player_index, actor_index, team, weapon_control_unit_index, parent_seat_index;
         unsigned unit_flags;
-        int current_weapon_index, weapon_object_indices[2], last_damage_time;
+        int current_weapon_index, weapon_object_indices[2], last_damaged_tick;
     } unit;
     union { unsigned damage_flags; unsigned short damage_flags_words[2]; flag_word m_damage_flags; };
-    union { short shield_stun_ticks; unsigned short damage_recharge_flags; };
+    union { short shield_stun_ticks; unsigned short shield_stun_ticks_unsigned; };
     short body_stun_ticks;
     float maximum_body_vitality, maximum_shield_vitality, body_vitality, shield_vitality;
     float current_body_damage, current_shield_damage, body_damage, shield_damage;
-    char body_damage_reset, shield_damage_reset;
+    char body_damage_decay_timer, shield_damage_decay_timer;
     int shield_decay_timer;
     struct { int size, offset; } damage_sections;
     s_damage_object_section_state state;
@@ -232,7 +232,7 @@ struct c_game_engine { virtual bool team_is_enemy(int,int) const; } normal;
 struct c_infection_engine : c_game_engine { bool team_is_enemy(int,int) const override; } infection;
 struct c_juggernaut_engine : c_game_engine { bool team_is_enemy(int,int) const override; } juggernaut;
 c_game_engine *game_engines[11];
-struct s_juggernaut_spawn_state { long active_player_index, player_index, state_status; };
+struct s_juggernaut_spawn_state { long juggernaut_player_index_at_game_update_start, juggernaut_player_index, juggernaut_delay_ticks; };
 struct s_game_engine_globals {
     long game_engine_index;
     unsigned flags;

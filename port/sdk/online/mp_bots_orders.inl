@@ -104,7 +104,7 @@ static int order_local_user(int abs)
     if (!users || abs < 0)
         return -1;
     for (int u = 0; u < 4; u++) {
-        long handle = users->player_indices[u];
+        long handle = users->output_user_player_mapping[u];
         if (handle != NONE && (int)(handle & 0xFFFF) == abs)
             return u;
     }
@@ -118,7 +118,7 @@ static int order_local_speaker(void)
     if (!users)
         return -1;
     for (int u = 0; u < 4; u++) {
-        long handle = users->player_indices[u];
+        long handle = users->output_user_player_mapping[u];
         int abs = (handle != NONE) ? (int)(handle & 0xFFFF) : -1;
         if (abs >= 0 && abs < 16 && g_obj_players[abs].present)
             return abs;

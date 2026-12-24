@@ -8,7 +8,7 @@
 struct visibility_volume
 {
     __vector4 vector_planes[6];
-    short index;
+    short projection_index;
     short cluster_index;
     long plane_index;
     short plane_bsp_index;

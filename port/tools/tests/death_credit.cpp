@@ -91,23 +91,23 @@ void boundaries() {
 void history() {
     auto &u=units[0].unit;
     reset(); hit(1,12,30,1); hit(1,8,1,7,9);
-    assert(u.damage_records[0].damage==20 && u.damage_records[0].object_index==1);
-    assert(u.damage_records[0].time==(unsigned long)tick-1 && u.damage_record_flags[0]==9);
-    hit(3,4,0,1); assert(u.damage_records[0].damage==24 && u.damage_records[0].player_index==handle(1));
-    assert(u.damage_records[1].player_index==NONE);
+    assert(u.attackers[0].damage==20 && u.attackers[0].damage_owner_object_index==1);
+    assert(u.attackers[0].game_time_stamp==(unsigned long)tick-1 && u.attacker_damage_reporting_infos[0]==9);
+    hit(3,4,0,1); assert(u.attackers[0].damage==24 && u.attackers[0].damage_owner_player_index==handle(1));
+    assert(u.attackers[1].damage_owner_player_index==NONE);
     reset(); hit(1,100,30); hit(2,30,20); hit(3,10,5); hit(5,5,2); hit(6,50);
-    assert(u.damage_records[0].player_index==handle(1) && u.damage_records[1].player_index==handle(6));
+    assert(u.attackers[0].damage_owner_player_index==handle(1) && u.attackers[1].damage_owner_player_index==handle(6));
     finish(NONE); expect(1,1<<6);
     reset(); hit(1,100,7*hz); hit(1,1,1); hit(2,80); finish(NONE); expect(1,1<<2);
     reset(); hit(1,10); hit(2,20); hit(1,5,0,2);
-    assert(u.damage_records[0].damage==15 && u.damage_records[1].damage==25);
+    assert(u.attackers[0].damage==15 && u.attackers[1].damage==25);
 }
 void unit_streak() {
     // This unit-level spree update runs separately from the player counters.
     for (int rate:{30,60}) for (int age:{4*rate,4*rate+1}) {
         reset(rate);
-        units[1].unit.driver_object_index=2;
-        units[1].unit.gunner_object_index=3;
+        units[1].unit.motion_control_unit_index=2;
+        units[1].unit.weapon_control_unit_index=3;
         auto &driver=units[2].unit;
         driver.killing_spree_time=tick-age;
         driver.killing_spree_count=2;
@@ -132,11 +132,11 @@ void driver_assist() {
         units[1].object.parent_object_index=8;
         units[8].object.parent_object_index=9;
         objects[9].object_type=1;
-        units[9].unit.driver_object_index=driver;
+        units[9].unit.motion_control_unit_index=driver;
         if (prior) hit(2,50);
         finish(1); expect(1,(prior || driver==2) ? 1<<2 : 0);
     }
-    reset(); roster[1].unit_index=NONE; units[1].unit.driver_object_index=2;
+    reset(); roster[1].unit_index=NONE; units[1].unit.motion_control_unit_index=2;
     finish(1); expect(1);
 }
 void notices() {

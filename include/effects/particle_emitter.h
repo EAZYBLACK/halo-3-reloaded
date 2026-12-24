@@ -28,10 +28,10 @@ public:
     {
         union
         {
-            real_point3d emitter_offset;
-            real_vector3d emitter_offset_vector;
+            real_point3d translational_offset_as_point;
+            real_vector3d translational_offset;
         };
-        real_vector3d emitter_direction;
+        real_vector3d direction;
         float emission_radius;
         float emission_angle;
         float particle_axis_angle;

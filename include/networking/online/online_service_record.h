@@ -33,8 +33,8 @@ extern "C" void online_service_record_dispose_downloader(void);
 
 struct s_service_record_buffer
 {
-    const char *data;
-    long size;
+    const char *buffer;
+    long buffer_length;
 };
 
 // One service record fetch: state, stored-buffer downloader, owner xuid,
@@ -45,13 +45,13 @@ public:
     long state;
     c_http_stored_buffer_downloader<2768> downloader;
     unsigned __int64 xuid;
-    __int64 timestamp;
-    s_service_record_buffer buffer;
+    __int64 current_service_record_refresh_milliseconds;
+    s_service_record_buffer current_service_record;
 };
 
 typedef char online_service_record_downloader_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, downloader) == 4))) ? 1 : -1];
 typedef char online_service_record_xuid_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, xuid) == 4456))) ? 1 : -1];
-typedef char online_service_record_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, buffer) == 4472))) ? 1 : -1];
+typedef char online_service_record_current_service_record_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, current_service_record) == 4472))) ? 1 : -1];
 
 extern c_online_service_record_manager g_online_service_record_manager;
 

@@ -32,7 +32,7 @@ struct s_netdebug_globals {
     char xdk_version[260];
     c_http_post_stream post_stream;
     c_http_client http_client;
-    short retry_count;
+    short current_task_fail_count;
     s_netdebug_upload_task active_task;
     s_netdebug_upload_task requests[10];
     bool enabled;
@@ -42,7 +42,7 @@ typedef char netdebug_upload_file_offset[(sizeof(void *) != 4 || ((offsetof(s_ne
 typedef char netdebug_upload_crc_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_upload_task, checksum) == 0x220))) ? 1 : -1];
 typedef char netdebug_post_stream_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, post_stream) == 932))) ? 1 : -1];
 typedef char netdebug_http_client_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, http_client) == 4472))) ? 1 : -1];
-typedef char netdebug_retry_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, retry_count) == 0x21d8))) ? 1 : -1];
+typedef char netdebug_retry_offset[(sizeof(void *) != 4 || ((offsetof(s_netdebug_globals, current_task_fail_count) == 0x21d8))) ? 1 : -1];
 extern "C" s_netdebug_globals g_netdebug_globals;
 void compute_task_file_upload_signatures(s_netdebug_upload_task *task);
 

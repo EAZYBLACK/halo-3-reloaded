@@ -90,9 +90,9 @@ typedef char particle_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_
 struct s_particle_collision_entry {
     s_tag_reference reference;
     unsigned char type;
-    unsigned char reserved11;
-    unsigned char flag_a;
-    unsigned char flag_b;
+    unsigned char flags;
+    unsigned char primary_scale;
+    unsigned char secondary_scale;
 };
 typedef char particle_collision_entry_size[(sizeof(s_particle_collision_entry) == 0x14) ? 1 : -1];
 

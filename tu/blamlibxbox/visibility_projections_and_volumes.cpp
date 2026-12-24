@@ -118,7 +118,7 @@ bool visibility_volume_build(const visibility_projection *projection, long index
     if (!(rectangle->x0 >= rectangle->x1) && !(rectangle->y0 >= rectangle->y1))
     {
         volume->frustum_bounds = *rectangle;
-        volume->index = (short)index;
+        volume->projection_index = (short)index;
         real_rectangle2d scaled;
         visibility_projections_and_volumes_scale(&volume->frustum_bounds, projection->far_distance, &scaled);
         visibility_projections_and_volumes_set_point(&volume->world_vertices[1], scaled.x0, scaled.y0, -projection->far_distance);

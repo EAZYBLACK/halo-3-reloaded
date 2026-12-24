@@ -216,7 +216,7 @@ static __forceinline const s_sound_cache_file_gestalt_definition *sound_definiti
 float sound_pitch_range_get_default_sample_time(s_cache_file_sound_definition *definition, s_cache_file_sound_pitch_range *range, unsigned long sample_count)
 {
     const s_sound_playback_parameters *playback = &sound_definitions_gestalt_get()->playback_parameters[definition->playback_index];
-    const s_sound_scale_modifiers *scale = &sound_definitions_gestalt_get()->scale_modifiers[definition->scale_index];
+    const s_sound_scale_modifiers *scale = &sound_definitions_gestalt_get()->scale_parameters[definition->scale_index];
     long natural_pitch = (short)sound_definitions_gestalt_get()->pitch_parameters[range->parameter_index].natural_pitch;
     short playback_pitch = (short)playback->pitch_lower <= (short)playback->pitch_upper ? (short)playback->pitch_lower : (short)playback->pitch_upper;
     short scale_pitch = (short)scale->pitch.lower <= (short)scale->pitch.upper ? (short)scale->pitch.lower : (short)scale->pitch.upper;
@@ -326,8 +326,8 @@ float sound_definition_get_permutation_play_time_for_language(long sound_index, 
 {
     const s_sound_language_permutation_info *block = &g_sound_cache_file_gestalt.data->language_permutation_info[block_index];
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_index);
-    long sample_offset = block->sample_indices[definition->first_sample_index + pitch_range_index].permutation_start_index;
-    unsigned short sample_count = block->sample_counts[sample_offset + permutation_index];
+    long sample_offset = block->pitch_ranges_info[definition->first_sample_index + pitch_range_index].permutation_start_index;
+    unsigned short sample_count = block->permutations_info[sample_offset + permutation_index];
     s_cache_file_sound_pitch_range *range = sound_definitions_get_pitch_range(definition, pitch_range_index);
     long natural_pitch = (short)sound_definitions_gestalt_get()->pitch_parameters[range->parameter_index].natural_pitch;
     float sample_time = (float)sample_count * (1.0f / 30.0f);

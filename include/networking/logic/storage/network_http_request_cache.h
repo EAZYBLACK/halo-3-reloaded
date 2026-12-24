@@ -14,7 +14,7 @@ void network_http_request_cache_add_file_to_cache(const c_network_http_request_d
 struct s_network_request_cache_entry
 {
     c_static_string<256> name;
-    unsigned char digest[20];
+    unsigned char file_hash[20];
 };
 
 // network_update clears the whole cache once the first entry is older than the configured interval.

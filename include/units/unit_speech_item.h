@@ -27,20 +27,20 @@ struct unit_speech_item
     short pause_time;
     struct s_information
     {
-        short type;
+        short dialogue_index;
         short flags;
-        long subject;
-        long cause;
-        long target;
+        long listener_object_index;
+        long information_type;
+        long prop_ref_index;
         long extra0;
         long extra1;
-        long extra2;
-        long extra3;
-    } information;
+        long jindex;
+        long expiration_time;
+    } ai;
 };
 
 typedef char unit_speech_item_size[(sizeof(unit_speech_item) == 0x34) ? 1 : -1];
-typedef char unit_speech_item_information_offset[(offsetof(unit_speech_item, information) == 0x14) ? 1 : -1];
+typedef char unit_speech_item_ai_offset[(offsetof(unit_speech_item, ai) == 0x14) ? 1 : -1];
 
 typedef char unit_speech_item_permutation_offset[(offsetof(unit_speech_item, permutation) == 4) ? 1 : -1];
 

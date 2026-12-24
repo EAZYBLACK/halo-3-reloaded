@@ -24,7 +24,7 @@ struct s_sound_cache_globals
 {
     s_data_array *sounds;
     void *buffer_address;
-    s_lruv_cache *lruv;
+    s_lruv_cache *cache;
 };
 
 extern "C" { extern s_sound_cache_globals g_sound_cache_globals; }
@@ -49,7 +49,7 @@ static __forceinline unsigned long lruv_get_block_address(s_lruv_cache *cache, l
 static __forceinline void *sound_cache_get_address(long index)
 {
     return offset_pointer(g_sound_cache_globals.buffer_address,
-        lruv_get_block_address(g_sound_cache_globals.lruv, index));
+        lruv_get_block_address(g_sound_cache_globals.cache, index));
 }
 
 // March 82a8c230: increment the saturating hardware reference count, return

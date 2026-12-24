@@ -265,8 +265,8 @@ static void bot_log(const char *msg)
 
 static unsigned long bot_time_ms(void)
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked)
+        return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 
@@ -495,7 +495,7 @@ static void sync_virtual_bot_peer_properties(c_network_session *session)
 // as few as possible, until no team in play is more than one player bigger than another.
 static void balance_custom_bot_teams(c_network_session *session, const c_game_variant *variant)
 {
-    if (!variant || (unsigned long)variant->engine_type >= k_game_engine_type_count || !variant->has_teams())
+    if (!variant || (unsigned long)variant->m_game_engine_index >= k_game_engine_type_count || !variant->has_teams())
         return;
     const c_network_session_membership *membership = session->get_session_membership();
     if (!membership || !membership->has_membership())
@@ -1880,7 +1880,7 @@ static void update_live_action_spots(long now_tick)
             signed char ws = u->unit.current_weapon_set.weapon_indices[0];
             long w_idx = (ws >= 0 && ws < 4) ? u->unit.weapon_object_indices[ws] : NONE;
             if (w_idx != NONE && !weapon_is_melee_only(w_idx))
-                record_action_spot(u->object.position, now_tick, abs_index);
+                record_action_spot(u->object.relative_position, now_tick, abs_index);
         }
     }
 }
@@ -2771,7 +2771,7 @@ static unsigned long bot_map_layout_hash(const c_map_variant *variant)
 {
     unsigned long h = 2166136261ul;
     for (int i = 0; i < 640; i++) {
-        const s_variant_object_datum &o = variant->objects[i];
+        const s_variant_object_datum &o = variant->m_variant_objects[i];
         if (!o.flags.test(_variant_object_placement_occupied_slot_bit))
             continue;
         long definition = (o.definition_index >= 0 && o.definition_index < 256) ? variant->quotas[o.definition_index].object_definition_index : -1;
@@ -2817,9 +2817,9 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
             continue;
         long key[4] = {
             (long)(obj->definition_index & 0xFFFF),
-            (long)floorf(obj->position.x + 0.5f),
-            (long)floorf(obj->position.y + 0.5f),
-            (long)floorf(obj->position.z + 0.5f),
+            (long)floorf(obj->relative_position.x + 0.5f),
+            (long)floorf(obj->relative_position.y + 0.5f),
+            (long)floorf(obj->relative_position.z + 0.5f),
         };
         sum += bot_map_hash_bytes(2166136261ul, key, sizeof(key));
         count++;
@@ -3375,8 +3375,8 @@ static long bot_trainer_unit(void)
     if (!users)
         return NONE;
     for (int u = 0; u < 4; u++) {
-        if (users->player_indices[u] != NONE)
-            return users->unit_indices[u];
+        if (users->output_user_player_mapping[u] != NONE)
+            return users->output_user_unit_mapping[u];
     }
     return NONE;
 }
@@ -3697,7 +3697,7 @@ static void bot_train_tick(long now_tick)
         g_trainer.node = -1;
         return;
     }
-    const real_point3d pos = unit->object.position;
+    const real_point3d pos = unit->object.relative_position;
     float moved = sqrtf(vec_dist_sq(pos, g_trainer.last_pos));
     g_trainer.last_pos = pos;
     if (fresh || moved > 1.2f) { // spawned, or carried somewhere by a teleporter
@@ -3868,7 +3868,7 @@ static void nav_seed_probe(void)
             if (hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_equipment) {
                 const object_datum *obj = (const object_datum *)hdr->datum;
                 if (obj->parent_object_index == NONE)
-                    nav_try_add_point(obj->position, 1, 2.0f, true);
+                    nav_try_add_point(obj->relative_position, 1, 2.0f, true);
             }
         }
     }
@@ -4156,12 +4156,12 @@ static void nav_ensure_built(long current_tick)
                 if (!obj || obj->parent_object_index != NONE)
                     continue;
                 // Only add if standing on solid ground (structure or Forge crate/platform).
-                real_point3d check = obj->position;
+                real_point3d check = obj->relative_position;
                 check.z += 0.3f;
                 real_vector3d down = { 0.0f, 0.0f, -0.6f };
                 if (bot_ray_solid(check, down, pl->unit_index, 0)) {
                     int prev_count = g_nav.count;
-                    int idx = nav_try_add_point(obj->position, 3, g_nav.step * 0.88f, false);
+                    int idx = nav_try_add_point(obj->relative_position, 3, g_nav.step * 0.88f, false);
                     if (idx >= prev_count) {
                         // A spot a player actually stood on that the graph had missed (a spawn area with no
                         // weapons near it, a ledge, a rooftop): link it in. The graph then grows on from it
@@ -5315,8 +5315,8 @@ static int obj_side_of(int abs, const player_datum *pl)
         g_juggernaut_variant->get_allied_against_juggernaut())
     {
         const s_juggernaut_spawn_state &js = ge->juggernaut();
-        if (js.player_index != NONE)
-            return (js.state_status <= 0 && (js.player_index & 0xFFFF) == abs) ? 100 : 101;
+        if (js.juggernaut_player_index != NONE)
+            return (js.juggernaut_delay_ticks <= 0 && (js.juggernaut_player_index & 0xFFFF) == abs) ? 100 : 101;
     }
     if (game_engine_has_teams())
         return (int)pl->configuration.host.team_index;
@@ -6085,7 +6085,7 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
     const s_obj_player &me = g_obj_players[abs];
     s_territories_globals &tg = ge->territories();
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)me.team);
-    long n = tg.count;
+    long n = tg.number_of_areas;
     if (n > 8)
         n = 8;
     bool one_sided = false;
@@ -6290,12 +6290,12 @@ static void obj_choose_juggernaut(int abs, long now_tick, s_bot_task *t)
 {
     s_game_engine_globals *ge = game_engine_globals;
     s_juggernaut_spawn_state &js = ge->juggernaut();
-    if (js.player_index == NONE || js.state_status > 0)
+    if (js.juggernaut_player_index == NONE || js.juggernaut_delay_ticks > 0)
         return;
-    int jug = (int)(js.player_index & 0xFFFF);
+    int jug = (int)(js.juggernaut_player_index & 0xFFFF);
     if (jug == abs) {
         if (g_juggernaut_variant && g_juggernaut_variant->get_destination_zones_enabled()) {
-            const c_area *zone = obj_selected_area(js.areas);
+            const c_area *zone = obj_selected_area(js.zones);
             if (zone) {
                 real_point3d c;
                 zone->get_center(&c);
@@ -6539,14 +6539,14 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
         if (wd->barrel_count > 0 && wd->barrels)
             scan_melee_de(wd->barrels[0].damage_effect_index);
 
-        if (!sword_lunge_trigger && (max_radius >= 0.8f || (wd->autoaim_range > 0.1f && wd->autoaim_range < 2.0f && wd->magnetism_range >= 4.0f))) {
+        if (!sword_lunge_trigger && (max_radius >= 0.8f || (wd->primary_autoaim_distance > 0.1f && wd->primary_autoaim_distance < 2.0f && wd->magnetism_distance >= 4.0f))) {
             out->melee_class = _bot_melee_hammer;
             out->splash_radius = (max_radius >= 1.2f) ? max_radius : 1.95f;
             out->melee_lunge = clampf(out->splash_radius, 1.70f, 2.25f);
             out->ideal = clampf(out->melee_lunge * 0.85f, 1.40f, 1.90f);
         } else {
             out->melee_class = _bot_melee_sword;
-            float aa = (wd->autoaim_range >= 1.4f && wd->autoaim_range <= 3.0f) ? wd->autoaim_range : 2.20f;
+            float aa = (wd->primary_autoaim_distance >= 1.4f && wd->primary_autoaim_distance <= 3.0f) ? wd->primary_autoaim_distance : 2.20f;
             out->melee_lunge = clampf(aa, 1.90f, 2.40f);
             out->ideal = 1.40f;
         }
@@ -6556,8 +6556,8 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
         out->power = 1.6f; // one swing kills, once in reach
         return true;
     }
-    float falloff = clampf(wd->autoaim_falloff_range, 1.5f, 60.0f);
-    float range = clampf(wd->autoaim_range, falloff, 80.0f);
+    float falloff = clampf(wd->primary_autoaim_falloff_distance, 1.5f, 60.0f);
+    float range = clampf(wd->primary_autoaim_distance, falloff, 80.0f);
     out->zoom_levels = wd->zoom_level_count;
     out->scoped = (wd->zoom_level_count >= 1);
     out->unscoped_reach = range;
@@ -6599,21 +6599,21 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
         if (bi < 0 || bi >= wd->barrel_count || !wd->barrels)
             return;
         const s_weapon_barrel_definition &b = wd->barrels[bi];
-        float rate = b.rounds_per_second_upper;
+        float rate = b.final_rate_of_fire;
         if (rate < 0.5f)
             rate = (b.recovery_time > 0.15f && b.recovery_time < 4.0f) ? 1.0f / b.recovery_time : 2.5f;
         *b_rate = rate;
-        float pellets = (b.projectile_count > 1) ? (float)b.projectile_count : 1.0f;
+        float pellets = (b.projectiles_per_shot > 1) ? (float)b.projectiles_per_shot : 1.0f;
         const projectile_definition *pd = (b.projectile_index != NONE)
             ? (const projectile_definition *)tag_get(0, b.projectile_index) : 0;
-        if (pd && pd->conical_distribution.count > 0) {
-            const short *cone = (const short *)pd->conical_distribution.address;
+        if (pd && pd->conical_projection.count > 0) {
+            const short *cone = (const short *)pd->conical_projection.address;
             if (cone && cone[0] >= 1 && cone[0] <= 30 && cone[1] >= 1 && cone[1] <= 30)
                 pellets = (float)(cone[0] * cone[1]);
         }
         float single = 0.0f;
         if (pd) {
-            const long refs[3] = { pd->collision_damage.index, pd->detonation_damage.index, pd->impact_damage.index };
+            const long refs[3] = { pd->impact_damage.index, pd->detonation_damage.index, pd->attached_detonation_damage.index };
             for (int i = 0; i < 3; i++) {
                 const s_damage_effect_definition *de = (refs[i] != NONE)
                     ? (const s_damage_effect_definition *)tag_get(0, refs[i]) : 0;
@@ -6630,8 +6630,8 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
                     *b_splash = de->radius.upper;
                 }
             }
-            if (single <= 0.0f && pd->impact_damage.index != NONE) {
-                const s_damage_effect_definition *de = (const s_damage_effect_definition *)tag_get(0, pd->impact_damage.index);
+            if (single <= 0.0f && pd->attached_detonation_damage.index != NONE) {
+                const s_damage_effect_definition *de = (const s_damage_effect_definition *)tag_get(0, pd->attached_detonation_damage.index);
                 if (de && de->damage.damage_upper_bound.lower > 0.0f && de->damage.damage_upper_bound.lower < 100000.0f)
                     single = de->damage.damage_upper_bound.lower;
             }
@@ -6800,7 +6800,7 @@ static bool find_weapon_worth_taking(int self_abs, int side, const real_point3d 
         long def = w->item.object.definition_index;
         if (def == carried_def_a || def == carried_def_b)
             continue; // (walking over one of those tops up the ammunition by itself)
-        const real_point3d &p = w->item.object.position;
+        const real_point3d &p = w->item.object.relative_position;
         float d2d = vec_dist_2d(my_pos, p);
         float dz = fabsf(p.z - my_pos.z);
         float eff_d = d2d + dz * 1.35f;
@@ -6879,11 +6879,11 @@ static bool find_nearby_weapon_pickup(const real_point3d &my_pos, float max_dist
         bool has_ammo = (w->magazines[0].rounds_loaded > 0 || w->magazines[0].rounds_inventory > 0 || w->age < 0.85f);
         if (!has_ammo)
             continue;
-        float d2 = vec_dist_sq(my_pos, w->item.object.position);
-        float dz = fabsf(w->item.object.position.z - my_pos.z);
+        float d2 = vec_dist_sq(my_pos, w->item.object.relative_position);
+        float dz = fabsf(w->item.object.relative_position.z - my_pos.z);
         if (d2 < best_d2 && dz < 1.2f) {
             best_d2 = d2;
-            *out_pos = w->item.object.position;
+            *out_pos = w->item.object.relative_position;
             found = true;
         }
     }
@@ -6995,7 +6995,7 @@ static void bot_tele_out(const char *line)
 // Use the ray alone for units without a motor, including during spawn.
 static bool bot_motor_airborne(const unit_datum *unit)
 {
-    const auto &ref = unit->unit.motor_program;
+    const auto &ref = unit->unit.motor_state;
     if (ref.offset <= 0 || ref.size < (short)sizeof(c_motor_program_state))
         return false;
     const auto *state = (const c_motor_program_state *)((const unsigned char *)unit + ref.offset);
@@ -7131,8 +7131,8 @@ static void sim_log_strangers(long now_tick)
         }
         char line[200];
         csnzprintf(line, sizeof(line), "botsim O t=%ld type=%d def=%ld team=%ld x=%ld y=%ld z=%ld r=%ld parent=%ld\n",
-            now_tick, (int)hdr->object_type, obj->definition_index & 0xFFFF, team, (long)(obj->position.x * 100.0f),
-            (long)(obj->position.y * 100.0f), (long)(obj->position.z * 100.0f), (long)(obj->bounding_radius * 100.0f),
+            now_tick, (int)hdr->object_type, obj->definition_index & 0xFFFF, team, (long)(obj->relative_position.x * 100.0f),
+            (long)(obj->relative_position.y * 100.0f), (long)(obj->relative_position.z * 100.0f), (long)(obj->bounding_radius * 100.0f),
             obj->parent_object_index == NONE ? -1L : (obj->parent_object_index & 0xFFFF));
         port_write_error(line);
         lines++;
@@ -7158,15 +7158,15 @@ static void update_hazards(long now_tick)
         if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_projectile)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
-        const real_vector3d &v = obj->linear_velocity;
+        const real_vector3d &v = obj->translational_velocity;
         if (v.i * v.i + v.j * v.j + v.k * v.k > 16.0f * 16.0f)
             continue;
         if (obj->definition_index == NONE)
             continue;
         const projectile_definition *def = (const projectile_definition *)tag_get(0, obj->definition_index);
-        if (!def || def->ai_radius < 0.9f || def->ai_radius > 12.0f)
+        if (!def || def->danger_radius < 0.9f || def->danger_radius > 12.0f)
             continue;
-        real_point3d pos = obj->position;
+        real_point3d pos = obj->relative_position;
         if (obj->parent_object_index != NONE) {
             // (Still in the hand of whoever is about to throw it: no danger to anybody yet, least of all to him.)
             if (((const projectile_datum *)obj)->projectile.ignore_object_index == obj->parent_object_index)
@@ -7176,7 +7176,7 @@ static void update_hazards(long now_tick)
                 (const object_datum *)object_try_and_get_unsafe_and_verify_type(obj->parent_object_index, _object_mask_all);
             if (!parent)
                 continue;
-            pos = parent->position;
+            pos = parent->relative_position;
         } else {
             pos.x += v.i * 0.33f;
             pos.y += v.j * 0.33f;
@@ -7186,7 +7186,7 @@ static void update_hazards(long now_tick)
         if (obj->parent_object_index != NONE)
             h.vel.i = h.vel.j = h.vel.k = 0.0f;
         h.pos = pos;
-        h.radius = clampf(def->ai_radius, 1.6f, 3.2f);
+        h.radius = clampf(def->danger_radius, 1.6f, 3.2f);
         h.object_index = ((long)(unsigned short)hdr->identifier << 16) | (i & 0xFFFF);
     }
 }
@@ -7785,8 +7785,8 @@ extern "C" void port_bots_session_idle(void *network_session)
         else if (other_port == -1 && desired_bots > cur_bots)
             desired_bots = cur_bots;
         int humans = count_human_players(membership);
-        if (desired_bots && (!variant || variant->engine_type <= _game_engine_type_none ||
-            variant->engine_type >= k_game_engine_type_count || !humans))
+        if (desired_bots && (!variant || variant->m_game_engine_index <= _game_engine_type_none ||
+            variant->m_game_engine_index >= k_game_engine_type_count || !humans))
             return;
         long slots = membership->m_current_membership.public_slot_count +
                      membership->m_current_membership.private_slot_count;
@@ -8595,12 +8595,12 @@ static unsigned short rec_weapon(long weapon_index)
             }
             w.multiplayer_type = wd->multiplayer_weapon_type;
             if (wd->barrel_count > 0 && wd->barrels)
-                w.rounds_per_second = wd->barrels[0].rounds_per_second_upper;
+                w.rounds_per_second = wd->barrels[0].final_rate_of_fire;
             w.zoom_max = wd->zoom_magnification_maximum;
             w.autoaim_angle = wd->autoaim_angle;
-            w.autoaim_range = wd->autoaim_range;
-            w.autoaim_falloff = wd->autoaim_falloff_range;
-            w.magnetism_range = wd->magnetism_range;
+            w.autoaim_range = wd->primary_autoaim_distance;
+            w.autoaim_falloff = wd->primary_autoaim_falloff_distance;
+            w.magnetism_range = wd->magnetism_distance;
             w.deviation_angle = wd->deviation_angle;
             rec_put(&w, sizeof(w));
         }
@@ -8653,7 +8653,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
     // The player at this machine.
     long self_handle = NONE;
     for (int u = 0; u < 4 && self_handle == NONE; u++)
-        self_handle = player_mapping_globals->player_indices[u];
+        self_handle = player_mapping_globals->output_user_player_mapping[u];
     s_data_array *players = tls_player_data();
     long self_abs = self_handle & 0xFFFF;
     if (self_handle == NONE || self_abs >= 16 || !players || !players->data)
@@ -8723,7 +8723,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
             rec_put(&event, sizeof(event));
         }
     } else {
-        real_point3d my_pos = my_unit->object.position;
+        real_point3d my_pos = my_unit->object.relative_position;
         if (my_unit->object.parent_object_index != NONE)
             object_get_origin(me->unit_index, &my_pos);
         float shield = my_unit->object.shield_vitality, body = my_unit->object.body_vitality;
@@ -8778,13 +8778,13 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
             // What the player asked for this tick, before the game acts on it.
             const player_action &a = actions[self_abs];
             self.action_flags = a.action_flags;
-            self.yaw = a.facing.yaw;
-            self.pitch = a.facing.pitch;
+            self.yaw = a.desired_facing_angles.yaw;
+            self.pitch = a.desired_facing_angles.pitch;
             self.move_x = (signed char)(clampf(a.move.x, -1.0f, 1.0f) * 127.0f);
             self.move_y = (signed char)(clampf(a.move.y, -1.0f, 1.0f) * 127.0f);
             self.primary = rec_unit_byte(a.primary);
             self.secondary = rec_unit_byte(a.secondary);
-            self.flags = a.flags;
+            self.flags = a.control_flags;
             self.zoom = (signed char)a.zoom;
             self.grenade = (signed char)a.grenade;
             if (a.action_context.interaction.object_index != NONE)
@@ -8834,7 +8834,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
                 unit_datum *unit = (unit_datum *)object_try_and_get_unsafe_and_verify_type(pl->unit_index, _object_mask_unit);
                 if (!unit)
                     continue;
-                real_point3d pos = unit->object.position;
+                real_point3d pos = unit->object.relative_position;
                 bool riding = (unit->object.parent_object_index != NONE);
                 if (riding)
                     object_get_origin(pl->unit_index, &pos);
@@ -8959,8 +8959,8 @@ bool unit_get_aim_assist_parameters(long unit_index, c_flags<e_aim_assist_flags,
 // Where a unit is in the world and how it is moving, and what it is riding in (NONE: nothing).
 static void bot_unit_world(long unit_index, const unit_datum *unit, real_point3d *pos, real_vector3d *vel, long *vehicle_index)
 {
-    *pos = unit->object.position;
-    *vel = unit->object.linear_velocity;
+    *pos = unit->object.relative_position;
+    *vel = unit->object.translational_velocity;
     *vehicle_index = NONE;
     if (unit->object.parent_object_index == NONE)
         return;
@@ -8969,7 +8969,7 @@ static void bot_unit_world(long unit_index, const unit_datum *unit, real_point3d
     const object_datum *ro = (root != NONE && root != unit_index)
         ? (const object_datum *)object_try_and_get_unsafe_and_verify_type(root, 0xFFFFFFFFul) : 0;
     if (ro) {
-        *vel = ro->linear_velocity;
+        *vel = ro->translational_velocity;
         *vehicle_index = root;
     }
 }
@@ -9007,9 +9007,9 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
         return;
     out->primary_autoaim_level = target.primary_autoaim_level;
     out->secondary_autoaim_level = target.secondary_autoaim_level;
-    out->target_object_index = target.object_index;
+    out->object_index = target.object_index;
     out->model_target = target.model_target;
-    out->target_player_index = aimed->unit.player_index;
+    out->player_index = aimed->unit.player_index;
 }
 
 extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *out_player_action)
@@ -9175,9 +9175,9 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
         brain.strafe_dir = (bot_rand() & 1) ? 1 : -1;
         brain.strafe_active = true;
         brain.strafe_style = (int)(bot_rand() % 3u);
-        brain.stuck_check_pos = my_unit->object.position;
+        brain.stuck_check_pos = my_unit->object.relative_position;
         brain.stuck_check_tick = now_tick;
-        brain.tele_last_pos = my_unit->object.position;
+        brain.tele_last_pos = my_unit->object.relative_position;
         brain.last_shield = my_unit->object.shield_vitality;
         brain.last_body = my_unit->object.body_vitality;
         // Each bot keeps its own taste for taking and holding positions (0.25 roamer .. 0.9 position player).
@@ -9217,10 +9217,10 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     brain.last_tick = now_tick;
     brain.skill_tier = resolve_bot_skill_tier(player_absolute_index, me->player_identifier);
     if (now_tick < brain.wake_tick) {
-        action->unit_valid = 1;
-        action->unit_flags = (unsigned long)(my_unit->unit.unit_input_flags & 0xFu);
-        action->facing.yaw = brain.yaw;
-        action->facing.pitch = brain.pitch;
+        action->control_context = 1;
+        action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
+        action->desired_facing_angles.yaw = brain.yaw;
+        action->desired_facing_angles.pitch = brain.pitch;
         action->weapons = my_unit->unit.desired_weapon_set;
         action->grenade = my_unit->unit.desired_grenade_index;
         action->zoom = -1;
@@ -9240,7 +9240,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     own_skill.grenade_chance = clampf(own_skill.grenade_chance * (1.0f + 0.25f * temper.bold), 0.0f, 1.0f);
     const s_bot_skill_profile &skill = own_skill;
 
-    real_point3d my_pos = my_unit->object.position;
+    real_point3d my_pos = my_unit->object.relative_position;
     bool in_vehicle = (my_unit->object.parent_object_index != NONE && my_unit->unit.parent_seat_index != NONE);
     // (Riding in something, the unit's own position is measured from the seat: where it is in the world is asked for.)
     if (my_unit->object.parent_object_index != NONE)
@@ -9331,8 +9331,8 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                 csnzprintf(line, sizeof(line), "botsim W def=%ld zooms=%d mag=%d..%d aa_angle=%d aa_range=%d aa_fall=%d mg_range=%d dev=%d melee=%d\n",
                     def_index & 0xFFFF, (int)wd->zoom_level_count, (int)(wd->zoom_magnification_minimum * 100.0f),
                     (int)(wd->zoom_magnification_maximum * 100.0f), (int)(wd->autoaim_angle * 10000.0f),
-                    (int)(wd->autoaim_range * 100.0f), (int)(wd->autoaim_falloff_range * 100.0f),
-                    (int)(wd->magnetism_range * 100.0f), (int)(wd->deviation_angle * 10000.0f), holding_melee_only ? 1 : 0);
+                    (int)(wd->primary_autoaim_distance * 100.0f), (int)(wd->primary_autoaim_falloff_distance * 100.0f),
+                    (int)(wd->magnetism_distance * 100.0f), (int)(wd->deviation_angle * 10000.0f), holding_melee_only ? 1 : 0);
                 bot_tele_out(line);
                 csnzprintf(line, sizeof(line), "botsim WU def=%ld full=%d reach=%d bare=%d ideal=%d power=%d value=%d dmg=%d rate=%d speed=%d auto=%d hs=%d expl=%d chg=%d mcls=%d scare=%d\n",
                     def_index & 0xFFFF, (int)(wep_use.full * 100.0f), (int)(wep_use.reach * 100.0f),
@@ -9386,7 +9386,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                     // Fair directional damage indicator (matching Halo 3's HUD red wedge): approximate bearing with
                     // angular jitter + brief human reaction delay; NEVER snaps exact hidden 3D coordinates through
                     // walls or across the map into last_known_enemy_pos / chase_pos!
-                    float raw_yaw = atan2f(au->position.y - my_pos.y, au->position.x - my_pos.x);
+                    float raw_yaw = atan2f(au->relative_position.y - my_pos.y, au->relative_position.x - my_pos.x);
                     float jitter = bot_rand_signed() * (0.26f + 0.12f * (float)(3 - brain.skill_tier));
                     const float wedge = wrap_yaw(raw_yaw + jitter);
                     if (hurt_sense && hurt_same_way(brain.hurt_yaw, wedge, brain.hurt_turn_until_tick, now_tick)) {
@@ -9506,7 +9506,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
         if (!eu)
             continue;
 
-        real_point3d epos = eu->object.position;
+        real_point3d epos = eu->object.relative_position;
         if (eu->object.parent_object_index != NONE)
             object_get_origin(foe_unit, &epos); // (riding in something)
         float dist = vec_dist(my_pos, epos);
@@ -9812,7 +9812,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     // vehicle patrol/gunner look, and patrol bias — zero omniscient unseen-enemy leaks!).
     {
         if (best_enemy_unit) {
-            real_point3d bp = best_enemy_unit->object.position;
+            real_point3d bp = best_enemy_unit->object.relative_position;
             if (best_enemy_unit->object.parent_object_index != NONE)
                 object_get_origin(best_enemy_unit_index, &bp);
             sense_supposed((int)player_absolute_index, (int)(best_enemy_handle & 0xFFFF), now_tick, &bp, 0);
@@ -11753,7 +11753,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     bool emg_interrupt = (running_to_cover || rush_big || (best_enemy_unit && best_enemy_dist < 5.5f) ||
         (cur_shield <= 0.25f && recently_hit) || (primary_empty && want_pickup) || in_vehicle);
     if (bot_intent_decide((int)player_absolute_index, me->unit_index, now_tick, my_pos,
-            my_unit->object.linear_velocity, carried != 0, task.kind, just_stuck, emg_interrupt,
+            my_unit->object.translational_velocity, carried != 0, task.kind, just_stuck, emg_interrupt,
             cands, cand_count, &win, reasoning==1?evaluated:nullptr))
     {
         nav_target = win.target;
@@ -13478,7 +13478,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     const bool sidestepping = !dodging && on_ground && !in_vehicle && !brain.launched && !riding_lift &&
         !bot_ab_off(player_absolute_index, _bot_ab_dodge) &&
         travel_avoid_vehicle(brain, (int)player_absolute_index, now_tick, me->unit_index,
-            my_pos, my_unit->object.linear_velocity);
+            my_pos, my_unit->object.translational_velocity);
     float diversion_yaw = 0.0f;
     bool optional_step = !sidestepping && !dodging && under_pressure && route_active && on_ground &&
         !direct_entry && !brain.launched && !brain.leap_kind && !brain.leap_go &&
@@ -14194,8 +14194,8 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                     if (!other || other == me || other->unit_index == NONE)
                         continue;
                     object_datum *ou = (object_datum *)object_try_and_get_unsafe_and_verify_type(other->unit_index, _object_mask_unit);
-                    if (ou && vec_dist(ou->position, my_pos) < nearest_other)
-                        nearest_other = vec_dist(ou->position, my_pos);
+                    if (ou && vec_dist(ou->relative_position, my_pos) < nearest_other)
+                        nearest_other = vec_dist(ou->relative_position, my_pos);
                 }
                 // A finer look: rays every tenth of a world unit of height from the shins to above the head (which of
                 // them hit, as bits, lowest first), and the same with the line-of-sight test the bots see with.
@@ -14467,10 +14467,10 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                             if (oh->object_type != _object_type_vehicle && oh->object_type != _object_type_crate)
                                 continue;
                             const object_datum *od = (const object_datum *)oh->datum;
-                            if (od->parent_object_index != NONE || fabsf(od->position.z - my_pos.z) > 1.4f)
+                            if (od->parent_object_index != NONE || fabsf(od->relative_position.z - my_pos.z) > 1.4f)
                                 continue;
                             float orad = clampf(od->bounding_radius, 0.45f, 3.2f) + 0.85f;
-                            float dx = my_pos.x - od->position.x, dy = my_pos.y - od->position.y;
+                            float dx = my_pos.x - od->relative_position.x, dy = my_pos.y - od->relative_position.y;
                             float d2 = dx * dx + dy * dy;
                             if (d2 >= orad * orad || d2 < 0.01f)
                                 continue;
@@ -15646,7 +15646,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
             {
                 button_flags |= (1 << 1); // Hold Action to pick up deployable equipment
                 brain.pickup_cooldown_tick = now_tick + 60;
-                bot_control_note_pickup(my_side_p, eqo->position, eqo->definition_index, now_tick);
+                bot_control_note_pickup(my_side_p, eqo->relative_position, eqo->definition_index, now_tick);
             }
         } else {
             const object_datum *wpo = (const object_datum *)object_try_and_get_unsafe_and_verify_type(
@@ -15655,7 +15655,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
             {
                 button_flags |= (1 << 1); // Hold Action to swap/pick up nearby weapon
                 brain.pickup_cooldown_tick = now_tick + 60;
-                bot_control_note_pickup(my_side_p, wpo->position, wpo->definition_index, now_tick);
+                bot_control_note_pickup(my_side_p, wpo->relative_position, wpo->definition_index, now_tick);
             }
         }
     }
@@ -15790,7 +15790,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
                 best_enemy_unit ? (long)(best_enemy_dist * 100.0f) : -1L,
                 !best_enemy_unit ? 0 : (best_enemy_dist <= wep_use.full ? 1 : (best_enemy_dist <= wep_use.reach ? 2 : 3)),
                 primary_def_index != NONE ? (primary_def_index & 0xFFFF) : -1L, (long)(brain.pitch * 100.0f),
-                action->aim_assist.target_object_index != NONE ? (long)(action->aim_assist.primary_autoaim_level * 100.0f) : -1L,
+                action->aim_assist.object_index != NONE ? (long)(action->aim_assist.primary_autoaim_level * 100.0f) : -1L,
                 task.kind * 10 + task.weight, task.kind != _bot_task_none ? (long)(task_dist * 100.0f) : -1L, focus);
             bot_tele_out(line);
             // ... and what it was making for and why: the objective's place, where it was going this second (nav),
@@ -15825,10 +15825,10 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     }
 
     // ---- 8. Fill final player_action ----
-    action->unit_valid = 1;
-    action->unit_flags = (unsigned long)(my_unit->unit.unit_input_flags & 0xFu);
-    action->facing.yaw = brain.yaw;
-    action->facing.pitch = brain.pitch;
+    action->control_context = 1;
+    action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
+    action->desired_facing_angles.yaw = brain.yaw;
+    action->desired_facing_angles.pitch = brain.pitch;
     action->move.x = clampf(move_fwd, -1.0f, 1.0f);
     action->move.y = clampf(move_left, -1.0f, 1.0f);
     if (port_diag_enabled()) {
@@ -15863,7 +15863,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     }
     action->primary = primary_trigger;
     action->secondary = 0.0f;
-    action->flags = flags;
+    action->control_flags = flags;
     if (moving_lane && (flags & (1UL << 1)) && brain.leap_tick == now_tick)
         nav_lane_observation(bot_slot, now_tick, moving_lane, me->unit_index, my_pos, "input");
     // Log an interrupted approach separately from a physically missed
@@ -15880,13 +15880,13 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     if (test_journey) {
         int id = brain.route_idx >= 0 && brain.route_idx < brain.route_len ? brain.route_lanes[brain.route_idx] : 0;
         sim_journey_control(bot_slot,now_tick,my_pos,nav_target,brain.route_from_node,brain.route_step_node,id,
-            action->move.x,action->move.y,(action->flags & (1UL << 1)) != 0,on_ground);
+            action->move.x,action->move.y,(action->control_flags & (1UL << 1)) != 0,on_ground);
     }
     action->action_flags = (unsigned short)(button_flags & 0x3FFFu);
     action->weapons = desired_weapons;
     action->grenade = desired_grenade;
     action->zoom = desired_zoom;
-    action->velocity_exceeds_motion_tracker_threshold =
+    action->player_velocity_exceeds_motion_sensor_threshold =
         ((flags & (1UL << 0)) == 0 && (move_fwd * move_fwd + move_left * move_left) > 0.25f);
 
     if (record) {

@@ -10,13 +10,13 @@ struct s_cinematic_subtitle
     long string_id;
     union
     {
-        float duration;
-        long duration_bits;
+        float total_duration;
+        long total_duration_bits;
     };
     union
     {
-        float time_remaining;
-        long time_remaining_bits;
+        float current_duration;
+        long current_duration_bits;
     };
 };
 

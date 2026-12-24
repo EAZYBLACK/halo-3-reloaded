@@ -52,8 +52,8 @@ void c_visibility_collection::generate_objects_visible_subparts()
         &iterator, c_visible_items::get_root_objects_starting_index());
     for (; hierarchy; hierarchy = c_visible_items::get_global_items().hierarchies.list_iterator_next(&iterator))
     {
-        long first_object = hierarchy->first_object;
-        long object_end = first_object + hierarchy->object_count;
+        long first_object = hierarchy->first_visibility_object_index;
+        long object_end = first_object + hierarchy->visibility_object_index_count;
         for (long object_index = first_object; object_index < object_end; object_index++)
         {
             s_object_visibility &visibility = c_visible_items::get_global_items().objects[object_index];
@@ -98,7 +98,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
         return;
     const long marker = g_visibility_collection_frame.light_mark;
     s_visibility_region_build *input = this->m_input;
-    if (!light_theoretically_produces_light(light_index, input->option0, input->option1))
+    if (!light_theoretically_produces_light(light_index, input->user_index, input->player_window_index))
     {
         if (*mark != marker) *mark = marker;
         return;
@@ -172,9 +172,9 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         bool visible = true;
         bool fully_contained = true;
         render_objects_static_lighting_hierarchy_levels alphas;
-        alphas.values[1] = 255;
-        alphas.values[2] = 255;
-        alphas.values[0] = 255;
+        alphas.lod_transparency[1] = 255;
+        alphas.lod_transparency[2] = 255;
+        alphas.lod_transparency[0] = 255;
         const unsigned long &payload_flags = payload->flags;
         bool cached_alpha = !TEST_BIT(payload_flags, 1);
         bool result = object_is_visible(object_index, cluster_index, &lit, &shadow, &visible, &fully_contained, payload);
@@ -183,7 +183,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         {
             render_object_calculate_alphas(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                 payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
-            const unsigned long &shadow_alpha = alphas.values[2];
+            const unsigned long &shadow_alpha = alphas.lod_transparency[2];
             result = shadow_alpha != 0 && visibility_collection_objects_is_object_shadow_visible(object_index);
             lit = false;
         }
@@ -192,14 +192,14 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
             if (get_collection_type() == _visibility_collection_type_camera && lit)
                 render_object_calculate_alphas(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                     payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
-            if (alphas.values[0] != 0)
+            if (alphas.lod_transparency[0] != 0)
             {
                 bool add = get_collection_type() == _visibility_collection_type_camera ||
                     ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != 4;
                 if (add)
                     render_objects_add_visible_hierarchy(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
-                        m_input->option1, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _visibility_collection_type_camera, true,
-                        m_input->option0);
+                        m_input->player_window_index, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _visibility_collection_type_camera, true,
+                        m_input->user_index);
             }
         }
     }

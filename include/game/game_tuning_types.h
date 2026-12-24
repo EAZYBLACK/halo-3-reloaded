@@ -6,13 +6,13 @@
 struct s_global_tuning {
     union {
         struct {
-            float f0, f4, f8, fc;
+            float biped_modifier, vehicle_modifier, weapon_modifier, equipment_modifier;
             float terminal_modifier;
             float projectile_modifier;
-            float f18, f1c;
+            float scenery_modifier, machine_modifier;
             float control_modifier;
             float sound_scenery_modifier;
-            float f28;
+            float crate_modifier;
             float creature_modifier;
             float giant_modifier;
             float effect_scenery_modifier;
@@ -21,20 +21,20 @@ struct s_global_tuning {
     };
 };
 struct s_player_tuning {
-    unsigned long flags;
-    float f4;
-    union { float f8; float decorator_distance_scale; };
-    union { float fc; float delta; };
-    union { float f10; float instance_fade_scale; };
-    union { float f14; float distance_scale; };
-    union { float f18; float lod_distance_scale; };
-    union { float f1c; float decal_distance; };
-    union { int i20; long lighting_pass; };
-    float f24;
-    union { int i28; long simple_lighting_pass; };
-    float f2c;
-    union { int i30; long maximum_shadow_count; };
-    union { float f34; float shadow_resolution_scale; };
+    unsigned long throttle_flags;
+    float water_lod;
+    float decorator_fade_distance_scale;
+    float effects_lod_distance_scale;
+    float instance_fade_modifier;
+    float object_fade_modifier;
+    float object_lod_modifier;
+    float decal_fade_distance_scale;
+    long cpu_dynamic_light_max_count;
+    float cpu_dynamic_light_scale;
+    long gpu_dynamic_light_max_count;
+    float gpu_dynamic_light_scale;
+    long shadow_generate_count;
+    float shadow_quality_lod;
 };
 extern "C" {
 extern s_global_tuning g_game_tuning_globals;
@@ -46,12 +46,12 @@ typedef char s_global_tuning_size_check[(sizeof(s_global_tuning) == 0x38) ? 1 : 
 typedef char s_global_tuning_terminal_check[(offsetof(s_global_tuning, terminal_modifier) == 0x10) ? 1 : -1];
 typedef char s_global_tuning_control_check[(offsetof(s_global_tuning, control_modifier) == 0x20) ? 1 : -1];
 typedef char s_global_tuning_creature_check[(offsetof(s_global_tuning, creature_modifier) == 0x2c) ? 1 : -1];
-typedef char s_player_tuning_f4_check[(offsetof(s_player_tuning, f4) == 4) ? 1 : -1];
-typedef char s_player_tuning_delta_check[(offsetof(s_player_tuning, delta) == 0xc) ? 1 : -1];
-typedef char s_player_tuning_lod_distance_scale_check[(offsetof(s_player_tuning, lod_distance_scale) == 0x18) ? 1 : -1];
-typedef char s_player_tuning_decal_distance_check[(offsetof(s_player_tuning, decal_distance) == 0x1c) ? 1 : -1];
-typedef char s_player_tuning_simple_lighting_pass_check[(offsetof(s_player_tuning, simple_lighting_pass) == 0x28) ? 1 : -1];
-typedef char s_player_tuning_f34_check[(offsetof(s_player_tuning, f34) == 0x34) ? 1 : -1];
+typedef char s_player_tuning_water_lod_check[(offsetof(s_player_tuning, water_lod) == 4) ? 1 : -1];
+typedef char s_player_tuning_effects_lod_distance_scale_check[(offsetof(s_player_tuning, effects_lod_distance_scale) == 0xc) ? 1 : -1];
+typedef char s_player_tuning_object_lod_modifier_check[(offsetof(s_player_tuning, object_lod_modifier) == 0x18) ? 1 : -1];
+typedef char s_player_tuning_decal_fade_distance_scale_check[(offsetof(s_player_tuning, decal_fade_distance_scale) == 0x1c) ? 1 : -1];
+typedef char s_player_tuning_gpu_dynamic_light_max_count_check[(offsetof(s_player_tuning, gpu_dynamic_light_max_count) == 0x28) ? 1 : -1];
+typedef char s_player_tuning_shadow_quality_lod_check[(offsetof(s_player_tuning, shadow_quality_lod) == 0x34) ? 1 : -1];
 typedef char s_player_tuning_size_check[(sizeof(s_player_tuning) == 0x38) ? 1 : -1];
 #endif
 

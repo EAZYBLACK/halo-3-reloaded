@@ -116,7 +116,7 @@ short multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(in
     s_universal *universal = scenario_multiplayer_globals_try_and_get_universal_data();
     if (universal) {
       for (int i = 0; i < universal->weapon_set_count; i++) {
-        if (universal->weapon_sets[i].string_id == string_id) {
+        if (universal->weapon_sets[i].weapon_set_name == string_id) {
           result = (short)i;
           break;
         }

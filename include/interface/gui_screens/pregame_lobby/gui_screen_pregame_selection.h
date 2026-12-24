@@ -56,26 +56,26 @@ private:
     bool is_current_category_recent_items_list();
     __forceinline bool asynchronous_operation_in_progress() const
     {
-        return m_pending_delete_task != -1 || m_pending_metadata_update_task != -1 || m_pending_name_edit || m_pending_description_edit;
+        return m_delete_file_async_task_id != -1 || m_save_file_async_task_id != -1 || m_pending_name_edit || m_pending_description_edit;
     }
     long m_selection_type;
-    long m_selected_index;
-    c_gui_data *m_current_category_datasource;
-    long m_pending_category;
-    long m_pending_delete_task;
-    long m_pending_metadata_update_task;
-    long m_pending_copy_task;
-    long m_copy_file_category;
-    c_synchronized_long m_sync_1aa8;
-    c_synchronized_long m_sync_1aac;
-    c_synchronized_long m_sync_1ab0;
-    long m_pending_save_task;
-    long m_pending_save_category;
-    long m_progress_ui_flags;
-    unsigned long m_progress_ui_request_time;
+    long m_selected_category_element_handle;
+    c_gui_data *m_subitem_datasource;
+    long m_asynchronous_operation_controller;
+    long m_delete_file_async_task_id;
+    long m_save_file_async_task_id;
+    long m_copy_to_autosave_task;
+    long m_autosave_queue_metadata_file_type;
+    c_synchronized_long m_async_task_signal;
+    c_synchronized_long m_async_task_success;
+    c_synchronized_long m_async_task_result;
+    long m_created_content_item_index;
+    long m_async_saved_game_file_operation_result;
+    long m_progress_dialog_start_time_milliseconds;
+    unsigned long m_progress_dialog_show_time_milliseconds;
     long m_progress_title;
     long m_progress_message;
-    s_file_reference m_file_reference;
+    s_file_reference m_autosave_queue_source_file;
     c_virtual_keyboard_task *m_virtual_keyboard_task;
     union {
         short m_keyboard_text_length;

@@ -623,7 +623,7 @@ static void sv_begin(long now_tick)
             const object_datum *obj = (const object_datum *)hdr->datum;
             if (hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_equipment) {
                 if (obj->parent_object_index == NONE)
-                    sv_add_seed(obj->position, 1);
+                    sv_add_seed(obj->relative_position, 1);
                 continue;
             }
             // Where this game's players really are and start: the players themselves, and the game type's and the
@@ -637,7 +637,7 @@ static void sv_begin(long now_tick)
             if (mp && mp->object_type >= _multiplayer_object_type_spawn_point &&
                 mp->object_type <= _multiplayer_object_type_juggernaut_destination)
             {
-                sv_add_seed(obj->position, 2);
+                sv_add_seed(obj->relative_position, 2);
             }
         }
     }
@@ -659,7 +659,7 @@ static void sv_add_player_seeds(void)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index == NONE)
-            sv_add_seed(obj->position, 3);
+            sv_add_seed(obj->relative_position, 3);
     }
 }
 

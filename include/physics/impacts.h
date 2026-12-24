@@ -13,7 +13,7 @@ union impacts_material_effects {
     struct {
         long sounds[3];
         long effects[3];
-        long additional_effect;
+        long water_ripple_definition_index;
     };
 };
 

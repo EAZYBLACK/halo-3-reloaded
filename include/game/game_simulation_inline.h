@@ -4,7 +4,7 @@
 static __forceinline bool game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation_type == 4) result = true;
+    if (tls_game_globals()->options.game_simulation == 4) result = true;
     return result;
 }
 static __forceinline bool game_is_authoritative() { return !game_is_predicted(); }

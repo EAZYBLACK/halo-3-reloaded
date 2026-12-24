@@ -101,15 +101,15 @@ struct s_network_session_pending_player_request
     long peer_index;
     long user_index;
     unsigned __int64 xuid;
-    bool silver;
-    bool guest;
-    bool bot;
+    bool is_online_enabled;
+    bool is_user_created_content_allowed;
+    bool is_friend_created_content_allowed;
 };
 struct s_network_session_player_request
 {
     s_player_identifier player_identifier;
     long refuse_reason;
-    unsigned long time;
+    unsigned long request_time;
 };
 
 class c_network_session : public c_network_channel_owner
@@ -330,7 +330,7 @@ public:
     bool disconnected() const { return current_local_state() == _network_session_state_none; }     
     bool host_established() const { return current_local_state() == _network_session_state_host_established; }
     bool peer_joining() const { return current_local_state() == _network_session_state_peer_joining; }     
-    void leave_session() { m_disconnect_reestablish_state = 1; initiate_leave_protocol(false); }
+    void leave_session() { m_disconnection_policy = 1; initiate_leave_protocol(false); }
     c_network_observer *get_observer() { return m_observer; }
     const c_network_observer *get_observer() const { return m_observer; }
     long get_connection_identifier() const { return m_connection_identifier; }
@@ -339,9 +339,9 @@ public:
     e_network_join_refuse_reason join_refuse_reason() const { return m_join_refuse_reason; }
     void clear_join_refuse_reason() { m_join_refuse_reason = _network_join_refuse_reason_none; }
     unsigned __int64 host_join_nonce() const { return m_host_join_nonce; }
-    bool get_close_session() { return m_close_session; }
-    void set_close_session(bool close_session) { m_close_session = close_session; }
-    void set_close_session_for_matchmaking(bool close_session) { m_close_session_for_matchmaking = close_session; }
+    bool get_close_session() { return m_only_use_squad_session_for_election; }
+    void set_close_session(bool close_session) { m_only_use_squad_session_for_election = close_session; }
+    void set_close_session_for_matchmaking(bool close_session) { m_enable_speculative_host_migration = close_session; }
     void set_disallow_local_joins(bool disallow_local_joins) { m_disallow_local_joins = disallow_local_joins; }
     void set_disable_host_election(bool disable_host_election) { m_disable_host_election = disable_host_election; }
 
@@ -438,14 +438,14 @@ public:
     long m_managed_session_index;
     e_network_join_refuse_reason m_join_refuse_reason;
     unsigned __int64 m_host_join_nonce;
-    bool m_close_session;
-    bool m_close_session_for_matchmaking;
+    bool m_only_use_squad_session_for_election;
+    bool m_enable_speculative_host_migration;
     bool m_disallow_local_joins;
     bool m_disable_host_election;
     unsigned long m_last_host_migration_time;              // network time this session last changed host
-    unsigned long m_host_migration_deferred_time;          // network time host migration was last put off (joins, inactive views, no better host)
-    long m_host_migration_attempted_peer_mask;            // peers already tried as host since the last host change
-    long m_disconnect_reestablish_state;                                  // 0 none, 1 leave_session, 2 set once all peers are established
+    unsigned long m_time_of_last_speculative_host_migration_check;          // network time host migration was last put off (joins, inactive views, no better host)
+    long m_speculative_host_migration_disallow_mask;            // peers already tried as host since the last host change
+    long m_disconnection_policy;                                  // 0 none, 1 leave_session, 2 set once all peers are established
     s_network_session_pending_player_request m_player_we_are_adding;
     s_network_session_player_request m_local_user_player_add[4];
 };

@@ -79,7 +79,7 @@ extern "C" unsigned char vehicle_update_boost(long object_index, unsigned char f
     ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) & 0xffef;
     bit = (definition->flags >> 28) & 1;
     if (bit != 0 && (active || object->unit.boost_time > 0.0f)) {
-        rising = object->unit.boost_time > object->unit.boost_decay_time;
+        rising = object->unit.boost_time > object->unit.boost_dead_time;
         if (rising != 0) {
             ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) | 16;
         } else {
@@ -314,9 +314,9 @@ void c_vehicle_stop_counter::update(long vehicle_index, float throttle, bool for
     bool throttling = (throttle < 0.0f ? -throttle : throttle) > 0.001f;
     if ((!throttling || force) && vehicle->vehicle.slipping_wheels_bit_vector != (1 << definition->havok_vehicle_physics.friction_points.count) - 1
         && magnitude_squared3d(&vehicle->object.translational_velocity) <= 3.0625f)
-        m_ticks = (unsigned char)MIN(m_ticks + 1, 254);
+        m_stop_ticks = (unsigned char)MIN(m_stop_ticks + 1, 254);
     else
-        m_ticks = 0;
+        m_stop_ticks = 0;
 }
 
 float c_vehicle_stop_counter::calculate_fraction(long vehicle_index)
@@ -324,10 +324,10 @@ float c_vehicle_stop_counter::calculate_fraction(long vehicle_index)
     vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
     long ticks = game_seconds_to_ticks_round(0.45f);
     float fraction = 0.0f;
-    if (m_ticks > ticks)
+    if (m_stop_ticks > ticks)
     {
         if (vehicle->unit.throttle_scale == 0.0f || magnitude_squared3d(&vehicle->object.translational_velocity) < 3.0625f)
-            fraction = ((float)m_ticks * game_tick_length() - 0.45f) / 0.8f;
+            fraction = ((float)m_stop_ticks * game_tick_length() - 0.45f) / 0.8f;
     }
     fraction = MIN(MAX(fraction, 0.0f), 1.0f);
     return fraction;
@@ -359,15 +359,15 @@ void c_vehicle_braking_counter::update(long vehicle_index)
         }
     }
     if (braking)
-        m_ticks = MIN(m_ticks + 1, 254);
+        m_braking_ticks = MIN(m_braking_ticks + 1, 254);
     else
-        m_ticks = 0;
+        m_braking_ticks = 0;
 }
 
 bool c_vehicle_braking_counter::is_braking(long vehicle_index)
 {
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    return m_ticks != 0 && (game_tick_length() * (float)m_ticks < 0.5f || (object->unit.control_flags & 2) != 0);
+    return m_braking_ticks != 0 && (game_tick_length() * (float)m_braking_ticks < 0.5f || (object->unit.control_flags & 2) != 0);
 }
 
 // 0x366c70
@@ -383,7 +383,7 @@ void vehicle_update_antigravity_hover(const s_havok_vehicle_physics_instance *in
     for (long wheel_index = 0; wheel_index < definition->anti_gravity_points.count; wheel_index++)
     {
         wheel_count++;
-        if (instance->anti_gravity_points[wheel_index].active)
+        if (instance->anti_gravity_points[wheel_index].anti_gravitating)
             active_count++;
     }
     if (wheel_count > 0)

@@ -22,7 +22,7 @@ long user_interface_available_squads_iterate(long index)
     long result = -1;
     if (g_user_interface_network_search_started) {
         long i = index == -1 ? 0 : index + 1;
-        long count = g_network_search_globals.count;
+        long count = g_network_search_globals.available_sessions_count;
         for (; i < count; i = i + 1) {
             if (network_search_session(i) != 0) {
                 result = i;

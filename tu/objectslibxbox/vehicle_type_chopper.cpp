@@ -141,7 +141,7 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
             vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
     case _string_id_jump:
-        *value = braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || e_braking ? 1.0f : 0.0f;
+        *value = braking_ticks.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || e_braking ? 1.0f : 0.0f;
         break;
     case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
     case _string_id_back_left_tire_position: case _string_id_back_right_tire_position:
@@ -298,10 +298,10 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     real_vector3d force = *global_zero_vector3d;
     real_vector3d torque = *global_zero_vector3d;
     float absolute_throttle = throttle < 0.0f ? -throttle : throttle;
-    braking_counter.update(vehicle_index);
-    bool braking = braking_counter.is_braking(vehicle_index);
+    braking_ticks.update(vehicle_index);
+    bool braking = braking_ticks.is_braking(vehicle_index);
     const s_vehicle_engine_definition *engine_definition = &chopper_definition->engine;
-    short desired_gear = vehicle_engine_get_desired_gear(&engine, engine_definition, throttle, braking, vehicle->unit.driver_object_index != -1, false);
+    short desired_gear = vehicle_engine_get_desired_gear(&engine, engine_definition, throttle, braking, vehicle->unit.motion_control_unit_index != -1, false);
     vehicle_engine_update(vehicle_index, &engine, engine_definition, absolute_throttle, desired_gear, braking);
     float ground_speed;
     if (braking)
@@ -349,7 +349,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
             }
         }
     for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)
-        instance->anti_gravity_points[wheel_index].strength = vehicle->unit.throttle_scale;
+        instance->anti_gravity_points[wheel_index].antigrav_fraction = vehicle->unit.throttle_scale;
     object_marker marker;
     if (internal_object_get_markers_by_string_id(vehicle_index, chopper_definition->marker_name, &marker, 1, false) != 0) {
         long havok_index = vehicle->object.havok_component_index;
@@ -470,7 +470,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
         }
     }
     instance->antigravity_disabled = instance->world_matrix.rotation.up.k < 0.0f;
-    float stop_fraction = stop_counter.calculate_fraction(vehicle_index);
+    float stop_fraction = stop_ticks.calculate_fraction(vehicle_index);
     havok_vehicle_physics_update(vehicle_index, instance, stop_fraction, true, &force, &torque, 0);
     engine.torque_from_wheels = instance->wheel_total_frictional_torque;
     bool any_active = false;
@@ -484,7 +484,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     }
     if (!any_active)
         engine.ticks_above_shift_threshold = 0;
-    stop_counter.update(vehicle_index, absolute_throttle, braking);
+    stop_ticks.update(vehicle_index, absolute_throttle, braking);
     float current_speed = wheel_speed;
     float speed_error = ground_speed - current_speed;
     float max_step = chopper_definition->wheel_acceleration * tick_length;

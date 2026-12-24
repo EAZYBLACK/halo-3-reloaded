@@ -57,14 +57,14 @@ void path_state_new(struct path_input const *input, struct path_state *state, st
 {
  state->destination_valid=false; state->closest_node_index=-1; state->node_count=0; state->heap_count=0;
  if(error) state->error=*error;
- else { state->error.error_stage=0; state->error.num_thresholds=0; memset(state->error.data,0,sizeof(state->error.data)); }
+ else { state->error.error_stage=0; state->error.num_thresholds=0; memset(state->error.failed_threshold_values,0,sizeof(state->error.failed_threshold_values)); }
  memcpy(&state->input,input,sizeof(*input));
  state->debug=0; state->force_destructible=false;
  if(movement) state->movement=*movement;
  else memset(&state->movement,0,sizeof(state->movement));
  if(cache) state->cache=*cache;
  else memset(&state->cache,0,sizeof(state->cache));
- state->flight_cache.count=0;
+ state->flight_cache.point_count=0;
 }
 
 static __forceinline void path_state_reset_for_find(path_state *state)
@@ -300,7 +300,7 @@ bool path_state_traverse(path_state *state)
                 path_error_info *error = &state->error;
                 for (short index = 0; index < error->num_thresholds; index++)
                 {
-                    if ((error->error_stage & (1 << index)) && path_traverse_source_equal(&link->source, &error->links[index]))
+                    if ((error->error_stage & (1 << index)) && path_traverse_source_equal(&link->source, &error->failed_threshold[index]))
                     {
                         failed = true;
                         break;
@@ -339,7 +339,7 @@ bool path_state_traverse(path_state *state)
                 point_from_line3d(link->point.get_point(), &link->vector, fraction, &point.point);
             }
             float distance;
-            switch (link->hint_type)
+            switch (link->source_type)
             {
             case 1:
             {
@@ -395,9 +395,9 @@ bool path_state_traverse(path_state *state)
             }
             if ((state->movement.hint_types & 4) && !((unsigned short)sector_flags & 0x8000))
                 cost *= width_scale;
-            if (hint_cost > 0.0f && link->hint_type != NONE)
+            if (hint_cost > 0.0f && link->source_type != NONE)
             {
-                switch (link->hint_type)
+                switch (link->source_type)
                 {
                 case 1:
                 case 5:
@@ -406,16 +406,16 @@ bool path_state_traverse(path_state *state)
                     break;
                 }
             }
-            if (link->hint_type == 5 && state->cache.count > 0)
+            if (link->source_type == 5 && state->cache.count > 0)
             {
                 for (short index = 0; index < 4; index++)
                 {
-                    const actor_moving_reserved_hint *entry = &state->cache.hints[index];
+                    const actor_moving_reserved_hint *entry = &state->cache.penalties[index];
                     if (entry->structure_bsp_index == link->structure_bsp_index && entry->hint_index == link->index)
                     {
-                        if (entry->count > 0)
-                            cost += (float)entry->count * 3.0f;
-                        else if (entry->count < 0)
+                        if (entry->usage_count > 0)
+                            cost += (float)entry->usage_count * 3.0f;
+                        else if (entry->usage_count < 0)
                             cost -= hint_cost;
                         break;
                     }
@@ -851,7 +851,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
     pathfinding_sector *current_sector = path_start_sector(sector_ref);
     bool walkable = path_sector_walkable(current_sector->flags);
 
-    short hint_index = current_sector->first_hint_index;
+    short hint_index = current_sector->hint_data;
     if (data->hints.count > 0)
     {
         while (hint_index != NONE && link_count < 100)
@@ -873,7 +873,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                         path_link *plink = &links[link_count];
                         plink->index = link_index;
                         plink->sector_ref.sector_index = adjacent_sector_index;
-                        plink->hint_type = NONE;
+                        plink->source_type = NONE;
                         plink->structure_bsp_index = sector_ref.structure_bsp_index;
                         plink->sector_ref.structure_bsp_index = sector_ref.structure_bsp_index;
                         plink->sector_flags = sectors[sector_index].flags;
@@ -900,7 +900,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                         pathfinding_data *marker_data = pathfinding_data_get(marker_structure_bsp_index);
                         sector_link *link = &((sector_link *)marker_data->links.address)[element_index];
                         path_link *plink = &links[link_count];
-                        plink->hint_type = NONE;
+                        plink->source_type = NONE;
                         plink->index = element_index;
                         plink->structure_bsp_index = marker_structure_bsp_index;
                         unsigned short sector_index = (unsigned short)marker_sector_index;
@@ -969,7 +969,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                             {
                                 path_link *plink = &links[link_count];
                                 pathfinding_sector *destination_sector = path_start_sector(destination_sector_ref);
-                                plink->hint_type = hint->type;
+                                plink->source_type = hint->type;
                                 plink->index = hint_index;
                                 plink->structure_bsp_index = structure_bsp_index;
                                 plink->sector_ref = destination_sector_ref;
@@ -998,7 +998,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index3, real_point3d);
                         path_link *plink = &links[link_count];
-                        plink->hint_type = 5;
+                        plink->source_type = 5;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.structure_bsp_index;
                         plink->sector_ref.set(sector_ref.structure_bsp_index, (unsigned short)hint->data.data[0]);
@@ -1014,7 +1014,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index0, real_point3d);
                         path_link *plink = &links[link_count];
-                        plink->hint_type = 8;
+                        plink->source_type = 8;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.structure_bsp_index;
                         plink->sector_ref.set(sector_ref.structure_bsp_index, (unsigned short)hint->data.data[0]);
@@ -1046,7 +1046,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                 {
                     path_link *plink = &links[link_count];
                     pathfinding_sector *adjacent_sector = &sectors[adjacent_sector_index];
-                    plink->hint_type = NONE;
+                    plink->source_type = NONE;
                     plink->index = link_index;
                     plink->structure_bsp_index = sector_ref.structure_bsp_index;
                     plink->sector_ref.set(sector_ref.structure_bsp_index, adjacent_sector_index);
@@ -1339,8 +1339,8 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
                     {
                         if (actor)
                         {
-                            actor->movement_obstacle_index = ignorable_object_index;
-                            actor->movement_obstacle_ticks = (short)path_build_seconds_to_ticks_round(1.0f);
+                            actor->deceleration_object_index = ignorable_object_index;
+                            actor->deceleration_ticks = (short)path_build_seconds_to_ticks_round(1.0f);
                         }
                         result->ignorable_object_index = NONE;
                         result->ignorable_object_flags = 0;
@@ -1362,11 +1362,11 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
             if (result->error.error_stage == 0)
             {
                 if (source_count > 0)
-                    result->error.links[0] = sources[0];
+                    result->error.failed_threshold[0] = sources[0];
                 if (source_count > 1)
-                    result->error.links[1] = sources[source_count - 1];
+                    result->error.failed_threshold[1] = sources[source_count - 1];
                 if (source_count > 2)
-                    result->error.links[2] = sources[source_count / 2];
+                    result->error.failed_threshold[2] = sources[source_count / 2];
                 result->error.num_thresholds = (short)MIN(MAX(source_count, 0), 3);
             }
             if (success)

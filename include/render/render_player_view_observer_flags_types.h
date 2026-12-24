@@ -3,7 +3,7 @@
 
 struct render_player_view_observer_flags
 {
-    long values[5];
+    long depth_of_field[5];
 };
 
 typedef char render_player_view_observer_flags_size[(sizeof(void *) != 4 || sizeof(render_player_view_observer_flags) == 20) ? 1 : -1];

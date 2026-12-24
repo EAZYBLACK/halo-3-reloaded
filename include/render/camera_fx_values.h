@@ -57,8 +57,8 @@ class c_camera_fx_values : public c_exposure {
 public:
     float exposure_boost;
     float exposure_sensitivity, white_point, bloom_intensity, bloom_threshold, bloom_brightness;
-    float parameter144, parameter160, parameter176;
-    unsigned short parameter192;
+    float bling_intensity, bling_size, bling_angle;
+    unsigned short bling_count;
     unsigned short reserved302;
     real_rgb_color color_balance, color_contrast, color_saturation;
     float exposure_offset, exposure_scale, exposure_result;

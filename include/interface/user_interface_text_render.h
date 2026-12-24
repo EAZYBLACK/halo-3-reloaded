@@ -16,7 +16,7 @@ struct s_user_interface_text_render_data : s_gui_widget_render_data
     short tabs[16];
     real_point2d rotation_origin;
     float rotation;
-    float scale;
+    float glyph_scale;
     real_rectangle2d bounds;
     real_rectangle2d clip_bounds;
 };

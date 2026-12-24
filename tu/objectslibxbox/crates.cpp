@@ -34,7 +34,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
     bool result = false;
     crate_datum *crate = (crate_datum *)object_get_and_verify_type(object_index, _object_mask_crate);
     crate->flags = 0;
-    crate->lifetime_ticks = -1;
+    crate->self_destruction_timer = -1;
     if (placement_data->definition_index != -1)
     {
         s_crate_definition *definition = TAG_GET('bloc', s_crate_definition, placement_data->definition_index);
@@ -66,7 +66,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
             }
         }
         if (definition->self_destruction_timer > 0)
-            crate->lifetime_ticks = tls_game_time_globals()->ticks_per_second * definition->self_destruction_timer;
+            crate->self_destruction_timer = tls_game_time_globals()->ticks_per_second * definition->self_destruction_timer;
     }
     s_physics_model_instance instance;
     if (physics_model_instance_new(&instance, object_index))

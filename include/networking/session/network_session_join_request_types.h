@@ -38,7 +38,7 @@ struct s_network_session_join_request
     s_network_session_join_request_peer joining_peers[16];
     long joining_player_count;                              // "joining-player-count"
     s_network_session_join_request_player joining_players[16];
-    bool join_from_recruiting;                              // "join-from-recruiting"
+    bool join_to_public_slots;                              // "join-from-recruiting"
     s_network_session_join_request_payload payload;
 };
 typedef char network_session_join_request_size_check[(sizeof(s_network_session_join_request) == 0x878) ? 1 : -1];

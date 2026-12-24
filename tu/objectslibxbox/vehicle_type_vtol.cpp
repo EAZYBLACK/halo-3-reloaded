@@ -61,8 +61,8 @@ struct vehicle_type_vtol_definition {
 static __forceinline bool vehicle_type_vtol_driven_by_ai(long object_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(object_index, 8195);
-    if (unit->unit.driver_object_index != -1)
-        unit = (unit_datum *)object_get_and_verify_type(unit->unit.driver_object_index, 8195);
+    if (unit->unit.motion_control_unit_index != -1)
+        unit = (unit_datum *)object_get_and_verify_type(unit->unit.motion_control_unit_index, 8195);
     return unit->unit.actor_index != -1;
 }
 static __forceinline float vehicle_type_vtol_desired_acceleration(float velocity, float minimum, float maximum, float distance)
@@ -500,7 +500,7 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
         unit->unit.throttle_scale * 0.5f * instance->mass, &force, &torque);
     const float *drag_coefficient = &definition->drag;
     for (long i = 0; i < instance->physics->anti_gravity_points.count; i++)
-        instance->anti_gravity_points[i].strength = unit->unit.throttle_scale;
+        instance->anti_gravity_points[i].antigrav_fraction = unit->unit.throttle_scale;
 
     if (definition->drag > 0.0f || definition->constant_drag > 0.0f) {
         real_vector3d direction = linear_velocity;

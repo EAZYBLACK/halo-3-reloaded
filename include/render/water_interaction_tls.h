@@ -26,9 +26,9 @@ typedef char water_interaction_data_size[(sizeof(s_water_interaction_data) == 0x
 struct s_water_interaction_event
 {
     real_point3d position;
-    real_vector3d direction;
-    real_vector3d velocity;
-    long type;
+    real_vector3d object_velocity;
+    real_vector3d water_velocity;
+    long water_ripple_definition_index;
 };
 
 typedef char water_interaction_event_size[(sizeof(s_water_interaction_event) == 40) ? 1 : -1];

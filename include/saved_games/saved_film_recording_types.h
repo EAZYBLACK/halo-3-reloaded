@@ -76,23 +76,23 @@ struct s_blf_chunk_saved_film_header
 {
     s_blf_header header;
     char pad_0c[4];
-    char build_string[32];
-    long network_version;
-    long build_number;
+    char build_compatibility[32];
+    long executable_type;
+    long network_executable_version;
     long compatible_version;
     long language;
     long minor_version;
     bool minor_version_tracked;
     char pad_45[0x50 - 0x45];
-    unsigned long content_name_size;
-    char content_name[60];
-    bool authoritative;
+    unsigned long map_signature_size;
+    char map_signature_bytes[60];
+    bool is_host_film;
     bool contains_gamestate;
     bool is_snippet;
     char pad_93[5];
     char session_id[128];
     game_options options;
-    unsigned long system_seconds;
+    unsigned long recorded_time;
     long length_in_ticks;
     long snippet_start_tick;
     char pad_f934[0xfe6c - 0xf934];
@@ -105,11 +105,11 @@ struct s_blf_chunk_saved_film_header
 #pragma pack(pop)
 
 typedef char saved_film_header_size[(sizeof(s_blf_chunk_saved_film_header) == 0xfe6c) ? 1 : -1];
-typedef char saved_film_header_build_string_offset[(offsetof(s_blf_chunk_saved_film_header, build_string) == 0x10) ? 1 : -1];
-typedef char saved_film_header_content_name_size_offset[(offsetof(s_blf_chunk_saved_film_header, content_name_size) == 0x50) ? 1 : -1];
+typedef char saved_film_header_build_compatibility_offset[(offsetof(s_blf_chunk_saved_film_header, build_compatibility) == 0x10) ? 1 : -1];
+typedef char saved_film_header_map_signature_size_offset[(offsetof(s_blf_chunk_saved_film_header, map_signature_size) == 0x50) ? 1 : -1];
 typedef char saved_film_header_session_id_offset[(offsetof(s_blf_chunk_saved_film_header, session_id) == 0x98) ? 1 : -1];
 typedef char saved_film_header_options_offset[(offsetof(s_blf_chunk_saved_film_header, options) == 0x118) ? 1 : -1];
-typedef char saved_film_header_system_seconds_offset[(offsetof(s_blf_chunk_saved_film_header, system_seconds) == 0xf928) ? 1 : -1];
+typedef char saved_film_header_recorded_time_offset[(offsetof(s_blf_chunk_saved_film_header, recorded_time) == 0xf928) ? 1 : -1];
 typedef char saved_film_header_snippet_start_tick_offset[(offsetof(s_blf_chunk_saved_film_header, snippet_start_tick) == 0xf930) ? 1 : -1];
 
 struct s_blf_chunk_saved_film_data
@@ -165,8 +165,8 @@ public:
         return &m_film_header.m_start.m_content_header.metadata;
     }
     const game_options *get_options() const { return &m_film_header.m_header.options; }
-    __forceinline unsigned long get_content_name_size() const { return m_film_header.m_header.content_name_size; }
-    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_film_header.m_header.content_name); }
+    __forceinline unsigned long get_content_name_size() const { return m_film_header.m_header.map_signature_size; }
+    __forceinline const unsigned char *get_content_name() const { return reinterpret_cast<const unsigned char *>(m_film_header.m_header.map_signature_bytes); }
     __forceinline bool allocate_storage();
     __forceinline void write_game_state();
     bool header_valid(const s_blf_saved_film *film, bool ignore_version);
@@ -249,31 +249,31 @@ struct s_saved_film_snippet_camera
 
 struct s_saved_film_recording_globals
 {
-    __forceinline s_saved_film_recording_globals() : async_buffer(2) {}
+    __forceinline s_saved_film_recording_globals() : camera_file(2) {}
     ~s_saved_film_recording_globals() {}
 
-    c_async_double_buffer async_buffer;
+    c_async_double_buffer camera_file;
     c_saved_film film;
-    union { char buffer[0x200]; s_saved_film_snippet_camera camera_states[4]; };
-    long first_tick;
-    long last_tick;
-    c_static_wchar_string<16> film_name;
-    c_static_wchar_string<128> film_description;
-    c_overlapped_task *overlapped_task;
-    long slot_index_a;
-    long slot_index_b;
-    long slot_index_c;
-    c_synchronized_long completion_a;
-    c_synchronized_long completion_b;
-    unsigned char pending_screen_update;
-    long state;
+    union { char start_recording_director_state_bytes[0x200]; s_saved_film_snippet_camera start_recording_director_state[4]; };
+    long recording_start_tick;
+    long recording_stop_tick;
+    c_static_wchar_string<16> snippet_name;
+    c_static_wchar_string<128> snippet_description;
+    c_overlapped_task *virtual_keyboard_task;
+    long controller_index;
+    long snippet_save_task_id;
+    long snippet_content_item_index;
+    c_synchronized_long snippet_save_done;
+    c_synchronized_long snippet_save_success;
+    unsigned char progress_spinner_active;
+    long current_state;
 };
 typedef char saved_film_snippet_camera_result_offset[(offsetof(s_saved_film_snippet_camera, camera_result) == 0) ? 1 : -1];
 typedef char saved_film_snippet_camera_mode_offset[(offsetof(s_saved_film_snippet_camera, mode) == 0x70) ? 1 : -1];
 typedef char saved_film_snippet_camera_player_offset[(offsetof(s_saved_film_snippet_camera, player) == 0x78) ? 1 : -1];
 typedef char saved_film_recording_camera_size[(sizeof(s_saved_film_snippet_camera) == 0x80) ? 1 : -1];
-typedef char saved_film_recording_first_tick_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, first_tick) == 0x10438))) ? 1 : -1];
-typedef char saved_film_recording_camera_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, camera_states) == 0x10238))) ? 1 : -1];
-typedef char saved_film_recording_state_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, state) == 0x1057c))) ? 1 : -1];
+typedef char saved_film_recording_recording_start_tick_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, recording_start_tick) == 0x10438))) ? 1 : -1];
+typedef char saved_film_recording_camera_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, start_recording_director_state) == 0x10238))) ? 1 : -1];
+typedef char saved_film_recording_current_state_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, current_state) == 0x1057c))) ? 1 : -1];
 extern "C" s_saved_film_recording_globals g_saved_film_recording_globals;
 #endif

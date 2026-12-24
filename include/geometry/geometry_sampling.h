@@ -37,7 +37,7 @@ extern bool g_geometry_sampling_use_sky_lighting;
 #include "game/materials.h"
 
 struct s_geometry_sampling_real_rgb_lightprobe {
-    float coefficients[27];
+    float single_sh_lightprobe[27];
 };
 struct s_geometry_test_result {
     real_point3d collision_point;

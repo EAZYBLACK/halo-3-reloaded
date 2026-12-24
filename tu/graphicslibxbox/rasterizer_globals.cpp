@@ -43,24 +43,24 @@ void rasterizer_globals_initialize(void)
     memset(&g_rasterizer_timing_globals, 0, sizeof(g_rasterizer_timing_globals));
     InitializeSListHead(&g_rasterizer_timing_globals.presented_records);
     InitializeSListHead(&g_rasterizer_timing_globals.free_records);
-    s_rasterizer_timing_record *record = g_rasterizer_timing_globals.records;
+    s_rasterizer_timing_record *record = g_rasterizer_timing_globals.published_time_set_queue;
     for (long count = 0; count < k_timing_record_count; count++, record++)
         record->link.Next = 0;
     g_rasterizer_timing_globals.free_records_initialized = true;
     g_rasterizer_timing_globals.free_record_count = k_timing_record_count;
     for (long index = k_timing_record_count - 1; index >= 0; index--) {
         __lwsync();
-        InterlockedPushEntrySList(&g_rasterizer_timing_globals.free_records, &g_rasterizer_timing_globals.records[index].link);
+        InterlockedPushEntrySList(&g_rasterizer_timing_globals.free_records, &g_rasterizer_timing_globals.published_time_set_queue[index].link);
     }
 
     InitializeSListHead(&g_rasterizer_timing_globals.present_pending_records);
     InitializeSListHead(&g_rasterizer_timing_globals.present_pending_overflow_records);
     InitializeSListHead(&g_rasterizer_timing_globals.present_free_records);
-    record = g_rasterizer_timing_globals.present_records;
+    record = g_rasterizer_timing_globals.pending_time_set_queue;
     for (long count = 0; count < k_present_record_count; count++, record++)
         record->link.Next = 0;
     __lwsync();
-    record = g_rasterizer_timing_globals.present_records;
+    record = g_rasterizer_timing_globals.pending_time_set_queue;
     for (long count = 0; count < k_present_record_count; count++, record++)
         InterlockedPushEntrySList(&g_rasterizer_timing_globals.present_free_records, &record->link);
     g_rasterizer_timing_globals.present_free_initialized = true;
@@ -109,8 +109,8 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
             rest = next;
         }
         record->link.Next = 0;
-        record->milliseconds = GetTickCount();
-        record->vblank_delta = (long)(__int64)rasterizer_globals.vblank_index - (long)record->vblank_index;
+        record->present_end_time = GetTickCount();
+        record->swap_vblank_overrun = (long)(__int64)rasterizer_globals.vblank_index - (long)record->vblank_index;
 
         PSLIST_ENTRY free_entry = InterlockedPopEntrySList(&g_rasterizer_timing_globals.free_records);
         __lwsync();

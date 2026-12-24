@@ -36,9 +36,9 @@ static __forceinline void tag_resource_cache_external_access_add_page_reference(
 {
     ((s_tag_resource_page_datum *)cache->m_page_table.m_pages->data)[(unsigned short)page_index].io_lock_count++;
     s_tag_resource_cache_external_access_page_slot *slot =
-        &((s_tag_resource_cache_external_access_page_slot *)cache->m_inverse_page_table.table->data)[(unsigned short)page_index];
-    cache->m_inverse_page_table.list[slot->m_read + slot->m_write] = handle;
-    ++slot->m_write;
+        &((s_tag_resource_cache_external_access_page_slot *)cache->m_inverse_page_table.page_resource_references->data)[(unsigned short)page_index];
+    cache->m_inverse_page_table.m_resource_handle_storage[slot->m_first_resource_handle_index + slot->m_used_resource_handle_count] = handle;
+    ++slot->m_used_resource_handle_count;
 }
 extern "C" void tag_resource_cache_external_access_track_resource(c_tag_resource_cache_new *cache, long resource)
 {

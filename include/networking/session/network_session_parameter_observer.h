@@ -109,12 +109,12 @@ public:
     void quality_statistics_notify_peer_left(e_network_observer_owner owner, long observer_index); // TU2 0x3f1fd8
     __forceinline void observer_channel_set_quality_statistics_ignored(long observer_channel_index, bool ignored)
     {
-        m_channel_observers[observer_channel_index].quality_statistics_ignored = ignored;
+        m_channel_observers[observer_channel_index].is_bad_client = ignored;
     }
     __forceinline void observer_channel_set_peer_properties(long observer_channel_index, long upstream_bandwidth, long downstream_bandwidth)
     {
         s_channel_observer *channel_observer = &m_channel_observers[observer_channel_index];
-        channel_observer->downstream_bandwidth_bps = downstream_bandwidth;
+        channel_observer->remote_machine_upstream_bandwidth_bps = downstream_bandwidth;
         channel_observer->estimated_bandwidth_bps = upstream_bandwidth;
     }
     __forceinline void network_session_mark_message_waiting(long index, long type)
@@ -142,12 +142,12 @@ public:
         __forceinline bool is_established() const { return state != 0; }
         __forceinline bool is_connected() const { return voice_active; }
         __forceinline long get_latency_threshold() const { return latency_threshold; }
-        __forceinline long get_rtt() const { return latency_average; }
+        __forceinline long get_rtt() const { return average_rtt_msec; }
         __forceinline float get_packet_rate() const { return stream_packet_rate; }
         __forceinline long get_bandwidth() const { return stream_sent_bps; }
         c_network_channel channel;
         e_observer_state state;
-        unsigned long state_change_time;
+        unsigned long state_entry_timestamp;
         unsigned char flags;
         unsigned char owner_flags;
         short reconnection_attempts;
@@ -156,20 +156,20 @@ public:
         unsigned long secure_connection_failure_flags;
         long secure_connection_owner;
         transport_address secure_address;
-        unsigned long latency_time;
-        long latency_average;
-        long latency_deviation;
-        long latency_idle_deviation;
-        long latency_drift;
-        long packet_timeout;
-        bool quality_statistics_ignored;
-        long downstream_bandwidth_bps;
+        unsigned long last_acknowledgement_timestamp;
+        long average_rtt_msec;
+        long average_rtt_fast_deviation_msec;
+        long average_rtt_deviation_msec;
+        long average_rtt_interval_msec;
+        long current_timeout_msec;
+        bool is_bad_client;
+        long remote_machine_upstream_bandwidth_bps;
         long estimated_bandwidth_bps;
-        long remote_machine_index;
+        long qos_attempt_index;
         s_transport_qos_result qos_result;
         unsigned long last_inactive_time;
-        unsigned long undesired_time;
-        unsigned long drained_time;
+        unsigned long undesired_connection_timestamp;
+        unsigned long undesired_connection_empty_timestamp;
         c_network_time_statistics packet_statistics;
         c_network_time_statistics throughput_statistics;
         c_network_time_statistics acknowledged_statistics;
@@ -289,7 +289,7 @@ private:
         s_channel_observer *observer = &m_channel_observers[observer_index];
         memset(observer, 0, sizeof(*observer));
         new (&observer->channel) c_network_channel;
-        observer->remote_machine_index = -1;
+        observer->qos_attempt_index = -1;
     }
     long find_observer_index_by_observer(const s_channel_observer *observer) const { return observer - m_channel_observers; }
     bool observer_desires_heartbeat(long observer_index) const;
@@ -457,19 +457,19 @@ typedef char observer_channels_offset[(sizeof(void *) != 4 || ((offsetof(c_netwo
 typedef char observer_quality_valid_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer, m_quality_statistics_valid) == 0x21d38))) ? 1 : -1];
 typedef char observer_quality_statistics_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer, m_network_quality_statistics) == 0x21d40))) ? 1 : -1];
 typedef char observer_downstream_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, downstream_bandwidth_bps) == 0xadc))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, remote_machine_upstream_bandwidth_bps) == 0xadc))) ? 1 : -1];
 typedef char observer_voice_active_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, voice_active) == 0xfec))) ? 1 : -1];
 typedef char observer_voice_talker_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, voice_talker) == 0xfee))) ? 1 : -1];
 typedef char observer_upstream_offset[
     (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, estimated_bandwidth_bps) == 0xae0))) ? 1 : -1];
-typedef char observer_status_latency_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, latency_average) == 0xac4))) ? 1 : -1];
+typedef char observer_status_latency_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, average_rtt_msec) == 0xac4))) ? 1 : -1];
 typedef char observer_status_window_offset[(sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, receive_window) == 0xda0))) ? 1 : -1];
 typedef char observer_status_bandwidth_offset[
     (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, stream_sent_bps) == 0x1064))) ? 1 : -1];
 typedef char observer_status_threshold_offset[
     (sizeof(void *) != 4 || ((offsetof(c_network_observer::s_channel_observer, latency_threshold) == 0x1070))) ? 1 : -1];
 typedef char observer_bandwidth_history_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_network_observer, m_network_quality_statistics.bandwidth_history) == 0x21d90))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_network_observer, m_network_quality_statistics.bandwidth_data) == 0x21d90))) ? 1 : -1];
 
 typedef char observer_packet_statistics_layout[
     (sizeof(void *) != 4 || offsetof(c_network_observer::s_channel_observer, packet_statistics) == 0xb18) ? 1 : -1];

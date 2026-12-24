@@ -14,7 +14,7 @@ struct s_havok_vehicle_anti_gravity_point_definition
     float antigrav_strength;
     float antigrav_offset;
     float antigrav_height;
-    float antigrav_damp_factor;
+    float antigrav_damp_fraction;
     float antigrav_normal_k1;
     float antigrav_normal_k0;
     float radius;
@@ -54,7 +54,7 @@ struct s_havok_vehicle_friction_point_definition
     // Reserved bytes in the serialized friction point definition.
     char pad28[0x3c - 0x28];
     long collision_global_material_name;
-    c_global_material_type collision_global_material_index;
+    c_global_material_type collision_global_material_type;
     short destroyed_model_state;
     long region_name;
     long destroyed_runtime_region_index;
@@ -63,14 +63,14 @@ struct s_havok_vehicle_friction_point_definition
 struct s_havok_vehicle_physics_definition
 {
     long flags;
-    float static_friction;
-    float spring_constant;
-    float spring_damping;
-    float dynamic_friction;
-    float maximum_k;
-    float minimum_k;
-    float maximum_friction_acceleration;
-    float anti_gravity_modulation;
+    float ground_friction;
+    float ground_depth;
+    float ground_damp_fraction;
+    float ground_moving_friction;
+    float ground_plane_minimum_k0;
+    float ground_plane_minimum_k1;
+    float maximum_normal_force_friction_contribution;
+    float anti_gravity_bank_lift;
     float steering_scale;
     float gravity_scale;
     float radius;
@@ -81,7 +81,7 @@ struct s_havok_vehicle_physics_definition
     s_tag_block friction_points;
     s_tag_block shapes;
     signed char player_training_vehicle_type;
-    signed char size;
+    signed char vehicle_size;
     signed char complex_suspension_sample_count;
     union
     {
@@ -101,13 +101,13 @@ struct s_havok_vehicle_anti_gravity_point
     real_vector3d torque;
     char pad70[0x80 - 0x70];
     long local_physics_object_index;
-    bool active;
-    bool is_root_node;
-    real_point3d node_position;
-    real_vector3d spring_force;
-    float strength;
-    float oscillation;
-    float compression;
+    bool anti_gravitating;
+    bool valid;
+    real_point3d local_offset;
+    real_vector3d powered_force;
+    float antigrav_fraction;
+    float antigrav_error;
+    float antigrav_height_fraction;
 };
 
 struct s_friction_vehicle_physics_point_datum
@@ -199,7 +199,7 @@ typedef char havok_vehicle_friction_reserved_tail_offset[
 typedef char havok_vehicle_anti_gravity_local_physics_object_offset[
     (offsetof(s_havok_vehicle_anti_gravity_point, local_physics_object_index) == 0x80) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_node_position_offset[
-    (offsetof(s_havok_vehicle_anti_gravity_point, node_position) == 0x88) ? 1 : -1];
+    (offsetof(s_havok_vehicle_anti_gravity_point, local_offset) == 0x88) ? 1 : -1];
 typedef char havok_vehicle_friction_contact_velocity_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, contact_velocity) == 0x74) ? 1 : -1];
 typedef char havok_vehicle_physics_previous_active_count_offset[

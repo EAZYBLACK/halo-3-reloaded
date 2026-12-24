@@ -13,8 +13,8 @@ public:
 };
 
 struct s_facial_emotion {
-    t_short_fixed<8> m_rate;
-    c_facial_animation_value m_value;
+    t_short_fixed<8> m_transition;
+    c_facial_animation_value m_weight;
     c_facial_animation_value m_target;
 };
 

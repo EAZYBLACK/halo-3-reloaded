@@ -49,9 +49,9 @@ void stationary_steering_control(long actor_index, long object_index, real_vecto
     }
     else if ((actor->flags & 2) != 0)
     {
-        memcpy(&direction, &actor->steering_vector, sizeof(direction));
+        memcpy(&direction, &actor->moving_forced_aim_direction, sizeof(direction));
     }
-    else if (actor->look_mode < 3 || !actor->look_direction.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
+    else if (actor->aim_type < 3 || !actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
     {
         if (desired_direction)
             direction = *desired_direction;
@@ -95,30 +95,30 @@ void steering_control(long actor_index, long object_index, real_vector3d *input,
         float limit = properties->ai_max_steering_trigger_angle > 0.0f ? properties->ai_max_steering_trigger_angle * 0.017453292f : 1.5707964f;
         yaw = PIN(yaw, -limit, limit);
         pitch = PIN(pitch, -limit, limit);
-        float yaw_delta = yaw - actor->previous_yaw;
+        float yaw_delta = yaw - actor->flying_turn_last_yaw_angle;
         float yaw_limit = 6.2831855f;
         if (properties->ai_max_angle_delta > 0.0f)
             yaw_limit = properties->ai_max_angle_delta * 0.017453292f;
-        if (actor->previous_yaw * yaw_delta < 0.0f)
+        if (actor->flying_turn_last_yaw_angle * yaw_delta < 0.0f)
             yaw_delta = PIN(yaw_delta, -yaw_limit, yaw_limit);
         else
         {
             float scaled_limit = yaw_limit * scale;
             yaw_delta = PIN(yaw_delta, -scaled_limit, scaled_limit);
         }
-        yaw = actor->previous_yaw + yaw_delta;
-        float pitch_delta = pitch - actor->previous_pitch;
+        yaw = actor->flying_turn_last_yaw_angle + yaw_delta;
+        float pitch_delta = pitch - actor->flying_turn_last_pitch_angle;
         float pitch_limit = 6.2831855f;
         if (properties->ai_max_angle_delta > 0.0f)
             pitch_limit = properties->ai_max_angle_delta * 0.017453292f;
-        if (actor->previous_pitch * pitch_delta < 0.0f)
+        if (actor->flying_turn_last_pitch_angle * pitch_delta < 0.0f)
             pitch_delta = PIN(pitch_delta, -pitch_limit, pitch_limit);
         else
         {
             float scaled_limit = pitch_limit * scale;
             pitch_delta = PIN(pitch_delta, -scaled_limit, scaled_limit);
         }
-        pitch = actor->previous_pitch + pitch_delta;
+        pitch = actor->flying_turn_last_pitch_angle + pitch_delta;
         direction = *forward;
         float cosine = (float)cos(yaw);
         float sine = (float)sin(yaw);
@@ -135,8 +135,8 @@ void steering_control(long actor_index, long object_index, real_vector3d *input,
         pitch = 0.0f;
         direction = actor->facing_vector;
     }
-    actor->yaw = yaw;
-    actor->pitch = pitch;
+    actor->flying_turn_current_yaw_angle = yaw;
+    actor->flying_turn_current_pitch_angle = pitch;
     *result = direction;
 }
 
@@ -179,12 +179,12 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
     actor->flags &= ~FLAG(9);
     if (iteration == 0)
     {
-        actor->previous_yaw = actor->yaw;
-        actor->previous_pitch = actor->pitch;
-        actor->previous_throttle = actor->vehicle_throttle;
+        actor->flying_turn_last_yaw_angle = actor->flying_turn_current_yaw_angle;
+        actor->flying_turn_last_pitch_angle = actor->flying_turn_current_pitch_angle;
+        actor->flying_turn_last_throttle = actor->flying_turn_current_throttle;
     }
     if (actor->root_vehicle_index == NONE)
-        actor->output_animation_state = actor_get_movement_type(actor_index);
+        actor->output_movement_type = actor_get_movement_type(actor_index);
 
     real_vector3d desired = actor->facing_vector;
     real_vector3d throttle = *global_zero_vector3d;
@@ -196,14 +196,14 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
 
     if (!properties)
     {
-        actor->turning_in_place = false;
+        actor->flying_turn_servo_to_target = false;
     }
     else if (!TEST_BIT(actor->flags, 0))
     {
         real_vector3d linear_velocity;
         object_get_velocities(object_index, &linear_velocity, NULL);
-        actor->turning_in_place = false;
-        actor->holding_position = true;
+        actor->flying_turn_servo_to_target = false;
+        actor->flying_turn_finished = true;
         if (magnitude_squared3d(&linear_velocity) < 0.4f * 0.4f)
         {
             float hover_throttle = 0.0f;
@@ -218,13 +218,13 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             float phase_j = (float)(time % nondirectional_flying_seconds_to_ticks_round(3.0f)) / (float)nondirectional_flying_seconds_to_ticks_round(3.0f);
             float clamped_urgency = PIN(hover_urgency, 0.0f, 0.9f);
             float hover_radius = (1.0f - clamped_urgency) * 2.0f;
-            if (!actor->movement_target_valid)
+            if (!actor->anchor_valid)
             {
-                actor->movement_target_valid = true;
-                actor->movement_target = origin;
+                actor->anchor_valid = true;
+                actor->anchor_point = origin;
             }
             real_vector3d to_hover_point;
-            vector_from_points3d(&origin, &actor->movement_target, &to_hover_point);
+            vector_from_points3d(&origin, &actor->anchor_point, &to_hover_point);
             float hover_distance = normalize3d(&to_hover_point);
             hover_distance = PIN(hover_distance, 0.0f, hover_radius);
 
@@ -246,13 +246,13 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
     }
     else
     {
-        actor->movement_target_valid = false;
+        actor->anchor_valid = false;
         bool next_step_valid;
         real_vector3d next_step_direction;
         if (actor_moving_vehicle_test_destination(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
         {
-            actor->turning_in_place = false;
-            actor->holding_position = true;
+            actor->flying_turn_servo_to_target = false;
+            actor->flying_turn_finished = true;
             result = _movement_complete;
             stationary_steering_control(actor_index, object_index, &actor->facing_vector, NULL, &desired);
         }
@@ -272,7 +272,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             float throttle_scale = 1.0f;
             float avoidance_urgency;
 
-            if (actor->turning_in_place)
+            if (actor->flying_turn_servo_to_target)
             {
                 if (dot_product2d(&movement2d, &facing2d) < 0.99 ||
                     !actor->destination_orders.flags.test(_destination_keep_moving_bit) && movement_length < half_deceleration_distance)
@@ -294,7 +294,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 else
                     point_from_line2d(&origin.xy, &right2d, -turning_radius, &center);
                 if (distance2d(&center, &target.xy) < turning_radius &&
-                    (actor->movement_mode != _nondirectional_flying_movement_mode_steer || !actor->destination_orders.flags.test(_destination_keep_moving_bit)))
+                    (actor->flying_turn_movement_mode != _nondirectional_flying_movement_mode_steer || !actor->destination_orders.flags.test(_destination_keep_moving_bit)))
                 {
                     facing_destination = false;
                 }
@@ -317,8 +317,8 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 actor->destination_orders.flags.test(_destination_desired_facing_valid_bit) || TEST_BIT(actor->flags, 1))
             {
                 mode = _nondirectional_flying_movement_mode_turn;
-                actor->holding_position = false;
-                actor->turning_in_place = true;
+                actor->flying_turn_finished = false;
+                actor->flying_turn_servo_to_target = true;
                 if (movement_length < radius)
                     desired = actor->facing_vector;
                 actor_moving_flying_vehicle_compute_avoidance(
@@ -331,13 +331,13 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 if (!avoided)
                 {
                     mode = _nondirectional_flying_movement_mode_turn;
-                    actor->holding_position = false;
-                    actor->turning_in_place = true;
+                    actor->flying_turn_finished = false;
+                    actor->flying_turn_servo_to_target = true;
                 }
                 else
                 {
                     mode = _nondirectional_flying_movement_mode_steer;
-                    actor->holding_position = false;
+                    actor->flying_turn_finished = false;
                     if (!actor->destination_orders.flags.test(_destination_keep_moving_bit) && movement_length < properties->deceleration_distance)
                     {
                         desired.k *= 1.0f -
@@ -362,9 +362,9 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
             float urgency = 0.0f;
             if (mode == _nondirectional_flying_movement_mode_steer)
             {
-                if (actor->urgency_override != 0.0f)
+                if (actor->scripted_turn_urgency != 0.0f)
                 {
-                    urgency = actor->urgency_override;
+                    urgency = actor->scripted_turn_urgency;
                 }
                 else
                 {
@@ -388,11 +388,11 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 stationary_steering_control(actor_index, object_index, &actor->facing_vector, &desired, &desired);
             else
                 steering_control(actor_index, object_index, &desired, urgency, &actor->facing_vector, &desired);
-            actor->urgency = urgency;
+            actor->flying_turn_urgency = urgency;
 
             if (mode == _nondirectional_flying_movement_mode_hold)
             {
-                actor->turning_in_place = true;
+                actor->flying_turn_servo_to_target = true;
             }
             else
             {
@@ -404,7 +404,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 actor_move_calculate_free(actor_index, true, &direction, &desired, &throttle);
                 if (mode == _nondirectional_flying_movement_mode_steer)
                 {
-                    actor->turning_in_place = false;
+                    actor->flying_turn_servo_to_target = false;
                     if (!TEST_BIT(properties->flags, 2))
                     {
                         throttle.i = 1.0f;
@@ -425,9 +425,9 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                     real_vector3d forward, left, up;
                     real_vector3d_build_axes_from_vectors(&desired, global_up3d, &forward, &left, &up);
                     real_vector3d speed_error;
-                    speed_error.i = dot_product3d(&object->linear_velocity, &desired);
-                    speed_error.j = dot_product3d(&object->linear_velocity, &left);
-                    speed_error.k = dot_product3d(&object->linear_velocity, &up);
+                    speed_error.i = dot_product3d(&object->translational_velocity, &desired);
+                    speed_error.j = dot_product3d(&object->translational_velocity, &left);
+                    speed_error.k = dot_product3d(&object->translational_velocity, &up);
                     speed_error.i = throttle.i - speed_error.i / properties->theoretical_maximum_speed;
                     speed_error.j = throttle.j - speed_error.j / properties->theoretical_maximum_speed;
                     speed_error.k = throttle.k - speed_error.k / properties->theoretical_maximum_speed;
@@ -437,7 +437,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 }
 
                 real_vector3d previous_throttle;
-                scale_vector3d(&actor->previous_throttle, properties->throttle_blend, &previous_throttle);
+                scale_vector3d(&actor->flying_turn_last_throttle, properties->throttle_blend, &previous_throttle);
                 add_vectors3d(&throttle, &avoidance, &throttle);
                 scale_vector3d(&throttle, 1.0f - properties->throttle_blend, &throttle);
                 add_vectors3d(&throttle, &previous_throttle, &throttle);
@@ -446,7 +446,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 throttle.k = PIN(throttle.k, -1.0f, 1.0f);
             }
 
-            if (actor->boost_allowed && TEST_BIT(actor->flags, 0) && !motor_animation_busy(object_index) && distance > 0.0f &&
+            if (actor->smart_boost && TEST_BIT(actor->flags, 0) && !motor_animation_busy(object_index) && distance > 0.0f &&
                 (mode == _nondirectional_flying_movement_mode_steer || mode == _nondirectional_flying_movement_mode_turn))
             {
                 real_vector3d unit_velocity;
@@ -454,15 +454,15 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 if (normalize3d(&unit_velocity) > 0.0f && dot_product3d(&direction, &unit_velocity) > 0.85f)
                     actor_unit_control_boost(actor_index, true);
             }
-            actor->movement_mode = mode;
+            actor->flying_turn_movement_mode = mode;
         }
     }
 
-    if (result == _movement_complete && !last_step && actor->destination_orders.type == 3 && actor->destination_orders.flags.test(_destination_perch_bit))
+    if (result == _movement_complete && !last_step && actor->destination_orders.m_destination_type == 3 && actor->destination_orders.flags.test(_destination_perch_bit))
         actor->destination_orders.flags.set(_destination_hit_waypoint_bit, true);
     actor->crouch = false;
     actor->moving_crouch = false;
-    actor->vehicle_throttle = throttle;
+    actor->flying_turn_current_throttle = throttle;
     *desired_facing = desired;
     *desired_throttle = throttle;
     return result;

@@ -254,7 +254,7 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
  }
  if ((update_mask & 0x10000) != 0)
  {
-  short emp_timer = object->unit.stun_ticks;
+  short emp_timer = object->unit.emp_timer;
   if (state->emp_timer != emp_timer)
   {
    state->emp_timer = emp_timer;
@@ -284,7 +284,7 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
     if (auto_control != 0)
     {
      vehicle_datum *object2 = (vehicle_datum *)object_get_and_verify_type(object_index, 2);
-     auto_control->m_auto_control.active = false;
+     auto_control->m_auto_control.damage_owner_valid = false;
      const s_damage_owner *owner = damage_owner_unknown();
      auto_control->m_auto_control.damage_owner = *owner;
      auto_control->m_auto_control.target_object_index = -1;
@@ -293,8 +293,8 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
      auto_control->m_auto_control.target_lost_time = -1;
      auto_control->m_volume_index = -1;
      auto_control->m_min_range = zero;
-     auto_control->m_max_range = zero;
-     auto_control->m_lost_seconds = zero;
+     auto_control->m_alt_range = zero;
+     auto_control->m_alt_time = zero;
      object2->vehicle.auto_aiming_vector = object2->object.forward;
     }
    }
@@ -319,8 +319,8 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
  if ((update_mask & 0x10000) != 0)
  {
   long emp_timer = state->emp_timer;
-  bool clear = (emp_timer > 0 && object->unit.stun_ticks == 0);
-  object->unit.stun_ticks = (unsigned short)emp_timer;
+  bool clear = (emp_timer > 0 && object->unit.emp_timer == 0);
+  object->unit.emp_timer = (unsigned short)emp_timer;
   if (clear)
   {
    long count = 0;

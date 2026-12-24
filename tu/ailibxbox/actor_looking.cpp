@@ -78,12 +78,12 @@ struct character_look_properties
     float aiming_pitch_range;
     float looking_yaw_limit;
     float looking_pitch_limit;
-    float maximum_aiming_deviation;
+    float runtime_maximum_aiming_deviation_cosine;
     float pad14;
-    float maximum_looking_deviation;
+    float runtime_maximum_looking_deviation_cosine;
     float pad1c;
-    real_bounds noncombat_look_limits;
-    real_bounds combat_look_limits;
+    real_bounds noncombat_looking_delta_angles;
+    real_bounds combat_looking_delta_angles;
     float idle_time_range[4][2];
 };
 
@@ -127,14 +127,14 @@ static __forceinline actor_datum *actor_looking_affect_actor_get(long actor_inde
 void actor_look_affect_movement(long actor_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
-    if (actor->look_direction.type == _ai_direction_movement && !actor->path.valid)
+    if (actor->aim_direction.direction_type == _ai_direction_movement && !actor->path.valid)
     {
-        actor->look_mode = 3;
-        actor->look_direction.to_vector(&actor->facing_vector);
+        actor->aim_type = 3;
+        actor->aim_direction.to_vector(&actor->facing_vector);
         actor->flags &= ~2;
     }
-    else if (actor->look_mode >= 4 && actor->type != 20 &&
-        actor->look_direction.get(actor_index, (e_ai_direction_mode)3, 0, &actor->steering_vector, 0, 0))
+    else if (actor->aim_type >= 4 && actor->type != 20 &&
+        actor->aim_direction.get(actor_index, (e_ai_direction_mode)3, 0, &actor->moving_forced_aim_direction, 0, 0))
     {
         actor->flags |= 2;
     }
@@ -170,8 +170,8 @@ static __forceinline unsigned long actor_looking_classify(
         if (object->object.body_vitality == 0.0f && object->object.shield_vitality == 0.0f) return false;
         unit_datum *occupant = object;
         if (type & 2) {
-            if (object->unit.driver_object_index == -1) return false;
-            occupant = OBJECT_GET(object->unit.driver_object_index, unit_datum, _object_mask_all);
+            if (object->unit.motion_control_unit_index == -1) return false;
+            occupant = OBJECT_GET(object->unit.motion_control_unit_index, unit_datum, _object_mask_all);
             if (occupant->unit.actor_index != -1) type_score = 0.4f;
             else if (occupant->unit.player_index != -1) {
                 type_score = 1.0f;
@@ -185,8 +185,8 @@ static __forceinline unsigned long actor_looking_classify(
                 player_index = actor_looking_player_index_get(occupant->unit.player_index);
             }
         }
-        if (player_index != -1 && actor->boarding_dialogue_active &&
-            actor->boarding_dialogue_player_index == player_index)
+        if (player_index != -1 && actor->player_looking_at_me &&
+            actor->player_looking_index == player_index)
             activity_score = 1.0f;
         if (!game_team_is_enemy((e_game_team)actor->team, (e_game_team)object->unit.team)) friend_score = actor_looking_friendly_interest;
     } else if ((type & 0x20) != 0 || (type & 0x400) != 0) type_score = 0.3f;
@@ -208,9 +208,9 @@ extern "C" float actor_compute_look_interest(long actor_index, const real_vector
     if ((type & 0x20) == 0 || (object->object.ai_flags & 2) != 0)
     {
     real_vector3d direction = {
-        object->object.position.i - actor->position.body.i,
-        object->object.position.j - actor->position.body.j,
-        object->object.position.k - actor->position.body.k };
+        object->object.relative_position.i - actor->position.body.i,
+        object->object.relative_position.j - actor->position.body.j,
+        object->object.relative_position.k - actor->position.body.k };
     float distance = normalize3d(&direction);
     if (object_type == 0 || actor_looking_valid_idle_vector(actor_index, reference, 0, &direction))
     {
@@ -218,9 +218,9 @@ extern "C" float actor_compute_look_interest(long actor_index, const real_vector
     {
     type_score *= 3.0f;
     activity_score *= 2.0f;
-    float speed = sqrtf(object->object.linear_velocity.i*object->object.linear_velocity.i +
-        object->object.linear_velocity.j*object->object.linear_velocity.j +
-        object->object.linear_velocity.k*object->object.linear_velocity.k);
+    float speed = sqrtf(object->object.translational_velocity.i*object->object.translational_velocity.i +
+        object->object.translational_velocity.j*object->object.translational_velocity.j +
+        object->object.translational_velocity.k*object->object.translational_velocity.k);
     if (!(speed <= 3.0f)) speed = 3.0f;
     float speed_score = (0.1f + 0.9f * (speed / 3.0f)) * 3.0f;
     float range = actor_looking_interest_distance - distance;
@@ -245,7 +245,7 @@ bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviat
     if (look_properties != 0)
     {
         result = true;
-        *aiming_deviation = look_properties->maximum_aiming_deviation;
+        *aiming_deviation = look_properties->runtime_maximum_aiming_deviation_cosine;
         if (actor->driver)
         {
             unit_datum *vehicle = OBJECT_GET(actor->vehicle_index, unit_datum, _object_mask_vehicle);
@@ -265,16 +265,16 @@ bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviat
                     -seat->yaw_minimum : seat->yaw_maximum);
             }
         }
-        *looking_deviation = look_properties->maximum_looking_deviation;
+        *looking_deviation = look_properties->runtime_maximum_looking_deviation_cosine;
         if (actor->behavior_mode == 4)
         {
-            *left_bound = cosine(look_properties->combat_look_limits.lower);
-            *right_bound = cosine(look_properties->combat_look_limits.upper);
+            *left_bound = cosine(look_properties->combat_looking_delta_angles.lower);
+            *right_bound = cosine(look_properties->combat_looking_delta_angles.upper);
         }
         else
         {
-            *left_bound = cosine(look_properties->noncombat_look_limits.lower);
-            *right_bound = cosine(look_properties->noncombat_look_limits.upper);
+            *left_bound = cosine(look_properties->noncombat_looking_delta_angles.lower);
+            *right_bound = cosine(look_properties->noncombat_looking_delta_angles.upper);
         }
     }
     return result;
@@ -293,10 +293,10 @@ bool aiming_at_target(long actor_index)
 {
     bool result = false;
     actor_datum *actor = aiming_actor_get(tls_actor_data(), actor_index);
-    if ((actor->flags & 0x800) != 0 && actor->look_mode >= 2 &&
-        (actor->look_direction.type == _ai_direction_target ||
-         actor->look_direction.type == _ai_direction_prop &&
-         actor->look_direction.object_index == actor->target_prop_index))
+    if ((actor->flags & 0x800) != 0 && actor->aim_type >= 2 &&
+        (actor->aim_direction.direction_type == _ai_direction_target ||
+         actor->aim_direction.direction_type == _ai_direction_prop &&
+         actor->aim_direction.object_index == actor->target_prop_index))
     {
         result = true;
     }
@@ -358,19 +358,19 @@ void actor_record_look_interest(long actor_index, long object_index)
     short oldest_index = -1;
     for (short index = 0; index < 4; ++index)
     {
-        if (actor->dialogue_entries[index].index == object_index)
+        if (actor->recent_interest_objects[index].index == object_index)
         {
             oldest_index = index;
             break;
         }
-        if (actor->dialogue_entries[index].time < oldest_time)
+        if (actor->recent_interest_objects[index].time < oldest_time)
         {
-            oldest_time = actor->dialogue_entries[index].time;
+            oldest_time = actor->recent_interest_objects[index].time;
             oldest_index = index;
         }
     }
-    actor->dialogue_entries[oldest_index].index = object_index;
-    actor->dialogue_entries[oldest_index].time = tls_game_time_globals()->time;
+    actor->recent_interest_objects[oldest_index].index = object_index;
+    actor->recent_interest_objects[oldest_index].time = tls_game_time_globals()->time;
 }
 
 long idle_time_get(long actor_index, bool scale_up, bool combat)
@@ -419,7 +419,7 @@ bool allow_idle_looking(long actor_index, bool combat)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     bool result = true;
-    if (actor->airborne ||
+    if (actor->in_midair ||
         OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit)->object.object_type == 0 &&
         OBJECT_GET(actor->unit_index, biped_datum, _object_mask_biped)->biped.physics.m_mode == 5)
     {
@@ -462,7 +462,7 @@ bool actor_looking_valid_idle_vector(long actor_index, const real_vector3d *refe
     else
     {
         real_vector3d *direction = direction_in;
-        const real_vector3d *reference = aiming != 0 ? reference_in : &actor->forward8ec;
+        const real_vector3d *reference = aiming != 0 ? reference_in : &actor->desired_aiming_vector;
         real_vector3d flat_reference = *reference;
         flat_reference.k = 0.0f;
         real_vector3d flat_direction = *direction;
@@ -519,13 +519,13 @@ static const float actor_looking_recent_interest_scale = 0.75f;
 void actor_update_look_interest(long actor_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
-    if (actor->uncovering == 0)
+    if (actor->pathfinding_timeslice == 0)
         return;
-    long old_interest = actor->dialogue_object_index;
+    long old_interest = actor->current_interest_object_index;
     float best = actor_looking_minimum_interest;
     long best_object = -1;
     long results[130];
-    short count = objects_in_sphere(0, 0x1c23, &actor->position.location, &actor->position.head, 7.0f, results, 128);
+    short count = objects_in_sphere(0, 0x1c23, &actor->position.location, &actor->position.head_position, 7.0f, results, 128);
     if (count > 0)
     {
         short i = 0;
@@ -534,16 +534,16 @@ void actor_update_look_interest(long actor_index)
             long object = results[i];
             if (object != actor->unit_index)
             {
-                float value = actor_compute_look_interest(actor_index, &actor->forward8ec, object);
+                float value = actor_compute_look_interest(actor_index, &actor->desired_aiming_vector, object);
                 if (object == old_interest && value > actor_looking_minimum_interest)
                     value *= actor_looking_current_interest_scale;
                 short match_slot = 0;
                 long scan_slot = 0;
                 do
                 {
-                    if (actor->dialogue_entries[scan_slot].index == object)
+                    if (actor->recent_interest_objects[scan_slot].index == object)
                     {
-                        long elapsed = tls_game_time_globals()->time - actor->dialogue_entries[match_slot].time;
+                        long elapsed = tls_game_time_globals()->time - actor->recent_interest_objects[match_slot].time;
                         long duration = actor_get_look_interest_time(actor_index, object);
                         if ((float)elapsed < (float)duration * 2.0f)
                             value = 0.0f;
@@ -563,13 +563,13 @@ void actor_update_look_interest(long actor_index)
             i = (short)(i + 1);
         } while (i < count);
     }
-    actor->dialogue_object_index = best_object;
+    actor->current_interest_object_index = best_object;
     if (best_object != -1)
     {
-        actor->dialogue_object_distance = best;
+        actor->current_interest_object_interest = best;
         return;
     }
-    actor->dialogue_object_distance = 0.0f;
+    actor->current_interest_object_interest = 0.0f;
 }
 
 
@@ -713,7 +713,7 @@ bool test_stupid_aiming_direction(long actor_index, bool allow_search, const rea
     bool result = false;
     bool adjusted = false;
     actor_datum *actor = actor_looking_affect_actor_get(actor_index);
-    if (actor->vehicle_index == -1 && !actor->combat_flag339 && !actor->airborne)
+    if (actor->vehicle_index == -1 && !actor->flying && !actor->in_midair)
     {
         real_vector3d flat_direction = *direction;
         flat_direction.k = 0.0f;
@@ -782,12 +782,12 @@ bool actor_find_idle_look_direction(long actor_index, const real_vector3d *refer
 
         if (aiming)
         {
-            if (actor->dialogue_object_index != -1)
+            if (actor->current_interest_object_index != -1)
             {
                 bool use_random;
-                if (actor->controlling_other_unit)
+                if (actor->gunner)
                     use_random = false;
-                else if (actor->dialogue_object_distance > 0.5f)
+                else if (actor->current_interest_object_interest > 0.5f)
                     use_random = true;
                 else
                     use_random = _real_random_range(tls_random_seed(), 0.0f, 1.0f) < 0.33f;
@@ -801,16 +801,16 @@ bool actor_find_idle_look_direction(long actor_index, const real_vector3d *refer
                     }
                     else
                     {
-                        unit_datum *object = OBJECT_GET(actor->dialogue_object_index, unit_datum, _object_mask_all);
+                        unit_datum *object = OBJECT_GET(actor->current_interest_object_index, unit_datum, _object_mask_all);
                         real_vector3d object_direction;
-                        vector_from_points3d(&actor->position.body, &object->object.position, &object_direction);
+                        vector_from_points3d(&actor->position.body, &object->object.relative_position, &object_direction);
                         valid = actor_looking_valid_idle_vector(actor_index, reference, aiming, &object_direction);
                     }
 
                     if (valid)
                     {
-                        direction_out->to_object(actor->dialogue_object_index);
-                        actor_record_look_interest(actor_index, actor->dialogue_object_index);
+                        direction_out->to_object(actor->current_interest_object_index);
+                        actor_record_look_interest(actor_index, actor->current_interest_object_index);
                         result = true;
                         // match: 0xe12d8: goto joins the shared li r26,1 / mr r3,r26 exit; an early return emits a second __restfpr_26/__restgprlr_25 epilogue.
                         goto done;
@@ -831,9 +831,9 @@ bool actor_find_idle_look_direction(long actor_index, const real_vector3d *refer
         {
             if (direction_from_idle)
             {
-                direction = actor->forward8ec;
+                direction = actor->desired_aiming_vector;
             }
-            else if (!actor->secondary_aim_direction.get(actor_index, _ai_direction_mode_look, 0, &direction, 0, 0))
+            else if (!actor->idle_major_direction.get(actor_index, _ai_direction_mode_look, 0, &direction, 0, 0))
             {
                 direction = actor->facing_vector;
             }
@@ -842,13 +842,13 @@ bool actor_find_idle_look_direction(long actor_index, const real_vector3d *refer
             flat_direction.k = 0.0f;
             if (normalize3d(&flat_direction) != 0.0f)
             {
-                real_vector3d flat_idle = actor->forward8ec;
+                real_vector3d flat_idle = actor->desired_aiming_vector;
                 flat_idle.k = 0.0f;
                 if (normalize3d(&flat_idle) != 0.0f)
                 {
                     const real_bounds *limits = (actor->behavior_mode == 4)
-                        ? &look_properties->combat_look_limits
-                        : &look_properties->noncombat_look_limits;
+                        ? &look_properties->combat_looking_delta_angles
+                        : &look_properties->noncombat_looking_delta_angles;
                     if (direction_from_idle)
                     {
                         x_min = -limits->lower * scale;
@@ -886,7 +886,7 @@ bool actor_find_idle_look_direction(long actor_index, const real_vector3d *refer
 
         {
             real_vector3d new_vector;
-            if (actor_look_find_random_vector(&actor->position.head, &direction, true, x_min, x_max, y_min, y_max, &new_vector))
+            if (actor_look_find_random_vector(&actor->position.head_position, &direction, true, x_min, x_max, y_min, y_max, &new_vector))
             {
                 direction_out->to_vector(&new_vector);
                 result = true;
@@ -919,77 +919,77 @@ extern "C" unsigned char actor_update_idle_look_direction(long actor_index, cons
     unsigned char combat_flag = combat;
     bool changed = false;
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
-    if (combat_flag != 0 && actor->uncovering && ((actor->flags >> 9) & 1) != 0)
+    if (combat_flag != 0 && actor->pathfinding_timeslice && ((actor->flags >> 9) & 1) != 0)
     {
-        if (!actor->secondary_aim_direction.get(actor_index, (e_ai_direction_mode)3, 0, &aim_vector, 0, 0))
-            aim_vector = actor->forward8e0;
-        changed = test_stupid_aiming_direction(actor_index, true, &actor->position.head,
+        if (!actor->idle_major_direction.get(actor_index, (e_ai_direction_mode)3, 0, &aim_vector, 0, 0))
+            aim_vector = actor->desired_facing_vector;
+        changed = test_stupid_aiming_direction(actor_index, true, &actor->position.head_position,
             &aim_vector, &facing_vector, &aim_adjusted);
         if (aim_adjusted)
         {
-            actor->attention_prop_index = idle_time_get(actor_index, true, combat);
-            actor->attention_actor_index = idle_time_get(actor_index, false, combat);
-            actor->secondary_aim_direction.to_vector(&facing_vector);
-            actor->previous_aim_direction = actor->secondary_aim_direction;
+            actor->idle_major_timer = idle_time_get(actor_index, true, combat);
+            actor->idle_minor_timer = idle_time_get(actor_index, false, combat);
+            actor->idle_major_direction.to_vector(&facing_vector);
+            actor->idle_minor_direction = actor->idle_major_direction;
             actor->flags |= 0x400;
         }
     }
     if ((changed & 0xff) == 0)
     {
         unsigned char idle_valid;
-        if (actor->attention_prop_index == 0)
+        if (actor->idle_major_timer == 0)
             idle_valid = 0;
-        else if ((actor->flags & 1) == 0 && actor->secondary_aim_direction.type == 7)
+        else if ((actor->flags & 1) == 0 && actor->idle_major_direction.direction_type == 7)
             idle_valid = 1;
         else
-            idle_valid = actor_looking_valid_idle_direction(actor_index, reference, 1, &actor->secondary_aim_direction);
+            idle_valid = actor_looking_valid_idle_direction(actor_index, reference, 1, &actor->idle_major_direction);
         if ((idle_valid & 0xff) == 0)
         {
-            c_ai_direction *idle_direction = &actor->secondary_aim_direction;
+            c_ai_direction *idle_direction = &actor->idle_major_direction;
             changed = actor_find_idle_look_direction(actor_index, reference, true, true, idle_direction);
             if ((changed & 0xff) != 0)
             {
-                if (idle_direction->type == 7)
+                if (idle_direction->direction_type == 7)
                 {
                     unsigned long *seed = tls_random_seed();
                     unsigned long random_value = random_seed_next(seed);
-                    long interest_time = actor_get_look_interest_time(actor_index, actor->secondary_aim_direction.object_index);
+                    long interest_time = actor_get_look_interest_time(actor_index, actor->idle_major_direction.object_index);
                     unsigned long random_high = random_value >> 16;
                     float fraction = (float)random_high * (1.0f / 65535.0f);
                     float scale = fraction * actor_looking_idle_time_scale + 0.75f;
-                    actor->attention_actor_index = actor->attention_prop_index = (long)((float)interest_time * scale);
+                    actor->idle_minor_timer = actor->idle_major_timer = (long)((float)interest_time * scale);
                 }
                 else
-                    actor->attention_prop_index = idle_time_get(actor_index, true, combat);
-                actor->previous_aim_direction = *idle_direction;
+                    actor->idle_major_timer = idle_time_get(actor_index, true, combat);
+                actor->idle_minor_direction = *idle_direction;
             }
         }
         if ((looking & 0xff) != 0)
         {
-            if (actor->attention_actor_index == 0 ||
-                (actor_looking_valid_idle_direction(actor_index, reference, 0, &actor->previous_aim_direction) & 0xff) == 0)
-                changed = actor_find_idle_look_direction(actor_index, reference, false, false, &actor->previous_aim_direction);
+            if (actor->idle_minor_timer == 0 ||
+                (actor_looking_valid_idle_direction(actor_index, reference, 0, &actor->idle_minor_direction) & 0xff) == 0)
+                changed = actor_find_idle_look_direction(actor_index, reference, false, false, &actor->idle_minor_direction);
         }
         if ((changed & 0xff) != 0)
         {
-            if (actor->previous_aim_direction.type == 7)
-                actor->attention_actor_index = actor_get_look_interest_time(actor_index, actor->previous_aim_direction.object_index);
+            if (actor->idle_minor_direction.direction_type == 7)
+                actor->idle_minor_timer = actor_get_look_interest_time(actor_index, actor->idle_minor_direction.object_index);
             else
-                actor->attention_actor_index = idle_time_get(actor_index, false, combat);
-            long previous_time = actor->attention_prop_index;
-            long best_time = actor->attention_actor_index;
+                actor->idle_minor_timer = idle_time_get(actor_index, false, combat);
+            long previous_time = actor->idle_major_timer;
+            long best_time = actor->idle_minor_timer;
             if (best_time <= previous_time)
                 best_time = previous_time;
-            actor->attention_prop_index = best_time;
+            actor->idle_major_timer = best_time;
         }
     }
     long mode = 2 + (combat_flag != 0);
     bool got_direction;
     if (looking)
-        got_direction = actor->previous_aim_direction.get(actor_index, (e_ai_direction_mode)mode,
+        got_direction = actor->idle_minor_direction.get(actor_index, (e_ai_direction_mode)mode,
             0, direction_out, valid_out, point_out);
     else
-        got_direction = actor->secondary_aim_direction.get(actor_index, (e_ai_direction_mode)mode,
+        got_direction = actor->idle_major_direction.get(actor_index, (e_ai_direction_mode)mode,
             0, direction_out, valid_out, point_out);
     if (!got_direction)
         *direction_out = actor->facing_vector;
@@ -1003,7 +1003,7 @@ extern "C" {
 static __forceinline long actor_looking_motor_program(long unit_index)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    return *(const long *)((const char *)unit + unit->unit.motor_program.offset);
+    return *(const long *)((const char *)unit + unit->unit.motor_state.offset);
 }
 
 static __forceinline bool actor_looking_currently_firing_burst(long actor_index)
@@ -1011,7 +1011,7 @@ static __forceinline bool actor_looking_currently_firing_burst(long actor_index)
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     bool firing = false;
     if (actor->current_fire_target_type > 0)
-        firing = actor->target_state == 2;
+        firing = actor->fire_state == 2;
     return firing;
 }
 
@@ -1019,10 +1019,10 @@ static __forceinline void actor_looking_reset_idle_timers(long actor_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     short time = (short)game_seconds_to_ticks_round(1.0f);
-    actor->attention_prop_index = time;
-    actor->attention_actor_index = time;
-    actor->secondary_aim_direction.to_vector(&actor->facing_vector);
-    actor->previous_aim_direction.to_vector(&actor->facing_vector);
+    actor->idle_major_timer = time;
+    actor->idle_minor_timer = time;
+    actor->idle_major_direction.to_vector(&actor->facing_vector);
+    actor->idle_minor_direction.to_vector(&actor->facing_vector);
 }
 
 static __forceinline bool actor_looking_variable_camera_up(long unit_index)
@@ -1054,13 +1054,13 @@ void actor_look_update(long actor_index)
     long posture = actor_get_posture(actor_index);
     long peek_type = 0;
     if (posture != 0)
-        peek_type = k_behavior_posture_info[posture].peek_type;
+        peek_type = k_behavior_posture_info[posture].category;
 
-    actor->attention_prop_index = (long)MAX((float)(actor->attention_prop_index - 1), 0.0f);
-    actor->attention_actor_index = (long)MAX((float)(actor->attention_actor_index - 1), 0.0f);
+    actor->idle_major_timer = (long)MAX((float)(actor->idle_major_timer - 1), 0.0f);
+    actor->idle_minor_timer = (long)MAX((float)(actor->idle_minor_timer - 1), 0.0f);
     actor_update_look_interest(actor_index);
-    actor->forward8ec = actor->facing_vector;
-    actor->forward8f8 = actor->facing_vector;
+    actor->desired_aiming_vector = actor->facing_vector;
+    actor->desired_looking_vector = actor->facing_vector;
     float looking_deviation;
     float aiming_deviation;
     float bounds[2];
@@ -1070,45 +1070,45 @@ void actor_look_update(long actor_index)
         bool has_override = false;
         real_vector3d reference = actor->facing_vector;
         bool used_override = false;
-        if (actor->attention_ticks > 0)
+        if (actor->glance_timer > 0)
             has_override = true;
         if (TEST_BIT(actor->flags, 9) && TEST_BIT(0x93, actor_looking_motor_program(actor->unit_index)))
         {
             bool got_facing = false;
             if (posture == 0)
             {
-                if (has_override && actor->attention_level >= 2)
+                if (has_override && actor->glance_priority >= 2)
                 {
-                    if (actor->attention_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
+                    if (actor->glance_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
                     {
                         used_override = true;
                         got_facing = true;
                     }
                 }
-                else if ((unsigned long)(actor->look_mode - 3) <= 1)
+                else if ((unsigned long)(actor->aim_type - 3) <= 1)
                 {
-                    if (actor->look_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
+                    if (actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
                         got_facing = true;
                 }
             }
             if (!got_facing)
                 reference = actor->facing_vector;
-            actor->forward8e0 = reference;
+            actor->desired_facing_vector = reference;
             actor->flags &= ~0x200;
         }
 
         {
             real_vector3d direction;
             bool got_aim = false;
-            if (actor_looking_currently_firing_burst(actor_index) && !actor->suppress_burst_aiming)
+            if (actor_looking_currently_firing_burst(actor_index) && !actor->abort_burst)
             {
-                direction = actor->attack_vector;
+                direction = actor->current_fire_target_aim_vector;
                 got_aim = normalize3d(&direction) > 0.0f;
             }
-            else if (has_override && (actor->attention_level >= 2 ||
-                                      (actor->attention_level >= 1 && actor->look_mode < 4)))
+            else if (has_override && (actor->glance_priority >= 2 ||
+                                      (actor->glance_priority >= 1 && actor->aim_type < 4)))
             {
-                if (actor->attention_direction.get(actor_index, (e_ai_direction_mode)3, 0, &direction, 0, 0))
+                if (actor->glance_direction.get(actor_index, (e_ai_direction_mode)3, 0, &direction, 0, 0))
                 {
                     got_aim = true;
                     unrestricted_aim = true;
@@ -1117,10 +1117,10 @@ void actor_look_update(long actor_index)
             }
             else
             {
-                switch (actor->look_mode)
+                switch (actor->aim_type)
                 {
                 case 2:
-                    if (actor->look_direction.get(actor_index, (e_ai_direction_mode)3, 0, &direction, 0, 0))
+                    if (actor->aim_direction.get(actor_index, (e_ai_direction_mode)3, 0, &direction, 0, 0))
                     {
                         got_aim = true;
                         break;
@@ -1149,7 +1149,7 @@ void actor_look_update(long actor_index)
                     }
                     break;
                 case 4:
-                    if (actor->look_direction.get(actor_index, (e_ai_direction_mode)3, 0, &direction, 0, 0))
+                    if (actor->aim_direction.get(actor_index, (e_ai_direction_mode)3, 0, &direction, 0, 0))
                     {
                         got_aim = true;
                         if (peek_type == 1)
@@ -1165,16 +1165,16 @@ void actor_look_update(long actor_index)
             if (got_aim && (TEST_BIT(actor->flags, 9) || unrestricted_aim ||
                             (posture == 0 && TEST_BIT(actor->flags, 1)) ||
                             actor_look_valid_aim_vector(aiming_deviation, &actor->facing_vector, &direction,
-                                                        actor->combat_flag339)))
+                                                        actor->flying)))
             {
-                actor->forward8ec = direction;
+                actor->desired_aiming_vector = direction;
                 actor->flags |= 0x800;
             }
             else if (exit_posture)
             {
                 if (!motor_animation_busy(actor->unit_index))
                     actor_exit_posture(actor_index);
-                actor->forward8ec = direction;
+                actor->desired_aiming_vector = direction;
                 actor->flags |= 0x800;
             }
             else
@@ -1184,22 +1184,22 @@ void actor_look_update(long actor_index)
                 {
                     got_aim = true;
                     used_idle = true;
-                    actor->forward8ec = direction;
+                    actor->desired_aiming_vector = direction;
                     actor->flags |= 0x800;
                 }
                 if (!got_aim)
                 {
                     actor->flags &= ~0x800;
-                    actor->forward8ec = actor->forward8e0;
+                    actor->desired_aiming_vector = actor->desired_facing_vector;
                 }
             }
         }
         {
             real_vector3d direction;
             bool got_look = false;
-            if (has_override && (actor->look_mode < 4 || actor->attention_level >= 2))
+            if (has_override && (actor->aim_type < 4 || actor->glance_priority >= 2))
             {
-                if (actor->attention_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
+                if (actor->glance_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
                                                        &has_look_point, &look_point))
                 {
                     used_override = true;
@@ -1208,11 +1208,11 @@ void actor_look_update(long actor_index)
             }
             else
             {
-                switch (actor->aim_mode)
+                switch (actor->look_type)
                 {
                 case 0:
                 case 1:
-                    if (actor->look_mode < 4 && actor->situation.highest_prop_class < 5 &&
+                    if (actor->aim_type < 4 && actor->situation.highest_prop_class < 5 &&
                         !((short)actor->behavior_mode >= 4 && TEST_BIT(actor->flags, 0)) &&
                         allow_idle_looking(actor_index, false))
                     {
@@ -1224,54 +1224,54 @@ void actor_look_update(long actor_index)
                     }
                     else
                     {
-                        direction = actor->forward8ec;
+                        direction = actor->desired_aiming_vector;
                         got_look = true;
                     }
                     break;
                 case 2:
-                    if (actor->aim_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
+                    if (actor->look_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
                                                              &has_look_point, &look_point))
                         got_look = true;
                     break;
                 }
             }
             if (got_look)
-                actor->forward8f8 = direction;
+                actor->desired_looking_vector = direction;
             else
-                actor->forward8f8 = actor->facing_vector;
+                actor->desired_looking_vector = actor->facing_vector;
         }
         if (!used_idle)
             actor_looking_reset_idle_timers(actor_index);
-        if (used_override && actor->attention_direction.type == 7)
-            actor_record_look_interest(actor_index, actor->attention_direction.object_index);
+        if (used_override && actor->glance_direction.direction_type == 7)
+            actor_record_look_interest(actor_index, actor->glance_direction.object_index);
     }
-    if (!actor->combat_flag339 && !actor_looking_variable_camera_up(actor->unit_index))
+    if (!actor->flying && !actor_looking_variable_camera_up(actor->unit_index))
     {
-        actor->forward8e0.k = 0.0f;
-        if (normalize3d(&actor->forward8e0) == 0.0f)
-            actor->forward8e0 = actor->facing_vector;
+        actor->desired_facing_vector.k = 0.0f;
+        if (normalize3d(&actor->desired_facing_vector) == 0.0f)
+            actor->desired_facing_vector = actor->facing_vector;
     }
-    if (actor->attention_ticks > 0)
+    if (actor->glance_timer > 0)
     {
-        if (--actor->attention_ticks <= 0)
-            actor->attention_level = 0;
+        if (--actor->glance_timer <= 0)
+            actor->glance_priority = 0;
     }
-    if (actor->emotion_type > 0)
+    if (actor->emotion_ticks > 0)
     {
-        if (--actor->emotion_type <= 0)
+        if (--actor->emotion_ticks <= 0)
             unit_set_emotional_state(actor->unit_index, -1, 1.0f, 2.5f);
     }
-    actor->output_facing = actor->forward8e0;
-    actor->output_aiming = actor->forward8ec;
-    actor->output_looking = actor->forward8f8;
+    actor->output_facing_vector = actor->desired_facing_vector;
+    actor->output_aiming_vector = actor->desired_aiming_vector;
+    actor->output_looking_vector = actor->desired_looking_vector;
     actor_looking_exact_facing(actor_index, TEST_BIT(actor->flags, 10));
     if (has_look_point)
     {
         actor->control_flags |= 0x8000;
-        actor->output_gaze = look_point;
+        actor->output_gaze_position = look_point;
     }
-    if (actor->combat_status < 2 && (short)actor->behavior_mode < 4 && actor->output_animation_state != 138 &&
-        actor->output_animation_state != 139)
+    if (actor->combat_status < 2 && (short)actor->behavior_mode < 4 && actor->output_movement_type != 138 &&
+        actor->output_movement_type != 139)
         actor->output_aiming_speed = 1;
     else
         actor->output_aiming_speed = 0;

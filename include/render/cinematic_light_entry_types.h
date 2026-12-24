@@ -2,8 +2,8 @@
 #define RENDER_CINEMATIC_LIGHT_ENTRY_TYPES_H
 
 struct s_cinematic_light_entry {
-    long light_index;
-    long pad4;
+    long object_index;
+    long light_datum_index;
 };
 
 #endif // RENDER_CINEMATIC_LIGHT_ENTRY_TYPES_H

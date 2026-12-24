@@ -142,9 +142,9 @@ void light_volume_gpu_set_effect_constants(s_handle *handle, s_pass_state *state
     s_effect_constants constants;
     s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, handle->index);
     s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-    c_light_volume_system *owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->owner_index);
+    c_light_volume_system *owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->parent_system_index);
     s_gpu_effect_definition *definition = TAG_GET('ltvl', s_gpu_effect_definition, owner->m_definition_index);
-    s_effect_entry *entry = &definition->entries[instance->definition_index];
+    s_effect_entry *entry = &definition->entries[instance->definition_block_index];
     location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
     constants.count.x = (float)entry->count;
     constants.scale.x = entry->scale;
@@ -344,7 +344,7 @@ static __forceinline s_contrail_chain_link *light_volume_gpu_row_link_try_get(s_
 static __forceinline long light_volume_gpu_create_row(unsigned char platform, long next_index, const s_particle_system_limits_owner *limits)
 {
     long result;
-    if ((unsigned long)((s_data_array *)g_light_volume_gpu_row_data)->actual_count + 1 > limits->table->blocks[8].limits[platform].maximum_count)
+    if ((unsigned long)((s_data_array *)g_light_volume_gpu_row_data)->actual_count + 1 > limits->table->blocks[8].limits[platform].budget)
     {
         result = -1;
     }
@@ -829,7 +829,7 @@ s_entry_table *s_gpu_global_vertex_shader<c_light_volume_gpu::s_render_vertex_sh
         &((c_typed_tag_block<s_global_vertex_shader_entry_point> *)vertex_shader->vertex_types.address)[vertex_type];
     s_global_vertex_shader_entry_point *vertex_entry = &(*vertex_entries)[0];
     c_rasterizer_compiled_vertex_shader *compiled_shader =
-        &((c_rasterizer_compiled_vertex_shader *)vertex_shader->shaders.address)[vertex_entry->constant_index];
+        &((c_rasterizer_compiled_vertex_shader *)vertex_shader->shaders.address)[vertex_entry->default_compiled_shader_index];
     return compiled_shader ? compiled_shader->get_constant_table() : 0;
 }
 
@@ -882,9 +882,9 @@ void c_light_volume_gpu::render(const s_effect_parameters *parameters) const
     {
         s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, m_effect_index);
         s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-        c_light_volume_system *owner_datum = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->owner_index);
+        c_light_volume_system *owner_datum = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->parent_system_index);
         s_gpu_effect_definition *definition = TAG_GET('ltvl', s_gpu_effect_definition, owner_datum->m_definition_index);
-        s_effect_entry *entry = &definition->entries[instance->definition_index];
+        s_effect_entry *entry = &definition->entries[instance->definition_block_index];
         c_rasterizer::set_vertex_stream(&g_contrail_frame_vertex_buffer);
         float product = instance->density * instance->length;
         long count = (long)product;
@@ -910,7 +910,7 @@ void c_light_volume_gpu::render(const s_effect_parameters *parameters) const
             c_render_method_data::m_valid = true;
             s_effect_contrail_location *submit_location
                 = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-            c_light_volume_system *submit_owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, submit_location->owner_index);
+            c_light_volume_system *submit_owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, submit_location->parent_system_index);
             if (::render_method_submit(submit_owner->m_definition_index, render_method,
                     _vertex_type_light_volume, _transfer_vector_vertex_none,
                     _entry_point_default, false))

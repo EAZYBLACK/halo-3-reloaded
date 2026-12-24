@@ -201,7 +201,7 @@ static __forceinline structure_instanced_geometry_definition *havok_shapes_colli
 }
 static __forceinline s_structure_bsp_resources *havok_shapes25ffd0_resources_get(s_structure_bsp_resource *resource)
 {
-    if (resource->use_resource_items)
+    if (resource->use_tag_resource)
         return resource->collision_resource_interface.get_resources();
     return (s_structure_bsp_resources *)resource->raw_resources.address;
 }

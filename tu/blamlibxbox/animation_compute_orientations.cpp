@@ -103,7 +103,7 @@ struct c_quantized_orientation {
 
 struct s_object_space_correction {
  short node_index;
- unsigned short flags;
+ unsigned short component_flags;
  c_quantized_orientation orientation;
 };
 #pragma pack(pop)
@@ -492,9 +492,9 @@ bool build_object_space_correction_data(const c_model_animation_graph *__restric
       {
        real_orientation *child_correction = &corrections[child_index];
        *child_correction = corrected;
-       animation_compute_orientations_flags_set(&flags->rotation, child_index, (correction->flags & 1) != 0);
-       animation_compute_orientations_flags_set(&flags->translation, child_index, ((correction->flags >> 1) & 1) != 0);
-       animation_compute_orientations_flags_set(&flags->scale, child_index, ((correction->flags >> 2) & 1) != 0);
+       animation_compute_orientations_flags_set(&flags->rotation, child_index, (correction->component_flags & 1) != 0);
+       animation_compute_orientations_flags_set(&flags->translation, child_index, ((correction->component_flags >> 1) & 1) != 0);
+       animation_compute_orientations_flags_set(&flags->scale, child_index, ((correction->component_flags >> 2) & 1) != 0);
        result = true;
       }
      }
@@ -1046,8 +1046,8 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  if (animation_id.m_animation_index >= 0)
  {
   short child_index = animation_id.m_graph_index;
-  if (child_index >= 0 && child_index < definition->m_inheritence_list.count)
-   child = &((const s_animation_inheritence *)definition->m_inheritence_list.address)[child_index];
+  if (child_index >= 0 && child_index < definition->m_inheritance_block.count)
+   child = &((const s_animation_inheritence *)definition->m_inheritance_block.address)[child_index];
  }
  real z = 0.0f;
  real root_translation_scale = 1.0f;
@@ -1170,7 +1170,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  else if (!full_weight)
   blend_mode = 1;
  if (blend_mode == 0 && build_object_space_correction_data(definition, animation, node_count, orientations,
-  &correction_flags, workspace->corrections))
+  &correction_flags, workspace->ancillary_orientations))
   blend_mode = 4;
  real_orientation *destination = orientations;
  if (blend_mode != 0 || has_inheritance)
@@ -1218,7 +1218,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
    root_only, &animated_node_flags, &requested_nodes, &animated_flags, destination);
   if (blend)
   {
-   real_orientation *blend_destination = workspace->corrections;
+   real_orientation *blend_destination = workspace->ancillary_orientations;
    animation_codec_decompress_orientations((const s_animation_codec_header *)compressed, cca, blend_frame_a,
        blend_frame_b, blend_fraction, 1.0f - blend_fraction,
     interpolate, root_only, &animated_node_flags, &requested_nodes, &animated_flags,
@@ -1248,24 +1248,24 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
   switch (blend_mode)
   {
   case 0:
-  animation_blend_node_orientations<_animation_blend_mode_replace, false>(cca, inheritance, &correction_flags, workspace->corrections,
+  animation_blend_node_orientations<_animation_blend_mode_replace, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 1:
-  animation_blend_node_orientations<_animation_blend_mode_blend, false>(cca, inheritance, &correction_flags, workspace->corrections,
+  animation_blend_node_orientations<_animation_blend_mode_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 2:
-  animation_blend_node_orientations<_animation_blend_mode_overlay, false>(cca, inheritance, &correction_flags, workspace->corrections,
+  animation_blend_node_orientations<_animation_blend_mode_overlay, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 3:
   animation_blend_node_orientations<_animation_blend_mode_weighted_overlay, false>(cca, inheritance, &correction_flags,
-      workspace->corrections, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 4:
   animation_blend_node_orientations<_animation_blend_mode_object_space_correction, false>(cca, inheritance, &correction_flags,
-      workspace->corrections, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   // match: 0x317a08: unreachable hint omits dead branch check
   default: __assume(0);
@@ -1276,24 +1276,24 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
   switch (blend_mode)
   {
   case 0:
-  animation_blend_node_orientations<_animation_blend_mode_replace, true>(cca, inheritance, &correction_flags, workspace->corrections,
+  animation_blend_node_orientations<_animation_blend_mode_replace, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 1:
-  animation_blend_node_orientations<_animation_blend_mode_blend, true>(cca, inheritance, &correction_flags, workspace->corrections,
+  animation_blend_node_orientations<_animation_blend_mode_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 2:
-  animation_blend_node_orientations<_animation_blend_mode_overlay, true>(cca, inheritance, &correction_flags, workspace->corrections,
+  animation_blend_node_orientations<_animation_blend_mode_overlay, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 3:
   animation_blend_node_orientations<_animation_blend_mode_weighted_overlay, true>(cca, inheritance, &correction_flags,
-      workspace->corrections, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   case 4:
   animation_blend_node_orientations<_animation_blend_mode_object_space_correction, true>(cca, inheritance, &correction_flags,
-      workspace->corrections, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
   return;
   // match: 0x317a08: unreachable hint omits dead branch check
   default: __assume(0);
@@ -1661,20 +1661,20 @@ extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_
 {
  if (node_count != 0)
  {
-  long yaw_frame_count = bounds->left_frame_count + bounds->right_frame_count + 1;
-  long pitch_frame_count = bounds->up_pitch_frame_count + bounds->down_pitch_frame_count + 1;
+  long yaw_frame_count = bounds->positive_yaw_frame_count + bounds->negative_yaw_frame_count + 1;
+  long pitch_frame_count = bounds->positive_pitch_frame_count + bounds->negative_pitch_frame_count + 1;
 
-  real yaw_per_frame = yaw < 0.0f ? bounds->right_yaw_per_frame : bounds->left_yaw_per_frame;
+  real yaw_per_frame = yaw < 0.0f ? bounds->negative_yaw_delta : bounds->positive_yaw_delta;
   real real_yaw_index = yaw_per_frame < k_real_epsilon ? 0.0f : yaw / yaw_per_frame;
   real_yaw_index = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(real_yaw_index,
-   (real)-bounds->right_frame_count), (real)bounds->left_frame_count);
-  real_yaw_index = real_yaw_index + bounds->right_frame_count;
+   (real)-bounds->negative_yaw_frame_count), (real)bounds->positive_yaw_frame_count);
+  real_yaw_index = real_yaw_index + bounds->negative_yaw_frame_count;
 
-  real pitch_per_frame = pitch < 0.0f ? bounds->down_pitch_per_frame : bounds->up_pitch_per_frame;
+  real pitch_per_frame = pitch < 0.0f ? bounds->negative_pitch_delta : bounds->positive_pitch_delta;
   real real_pitch_index = pitch_per_frame < k_real_epsilon ? 0.0f : pitch / pitch_per_frame;
   real_pitch_index = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(real_pitch_index,
-   (real)-bounds->down_pitch_frame_count), (real)bounds->up_pitch_frame_count);
-  real_pitch_index = real_pitch_index + bounds->down_pitch_frame_count;
+   (real)-bounds->negative_pitch_frame_count), (real)bounds->positive_pitch_frame_count);
+  real_pitch_index = real_pitch_index + bounds->negative_pitch_frame_count;
 
   real pitch_index0 = (real)floor(real_pitch_index);
   real pitch_index1 = (real)ceil(real_pitch_index);

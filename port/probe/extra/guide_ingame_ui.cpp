@@ -235,8 +235,8 @@ static void screen_parameters(rasterizer_dynamic_screen_geometry_parameters &par
     parameters.scale0.i = parameters.scale0.j = 1.0f;
     parameters.scale1.i = parameters.scale1.j = 1.0f;
     parameters.textures[0] = texture;
-    parameters.explicit_shader_index = NONE;
-    parameters.alpha_blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
+    parameters.explicit_override_index = NONE;
+    parameters.framebuffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
 }
 
 // Four screen vertices in display pixels, with their fill colours faded and converted from sRGB.
@@ -454,7 +454,7 @@ static void text(const s_frame *frame, const wchar_t *string, long font, float x
     const float shadow_alpha = (float)(k_text_shadow >> 24) * (float)(color >> 24) / 255.0f;
     data.shadow_color = faded(frame, (unsigned long)shadow_alpha << 24);
     data.wrap_horizontally = wrap;
-    data.scale = frame->text_scale;
+    data.glyph_scale = frame->text_scale;
     data.bounds.x0 = fx(frame, x0);
     data.bounds.y0 = fy(frame, y0);
     data.bounds.x1 = fx(frame, x1);

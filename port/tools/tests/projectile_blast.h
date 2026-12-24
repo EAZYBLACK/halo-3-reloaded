@@ -37,10 +37,10 @@ void *tag_get(long group,long) {
     std::abort();
 }
 void object_get_bounding_sphere(long i,real_point3d *q,float *radius) {
-    *q=scene.objects[i].position;
+    *q=scene.objects[i].relative_position;
     *radius=scene.objects[i].bounding_radius;
 }
-void object_get_center_of_mass(long i,real_point3d *q) { *q=scene.objects[i].position; }
+void object_get_center_of_mass(long i,real_point3d *q) { *q=scene.objects[i].relative_position; }
 float distance_squared3d(const real_point3d *a,const real_point3d *b) {
     real_vector3d delta;
     return magnitude_squared3d(vector_from_points3d(a,b,&delta));
@@ -50,7 +50,7 @@ long objects_in_sphere(int,unsigned long,const s_location *,const real_point3d *
     int n=0;
     for (int j=0;j<state.count;++j) {
         long i=state.candidates[j];
-        if (point_in_sphere(q,&scene.objects[i].position,r+scene.objects[i].bounding_radius)) {
+        if (point_in_sphere(q,&scene.objects[i].relative_position,r+scene.objects[i].bounding_radius)) {
             assert(n<capacity);
             out[n++]=i;
         }

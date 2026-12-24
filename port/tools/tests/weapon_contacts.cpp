@@ -21,9 +21,9 @@ void timer(const std::string &name,int hz) {
     std::cin>>start>>lo>>hi>>area;
     assert(std::cin && start>=1 && start<=3 && hi==lo && lo>0);
     reset(hz);
-    def.timer_start=start;
-    def.lifetime_minimum=lo;
-    def.detonation_timer=hi;
+    def.detonation_timer_mode=start;
+    def.detonation_minimum_time=lo;
+    def.detonation_maximum_time=hi;
     if(area) def.detonation_damage={31};
     launch();
     assert(!p.flags.test(_projectile_counting_down_bit));
@@ -113,8 +113,8 @@ int main() {
         game.options.game_simulation=predicted ? 4 : 5;
         scene.objects[shooter].unit.player_index=1;
         scene.objects[shooter].unit.team=1;
-        def.guided1=speed;
-        def.reporting_type=def.damage_reporting_flags=11;
+        def.initial_velocity=speed;
+        def.reporting_type=def.damage_reporting_type=11;
         def.targeting_flags=32;
         p.damage_owner={shooter,1,1};
         p.forward={x,y,0};
@@ -136,7 +136,7 @@ int main() {
         }
         int contact=!scene.contact_count ? 0 : (scene_id==1 ? 1 : 2);
         assert(scene.contact_count<=1 && scene.hits==(!predicted && contact==2));
-        if(contact) assert(std::fabs(p.position.x-(contact==1 ? 1.f : 5.f))<.001f);
+        if(contact) assert(std::fabs(p.relative_position.x-(contact==1 ? 1.f : 5.f))<.001f);
         std::cout<<' '<<contact<<' '<<scene.hits;
         if(scene.hits) {
             auto &h=scene.direct[0];

@@ -78,7 +78,7 @@ static __forceinline void widget_get_type_data(long widget_index, long *type, lo
 {
     s_widget_datum *widget = widget_get(widget_index);
     *type = widget->type;
-    *type_data = widget->type_data;
+    *type_data = widget->type_datum_index;
 }
 static __forceinline long widget_get_next_widget(long widget_index)
 {
@@ -90,7 +90,7 @@ static __forceinline void widget_transfer_objects(long widget_index, long old_ob
 {
     s_widget_datum *widget = widget_get(widget_index);
     bool delete_datum = false;
-    widget_delete_type_datum(old_object_index, widget->type_data, delete_datum);
+    widget_delete_type_datum(old_object_index, widget->type_datum_index, delete_datum);
     object_datum *object = (object_datum *)object_get_and_verify_type(new_object_index, _object_mask_all);
     long next_widget = object->first_widget_index;
     object->first_widget_index = widget_index;
@@ -219,9 +219,9 @@ void muffins_render_opaque(long muffin_index, long entry_point)
         render_model_definition *model = TAG_GET('mode', render_model_definition, definition->render_model.index);
         render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_info.address);
         unsigned long active_mask = g_active_structure_bsp_mask;
-        render_method_submit_set_extern_info(31 - _CountLeadingZeros(-active_mask & active_mask), &state->shader_info);
+        render_method_submit_set_extern_info(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
         if (entry_point >= 5)
-            render_objects_set_lighting_constants(&state->shader_info.lighting, 0, entry_point);
+            render_objects_set_lighting_constants(&state->render_info.lighting, 0, entry_point);
         for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
             s_muffin_piece *piece = &muffin->pieces[piece_index];
@@ -231,7 +231,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                 {
                     s_model_skinning_matrix *constants = (s_model_skinning_matrix *)D3DDevice_GpuBeginShaderConstantF4(
                         c_rasterizer::get_device(), FALSE, 16, 8);
-                    const real_matrix4x3 *matrix = piece->render_matrices;
+                    const real_matrix4x3 *matrix = piece->fixed_world_to_muffin_matrices;
                     unsigned long count = 2;
                     do
                     {
@@ -244,7 +244,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                 else
                 {
                     long start = 16;
-                    const real_matrix4x3 *matrix = piece->render_matrices;
+                    const real_matrix4x3 *matrix = piece->fixed_world_to_muffin_matrices;
                     for (; start < 22; start += 3, ++matrix)
                     {
                         s_model_skinning_matrix constants;
@@ -261,7 +261,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                     muffins_render_part *part = &((muffins_render_part *)mesh->parts.address)[part_index];
                     muffins_render_material *materials = (muffins_render_material *)model->materials.address;
                     bool opaque;
-                    if (part->part_type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
+                    if (part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
                         opaque = true;
                     else
                         opaque = false;
@@ -357,7 +357,7 @@ extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffi
     if ((piece->flags & 2) != 0)
     {
         piece->flags &= ~2;
-        if (piece_definition->destroyed_effect.index != -1)
+        if (piece_definition->death_effect.index != -1)
         {
             unsigned int object_index = muffin->object_index;
             char markers_buf[0x78];
@@ -370,15 +370,15 @@ extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffi
             }
             if (found)
             {
-                ::effect_new_attached_from_marker_name(piece_definition->destroyed_effect.index, 0, 0, muffin->object_index,
-                    (unsigned short)piece->object_node_index, piece->marker_name, 1.0f, 1.0f, 0,
+                ::effect_new_attached_from_marker_name(piece_definition->death_effect.index, 0, 0, muffin->object_index,
+                    (unsigned short)piece->attached_node_index, piece->marker_name, 1.0f, 1.0f, 0,
                     0, 0, 0);
                 return;
             }
             if ((piece->flags & 0x10) != 0)
             {
-                effect_new_unattached_from_point(piece_definition->destroyed_effect.index, &piece->render_matrices[0].position,
-                    &piece->render_matrices[0].rotation.forward, &piece->render_matrices[0].rotation.forward, 1, 0, 0, 0);
+                effect_new_unattached_from_point(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
+                    &piece->fixed_world_to_muffin_matrices[0].rotation.forward, &piece->fixed_world_to_muffin_matrices[0].rotation.forward, 1, 0, 0, 0);
             }
         }
     }
@@ -396,15 +396,15 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
     for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++) {
         s_muffin_piece *piece = &muffin->pieces[piece_index];
         if ((piece->flags & 4) == 0) {
-            s_muffin_definition_piece *piece_definition = &definition->pieces[piece->node_index];
+            s_muffin_definition_piece *piece_definition = &definition->pieces[piece->type_index];
             object_marker old_marker;
             object_marker new_marker;
             object_get_markers_by_string_id(old_object_index, piece->marker_name, &old_marker, 1);
             if (object_get_markers_by_string_id(new_object_index, piece->marker_name, &new_marker, 1) <= 0) {
                 muffins_destroy_piece_with_effect(piece, muffin, piece_definition);
             } else {
-                short old_node_index = piece->object_node_index;
-                piece->object_node_index = (unsigned char)new_marker.node_index;
+                short old_node_index = piece->attached_node_index;
+                piece->attached_node_index = (unsigned char)new_marker.node_index;
                 long old_node_count;
                 long new_node_count;
                 real_matrix4x3 *old_node_matrices = object_get_node_matrices(old_object_index, &old_node_count);
@@ -434,16 +434,16 @@ bool muffin_create(long muffin_index, long widget_index)
         const s_muffin_entry *entry = TAG_BLOCK_GET_ELEMENT(&definition->muffin_markers, entry_index, s_muffin_entry);
         if (muffin->muffin_count >= NUMBEROF(muffin->pieces))
             continue;
-        if (_random_range(get_local_random_seed_address(), 0, 0, 0, 0, 100) >= entry->probability)
+        if (_random_range(get_local_random_seed_address(), 0, 0, 0, 0, 100) >= entry->muffinage_chance)
             continue;
-        unsigned long bit_count = entry->piece_mask;
+        unsigned long bit_count = entry->allowed_muffin_types;
         long selected_piece = 0;
         bit_count = ((bit_count >> 1) & 0x55555555) + (bit_count & 0x55555555);
         bit_count = ((bit_count >> 2) & 0x33333333) + (bit_count & 0x33333333);
         bit_count = ((bit_count >> 4) & 0x0f0f0f0f) + (bit_count & 0x0f0f0f0f);
         bit_count = ((bit_count >> 8) & 0xFF) + (bit_count & 0xFF);
         long random_piece = _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (short)bit_count);
-        unsigned long piece_mask = entry->piece_mask;
+        unsigned long piece_mask = entry->allowed_muffin_types;
         if (piece_mask != 0) {
             long last_piece = definition->piece_count - 1;
             do {
@@ -471,20 +471,20 @@ bool muffin_create(long muffin_index, long widget_index)
             continue;
         s_muffin_piece *piece = &muffin->pieces[muffin->muffin_count];
         piece->flags = 0;
-        if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortality)
+        if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortal_percentage)
             piece->flags |= 8;
-        piece->node_index = (unsigned char)selected_piece;
-        piece->object_node_index = (unsigned char)marker.node_index;
-        piece->mesh_index = (unsigned char)permutation->start_index;
-        piece->countdown = (unsigned short)MIN(65535.0f,
+        piece->type_index = (unsigned char)selected_piece;
+        piece->attached_node_index = (unsigned char)marker.node_index;
+        piece->mesh_index = (unsigned char)permutation->mesh_start_index;
+        piece->event_delay = (unsigned short)MIN(65535.0f,
             game_seconds_to_ticks_real(
                 _real_random_range(get_local_random_seed_address(), piece_definition->minimum_delay, piece_definition->maximum_delay)));
-        if (piece->countdown <= 0)
+        if (piece->event_delay <= 0)
             piece->flags = 1;
         float scale = _real_random_range(get_local_random_seed_address(), piece_definition->minimum_scale, piece_definition->maximum_scale);
         scale = PIN(scale * 256.0f, 1.0f, 255.0f);
         piece->marker_name = marker_name;
-        piece->start_time = 0;
+        piece->birth_time = 0;
         piece->scale = (unsigned char)scale;
         memcpy(&piece->matrix, &marker.node_matrix, sizeof(real_matrix4x3));
         muffin->muffin_count++;

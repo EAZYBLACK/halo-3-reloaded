@@ -222,7 +222,7 @@ extern "C" int network_debug_dump_update_upload_queue()
                     {
                         s_netdebug_upload_task *task = &g_netdebug_globals.requests[task_index];
                         g_netdebug_globals.active_task = *task;
-                        g_netdebug_globals.retry_count = 0;
+                        g_netdebug_globals.current_task_fail_count = 0;
                         memset(task, 0, sizeof(*task));
                         task->active = false;
                         break;
@@ -244,7 +244,7 @@ extern "C" int network_debug_dump_update_upload_queue()
             }
             else
             {
-                if (++g_netdebug_globals.retry_count < 3)
+                if (++g_netdebug_globals.current_task_fail_count < 3)
                 {
                     Sleep(1000);
                     continue;

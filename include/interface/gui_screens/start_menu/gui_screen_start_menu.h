@@ -87,12 +87,12 @@ public:
     s_player_identifier m_target_player_identifier;         // March: set_target_player_id
     unsigned __int64 m_target_xuid;                         // March: set_target_player_xuid
     s_service_record_identity m_service_record_identity;    // March: set_service_record_identity
-    float m_saved_film_playback_speed;                      // use: saved by initialize, restored by dispose
+    float m_old_film_playback_speed;                      // use: saved by initialize, restored by dispose
     c_static_stack<s_start_menu_breadcrumb, 8> m_breadcrumbs;
     long m_pane;                                            // name of the current pane, -1 for none
-    bool m_returning;                                       // use: set by the back handler with m_return_breadcrumb
-    s_start_menu_breadcrumb m_return_breadcrumb;
-    bool m_root_pane_shown;                                 // use: update_pane found no breadcrumb (sidebar pane)
+    bool m_breadcrumb_to_load_valid;                                       // use: set by the back handler with m_return_breadcrumb
+    s_start_menu_breadcrumb m_breadcrumb_to_load;
+    bool m_is_rooted;                                 // use: update_pane found no breadcrumb (sidebar pane)
     bool m_pause_game;                                      // use: update() pauses game time once, then clears it
 };
 

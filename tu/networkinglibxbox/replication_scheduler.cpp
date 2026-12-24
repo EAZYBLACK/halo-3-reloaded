@@ -28,13 +28,13 @@ struct s_replication_sort_element
         struct
         {
             long key;
-            long data0;
+            long update_mask;
         };
         __int64 qword0;
     };
-    __int64 qword1;
+    __int64 entity_next;
 #ifdef HALO3_64BIT
-    __int64 qword2; // the request is 24 bytes: its identifier/event slot is pointer-sized
+    __int64 packet_next; // the request is 24 bytes: its identifier/event slot is pointer-sized
 #endif
 };
 
@@ -301,19 +301,19 @@ static __forceinline bool replication_scheduler_sort_compare(const s_replication
 static __forceinline void replication_scheduler_sort_swap(s_replication_sort_element *a, s_replication_sort_element *b)
 {
     __int64 swap0 = a->qword0;
-    __int64 swap1 = a->qword1;
+    __int64 swap1 = a->entity_next;
 #ifdef HALO3_64BIT
-    __int64 swap2 = a->qword2;
+    __int64 swap2 = a->packet_next;
 #endif
     a->qword0 = b->qword0;
-    a->qword1 = b->qword1;
+    a->entity_next = b->entity_next;
 #ifdef HALO3_64BIT
-    a->qword2 = b->qword2;
+    a->packet_next = b->packet_next;
 #endif
     b->qword0 = swap0;
-    b->qword1 = swap1;
+    b->entity_next = swap1;
 #ifdef HALO3_64BIT
-    b->qword2 = swap2;
+    b->packet_next = swap2;
 #endif
 }
 

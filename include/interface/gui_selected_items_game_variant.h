@@ -19,7 +19,7 @@ public:
     bool get_game_variant(class c_game_variant *game_variant) const;
     __forceinline e_game_engine_type get_game_engine_type() const
     {
-        return (e_game_engine_type)m_metadata.game_engine_type;
+        return (e_game_engine_type)m_metadata.game_engine_index;
     }
 private:
     long controller;

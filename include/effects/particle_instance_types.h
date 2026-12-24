@@ -6,10 +6,10 @@
 // Particle instance record.
 struct s_particle_instance
 {
-    long identifier, next, gpu_index, definition_index, location_index, flags;
+    long identifier, next, gpu_index, definition_block_index, location_index, flags;
     float length, offset, density, profile_length;
-    unsigned long random_seed;
-    float random_values[2];
+    unsigned long random_seed_starter;
+    float random_seed[2];
 };
 
 typedef char particle_instance_size[(sizeof(s_particle_instance) == 0x34) ? 1 : -1];

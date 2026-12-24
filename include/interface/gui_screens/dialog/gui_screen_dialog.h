@@ -74,15 +74,15 @@ public:
     long m_dialog_name;                         // March: get_dialog_name / set_dialog_name
     long m_dialog_invoker;                      // March: set_dialog_invoker
     long m_title;
-    long m_description;
-    short m_description_flags;
+    long m_message;
+    short m_dialog_flags;
     short m_padding;
     long m_button_key;
-    long m_choices[4];
-    long m_choice_count;
+    long m_item_names[4];
+    long m_item_name_count;
     long m_b_button_action;
     bool m_test_mode;                           // March: set_test_mode
-    bool m_result_sent;                         // gui_screen_dialog.cpp's name
+    bool m_messages_sent;                         // gui_screen_dialog.cpp's name
     long m_dispose_on_success_screen_index;     // March: set_dispose_on_success_screen_index
 };
 

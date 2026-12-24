@@ -16,11 +16,11 @@ const long k_network_storage_queue_limits[2] = { 1, 1 };
 // @rdata-end
 
 struct s_network_storage_queue_entry {
-    c_network_storage_item_interface *active;
-    long item_index;
+    c_network_storage_item_interface *item_instance;
+    long online_task_index;
     long buffer_size;
     s_network_storage_file_header *buffer;
-    long pad;
+    long bytes_received;
 };
 typedef long t_network_storage_queue[16];
 static long g_network_storage_queues[2][16];
@@ -53,18 +53,18 @@ void network_storage_queue_dispose_member(long member_index, e_network_storage_q
 {
     s_network_storage_queue_entry *members = g_network_storage_queue_items;
     s_network_storage_queue_entry *entry = &members[member_index];
-    if (entry->active != 0) {
-        entry->active->notify_task_completed(task_result);
+    if (entry->item_instance != 0) {
+        entry->item_instance->notify_task_completed(task_result);
         // match: 0x41afe8: zero-bit rotate preserves 32-bit GPR value
         const long clear_value = (long)_rotl(0, 0);
         long *current;
         long slot_index;
-        if (entry->active->get_type() == 4 && entry->active->get_queue_id() == -1) {
-            entry->active->abort_online_task();
-            entry->active->dispose_temp_buffer(clear_value);
-            network_storage_queue_clear_member(&entry->active, &entry->item_index, &entry->buffer_size, &entry->buffer, clear_value, &current);
+        if (entry->item_instance->get_type() == 4 && entry->item_instance->get_queue_id() == -1) {
+            entry->item_instance->abort_online_task();
+            entry->item_instance->dispose_temp_buffer(clear_value);
+            network_storage_queue_clear_member(&entry->item_instance, &entry->online_task_index, &entry->buffer_size, &entry->buffer, clear_value, &current);
         } else {
-            network_storage_queue_clear_member(&entry->active, &entry->item_index, &entry->buffer_size, &entry->buffer, clear_value, &current);
+            network_storage_queue_clear_member(&entry->item_instance, &entry->online_task_index, &entry->buffer_size, &entry->buffer, clear_value, &current);
         }
         do {
             slot_index = clear_value;
@@ -112,8 +112,8 @@ void network_storage_queue_clear(void)
     memset(network_storage_queue_lists(g_network_storage_queue_items), -1, sizeof(g_network_storage_queues));
     for (int entry_index = 0; entry_index < 32; entry_index++) {
         s_network_storage_queue_entry *entry = network_storage_queue_get_member(entry_index);
-        entry->active = 0;
-        entry->item_index = -1;
+        entry->item_instance = 0;
+        entry->online_task_index = -1;
         entry->buffer_size = 0;
         entry->buffer = 0;
     }
@@ -123,7 +123,7 @@ static __forceinline long network_storage_queue_get_unused_member_index(void)
 {
     long result = -1;
     for (long index = 0; result == -1 && index < 32; index++) {
-        if (g_network_storage_queue_items[index].active == 0)
+        if (g_network_storage_queue_items[index].item_instance == 0)
             result = index;
     }
     return result;
@@ -144,8 +144,8 @@ long network_storage_queue_download_item(c_network_storage_item_interface *item,
     long queue_entry_index = network_storage_queue_get_unused_queue_entry_index();
     if (member_index != -1 && queue_entry_index != -1) {
         g_network_storage_queues[1][queue_entry_index] = member_index;
-        g_network_storage_queue_items[member_index].active = item;
-        g_network_storage_queue_items[member_index].item_index = -1;
+        g_network_storage_queue_items[member_index].item_instance = item;
+        g_network_storage_queue_items[member_index].online_task_index = -1;
         g_network_storage_queue_items[member_index].buffer_size = buffer_size;
         g_network_storage_queue_items[member_index].buffer = buffer;
     }
@@ -171,8 +171,8 @@ long network_storage_queue_upload_item(c_network_storage_item_interface *item, s
         buffer->checksum = crc_checksum_buffer(0xFFFFFFFF, buffer, buffer_size);
     }
     if (member_index != -1 && queue_entry_index != -1) {
-        g_network_storage_queue_items[member_index].active = item;
-        g_network_storage_queue_items[member_index].item_index = -1;
+        g_network_storage_queue_items[member_index].item_instance = item;
+        g_network_storage_queue_items[member_index].online_task_index = -1;
         g_network_storage_queue_items[member_index].buffer_size = buffer_size;
         g_network_storage_queue_items[member_index].buffer = buffer;
         g_network_storage_queues[0][queue_entry_index] = member_index;
@@ -204,7 +204,7 @@ void network_storage_queue_update(void)
                 long member_index = scan[scan_index];
                 if (member_index != -1) {
                     s_network_storage_queue_entry *member = network_storage_queue_get_member(member_index);
-                if (member->item_index != -1)
+                if (member->online_task_index != -1)
                     ++active_task_count;
                 }
             }
@@ -219,7 +219,7 @@ void network_storage_queue_update(void)
                 continue;
             s_network_storage_queue_entry *entry = network_storage_queue_get_member(member_index);
             bool postponed = false;
-            if (entry->item_index != -1)
+            if (entry->online_task_index != -1)
                 continue;
             long result = 0;
             long task = -1;
@@ -228,7 +228,7 @@ void network_storage_queue_update(void)
                 result = 1;
                 break;
             case 1: {
-                short status = entry->active->get_type();
+                short status = entry->item_instance->get_type();
                 if (status == 3)
                     result = 1;
                 else {
@@ -245,7 +245,7 @@ void network_storage_queue_update(void)
             if (postponed)
                 continue;
             if (result == 0) {
-                entry->item_index = task;
+                entry->online_task_index = task;
                 result = 1;
                 ++active_task_count;
                 continue;

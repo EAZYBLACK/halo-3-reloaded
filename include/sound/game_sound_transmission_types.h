@@ -24,10 +24,10 @@ struct s_game_sound_transmission_source {
         s_sound_environment_parameters environment;
         struct {
             float obstruction;
-            float portal_obstruction;
-            float portal_propagation;
+            float exclusion;
+            float occlusion;
             float water_depth;
-            short water_material;
+            short raw_material_type_index;
             float transmission_multiplier;
         };
     };

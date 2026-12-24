@@ -46,14 +46,14 @@ struct ai_information_packet;
 // @address 0x3a8b80 ?creature_move_update_jumping@@YA_NJ@Z
 // @address 0x3a8e88 ?creature_ground_in_airborne_state@@YA_NJ@Z
 
-// The creature motor block (creature_datum::creature.motor_program): the motor program state, then the ground program's own
+// The creature motor block (creature_datum::creature.motor_state): the motor program state, then the ground program's own
 // fields.
 struct s_creature_ground_motor_state
 {
   c_motor_program_state program_state;
-  bool update_movement_desires;                   // creature_ground_update sets it when the animation may pick the movement state
+  bool allow_movement_animation;                   // creature_ground_update sets it when the animation may pick the movement state
   unsigned char airborne_ticks;
-  unsigned char grounded_ticks;
+  unsigned char off_ground_ticks;
 };
 
 
@@ -64,7 +64,7 @@ static __forceinline creature_datum *creature_ground_motor_program_get(long obje
 
 static __forceinline s_creature_ground_motor_state *creature_ground_motor_program_motor_state(creature_datum *creature)
 {
-  return (s_creature_ground_motor_state *)object_header_block_get(creature, &creature->creature.motor_program);
+  return (s_creature_ground_motor_state *)object_header_block_get(creature, &creature->creature.motor_state);
 }
 
 static __forceinline bool creature_ground_motor_program_airborne(const creature_datum *creature)
@@ -99,7 +99,7 @@ c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_
       object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
     }
     motor_task->object_index = motor_request->m_infect.target_mover_index;
-    motor_task->duration = motor_request->m_infect.ticks;
+    motor_task->timer_unsigned = motor_request->m_infect.ticks;
     result = _motor_persistent;
   }
   return result;
@@ -109,12 +109,12 @@ static __forceinline void creature_ground_motor_program_infect_request(action_re
 {
   memset(request, 0, sizeof(*request));
   request->action = 4;
-  request->initial_animation.animation = definition->reanimation_character.index;
-  request->initial_animation.animation_index = definition->reanimation_morph_muffins.index;
-  request->initial_animation.flag_a = false;
-  request->initial_animation.flag_b = false;
-  request->initial_animation.animation_mode = -1;
-  request->initial_animation.flag_c = true;
+  request->initial_animation.character_definition_index = definition->reanimation_character.index;
+  request->initial_animation.muffin_definition_index = definition->muffin_reference.index;
+  request->initial_animation.propagate = false;
+  request->initial_animation.morph_to_pending = false;
+  request->initial_animation.target_form = -1;
+  request->initial_animation.hostile = true;
 }
 // @address 0x3a8260 ?infect_task_update@@YA_NJPAVc_motor_task@@@Z
 bool infect_task_update(long object_index, c_motor_task *task)
@@ -124,8 +124,8 @@ bool infect_task_update(long object_index, c_motor_task *task)
   bool result = false;
   if (target && action_executing(target_index, _action_get_infected))
   {
-    --task->ticks_remaining;
-    if ((float)task->ticks_remaining > 0.0f)
+    --task->timer;
+    if ((float)task->timer > 0.0f)
       result = true;
     else
     {
@@ -179,11 +179,11 @@ bool infect_task_interrupted(long object_index, c_motor_task *motor_task)
   memset(&submit, 0, sizeof(submit));
   submit.action = 7;
   submit.motor.has_vector = true;
-  submit.motor.vector.i = target->object.forward.i * -1.0f;
-  submit.motor.vector.j = target->object.forward.j * -1.0f;
-  submit.motor.vector.k = target->object.forward.k * -1.0f;
-  submit.motor.flag = true;
-  submit.motor.mode = 2;
+  submit.motor.incoming_direction.i = target->object.forward.i * -1.0f;
+  submit.motor.incoming_direction.j = target->object.forward.j * -1.0f;
+  submit.motor.incoming_direction.k = target->object.forward.k * -1.0f;
+  submit.motor.incoming_direction_valid = true;
+  submit.motor.ping_type = 2;
   action_submit(motor_task->object_index, &submit);
   return true;
 }
@@ -193,7 +193,7 @@ void creature_update_movement_desires(long object_index, s_animation_control_dat
     s_character_physics_update_output_datum::e_animation_state animation_state)
 {
   creature_datum *creature = creature_ground_motor_program_get(object_index);
-  if (!creature_ground_motor_program_motor_state(creature)->update_movement_desires)
+  if (!creature_ground_motor_program_motor_state(creature)->allow_movement_animation)
     return;
   bool handled = false;
   if (creature_ground_motor_program_airborne(creature) &&
@@ -201,7 +201,7 @@ void creature_update_movement_desires(long object_index, s_animation_control_dat
           creature->creature.physics.get_mode() == c_character_physics_component::_mode_dead) &&
       creature->object.parent_object_index == -1)
   {
-    if (creature->object.linear_velocity.k > 0.0f)
+    if (creature->object.translational_velocity.k > 0.0f)
       animation_control_data->state = 77;
     else
       animation_control_data->state = 31;
@@ -231,8 +231,8 @@ static __forceinline bool creature_ground_motor_program_swarm_creature_aim_jump(
   bool result = false;
   creature_datum *creature = creature_ground_motor_program_get(object_index);
   swarm_creature_state *state;
-  if (creature->creature.link_type == 0)
-    state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.creature_reference);
+  if (creature->creature.ai_state_type == 0)
+    state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
   else
     state = 0;
   if (state != 0 && state->jump_targeted)
@@ -248,7 +248,7 @@ static __forceinline bool creature_ground_motor_program_ai_creature_aim_jump(lon
 {
   bool result = false;
   creature_datum *creature = creature_ground_motor_program_get(object_index);
-  long link_type = creature->creature.link_type;
+  long link_type = creature->creature.ai_state_type;
   if (link_type == 0)
     result = creature_ground_motor_program_swarm_creature_aim_jump(object_index, out);
   return result;
@@ -261,7 +261,7 @@ bool creature_move_update_jumping(long object_index)
   creature_datum *creature = creature_ground_motor_program_get(object_index);
   real_vector3d velocity;
   if ((creature->creature.control.control_flags & 16) != 0 && !creature_ground_motor_program_airborne(creature) &&
-      creature->creature.link_type != -1 &&
+      creature->creature.ai_state_type != -1 &&
       (unsigned char)creature_ground_motor_program_ai_creature_aim_jump(object_index, &velocity) != 0)
   {
     object_set_velocities(object_index, &velocity, 0);
@@ -285,9 +285,9 @@ bool creature_ground_activate(long object_index)
   creature_ground_motor_program_set_airborne(creature->creature.flags);
   creature->creature.physics.set_mode(c_character_physics_component::_mode_ground);
   motor_task_set_mode_and_state(object_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
-  motor_state->update_movement_desires = false;
+  motor_state->allow_movement_animation = false;
   motor_state->airborne_ticks = 0;
-  motor_state->grounded_ticks = 0;
+  motor_state->off_ground_ticks = 0;
   return true;
 }
 
@@ -357,7 +357,7 @@ void creature_update_turning(long object_index)
       }
     }
     {
-      real_point3d position = creature->object.position;
+      real_point3d position = creature->object.relative_position;
       object_type_fix_transform(object_index, &position, &forward, &up);
     }
     float up_dot = creature_ground_motor_program_dot(&up, &creature->object.up);
@@ -399,16 +399,16 @@ e_motor_program creature_ground_move(long object_index, c_motor_request *request
       else if (output.flags & 1)
       {
         float duration = creature_ground_motor_program_airborne_duration(definition);
-        motor_state->grounded_ticks = (unsigned char)MIN(motor_state->grounded_ticks + 1, 254);
-        if (creature_ground_motor_program_ticks_to_seconds(motor_state->grounded_ticks) > duration)
+        motor_state->off_ground_ticks = (unsigned char)MIN(motor_state->off_ground_ticks + 1, 254);
+        if (creature_ground_motor_program_ticks_to_seconds(motor_state->off_ground_ticks) > duration)
           creature_ground_motor_program_set_airborne(creature->creature.flags, true);
       }
       else
-        motor_state->grounded_ticks = 0;
+        motor_state->off_ground_ticks = 0;
       if (creature_ground_motor_program_airborne(creature))
       {
         motor_state->airborne_ticks = (unsigned char)MIN(motor_state->airborne_ticks + 1, 254);
-        motor_state->grounded_ticks = 0;
+        motor_state->off_ground_ticks = 0;
       }
       else
         motor_state->airborne_ticks = 0;
@@ -427,7 +427,7 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   bool result = false;
   animation_control->mode = 226;
   animation_control->state = 226;
-  motor_state->update_movement_desires = false;
+  motor_state->allow_movement_animation = false;
   bool dead = (creature->object.damage_flags >> 2) & 1;
   if (!dead)
   {
@@ -443,7 +443,7 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
       if (marker_active && (creature->creature.control.control_flags & 4) == 0)
         animation_control->state = animation->get_state_name();
       else
-        motor_state->update_movement_desires = true;
+        motor_state->allow_movement_animation = true;
     }
     result = true;
   }

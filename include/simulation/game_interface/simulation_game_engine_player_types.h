@@ -14,7 +14,7 @@ struct s_player_editor_request_event_data {
     real_vector3d forward, up;
     float throw_force;
     long selected_gametype;
-    unsigned char minimum_count, maximum_count;
+    unsigned char minimum, maximum;
     bool player_in_edit_mode;
     s_variant_multiplayer_object_properties_definition properties;
 };

@@ -966,7 +966,7 @@ static void start_menu_settings_add_reset_slot(c_gui_list_widget *list)
         item->set_list_item_index(count);
         item->initialize(&extra);
         const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.skin_index);
-        item->create_and_add_children_from_skin_definition(skin, item->m_definition.animation_definition_index,
+        item->create_and_add_children_from_skin_definition(skin, item->m_definition.animation_collection_reference_index,
             (short)item->get_core_definition()->render_depth_bias);
     }
 }

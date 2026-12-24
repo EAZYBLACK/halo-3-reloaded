@@ -115,22 +115,22 @@ struct s_ctf_game_engine_globals {
     UNIT_PAD(0xe10c, 0xe18c);
     c_area_set<c_area, 3> goal_areas[9];         /* (player_in_enemy_area) */
     c_area_set<c_area, 3> flag_spawn_areas[9];   /* (get_flag_spawn_position) */
-    bool   suppress_returned_event;
-    bool   flag_returned;
+    bool   suppress_reset_message;
+    bool   object_returned_by_player;
     UNIT_PAD(0xf7c6, 0xf7c8);
-    long   defending_team;            /* dev shared+4828 */
-    long   sudden_death_timer;
-    long ending_timer;
-    word   flags_f7d4;
-    word   variant_flags;             /* dev shared+4842: bit0 side switch, bit1 ... */
-    long   flag_object_index[9];      /* dev shared+4844 */
-    short  timers_f7fc[9];            /* dev shared+4880 */
+    long   defensive_team_index;            /* dev shared+4828 */
+    long   sudden_death_ticks;
+    long grace_period_ticks;
+    word   helper_flags;
+    word   flags;             /* dev shared+4842: bit0 side switch, bit1 ... */
+    long   touch_return_timer[9];      /* dev shared+4844 */
+    short  flag_reset_timer[9];            /* dev shared+4880 */
     UNIT_PAD(0xf80e, 0xf810);
-    long   flag_emblem_player[9];     /* dev shared+4900 */
-    byte   bytes_f834[9];
+    long   player_emblem_for_flag[9];     /* dev shared+4900 */
+    byte   flag_weapon_flags[9];
     UNIT_PAD(0xf83d, 0xf83e);
-    short  shorts_f83e[9];            /* dev shared+4946 */
-    short  shorts_f850[9];
+    short  failure_event_timer[9];            /* dev shared+4946 */
+    short  timeout_return_second_counter[9];
     UNIT_PAD(0xf862, 0x13d4c);
     long   game_engine_index;
     long   multiplayer_weapon_count;
@@ -237,8 +237,8 @@ static __forceinline player_datum *ctf_player_get(long player_index)
 {
     return &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];
 }
-static __forceinline bool side_switch_ctf() { return (ctf_state->variant_flags >> 0) & 1; }
-static __forceinline bool neutral_flag_ctf() { return (ctf_state->variant_flags >> 1) & 1; }
+static __forceinline bool side_switch_ctf() { return (ctf_state->flags >> 0) & 1; }
+static __forceinline bool neutral_flag_ctf() { return (ctf_state->flags >> 1) & 1; }
 static __forceinline bool game_engine_ctf_is_predicted()
 {
     bool result = false;
@@ -307,18 +307,18 @@ bool c_ctf_engine::leader_event_enabled() const
 // @address 0x2f8de0 ?get_sudden_death_time@c_ctf_engine@@UBAFXZ
 short c_ctf_engine::get_sudden_death_time() const
 {
-    return ctf_variant->m_option_e;
+    return ctf_variant->m_sudden_death_time;
 }
 
 // @address 0x2f8df0 ?initialize_object_data@c_ctf_engine@@UBAXJ@Z
 void c_ctf_engine::initialize_object_data(long identifier) const
 {
-    ctf_array_element(ctf_globals_get()->timers_f7fc, identifier) = -1;
-    ctf_array_element(ctf_globals_get()->shorts_f850, identifier) = 0;
+    ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) = -1;
+    ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) = 0;
     simulation_action_game_engine_globals_update(512);
-    ctf_array_element(ctf_globals_get()->flag_object_index, identifier) = -1;
+    ctf_array_element(ctf_globals_get()->touch_return_timer, identifier) = -1;
     simulation_action_game_engine_globals_update(256);
-    ctf_array_element(ctf_globals_get()->bytes_f834, identifier) = 0;
+    ctf_array_element(ctf_globals_get()->flag_weapon_flags, identifier) = 0;
     simulation_action_game_engine_globals_update(1024);
 }
 
@@ -329,11 +329,11 @@ bool c_ctf_engine::initialize_for_new_round() const
         ctf_array_element(ctf_globals_get()->goal_areas, team).initialize(0x440, 0x400, (e_multiplayer_team_designator)team);
         ctf_array_element(ctf_globals_get()->flag_spawn_areas, team).initialize(0x440, 0x100, (e_multiplayer_team_designator)team);
     }
-    ctf_globals_get()->flags_f7d4 &= ~2;
-    ctf_globals_get()->flags_f7d4 &= ~4;
-    ctf_globals_get()->sudden_death_timer = 0;
+    ctf_globals_get()->helper_flags &= ~2;
+    ctf_globals_get()->helper_flags &= ~4;
+    ctf_globals_get()->sudden_death_ticks = 0;
     simulation_action_game_engine_globals_update(2048);
-    ctf_globals_get()->flag_returned = 0;
+    ctf_globals_get()->object_returned_by_player = 0;
     return true;
 }
 
@@ -354,24 +354,24 @@ bool c_ctf_engine::initialize_for_new_map() const
     c_area_set<c_area, 3> *team_areas = globals->goal_areas;
     if (team_areas != 0)
         game_engine_initialize_team_area_sets(team_areas);
-    // Zero the area sets and per-flag state through shorts_f850 (size is 8-aligned).
-    memset(team_areas, 0, offsetof(s_ctf_game_engine_globals, shorts_f850) + sizeof(globals->shorts_f850) + 2
+    // Zero the area sets and per-flag state through timeout_return_second_counter (size is 8-aligned).
+    memset(team_areas, 0, offsetof(s_ctf_game_engine_globals, timeout_return_second_counter) + sizeof(globals->timeout_return_second_counter) + 2
         - offsetof(s_ctf_game_engine_globals, goal_areas));
     for (long i = 0; i < 9; i++)
-        globals->timers_f7fc[i] = -1;
+        globals->flag_reset_timer[i] = -1;
     for (long i = 0; i < 9; i++)
-        globals->flag_object_index[i] = -1;
+        globals->touch_return_timer[i] = -1;
     for (long i = 0; i < 9; i++)
-        globals->shorts_f83e[i] = -1;
+        globals->failure_event_timer[i] = -1;
     for (long i = 0; i < 9; i++)
-        globals->flag_emblem_player[i] = -1;
+        globals->player_emblem_for_flag[i] = -1;
 
-    signed char game_type = (signed char)ctf_variant->m_option_b.get();
+    signed char game_type = (signed char)ctf_variant->m_game_type.get();
     if (game_type != 1) {
         if (game_type == 2)
-            globals->variant_flags |= 2;
+            globals->flags |= 2;
     } else {
-        globals->variant_flags |= 1;
+        globals->flags |= 1;
     }
     return true;
 }
@@ -382,18 +382,18 @@ void c_ctf_engine::game_starting() const
     if (game_engine_ctf_is_predicted())
         return;
     if (side_switch_ctf()) {
-        ctf_globals_get()->defending_team = (e_game_team)game_engine_next_active_team(-1);
+        ctf_globals_get()->defensive_team_index = (e_game_team)game_engine_next_active_team(-1);
         simulation_action_game_engine_globals_update(64);
     }
     create_all_flags();
-    ctf_globals_get()->sudden_death_timer = 0;
+    ctf_globals_get()->sudden_death_ticks = 0;
 }
 
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
 // @address 0x2fc688 ?team_near_object@@YA_NJM_N@Z
 static __forceinline void game_engine_ctf_initialize_event(long event_type, long type, s_game_engine_event_data *event_data)
 {
-    event_data->type = event_type;
+    event_data->event_type = event_type;
     event_data->event = type;
     event_data->identifier = -1;
     event_data->audience_player_index = -1;
@@ -402,7 +402,7 @@ static __forceinline void game_engine_ctf_initialize_event(long event_type, long
     event_data->effect_player_index = -1;
     event_data->effect_team_index = -1;
     event_data->event_quantity = 0;
-    event_data->data_word = -1;
+    event_data->territory_index = -1;
 }
 static __forceinline void game_engine_ctf_set_event_cause_player_and_team(long player_index, s_game_engine_event_data *event_data)
 {
@@ -463,8 +463,8 @@ static __forceinline void game_engine_ctf_insert_score_event(long player_index, 
         event.player_indices[0] = (signed char)player_index;
         event.player_indices[1] = NONE;
         unsigned long seconds = (unsigned long)_time64(0);
-        event.carry.carry_type = 1;
-        event.carry.carry_value = identifier;
+        event.carry.type = 1;
+        event.carry.weapon_index = identifier;
         event.carry.time = seconds - g_current_game_results.start_time;
         if (game_results_get_player_position(player_index, &event.carry.score_position))
             game_results_insert_event(&event);
@@ -491,7 +491,7 @@ void c_ctf_engine::process_player_holding_object(long player_index, long identif
         if (((byte)ctf_variant->m_flags.m_storage) & 1) {
             player_team = player->configuration.host.team_index;
             if (game_engine_multiplayer_weapon_get((short)player_team))
-                can_score = (globals->bytes_f834[player_team] & 1) == 0;
+                can_score = (globals->flag_weapon_flags[player_team] & 1) == 0;
             else
                 can_score = false;
         }
@@ -501,14 +501,14 @@ void c_ctf_engine::process_player_holding_object(long player_index, long identif
             player_score(player_index, flag_team);
             flag_reset(weapon_index, false);
             initialize_object_data(identifier);
-            if (ctf_variant->m_option_c != 0) {
+            if (ctf_variant->m_respawn != 0) {
                 c_player_in_game_iterator iterator;
                 iterator.begin();
                 while (iterator.next()) {
                     player_datum *other = iterator.get_datum();
                     if ((other->flags & 2) == 0 && (other->flags & 1) && other->unit_index == NONE) {
                         bool respawn = false;
-                        switch (ctf_variant->m_option_c) {
+                        switch (ctf_variant->m_respawn) {
                         case 1: if (other->configuration.host.team_index == player->configuration.host.team_index) respawn = true; break;
                         case 2: if (other->configuration.host.team_index != player->configuration.host.team_index) respawn = true; break;
                         case 3: respawn = true; break;
@@ -518,14 +518,14 @@ void c_ctf_engine::process_player_holding_object(long player_index, long identif
                     }
                 }
             }
-        } else if ((word)globals->shorts_f83e[player->configuration.host.team_index] == 0xffff) {
+        } else if ((word)globals->failure_event_timer[player->configuration.host.team_index] == 0xffff) {
             s_game_engine_event_data event;
             game_engine_ctf_initialize_event(3, 14, &event);
             game_engine_ctf_set_event_cause_player_and_team(player_index, &event);
             event.effect_team_index = player->configuration.host.team_index;
             game_engine_send_event(&event);
             short ticks = tls_game_time_globals()->ticks_per_second;
-            ctf_globals_get()->shorts_f83e[player->configuration.host.team_index] = ticks * 5;
+            ctf_globals_get()->failure_event_timer[player->configuration.host.team_index] = ticks * 5;
         }
     }
 }
@@ -550,19 +550,19 @@ void update_flag_emblem(long weapon_index)
         }
     }
     if ((unsigned int)flag_team <= 8)
-        ctf_state->flag_emblem_player[flag_team] = leading_player;
+        ctf_state->player_emblem_for_flag[flag_team] = leading_player;
 }
 
 // @address 0x2f9890 game_engine_ctf_update_sudden_death_state
 extern "C" void game_engine_ctf_update_sudden_death_state(long player_index, game_engine_interface_state *state)
 {
-    bool sudden_death = (ctf_globals_get()->flags_f7d4 & 2) != 0;
-    if (sudden_death && (ctf_globals_get()->flags_f7d4 & 4) == 0)
+    bool sudden_death = (ctf_globals_get()->helper_flags & 2) != 0;
+    if (sudden_death && (ctf_globals_get()->helper_flags & 4) == 0)
     {
         state->sudden_death = true;
         if (static_cast<const c_ctf_engine *>(current_game_engine())->get_sudden_death_time() < 0)
             state->timed_game = false;
-        else if ((ctf_globals_get()->flags_f7d4 & 4) != 0)
+        else if ((ctf_globals_get()->helper_flags & 4) != 0)
         {
             state->sudden_death = false;
             state->timed_game = true;
@@ -615,15 +615,15 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
         const s_multiplayer_constants *constants = game_engine_ctf_get_constants();
         real_point3d position;
         object_get_origin(tracker->weapon_index, &position);
-        if (ctf_array_element(ctf_globals_get()->flag_object_index, (short)team) > 0 &&
+        if (ctf_array_element(ctf_globals_get()->touch_return_timer, (short)team) > 0 &&
             player_within_distance_of_position(player_index, &position,
                 constants->flag_touch_return_radius * constants->flag_touch_return_radius)) {
             c_static_wchar_string<256> text;
             string_list_get_normal_string(universal->strings_index, 0x40006, &text);
             usnzprintf(state->arming_meter_string, 64, text.get_string());
             state->arming_meter_available = true;
-            state->arming_meter_fraction = (float)ctf_array_element(ctf_globals_get()->flag_object_index, (short)team) /
-                (float)(tls_game_time_globals()->ticks_per_second * ((short)ctf_variant->m_option_d));
+            state->arming_meter_fraction = (float)ctf_array_element(ctf_globals_get()->touch_return_timer, (short)team) /
+                (float)(tls_game_time_globals()->ticks_per_second * ((short)ctf_variant->m_touch_return_time));
             real_rgb_color color = network_get_team_color((e_game_team)team);
             state->arming_meter_color = game_engine_ctf_color_to_pixel32(&color);
         }
@@ -632,7 +632,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
     if (tracker) {
         if (tracker->carrier_player_index != NONE)
             state->variant_custom_flags |= 2;
-        else if (ctf_globals_get()->bytes_f834[team] & 1)
+        else if (ctf_globals_get()->flag_weapon_flags[team] & 1)
             state->variant_custom_flags |= 4;
     }
     for (long identifier = 0; identifier < 9; identifier++) {
@@ -651,21 +651,21 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
 bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) const
 // match: 0x2f9bf0: value range assumption guides branch lowering
 { __assume(this != 0);
-    long touch_return_ticks = ((short)ctf_variant->m_option_d) * tls_game_time_globals()->ticks_per_second;
-    long reset_timeout = ctf_variant->m_option_g;
+    long touch_return_ticks = ((short)ctf_variant->m_touch_return_time) * tls_game_time_globals()->ticks_per_second;
+    long reset_timeout = ctf_variant->m_flag_reset_time;
     s_ctf_object_datum *weapon = ctf_object_get(tracker->weapon_index);
     long identifier = weapon->multiplayer_weapon_identifier;
     bool reset = false;
     if ((unsigned long)identifier <= 8) {
         bool carried = tracker->carrier_player_index != NONE;
-        bool at_home = (ctf_globals_get()->bytes_f834[identifier] & 1) == 0;
+        bool at_home = (ctf_globals_get()->flag_weapon_flags[identifier] & 1) == 0;
         if (!game_engine_ctf_is_predicted()) {
             if (carried)
                 game_results_insert_carry_event(tracker->carrier_player_index, _game_results_event_carry_type_ctf, tracker->multiplayer_weapon_identifier);
             if (carried || at_home) {
-                if ((word)ctf_array_element(ctf_globals_get()->timers_f7fc, identifier) != 0xffff) {
-                    ctf_array_element(ctf_globals_get()->shorts_f850, identifier) = -1;
-                    ctf_array_element(ctf_globals_get()->timers_f7fc, identifier) = -1;
+                if ((word)ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) != 0xffff) {
+                    ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) = -1;
+                    ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) = -1;
                     simulation_action_game_engine_globals_update(512);
                 }
             }
@@ -673,25 +673,25 @@ bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) co
                 if (touch_return_ticks >= 0) {
                     if (team_near_object(tracker->weapon_index,
                         game_engine_ctf_get_constants()->flag_touch_return_radius, true) && !carried) {
-                        ++ctf_array_element(ctf_globals_get()->flag_object_index, identifier);
-                        if (ctf_array_element(ctf_globals_get()->flag_object_index, identifier) >= touch_return_ticks) {
-                            ctf_globals_get()->flag_returned = true;
+                        ++ctf_array_element(ctf_globals_get()->touch_return_timer, identifier);
+                        if (ctf_array_element(ctf_globals_get()->touch_return_timer, identifier) >= touch_return_ticks) {
+                            ctf_globals_get()->object_returned_by_player = true;
                             reset = true;
                         }
                         simulation_action_game_engine_globals_update(256);
-                    } else if (ctf_array_element(ctf_globals_get()->flag_object_index, identifier) > 0) {
-                        --ctf_array_element(ctf_globals_get()->flag_object_index, identifier);
+                    } else if (ctf_array_element(ctf_globals_get()->touch_return_timer, identifier) > 0) {
+                        --ctf_array_element(ctf_globals_get()->touch_return_timer, identifier);
                         simulation_action_game_engine_globals_update(256);
                     }
                 }
                 if (!carried && reset_timeout > 0) {
-                    ++ctf_array_element(ctf_globals_get()->shorts_f850, identifier);
-                    if (ctf_array_element(ctf_globals_get()->shorts_f850, identifier) >= tls_game_time_globals()->ticks_per_second) {
-                        if (ctf_array_element(ctf_globals_get()->timers_f7fc, identifier) < 255)
-                            ++ctf_array_element(ctf_globals_get()->timers_f7fc, identifier);
+                    ++ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier);
+                    if (ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) >= tls_game_time_globals()->ticks_per_second) {
+                        if (ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) < 255)
+                            ++ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier);
                         simulation_action_game_engine_globals_update(512);
-                        ctf_array_element(ctf_globals_get()->shorts_f850, identifier) = -1;
-                        if (ctf_array_element(ctf_globals_get()->timers_f7fc, identifier) >= reset_timeout)
+                        ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) = -1;
+                        if (ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) >= reset_timeout)
                             reset = true;
                     }
                 }
@@ -701,10 +701,10 @@ bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) co
             update_flag_emblem(tracker->weapon_index);
         }
     }
-    if (ctf_array_element(ctf_globals_get()->shorts_f83e, identifier) > 0)
-        --ctf_array_element(ctf_globals_get()->shorts_f83e, identifier);
+    if (ctf_array_element(ctf_globals_get()->failure_event_timer, identifier) > 0)
+        --ctf_array_element(ctf_globals_get()->failure_event_timer, identifier);
     else
-        ctf_array_element(ctf_globals_get()->shorts_f83e, identifier) = -1;
+        ctf_array_element(ctf_globals_get()->failure_event_timer, identifier) = -1;
     return reset;
 }
 
@@ -716,7 +716,7 @@ long c_ctf_engine::object_get_emblem_player(long object_index) const
     if ((1 << object->identifier.get_type() & 4) != 0) {
         s_ctf_object_datum *weapon = object;
         if (weapon->multiplayer_weapon_identifier >= 0 && weapon->multiplayer_weapon_identifier < 9)
-            result = ctf_globals_get()->flag_emblem_player[weapon->multiplayer_weapon_identifier];
+            result = ctf_globals_get()->player_emblem_for_flag[weapon->multiplayer_weapon_identifier];
     }
     return result;
 }
@@ -791,20 +791,20 @@ void c_ctf_engine::multiplayer_weapon_picked_up(long weapon_index, long unit_ind
             bool stolen = false;
             if (unit->unit_player_index != -1) {
                 player_datum *player = ctf_player_get(unit->unit_player_index);
-                if (!TEST_BIT(ctf_globals_get()->bytes_f834[flag_index], 0)) {
+                if (!TEST_BIT(ctf_globals_get()->flag_weapon_flags[flag_index], 0)) {
                     game_results_statistic_increment(datum_index_to_absolute_index(unit->unit_player_index),
                         (e_game_team)player->configuration.host.team_index,
                         _game_results_statistic_ctf_flag_grabs, 1);
                     stolen = true;
                 }
             }
-            ctf_globals_get()->bytes_f834[flag_index] |= 1;
+            ctf_globals_get()->flag_weapon_flags[flag_index] |= 1;
             simulation_action_game_engine_globals_update(0x400);
-            ctf_globals_get()->flag_object_index[flag_index] = -1;
+            ctf_globals_get()->touch_return_timer[flag_index] = -1;
             simulation_action_game_engine_globals_update(0x100);
             if (flag_index >= 0 && flag_index < 9) {
-                ctf_globals_get()->timers_f7fc[flag_index] = -1;
-                ctf_globals_get()->shorts_f850[flag_index] = 0;
+                ctf_globals_get()->flag_reset_timer[flag_index] = -1;
+                ctf_globals_get()->timeout_return_second_counter[flag_index] = 0;
                 simulation_action_game_engine_globals_update(0x200);
             }
             if (unit->unit_player_index != -1 && flag_index >= 0 && flag_index < 9) {
@@ -825,15 +825,15 @@ void c_ctf_engine::multiplayer_weapon_dropped(long weapon_index, long unit_index
         long flag_index = weapon->multiplayer_weapon_identifier;
         if (flag_index >= 0 && flag_index < 9) {
             s_ctf_object_datum *unit = ctf_object_get(unit_index);
-            if (TEST_BIT(ctf_globals_get()->bytes_f834[flag_index], 0)) {
-                ctf_globals_get()->timers_f7fc[flag_index] = -1;
-                ctf_globals_get()->shorts_f850[flag_index] = 0;
+            if (TEST_BIT(ctf_globals_get()->flag_weapon_flags[flag_index], 0)) {
+                ctf_globals_get()->flag_reset_timer[flag_index] = -1;
+                ctf_globals_get()->timeout_return_second_counter[flag_index] = 0;
             } else {
-                ctf_globals_get()->timers_f7fc[flag_index] = -1;
-                ctf_globals_get()->shorts_f850[flag_index] = 0;
+                ctf_globals_get()->flag_reset_timer[flag_index] = -1;
+                ctf_globals_get()->timeout_return_second_counter[flag_index] = 0;
             }
             simulation_action_game_engine_globals_update(0x200);
-            if (unit->unit_player_index != -1 && !TEST_BIT(ctf_globals_get()->flags_f7d4, 0)) {
+            if (unit->unit_player_index != -1 && !TEST_BIT(ctf_globals_get()->helper_flags, 0)) {
                 s_game_engine_event_data event_data;
                 game_engine_ctf_initialize_event(3, 3, &event_data);
                 game_engine_ctf_set_event_cause_player_and_team(unit->unit_player_index, &event_data);
@@ -858,7 +858,7 @@ e_game_team c_ctf_engine::get_defending_team_index() const
     if (global_scenario_get()->flags & 8)
         result = (e_game_team)game_engine_next_active_team(-1);
     else
-        result = (e_game_team)ctf_state->defending_team;
+        result = (e_game_team)ctf_state->defensive_team_index;
     return result;
 }
 // @address 0x2fad80 ?static_spawn_zone_is_valid_for_player@c_ctf_engine@@UBA_NJPBUs_static_spawn_zone@@@Z
@@ -867,10 +867,10 @@ bool c_ctf_engine::static_spawn_zone_is_valid_for_player(long player_index, cons
     bool result = true;
     if ((zone->flags & 1) != 0 || (zone->flags & 2) != 0) {
         player_datum *player = ctf_player_get(player_index);
-        long team_index = side_switch_ctf() ? ctf_globals_get()->defending_team : player->configuration.host.team_index;
+        long team_index = side_switch_ctf() ? ctf_globals_get()->defensive_team_index : player->configuration.host.team_index;
         const s_multiplayer_weapon_tracker *weapon = game_engine_multiplayer_weapon_get((short)team_index);
         if (weapon != 0) {
-            bool away = (ctf_globals_get()->bytes_f834[team_index] & 1) == 0;
+            bool away = (ctf_globals_get()->flag_weapon_flags[team_index] & 1) == 0;
             if (((zone->flags & 1) != 0 && away) || ((zone->flags & 2) != 0 && !away))
                 result = false;
         }
@@ -956,7 +956,7 @@ static __forceinline long ctf_player_index_from_user_index(long user_index)
 {
     long player_index = NONE;
     if (user_index != NONE)
-        player_index = tls_player_mapping_globals()->player_indices[user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return player_index;
 }
 
@@ -1013,7 +1013,7 @@ void c_ctf_engine::submit_nav_points(long user_index, long target_player_index) 
             const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)team_index);
             if (tracker != 0 && tracker->carrier_player_index == NONE)
             {
-                bool away = (ctf_globals_get()->bytes_f834[team_index] & 1) == 0;
+                bool away = (ctf_globals_get()->flag_weapon_flags[team_index] & 1) == 0;
                 bool enemy_team = team_index != player->configuration.host.team_index;
                 if (enemy_team || !away || side_switch_ctf())
                 {
@@ -1048,11 +1048,11 @@ bool c_ctf_engine::build_player_nav_point(long user_index, long player_index, lo
 void c_ctf_engine::prepare_for_new_state(long state) const
 {
     if (state == 1) {
-        long team = game_engine_next_active_team((e_game_team)ctf_globals_get()->defending_team);
+        long team = game_engine_next_active_team((e_game_team)ctf_globals_get()->defensive_team_index);
         if (team == -1)
             team = game_engine_next_active_team(-1);
-        if (team == -1 && ctf_globals_get()->defending_team != -1)
-            team = ctf_globals_get()->defending_team;
+        if (team == -1 && ctf_globals_get()->defensive_team_index != -1)
+            team = ctf_globals_get()->defensive_team_index;
         if (game_engine_get_round() != 0)
             side_switch_ctf_switch_sides((e_game_team)team);
     }
@@ -1183,9 +1183,9 @@ void flag_reset(long flag_object_index, bool returned)
     if (get_flag_spawn_position(team_designator, &spawn_position, &spawn_point)) {
         if (flag->parent_object_index != NONE)
             object_detach(flag_object_index);
-        ctf_globals_get()->flags_f7d4 |= 1;
+        ctf_globals_get()->helper_flags |= 1;
         game_engine_multiplayer_weapon_reset(flag_object_index, &spawn_position);
-        ctf_globals_get()->flags_f7d4 &= ~1;
+        ctf_globals_get()->helper_flags &= ~1;
         object_attach_to_marker_with_type(spawn_point->get_object_index(), 0x40004, flag_object_index, 0x40004);
         ::simulation_action_object_update(flag_object_index, 0x800);
     }
@@ -1215,7 +1215,7 @@ void side_switch_ctf_generate_side_event(long player_index)
     if (!game_engine_ctf_is_predicted() && side_switch_ctf()) {
         s_game_engine_event_data event_data;
         game_engine_ctf_initialize_event(3, 7, &event_data);
-        event_data.cause_team_index = ctf_globals_get()->defending_team;
+        event_data.cause_team_index = ctf_globals_get()->defensive_team_index;
         event_data.audience_player_index = player_index;
         game_engine_send_event(&event_data);
     }
@@ -1226,7 +1226,7 @@ void side_switch_ctf_switch_sides(e_game_team team)
 {
     if (!game_engine_ctf_is_predicted())
         game_engine_multiplayer_weapons_delete_all();
-    ctf_globals_get()->defending_team = team;
+    ctf_globals_get()->defensive_team_index = team;
     simulation_action_game_engine_globals_update(64);
     if (!game_engine_ctf_is_predicted()) {
         game_engine_build_valid_team_mapping();
@@ -1255,7 +1255,7 @@ void c_ctf_engine::recover_state_before_promotion() const
             if (defending_team == _game_team_none)
                 defending_team = game_engine_next_active_team(_game_team_none);
         }
-        ctf_globals_get()->defending_team = defending_team;
+        ctf_globals_get()->defensive_team_index = defending_team;
         simulation_action_game_engine_globals_update(64);
     }
 }
@@ -1280,38 +1280,38 @@ void c_ctf_engine::build_simulation_update(unsigned long *flags, long state_data
     if (base_flags != 0)
         build_global_update(base_flags, &changed, (s_game_engine_state_data *)state);
     if ((*flags & 64) != 0) {
-        if (state->defensive_team != ctf_globals_get()->defending_team) {
-            state->defensive_team = ctf_globals_get()->defending_team;
+        if (state->defensive_team != ctf_globals_get()->defensive_team_index) {
+            state->defensive_team = ctf_globals_get()->defensive_team_index;
             changed |= 64;
         }
     }
     if ((*flags & 512) != 0) {
         for (long team = 0; team < 9; team++) {
-            if (state->flag_reset_timers[team] != ctf_globals_get()->timers_f7fc[team]) {
-                state->flag_reset_timers[team] = ctf_globals_get()->timers_f7fc[team];
+            if (state->flag_reset_timers[team] != ctf_globals_get()->flag_reset_timer[team]) {
+                state->flag_reset_timers[team] = ctf_globals_get()->flag_reset_timer[team];
                 changed |= 512;
             }
         }
     }
     if ((*flags & 256) != 0) {
         for (long team = 0; team < 9; team++) {
-            if (state->touch_return_timers[team] != ctf_globals_get()->flag_object_index[team]) {
-                state->touch_return_timers[team] = ctf_globals_get()->flag_object_index[team];
+            if (state->touch_return_timers[team] != ctf_globals_get()->touch_return_timer[team]) {
+                state->touch_return_timers[team] = ctf_globals_get()->touch_return_timer[team];
                 changed |= 256;
             }
         }
     }
     if ((*flags & 1024) != 0) {
         for (long team = 0; team < 9; team++) {
-            if (state->flag_weapon_flags[team] != ctf_globals_get()->bytes_f834[team]) {
-                state->flag_weapon_flags[team] = ctf_globals_get()->bytes_f834[team];
+            if (state->flag_weapon_flags[team] != ctf_globals_get()->flag_weapon_flags[team]) {
+                state->flag_weapon_flags[team] = ctf_globals_get()->flag_weapon_flags[team];
                 changed |= 1024;
             }
         }
     }
     if ((*flags & 2048) != 0) {
-        if (state->helper_flags != ctf_globals_get()->flags_f7d4) {
-            state->helper_flags = ctf_globals_get()->flags_f7d4;
+        if (state->helper_flags != ctf_globals_get()->helper_flags) {
+            state->helper_flags = ctf_globals_get()->helper_flags;
             changed |= 2048;
         }
     }
@@ -1326,23 +1326,23 @@ bool c_ctf_engine::apply_simulation_update(unsigned long update_mask, long state
     if (base_mask)
         success = success && apply_global_update(base_mask, (const s_game_engine_state_data *)state);
     if (update_mask & 0x40) {
-        if (ctf_globals_get()->defending_team != state->defensive_team)
+        if (ctf_globals_get()->defensive_team_index != state->defensive_team)
             side_switch_ctf_switch_sides((e_game_team)state->defensive_team);
     }
     if (update_mask & 0x200) {
         for (long team = 0; team < 9; team++)
-            ctf_globals_get()->timers_f7fc[team] = state->flag_reset_timers[team];
+            ctf_globals_get()->flag_reset_timer[team] = state->flag_reset_timers[team];
     }
     if (update_mask & 0x100) {
         for (long team = 0; team < 9; team++)
-            ctf_globals_get()->flag_object_index[team] = state->touch_return_timers[team];
+            ctf_globals_get()->touch_return_timer[team] = state->touch_return_timers[team];
     }
     if (update_mask & 0x400) {
         for (long team = 0; team < 9; team++)
-            ctf_globals_get()->bytes_f834[team] = state->flag_weapon_flags[team];
+            ctf_globals_get()->flag_weapon_flags[team] = state->flag_weapon_flags[team];
     }
     if (update_mask & 0x800)
-        ctf_globals_get()->flags_f7d4 = state->helper_flags;
+        ctf_globals_get()->helper_flags = state->helper_flags;
     return success;
 }
 // match: 0x2fc410: __restrict issues the `*flag_weapon_index = -1` store ahead of the tracker table lwzx
@@ -1354,7 +1354,7 @@ bool c_ctf_engine::team_flag_is_at_home(e_multiplayer_team_designator team_desig
     if (team_designator >= 0 && team_designator < 9) {
         const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)team_index);
         if (tracker) {
-            result = (ctf_globals_get()->bytes_f834[team_index] & 1) != 0;
+            result = (ctf_globals_get()->flag_weapon_flags[team_index] & 1) != 0;
             *flag_weapon_index = tracker->weapon_index;
         }
     }
@@ -1367,7 +1367,7 @@ bool c_ctf_engine::object_should_exist(long identifier) const
     if (identifier >= 0 && identifier < 8) {
         if (!neutral_flag_ctf() && ::game_engine_is_team_active((e_game_team)identifier)) {
             if (side_switch_ctf())
-                result = identifier == ctf_globals_get()->defending_team;
+                result = identifier == ctf_globals_get()->defensive_team_index;
             else
                 result = true;
         }
@@ -1381,8 +1381,8 @@ bool c_ctf_engine::object_should_exist(long identifier) const
 static __forceinline void game_engine_ctf_item_get_position_even_if_in_inventory(long item_index, real_point3d *position)
 {
     item_datum *item = (item_datum *)ctf_object_get(item_index);
-    if (item->owner_relation)
-        unit_get_head_position(item->unit_object_index, position);
+    if (item->inventory_state)
+        unit_get_head_position(item->inventory_unit_index, position);
     else
         *position = item->object.bounding_center;
 }
@@ -1451,7 +1451,7 @@ bool c_ctf_engine::verify_state() const
             if (tracker->carrier_player_index != NONE && tracker->carrier_unit_index != NONE &&
                 ctf_player_get(tracker->carrier_player_index)->configuration.host.team_index == flag_index)
                 action_submit_event(tracker->carrier_unit_index, 46);
-            if (!TEST_BIT(ctf_globals_get()->bytes_f834[flag_index], 0)) {
+            if (!TEST_BIT(ctf_globals_get()->flag_weapon_flags[flag_index], 0)) {
                 bool needs_update = false;
                 if (tracker->carrier_unit_index != NONE) {
                     needs_update = true;
@@ -1461,7 +1461,7 @@ bool c_ctf_engine::verify_state() const
                         needs_update = true;
                 }
                 if (needs_update) {
-                    SET_BIT(ctf_globals_get()->bytes_f834[flag_index], 0, true);
+                    SET_BIT(ctf_globals_get()->flag_weapon_flags[flag_index], 0, true);
                     simulation_action_game_engine_globals_update(0x400);
                     result = false;
                 }
@@ -1590,11 +1590,11 @@ void c_ctf_engine::update() const
             if (tracker) {
                 bool needs_reset = update_object(tracker);
                 if (!game_is_predicted() && (game_engine_game_object_has_fallen_too_far(tracker->weapon_index) || needs_reset)) {
-                    if (!ctf_globals_get()->suppress_returned_event) {
-                        emit_object_returned_event(flag_index, ctf_globals_get()->flag_returned);
-                        ctf_globals_get()->flag_returned = 0;
+                    if (!ctf_globals_get()->suppress_reset_message) {
+                        emit_object_returned_event(flag_index, ctf_globals_get()->object_returned_by_player);
+                        ctf_globals_get()->object_returned_by_player = 0;
                     } else {
-                        ctf_globals_get()->suppress_returned_event = 0;
+                        ctf_globals_get()->suppress_reset_message = 0;
                     }
                     flag_reset(tracker->weapon_index, false);
                     initialize_object_data(flag_index);
@@ -1602,8 +1602,8 @@ void c_ctf_engine::update() const
             }
         }
         if (!game_engine_ctf_is_predicted() && side_switch_ctf() &&
-            ctf_globals_get()->defending_team >= 0 && ctf_globals_get()->defending_team < 8 &&
-            !::game_engine_is_team_active((e_game_team)ctf_globals_get()->defending_team))
+            ctf_globals_get()->defensive_team_index >= 0 && ctf_globals_get()->defensive_team_index < 8 &&
+            !::game_engine_is_team_active((e_game_team)ctf_globals_get()->defensive_team_index))
             game_engine_end_round_with_winner(-1, false, _game_engine_round_end_ctf_sides);
     }
 }

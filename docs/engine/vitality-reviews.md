@@ -18,7 +18,7 @@ For the twelve comparison cases run `python -B port/tools/tests/vitality.py --ts
 | --- | --- | --- |
 | Entry | [`damage_data_new`](../../tu/objectslibxbox/damage.cpp#L1778) and [`object_cause_damage`](../../tu/objectslibxbox/damage.cpp#L3825) | Target, owner, valid shot ID, material and effect. No projectile flight. |
 | Scaling | [`damage_compute_amount`](../../tu/objectslibxbox/damage.cpp#L1720), team rules, player traits and armour search | Neutral AI adjustment, synthetic armour tables, no random draw. |
-| State | [`object_damage_shield`](../../tu/objectslibxbox/damage.cpp#L3444), [`object_damage_body`](../../tu/objectslibxbox/damage.cpp#L2763), [`object_kill`](../../tu/objectslibxbox/damage.cpp#L1041) | One section with optional responses. Effects, section response handlers and network writes are intercepted. |
+| State | [`object_damage_shield`](../../tu/objectslibxbox/damage.cpp#L3444), [`object_damage_body`](../../tu/objectslibxbox/damage.cpp#L2763), [`object_deplete_body_internal`](../../tu/objectslibxbox/damage.cpp#L1041) | One section with optional responses. Effects, section response handlers and network writes are intercepted. |
 | Result | [`object_compute_damage_aftermath`](../../tu/objectslibxbox/damage.cpp#L3650) and [`object_apply_damage_aftermath`](../../tu/objectslibxbox/damage.cpp#L2238) | Unit-specific reaction, achievement, statistics and simulation consumers are stand-ins. The test observes calls to them. |
 | Recovery | [`object_damage_update`](../../tu/objectslibxbox/damage.cpp#L4201) and [`object_damage_update_decay`](../../tu/objectslibxbox/damage.cpp#L1628) | The test advances one object update per tick. It bypasses the live scheduler. |
 
@@ -72,7 +72,7 @@ Multiplayer delegates to the engine. In campaign the [`game_team_is_enemy`](../.
 
 ### Attacker damage and friendly fire
 
-**Verified** · [`game_engine_spawn_influencers_add_ally_bias`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L107)
+**Verified** · [`game_engine_get_damage_multiplier`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L107)
 
 Despite the name, [`damage_compute_amount`](../../tu/objectslibxbox/damage.cpp#L1720) uses the return as a damage multiplier. Distinct same-team players with social mask 1 clear yielded zero and cleared the event's [`in_range`](../../tu/objectslibxbox/damage.cpp#L1764) flag. Enabling the mask admitted the shooter's 200% modifier. The same player hitting themselves kept a factor of one. A request with bit 8 set skipped this adjustment, as seen in the [vehicle impact path](impact-reviews.md). Bit 8 is mask 256, distinct from the projectile's mask 8.
 
@@ -118,7 +118,7 @@ The [`shield_response`](../../tu/objectslibxbox/damage.cpp#L3517) records the re
 
 ## Death and statistics
 
-At 140 points the test saw [`object_kill`](../../tu/objectslibxbox/damage.cpp#L1041) clear body vitality, set the depleted bit and request update mask 1 once. Repeating the kill did not send another. The [`record_kill`](../../tu/objectslibxbox/damage.cpp#L2334) spy saw player 1 and a total of 4.5, the sum of 3.5 requested shield units and 1 body unit. That number cannot be read as actual lost health. Event flag bit 15 allowed zero body without the normal kill request. Pinned vitality stopped at 0.0001.
+At 140 points the test saw [`object_deplete_body_internal`](../../tu/objectslibxbox/damage.cpp#L1041) clear body vitality, set the depleted bit and request update mask 1 once. Repeating the kill did not send another. The [`record_kill`](../../tu/objectslibxbox/damage.cpp#L2334) spy saw player 1 and a total of 4.5, the sum of 3.5 requested shield units and 1 body unit. That number cannot be read as actual lost health. Event flag bit 15 allowed zero body without the normal kill request. Pinned vitality stopped at 0.0001.
 
 In a forced simulation-type-4 call, the local depleted bit changed but the dispatcher cleared the [`result.flags`](../../tu/objectslibxbox/damage.cpp#L4072) death bit before applying aftermath. No kill statistics call followed. A separate non-predicted test with damage event bit 7 set also suppressed the statistics request. The normal projectile gate can prevent this dispatch entirely on a predicted client. The [death replay](death-credit.md) passes the recorded arguments into the real attribution methods. The [Slayer checks](slayer-reviews.md) extend those cases through team points and scoreboard rows and separately exercise partial score updates.
 
@@ -132,7 +132,7 @@ The [attribution cases](../../port/tools/tests/death_credit.cpp) check enemy pri
 
 The fixture uses the [`s_damage_object_section_state`](../../include/models/model_damage_info.h#L95) declaration and runs [`damage_update_section_damage`](../../tu/objectslibxbox/damage.cpp#L3226). Handler calls are captured before effects, destruction or model changes.
 
-* A section with bit 0 set absorbed damage without lowering body vitality. With a half-strength section, ten points against a 100-point body stored 50. The single-precision intermediate is 50.999996 before [`new_damage`](../../tu/objectslibxbox/damage.cpp#L3254) truncates to an integer. Rounding to nearest would yield 51. The section response can still appear in [`scaled_body_damage`](../../tu/objectslibxbox/damage.cpp#L3669) when shield and direct body responses are zero.
+* A section with bit 0 set absorbed damage without lowering body vitality. With a half-strength section, ten points against a 100-point body stored 50. The single-precision intermediate is 50.999996 before [`new_damage`](../../tu/objectslibxbox/damage.cpp#L3254) truncates to an integer. Rounding to nearest would yield 51. The section response can still appear in [`section_damage`](../../tu/objectslibxbox/damage.cpp#L3669) when shield and direct body responses are zero.
 * Two responses sharing a threshold fired together. A third at a lower threshold waited for another hit. Section bit 2 plus a positive passenger query stopped the damage byte at 254.
 * A half-second delay dispatched on update 15 at 30 Hz and 30 at 60 Hz. Changing the target region state before expiry prevented dispatch when the [`damage_section_response_is_valid`](../../tu/objectslibxbox/damage.cpp#L4230) check ran again. The test supplies the region and owner. A separate half-second section regeneration delay expired before the first recovery step.
 
@@ -144,7 +144,7 @@ The fixture uses the [`s_damage_object_section_state`](../../include/models/mode
 
 The [`unit_scripting_set_maximum_vitality_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L3578) and [`unit_scripting_set_current_vitality_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16506) functions pass a unit and two absolute values. With body and shield capacities of 100 and 40, current values of 25 and 20 wrote fractions 0.25 and 0.5. Setting [`unit_scripting_set_maximum_vitality`](../../tu/objectslibxbox/unit_scripting.cpp#L122) to those same numbers called [`object_initialize_vitality`](../../tu/objectslibxbox/damage.cpp#L326) and refilled both fractions to one. A 25-point hit then left 20 body points. Above-capacity requests saturated at one. A zero shield capacity stayed empty.
 
-Taking a positive body to zero through the script called [`object_kill`](../../tu/objectslibxbox/unit_scripting.cpp#L593) directly. The test saw the depleted bit and no statistics request from that call. The list evaluators skipped the dead target and continued to the other player.
+Taking a positive body to zero through the script called [`object_deplete_body_internal`](../../tu/objectslibxbox/unit_scripting.cpp#L593) directly. The test saw the depleted bit and no statistics request from that call. The list evaluators skipped the dead target and continued to the other player.
 
 The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluated arguments and a two-unit iterator. It maps the nested unit fields onto the same object as the damage code. It forwards the script's three-argument [`object_set_shield_depleted`](../../tu/objectslibxbox/unit_scripting.cpp#L586) call to the two-argument [`object_set_shield_depleted`](../../tu/objectslibxbox/damage.cpp#L1111) body and uses the damage response record for the kill call. The check covers the decisions in these functions, leaving the script VM, cross-module calling convention and actual mission data untested.
 

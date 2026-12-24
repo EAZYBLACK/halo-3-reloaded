@@ -19,15 +19,15 @@ struct s_walker_physics_definition
     long leg_count;
     TAG_POINTER(s_walker_leg_definition) legs;
     TAG_POINTER(void) leg_block_definition;
-    float leg_apex_draction;
+    float lift_to_drop_transition_fraction;
     float lift_exponent;
     float drop_exponent;
     real_vector3d object_space_pivot_position;
-    float overtravel;
+    float walk_cycle_overshoot_fraction;
 };
 
 typedef char walker_definition_legs_offset[(offsetof(s_walker_physics_definition, legs) == 0x14) ? 1 : -1];
-typedef char walker_definition_overtravel_offset[(offsetof(s_walker_physics_definition, overtravel) == 0x34) ? 1 : -1];
+typedef char walker_definition_walk_cycle_overshoot_fraction_offset[(offsetof(s_walker_physics_definition, walk_cycle_overshoot_fraction) == 0x34) ? 1 : -1];
 typedef char walker_definition_size[(sizeof(s_walker_physics_definition) == 0x38) ? 1 : -1];
 
 #endif

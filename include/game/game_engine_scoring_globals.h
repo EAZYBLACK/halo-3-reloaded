@@ -20,13 +20,13 @@
 
 struct s_game_engine_player_waypoint
 {
-    bool active;
-    real_point3d position;
-    unsigned short ticks;
-    unsigned short initial_ticks;
-    unsigned char state;
+    bool last_living_location_valid;
+    real_point3d last_living_location;
+    unsigned short total_time_to_respawn_in_ticks;
+    unsigned short current_time_to_respawn_in_ticks;
+    unsigned char current_navpoint_action;
     unsigned char timer;
-    unsigned char queued_state;
+    unsigned char next_navpoint_action;
 };
 
 typedef char game_engine_waypoint_size[(sizeof(s_game_engine_player_waypoint) == 0x18) ? 1 : -1];
@@ -131,7 +131,7 @@ public:
         {
             union { short m_team_rows[8][12]; s_statborg_team teams[8]; };       /* teams[8] */
             bool m_track_stats;
-            union { unsigned long m_update_mask; unsigned long update_mask; };
+            unsigned long m_stats_valid_mask;
             union { bool m_finalized; unsigned char flag; };
         };
     };
@@ -163,13 +163,13 @@ struct s_king_globals;
 
 struct s_oddball_globals
 {
-    c_static_array<long, 5> ball_object_indices;
+    c_static_array<long, 5> ball_spawn_timer;
     c_static_array<real_point3d, 5> ball_positions;
     c_static_array<short, 5> ball_timers;
-    c_static_array<long, 5> carrier_player_indices;
-    c_static_array<signed char, 5> score_ticks;
-    c_static_array<char, 5> ball_states;
-    c_static_array<long, 5> ball_drop_ticks;
+    c_static_array<long, 5> ball_owner_player_index;
+    c_static_array<signed char, 5> ball_second_timer;
+    c_static_array<char, 5> ball_second_count;
+    c_static_array<long, 5> ball_last_held_time;
 };
 
 struct s_game_engine_globals                /* tls game_engine_globals */
@@ -230,7 +230,7 @@ struct s_game_engine_globals                /* tls game_engine_globals */
     unsigned char fade_to_black_cache_latch;
     byte fade_padding;
     short out_of_round_timer;
-    union { short short_f9a4; unsigned short next_shot_identifier; };
+    union { short global_shot_id; unsigned short next_shot_identifier; };
     s_dead_player_info dead_players[64];
     c_game_statborg stats;
     union
@@ -292,6 +292,6 @@ typedef char game_engine_connection_statistics_offset[(offsetof(s_game_engine_gl
 typedef char game_engine_dead_players_offset[(offsetof(s_game_engine_globals, dead_players) == 0xf9a8) ? 1 : -1];
 typedef char game_engine_flag_state_offset[(offsetof(s_game_engine_globals, flag_state) == 0xf834) ? 1 : -1];
 typedef char game_engine_simulation_indices_offset[
-    ((offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_simulation_indices)) == 0xdfc4) ? 1 : -1];
+    ((offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_gamestate_indices)) == 0xdfc4) ? 1 : -1];
 
 #endif

@@ -7,9 +7,9 @@
 struct s_cache_file_tag_resource_page_key
 {
     unsigned long file;
-    unsigned long offset;
-    unsigned long compressed_size;
-    unsigned long uncompressed_size;
+    unsigned long file_offset;
+    unsigned long file_size;
+    unsigned long memory_size;
 };
 class c_cache_file_tag_resource_runtime_buffer : public c_basic_buffer<void>
 {
@@ -34,8 +34,8 @@ public:
 };
 struct s_cache_file_tag_resource_relocation
 {
-    s_cache_file_tag_resource_page_key key;
-    c_basic_buffer<void> buffer;
+    s_cache_file_tag_resource_page_key rollover_location;
+    c_basic_buffer<void> page_buffer;
 };
 struct s_cache_file_tag_resource_relocation_list
 {

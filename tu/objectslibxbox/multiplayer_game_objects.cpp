@@ -142,8 +142,8 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
         quota_maximum = placement->quota_maximum;
         if (placement->spawn_time > 0)
             spawn_time = placement->spawn_time;
-        if (placement->abandon_time != 0)
-            abandon_time = placement->abandon_time;
+        if (placement->abandoned_time_seconds != 0)
+            abandon_time = placement->abandoned_time_seconds;
         if (fabsf(placement->override_boundary_width_or_radius) > 0.001f)
             boundary_width_or_radius = placement->override_boundary_width_or_radius;
         if (fabsf(placement->box_length) > 0.001f)

@@ -55,7 +55,7 @@ void closed_caption_scroll_one_entry() {
     memmove(&g_closed_caption_globals.captions[0], &g_closed_caption_globals.captions[1], 4 * sizeof(s_closed_caption_entry));
     memset(&g_closed_caption_globals.captions[4], 0, sizeof(s_closed_caption_entry));
     for (unsigned int i = 0; i < 5; i++) {
-        g_closed_caption_globals.captions[i].start_y = 0;
+        g_closed_caption_globals.captions[i].vertical_position = 0;
     }
 }
 
@@ -115,16 +115,16 @@ void closed_caption_render()
         if (entry->flags & 1)
         {
             if (overflow) { closed_caption_scroll_one_entry(); break; }
-            usnzprintf(g_closed_caption_text_buffer, 128, k_closed_caption_format, entry->creation_time);
-            unsigned long age = now - entry->creation_time;
+            usnzprintf(g_closed_caption_text_buffer, 128, k_closed_caption_format, entry->entry_time_milliseconds);
+            unsigned long age = now - entry->entry_time_milliseconds;
             float alpha;
             if (age <= 3500) alpha = 1.0f;
             else alpha = 1.0f - (float)(age - 3500) * 0.00066666666f;
             color.alpha = alpha; shadow.alpha = alpha;
             draw.set_color_deprecated(&color, true);
             draw.set_shadow_color(&shadow);
-            if (entry->start_y > 0) bounds.y0 = entry->start_y;
-            else entry->start_y = bounds.y0;
+            if (entry->vertical_position > 0) bounds.y0 = entry->vertical_position;
+            else entry->vertical_position = bounds.y0;
             draw.set_bounds(&bounds);
             draw.c_draw_string::draw(&cache, g_closed_caption_text_buffer);
             point2d cursor;

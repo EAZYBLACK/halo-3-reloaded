@@ -50,14 +50,14 @@ public:
     virtual void initialize_datasource();
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
     unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_player_xuid;
+    unsigned __int64 m_share_xuid;
     s_file_share_enumerator_state m_enumerator;
     long m_quota_used;
-    long m_file_count;
-    long m_controller_state;
-    bool m_controller_state_changed;
-    bool m_content_available;
-    bool m_content_busy;
+    long m_slots_used;
+    long m_subscription_details_cookie;
+    bool m_reset_focus_on_refresh;
+    bool m_meets_file_share_requirements;
+    bool m_enumeration_failed;
     __forceinline long get_quota_used() { return m_quota_used; }
     __forceinline long get_quota_total()
     {
@@ -77,7 +77,7 @@ typedef char gui_start_menu_hq_service_record_file_share_size[(sizeof(void *) !=
 
 struct s_gui_file_share_slot
 {
-    long type;
+    long state;
     union
     {
         s_online_file_description file;

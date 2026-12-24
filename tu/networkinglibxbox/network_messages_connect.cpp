@@ -82,7 +82,7 @@ static __forceinline void network_message_connect_register_type(c_network_messag
     network_message_connect_compare_proc compare, network_message_connect_dispose_proc dispose)
 {
  s_network_message_type_definition *type=&c->m_message_types[id];
- type->name=name;type->flags=flags;type->minimum_size=size;type->maximum_size=maximum;
+ type->name=name;type->flags=flags;type->message_size=size;type->message_size_maximum=maximum;
  type->encode=encode;type->decode=decode;type->compare=compare;type->dispose=dispose;
  type->initialized=true;
 }

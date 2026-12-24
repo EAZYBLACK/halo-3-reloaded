@@ -69,7 +69,7 @@ static __forceinline long unit_scripting_list_iterator_new(long list_index, long
 {
     long result = -1;
     if (list_index != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list_index)->first_list_reference;
+        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list_index)->first_reference_index;
         result = object_list_get_first(list_index, iterator);
     }
     return result;
@@ -87,7 +87,7 @@ static __forceinline e_vehicle_type vehicle_definition_get_default_type(long def
     e_vehicle_type result = _vehicle_type_none;
     for (long type_index = 0; type_index < 10; ++type_index)
     {
-        if (definition->types[type_index].count != 0)
+        if (definition->physics_types[type_index].count != 0)
         {
             result = (e_vehicle_type)type_index;
             break;
@@ -281,7 +281,7 @@ static __forceinline long unit_scripting_player_unit_index_from_user_index(long 
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_controller_mapping[user_index];
+        result = tls_player_mapping_globals()->input_user_unit_mapping[user_index];
     return result;
 }
 }
@@ -343,10 +343,10 @@ void unit_scripting_enter_vehicle(long unit_index, long vehicle_index, long seat
             action_request request;
             memset(&request, 0, sizeof(request));
             request.type = 17;
-            request.enter_vehicle.vehicle = seat_object;
-            request.enter_vehicle.seat = seat_local;
+            request.enter_vehicle.vehicle_index = seat_object;
+            request.enter_vehicle.seat_index = seat_local;
             request.enter_vehicle.immediate = false;
-            request.enter_vehicle.force = true;
+            request.enter_vehicle.force_entry = true;
             action_submit(unit_index, &request);
             return;
         }
@@ -363,29 +363,29 @@ void unit_scripting_exit_vehicle2(long unit_index, short exit_type)
     if (exit_type == 0) {
         s_unit_scripting_request request;
         request.type = 13;
-        request.exit_vehicle.exit = true;
+        request.exit_vehicle.detach = true;
         action_submit(unit_index, (const action_request *)&request);
         return;
     }
     if (exit_type == 1) {
         s_unit_scripting_request request;
         request.type = 15;
-        request.exit_vehicle.immediate = false;
+        request.exit_vehicle.exit_to_standing = false;
         action_submit(unit_index, (const action_request *)&request);
         return;
     }
     if (exit_type == 2) {
         s_unit_scripting_request request;
         request.type = 15;
-        request.exit_vehicle.immediate = true;
+        request.exit_vehicle.exit_to_standing = true;
         action_submit(unit_index, (const action_request *)&request);
         return;
     }
     if (exit_type == 3) {
         s_unit_scripting_request request;
         request.type = 13;
-        request.exit_vehicle.exit = true;
-        request.exit_vehicle.immediate = true;
+        request.exit_vehicle.detach = true;
+        request.exit_vehicle.exit_to_standing = true;
         action_submit(unit_index, (const action_request *)&request);
     }
 }
@@ -423,7 +423,7 @@ static __forceinline long unit_scripting_magic_list_get_first(long list_index, l
 {
     long result = -1;
     if (list_index != -1) {
-        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list_index)->first_list_reference;
+        *iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), list_index)->first_reference_index;
         result = object_list_get_first(list_index, iterator);
     }
     return result;
@@ -473,12 +473,12 @@ short vehicle_scripting_load_magic(long vehicle_index, long seats, long list_ind
                                     action_request request;
                                     memset(&request, 0, sizeof(request));
                                     request.type = 17;
-                                    request.enter_vehicle.vehicle = source_vehicle;
-                                    request.enter_vehicle.seat = source_seat;
+                                    request.enter_vehicle.vehicle_index = source_vehicle;
+                                    request.enter_vehicle.seat_index = source_seat;
                                     request.enter_vehicle.immediate = false;
-                                    request.enter_vehicle.force = true;
+                                    request.enter_vehicle.force_entry = true;
                                     if (action_submit(unit_index, &request)) {
-                                        long actor = unit->unit.actor;
+                                        long actor = unit->unit.actor_index;
                                         if (actor != -1) {
                                             long target_vehicle = source->unit_index;
                                             long root = ai_get_root_vehicle(target_vehicle);
@@ -504,7 +504,7 @@ void unit_scripting_magic_melee_attack()
 {
     long user_index = -1;
     for (long index = 0; index < 4; ++index) {
-        if (tls_player_mapping_globals()->player_user_mapping[index] != -1) {
+        if (tls_player_mapping_globals()->input_user_player_mapping[index] != -1) {
             user_index = index;
             break;
         }
@@ -524,14 +524,14 @@ bool unit_start_user_animation(long unit_index, long animation, long flags, bool
     if (unit_index != -1) {
         s_unit_scripting_request request;
         request.type = 1;
-        request.play.graph = animation;
-        request.play.animation = flags;
-        request.play.custom = relative;
-        request.play.object_index = -1;
-        request.play.interpolate = false;
-        request.play.use_position = false;
-        request.play.loop = false;
-        request.play.extra = false;
+        request.play.animation_graph_index = animation;
+        request.play.animation_name_id = flags;
+        request.play.interpolate = relative;
+        request.play.relative_object_index = -1;
+        request.play.enable_looping = false;
+        request.play.alignment_and_position_valid = false;
+        request.play.hold_last_frame = false;
+        request.play.animate_to_death = false;
         return action_submit(unit_index, (const action_request *)&request);
     } else {
         return false;
@@ -543,14 +543,14 @@ bool unit_start_user_animation_relative(long unit_index, long animation, long fl
     if (unit_index != -1) {
         s_unit_scripting_request request;
         request.type = 1;
-        request.play.graph = animation;
-        request.play.animation = flags;
-        request.play.custom = relative;
-        request.play.object_index = relative_object_index;
-        request.play.interpolate = false;
-        request.play.use_position = false;
-        request.play.loop = false;
-        request.play.extra = false;
+        request.play.animation_graph_index = animation;
+        request.play.animation_name_id = flags;
+        request.play.interpolate = relative;
+        request.play.relative_object_index = relative_object_index;
+        request.play.enable_looping = false;
+        request.play.alignment_and_position_valid = false;
+        request.play.hold_last_frame = false;
+        request.play.animate_to_death = false;
         return action_submit(unit_index, (const action_request *)&request);
     } else {
         return false;

@@ -35,7 +35,7 @@ public:
 class c_tag_resource_controller_page_table_io_listener
 {
 public:
-    c_tag_resource_cache_new *m_owner;
+    c_tag_resource_cache_new *m_resource_cache;
 };
 class c_tag_resource_page_table;
 struct s_tag_resource_paging_partition

@@ -129,7 +129,7 @@ struct s_swap_ctx {
     uint32_t  cur_fourcc;
     s_port_cache_swap_stats *stats;
 
-    /* Active when walking a slice inside zone->fixup_information */
+    /* Active when walking a slice inside zone->naive_control_data */
     int       in_resource_slice;
     uint8_t  *res_base;
     uint32_t  res_size;
@@ -1295,10 +1295,10 @@ extern "C" void PORT_MS_ABI port_cache_swap_header(void *header_0x3000) {
 
     swap32_n(h + 0x000, 7);   /* header_signature .. total_tags_size */
     swap16_n(h + 0x13c, 2);   /* scenario_type, flags */
-    swap64_n(h + 0x144, 1);   /* cached_map_date (FILETIME) */
+    swap64_n(h + 0x144, 1);   /* slot_modification_date (FILETIME) */
     swap32_n(h + 0x14c, 7);   /* low_detail_texture_* + string_id_* */
-    swap64_n(h + 0x16c, 1);   /* timestamp (a FILETIME as long[2]; CompareFileTime against level_timestamps) */
-    swap64_n(h + 0x174, 3);   /* level_timestamps[3] (FILETIMEs) */
+    swap64_n(h + 0x16c, 1);   /* timestamp (a FILETIME as long[2]; CompareFileTime against shared_creation_date) */
+    swap64_n(h + 0x174, 3);   /* shared_creation_date[3] (FILETIMEs) */
     swap32_n(h + 0x1ac, 1);   /* language */
     swap32_n(h + 0x2b0, 6);   /* minor_version .. cached_map_checksum */
     swap32_n(h + 0x2e8, 2);   /* tag_memory_base, xdk_version */

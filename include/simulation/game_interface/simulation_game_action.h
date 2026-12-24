@@ -82,7 +82,7 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
 struct s_simulation_object_interpolation_data
 {
     unsigned long flags;
-    real_point3d position;
+    real_point3d relative_position;
     real_vector3d up;
     real_vector3d forward;
 };

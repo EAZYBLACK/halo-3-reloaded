@@ -278,7 +278,7 @@ void c_vehicle_type_human_tank::update_physics(long vehicle_index, s_havok_vehic
     vehicle_engine_update(vehicle_index, &m_engine, &definition->engine,
         MIN(throttle_magnitude, 1.0f),
         vehicle_engine_get_desired_gear(&m_engine, &definition->engine,
-            MIN(throttle_magnitude, 1.0f), false, vehicle->unit.driver_object_index != -1, true), false);
+            MIN(throttle_magnitude, 1.0f), false, vehicle->unit.motion_control_unit_index != -1, true), false);
     float left_tread_speed, right_tread_speed;
     compute_tread_speeds(vehicle_index, &left_tread_speed, &right_tread_speed);
     for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++)

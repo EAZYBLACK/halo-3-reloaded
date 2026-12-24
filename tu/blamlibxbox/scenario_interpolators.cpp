@@ -43,10 +43,10 @@ struct s_scenario_interpolator_tag_element
 {
     long name;
     long accelerator_name;
-    unsigned long definition_flags;
+    unsigned long multiplier_interpolator_name;
     c_function_definition function;
-    short source_index;
-    short other_index;
+    short runtime_accelerator_interpolator_index;
+    short runtime_multiplier_interpolator_index;
 };
 
 
@@ -113,12 +113,12 @@ void scenario_interpolators_frame_update(float delta)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
         s_scenario_interpolator_tag_element *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator_tag_element);
-        if ((state->flags & 1) && definition->source_index >= 0 && definition->source_index < global_scenario->interpolators.count)
+        if ((state->flags & 1) && definition->runtime_accelerator_interpolator_index >= 0 && definition->runtime_accelerator_interpolator_index < global_scenario->interpolators.count)
         {
-            s_scenario_interpolator_state *source = &scenario_interpolators_globals_get()->states[definition->source_index];
+            s_scenario_interpolator_state *source = &scenario_interpolators_globals_get()->states[definition->runtime_accelerator_interpolator_index];
             s_scenario_interpolator_tag_element *source_definition =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, definition->source_index, s_scenario_interpolator_tag_element);
-            if ((unsigned short)source_definition->source_index == 0xffff && (unsigned short)source_definition->other_index == 0xffff)
+                TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, definition->runtime_accelerator_interpolator_index, s_scenario_interpolator_tag_element);
+            if ((unsigned short)source_definition->runtime_accelerator_interpolator_index == 0xffff && (unsigned short)source_definition->runtime_multiplier_interpolator_index == 0xffff)
                 state->phase += delta * source->value_current;
         }
     }
@@ -205,15 +205,15 @@ float scenario_interpolator_evaluate_at(long index, float value)
         float offset = state->phase + value;
         s_scenario_interpolator_tag_element *definition =
             TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, index, s_scenario_interpolator_tag_element);
-        short link = definition->other_index;
+        short link = definition->runtime_multiplier_interpolator_index;
         if (link >= 0 && link < global_scenario_get()->interpolators.count)
         {
             s_scenario_interpolator_tag_element *linked =
                 TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, link, s_scenario_interpolator_tag_element);
-            if ((unsigned short)linked->other_index == 0xffff)
+            if ((unsigned short)linked->runtime_multiplier_interpolator_index == 0xffff)
             {
                 float legacy = definition->function.evaluate_legacy(offset, 0.0f);
-                result = definition->function.map_to_output_range_legacy(scenario_interpolator_get_current_value(definition->other_index) * legacy);
+                result = definition->function.map_to_output_range_legacy(scenario_interpolator_get_current_value(definition->runtime_multiplier_interpolator_index) * legacy);
             }
         }
         else

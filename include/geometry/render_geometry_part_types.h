@@ -10,7 +10,7 @@ struct s_render_part
     unsigned short index_count;
     unsigned short subpart_start;
     unsigned short subpart_count;
-    unsigned char part_type;
+    unsigned char type;
     unsigned char flags[3];
 };
 typedef char render_geometry_part_types_layout_1[(sizeof(s_render_part) == 0x10) ? 1 : -1];

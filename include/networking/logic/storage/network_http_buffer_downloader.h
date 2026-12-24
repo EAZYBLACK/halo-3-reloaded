@@ -17,7 +17,7 @@ extern "C" void http_buffer_downloader_update_cache_submit(c_http_buffer_downloa
 class c_url_string
 {
 public:
-    __forceinline c_url_string() : m_service_type(0), m_cache_mode(0), m_lifetime_seconds(600), m_queue_type(0) {}
+    __forceinline c_url_string() : m_service_type(0), m_cachable_type(0), m_lifetime_seconds(600), m_request_type(0) {}
     c_url_string(const char *url, bool cachable);
     void set(const c_url_string *url);
     const char *get_string() const;
@@ -29,9 +29,9 @@ public:
     long get_untracked_cache_lifetime_seconds() const;
     c_static_string<256> m_string;
     long m_service_type;
-    long m_cache_mode;
+    long m_cachable_type;
     long m_lifetime_seconds;
-    long m_queue_type;
+    long m_request_type;
 };
 
 // March's methods/asserts: networking\logic\storage\network_http_buffer_downloader.cpp.
@@ -97,8 +97,8 @@ public:
     long m_internal_status;
     long m_request_cookie;
     long m_cache_task_token;
-    char *m_buffer;
-    long m_buffer_size;                       // (capacity)
+    char *m_download_buffer;
+    long m_download_buffer_length;                       // (capacity)
     long m_download_buffer_count;
     long m_automatic_retry_mode;
     long m_next_retry_backoff_milliseconds;
@@ -111,14 +111,14 @@ class c_http_stored_buffer_downloader : public c_http_buffer_downloader
 {
 public:
     // March 8259bf10: unadjusted base this, buffer immediately follows the base.
-    __forceinline c_http_stored_buffer_downloader() : c_http_buffer_downloader(m_buffer, k_buffer_size) {}
+    __forceinline c_http_stored_buffer_downloader() : c_http_buffer_downloader(m_download_buffer, k_buffer_size) {}
     __forceinline virtual ~c_http_stored_buffer_downloader() {}
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0xa5668: declared, the compiler emits no second implicit copy past the end of the image.
     c_http_stored_buffer_downloader &operator=(const c_http_stored_buffer_downloader &other);
 #endif
 private:
-    char m_buffer[k_buffer_size];
+    char m_download_buffer[k_buffer_size];
 };
 
 typedef char http_buffer_downloader_size_check[(sizeof(void *) != 4 || ((sizeof(c_http_buffer_downloader) == 0x690) )) ? 1 : -1];
@@ -126,7 +126,7 @@ typedef char http_buffer_downloader_hash_offset_check[(sizeof(void *) != 4 || ((
 typedef char http_buffer_downloader_post_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_post_source) == 0x12c) )) ? 1 : -1];
 typedef char http_buffer_downloader_headers_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_extra_headers) == 0x265) )) ? 1 : -1];
 typedef char http_buffer_downloader_status_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_internal_status) == 0x668) )) ? 1 : -1];
-typedef char http_buffer_downloader_capacity_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_buffer_size) == 0x678) )) ? 1 : -1];
+typedef char http_buffer_downloader_capacity_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_download_buffer_length) == 0x678) )) ? 1 : -1];
 typedef char http_buffer_downloader_retry_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_attempt_index) == 0x68c) )) ? 1 : -1];
 
 // Functions defined in tu/networkinglibxbox/network_http_buffer_downloader.cpp.

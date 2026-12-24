@@ -44,7 +44,7 @@ struct s_network_session_parameter_voice_repeater
 };
 struct s_network_session_parameter_matchmaking_messaging
 {
-    long message_type;
+    long type;
     long display_cookie;
     long player_sequence_number;
 };

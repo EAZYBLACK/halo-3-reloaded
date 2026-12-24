@@ -181,10 +181,10 @@ bool main_game_load_map(const game_options *)
     if (tr10 != -1) {
         if (tr11 != 0) {
             c_language_pack *pack = &tr11->language_packs[tr10];
-            if (pack->string_count != 0) {
+            if (pack->m_data_loaded != 0) {
                 pack->strings = 0;
                 pack->data = 0;
-                pack->string_count = 0;
+                pack->m_data_loaded = 0;
             }
         }
         g_loaded_language_index = -1;
@@ -214,7 +214,7 @@ bool main_game_goto_next_level(void)
         if (next_map_id != _map_id_none) {
             s_datum next_level;
             if (levels_try_and_get_datum(g_level_globals.map_levels, next_map_id, (s_datum *)&next_level))
-                csstrnzcpy(next_scenario_path, next_level.name, sizeof(next_scenario_path));
+                csstrnzcpy(next_scenario_path, next_level.scenario_file, sizeof(next_scenario_path));
         }
     }
     if (next_map_id != _map_id_none && next_scenario_path[0]) {
@@ -297,10 +297,10 @@ void main_game_configure_map_memory(const game_options *options)
 #if !defined(_XBOX) || defined(__clang__)
     // Stage 6 is the epilogue's, which follows the last mission in the same co-op game.
     const bool distributed_campaign = (stage == 4 || stage == 6) && options &&
-        (options->simulation_type == 4 || options->simulation_type == 5);
+        (options->game_simulation == 4 || options->game_simulation == 5);
     const bool reconfigure = main_game_globals.map_memory_configuration > 0 && distributed_campaign != g_map_memory_distributed_campaign;
     g_map_memory_distributed_campaign = distributed_campaign;
-    if ((stage == 4 || stage == 6) && options && options->simulation_type >= 2)
+    if ((stage == 4 || stage == 6) && options && options->game_simulation >= 2)
         port_net_note(distributed_campaign ? "campaign netcode: predicted" : "campaign netcode: lockstep");
     if (main_game_globals.map_memory_configuration != stage || reconfigure)
 #else
@@ -329,7 +329,7 @@ void main_menu_build_game_options(game_options *options)
     internal_critical_section_enter(22);
     levels_map_datum map = g_level_globals.default_map;
     internal_critical_section_leave(22);
-    csstrnzcpy(options->scenario_path, map.name, sizeof(options->scenario_path));
+    csstrnzcpy(options->scenario_path, map.scenario_file, sizeof(options->scenario_path));
     // tmp/probe: HALO3_PROBE_MAP=<campaign map file> (010_jungle) launches that campaign level (map id 3000 + its
     // number, as the campaign's level ids run), normal difficulty, first insertion point, instead of the main menu:
     // the probe's stand-in for the campaign lobby. The level list is not enumerated yet at the first launch.
@@ -521,14 +521,14 @@ extern "C" void main_game_dispose_from_old_structure_bsp(int flags)
                 game_globals->cluster_activation[index][word] = 0;
         }
     }
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_monitor_globals.can_modify_state++;
     for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
     {
         if (g_game_systems[system_index].dispose_from_old_structure_bsp_proc)
             g_game_systems[system_index].dispose_from_old_structure_bsp_proc(flags);
     }
     ::objects_purge_deleted_objects();
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_monitor_globals.can_modify_state--;
     tls_game_globals()->active_structure_bsp_mask = 0;
 }
 
@@ -606,8 +606,8 @@ extern "C" bool main_game_initialize_map_resources(const game_options *options)
     long zone_tag_index = -1;
     for (long i = 0; i < header->global_tag_count; i++)
     {
-        if (header->global_tags[i].group == 'zone')
-            zone_tag_index = header->global_tags[i].index;
+        if (header->global_tags[i].group_tag == 'zone')
+            zone_tag_index = header->global_tags[i].tag_index;
     }
     if (zone_tag_index != -1)
     {
@@ -627,11 +627,11 @@ static __forceinline void main_game_dispose_language_pack(void)
         if (globals)
         {
             c_language_pack *pack = &globals->language_packs[language];
-            if (pack->string_count)
+            if (pack->m_data_loaded)
             {
                 pack->strings = 0;
                 pack->data = 0;
-                pack->string_count = 0;
+                pack->m_data_loaded = 0;
             }
         }
         g_loaded_language_index = -1;
@@ -926,9 +926,9 @@ extern "C" unsigned char main_game_load_scenario(game_options *options)
                     scenario_get_bsp_state(&out_state);
                     s_scenario_zone_set *entries = (s_scenario_zone_set *)scenario_definition->zone_sets.address;
                     s_scenario_zone_set *entry = &entries[zone_set_index];
-                    out_state.required_structure_bsp_mask |= entry->bsp_zone_flags;
-                    out_state.required_cinematic_zone_mask |= entry->cinematic_zones;
-                    out_state.required_designer_zone_mask |= entry->designer_zone_required_mask;
+                    out_state.pending_bsp_zone_mask |= entry->bsp_zone_flags;
+                    out_state.pending_cinematic_zone_mask |= entry->cinematic_zones;
+                    out_state.pending_designer_zone_mask |= entry->designer_zone_required_mask;
                     long zone_data = scenario_zone_set_get_data();
                     cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_data, &out_state);
 #if !defined(_XBOX) || defined(__clang__)

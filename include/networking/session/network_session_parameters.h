@@ -136,7 +136,7 @@ public:
         if (get_allowed() && m_data.initial_participants_exist)
         {
             *machine_options = &m_data.initial_machines;
-            *player_options = m_data.player_options;
+            *player_options = m_data.initial_players;
             result = true;
         }
         return result;

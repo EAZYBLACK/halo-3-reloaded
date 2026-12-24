@@ -181,7 +181,7 @@ void portal_activation_door_portal_search_for_doors(void)
                             if ((unsigned char)door_reference->identifier.is_equal(&machine->object_identifier) != 0)
                             {
                                 machine->portal_index = door_reference->portal_index;
-                                int portal_flags = door_reference->flags;
+                                int portal_flags = door_reference->game_portal_index_count;
                                 game_globals_storage *game_globals = tls_game_globals();
                                 machine->portal_structure_bsp_index = (unsigned short)bsp_index;
                                 machine->portal_flags = (unsigned short)portal_flags;

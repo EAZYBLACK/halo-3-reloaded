@@ -141,7 +141,7 @@ void c_lightmap_shadows_view::compute_visibility(long object_index, long light_i
 {
     light_geometry geometry;
     if (object_shadow_visible(object_index, &m_projection_bounds, &geometry))
-        render_visibility_add_object_to_items(object_index, g_visibility_globals.collection_input->option1, false, true);
+        render_visibility_add_object_to_items(object_index, g_visibility_globals.collection_input->player_window_index, false, true);
 }
 
 
@@ -180,17 +180,17 @@ bool c_lightmap_shadows_view::object_shadow_visible(long object_index, s_oriente
 
     geometry->type = 1;
     geometry->field_of_view = 0.0055555557f;
-    geometry->far_distance = 1.0f;
+    geometry->frustum_height_scale = 1.0f;
     float width = MAX(ABS(forward.i), ABS(forward.j));
-    geometry->near_width = 2.0f * projected_radius + width;
-    geometry->far_width = geometry->near_width + projected_radius;
+    geometry->falloff_distance = 2.0f * projected_radius + width;
+    geometry->cutoff_distance = geometry->falloff_distance + projected_radius;
     if (offset_origin) {
         point_from_line3d(&origin, &forward, -projected_radius, &origin);
     } else {
-        geometry->near_width -= projected_radius;
-        geometry->far_width -= projected_radius;
+        geometry->falloff_distance -= projected_radius;
+        geometry->cutoff_distance -= projected_radius;
     }
-    geometry->near_distance = 2.0f * frustum_radius;
+    geometry->frustum_near_width = 2.0f * frustum_radius;
 
     real_vector3d up;
     if (fabsf(dot_product3d(global_left3d, &forward)) < 0.9f)
@@ -208,14 +208,14 @@ bool c_lightmap_shadows_view::object_shadow_visible(long object_index, s_oriente
 
     light_build_intermediate_geometry(&origin, &origin, &forward, &up, 1.0f, -1, geometry);
 
-    obb->extents[0] = geometry->far_width / 2.0f;
-    obb->extents[1] = geometry->intermediate.frustum.near_extent.x / 2.0f;
-    obb->extents[2] = geometry->intermediate.frustum.near_extent.y / 2.0f;
-    obb->matrix.forward = forward;
-    obb->matrix.up = up;
-    cross_product3d(&up, &forward, &obb->matrix.left);
-    point_from_line3d(&origin, &obb->matrix.forward, obb->extents[0], &obb->matrix.position);
-    obb->matrix.scale = k_real_one;
+    obb->extents[0] = geometry->cutoff_distance / 2.0f;
+    obb->extents[1] = geometry->intermediate.frustum.size.x / 2.0f;
+    obb->extents[2] = geometry->intermediate.frustum.size.y / 2.0f;
+    obb->transform.forward = forward;
+    obb->transform.up = up;
+    cross_product3d(&up, &forward, &obb->transform.left);
+    point_from_line3d(&origin, &obb->transform.forward, obb->extents[0], &obb->transform.position);
+    obb->transform.scale = k_real_one;
     return obb_visible(obb);
 }
 
@@ -236,8 +236,8 @@ bool obb_visible(s_oriented_bounding_box *obb)
     real_point3d transformed[12][2];
     for (long i = 0; i < 12; i++)
     {
-        inl_matrix4x3_transform_point(&obb->matrix, &edges[i][0], &transformed[i][0]);
-        inl_matrix4x3_transform_point(&obb->matrix, &edges[i][1], &transformed[i][1]);
+        inl_matrix4x3_transform_point(&obb->transform, &edges[i][0], &transformed[i][0]);
+        inl_matrix4x3_transform_point(&obb->transform, &edges[i][1], &transformed[i][1]);
     }
     bool visible = visibility_project_connected_points_clipped(
         &input->projection, input->projection.near_distance, &transformed[0][0], 24, 0, 0, 0, &rect, true, false, false);
@@ -264,16 +264,16 @@ void c_lightmap_shadows_view::setup_camera(long user_index)
     globals->object_index = camera_object;
     if (camera_object == -1 && user_index != -1 && tls_director_globals()->slots[user_index].perspective == 0)
     {
-        long player = tls_player_mapping_globals()->unit_indices[user_index];
+        long player = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         globals->object_index = player;
         globals->model_count = render_camera_build_first_person_models(user_index, player, 4, globals->models);
     }
 
     g_first_person_object_index = -1;
-    g_motion_blur_enabled = g_effect_render_globals->render_unknown0;
+    g_motion_blur_enabled = g_effect_render_globals->motion_blur_enabled;
     if (user_index != -1 && ((1UL << tls_director_globals()->slots[user_index].perspective) & 3) != 0)
     {
-        long unit_index = tls_player_mapping_globals()->unit_indices[user_index];
+        long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         if (unit_index != -1)
             g_first_person_object_index = inl_object_get_ultimate_parent(unit_index);
     }
@@ -615,7 +615,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     render_lightmap_shadows_color_write(7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
-        render_mesh_submit_rigid_matrix(&view->m_projection_bounds.matrix);
+        render_mesh_submit_rigid_matrix(&view->m_projection_bounds.transform);
         real_vector4d bounds[2];
         render_lightmap_shadows_set_vector4d(&bounds[0], view->m_projection_bounds.half_extents.i * 2.0f,
             view->m_projection_bounds.half_extents.j * 2.0f, view->m_projection_bounds.half_extents.k * 2.0f, 1.0f);
@@ -661,7 +661,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     g_render_static_lighting_active = saved_shadow_mode;
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
     render_lightmap_shadows_color_write(7);
-    const real_matrix4x3 *bounds_matrix = &view->m_projection_bounds.matrix;
+    const real_matrix4x3 *bounds_matrix = &view->m_projection_bounds.transform;
     render_mesh_submit_rigid_matrix(bounds_matrix);
     real_vector4d bounds[2];
     const c_lightmap_shadows_view *bounds_view = view;
@@ -952,7 +952,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
-        render_mesh_submit_rigid_matrix(&m_projection_bounds.matrix);
+        render_mesh_submit_rigid_matrix(&m_projection_bounds.transform);
         real_vector4d constants[2];
         render_lightmap_shadows_set_vector4d(&constants[0], m_projection_bounds.half_extents.i, m_projection_bounds.half_extents.j,
             m_projection_bounds.half_extents.k, 1.0f);
@@ -1189,20 +1189,20 @@ float g_shadow_reduce_distance_scale = 1.01f;
 void c_lightmap_shadows_view::render(long ignored_object_index)
 {
     long shadow_count = 0;
-    if (g_player_render_tuning.maximum_shadow_count > 0)
+    if (g_player_render_tuning.shadow_generate_count > 0)
     {
         long root_object_count = c_visible_items::get_camera_root_objects_count();
         for (long root_index = 0; root_index < root_object_count; root_index++)
         {
             s_object_hierarchy *hierarchy = &c_visible_items::m_items.hierarchies.entries[root_index];
-            if (((short)hierarchy->flags & FLAG(1)) != 0 && hierarchy->object_count != 0)
+            if (((short)hierarchy->flags & FLAG(1)) != 0 && hierarchy->visibility_object_index_count != 0)
             {
-                long object_index = c_visible_items::m_items.objects.entries[hierarchy->first_object].render_setup.object_index;
+                long object_index = c_visible_items::m_items.objects.entries[hierarchy->first_visibility_object_index].render_setup.object_index;
                 object_datum *object = object_get(object_index);
                 bool visible = false;
                 if (!object_is_hidden(object_index))
                     visible = true;
-                if (object_index != ignored_object_index && object->parent_object_index == -1 && visible && hierarchy->levels.values[2] != 0)
+                if (object_index != ignored_object_index && object->parent_object_index == -1 && visible && hierarchy->lod_transparency.lod_transparency[2] != 0)
                 {
                     float scale = 0.0f;
                     if (c_player_view::get_current())
@@ -1211,12 +1211,12 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                             (const render_projection *)&c_player_view::get_current()->render_projection_state,
                             &object->bounding_center, object->scale * object->bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
-                        scale = (float)pixels * g_player_render_tuning.shadow_resolution_scale / 512.0f;
+                        scale = (float)pixels * g_player_render_tuning.shadow_quality_lod / 512.0f;
                         if (scale > 1.0f)
                             scale = 1.0f;
 #else
                         long shadow_size = c_rasterizer::render_globals.shadow_size;
-                        scale = (float)pixels * g_player_render_tuning.shadow_resolution_scale / (float)shadow_size;
+                        scale = (float)pixels * g_player_render_tuning.shadow_quality_lod / (float)shadow_size;
 #endif
                     }
                     c_visible_items::push_marker();
@@ -1229,12 +1229,12 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                             global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
                         if (definition->lightmap_shadow_mode == 3 && definition->model.index != -1)
                         {
-                            submit_visibility_and_render((float)hierarchy->levels.values[2] * (1.0f / 255.0f), scale, object_index, definition->model.index);
+                            submit_visibility_and_render((float)hierarchy->lod_transparency.lod_transparency[2] * (1.0f / 255.0f), scale, object_index, definition->model.index);
                             rendered = true;
                         }
                     }
                     if (!rendered)
-                        submit_visibility_and_render((float)hierarchy->levels.values[2] * (1.0f / 255.0f), scale);
+                        submit_visibility_and_render((float)hierarchy->lod_transparency.lod_transparency[2] * (1.0f / 255.0f), scale);
                     c_visible_items::pop_marker();
                     shadow_count++;
                 }
@@ -1244,7 +1244,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
         {
 #if !defined(_XBOX) || defined(__clang__)
             // PC: Shadow Quality above Original lets twice as many objects keep a shadow before the range pulls in
-            long maximum_shadow_count = g_player_render_tuning.maximum_shadow_count;
+            long maximum_shadow_count = g_player_render_tuning.shadow_generate_count;
             if (render_quality_shadow_mode() != _port_shadow_quality_original)
                 maximum_shadow_count *= 2;
             float reduce = g_shadow_reduce_distance_scale;
@@ -1258,11 +1258,11 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                 g_shadow_fade_distance_scale = 1.0f;
 #else
             float reduce = g_shadow_reduce_distance_scale;
-            if (shadow_count > g_player_render_tuning.maximum_shadow_count * 2)
+            if (shadow_count > g_player_render_tuning.shadow_generate_count * 2)
                 g_shadow_fade_distance_scale *= 1.1f;
-            else if (shadow_count > g_player_render_tuning.maximum_shadow_count)
+            else if (shadow_count > g_player_render_tuning.shadow_generate_count)
                 g_shadow_fade_distance_scale *= reduce;
-            else if (shadow_count < g_player_render_tuning.maximum_shadow_count - 1)
+            else if (shadow_count < g_player_render_tuning.shadow_generate_count - 1)
                 g_shadow_fade_distance_scale = g_shadow_fade_distance_scale * 0.99f + (1.0f - 0.99f);
             if (!(g_shadow_fade_distance_scale > 1.0f))
                 g_shadow_fade_distance_scale = 1.0f;

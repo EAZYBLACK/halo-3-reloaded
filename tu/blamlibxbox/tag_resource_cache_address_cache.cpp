@@ -82,7 +82,7 @@ void c_tag_resource_address_cache::initialize_resource_address(long handle, void
         { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->optional_address = address; }
     else
         { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->required_address = address; }
-    { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->handle = external_handle; }
+    { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->external_handle = external_handle; }
 }
 
 // Callers always pass false for required_only.
@@ -103,13 +103,13 @@ void c_tag_resource_address_cache::populate_access_cache(c_tag_resource_cache_fi
     for (s_cached_resource_state *state = m_cached_access_datums.begin(), *states_end = m_cached_access_datums.end(); state < states_end; state++)
     {
         // match: 0x980c0: the _rotl(x, 0) handle test keeps the or of the published flags as or r27,r10,r27
-        bool resource_is_valid = (long)_rotl(state->handle, 0) != NONE;
+        bool resource_is_valid = (long)_rotl(state->external_handle, 0) != NONE;
         if (!resource_is_valid)
             continue;
 
-        long handle = state->handle;
-        long optional_handle = tag_resource_cache_make_internal_handle(state->handle, true);
-        long required_handle = tag_resource_cache_make_internal_handle(state->handle, false);
+        long handle = state->external_handle;
+        long optional_handle = tag_resource_cache_make_internal_handle(state->external_handle, true);
+        long required_handle = tag_resource_cache_make_internal_handle(state->external_handle, false);
         bool optional_available = is_resource_address_available(optional_handle);
         if (optional_available)
         {
@@ -117,13 +117,13 @@ void c_tag_resource_address_cache::populate_access_cache(c_tag_resource_cache_fi
             long optional_index = (unsigned short)optional_handle;
             published_state->mark_required(required_index);
             published_state->locked_resources.set(optional_index, true);
-            access_cache->set_resource(state->handle, state->optional_address, m_cached_resource_snapshots.begin()[optional_index]);
+            access_cache->set_resource(state->external_handle, state->optional_address, m_cached_resource_snapshots.begin()[optional_index]);
         }
         else if (is_resource_address_available(required_handle))
         {
             unsigned long required_index = (unsigned short)required_handle;
             published_state->mark_required(required_index);
-            access_cache->set_resource(state->handle, state->required_address, m_cached_resource_snapshots.begin()[required_index]);
+            access_cache->set_resource(state->external_handle, state->required_address, m_cached_resource_snapshots.begin()[required_index]);
         }
 
         if (optional_available)
@@ -173,5 +173,5 @@ void c_tag_resource_address_cache::initialize_for_new_map(
     s_cached_resource_state empty_state = { NONE, 0, 0 };
     tag_resource_cache_address_cache_fill_array(&m_cached_access_datums, empty_state);
     tag_resource_cache_address_cache_fill_array<__int64>(&m_cached_resource_snapshots, -1);
-    m_controller = this;
+    m_address_cache = this;
 }

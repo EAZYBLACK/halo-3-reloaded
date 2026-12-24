@@ -61,7 +61,7 @@ public:
         return m_demanded_resources.test((unsigned short)handle);
     }
 
-    c_tag_resource_address_cache *m_controller;
+    c_tag_resource_address_cache *m_address_cache;
     c_wrapped_array<s_cached_resource_state> m_cached_access_datums;
     c_wrapped_array<__int64> m_cached_resource_snapshots;
     c_wrapped_flags m_ready_resource_addresses;

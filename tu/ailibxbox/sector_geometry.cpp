@@ -250,7 +250,7 @@ c_sector_ref giant_sector_from_point(const real_point3d *point)
 }
 static __forceinline s_structure_bsp_resources *sector_geometry_surface_resources(const s_structure_bsp_resource *data)
 {
-    return data->use_resource_items ? data->collision_resource_interface.get_resources() : (s_structure_bsp_resources *)data->raw_resources.address;
+    return data->use_tag_resource ? data->collision_resource_interface.get_resources() : (s_structure_bsp_resources *)data->raw_resources.address;
 }
 static __forceinline real_matrix4x3 *sector_geometry_surface_node_matrices(long object_index, long *count)
 {
@@ -293,7 +293,7 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                             s_structure_bsp_resources *resources = sector_geometry_surface_resources(&definition->resource);
                             const collision_bsp *bsp_data =
                                 &((structure_instanced_geometry_definition *)resources->instanced_geometry_definitions.address)[instance->definition_index].bsp;
-                            sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &entry->nodes, point, &instance->transform);
+                            sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &entry->bsp2d_refs, point, &instance->transform);
                         }
                     }
                 }
@@ -304,7 +304,7 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                     pathfinding_object_reference *ref = &((pathfinding_object_reference *)view->object_refs.address)[index];
                     for (short i = 0; i < ref->count; ++i) {
                         pathfinding_object_bsp_reference *entry = &ref->entries[i];
-                        if (entry->bsp_index == flags) {
+                        if (entry->bsp_reference == flags) {
                             collision_model_instance model;
                             if (collision_model_instance_new(&model, object_index)) {
                                 short node = (short)(flags & 255);
@@ -318,7 +318,7 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
                                     s_collision_model_bsp *entries = (s_collision_model_bsp *)permutation->bsps.address;
                                     const collision_bsp *bsp_data =
                                 &entries[(flags >> 8) & 255].bsp;
-                                    if (bsp_data) sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &entry->nodes, point, &matrices[node]);
+                                    if (bsp_data) sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &entry->bsp2d_refs, point, &matrices[node]);
                                 }
                             }
                             break;
@@ -401,7 +401,7 @@ static __forceinline bool path_error_info_contains_link(const path_error_info *e
     bool found = false;
     for (short index = 0; index < error_info->num_thresholds; index++)
     {
-        if ((unsigned short)error_info->links[index].type == 0xffff && error_info->links[index].sector_link_index == link_index && (error_info->error_stage & (1 << index)))
+        if ((unsigned short)error_info->failed_threshold[index].type == 0xffff && error_info->failed_threshold[index].sector_link_index == link_index && (error_info->error_stage & (1 << index)))
         {
             found = true;
             break;

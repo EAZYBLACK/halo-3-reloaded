@@ -16,7 +16,7 @@ struct s_hs_script_parameter
 struct s_hs_script_definition
 {
     char name[32];
-    unsigned short type;
+    unsigned short script_type;
     short return_type;
     long root_expression;
     s_tag_block parameters;
@@ -32,7 +32,7 @@ struct s_hs_global_definition
     char name[32];
     unsigned short type;
     short : 16;
-    long root_expression;
+    long initialization_expression_index;
 };
 
 // External globals are supplied by hs_globals_external.cpp.
@@ -44,7 +44,7 @@ struct hs_global_external
 
 typedef char hs_global_definition_size[(sizeof(s_hs_global_definition) == 40) ? 1 : -1];
 typedef char hs_global_definition_type_offset[(offsetof(s_hs_global_definition, type) == 32) ? 1 : -1];
-typedef char hs_global_definition_root_offset[(offsetof(s_hs_global_definition, root_expression) == 36) ? 1 : -1];
+typedef char hs_global_definition_root_offset[(offsetof(s_hs_global_definition, initialization_expression_index) == 36) ? 1 : -1];
 
 struct hs_syntax_node
 {

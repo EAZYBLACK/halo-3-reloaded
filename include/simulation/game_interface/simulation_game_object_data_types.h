@@ -10,7 +10,7 @@ struct s_simulation_object_creation_data
     short map_variant_index;
     bool object_respawned;
     bool object_is_respawned;
-    long definition_index;
+    long object_definition_index;
     long child_variant_index;
 };
 

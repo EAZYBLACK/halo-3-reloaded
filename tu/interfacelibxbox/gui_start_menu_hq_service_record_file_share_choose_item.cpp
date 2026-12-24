@@ -287,7 +287,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
         else
         {
             c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_upload, &m_description, m_file_name.get_string(), 0,
-                m_owner_xuid, m_target_xuid, m_a, false);
+                m_user_xuid, m_share_xuid, m_slot_index, false);
             transition_out_with_transition_type(0, _screen_transition_normal);
             if (get_parent_screen() != 0 && get_parent_screen()->m_name == _start_menu_string_start_menu_hq_service_record_file_share_choose_category)
                 get_parent_screen()->transition_out_with_transition_type(0, _screen_transition_normal);
@@ -465,7 +465,7 @@ void c_gui_content_item_datasource::update_enumeration()
         if (!c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
                 (e_controller_index)item_index, &m_items[m_content_item_count].file_reference))
             continue;
-        m_items[m_content_item_count].valid = 1;
+        m_items[m_content_item_count].state = 1;
         memcpy(&m_items[m_content_item_count].metadata, &metadata, sizeof(metadata));
         m_content_item_count++;
     }
@@ -500,14 +500,14 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
                 saved_game_metadata_is_valid((const s_saved_game_item_metadata_packed *)metadata))
             {
                 memset(&m_description, 0, sizeof(m_description));
-                if (m_target_xuid != 0
+                if (m_share_xuid != 0
                     && m_datasource->get_text_value(index, _start_menu_string_name, &name)
                     && m_datasource->get_text_value(index, _file_share_item_string_description, &description)
                     && m_datasource->get_text_value((list)->get_focused_element_handle(), _start_menu_string_filename, &filename))
                 {
                     const wchar_t *strings[2] = { name.m_string, description.m_string };
-                    m_description.task_owner = m_target_xuid;
-                    name.copy_to(m_description.metadata.name, 16);
+                    m_description.task_owner = m_share_xuid;
+                    name.copy_to(m_description.metadata.display_name, 16);
                     wchar_string_to_utf8_string(description.m_string, m_description.metadata.description, 128, 0);
                     memcpy(&m_description.metadata, metadata, sizeof(*metadata));
                     m_file_name.set_wchar(filename.m_string);
@@ -655,7 +655,7 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
                     {
                         e_controller_index controller = screen->get_any_responding_controller();
                         screen->m_async_task_id = rename_content_item_async(
-                            controller, item, screen->m_new_name, &screen->m_async_succeeded, &screen->m_async_complete);
+                            controller, item, screen->m_new_name, &screen->m_async_succeeded, &screen->m_async_task_done);
                     }
                     if (screen->m_async_task_id != -1)
                         screen->m_pending_action = 4;
@@ -674,7 +674,7 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
                 {
                     e_controller_index controller = screen->get_any_responding_controller();
                     screen->m_async_task_id = saved_game_files_update_metadata_async(
-                        controller, item, 0, screen->m_new_name, &screen->m_async_succeeded, &screen->m_async_complete);
+                        controller, item, 0, screen->m_new_name, &screen->m_async_succeeded, &screen->m_async_task_done);
                 }
                 screen->m_pending_action = screen->m_async_task_id != -1 ? 4 : 0;
             }
@@ -684,7 +684,7 @@ extern "C" void file_share_choose_item_update_rename(c_gui_start_menu_hq_service
     }
     else if (screen->m_pending_action == 4)
     {
-        if (screen->m_async_complete.peek() != 0)
+        if (screen->m_async_task_done.peek() != 0)
         {
             volatile long &pending_action = screen->m_pending_action;
             volatile long &task_id = screen->m_async_task_id;

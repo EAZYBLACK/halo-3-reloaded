@@ -234,7 +234,7 @@ extern "C" bool object_get_render_model_instance_bitfield_visible(long object_in
 {
   object_datum *object = object_get(object_index);
   if ((bool)(_rotl(object->flags, 21) & 1)) {
-    short *block_offset = &object->block_offset;
+    short *block_offset = &object->region_information_offset;
     *out_address = (char *)object + (block_offset[-1] + *block_offset) - 8;
     return true;
   }
@@ -618,8 +618,8 @@ void c_object_renderer::submit_visibility(long render)
   s_object_hierarchy *hierarchy = render_objects_visible_hierarchy_new(hierarchies, &index, c_visible_items::get_root_objects_starting_index());
   for (; hierarchy != 0; hierarchy = render_objects_visible_hierarchy_next(hierarchies, &index)) {
     if ((hierarchy->flags & 8) != 0) {
-      if (hierarchy->object_count != 0) {
-        render_objects_submit_visible_hierarchy(hierarchy->first_object, hierarchy->object_count, hierarchy->levels_word,
+      if (hierarchy->visibility_object_index_count != 0) {
+        render_objects_submit_visible_hierarchy(hierarchy->first_visibility_object_index, hierarchy->visibility_object_index_count, hierarchy->lod_transparency_word,
             hierarchy->flags & 3, render);
       }
     }
@@ -1136,7 +1136,7 @@ extern "C" void render_objects_render_transparent_part(s_object_render_context *
 {
   s_render_object_globals *globals = g_render_object_globals;
   render_objects_set_lighting_constants(pass->lighting, 0, 5);
-  rasterizer_set_shadow_stencil_ref(pass->stencil_index, 0, 1, 0);
+  rasterizer_set_shadow_stencil_ref(pass->model_alpha, 0, 1, 0);
   render_objects_render_clipped_mesh_part(&globals->mesh_parts[part_index], 8, 4, 0);
   if (g_render_static_lighting_active == 0)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
@@ -1162,7 +1162,7 @@ extern "C" void render_objects_render_object_context(long object_index, long ent
     }
   }
 
-  int stencil_index = context->stencil_index;
+  int stencil_index = context->model_alpha;
   bool entry_flag = (((unsigned int)p2 >> 10) & 1) != 0;
   unsigned long first = context->mesh_parts.upper;
   int current_stencil = 0;
@@ -1377,8 +1377,8 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
     globals->mesh_part_count = globals->marker_mesh_part_counts[globals->marker_depth + 1];
   }
   s_implicit_geometry_globals *submit_list = (s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
-  for (long index = 0; index < submit_list->count; index++) {
-    s_implicit_geometry_primitive *entry = &submit_list->primitives[index];
+  for (long index = 0; index < submit_list->implicit_object_count; index++) {
+    s_implicit_geometry_primitive *entry = &submit_list->implicit_objects[index];
     render_objects_add_transparent_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
         implicit_geometry_render_primitive, entry, -1, 0.0f);
   }
@@ -1501,8 +1501,8 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
 {
     object_datum *object = object_get(object_index);
     s_object_definition *definition = (s_object_definition *)tag_get(0, object->definition_index);
-    long attachment_count = object->attached_lights.size / sizeof(s_object_datum_attachment);
-    s_object_datum_attachment *datum_attachments = (s_object_datum_attachment *)((char *)object + object->attached_lights.offset);
+    long attachment_count = object->attachments.size / sizeof(s_object_datum_attachment);
+    s_object_datum_attachment *datum_attachments = (s_object_datum_attachment *)((char *)object + object->attachments.offset);
     object_marker markers[16];
     real_rgb_color color;
     float function_value;
@@ -1512,7 +1512,7 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
     {
         s_object_attachment_definition *attachment = &((s_object_attachment_definition *)definition->attachments.address)[attachment_index];
         s_object_datum_attachment *datum_attachment = &datum_attachments[attachment_index];
-        if (datum_attachment->type != -1 && datum_attachment->type == 3)
+        if (datum_attachment->attachment_type != -1 && datum_attachment->attachment_type == 3)
         {
             bool first_person = render_object_is_first_person(user_index, object_index);
             float intensity = 1.0f;
@@ -1746,7 +1746,7 @@ extern "C" void render_objects_submit_primary_hierarchy(long *visibility_object_
             }
         }
         else if ((submit_flags & 4) == 0 &&
-            ((s_shader_extern_info *)object_info->shader_extern_info)->instance_index != -1)
+            ((s_shader_extern_info *)object_info->shader_extern_info)->cinematic_sh_light_index != -1)
         {
             submit_mesh_parts = false;
             *special_contexts |= 2;
@@ -1779,7 +1779,7 @@ extern "C" void render_objects_submit_primary_hierarchy(long *visibility_object_
     if (submit_mesh_parts)
     {
         render_objects_submit_object_mesh_parts(context, object_info, flags, submit_transparent, false, lighting_flag);
-        if (context->submit_instances)
+        if (context->instance_alpha)
             render_objects_add_instance_mesh_part(&context->mesh_parts, object_info, flags);
     }
     long child_object_index = object->first_child_object_index;
@@ -1804,7 +1804,7 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
     s_render_object_info *object_info = (s_render_object_info *)visibility;
     object_datum *object = object_get(object_info->object_index);
     const render_lighting *lighting =
-        ((s_shader_extern_info *)object_info->shader_extern_info)->instance_index != -1 ?
+        ((s_shader_extern_info *)object_info->shader_extern_info)->cinematic_sh_light_index != -1 ?
             &((s_shader_extern_info *)object_info->shader_extern_info)->lighting :
             inherited_lighting;
     bool submit_transparent = (submit_flags & 1) != 0;
@@ -1845,14 +1845,14 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
                         c_object_renderer::render_active_camo_object_context,
                         reinterpret_cast<const void *>(static_cast<intptr_t>(context_index)), active_camo_value, 0.0f);
                     render_objects_submit_active_camo_parts(context, object_info, shield_impact, lighting_flag);
-                    if (context->submit_instances)
+                    if (context->instance_alpha)
                         render_objects_add_instance_mesh_part(&context->mesh_parts, object_info, 6);
                 }
                 g_render_object_globals->contexts_added = false;
             }
         }
         else if (((submit_flags & 4) == 0 &&
-            ((s_shader_extern_info *)object_info->shader_extern_info)->instance_index != -1) || shield_impact)
+            ((s_shader_extern_info *)object_info->shader_extern_info)->cinematic_sh_light_index != -1) || shield_impact)
         {
             long context_index = c_object_renderer::add_object_render_context();
             if (context_index != -1)
@@ -1863,7 +1863,7 @@ extern "C" void render_objects_submit_special_hierarchy(long *visibility_object_
                 context->shader_extern_info = (const s_shader_extern_info *)object_info->shader_extern_info;
                 context->mesh_parts.flag = render_objects_is_first_person_object(object_info->object_index);
                 render_objects_submit_object_mesh_parts(context, object_info, flags, submit_transparent, shield_impact, lighting_flag);
-                if (context->submit_instances)
+                if (context->instance_alpha)
                     render_objects_add_instance_mesh_part(&context->mesh_parts, object_info, flags);
             }
             g_render_object_globals->contexts_added = false;
@@ -1947,7 +1947,7 @@ extern "C" void render_objects_render_shield_impact(const void *user_data, long 
     s_render_object_globals *globals = g_render_object_globals;
     const void *const *user_data_reference = &user_data;
     const s_object_render_context *context = (const s_object_render_context *)*user_data_reference;
-    rasterizer_set_shadow_stencil_ref(context->stencil_index, 0, 1, 0);
+    rasterizer_set_shadow_stencil_ref(context->model_alpha, 0, 1, 0);
     s_context_mesh_part *part = &globals->mesh_parts[user_context];
     const s_shield_impact_definition *shield;
     const s_shield_impact_definition *const *shield_override = &part->shield_impact;
@@ -2089,7 +2089,7 @@ void c_object_renderer::render_object_context_instances(
                 model_skinning_get_node_matrix(
                     render_objects_get_skinning(context_part->object_info->skinning_memory_designator),
                     instance->node_index, &node_matrix);
-                matrix4x3_compute_product(&node_matrix, &instance->matrix, &instance_matrix);
+                matrix4x3_compute_product(&node_matrix, &instance->model_transform, &instance_matrix);
                 render_objects_instance_skinning_matrix(instance_matrix.scale, &instance_matrix, instance_matrix.forward.i, &skinning_matrix);
                 render_mesh_submit_skinning(&skinning_matrix, 1);
                 unsigned long subpart_mask[2];
@@ -2151,7 +2151,7 @@ __forceinline void c_lights_view::build_simple_light_draw_list(long window, cons
     // match: 0x1745b0: const reference binding preserves the scale reload.
     const float *const &scale_address = &scale;
     render_lights_iterate_lights(this, self->user_index, window,
-        g_player_render_tuning.simple_lighting_pass,
+        g_player_render_tuning.gpu_dynamic_light_max_count,
         false, true, *scale_address, render_lights_add_simple_light);
 }
 static __forceinline void render_objects_build_lighting(
@@ -2162,7 +2162,7 @@ static __forceinline void render_objects_build_lighting(
     lights->render_target1 = surface1;
     lights->user_index = user;
     lights->depth_stencil = surface2;
-    render_lights_iterate_lights(lights, user, window, g_player_render_tuning.lighting_pass, true, false, data->exposure,
+    render_lights_iterate_lights(lights, user, window, g_player_render_tuning.cpu_dynamic_light_max_count, true, false, data->exposure,
         reinterpret_cast<void (*)(int, int, float, void *)>(&render_lights_render_light));
 }
 static __forceinline D3DSurface *render_objects_get_hdr_surface()
@@ -2223,7 +2223,7 @@ static __forceinline void render_objects_render_game_engine_player(long player_i
 }
 static __forceinline long get_mapped_player_index(long user_index)
 {
-    return player_mapping_globals->player_indices[user_index];
+    return player_mapping_globals->output_user_player_mapping[user_index];
 }
 static __forceinline void render_objects_render_game_engine(long user_index)
 {
@@ -2255,7 +2255,7 @@ static __forceinline void render_objects_render_hud_damage(long user_index)
             c_chud_persistent_user_data *const &damage_users = chud_persistent_user_data();
             const long &damage_offset = user_index * sizeof(c_chud_persistent_user_data);
             c_chud_persistent_user_data *damage_user = (c_chud_persistent_user_data *)((char *)damage_users + damage_offset);
-            chud_draw_damage_indicators_and_curvature(damage_user->m_directional_damage.entries, user_index);
+            chud_draw_damage_indicators_and_curvature(damage_user->m_directional_damage.instances, user_index);
         }
     }
 }
@@ -2376,9 +2376,9 @@ void c_player_view::render()
     c_rasterizer::begin_tiling();
     rasterizer_stipple_initialize();
     render_objects_clear_draw_counts();
-    if (g_player_render_tuning.decal_distance != 0.0f)
+    if (g_player_render_tuning.decal_fade_distance_scale != 0.0f)
     {
-        g_decal_distance_inverse = 1.0f / g_player_render_tuning.decal_distance;
+        g_decal_distance_inverse = 1.0f / g_player_render_tuning.decal_fade_distance_scale;
         c_data_iterator<s_decals_cluster_request> iterator;
         iterator.m_iterator.absolute_index = -1;
         iterator.m_iterator.index = -1;

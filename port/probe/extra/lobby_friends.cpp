@@ -138,7 +138,7 @@ void level_name(bool campaign, long map_id, char *out, unsigned long capacity)
     if (map_id != -1 &&
         levels_try_and_get_datum(campaign ? g_level_globals.map_levels : g_level_globals.multiplayer_levels, map_id,
                                  &level))
-        append_wide(out, capacity, level.display_name, NUMBEROF(level.display_name));
+        append_wide(out, capacity, level.name, NUMBEROF(level.name));
 }
 
 // What the player is doing, and how long the match has run (-1: no match).

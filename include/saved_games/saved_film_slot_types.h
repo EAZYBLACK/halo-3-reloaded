@@ -6,9 +6,9 @@ struct s_saved_film_async_state
     s_saved_film_async_state();
 
     long state;
-    long count;
-    void *memory;
-    long memory_size;
+    long reference_count;
+    void *buffer;
+    long buffer_length;
     c_async_double_buffer async_buffer;
 };
 
@@ -23,10 +23,10 @@ struct s_saved_film_slot_globals
         do
         {
             --count;
-            streams[index].state = 0;
-            streams[index].count = 0;
-            streams[index].memory = 0;
-            streams[index].memory_size = 0;
+            systems[index].state = 0;
+            systems[index].reference_count = 0;
+            systems[index].buffer = 0;
+            systems[index].buffer_length = 0;
             ++index;
         } while (count != 0);
     }
@@ -34,8 +34,8 @@ struct s_saved_film_slot_globals
 
     bool initialized;
     void *memory_blocks[1];
-    long memory_size;
-    s_saved_film_async_state streams[2];
+    long buffer_length;
+    s_saved_film_async_state systems[2];
 };
 
 

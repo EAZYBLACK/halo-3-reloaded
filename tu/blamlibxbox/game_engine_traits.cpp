@@ -47,8 +47,8 @@ struct s_multiplayer_weapon_set;
 struct s_game_engine_zone_variant_definition {
     char base[56];
     unsigned long flags;
-    short count;
-    short index;
+    short edit_mode;
+    short respawn_time;
     long traits;
 };
 struct s_game_engine_zone_variant : c_game_engine_base_variant {
@@ -193,7 +193,7 @@ static long weapon_set_name(short absolute_index, long fallback)
         if (universal != 0 && absolute_index >= 0 && absolute_index < universal->weapon_set_count) {
             s_weapon_set *entry = &universal->weapon_sets[absolute_index];
             if (entry != 0)
-                name = entry->string_id;
+                name = entry->weapon_set_name;
         }
     }
     return name;
@@ -352,7 +352,7 @@ void game_engine_base_variant_set(c_game_engine_base_variant *variant, const s_g
     game_engine_get_multiplayer_string(definition->description, (c_static_wchar_string_1024 *)&description);
     saved_game_files_initialize_metadata(
         &variant->m_metadata, -1, game_engine_index_to_saved_game_file_type(engine_type), name.get_string(), description.get_string(), 0, 0x3bc);
-    variant->m_metadata.game_engine_type = engine_type;
+    variant->m_metadata.game_engine_index = engine_type;
     variant->m_flags.set(_base_variant_flags_built_in, true);
     if (definition->miscellaneous_options.count() > 0) {
         variant->m_miscellaneous_options.set(definition->miscellaneous_options.begin());
@@ -642,13 +642,13 @@ const short k_game_engine_zone_variant_times[12] = { 0, 3, 4, 5, 6, 7, 8, 9, 10,
 extern "C" void game_engine_zone_variant_set(const s_game_engine_zone_variant_definition *definition, s_game_engine_zone_variant *variant)
 {
     game_engine_base_variant_set(variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_sandbox);
-    long count = definition->count;
+    long count = definition->edit_mode;
     if ((unsigned long)count > 1)
         variant->m_count = 0;
     else
         variant->m_count = count;
 
-    unsigned short time = k_game_engine_zone_variant_times[definition->index];
+    unsigned short time = k_game_engine_zone_variant_times[definition->respawn_time];
     if ((short)time < 0 || (short)time > 60)
         variant->m_time = 5;
     else

@@ -121,10 +121,10 @@ void game_sound_player_effects_update(float elapsed)
                         TAG_GET('jpt!', const s_damage_effect_definition, effect->definition_index);
                     const s_damage_effect_player_response *response =
                         &tag->player_responses[effect->value.effect_index];
-                    float duration = response->sound_effect.duration > minimum_duration ? response->sound_effect.duration : minimum_duration;
+                    float duration = response->sound_effect.effect_time > minimum_duration ? response->sound_effect.effect_time : minimum_duration;
                     float progress = effect->time / duration;
                     scale = response->sound_effect.function.evaluate_scalar(progress, zero);
-                    stop = effect->time > response->sound_effect.duration;
+                    stop = effect->time > response->sound_effect.effect_time;
                 }
                 break;
             case 1:

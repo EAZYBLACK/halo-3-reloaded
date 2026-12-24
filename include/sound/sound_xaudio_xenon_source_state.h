@@ -16,21 +16,21 @@ enum e_xaudio_output_speaker {
 struct s_xaudio_source_state {
     unsigned short flags;
     unsigned short status;
-    unsigned long mask;
-    long effect;
+    unsigned long xaudio2_flags;
+    long speaker_encoding;
     long samples_per_second;
     float pitch;
-    float gain;
-    s_sound_transmission_transform transform;
-    union { long c; real_decibel volume; };
-    union { long g; real_decibel unspatialized_gain; };
-    union { long j; real_decibel spatialized_gain; };
-    union { long e; real_decibel speaker_gain; };
-    union { long f; real_decibel reverb; };
-    union { long h; real_decibel left_pan; };
-    union { long i; real_decibel right_pan; };
+    float cone_rolloff_factor;
+    s_sound_transmission_transform transmission;
+    union { long c; real_decibel gain_db; };
+    union { long g; real_decibel first_person_gain_db; };
+    union { long j; real_decibel spatial_gain_db; };
+    union { long e; real_decibel direct_path_gain_db; };
+    union { long f; real_decibel reverb_gain_db; };
+    union { long h; real_decibel left_stereo_db; };
+    union { long i; real_decibel right_stereo_db; };
     long channel;
-    real_decibel_volumes outputs;
+    real_decibel_volumes override_speaker_gain_db;
 };
 typedef char xaudio_source_state_size[(sizeof(s_xaudio_source_state) == 0x58) ? 1 : -1];
 

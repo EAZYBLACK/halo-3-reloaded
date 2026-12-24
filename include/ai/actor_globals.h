@@ -7,17 +7,11 @@
 #include <stddef.h>
 
 struct s_ai_mission_critical_unit {
-    long unit_index;
-    union {
-        long source_index;
-        long object_index;
-    };
+    long object_index;
+    long character_definition_index;
     short flags;
-    short bring_forward_ticks;
-    union {
-        float bring_forward_value;
-        float time;
-    };
+    short teleport_ticks;
+    float teleport_range;
 };
 typedef s_ai_mission_critical_unit s_mission_critical;
 
@@ -29,7 +23,7 @@ struct s_ai_sound_slot {
     short pad6;
     real_point3d position;
     long time;
-    long pad24;
+    long expiration_time;
 };
 typedef char ai_sound_slot_size[(sizeof(s_ai_sound_slot) == 28) ? 1 : -1];
 
@@ -88,7 +82,7 @@ struct ai_globals_type {
     };
     union {
         long current_objective;
-        long scripted_unknown_time;
+        long infection_allowed_time;
     };
     short mounted_weapon_unit_count;
     short pad3ca;
@@ -101,7 +95,7 @@ struct ai_globals_type {
     s_ai_mission_critical_unit mission_critical[8];
     union { short current_mission_critical; s_cluster_reference pas_cluster_reference; };
     short pad47e;
-    s_game_cluster_bit_vectors pas;
+    s_game_cluster_bit_vectors bit_vectors;
 };
 
 typedef char actor_globals_size_mc[(sizeof(s_ai_mission_critical_unit) == 0x10) ? 1 : -1];
@@ -109,7 +103,7 @@ typedef char actor_globals_size_globals[(sizeof(ai_globals_type) == 0x680) ? 1 :
 
 typedef char actor_globals_cleanup_offset[((unsigned long)&((ai_globals_type *)0)->last_cleanup_time == 0x3f8) ? 1 : -1];
 
-typedef char actor_globals_pas_offset[(offsetof(ai_globals_type, pas) == 0x480) ? 1 : -1];
+typedef char actor_globals_bit_vectors_offset[(offsetof(ai_globals_type, bit_vectors) == 0x480) ? 1 : -1];
 typedef char actor_globals_sound_time_offset[(offsetof(ai_globals_type, last_player_sound_time) == 0x3f4) ? 1 : -1];
 
 typedef char actor_globals_sound_slots_offset[(offsetof(ai_globals_type, sound_slots) == 0x40) ? 1 : -1];

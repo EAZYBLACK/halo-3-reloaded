@@ -26,8 +26,8 @@ struct s_sound_source
     };
     union
     {
-        unsigned char volume_type;
-        c_enum_no_init<long, char, 0, 2> volume_mode;
+        unsigned char volume_type_value;
+        c_enum_no_init<long, char, 0, 2> volume_type;
     };
     union
     {
@@ -51,16 +51,16 @@ struct s_sound_source
     // same word as a gain. Preserve both attested interpretations.
     union
     {
-        long name;
+        long gain_db;
         real_decibel gain;
     };
     real_point3d position;
     real_quaternion orientation;
-    real_vector3d velocity;
+    real_vector3d translational_velocity;
     s_location location;
     float cylinder_height;
-    float minimum_distance;
-    float maximum_distance;
+    float override_minimum_distance;
+    float override_maximum_distance;
     unsigned short inner_cone_angle;
     unsigned short outer_cone_angle;
     real_decibel outer_cone_gain;

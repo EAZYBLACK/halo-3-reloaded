@@ -41,7 +41,7 @@
 // @address 0x1f1c10 saved_film_snippet_handle_message
 extern "C" void saved_film_snippet_handle_message(long message_a, long message_b, const void *message_c, long message_d)
 {
-    if (g_saved_film_timer_globals.timer_limit != -1 && g_saved_film_recording_globals.state != 0)
+    if (g_saved_film_timer_globals.seek_film_tick != -1 && g_saved_film_recording_globals.current_state != 0)
         saved_film_encode_game_state(message_b, message_c, message_d);
     if (game_in_progress())
         simulation_world_update_views_with_message(g_simulation_globals.world, 0, message_a, message_b);
@@ -93,7 +93,7 @@ static __forceinline bool saved_film_snippet_user_is_active(long user_index)
 {
     bool result = false;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_indices[user_index] != -1;
+        result = tls_player_mapping_globals()->output_user_player_mapping[user_index] != -1;
     return result;
 }
 
@@ -116,7 +116,7 @@ extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_
         {
             c_saved_film_director *director = saved_film_snippet_get_director(user_index);
             s_saved_film_snippet_camera *state = &states[user_index];
-            observer_clear((s_observer *)(&g_observer_globals->blocks[user_index]));
+            observer_clear((s_observer *)(&g_observer_globals->observers[user_index]));
             director->set_camera_mode(state->mode, 0.0f, 1);
             long camera_index = state->camera_index;
             director->watched_player_index = -1;
@@ -155,25 +155,25 @@ extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_
 void saved_film_snippet_finished_seek(void *finished_flag)
 {
     long tick = g_saved_film_playback_tick;
-    if (g_saved_film_timer_globals.timer_limit != -1 && g_saved_film_timer_globals.timer_limit <= tick)
+    if (g_saved_film_timer_globals.seek_film_tick != -1 && g_saved_film_timer_globals.seek_film_tick <= tick)
     {
-        long marker_index = saved_film_snippet_find_best_marker_for_tick(g_saved_film_work_globals.markers, g_saved_film_timer_globals.timer_limit, false);
+        long marker_index = saved_film_snippet_find_best_marker_for_tick(g_saved_film_work_globals.markers, g_saved_film_timer_globals.seek_film_tick, false);
         if (marker_index != -1)
             saved_film_load_game_state(marker_index);
 
         if (saved_film_is_recording())
         {
-            if (g_saved_film_recording_globals.state == 5)
+            if (g_saved_film_recording_globals.current_state == 5)
             {
-                g_saved_film_recording_globals.state = 6;
+                g_saved_film_recording_globals.current_state = 6;
                 saved_film_update_playback_speed(g_saved_film_playback_tick);
             }
             else
             {
-                if (g_saved_film_recording_globals.state == 15 &&
-                    g_saved_film_playback_tick == g_saved_film_recording_globals.first_tick)
+                if (g_saved_film_recording_globals.current_state == 15 &&
+                    g_saved_film_playback_tick == g_saved_film_recording_globals.recording_start_tick)
                 {
-                    saved_film_snippet_set_cameras_from_states(g_saved_film_recording_globals.camera_states);
+                    saved_film_snippet_set_cameras_from_states(g_saved_film_recording_globals.start_recording_director_state);
                     saved_film_reset_recording_state();
                     *(unsigned char *)finished_flag = 1;
                 }
@@ -187,28 +187,28 @@ void saved_film_snippet_finished_seek(void *finished_flag)
     }
     else
     {
-        if (g_saved_film_timer_globals.timer_pending != 0)
+        if (g_saved_film_timer_globals.desired_revert_type != 0)
         {
-            long pending_index = saved_film_find_seek_entry(g_saved_film_timer_globals.timer_pending);
+            long pending_index = saved_film_find_seek_entry(g_saved_film_timer_globals.desired_revert_type);
             if (pending_index != -1)
                 saved_film_load_game_state(pending_index);
         }
-        else if (g_saved_film_timer_globals.timer_other != -1)
+        else if (g_saved_film_timer_globals.desired_revert_index != -1)
         {
-            long other_index = g_saved_film_timer_globals.timer_other;
+            long other_index = g_saved_film_timer_globals.desired_revert_index;
             if (other_index == 0)
             {
                 g_saved_film_timer_globals.authored_camera_users.clear();
-                other_index = g_saved_film_timer_globals.timer_other;
+                other_index = g_saved_film_timer_globals.desired_revert_index;
             }
 
             bool active = false;
             if (g_saved_film_work_globals.markers[other_index].valid)
                 active = saved_film_load_game_state(other_index);
-            if (!active && !g_saved_film_timer_globals.request_pending)
+            if (!active && !g_saved_film_timer_globals.playback_aborted)
             {
-                g_saved_film_timer_globals.request_pending = true;
-                g_saved_film_timer_globals.requested_state = 13;
+                g_saved_film_timer_globals.playback_aborted = true;
+                g_saved_film_timer_globals.playback_abort_reason = 13;
             }
         }
     }
@@ -225,6 +225,6 @@ void saved_film_snippet_finished_seek(void *finished_flag)
             globals->transition_remaining = value;
         }
     }
-    g_saved_film_timer_globals.timer_pending = 0;
-    g_saved_film_timer_globals.timer_other = -1;
+    g_saved_film_timer_globals.desired_revert_type = 0;
+    g_saved_film_timer_globals.desired_revert_index = -1;
 }

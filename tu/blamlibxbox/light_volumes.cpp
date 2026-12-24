@@ -122,7 +122,7 @@ void c_light_volume_system::initialize_for_map()
 extern "C" long light_volume_system_new(unsigned char type, long effect_index, long handle, unsigned char pad8, long pad_a, long unused, unsigned char pad_1a)
 {
     long index = -1;
-    if (((s_data_array *)g_light_volume_system_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[5].limits[type].maximum_count)
+    if (((s_data_array *)g_light_volume_system_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[5].limits[type].budget)
     {
         index = ::datum_new((s_data_array *)g_light_volume_system_data);
         c_light_volume_system *system = c_light_volume_system::get(index);
@@ -220,7 +220,7 @@ static __forceinline void light_volumes_set_uninitialized(float *value)
 long c_light_volume::create(unsigned char type, long location, long definition, unsigned long seed)
 {
     long result = -1;
-    if (((s_data_array *)g_light_volume_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[7].limits[type].maximum_count)
+    if (((s_data_array *)g_light_volume_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[7].limits[type].budget)
     {
         long index = ::datum_new((s_data_array *)g_light_volume_data);
         c_light_volume *volume = c_light_volume::get(index);
@@ -381,7 +381,7 @@ void c_light_volume_system::frame_advance_all(float dt)
 extern "C" long light_volume_location_new(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value)
 {
     long index = -1;
-    if (((s_data_array *)g_light_volume_location_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[6].limits[type].maximum_count)
+    if (((s_data_array *)g_light_volume_location_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[6].limits[type].budget)
     {
         index = ::datum_new((s_data_array *)g_light_volume_location_data);
         c_light_volume_location *location = c_light_volume_location::get(index);

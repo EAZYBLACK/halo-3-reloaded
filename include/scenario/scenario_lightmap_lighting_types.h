@@ -14,15 +14,15 @@ struct s_structure_lighting_cluster {
     union { short secondary; short lightprobe_index; };
     short padding_lightprobe_index; };
 struct s_object_lighting_cluster {
-    s_tag_block unused_vertex_buffer;
-    union { short sample_index; short vertex_buffer_index; };
-    short padding_vertex_buffer_index; };
+    s_tag_block position;
+    short scenario_cubemap_index;
+    short cubemap_bitmap_index; };
 
 typedef char lighting_cluster_size[(sizeof(s_lighting_cluster) == 16) ? 1 : -1];
 typedef char structure_lighting_cluster_size[(sizeof(s_structure_lighting_cluster) == 8) ? 1 : -1];
 typedef char object_lighting_cluster_size[(sizeof(s_object_lighting_cluster) == 16) ? 1 : -1];
 typedef char lighting_cluster_samples_offset[(offsetof(s_lighting_cluster, sample_index) == 12) ? 1 : -1];
-typedef char object_lighting_cluster_samples_offset[(offsetof(s_object_lighting_cluster, sample_index) == 12) ? 1 : -1];
+typedef char object_lighting_cluster_samples_offset[(offsetof(s_object_lighting_cluster, scenario_cubemap_index) == 12) ? 1 : -1];
 // Serialized Halo 3 original-platform records. Layout corroborated by TagTool's
 // format, where each airprobe stores
 // key/fill colors at +0x14/+0x1c and coefficients at +0x24 in each airprobe.

@@ -8,13 +8,13 @@
 
 struct light_geometry {
     long type;
-    float near_distance;
-    float far_distance;
+    float frustum_near_width;
+    float frustum_height_scale;
     float field_of_view;
-    float near_width;
-    float far_width;
+    float falloff_distance;
+    float cutoff_distance;
     bool valid;
-    real_vector3d left;
+    real_vector3d basis_right;
     float origin_offset;
     real_point3d origin;
     s_light_intermediate_geometry intermediate;

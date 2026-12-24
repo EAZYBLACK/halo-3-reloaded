@@ -29,8 +29,8 @@ public:
     char queued_collision;
     float best_collision_scale;
     float queued_collision_scale;
-    unsigned char effect_state_a;
-    union { signed char effect_index_a; unsigned char looping_effect_state; };
+    unsigned char ticks_at_impulse_effect_state;
+    union { signed char looping_effect_state_signed; unsigned char looping_effect_state; };
     unsigned char ticks_at_looping_effect_state;
     signed char desired_looping_effect_state;
     unsigned char ticks_desiring_looping_effect_state;
@@ -58,7 +58,7 @@ public:
     signed char ticks_at_looping_state;
     long last_collision_effect_game_time;
     float last_collision_effect_scale;
-    union { unsigned short rigid_body_index; s_physics_model_constraint_reference constraint_reference; };
+    union { unsigned short constraint_type; s_physics_model_constraint_reference constraint_reference; };
     enum e_states { _state_collision, _state_contact, state2, _state_grinding };
     static bool included_in_impact_space(const real_point3d *, const real_vector3d *, const real_point3d *, const real_vector3d *, float *);
     static __forceinline long create(const s_contact_description *description, e_states state);

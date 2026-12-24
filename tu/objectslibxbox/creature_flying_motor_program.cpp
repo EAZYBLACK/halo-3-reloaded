@@ -73,7 +73,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object, &object->object.animation);
 		if (!object_dead)
 		{
-			unsigned short flags = object->creature.control.flags;
+			unsigned short flags = object->creature.control.control_flags;
 			control.mode = object->creature.control.animation_mode;
 			control.state = object->creature.control.animation;
 			if (flags & 1)
@@ -92,7 +92,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		if (creature->object.parent_object_index == NONE && !dead)
 		{
 			character_physics_flying_update_turning(object_index, &definition->physics.flying, &creature->creature.control.forward,
-				&creature->creature.control.throttle, 0.9f, &creature->creature.turning_amount);
+				&creature->creature.control.throttle, 0.9f, &creature->creature.bank);
 		}
 		s_character_physics_update_input_datum input;
 		s_character_physics_update_output_datum output;

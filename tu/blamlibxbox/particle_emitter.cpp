@@ -126,10 +126,10 @@ extern "C" unsigned short particle_emitter_clear_particles(c_particle_emitter *e
     emitter->m_particle_list_head = -1;
     s_particle_emitter_gpu_block *gpu =
         &((s_particle_emitter_gpu_block *)g_particle_gpu_block_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
-    unsigned short result = gpu->count;
-    particle_block_delete_element(gpu->block_index, true);
-    gpu->block_index = -1;
-    gpu->count = 0;
+    unsigned short result = gpu->particle_count;
+    particle_block_delete_element(gpu->row_head, true);
+    gpu->row_head = -1;
+    gpu->particle_count = 0;
     return result;
 }
 
@@ -266,7 +266,7 @@ static __forceinline s_particle_emitter_gpu_block *particle_emitter_gpu_get(long
 extern "C" long particle_emitter_new(unsigned char type, long location_index, long unit_index)
 {
     long result = -1;
-    if (g_particle_emitter_data->actual_count + 1 <= g_effect_budget_limits->table->blocks[23].limits[type].maximum_count)
+    if (g_particle_emitter_data->actual_count + 1 <= g_effect_budget_limits->table->blocks[23].limits[type].budget)
     {
         long index = datum_new((s_data_array *)g_particle_emitter_data);
         c_particle_emitter *emitter = particle_emitter_get(index);
@@ -280,11 +280,11 @@ extern "C" long particle_emitter_new(unsigned char type, long location_index, lo
         long source = ((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)].system_index;
         long gpu_index = datum_new(g_particle_gpu_block_data);
         s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(gpu_index);
-        gpu->source = source;
-        gpu->unit_index = unit_index;
+        gpu->system_index = source;
+        gpu->emitter_def_index = unit_index;
         gpu->emitter_index = index;
-        gpu->block_index = -1;
-        gpu->count = 0;
+        gpu->row_head = -1;
+        gpu->particle_count = 0;
         emitter->m_gpu_index = gpu_index;
         memset(&emitter->m_property_values, 255, sizeof(emitter->m_property_values));
         g_particle_emitter_type_created[type] = true;
@@ -442,7 +442,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     if (definition->is_cpu())
     {
         if ((unsigned long)(g_particle_data->actual_count + 1)
-            > (unsigned long)g_effect_budget_limits->table->blocks[24].limits[type & 0xff].maximum_count)
+            > (unsigned long)g_effect_budget_limits->table->blocks[24].limits[type & 0xff].budget)
             return;
         long index = datum_new(g_particle_data);
         if (index == -1)
@@ -463,7 +463,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
         particle = &g_particle_emitter_gpu_scratch_particle;
     }
 
-    long tag_index = particle_system->m_tag_index;
+    long tag_index = particle_system->m_definition_index;
     s_effect_definition *tag_definition = (s_effect_definition *)tag_get(0, tag_index);
     c_particle_system_definition *system_definition =
         &((c_particle_system_definition *)
@@ -586,7 +586,7 @@ extern "C" long particle_emitter_spawn_particles(c_particle_emitter *emitter, fl
         (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);
     c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->system_index)];
     // match: 0x1537f0: rotating the tag index keeps the emitter base in the first source operand of the add at 0x14383c.
-    const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, _rotl(system->m_tag_index, 0));
+    const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, _rotl(system->m_definition_index, 0));
     const c_particle_system_definition *system_definition = &(
         (const c_particle_system_definition *)((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index].particle_systems.address)
         [system->m_particle_system_definition_index];
@@ -612,7 +612,7 @@ extern "C" long particle_emitter_spawn_particles(c_particle_emitter *emitter, fl
         emitter->m_property_values.max_count = definition->m_max_count.evaluate(state_list);
         if (emitter->m_property_values.max_count > 0.0f)
         {
-            float available_count = emitter->m_property_values.max_count - (float)(long)particle_emitter_gpu_get(emitter->m_gpu_index)->count;
+            float available_count = emitter->m_property_values.max_count - (float)(long)particle_emitter_gpu_get(emitter->m_gpu_index)->particle_count;
             float accumulated_count = emitter->m_particle_accumulator;
             if (accumulated_count > available_count)
                 accumulated_count = available_count;
@@ -669,7 +669,7 @@ static __forceinline float particle_emitter_frame_floor(float value)
 
 static __forceinline const c_particle_system_definition *particle_emitter_frame_get_system_definition(const c_particle_system *system)
 {
-    const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, system->m_tag_index);
+    const s_effect_definition *effect = (const s_effect_definition *)tag_get(0, system->m_definition_index);
     return &((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index].particle_systems[system->m_particle_system_definition_index];
 }
 
@@ -799,7 +799,7 @@ extern "C" int particle_emitter_update_particles(c_particle_emitter *emitter, c_
         else
             emitter->m_flags &= 0xfff7;
     }
-    return gpu->count;
+    return gpu->particle_count;
 }
 
 c_particle_emitter_allocation_manager g_particle_emitter_allocator;

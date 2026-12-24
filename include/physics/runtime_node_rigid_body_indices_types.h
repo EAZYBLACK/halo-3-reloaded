@@ -4,7 +4,7 @@
 struct s_runtime_node_rigid_body_indices
 {
     signed char indices[64];
-    long count;
+    long rigid_body_count;
 };
 
 #endif // PHYSICS_RUNTIME_NODE_RIGID_BODY_INDICES_TYPES_H

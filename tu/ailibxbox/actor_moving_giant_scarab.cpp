@@ -62,12 +62,12 @@ void steering_control(long actor_index, long object_index, float offset, real_ve
         angle *= properties->steering_angle_scale;
     float maximum = properties->ai_max_steering_trigger_angle > 0.0f ? 0.017453292f * properties->ai_max_steering_trigger_angle : 1.5707964f;
     angle = PIN(angle, -maximum, maximum);
-    float delta = angle - actor->ground_steering.previous_steering;
+    float delta = angle - actor->hovering_turn.last_yaw_angle;
     float delta_maximum = 6.2831855f;
     if (properties->ai_max_angle_delta > 0.0f)
         delta_maximum = 0.017453292f * properties->ai_max_angle_delta;
     delta = PIN(delta, -delta_maximum, delta_maximum);
-    angle = delta + actor->ground_steering.previous_steering;
+    angle = delta + actor->hovering_turn.last_yaw_angle;
     real_vector3d direction;
     direction.i = forward->i;
     direction.j = forward->j;
@@ -75,7 +75,7 @@ void steering_control(long actor_index, long object_index, float offset, real_ve
     float cosine = scarab_cosine(angle);
     float sine = scarab_sine(angle);
     scarab_rotate_vector_about_axis(&direction, global_up3d, sine, cosine);
-    actor->ground_steering.steering = angle;
+    actor->hovering_turn.current_yaw_angle = angle;
     *result = direction;
 }
 
@@ -86,12 +86,12 @@ void stationary_steering_control(long actor_index, long object_index, real_vecto
     real_vector3d direction;
     if (actor->flags & 2)
     {
-        direction = actor->steering_vector;
+        direction = actor->moving_forced_aim_direction;
         direction.k = 0.0f;
         if (normalize3d(&direction) == 0.0f)
             direction = actor->facing_vector;
     }
-    else if (!(actor->look_mode >= 3 && actor->look_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &direction, NULL, NULL)))
+    else if (!(actor->aim_type >= 3 && actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &direction, NULL, NULL)))
     {
         direction = actor->facing_vector;
     }
@@ -103,7 +103,7 @@ void stationary_steering_control(long actor_index, long object_index, real_vecto
 
 static __forceinline bool actor_moving_giant_scarab_unit_pathfinding_is_attached(long unit_index)
 {
-    return (((unit_datum *)object_header_get(unit_index)->datum)->unit.flags400 & 1) != 0;
+    return (((unit_datum *)object_header_get(unit_index)->datum)->unit.ai_flags & 1) != 0;
 }
 
 // @address 0xd6920 ?actor_move_calculate_giant_scarab_movement@@YA?AW4e_movement_result@@JJPATreal_vector3d@@00F@Z
@@ -129,14 +129,14 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     short turn = -1;
     actor->flags &= ~0x200;
     if (iteration == 0)
-        actor->ground_steering.previous_steering = actor->ground_steering.steering;
+        actor->hovering_turn.last_yaw_angle = actor->hovering_turn.current_yaw_angle;
     real_point3d origin;
     object_get_origin(object_index, &origin);
     real_vector3d facing = actor->facing_vector;
     facing.k = 0.0f;
     if (normalize3d(&facing) == 0.0f)
         facing = *global_forward3d;
-    if (actor->path_aim)
+    if (actor->move_face_exactly)
         actor->flags |= 0x400;
     real_vector3d move = *movement;
     move.k = 0.0f;
@@ -170,7 +170,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 radius = properties->pathfinding_radius;
             actor_find_pathfinding_location(actor_index);
             pathfinding_test_pill2d_result pill_result;
-            hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body, actor->pathfinding_sector, g_sector_none, &move,
+            hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body, actor->pathfinding_sector_ref, g_sector_none, &move,
                 radius, dist, false, false, false, NULL, &pill_result);
             if (!hit && (pill_result.left_collision ^ pill_result.right_collision))
             {
@@ -203,9 +203,9 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             bool slowing = (actor->flags & 2) != 0;
             if (slowing && dist > properties->pathfinding_radius)
             {
-                float limit = actor->ground_steering.direct == 0 ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;
+                float limit = actor->hovering_turn.last_mode == 0 ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;
                 limit = PIN(limit, 0.0f, 1.0f);
-                float dot = dot_product2d(&movement->xy, &actor->steering_vector.xy);
+                float dot = dot_product2d(&movement->xy, &actor->moving_forced_aim_direction.xy);
                 dot /= dist;
                 if (dot > limit)
                     slowing = false;
@@ -217,16 +217,16 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 turn = 0;
                 if (slowing)
                 {
-                    desired_facing = actor->steering_vector;
+                    desired_facing = actor->moving_forced_aim_direction;
                     float far_distance = scarab_properties->max_anticipated_aim_radius;
                     float near_distance = scarab_properties->min_anticipated_aim_radius;
                     if (dist < far_distance && actor_path_executing(actor_index) && actor->path.valid)
                     {
                         actor_path *path = &actor->path;
                         real_point3d estimated;
-                        actor_estimate_position(actor->unit_index, 1, &path->points[path->point_index].point.point, NULL, NULL, NULL, &estimated);
+                        actor_estimate_position(actor->unit_index, 1, &path->steps[path->step_index].point.point, NULL, NULL, NULL, &estimated);
                         real_vector3d direction;
-                        if (actor->look_direction.get(actor_index, _ai_direction_mode_alignment, &estimated, &direction, NULL, NULL))
+                        if (actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, &estimated, &direction, NULL, NULL))
                         {
                             float blend = 0.0f;
                             if (dist < near_distance)
@@ -292,7 +292,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 throttle.j = PIN(throttle.j, -1.0f, 1.0f);
                 throttle.k = PIN(throttle.k, -1.0f, 1.0f);
             }
-            actor->ground_steering.direct = turn;
+            actor->hovering_turn.last_mode = turn;
         }
     }
     *desired = desired_facing;

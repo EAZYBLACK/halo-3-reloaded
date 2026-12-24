@@ -10,9 +10,9 @@ struct s_replication_entity_view_entry
 {
     c_flags<e_replication_entity_view_data_entity_flags, short, 1> flags;
     c_enum<e_replication_entity_view_state, short, 0, 6> state;
-    long id;
+    long entity_index;
     unsigned long update_mask;
-    long last_update_time;
+    long update_timestamp;
     __forceinline bool creation_sent() const { return flags.test(_creation_sent_bit); }
 };
 struct s_replication_entity_manager_view_statistics

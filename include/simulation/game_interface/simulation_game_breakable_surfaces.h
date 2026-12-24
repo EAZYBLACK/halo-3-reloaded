@@ -42,18 +42,18 @@ public:
     virtual void prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state);
 };
 
-// runtime_map_variant (+0x78) contains m_simulation_indices at +0xdf4c.
+// runtime_map_variant (+0x78) contains m_gamestate_indices at +0xdf4c.
 typedef char breakable_surface_gamestate_indices_offset[
-    (offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_simulation_indices) == 0xdfc4) ? 1 : -1];
+    (offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_gamestate_indices) == 0xdfc4) ? 1 : -1];
 
 static __forceinline long breakable_surface_group_get_gamestate_index(long group_index)
 {
-    return tls_game_engine_globals()->runtime_map_variant.m_simulation_indices[group_index];
+    return tls_game_engine_globals()->runtime_map_variant.m_gamestate_indices[group_index];
 }
 
 static __forceinline void breakable_surface_group_set_gamestate_index(long group_index, long gamestate_index)
 {
-    tls_game_engine_globals()->runtime_map_variant.m_simulation_indices[group_index] = gamestate_index;
+    tls_game_engine_globals()->runtime_map_variant.m_gamestate_indices[group_index] = gamestate_index;
 }
 
 #endif

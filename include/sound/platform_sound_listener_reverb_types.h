@@ -9,7 +9,7 @@ struct sound_environment {
     unsigned int : 32;
     short priority;
     unsigned short : 16;
-    float room, room_hf, room_rolloff, decay_time, decay_hf_ratio;
+    float room, room_intensity_hf_db, room_rolloff, decay_time, decay_hf_ratio;
     float reflections_intensity_db, reflections_delay, reverb_intensity_db, reverb_delay, diffusion, density, hf_reference;
     unsigned int : 32;
     unsigned int : 32;

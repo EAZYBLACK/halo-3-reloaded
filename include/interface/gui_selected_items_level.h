@@ -9,38 +9,38 @@ class c_gui_level_selected_item : public c_gui_simple_selected_item
 {
 public:
     __forceinline long get_special_item_type() const { return m_special_type; }
-    __forceinline long get_sort_key() const { return m_sort_key; }
+    __forceinline long get_sort_key() const { return m_campaign_id; }
     __forceinline e_map_id get_map_id() const { return m_map_id; }
     __forceinline c_gui_level_selected_item() :
         c_gui_simple_selected_item(_gui_selected_item_none, L"", L"",
             c_gui_selected_item::_special_item_type_none, _gui_selected_item_location_none, 0, 0)
     {
-        m_sort_key = -1;
+        m_campaign_id = -1;
         m_map_id = _map_id_none;
-        m_flag3 = 0;
-        m_extra = 0;
+        m_level_is_locked = 0;
+        m_insertion_point = 0;
     }
     __forceinline c_gui_level_selected_item(const c_gui_level_selected_item &other) :
         c_gui_simple_selected_item(other)
     {
-        m_sort_key = other.m_sort_key;
+        m_campaign_id = other.m_campaign_id;
         m_map_id = other.m_map_id;
-        m_flag3 = other.m_flag3;
-        m_extra = other.m_extra;
+        m_level_is_locked = other.m_level_is_locked;
+        m_insertion_point = other.m_insertion_point;
     }
     c_gui_level_selected_item(const wchar_t *name, const wchar_t *description, long campaign_id, e_map_id map_id, unsigned char locked, long special_type);
     c_gui_level_selected_item &operator=(const c_gui_level_selected_item &other);
     friend class c_gui_level_subitem_selectable_item_datasource;
     friend class c_gui_level_category_datasource;
 public:
-    long m_sort_key;
+    long m_campaign_id;
     e_map_id m_map_id;
     union
     {
-        unsigned char m_flag3;
+        unsigned char m_level_is_locked;
         bool m_locked;
     };
-    unsigned short m_extra;
+    unsigned short m_insertion_point;
 };
 
 struct s_gui_level_list_entry

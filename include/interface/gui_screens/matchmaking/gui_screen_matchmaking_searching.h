@@ -43,14 +43,14 @@ struct s_matchmaking_tips
 struct gui_screen_matchmaking_searching_tip_downloader
 {
     __forceinline gui_screen_matchmaking_searching_tip_downloader() :
-        downloader(), last_retry_count(downloader.get_retry_count()), data(0), data_size(0)
+        downloader(), last_attempt_index(downloader.get_retry_count()), last_chunk_data(0), last_data_length(0)
     {
     }
     long get_data(const s_matchmaking_tips **data);
     c_http_stored_buffer_downloader<10401> downloader;
-    long last_retry_count;
-    const s_matchmaking_tips *data;
-    unsigned long data_size;
+    long last_attempt_index;
+    const s_matchmaking_tips *last_chunk_data;
+    unsigned long last_data_length;
 };
 
 class c_gui_screen_matchmaking_searching : public c_gui_screen_widget

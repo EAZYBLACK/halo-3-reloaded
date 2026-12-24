@@ -72,7 +72,7 @@ static bool bot_classify_power_pad(long def_index, unsigned char spawn_rate_sec,
     if (!od)
         return false;
 
-    if (od->object_type == _object_type_weapon) {
+    if (od->type == _object_type_weapon) {
         const weapon_definition *wd = (const weapon_definition *)od;
         if (wd->multiplayer_weapon_type != 0)
             return false; // objective items (flag/bomb/ball) are handled by objective tasks
@@ -110,7 +110,7 @@ static bool bot_classify_power_pad(long def_index, unsigned char spawn_rate_sec,
         return true;
     }
 
-    if (od->object_type == _object_type_equipment) {
+    if (od->type == _object_type_equipment) {
         s_bot_equip_info ei = bot_classify_equipment(def_index);
         if (!ei.valid || ei.is_grenade)
             return false;
@@ -167,7 +167,7 @@ static void bot_control_discover_pads(long now_tick)
         int n_q = mv->m_number_of_placeable_object_quotas;
         if (n_q > 256) n_q = 256;
         for (int i = 0; i < n_obj; i++) {
-            const s_variant_object_datum &o = mv->objects[i];
+            const s_variant_object_datum &o = mv->m_variant_objects[i];
             if (!o.flags.test(_variant_object_placement_occupied_slot_bit) ||
                 o.flags.test(_variant_object_placement_scenario_object_removed_bit))
                 continue;
@@ -201,7 +201,7 @@ static void bot_control_discover_pads(long now_tick)
                 float val = 0.0f;
                 long interval = 3600L;
                 if (bot_classify_power_pad(obj->definition_index, 0, &kind, &val, &interval))
-                    bot_control_add_pad(obj->definition_index, obj->position, kind, val, interval);
+                    bot_control_add_pad(obj->definition_index, obj->relative_position, kind, val, interval);
             }
         }
     }
@@ -238,14 +238,14 @@ static bool bot_pad_item_present(const s_bot_power_pad &pad)
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index != NONE || obj->definition_index != pad.def_index)
             continue;
-        if (vec_dist(obj->position, pad.pos) > 2.4f)
+        if (vec_dist(obj->relative_position, pad.pos) > 2.4f)
             continue;
         if (pad.kind == _bot_pad_weapon) {
             if (!bot_weapon_has_shots((const weapon_datum *)obj))
                 continue;
         } else {
             const equipment_datum *eq = (const equipment_datum *)obj;
-            if (eq->activation_time != -1 || eq->charges_used > 0)
+            if (eq->last_use_time != -1 || eq->charges_used > 0)
                 continue;
         }
         return true;

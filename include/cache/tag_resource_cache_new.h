@@ -33,26 +33,26 @@ struct s_tag_resource_cache_external_access_wrapped_flags : public c_wrapped_fla
 
 struct s_tag_resource_cache_external_access_slot {
     short identifier;
-    unsigned short first;
-    unsigned short count;
-    unsigned short capacity;
+    unsigned short first_resource_handle_index;
+    unsigned short used_resource_handle_count;
+    unsigned short resource_handle_count;
 };
-typedef char external_access_slot_capacity_offset[(offsetof(s_tag_resource_cache_external_access_slot, capacity) == 6) ? 1 : -1];
+typedef char external_access_slot_resource_handle_count_offset[(offsetof(s_tag_resource_cache_external_access_slot, resource_handle_count) == 6) ? 1 : -1];
 struct s_tag_resource_cache_external_access_slot_owner {
     __forceinline s_tag_resource_cache_external_access_slot_owner() : flags(0) {}
     __forceinline void dispose_from_old_map()
     {
-        tag_resource_cache_external_access_data_make_invalid(table);
-        table = 0;
-        list.set_elements(0, 0);
-        m_allocator->deallocate(m_storage);
+        tag_resource_cache_external_access_data_make_invalid(page_resource_references);
+        page_resource_references = 0;
+        m_resource_handle_storage.set_elements(0, 0);
+        m_allocator->deallocate(m_allocation_base);
     }
     c_allocation_base *m_allocator;
-    void *m_storage;
-    c_wrapped_array<long> list;
-    s_data_array *table;
+    void *m_allocation_base;
+    c_wrapped_array<long> m_resource_handle_storage;
+    s_data_array *page_resource_references;
     unsigned short flags;
-    unsigned short cursor;
+    unsigned short m_next_resource_handle_index;
 };
 class c_tag_resource_cache_file_datum_handler;
 struct c_tag_resource_cache_external_access_page_data;
@@ -101,7 +101,7 @@ public:
     c_tag_resource_page_table_control_interface *m_page_table;
     c_tag_resource_runtime_listener *m_resource_listener;
     c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
-    c_tag_resource_cache_control_datum_info m_datum_info;
+    c_tag_resource_cache_control_datum_info m_cache_controller;
     unsigned long m_usage_frame_index;
     unsigned long m_update_since_demand_frame_counter;
     bool m_any_deferred_demands_pending;
@@ -110,7 +110,7 @@ public:
     bool m_can_load_all_desired_resources;
     bool m_throttle_demand_to_io;
     __forceinline void dispose_from_old_map() {
-        m_datum_info.dispose_from_old_map();
+        m_cache_controller.dispose_from_old_map();
         m_requested.set_bits((void *)0, 0);
         m_required.set_bits((void *)0, 0);
         m_predicted.set_bits((void *)0, 0);

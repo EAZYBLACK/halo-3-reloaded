@@ -267,10 +267,10 @@ void ai_globals_initialize_for_new_map()
  memset(ai_globals->last_talk_time, -1, sizeof(ai_globals->last_talk_time));
  memset(ai_globals->last_shout_time, -1, sizeof(ai_globals->last_shout_time));
  for (short index = 0; index < 8; ++index) {
-  ai_globals->mission_critical[index].unit_index = -1;
   ai_globals->mission_critical[index].object_index = -1;
-  ai_globals->mission_critical[index].time = 0.0f;
-  ai_globals->mission_critical[index].bring_forward_ticks = 0;
+  ai_globals->mission_critical[index].character_definition_index = -1;
+  ai_globals->mission_critical[index].teleport_range = 0.0f;
+  ai_globals->mission_critical[index].teleport_ticks = 0;
   ai_globals->mission_critical[index].flags = 0;
  }
  ai_globals->current_mission_critical = -1;
@@ -308,13 +308,13 @@ void ai_erase(long squad_index, bool immediately)
 // @address 0x512108 compare_releasable_inactive_squads
 extern "C" int compare_releasable_inactive_squads(const s_ai_releasable_entry *a, const s_ai_releasable_entry *b)
 {
-    long pa = a->release_index;
-    long pb = b->release_index;
+    long pa = a->last_active_time;
+    long pb = b->last_active_time;
     if (pb < pa)
         return 1;
     if (pb > pa)
         return 0;
-    return a->is_actor < b->is_actor;
+    return a->squadless_actor < b->squadless_actor;
 }
 
 
@@ -360,10 +360,10 @@ long ai_get_unit_responsible_for_damage(long object_index, bool prefer_vehicle)
  if (object_index != -1) {
   unit_datum *datum = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
   if (datum != 0) {
-   if (prefer_vehicle && datum->unit.gunner_object_index != -1) {
-    responsible_index = datum->unit.gunner_object_index;
-   } else if (datum->unit.driver_object_index != -1) {
-    responsible_index = datum->unit.driver_object_index;
+   if (prefer_vehicle && datum->unit.weapon_control_unit_index != -1) {
+    responsible_index = datum->unit.weapon_control_unit_index;
+   } else if (datum->unit.motion_control_unit_index != -1) {
+    responsible_index = datum->unit.motion_control_unit_index;
    } else {
     responsible_index = object_index;
    }
@@ -377,8 +377,8 @@ namespace {
 static __forceinline prop_view *ai_damage_prop_view_get(const prop_ref_datum *reference)
 {
     prop_view *view = 0;
-    if (reference->view_index != -1) {
-        tracking_datum *datum = datum_get<tracking_datum>(tracking_data, reference->view_index);
+    if (reference->tracking_index != -1) {
+        tracking_datum *datum = datum_get<tracking_datum>(tracking_data, reference->tracking_index);
         if (datum)
             view = (prop_view *)datum->view;
     }
@@ -535,19 +535,19 @@ void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, flo
             def.reference.marker_name = 0;
             def.values[4] = p7;
             def.values[5] = p8;
-            def.reference.definition_index = p0;
-            def.count = p1;
-            def.reference.starting_location_index = p2;
+            def.reference.character_definition_index = p0;
+            def.lifetime_ticks = p1;
+            def.reference.object_index = p2;
             def.node_index = p3;
-            def.matrix = p6;
+            def.local_transform = p6;
             def.values[0] = 0.0f;
             def.values[1] = 0.0f;
             def.values[2] = 0.0f;
             def.values[3] = 0.0f;
             def.values[6] = 0.0f;
             def.values[7] = 0.0f;
-            def.minimum_delay = ai_swarm_spawner_minimum_delay;
-            def.maximum_delay = ai_swarm_spawner_maximum_delay;
+            def.time_between_min = ai_swarm_spawner_minimum_delay;
+            def.time_between_max = ai_swarm_spawner_maximum_delay;
             short spawner = swarm_spawner_new(&def);
             if (spawner != -1) {
                 ((s_swarm_spawner *)g_swarm_spawners)[spawner].flags |= 1;
@@ -599,7 +599,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
      }
     }
     if(require_target && reference->distance>15.0f) {
-     if(!actor->target_state || actor->target_prop_index!=iterator.iterator.index) ignore=true;
+     if(!actor->fire_state || actor->target_prop_index!=iterator.iterator.index) ignore=true;
     }
     if(!ignore) {
      bool target=false;
@@ -627,7 +627,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
        if(weapon_index!=-1) {
         biped_datum *weapon=ai_unit_get_and_verify_type(weapon_index,4);
         character_weapon_properties *properties=character_weapon_properties_get(actor->character_index,weapon->object.definition_index);
-        if(properties && ((properties->flags&4) || actor_is_giant(actor) || actor->controlling_other_unit)) {
+        if(properties && ((properties->flags&4) || actor_is_giant(actor) || actor->gunner)) {
          range=range>properties->maximum_range+5.0f?range:properties->maximum_range+5.0f;
         }
        }
@@ -639,7 +639,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
        }
        else if(reference->awareness_class>=3) {
         prop_view *view=ai_damage_prop_view_get(reference);
-        if(view && distance<(actor_is_giant(actor)?50.0f:12.0f) && time-view->tracking_index<u_ai_seconds_to_ticks_round(5.0f)) {
+        if(view && distance<(actor_is_giant(actor)?50.0f:12.0f) && time-view->last_visible_time<u_ai_seconds_to_ticks_round(5.0f)) {
          if(!all_players) return actor_index;
       result=actor_index;
       *player_mask|=1<<(unsigned short)unit->unit.player_index;
@@ -736,7 +736,7 @@ extern "C" bool ai_can_resurrect_unit(long index)
   const s_ai_globals_definition *d = (const s_ai_globals_definition *)g->ai_globals.address;
   delay = d->delay; pill_radius = d->pill_radius; clump_radius = d->clump_radius; combat_radius = d->combat_radius;
  }
- if (game_time_globals->time - biped->unit.type_change_time < u_ai_seconds_to_ticks_round(delay)) {
+ if (game_time_globals->time - biped->unit.time_of_death < u_ai_seconds_to_ticks_round(delay)) {
   result = false;
  } else {
   real_point3d origin;
@@ -761,7 +761,7 @@ extern "C" bool ai_can_resurrect_unit(long index)
     clump_datum *c;
     while ((c = (clump_datum *)clump_actor_cursor_next(&it)) != 0) {
      if (c->active && game_team_is_enemy((e_game_team)biped->unit.team, (e_game_team)c->team)) {
-      float radius = c->combat_state > 0 ? combat_radius : clump_radius;
+      float radius = c->behavior_current_state > 0 ? combat_radius : clump_radius;
       float distance = distance3d(&origin, &c->position);
       if (distance < radius) {
        result = false;
@@ -813,7 +813,7 @@ long ai_release_inactive_swarms(
   bool release = true;
   if (swarm->actor_index != -1) {
    actor_datum *actor = datum_get<actor_datum>(actor_data, swarm->actor_index);
-   release = !actor->active && actor->deactivation_ticks != -1;
+   release = !actor->active && actor->last_active_time != -1;
   }
   if (release) {
    released_count++;
@@ -834,9 +834,9 @@ long ai_release_inactive_squads(
 {
  s_ai_releasable_storage *storage = (s_ai_releasable_storage *)working_memory;
  long released_count = 0;
- if (storage->released_count < storage->count) {
-  s_ai_releasable_entry *entry = &storage->entries[storage->released_count];
-  if (entry->is_actor) {
+ if (storage->next_release_index < storage->releasable_count) {
+  s_ai_releasable_entry *entry = &storage->releasable[storage->next_release_index];
+  if (entry->squadless_actor) {
    released_count++;
    actor_erase(entry->index, true);
   } else {
@@ -844,10 +844,10 @@ long ai_release_inactive_squads(
    released_count += squad->count0;
    ai_erase(entry->index, true);
   }
-  storage->released_count++;
+  storage->next_release_index++;
  }
  s_ai_releasable_storage *s = storage;
- *more_to_release = s->released_count < s->count;
+ *more_to_release = s->next_release_index < s->releasable_count;
  return released_count;
 }
 
@@ -867,14 +867,14 @@ void *ai_scratch_allocate(unsigned int size)
         {
             g_ai_scratch_buffers[i].in_use = 0;
             g_ai_scratch_buffers[i].size = buffer_size;
-            g_ai_scratch_buffers[i].address = memory + buffer_size * i;
+            g_ai_scratch_buffers[i].buffer = memory + buffer_size * i;
         }
         flags[1] = 1;
     }
     for (i = 0; i < 2; i++) {
         if (!g_ai_scratch_buffers[i].in_use) {
             g_ai_scratch_buffers[i].in_use = 1;
-            result = g_ai_scratch_buffers[i].address;
+            result = g_ai_scratch_buffers[i].buffer;
             break;
         }
     }
@@ -897,7 +897,7 @@ extern "C" void ai_unit_setup_auto_turret(long object_index, long owner_index)
         if ((bool)(_rotl(definition->flags, 19) & 1)) {
             unit->unit.team = _game_team_default;
             if (game_globals->options.game_mode == 1) {
-                long character_index = ((unit_definition *)definition)->spawned_actor.index;
+                long character_index = ((unit_definition *)definition)->automatic_spawn_character.index;
                 if (character_index != -1) {
                     s_damage_owner owner;
                     ::actor_create(object_index, character_index, -1, false);
@@ -908,7 +908,7 @@ extern "C" void ai_unit_setup_auto_turret(long object_index, long owner_index)
                     if (control != 0) {
                         s_vehicle_auto_control *auto_control = control;
                         damage_compute_damage_owner_from_object_index(owner_index, &auto_control->damage_owner);
-                        auto_control->active = 1;
+                        auto_control->damage_owner_valid = 1;
                     }
                 }
             } else {
@@ -1000,10 +1000,10 @@ static __forceinline void u_ai_actor_handle_stun(long actor_index, float stun, c
     character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
     if (vitality != 0 && stun > vitality->stun_threshold) {
         actor->stunned = true;
-        actor->stun_scale = stun;
-        actor->stun_direction = *direction;
-        if (normalize3d(&actor->stun_direction) == 0.0f)
-            actor->stun_direction = k_real_math_identity_matrix_storage.forward;
+        actor->stun_level = stun;
+        actor->stunned_vector = *direction;
+        if (normalize3d(&actor->stunned_vector) == 0.0f)
+            actor->stunned_vector = k_real_math_identity_matrix_storage.forward;
     }
 }
 // @address 0x513e20 ?ai_handle_stun@@YAXJMPBTreal_vector3d@@@Z
@@ -1247,18 +1247,18 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
         u_ai10_actor_prop_ref_iterator_new(&prop_iterator, object_index);
         while ((prop_ref = u_ai10_actor_prop_ref_iterator_next(&prop_iterator)) != 0) {
             prop_state *state;
-            if (prop_ref->owner_index != -1)
-                state = &datum_get<tracking_datum>(tracking_data, prop_ref->owner_index)->state;
+            if (prop_ref->tracking_index != -1)
+                state = &datum_get<tracking_datum>(tracking_data, prop_ref->tracking_index)->state;
             else
                 state = &datum_get<prop_datum>(prop_data, prop_ref->prop_index)->state;
             prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
             if (prop->valid)
                 continue;
-            if (state->b64)
+            if (state->dead)
                 continue;
             if (prop_ref->knowledge_state != 1)
                 continue;
-            if (state->index44 != -1)
+            if (state->vehicle_index != -1)
                 continue;
             long target_object = prop_ref->object_index;
             s_object_header *target_header = datum_get<s_object_header>(object_header_data, target_object);
@@ -1616,7 +1616,7 @@ static __forceinline void ai_effect_message_initialize(s_effect_message *message
     const effect_datum *effect = ai_effect_get(effect_index);
     const event_datum *event = ai_effect_event_get(event_index);
     message->effect_index = effect_index;
-    message->definition_index = effect->definition_index;
+    message->effect_definition_index = effect->definition_index;
     message->event_index = event_index;
     message->event_block_index = event->event_block_index;
     message->priority = limit_type;
@@ -1651,7 +1651,7 @@ static __forceinline bool ai_damage_mission_critical(long unit_index)
 {
     bool result = false;
     for (short index = 0; index < 8; ++index) {
-        if (ai_globals->mission_critical[index].unit_index == unit_index) {
+        if (ai_globals->mission_critical[index].object_index == unit_index) {
             result = true;
             break;
         }
@@ -1721,9 +1721,9 @@ bool ai_adjust_damage(long damaging_unit_index, long damaged_unit_index, s_damag
                         }
                     }
                 }
-                if (actor->damage_scale <= k_real_zero_storage)
+                if (actor->burst_damage_modifier <= k_real_zero_storage)
                     break;
-                *damage = actor->damage_scale * *damage;
+                *damage = actor->burst_damage_modifier * *damage;
                 adjusted = true;
             } while (false);
         }
@@ -1744,17 +1744,17 @@ static __forceinline squad_datum *ai_inactive_squad_next(clump_actor_cursor *ite
 }
 static __forceinline void ai_inactive_add(s_ai_releasable_storage *storage, bool actor, const long &index, const long &release_index)
 {
-    storage->entries[storage->count].is_actor = actor;
-    storage->entries[storage->count].index = index;
-    storage->entries[storage->count].release_index = release_index;
-    ++storage->count;
+    storage->releasable[storage->releasable_count].squadless_actor = actor;
+    storage->releasable[storage->releasable_count].index = index;
+    storage->releasable[storage->releasable_count].last_active_time = release_index;
+    ++storage->releasable_count;
 }
 // @address 0x512148 ?ai_find_inactive_squads@@YAXJPAEJ@Z
 void ai_find_inactive_squads(long unused, unsigned char *working_memory, long working_memory_size)
 {
     s_ai_releasable_storage *storage = (s_ai_releasable_storage *)working_memory;
-    storage->count = 0;
-    storage->released_count = 0;
+    storage->releasable_count = 0;
+    storage->next_release_index = 0;
     union {
         squad_actor_iterator actor;
         clump_actor_cursor squad;
@@ -1768,10 +1768,10 @@ void ai_find_inactive_squads(long unused, unsigned char *working_memory, long wo
         iterator.actor.active_only = false;
     }
     actor_datum *actor = ::squad_actor_iterator_next(&iterator.actor);
-    while (actor && (unsigned short)storage->count < 256) {
-        if (!actor->active && actor->deactivation_ticks != -1) {
+    while (actor && (unsigned short)storage->releasable_count < 256) {
+        if (!actor->active && actor->last_active_time != -1) {
             long actor_index = iterator.actor.index;
-            ai_inactive_add(storage, true, actor_index, actor->deactivation_ticks);
+            ai_inactive_add(storage, true, actor_index, actor->last_active_time);
         }
         actor = ::squad_actor_iterator_next(&iterator.actor);
     }
@@ -1782,12 +1782,12 @@ void ai_find_inactive_squads(long unused, unsigned char *working_memory, long wo
     }
     squad_datum *squad;
     long squad_index;
-    while ((squad = ai_inactive_squad_next(&iterator.squad, globals, squad_index)) != 0 && (unsigned short)storage->count < 256) {
+    while ((squad = ai_inactive_squad_next(&iterator.squad, globals, squad_index)) != 0 && (unsigned short)storage->releasable_count < 256) {
         if (!(squad->flags & 128) && squad->count0 > 0 && squad->last_active_time != -1)
             ai_inactive_add(storage, false, squad_index, squad->last_active_time);
     }
-    if (storage->count > 0)
-        qsort_elements(storage->entries, storage->count, sizeof(s_ai_releasable_entry),
+    if (storage->releasable_count > 0)
+        qsort_elements(storage->releasable, storage->releasable_count, sizeof(s_ai_releasable_entry),
             (bool (*)(const void *, const void *, const void *))compare_releasable_inactive_squads, 0);
 }
 
@@ -1840,12 +1840,12 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
                 unsigned long random = random_seed_next(TLS_RANDOM_SEED);
                 float random_real = (float)(random >> 16) * 1.5259022e-05f;
                 float delay = random_real * 2.0f + 3.0f;
-                if (member->attention_level <= 2) {
-                    short &ticks = member->attention_ticks;
+                if (member->glance_priority <= 2) {
+                    short &ticks = member->glance_timer;
                     ticks = (short)(long)(delay * (float)game_time_globals->ticks_per_second + 0.5f);
-                    member->attention_direction.type = 7;
-                    member->attention_direction.object_index = responsible;
-                    member->attention_level = 2;
+                    member->glance_direction.direction_type = 7;
+                    member->glance_direction.object_index = responsible;
+                    member->glance_priority = 2;
                 }
                 if (member->combat_status < 3 && member->command_index == -1)
                     ai_death_set_state(iterator.actor_index);
@@ -1861,7 +1861,7 @@ static __forceinline void ai_death_remove_dialogue(long unit_index)
     while (index != -1) {
         unit_dialogue_vocalization_record *record = ai_death_record_get(index);
         long next = record->next;
-        if (record->unit_index == unit_index && queue_remove_record(team, index))
+        if (record->speaker_unit_index == unit_index && queue_remove_record(team, index))
             record_delete(index);
         index = next;
     }
@@ -1876,7 +1876,7 @@ static __forceinline void ai_death_obsess(long unit_index)
         while (index != -1) {
             unit_dialogue_vocalization_record *record = ai_death_record_get(index);
             index = record->next;
-            record->marked_for_deletion = true;
+            record->remove = true;
         }
         multi_deletion_remove_marked(team);
         if (enabled)
@@ -1915,7 +1915,7 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
             unsigned char report = true;
             if (actor->clump_index != -1) {
                 clump_datum *clump = datum_get<clump_datum>(clump_data, actor->clump_index);
-                long close = clump->combat_state < 3 ? 1 : 0;
+                long close = clump->behavior_current_state < 3 ? 1 : 0;
                 incident = (unsigned char)close;
             }
             switch (damage_type) {
@@ -1948,7 +1948,7 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
             long prop = prop_ref_get_by_object_index(unit->unit.actor_index, responsible, false, _clump_importance_none);
             if (prop != -1) {
                 prop_ref_datum *reference = datum_get<prop_ref_datum>(prop_ref_data, prop);
-                if ((long)(reference->flags_1e & 15) == 4)
+                if ((long)(reference->visibility_and_line_of_sight & 15) == 4)
                     prop = -1;
                 else if (damage_type >= 3) {
                     if (damage_type <= 4)
@@ -1978,15 +1978,15 @@ void ai_handle_unit_effect(long unit_index, e_sound_type effect_type, e_ai_sound
     if (ai_globals->gate && unit_index != -1 && volume > 0) {
         long time = game_time_globals->time;
         unit_datum *unit = ai_effect_unit_get(unit_index);
-        if (unit->unit.sound_type >= 1 && time <= unit->unit.sound_time + (long)((float)game_time_globals->ticks_per_second + 0.5f))
+        if (unit->unit.last_unit_effect_type >= 1 && time <= unit->unit.game_time_at_last_unit_effect + (long)((float)game_time_globals->ticks_per_second + 0.5f))
             return;
         ai_sound_data sound;
         sound.volume = (short)volume;
         sound.type = 1;
         for (long i = 0; i < 6; ++i)
             sound.information_data.values[i] = 0;
-        unit->unit.sound_type = 1;
-        unit->unit.sound_time = time;
+        unit->unit.last_unit_effect_type = 1;
+        unit->unit.game_time_at_last_unit_effect = time;
         if (unit->object.object_type == 1) {
             long child_index = unit->object.first_child_object_index;
             while (child_index != -1) {
@@ -2016,7 +2016,7 @@ static __forceinline projectile_definition *ai_projectile_definition_get(long pr
 static __forceinline void ai_actor_handle_projectile_attach(long actor_index, long projectile_index)
 {
     projectile_definition *definition = ai_projectile_definition_get(projectile_index);
-    if (definition->ai_radius > 0.0f) {
+    if (definition->danger_radius > 0.0f) {
         prop_perceive(actor_index, projectile_index, 5, _prop_stimulus_bump, 1, -1, -1, -1);
         actor_dialogue_event(actor_index, 87, projectile_index, 0);
     }
@@ -2032,7 +2032,7 @@ void ai_handle_projectile_attach(long parent_index, long child_index)
         biped_datum *unit = ai_unit_get_and_verify_type(parent_index, 0x2003);
         if (unit->unit.actor_index != -1)
             ai_actor_handle_projectile_attach(unit->unit.actor_index, child_index);
-        if (definition->ai_radius > 0.0f) {
+        if (definition->danger_radius > 0.0f) {
             s_damage_owner owner = ai_projectile_get(child_index)->damage_owner;
             long owner_index = object_try_and_get_and_verify_type(owner.object_index, -1) ? owner.object_index : -1;
             c_dialogue_event event(15, parent_index, owner_index, -1, -1, 0);
@@ -2366,7 +2366,7 @@ extern "C" void ai_handle_spatial_effect(long object_index, const real_point3d *
 
 static __forceinline bool u_ai_game_is_predicted()
 {
-    unsigned char simulation = game_globals->options.simulation_type;
+    unsigned char simulation = game_globals->options.game_simulation;
     bool result = false;
     if (simulation == 4)
         result = true;
@@ -2573,11 +2573,11 @@ void ai_handle_deleted_object(long deleted_object_index)
     vehicle_datum *unit = (vehicle_datum *)ai_unit_get_and_verify_type(deleted_object_index, -1);
     short object_type = unit->object.object_type;
     for (short i = 0; i < 8; ++i) {
-        if (ai_globals->mission_critical[i].unit_index == deleted_object_index) {
-            ai_globals->mission_critical[i].unit_index = -1;
+        if (ai_globals->mission_critical[i].object_index == deleted_object_index) {
             ai_globals->mission_critical[i].object_index = -1;
-            ai_globals->mission_critical[i].time = 0.0f;
-            ai_globals->mission_critical[i].bring_forward_ticks = 0;
+            ai_globals->mission_critical[i].character_definition_index = -1;
+            ai_globals->mission_critical[i].teleport_range = 0.0f;
+            ai_globals->mission_critical[i].teleport_ticks = 0;
             ai_globals->mission_critical[i].flags = 0;
             break;
         }
@@ -2601,8 +2601,8 @@ void ai_handle_deleted_object(long deleted_object_index)
             prop_iterator.begin(tracking_data);
             while (prop_iterator.next()) {
                 tracking_datum *prop = prop_iterator.get_datum();
-                if (prop->state.object_index == deleted_object_index) {
-                    prop->state.object_index = -1;
+                if (prop->state.vehicle_index == deleted_object_index) {
+                    prop->state.vehicle_index = -1;
                     prop->state.dangerous_vehicle_driver = 0;
                     prop->state.vehicle_gunner = 0;
                 }
@@ -2652,7 +2652,7 @@ void ai_handle_deleted_object(long deleted_object_index)
             for (short i = 0; i < 150; ++i) {
                 if (sets[i].object_index == deleted_object_index) {
                     sets[i].object_index = -1;
-                    sets[i].flags = 0;
+                    sets[i].runtime_flags = 0;
                 }
             }
         }
@@ -2729,23 +2729,23 @@ void ai_globals_update()
     if (ai_globals->dialogue_suspend_level > 0)
         ai_globals->dialogue_suspend_level--;
     for (short index = 0; index < 8; index++) {
-        long unit_index = ai_globals->mission_critical[index].unit_index;
+        long unit_index = ai_globals->mission_critical[index].object_index;
         if (unit_index == -1)
             continue;
         bool forced = false;
-        long character_definition_index = ai_globals->mission_critical[index].source_index;
+        long character_definition_index = ai_globals->mission_critical[index].character_definition_index;
         biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 1);
         s_object_header *header = datum_get<s_object_header>(object_header_data, ai_globals_object_get_ultimate_parent(unit_index));
         if (!TEST_BIT(header->flags, 0)) {
             bool deactivated = true;
-            if (unit->unit.actor_index != -1 && u_ai_actor_get(unit->unit.actor_index)->deactivation_ticks == -1)
+            if (unit->unit.actor_index != -1 && u_ai_actor_get(unit->unit.actor_index)->last_active_time == -1)
                 deactivated = false;
             if (deactivated) {
                 forced = true;
                 SET_BIT(ai_globals->mission_critical[index].flags, 0, true);
                 SET_BIT(ai_globals->mission_critical[index].flags, 1, true);
-                ai_globals->mission_critical[index].bring_forward_ticks = -1;
-                ai_globals->mission_critical[index].bring_forward_value = 0.0f;
+                ai_globals->mission_critical[index].teleport_ticks = -1;
+                ai_globals->mission_critical[index].teleport_range = 0.0f;
             }
         }
         if ((bool)((unit->object.damage_flags >> 2) & 1)) {
@@ -2771,7 +2771,7 @@ void ai_globals_update()
         if (TEST_BIT(ai_globals->mission_critical[index].flags, 1) && unit->unit.actor_index != -1) {
             bool bring_forward = true;
             if (!forced) {
-                float minimum_distance = ai_globals->mission_critical[index].bring_forward_value;
+                float minimum_distance = ai_globals->mission_critical[index].teleport_range;
                 c_data_iterator<player_datum> iterator;
                 iterator.begin(player_data);
                 while (iterator.next()) {
@@ -2786,7 +2786,7 @@ void ai_globals_update()
                         float distance = normalize3d(&direction);
                         if (distance < minimum_distance) {
                             SET_BIT(ai_globals->mission_critical[index].flags, 1, false);
-                            ai_globals->mission_critical[index].bring_forward_ticks = 0;
+                            ai_globals->mission_critical[index].teleport_ticks = 0;
                             bring_forward = false;
                             break;
                         }
@@ -2800,11 +2800,11 @@ void ai_globals_update()
             }
             if (bring_forward && actor_bring_forward_to_firing_position(unit->unit.actor_index)) {
                 SET_BIT(ai_globals->mission_critical[index].flags, 1, false);
-                ai_globals->mission_critical[index].bring_forward_ticks = 0;
+                ai_globals->mission_critical[index].teleport_ticks = 0;
             }
-            if (ai_globals->mission_critical[index].bring_forward_ticks > 0) {
-                ai_globals->mission_critical[index].bring_forward_ticks--;
-                if (ai_globals->mission_critical[index].bring_forward_ticks == 0)
+            if (ai_globals->mission_critical[index].teleport_ticks > 0) {
+                ai_globals->mission_critical[index].teleport_ticks--;
+                if (ai_globals->mission_critical[index].teleport_ticks == 0)
                     SET_BIT(ai_globals->mission_critical[index].flags, 1, false);
             }
         }

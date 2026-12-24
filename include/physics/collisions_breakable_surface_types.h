@@ -6,29 +6,29 @@
 // Full cache prefix, corroborated by breakable_surfaces.cpp's s_cache_globals.
 struct collisions_breakable_surface_slot
 {
-    long time;
+    long creation_time;
     short surface_b;
     short set_index;
-    short slot_index;
-    short variant_index;
-    short record_index;
+    short structure_bsp_index;
+    short instance_geometry_index;
+    short surface_index;
     real_point3d position;
 };
 struct collisions_breakable_surface_globals
 {
-    char active;
-    char reset_pending;
+    char enabled;
+    char reset_everything_on_bsp_dispose;
     char dirty;
     char pad3;
     long next_set_index;
-    unsigned long slot_mask;
-    long next_slot;
-    long oldest_slot;
-    collisions_breakable_surface_slot slots[127];
-    c_static_array<s_breakable_surface_set, 2048> entries;
-    short default_entry_indices[16];
-    short entry_indices[16][4096];
+    unsigned long initialized_bsp_indices;
+    long impact_decal_next_index;
+    long impact_decal_last_index;
+    collisions_breakable_surface_slot impact_decals[127];
+    c_static_array<s_breakable_surface_set, 2048> breakable_surface_sets;
+    short structure_first_breakable_surface_set_index[16];
+    short instance_first_breakable_surface_set_index[16][4096];
 };
 typedef char collisions_breakable_slot_size[(sizeof(collisions_breakable_surface_slot) == 28) ? 1 : -1];
-typedef char collisions_breakable_entries_offset[(offsetof(collisions_breakable_surface_globals, entries) == 0xdf8) ? 1 : -1];
+typedef char collisions_breakable_breakable_surface_sets_offset[(offsetof(collisions_breakable_surface_globals, breakable_surface_sets) == 0xdf8) ? 1 : -1];
 #endif

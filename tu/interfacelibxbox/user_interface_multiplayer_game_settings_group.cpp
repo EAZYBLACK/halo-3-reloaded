@@ -238,8 +238,8 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
         int j;
         for (j = 0; j < group->options.count; j++) {
             const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
-            if (entry->parameter.index != -1) {
-                int *definition = (int *)tag_get(0, entry->parameter.index);
+            if (entry->value_pair_tag.index != -1) {
+                int *definition = (int *)tag_get(0, entry->value_pair_tag.index);
                 if (*definition == key) {
                     result = definition;
                     break;
@@ -249,9 +249,9 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
         if (!result) {
             for (j = 0; j < group->options.count; j++) {
                 const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
-                if (entry->category.index != -1) {
+                if (entry->subcategory_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->category.index), key);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->subcategory_tag.index), key);
                     if (result)
                         break;
                 }
@@ -260,9 +260,9 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
         if (!result) {
             for (j = 0; j < group->options.count; j++) {
                 const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
-                if (entry->template_category.index != -1) {
+                if (entry->player_trait_template_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->template_category.index), key);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->player_trait_template_tag.index), key);
                     if (result)
                         break;
                 }
@@ -291,17 +291,17 @@ const s_variant_setting_edit_reference *variant_setting_edit_reference_try_and_g
             for (long option_index = 0; option_index < edit_reference->options.count && !result; option_index++)
             {
                 const s_variant_setting_option *option = &((const s_variant_setting_option *)edit_reference->options.address)[option_index];
-                if (option->category.index != -1)
+                if (option->subcategory_tag.index != -1)
                 {
                     result = variant_setting_edit_reference_try_and_get_by_setting_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->category.index), category);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->subcategory_tag.index), category);
                     if (result)
                         break;
                 }
-                if (option->template_category.index != -1)
+                if (option->player_trait_template_tag.index != -1)
                 {
                     result = variant_setting_edit_reference_try_and_get_by_setting_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->template_category.index), category);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->player_trait_template_tag.index), category);
                     if (result)
                         break;
                 }

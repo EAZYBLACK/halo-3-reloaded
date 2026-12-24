@@ -5,8 +5,8 @@
 
 struct s_game_state_shared_lock
 {
-    c_synchronized_long lock;
-    volatile unsigned long render_thread_lock;
+    c_synchronized_long state;
+    volatile unsigned long thread_inlock_token;
 };
 
 extern "C++" c_synchronized_long g_game_state_lock;

@@ -75,7 +75,7 @@ template<class T> struct entries {
     const T &operator[](long index) const { assert(index>=0 && index<used); return data[index]; }
 };
 struct s_text_value_pair { long value; };
-struct s_object_property_definition { long name; entries<s_text_value_pair> values; };
+struct s_object_property_definition { long property_name; entries<s_text_value_pair> allowed_values; };
 struct s_object_properties_tag_block_definition { entries<s_object_property_definition> properties; } props;
 auto get_sandbox_object_property_values() { return &props; }
 struct weapon_first_person_interface_definition {};
@@ -152,7 +152,7 @@ int main() {
         *field=0;
     }
     props.properties.used=1;
-    auto &v=props.properties.data[0].values;
+    auto &v=props.properties.data[0].allowed_values;
     v.used=3;
     v.data[0].value=2; v.data[1].value=7; v.data[2].value=5;
     assert(map_variant_value_pair_get_value_index(0,7L)==1);

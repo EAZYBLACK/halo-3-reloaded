@@ -126,7 +126,7 @@ static __forceinline bool vip_game_is_predicted()
 {
     game_globals_storage *globals = tls_game_globals();
     bool result = false;
-    if (globals->options.simulation_type == 4)
+    if (globals->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -152,7 +152,7 @@ static __forceinline long vip_player_index_from_user_index(long user_index)
 {
     long player_index = NONE;
     if (user_index != NONE)
-        player_index = tls_player_mapping_globals()->player_indices[user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return player_index;
 }
 static __forceinline void vip_chud_submit_navpoint(long user_index, s_chud_navpoint *navpoint)
@@ -310,9 +310,9 @@ bool c_vip_engine::initialize_for_new_round() const
                 event.audience_player_index = -1;
                 event.cause_player_index = -1;
                 event.effect_player_index = -1;
-                event.type = 7;
+                event.event_type = 7;
                 event.effect_team_index = -1;
-                event.data_word = -1;
+                event.territory_index = -1;
                 event.event = 4;
                 event.event_quantity = 0;
                 event.cause_team_index = tls_game_engine_globals()->vip().defending_team_index;
@@ -340,23 +340,23 @@ void c_vip_engine::emit_game_start_event(long player_index) const
         event.event_quantity = 0;
         event.audience_player_index = player_index;
         event.identifier = -1;
-        event.type = 7;
+        event.event_type = 7;
         event.cause_player_index = -1;
         event.cause_team_index = -1;
         event.effect_player_index = -1;
         event.effect_team_index = -1;
-        event.data_word = -1;
+        event.territory_index = -1;
         game_engine_send_event(&event);
         if (g_game_engine_vip_variant->get_single_vip() && game_engine_get_round() == 0) {
             event.cause_team_index = -1;
-            event.type = 7;
+            event.event_type = 7;
             event.identifier = -1;
             event.cause_player_index = -1;
             event.effect_player_index = -1;
             event.effect_team_index = -1;
             event.event = 4;
             event.event_quantity = 0;
-            event.data_word = -1;
+            event.territory_index = -1;
             event.audience_player_index = player_index;
             event.cause_team_index = tls_game_engine_globals()->vip().defending_team_index;
             game_engine_send_event(&event);
@@ -451,7 +451,7 @@ void c_vip_engine::player_about_to_spawn(long player_index) const
 // 0x2ec260
 static __forceinline void game_engine_vip_initialize_event(s_game_engine_event_data *event, long subtype)
 {
-    event->type = 7;
+    event->event_type = 7;
     event->event = subtype;
     event->identifier = NONE;
     event->audience_player_index = NONE;
@@ -460,7 +460,7 @@ static __forceinline void game_engine_vip_initialize_event(s_game_engine_event_d
     event->effect_player_index = NONE;
     event->effect_team_index = NONE;
     event->event_quantity = 0;
-    event->data_word = NONE;
+    event->territory_index = NONE;
 }
 static __forceinline void game_engine_vip_increment_statistic(long player_index, long statistic)
 {
@@ -530,7 +530,7 @@ void c_vip_engine::player_just_spawned(long player_index) const
     if (player_index == NONE)
         return;
     s_game_engine_event_data event;
-    event.type = 7;
+    event.event_type = 7;
     event.event = 1;
     event.identifier = -1;
     event.audience_player_index = -1;
@@ -539,7 +539,7 @@ void c_vip_engine::player_just_spawned(long player_index) const
     event.effect_player_index = -1;
     event.effect_team_index = -1;
     event.event_quantity = 0;
-    event.data_word = -1;
+    event.territory_index = -1;
     unsigned short index = (unsigned short)player_index;
     game_engine_send_event(&event);
     game_results_statistic_increment(index, (e_game_team)player_get(index)->configuration.host.team_index, _game_results_statistic_vip_lives_as_vip, 1);
@@ -616,7 +616,7 @@ void c_vip_engine::update() const
     }
     long zero = 0;
     bool predicted = zero;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         predicted = true;
     if (predicted)
         return;
@@ -802,7 +802,7 @@ extern "C" void vip_select_next_destination_zone(unsigned char send_event)
     if (!game_engine_in_round())
         return;
     s_game_engine_event_data event;
-    event.type = 7;
+    event.event_type = 7;
     event.event = 6;
     event.identifier = -1;
     event.audience_player_index = -1;
@@ -811,7 +811,7 @@ extern "C" void vip_select_next_destination_zone(unsigned char send_event)
     event.effect_player_index = -1;
     event.effect_team_index = -1;
     event.event_quantity = 0;
-    event.data_word = -1;
+    event.territory_index = -1;
     game_engine_send_event(&event);
 }
 

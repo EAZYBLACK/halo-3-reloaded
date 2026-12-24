@@ -187,13 +187,13 @@ bool c_network_message_membership_update::decode(c_bitstream *stream, long messa
                         valid = valid && peer->properties.host_badness_rating >= 0 && peer->properties.host_badness_rating <= 100;
                         valid = valid && peer->properties.client_badness_rating >= 0 && peer->properties.client_badness_rating <= 100;
                         peer->properties.connectivity_mask = (unsigned short)stream->read_integer("peer-connectivity-mask", 16);
-                        peer->properties.probe_mask = (unsigned short)stream->read_integer("peer-probe-mask", 16);
-                        peer->properties.latency_min = stream->read_integer("peer-latency-min", 11);
+                        peer->properties.peer_to_peer_probed_mask = (unsigned short)stream->read_integer("peer-probe-mask", 16);
+                        peer->properties.latency_minimum_msec = stream->read_integer("peer-latency-min", 11);
                         peer->properties.latency_est = stream->read_integer("peer-latency-est", 11);
-                        peer->properties.latency_max = stream->read_integer("peer-latency-max", 11);
-                        valid = valid && peer->properties.latency_min >= 0 && peer->properties.latency_min <= 2000;
+                        peer->properties.latency_maximum_msec = stream->read_integer("peer-latency-max", 11);
+                        valid = valid && peer->properties.latency_minimum_msec >= 0 && peer->properties.latency_minimum_msec <= 2000;
                         valid = valid && peer->properties.latency_est >= 0 && peer->properties.latency_est <= 2000;
-                        valid = valid && peer->properties.latency_max >= 0 && peer->properties.latency_max <= 2000;
+                        valid = valid && peer->properties.latency_maximum_msec >= 0 && peer->properties.latency_maximum_msec <= 2000;
                     }
                     peer->properties.peer_properties_version_updated = stream->read_bool("values-updated");
                     if (peer->properties.peer_properties_version_updated)
@@ -264,8 +264,8 @@ bool c_network_message_membership_update::decode(c_bitstream *stream, long messa
     {
         message->private_slot_count = stream->read_integer("private-slot-count", 5);
         message->public_slot_count = stream->read_integer("public-slot-count", 5);
-        message->are_slots_locked = stream->read_bool("are-slots-locked");
-        message->request_modification = stream->read_bool("unknown-27bd");
+        message->friends_only = stream->read_bool("are-slots-locked");
+        message->are_slots_locked = stream->read_bool("unknown-27bd");
     }
     message->checksum = stream->read_integer("checksum", 32);
     valid = valid && !bitstream_overflowed(stream);
@@ -284,14 +284,14 @@ void c_network_message_peer_properties::encode(c_bitstream *stream, long message
     stream->write_bool("peer-has-hard-drive", message->properties.has_hard_drive);
     stream->write_integer("ready-hopper-id", message->properties.ready_hopper_id, 16);
     stream->write_integer("game-start-error", message->properties.game_start_error, 6);
-    stream->write_integer("estimated-downstream-bandwidth", message->properties.estimated_downstream_bandwidth, 32);
+    stream->write_integer("estimated-downstream-bandwidth", message->properties.peer_map_id, 32);
     stream->write_integer("peer-map-status", message->properties.map_status, 3);
     stream->write_integer("peer-map-progress-percentage", message->properties.map_progress_percentage, 7);
-    stream->write_integer("estimated-upstream-bandwidth", message->properties.estimated_upstream_bandwidth, 32);
-    stream->write_raw_data("data", &message->properties.bandwidth, 64);
-    stream->write_raw_data("data", &message->properties.address, 32);
-    stream->write_raw_data("data", &message->properties.online_address, 32);
-    stream->write_bool("peer-address-flag", message->properties.address_flag);
+    stream->write_integer("estimated-upstream-bandwidth", message->properties.available_multiplayer_map_mask, 32);
+    stream->write_raw_data("data", &message->properties.peer_game_instance, 64);
+    stream->write_raw_data("data", &message->properties.peer_estimated_downstream_bandwidth_bps, 32);
+    stream->write_raw_data("data", &message->properties.peer_estimated_upstream_bandwidth_bps, 32);
+    stream->write_bool("peer-address-flag", message->properties.peer_upstream_estimate_is_reliable);
     stream->write_integer("connectivity-badness-rating", message->properties.connectivity_badness_rating, 7);
     stream->write_integer("host-badness-rating", message->properties.host_badness_rating, 7);
     stream->write_integer("client-badness-rating", message->properties.client_badness_rating, 7);
@@ -318,14 +318,14 @@ bool c_network_message_peer_properties::decode(c_bitstream *stream, long message
     out->properties.has_hard_drive = stream->read_bool("peer-has-hard-drive");
     out->properties.ready_hopper_id = stream->read_integer("ready-hopper-id", 16);
     out->properties.game_start_error = stream->read_integer("game-start-error", 6);
-    out->properties.estimated_downstream_bandwidth = stream->read_integer("estimated-downstream-bandwidth", 32);
+    out->properties.peer_map_id = stream->read_integer("estimated-downstream-bandwidth", 32);
     out->properties.map_status = stream->read_integer("peer-map-status", 3);
     out->properties.map_progress_percentage = stream->read_integer("peer-map-progress-percentage", 7);
-    out->properties.estimated_upstream_bandwidth = stream->read_integer("estimated-upstream-bandwidth", 32);
-    stream->read_raw_data("data", (void *)&out->properties.bandwidth, 64);
-    read_bytes32(stream, out->properties.address.bytes);
-    read_bytes32(stream, out->properties.online_address.bytes);
-    out->properties.address_flag = stream->read_bool("peer-address-flag");
+    out->properties.available_multiplayer_map_mask = stream->read_integer("estimated-upstream-bandwidth", 32);
+    stream->read_raw_data("data", (void *)&out->properties.peer_game_instance, 64);
+    read_bytes32(stream, out->properties.peer_estimated_downstream_bandwidth_bps.bytes);
+    read_bytes32(stream, out->properties.peer_estimated_upstream_bandwidth_bps.bytes);
+    out->properties.peer_upstream_estimate_is_reliable = stream->read_bool("peer-address-flag");
     out->properties.connectivity_badness_rating = stream->read_integer("connectivity-badness-rating", 7);
     out->properties.host_badness_rating = stream->read_integer("host-badness-rating", 7);
     out->properties.client_badness_rating = stream->read_integer("client-badness-rating", 7);
@@ -515,10 +515,10 @@ void c_network_message_membership_update::encode(c_bitstream *stream, long messa
                     stream->write_integer("client-badness-rating", peer->properties.client_badness_rating, 7);
                     stream->write_integer("language", peer->properties.language, 4);
                     stream->write_integer("peer-connectivity-mask", peer->properties.connectivity_mask, 16);
-                    stream->write_integer("peer-probe-mask", peer->properties.probe_mask, 16);
-                    stream->write_integer("peer-latency-min", peer->properties.latency_min, 11);
+                    stream->write_integer("peer-probe-mask", peer->properties.peer_to_peer_probed_mask, 16);
+                    stream->write_integer("peer-latency-min", peer->properties.latency_minimum_msec, 11);
                     stream->write_integer("peer-latency-est", peer->properties.latency_est, 11);
-                    stream->write_integer("peer-latency-max", peer->properties.latency_max, 11);
+                    stream->write_integer("peer-latency-max", peer->properties.latency_maximum_msec, 11);
                 }
                 stream->write_bool("values-updated", peer->properties.peer_properties_version_updated);
                 if (peer->properties.peer_properties_version_updated)
@@ -576,8 +576,8 @@ void c_network_message_membership_update::encode(c_bitstream *stream, long messa
     {
         stream->write_integer("private-slot-count", message->private_slot_count, 5);
         stream->write_integer("public-slot-count", message->public_slot_count, 5);
-        stream->write_bool("are-slots-locked", message->are_slots_locked);
-        stream->write_bool("unknown-27bd", message->request_modification);
+        stream->write_bool("are-slots-locked", message->friends_only);
+        stream->write_bool("unknown-27bd", message->are_slots_locked);
     }
     stream->write_integer("checksum", message->checksum, 32);
 }
@@ -594,8 +594,8 @@ static __forceinline void session_membership_register_type(c_network_message_typ
     s_network_message_type_definition *type = &c->m_message_types[id];
     type->name = name;
     type->flags = flags;
-    type->minimum_size = minimum_size;
-    type->maximum_size = maximum_size;
+    type->message_size = minimum_size;
+    type->message_size_maximum = maximum_size;
     type->encode = encode;
     type->decode = decode;
     type->compare = compare;

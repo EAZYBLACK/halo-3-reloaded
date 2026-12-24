@@ -44,18 +44,18 @@
 #include "units/biped_definitions.h"
 // @address 0x39b620 biped_airborne_reset_falling_cooldown
 
-// The airborne program's state in the biped's motor program block (unit.motor_program).
+// The airborne program's state in the biped's motor program block (unit.motor_state).
 struct biped_airborne_motor_state : c_motor_program_state
 {
     short airborne_flags;
-    unsigned char falling_danger_ticks;
+    unsigned char falling_danger_counter;
     signed char airborne_ticks;
-    float blend;                                // the falling animation's playback ratio
-    float target_blend;
-    float blend_time;
-    long descent_test_count;
+    float current_arc_position;                                // the falling animation's playback ratio
+    float desired_arc_position;
+    float desired_transit_time;
+    long descending_ticks;
 };
-typedef char biped_airborne_motor_state_blend_offset[(sizeof(void *) != 4 || (offsetof(biped_airborne_motor_state, blend) == 0xc)) ? 1 : -1];
+typedef char biped_airborne_motor_state_current_arc_position_offset[(sizeof(void *) != 4 || (offsetof(biped_airborne_motor_state, current_arc_position) == 0xc)) ? 1 : -1];
 typedef char biped_airborne_motor_state_size[(sizeof(void *) != 4 || (sizeof(biped_airborne_motor_state) == 0x1c)) ? 1 : -1];
 
 // Private: biped_falling_danger (0x386188) needs this 0x68 frame storage; collision_result is 0x60.
@@ -102,7 +102,7 @@ static __forceinline bool biped_airborne_task_valid(const c_motor_task *task)
 bool biped_airborne_activate(long object_index)
 {
     biped_datum *biped = biped_airborne_object_get(object_index);
-    biped_airborne_motor_state *state = (biped_airborne_motor_state *)biped_airborne_block_get(object_index, &biped->unit.motor_program);
+    biped_airborne_motor_state *state = (biped_airborne_motor_state *)biped_airborne_block_get(object_index, &biped->unit.motor_state);
     state->airborne_flags = 0;
     state->generic_flags = 0;
     if (biped->biped.physics.m_mode != c_character_physics_component::_mode_ground)
@@ -114,16 +114,16 @@ bool biped_airborne_activate(long object_index)
     if (!(velocity.k <= 0.0001f))
     {
         blend = 0.0f;
-        state->blend = blend;
+        state->current_arc_position = blend;
     }
     else
     {
-        state->blend = 0.25f;
+        state->current_arc_position = 0.25f;
         blend = 0.5f;
     }
-    state->blend_time = blend;
-    state->descent_test_count = 0;
-    state->target_blend = blend;
+    state->desired_transit_time = blend;
+    state->descending_ticks = 0;
+    state->desired_arc_position = blend;
 
     biped = biped_airborne_object_get(object_index);
     c_motor_task *task = (c_motor_task *)biped_airborne_block_get(object_index, &biped->unit.motor_tasks);
@@ -142,7 +142,7 @@ void biped_airborne_reset_falling_cooldown(long object_index)
 static __forceinline bool biped_airborne_game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -250,7 +250,7 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
         if (requested.goals.test(_comparison_goal_field_3_bit) && (control.state == 31 || control.state == 988))
             settings.interpolation_time = 0.13333334f;
         if (control.state == 988)
-            settings.primary.m_playback_ratio = motor->blend;
+            settings.primary.m_playback_ratio = motor->current_arc_position;
         result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     return result;
@@ -310,7 +310,7 @@ void biped_falling_danger(long object_index)
     long ticks;
     if (falling)
     {
-        ticks = mover->falling_danger_ticks + 1;
+        ticks = mover->falling_danger_counter + 1;
         if (ticks >= 254)
             ticks = 254;
     }
@@ -318,8 +318,8 @@ void biped_falling_danger(long object_index)
     {
         ticks = 0;
     }
-    mover->falling_danger_ticks = (unsigned char)ticks;
-    if (mover->falling_danger_ticks >= biped_airborne_game_seconds_to_ticks_round(1.0f))
+    mover->falling_danger_counter = (unsigned char)ticks;
+    if (mover->falling_danger_counter >= biped_airborne_game_seconds_to_ticks_round(1.0f))
     {
         if (biped->biped.last_falling_communication_time == -1 ||
             (float)biped->biped.last_falling_communication_time + biped_airborne_game_seconds_to_ticks_real(5.0f) < (float)tls_game_time_globals()->time)
@@ -345,7 +345,7 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
     if (airborne)
         animation_control_data->mode = 141;
     else
-        animation_control_data->mode = unit->unit.animation_state;
+        animation_control_data->mode = unit->unit.desired_animation_seat;
     if (animation_control_data->mode != 138)
     {
         c_animation_manager *weapon_data = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
@@ -357,7 +357,7 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
             if (motor_animation_test_mode(object_index, animation_control_data->mode, weapon_class, weapon_type))
                 tested = true;
             else
-                animation_control_data->mode = unit->unit.animation_state;
+                animation_control_data->mode = unit->unit.desired_animation_seat;
         }
         if (!tested && animation_control_data->mode != 138 && !motor_animation_test_mode(object_index, animation_control_data->mode, weapon_class, weapon_type))
             animation_control_data->mode = 138;
@@ -405,50 +405,50 @@ void biped_airborne_update_moving(long object_index, s_animation_control_data *a
         if (velocity.k > k_real_epsilon)
         {
             float blend_time = velocity.k / gravity;
-            motor->target_blend = 0.5f;
+            motor->desired_arc_position = 0.5f;
             if (blend_time < 0.0f)
                 blend_time = 0.0f;
-            motor->blend_time = blend_time;
+            motor->desired_transit_time = blend_time;
         }
         else if (velocity.k < k_real_epsilon)
         {
-            if ((motor->descent_test_count & 3) == 0)
+            if ((motor->descending_ticks & 3) == 0)
             {
-                motor->target_blend = 1.0f;
+                motor->desired_arc_position = 1.0f;
                 float distance = 0.0f;
                 if (projectile_estimate_collision_along_arc(object_index, k_airborne_descent_test_duration, k_airborne_descent_test_count,
                         k_collision_test_camera, g_airborne_arc_enabled, 0, &distance))
-                    motor->blend_time = distance;
+                    motor->desired_transit_time = distance;
                 else
-                    motor->blend_time = 100.0f;
+                    motor->desired_transit_time = 100.0f;
             }
-            motor->descent_test_count++;
+            motor->descending_ticks++;
         }
         else
         {
-            motor->blend_time = 0.0f;
-            motor->descent_test_count = 0;
-            motor->target_blend = 0.5f;
+            motor->desired_transit_time = 0.0f;
+            motor->descending_ticks = 0;
+            motor->desired_arc_position = 0.5f;
         }
     }
     else
     {
-        motor->blend_time = 1.0f;
-        motor->descent_test_count = 0;
-        motor->target_blend = 0.5f;
+        motor->desired_transit_time = 1.0f;
+        motor->descending_ticks = 0;
+        motor->desired_arc_position = 0.5f;
     }
-    float duration = motor->blend_time;
-    float current = motor->blend;
-    float delta = motor->target_blend - current;
+    float duration = motor->desired_transit_time;
+    float current = motor->current_arc_position;
+    float delta = motor->desired_arc_position - current;
     float t = 1.0f;
     if (fabsf(duration) >= k_real_epsilon)
     {
         float tick = tls_game_time_globals()->tick_length;
         t = tick / duration;
         t = PIN(t, 0.0f, 1.0f);
-        motor->blend_time = MAX(duration - tick, 0.0f);
+        motor->desired_transit_time = MAX(duration - tick, 0.0f);
     }
-    motor->blend = t * delta + current;
+    motor->current_arc_position = t * delta + current;
     animation_control_data->blend_ratios[0] = 0.0f;
     animation_control_data->blend_ratios[1] = 0.0f;
     animation_control_data->secondary_states[0] = -1;

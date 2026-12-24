@@ -129,7 +129,7 @@ void c_gui_dialog_screen_widget::update(unsigned long time)
 {
     c_gui_group_widget *button_key_group = m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_button_key];
     set_text_widget_string_id(_string_id_title, m_title);
-    set_text_widget_string_id(_start_menu_string_message, m_description);
+    set_text_widget_string_id(_start_menu_string_message, m_message);
     if (button_key_group && button_key_group->m_name != m_button_key)
         gui_screen_widget_set_display_group(this, 1, m_button_key);
     gui_screen_widget_update(this, time);
@@ -183,25 +183,25 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
             if (dialog->name == dialog_name)
             {
                 m_title = dialog->title;
-                m_description = dialog->description;
-                m_description_flags = dialog->description_flags;
+                m_message = dialog->description;
+                m_dialog_flags = dialog->description_flags;
                 m_button_key = dialog->button_key ? dialog->button_key : _gui_dialog_string_default_button_key;
-                m_choices[m_choice_count] = dialog->choices[0];
-                ++m_choice_count;
+                m_item_names[m_item_name_count] = dialog->choices[0];
+                ++m_item_name_count;
                 if (dialog->choices[1])
                 {
-                    m_choices[m_choice_count] = dialog->choices[1];
-                    ++m_choice_count;
+                    m_item_names[m_item_name_count] = dialog->choices[1];
+                    ++m_item_name_count;
                 }
                 if (dialog->choices[2])
                 {
-                    m_choices[m_choice_count] = dialog->choices[2];
-                    ++m_choice_count;
+                    m_item_names[m_item_name_count] = dialog->choices[2];
+                    ++m_item_name_count;
                 }
                 if (dialog->choices[3])
                 {
-                    m_choices[m_choice_count] = dialog->choices[3];
-                    ++m_choice_count;
+                    m_item_names[m_item_name_count] = dialog->choices[3];
+                    ++m_item_name_count;
                 }
                 m_b_button_action = dialog->b_button_action;
                 set_initial_focus(_gui_dialog_string_dialog_items, dialog->initial_choice);
@@ -221,7 +221,7 @@ void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controlle
         {
             message->set_dispose_on_success_screen_index(m_dispose_on_success_screen_index);
             ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
-            m_result_sent = true;
+            m_messages_sent = true;
         }
     }
 }
@@ -229,7 +229,7 @@ void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controlle
 // @address 0x4d8ef8 ?dispose@c_gui_dialog_screen_widget@@UAAXXZ
 void c_gui_dialog_screen_widget::dispose()
 {
-    if (!m_result_sent && m_b_button_action != 0 && m_b_button_action != 1)
+    if (!m_messages_sent && m_b_button_action != 0 && m_b_button_action != 1)
     {
         long choice;
         switch (m_b_button_action - 2)
@@ -265,7 +265,7 @@ void c_gui_dialog_screen_widget::initialize_datasource()
     gui_screen_widget_initialize_datasource(this);
     void *memory = ::user_interface_malloc_tracked(sizeof(c_dialog_screen_widget_dialog_items_datasource), (char const *)(0), 0);
     c_dialog_screen_widget_dialog_items_datasource *data =
-        memory ? new (memory) c_dialog_screen_widget_dialog_items_datasource(m_choices, m_choice_count) : 0;
+        memory ? new (memory) c_dialog_screen_widget_dialog_items_datasource(m_item_names, m_item_name_count) : 0;
     if (data) {
         if (data->initialize(_gui_dialog_string_dialog_items)) {
             m_datasource[m_datasource_count] = data;
@@ -284,11 +284,11 @@ void c_gui_dialog_screen_widget::initialize_datasource()
 c_gui_dialog_screen_widget::c_gui_dialog_screen_widget(long name) :
     c_gui_screen_widget(name),
     m_title(-1),
-    m_description(-1),
+    m_message(-1),
     m_button_key(-1),
-    m_choice_count(0),
+    m_item_name_count(0),
     m_b_button_action(0),
     m_test_mode(false),
-    m_result_sent(false)
+    m_messages_sent(false)
 {
 }

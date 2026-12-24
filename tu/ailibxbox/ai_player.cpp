@@ -222,7 +222,7 @@ void ai_player_update_vehicle_boarding(long actor_index)
             short minimum_ticks = (short)ai_player_seconds_to_ticks_round(k_vehicle_boarding_minimum_seconds);
             if (state && !game_team_is_enemy((e_game_team)actor->team,
                 (e_game_team)player->configuration.host.team_index) && player->unit_index != -1 &&
-                ((short &)actor->pickup_player == -1 || (short &)actor->pickup_player == state_index) &&
+                ((short &)actor->player_index_interested_unsigned == -1 || (short &)actor->player_index_interested_unsigned == state_index) &&
                 ((unit_datum *)object_get(player->unit_index))->unit.parent_seat_index == -1)
             {
                 float approach = 0.0f;
@@ -234,7 +234,7 @@ void ai_player_update_vehicle_boarding(long actor_index)
                 real_vector3d direction;
                 vector_from_points3d(&origin, &actor->position.body, &direction);
                 float distance = normalize3d(&direction);
-                bool boarding = (short &)actor->pickup_player == state_index && actor->pickup_wait_ticks > minimum_ticks;
+                bool boarding = (short &)actor->player_index_interested_unsigned == state_index && actor->player_interested_ticks > minimum_ticks;
                 still_boarding = true;
                 if (distance > 0.0f)
                 {
@@ -254,7 +254,7 @@ void ai_player_update_vehicle_boarding(long actor_index)
                         if (relative_approach > approach)
                             approach = relative_approach;
                     }
-                    if (prop_ref_index != -1 && datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->awareness < 1)
+                    if (prop_ref_index != -1 && datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->line_of_sight < 1)
                         visible = false;
 
                     if (distance < 15.0f)
@@ -282,53 +282,53 @@ void ai_player_update_vehicle_boarding(long actor_index)
 
                     if (score > 0.0f)
                     {
-                        if ((short &)actor->pickup_player == -1 || (short &)actor->pickup_player == state_index)
+                        if ((short &)actor->player_index_interested_unsigned == -1 || (short &)actor->player_index_interested_unsigned == state_index)
                         {
-                            if ((short &)actor->pickup_player == -1)
+                            if ((short &)actor->player_index_interested_unsigned == -1)
                             {
-                                actor->pickup_wait_ticks = 0;
-                                actor->pickup_state = 0;
+                                actor->player_interested_ticks = 0;
+                                actor->player_uninterested_ticks = 0;
                             }
-                            else if (actor->pickup_state > 0)
+                            else if (actor->player_uninterested_ticks > 0)
                             {
-                                actor->pickup_state -= 2;
+                                actor->player_uninterested_ticks -= 2;
                             }
-                            (short &)actor->pickup_player = state_index;
+                            (short &)actor->player_index_interested_unsigned = state_index;
                         }
                     }
-                    else if ((short &)actor->pickup_player == state_index)
+                    else if ((short &)actor->player_index_interested_unsigned == state_index)
                     {
-                        actor->pickup_state++;
+                        actor->player_uninterested_ticks++;
                         if (approach < 0.0f)
-                            actor->pickup_state++;
-                        if (actor->pickup_state > ai_player_seconds_to_ticks_round(k_vehicle_boarding_maximum_decay_seconds) ||
-                            (actor->pickup_state > actor->pickup_wait_ticks && actor->pickup_wait_ticks < minimum_ticks))
+                            actor->player_uninterested_ticks++;
+                        if (actor->player_uninterested_ticks > ai_player_seconds_to_ticks_round(k_vehicle_boarding_maximum_decay_seconds) ||
+                            (actor->player_uninterested_ticks > actor->player_interested_ticks && actor->player_interested_ticks < minimum_ticks))
                         {
                             still_boarding = false;
                         }
                     }
 
-                    if ((short &)actor->pickup_player == state_index)
+                    if ((short &)actor->player_index_interested_unsigned == state_index)
                     {
-                        actor->pickup_wait_ticks++;
+                        actor->player_interested_ticks++;
                         if (facing > 0.8660254f && distance < 2.5f)
-                            actor->pickup_wait_ticks++;
+                            actor->player_interested_ticks++;
                     }
                 }
             }
-            if (!still_boarding && (short &)actor->pickup_player == state_index)
+            if (!still_boarding && (short &)actor->player_index_interested_unsigned == state_index)
             {
-                (short &)actor->pickup_player = -1;
-                actor->pickup_wait_ticks = 0;
-                actor->pickup_state = 0;
+                (short &)actor->player_index_interested_unsigned = -1;
+                actor->player_interested_ticks = 0;
+                actor->player_uninterested_ticks = 0;
             }
         }
     }
     else
     {
-        actor->pickup_state = 0;
-        actor->pickup_wait_ticks = 0;
-        (short &)actor->pickup_player = -1;
+        actor->player_uninterested_ticks = 0;
+        actor->player_interested_ticks = 0;
+        (short &)actor->player_index_interested_unsigned = -1;
     }
 }
 
@@ -337,10 +337,10 @@ void ai_player_update_vehicle_boarding(long actor_index)
 void ai_player_update_boarding_dialogue(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->boarding_dialogue_active != 0) {
-        if ((actor->boarding_dialogue_player_index) >= 0 && (actor->boarding_dialogue_player_index) < 4 &&
+    if (actor->player_looking_at_me != 0) {
+        if ((actor->player_looking_index) >= 0 && (actor->player_looking_index) < 4 &&
             actor->combat_status < 8) {
-            ai_player_state *state = &TLS_AI_PLAYERS[(actor->boarding_dialogue_player_index)];
+            ai_player_state *state = &TLS_AI_PLAYERS[(actor->player_looking_index)];
             long triple = 3 * TLS_GAME_TIME_GLOBALS->ticks_per_second;
             unsigned short reset = state->ticks_since_shooting;
             if (reset > triple) {
@@ -363,25 +363,25 @@ void ai_player_update_boarding_dialogue(long actor_index)
                         tag_index = definition->parent_reference.index;
                     } while (tag_index != -1);
                 }
-                short count = ++actor->boarding_dialogue_ticks;
+                short count = ++actor->player_looking_ticks;
                 if (state->player_index == -1)
                     return;
                 if (count == wait_a) {
                     actor_dialogue_event(actor_index, 85,
                         datum_get<player_datum>(player_data,
-                            TLS_AI_PLAYERS[actor->boarding_dialogue_player_index].player_index)->unit_index, 0);
+                            TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, 0);
                     return;
                 }
-                if (actor->boarding_dialogue_ticks != wait_b)
+                if (actor->player_looking_ticks != wait_b)
                     return;
                 actor_dialogue_event(actor_index, 86,
                     datum_get<player_datum>(player_data,
-                        TLS_AI_PLAYERS[actor->boarding_dialogue_player_index].player_index)->unit_index, 0);
+                        TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, 0);
                 return;
             }
         }
     }
-    actor->boarding_dialogue_ticks = 0;
+    actor->player_looking_ticks = 0;
 }
 
 struct s_dialogue_object;
@@ -498,7 +498,7 @@ extern "C" void ai_player_update()
                 prop_ref_datum *prop;
                 while ((prop = ai_player_prop_ref_iterator_next(&refs)) != 0)
                 {
-                    if ((long)(prop->flags_1e << 28) > 0x10000000)
+                    if ((long)(prop->visibility_and_line_of_sight << 28) > 0x10000000)
                         continue;
                     actor_datum *actor = &((actor_datum *)actor_data->data)[(unsigned short)prop->actor_index];
                     if (actor->unit_index == -1)
@@ -552,7 +552,7 @@ extern "C" void ai_player_update()
             vehicle_datum *vehicle = (vehicle_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit->object.parent_object_index].datum;
             real_vector3d vehicle_forward, up;
             object_get_orientation(unit->object.parent_object_index, &vehicle_forward, &up);
-            if (vehicle->unit.driver_object_index == player->unit_index &&
+            if (vehicle->unit.motion_control_unit_index == player->unit_index &&
                 ai_player_vehicle_type_supported(unit->object.parent_object_index))
             {
                 if (vehicle->vehicle.on_ground_ticks &&

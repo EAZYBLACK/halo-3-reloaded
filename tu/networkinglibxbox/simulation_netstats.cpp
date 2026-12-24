@@ -189,8 +189,8 @@ void record_runtime()
             auto *ch = g_network_observer->get_observer((e_network_observer_owner)0, i);
             if (!ch || !ch->is_established()) continue;
             ++r.peers;
-            if (r.ping_ms < ch->latency_average) r.ping_ms = ch->latency_average;
-            if (r.jitter_ms < ch->latency_deviation) r.jitter_ms = ch->latency_deviation;
+            if (r.ping_ms < ch->average_rtt_msec) r.ping_ms = ch->average_rtt_msec;
+            if (r.jitter_ms < ch->average_rtt_fast_deviation_msec) r.jitter_ms = ch->average_rtt_fast_deviation_msec;
             if (ch->receive_window.window_size()) {
                 int loss = (int)(ch->receive_window.average_values_in_window() * 1000.0f + 0.5f);
                 if (loss > r.loss_permille) r.loss_permille = loss;
@@ -322,7 +322,7 @@ void sample_peers(const c_simulation_world *world)
         if (!peer)
             continue;
         peer->seen = true;
-        long ping = channel->latency_average;
+        long ping = channel->average_rtt_msec;
         float loss = channel->receive_window.window_size() ? channel->receive_window.average_values_in_window() * 100.0f : 0.0f;
         if (!peer->counted) {
             peer->counted = true;
@@ -332,13 +332,13 @@ void sample_peers(const c_simulation_world *world)
         }
         peer->ping_last = ping;
         peer->loss_last = loss;
-        peer->jitter_last = channel->latency_deviation;
+        peer->jitter_last = channel->average_rtt_fast_deviation_msec;
         if (peer->jitter_last > peer->game_jitter_worst) peer->game_jitter_worst = peer->jitter_last;
         if (loss >= 5.0f) peer->high_loss_samples++;
         peer->loss_sum += loss;
         peer->loss_samples++;
         if (ping > peer->ping_worst) peer->ping_worst = ping;
-        if (channel->latency_deviation > peer->jitter_worst) peer->jitter_worst = channel->latency_deviation;
+        if (channel->average_rtt_fast_deviation_msec > peer->jitter_worst) peer->jitter_worst = channel->average_rtt_fast_deviation_msec;
         if (loss > peer->loss_worst) peer->loss_worst = loss;
         if (ping > peer->game_ping_worst) peer->game_ping_worst = ping;
         if (loss > peer->game_loss_worst) peer->game_loss_worst = loss;

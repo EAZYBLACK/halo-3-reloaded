@@ -261,7 +261,7 @@ void c_gui_screen_download_widget::dispose()
 // @address 0x4d8340 ?get_selected_item_title@c_gui_screen_download_widget@@UAAPA_WPA_WJ@Z
 wchar_t *c_gui_screen_download_widget::get_selected_item_title(wchar_t *output, long capacity)
 {
-    return ustrnzcpy(output, m_description.metadata.name, capacity);
+    return ustrnzcpy(output, m_description.metadata.display_name, capacity);
 }
 
 // @address 0x4d8350 ?get_selected_item_description@c_gui_screen_download_widget@@UAAPA_WPA_WJ@Z

@@ -557,7 +557,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                     || (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10 && (map = status->details.map_id,
                         levels_try_and_get_datum(g_level_globals.multiplayer_levels, map, &level))))
                     {
-                    value->set(level.display_name);
+                    value->set(level.name);
                     result = true;
                 }
             }
@@ -661,7 +661,7 @@ static __forceinline void gui_game_browser_available_squads_dispose()
         g_network_search_globals.reference_count = g_network_search_globals.reference_count - 1;
         if (g_network_search_globals.reference_count <= 0) {
             network_search_end();
-            g_network_search_globals.maximum = 0;
+            g_network_search_globals.maximum_sessions = 0;
             g_network_search_globals.allocator = 0;
         }
         g_user_interface_network_search_started = 0;
@@ -673,7 +673,7 @@ static __forceinline long gui_game_browser_available_squads_first()
 {
     long result = -1;
     if (g_user_interface_network_search_started) {
-        long count = g_network_search_globals.count;
+        long count = g_network_search_globals.available_sessions_count;
         for (long i = 0; i < count; i++) {
             if (network_search_session(i)) {
                 result = i;
@@ -761,9 +761,9 @@ static __forceinline void gui_game_browser_squads_initialize(e_controller_index 
 {
     s_available_squad_globals *g = &g_network_search_globals;
     if (g->reference_count <= 0) {
-        g->maximum = 25;
-        g->flags = search_flags;
-        g->active = upcoming != 0;
+        g->maximum_sessions = 25;
+        g->squad_search_flags = search_flags;
+        g->search_category = upcoming != 0;
         g->allocator = &g_user_interface_allocation;
     }
     bool started = network_search_begin(controller_index);
@@ -878,7 +878,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
                 const s_network_squad_status_data *status = user_interface_available_squad_get_status(squad_index);
                 if (status != 0 && games->get_player_appearance(element_handle, &appearance)) {
                     bool team_flag;
-                    if (status->details.teams_enabled != 0) {
+                    if (status->details.game_has_teams != 0) {
                         team_flag = true;
                         if (status->details.kind == 4)
                             team_flag = false;

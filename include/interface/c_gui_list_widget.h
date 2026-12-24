@@ -34,12 +34,12 @@ struct s_runtime_list_widget_definition : s_runtime_core_widget_definition {
     long skin_index;                        // use: tag index, -1 when none
     long rows;                              // use: rows of a grid list (0 or 1: a plain list)
     s_tag_block list_items;                 // use: passed to create_and_add_child_list_item_widgets
-    long more_items_preceeding_bitmap_index; // use: tag index of the "more items above" bitmap widget
-    long more_items_following_bitmap_index;  // use: tag index of the "more items below" bitmap widget
+    long previous_indicator_bitmap_reference_index; // use: tag index of the "more items above" bitmap widget
+    long next_indicator_bitmap_reference_index;  // use: tag index of the "more items below" bitmap widget
 
     __forceinline s_runtime_list_widget_definition()
-        : datasource(0), skin_index(-1), rows(0), list_items(), more_items_preceeding_bitmap_index(-1),
-          more_items_following_bitmap_index(-1) {
+        : datasource(0), skin_index(-1), rows(0), list_items(), previous_indicator_bitmap_reference_index(-1),
+          next_indicator_bitmap_reference_index(-1) {
         list_items.count = 0;
         list_items.address = 0;
     }

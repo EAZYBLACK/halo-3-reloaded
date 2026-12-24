@@ -729,7 +729,7 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
     {
         weapon_datum *weapon = (weapon_datum *)
             object_get_and_verify_type(weapon_index, 4);
-        long unit_index = weapon->item.unit_object_index;
+        long unit_index = weapon->item.inventory_unit_index;
         const weapon_definition *definition = (const weapon_definition *)tag_get('weap', weapon->definition_index);
         if (unit_index != -1)
         {
@@ -746,7 +746,7 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
                     if (manager.reset_graph(interface->first_person_animations.index, -1, true))
                     {
                         long weapon_class = _string_id_current;
-                        long dual_wield_unit_index = weapon->item.unit_object_index;
+                        long dual_wield_unit_index = weapon->item.inventory_unit_index;
                         if (dual_wield_unit_index != -1 && first_person_weapons_unit_is_dual_wielding(dual_wield_unit_index))
                             weapon_class = _string_id_dual;
                         result = animation_manager_get_auxilary_animation(&manager, weapon_class, _string_id_current, animation);
@@ -836,12 +836,12 @@ bool first_person_weapon_set_state(long user_index, long slot_index, long state,
                     state = -1;
                 break;
             case _string_id_overheating:
-                if (((short)definition->reload_interrupt_mode == 3 || (short)definition->reload_interrupt_mode == 7) &&
+                if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) &&
                     current_state == _string_id_fire_2 && !finished)
                     state = -1;
                 break;
             case _string_id_overcharged:
-                if (definition->reload_interrupt_mode == 7 && current_state == _string_id_fire_1)
+                if (definition->weapon_type == 7 && current_state == _string_id_fire_1)
                     state = -1;
                 break;
             case _string_id_light_off:
@@ -861,7 +861,7 @@ bool first_person_weapon_set_state(long user_index, long slot_index, long state,
                     state = -1;
                 break;
             case _string_id_idle:
-                if (definition->reload_interrupt_mode == 7 &&
+                if (definition->weapon_type == 7 &&
                     (current_state == _string_id_throw_grenade || current_state == _string_id_throw_overheated) && !finished)
                     state = -1;
                 if ((current_state == _string_id_fire_1 || current_state == _string_id_fire_2 ||
@@ -1268,7 +1268,7 @@ void first_person_weapon_next_state(long user_index, long slot_index)
         if (weapon->state_timer > 0)
             return;
         next = _string_id_idle;
-        if (((short)definition->reload_interrupt_mode == 3 || (short)definition->reload_interrupt_mode == 7) && state == _string_id_fire_2) {
+        if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) && state == _string_id_fire_2) {
             next = _string_id_overheated;
             break;
         }
@@ -1575,7 +1575,7 @@ extern "C" void first_person_weapon_handle_animation_event(long user_index, cons
         {
             if (event->event_type == 1)
             {
-                long sound_index = event->definition_index;
+                long sound_index = event->event_tag_index;
 #if !defined(_XBOX) || defined(__clang__)
                 // PC: a Campaign bot's own first-person sounds are not played (game/campaign_bots_hooks.h).
                 if (campaign_bot_user(user_index))
@@ -1584,7 +1584,7 @@ extern "C" void first_person_weapon_handle_animation_event(long user_index, cons
                 if (sound_index != -1)
                 {
                     bool play = true;
-                    if (((event->flags >> (6)) & 1))
+                    if (((event->event_flags >> (6)) & 1))
                     {
                         weapon_datum *weapon_data = (weapon_datum *)
                             object_get_and_verify_type(weapon_index, _object_mask_weapon);
@@ -1603,7 +1603,7 @@ extern "C" void first_person_weapon_handle_animation_event(long user_index, cons
             }
             if (event->event_type == 2)
             {
-                long effect_index = event->definition_index;
+                long effect_index = event->event_tag_index;
                 if (effect_index != -1)
                 {
                     s_damage_owner owner;
@@ -1744,7 +1744,7 @@ static __forceinline void first_person_weapons_matrix4x3_translation(real_matrix
 }
 static __forceinline void first_person_weapons_compute_view_offset_matrix(long user_index, real_matrix4x3 *view_matrix)
 {
-    const s_player_block *observer = &g_observer_globals->blocks[user_index];
+    const s_player_block *observer = &g_observer_globals->observers[user_index];
     float tangent = tan(0.5f * observer->camera_result.vertical_field_of_view);
     float yaw = atan(0.0f);
     float pitch = atan(tangent * observer->view_offset.vertical);
@@ -1840,7 +1840,7 @@ void first_person_weapon_build_node_matrices(long user_index, long slot_index)
                         weapon->extra_channels[0].apply_weighted_node_orientations(NULL, ratio, NULL, weapon->node_count, orientations, NULL, 0);
                     if ((&weapon->extra_channels[1])->valid())
                         weapon->extra_channels[1].apply_weighted_node_orientations(
-                            NULL, ratio * (0.5f + weapon_object->jitter), NULL, weapon->node_count, orientations, NULL, 0);
+                            NULL, ratio * (0.5f + weapon_object->overcharged), NULL, weapon->node_count, orientations, NULL, 0);
 
                     bool blend_screen_applied = false;
                     if (weapon->ids[0].valid() && animation_manager->setup_animation_channel_by_index(&channel, weapon->ids[0], 0))
@@ -1922,11 +1922,11 @@ void first_person_weapon_build_node_matrices(long user_index, long slot_index)
             if (weapon->ids[2].valid() && first_person_weapons_internal_setup_animation_channel_by_index(animation_manager, &channel, weapon->ids[2], 0))
             {
                 const c_model_animation *animation = first_person_weapons_channel_get_animation((const c_animation_channel *)&channel);
-                if (weapon_tag->reload_interrupt_mode == 2 && (animations->current.state == _string_id_reload_empty ||
+                if (weapon_tag->weapon_type == 2 && (animations->current.state == _string_id_reload_empty ||
                     animations->current.state == _string_id_reload_full))
                 {
                     short frame = weapon_object->magazines[0].rounds_loaded;
-                    short ticks = weapon_object->magazines[0].ticks_total - weapon_object->magazines[0].ticks;
+                    short ticks = weapon_object->magazines[0].original_time - weapon_object->magazines[0].state_timer;
                     if (ticks >= 44)
                     {
                         const s_weapon_magazine_definition *magazine = TAG_BLOCK_GET_ELEMENT(&weapon_tag->magazines, 0, s_weapon_magazine_definition);
@@ -2392,12 +2392,12 @@ void first_person_weapon_update(long user_index)
             const weapon_definition *definition = TAG_GET('weap', const weapon_definition, weapon->definition_index);
             if (definition->movement_acceleration != 0.0f)
                 movement_acceleration = definition->movement_acceleration;
-            if (definition->movement_deceleration != 0.0f)
-                movement_deceleration = definition->movement_deceleration;
+            if (definition->first_person_movement_max_velocity != 0.0f)
+                movement_deceleration = definition->first_person_movement_max_velocity;
             if (definition->turning_acceleration != 0.0f)
                 turning_acceleration = definition->turning_acceleration;
-            if (definition->turning_deceleration != 0.0f)
-                turning_deceleration = definition->turning_deceleration;
+            if (definition->first_person_turning_max_velocity != 0.0f)
+                turning_deceleration = definition->first_person_turning_max_velocity;
         }
         real_update_smooth_value(&first_person->movement_yaw, &first_person->movement_yaw_velocity, unit->unit.throttle.i,
             first_person_weapons_tick_length(), movement_acceleration, movement_deceleration, -1.0f, 1.0f, false);
@@ -2508,7 +2508,7 @@ void first_person_weapon_update(long user_index)
                         manager->setup_animation_channel_by_parallel_impulse(&weapon->extra_channels[1], weapon_class,
                             _string_id_current, _string_id_overcharged_jitter, 31);
                         float time = ((c_animation_channel *)&weapon->extra_channels[1])->m_frame_position * (1.0f / 30.0f);
-                        time += (weapon_data->jitter + 1.0f) * game_time_globals->tick_length * 2.0f;
+                        time += (weapon_data->overcharged + 1.0f) * game_time_globals->tick_length * 2.0f;
                         time = (float)fmod(time, ((c_channel_base *)&weapon->extra_channels[1])->get_authored_duration());
                         weapon->extra_channels[1].set_frame_position(time * first_person_weapons_authored_rate);
                     }

@@ -43,14 +43,14 @@ class c_chud_navpoint_manager
 public:
     struct s_managed_navpoint
     {
-        long id;
-        long arrow_index;
-        long icon_index;
+        long navpoint_identifier;
+        long arrow_type;
+        long icon_type;
         long color_type;
         unsigned long flags;
         float alpha;
         wchar_t text[4];
-        real_point3d position;
+        real_point3d position_worldspace;
         bool valid;
         long last_valid_tick;
         float scale;
@@ -61,7 +61,7 @@ public:
     };
     void submit_navpoint(s_chud_navpoint *navpoint);
     s_managed_navpoint navpoints[20];
-    long selected_player_index;
+    long named_player_index;
     wchar_t named_player_name[17];
     float name_theta;
     float named_player_name_width;
@@ -80,7 +80,7 @@ public:
     {
         for (long i = 0; i < 20; i++)
             navpoints[i].valid = false;
-        selected_player_index = -1;
+        named_player_index = -1;
         named_player_managed_navpoint_index = -1;
         cached_arbiter_unit_index = -1;
         scripted_navpoint_count = 0;

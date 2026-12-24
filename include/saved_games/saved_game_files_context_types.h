@@ -4,9 +4,9 @@
 struct s_saved_game_files_context
 {
     long user_index;
-    const wchar_t *first_string;
-    const wchar_t *second_string;
-    const wchar_t *third_string;
+    const wchar_t *map_variant_name;
+    const wchar_t *game_variant_name;
+    const wchar_t *campaign_map_name;
     long campaign_difficulty;
 };
 

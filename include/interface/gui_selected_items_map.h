@@ -87,7 +87,7 @@ public:
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_string_id_value(long context, long string_id, long *result);
     virtual const c_gui_selected_item *get_gui_selected_item(long index) const;
-    __forceinline long item_count() const { return m_selected_item_count; }
+    __forceinline long item_count() const { return m_map_count; }
     __forceinline const c_gui_map_selected_item *item_at(long index) const { return &m_entries[index]; }
     long is_enumerating();
     void cancel();
@@ -109,7 +109,7 @@ public:
 protected:
     long m_map_id;
     c_gui_map_selected_item m_entries[151];
-    long m_selected_item_count;
+    long m_map_count;
     long m_controller_index;
     unsigned char m_enumeration_complete;
     s_gui_map_saved_game_queue m_queue;

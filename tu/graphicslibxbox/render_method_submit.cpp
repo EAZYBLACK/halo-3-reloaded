@@ -98,7 +98,7 @@
 #include "rasterizer/rasterizer_shader_tag_types.h"
 #include "cseries/pointer_utilities.h"
 #include "rasterizer/xenon/d3d_vertex_shader.h"
-struct s_rm_category_dependency { long category; s_tag_block shaders; };
+struct s_rm_category_dependency { long category; s_tag_block category_options; };
 struct s_render_method_submit_declaration
 {
     long position;
@@ -442,9 +442,9 @@ extern "C" void render_method_submit_set_extern_info(long structure_bsp_index, v
     const s_shader_extern_info *extern_info = (const s_shader_extern_info *)shader_extern_info;
     if (extern_info)
     {
-        render_method_submit_set_data_from_extern(extern_info->cubemap_sample.m_blend_factor, structure_bsp_index, invalid_cluster_reference_get(), -1,
-            extern_info->cubemap_sample.m_current.cluster_reference, extern_info->cubemap_sample.m_current.next_cubemap_index,
-            extern_info->cubemap_sample.m_last.cluster_reference, extern_info->cubemap_sample.m_last.next_cubemap_index, 0,
+        render_method_submit_set_data_from_extern(extern_info->cubemap_state.m_blend_factor, structure_bsp_index, invalid_cluster_reference_get(), -1,
+            extern_info->cubemap_state.m_current.cluster_reference, extern_info->cubemap_state.m_current.bitmap_index,
+            extern_info->cubemap_state.m_last.cluster_reference, extern_info->cubemap_state.m_last.bitmap_index, 0,
             &extern_info->change_colors, extern_info->context, extern_info->context_interface);
     }
     else
@@ -746,7 +746,7 @@ const c_rasterizer_compiled_pixel_shader *c_render_method::get_compiled_pixel_sh
     {
         const s_rm_category_dependency *dependency = (const s_rm_category_dependency
             *)tag_block_get_element_with_size(&global_entry_point->category_dependency, 0, sizeof(s_rm_category_dependency));
-        const long *option = (const long *)tag_block_get_element_with_size(&dependency->shaders,
+        const long *option = (const long *)tag_block_get_element_with_size(&dependency->category_options,
             (short)this->get_selected_option((short)dependency->category), sizeof(long));
         shader_index = *option;
     }
@@ -1236,19 +1236,19 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
             (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4),
             (c_rasterizer::e_sampler_address_mode)address_mode);
         c_rasterizer::set_sampler_filter_mode(sampler, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
-        if (!render_method_submit_set_dynamic_texture(0, sampler, texture->type))
+        if (!render_method_submit_set_dynamic_texture(0, sampler, texture->extern_texture_mode))
         {
             long bitmap_index = texture->bitmap.index;
             if (bitmap_index != -1)
             {
                 const bitmap_group *bitmap =
                     (const bitmap_group *)tag_get('bitm', bitmap_index);
-                long frame = texture->index > 0 ? texture->index : 0;
+                long frame = texture->bitmap_index > 0 ? texture->bitmap_index : 0;
                 long maximum = bitmap->bitmaps.count - 1;
                 render_method_submit_set_texture(
-                    sampler, bitmap_index, frame < maximum ? (texture->index > 0 ? texture->index : 0) : maximum);
+                    sampler, bitmap_index, frame < maximum ? (texture->bitmap_index > 0 ? texture->bitmap_index : 0) : maximum);
             }
-            else if (texture->type)
+            else if (texture->extern_texture_mode)
             {
                 long globals_index = global_game_globals->rasterizer_globals_ref.index;
                 const c_rasterizer_globals *globals = globals_index != -1
@@ -1396,19 +1396,19 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
         for (const auto &route : plan.ranges[_binding_texture])
         {
             const s_render_method_texture *texture = &textures[route.source];
-            if (texture->type)
+            if (texture->extern_texture_mode)
             {
                 long sampler = route.destination + route.sampler_offset;
                 c_rasterizer::x_last_sampler_textures[sampler] = -1;
-                if (!render_method_submit_set_dynamic_texture(0, sampler, texture->type))
+                if (!render_method_submit_set_dynamic_texture(0, sampler, texture->extern_texture_mode))
                 {
                     long bitmap_index = texture->bitmap.index;
                     if (bitmap_index != -1)
                     {
                         const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, bitmap_index);
-                        long frame = texture->index > 0 ? texture->index : 0;
+                        long frame = texture->bitmap_index > 0 ? texture->bitmap_index : 0;
                         long maximum = bitmap->bitmaps.count - 1;
-                        render_method_submit_set_texture(sampler, bitmap_index, frame < maximum ? (texture->index > 0 ? texture->index : 0) : maximum);
+                        render_method_submit_set_texture(sampler, bitmap_index, frame < maximum ? (texture->bitmap_index > 0 ? texture->bitmap_index : 0) : maximum);
                     }
                     else
                     {
@@ -1559,7 +1559,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_rasterizer_xenon_m
     for (const auto &route : plan.ranges[_binding_texture])
     {
         const long sampler = route.destination + route.sampler_offset;
-        if (textures[route.source].type)
+        if (textures[route.source].extern_texture_mode)
         {
             *texture_mask |= 1 << sampler;
             if ((rasterizer_entry->flags & 0x3800000) == 0)
@@ -1924,8 +1924,8 @@ static __forceinline long render_method_submit_allocate_constant()
 }
 static __forceinline long render_method_submit_get_frame(const s_render_method_texture *texture)
 {
-    if (texture->index > 0)
-        return texture->index;
+    if (texture->bitmap_index > 0)
+        return texture->bitmap_index;
     return 0;
 }
 // @address 0x46e9b0 render_method_submit_set_staged_constants
@@ -1969,7 +1969,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
             unsigned long filter = texture->filter_mode;
             if (filter <= 7)
                 rasterizer_device_set_sampler_filter_modes(g_command_buffer_device, sampler, filter, filter);
-            if (render_method_submit_set_dynamic_texture(g_command_buffer_device, sampler, texture->type) == 0)
+            if (render_method_submit_set_dynamic_texture(g_command_buffer_device, sampler, texture->extern_texture_mode) == 0)
             {
                 if (texture->bitmap.index != -1)
                 {
@@ -1984,7 +1984,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                 }
                 else
                 {
-                    if (texture->type != 0)
+                    if (texture->extern_texture_mode != 0)
                     {
                         long globals_index = global_game_globals->rasterizer_globals_ref.index;
                         const c_rasterizer_globals *globals;
@@ -2150,15 +2150,15 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
                 {
                 case _render_method_extern_object_emblem_color_background:
                     color_index = g_emblem_render_info.background_color;
-                    alpha = (g_emblem_render_info.flags & 1) ? 0.0f : 1.0f;
+                    alpha = (g_emblem_render_info.emblem_info_flags & 1) ? 0.0f : 1.0f;
                     break;
                 case _render_method_extern_object_emblem_color_primary:
                     color_index = g_emblem_render_info.primary_color;
-                    alpha = (g_emblem_render_info.flags & 2) ? 1.0f : 0.0f;
+                    alpha = (g_emblem_render_info.emblem_info_flags & 2) ? 1.0f : 0.0f;
                     break;
                 default:
                     color_index = g_emblem_render_info.secondary_color;
-                    alpha = (g_emblem_render_info.flags & 4) ? 1.0f : 0.0f;
+                    alpha = (g_emblem_render_info.emblem_info_flags & 4) ? 1.0f : 0.0f;
                     break;
                 }
             }

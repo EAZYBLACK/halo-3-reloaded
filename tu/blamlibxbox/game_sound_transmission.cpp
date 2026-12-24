@@ -167,10 +167,10 @@ extern "C" void game_sound_transmission_compute_source(
             {
                 if (source->ignore_position)
                 {
-                    source->portal_obstruction = 0.0f;
+                    source->exclusion = 0.0f;
                     source->water_depth = 0.0f;
-                    source->water_material = -1;
-                    source->portal_propagation = values[index];
+                    source->raw_material_type_index = -1;
+                    source->occlusion = values[index];
                 }
                 else
                 {
@@ -189,13 +189,13 @@ extern "C" void game_sound_transmission_compute_source(
                         source->location.cluster_reference.cluster_index].acoustics_sound_cluster_index;
                     if (listener->location.cluster_reference.bsp_index != source->location.cluster_reference.bsp_index || listener_cluster != source_cluster)
                     {
-                        source->portal_obstruction = propagation[0];
-                        source->portal_propagation = propagation[1];
+                        source->exclusion = propagation[0];
+                        source->occlusion = propagation[1];
                     }
                     else
                     {
-                        source->portal_obstruction = 0.0f;
-                        source->portal_propagation = propagation[1];
+                        source->exclusion = 0.0f;
+                        source->occlusion = propagation[1];
                     }
                 }
             }
@@ -207,7 +207,7 @@ extern "C" void game_sound_transmission_compute_source(
         s_water_physics_test_sphere_result water;
         if (water_physics_test_sphere(true, &source->position, 0.0f, &water))
         {
-            source->water_material = water.material_type.m_index;
+            source->raw_material_type_index = water.material_type.m_index;
             source->water_depth = water_physics_get_depth_at_point(&source->position);
         }
     }
@@ -219,10 +219,10 @@ static __forceinline void game_sound_transmission_cluster_door_set(
 {
     const scenario_zone_set_audibility *data = map->valid;
     long cluster_index = game_sound_transmission_index_get(map, cluster);
-    if (data->door_portal_count > 0)
+    if (data->door_occluder_count > 0)
     {
-        doors->m_bits = data->room_door_portal_encoded_pas.begin() + ((data->door_portal_count + 31) >> 5) * cluster_index;
-        doors->m_count = data->door_portal_count;
+        doors->m_bits = data->room_door_portal_encoded_pas.begin() + ((data->door_occluder_count + 31) >> 5) * cluster_index;
+        doors->m_count = data->door_occluder_count;
     }
 }
 

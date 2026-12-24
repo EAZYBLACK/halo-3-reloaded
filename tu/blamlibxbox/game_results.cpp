@@ -301,7 +301,7 @@ static __forceinline void players_get_machines(unsigned long *valid_mask, s_mach
 {
     const s_players_globals *storage = (const s_players_globals *)tls_players_globals();
     *valid_mask = storage->machine_valid_mask;
-    memcpy(machines, storage->machines, sizeof(storage->machines));
+    memcpy(machines, storage->machine_identifiers, sizeof(storage->machine_identifiers));
 }
 }
 
@@ -694,7 +694,7 @@ void game_results_insert_kill_event(long killing_player_index, long dead_player_
         event.player_indices[0] = (signed char)killing_player_index;
         event.player_indices[1] = (signed char)dead_player_index;
         unsigned long now = game_results_get_system_seconds();
-        event.kill.damage_type = game_results_tracked_damage_type(damage_reporting_info);
+        event.kill.kill_type = game_results_tracked_damage_type(damage_reporting_info);
         event.kill.time = now - g_current_game_results.start_time;
         positions_valid = positions_valid && game_results_get_player_position(killing_player_index, &event.kill.positions[0]);
         positions_valid = positions_valid && game_results_get_player_position(dead_player_index, &event.kill.positions[1]);
@@ -715,8 +715,8 @@ void game_results_insert_carry_event(long player_index, e_game_results_event_car
             event.type = _game_results_event_type_carry;
             event.player_indices[1] = NONE;
             unsigned long seconds = game_results_get_system_seconds();
-            event.carry.carry_type = carry_type;
-            event.carry.carry_value = carry_value;
+            event.carry.type = carry_type;
+            event.carry.weapon_index = carry_value;
             event.carry.time = seconds - g_current_game_results.start_time;
             if (game_results_get_player_position(player_index, &event.carry.position))
                 game_results_insert_event(&event);
@@ -816,7 +816,7 @@ void c_game_results::fixup_player_machine_references(void)
 {
     s_machine_identifier machines[16];
     const s_players_globals *storage = (const s_players_globals *)tls_players_globals();
-    memcpy(machines, storage->machines, sizeof(machines));
+    memcpy(machines, storage->machine_identifiers, sizeof(machines));
     unsigned long player_index = 0;
     signed char *machine_index = &this->players[0].machine_index;
     do {
@@ -1513,7 +1513,7 @@ void game_results_initialize_for_new_map()
         }
         game_results->unique_id = game_options->game_instance;
         memcpy(&game_results->game_variant, &game_options->multiplayer_variant, sizeof(game_options->multiplayer_variant));
-        game_results_ustrncpy(game_results->map_name, game_options->map_variant.m_metadata.name, 32);
+        game_results_ustrncpy(game_results->map_name, game_options->map_variant.m_metadata.display_name, 32);
         game_results->map_id = game_options->map_id;
         memcpy(game_results->scenario_path, game_options->scenario_path, sizeof(game_options->scenario_path));
         for (unsigned long player_index = 0; player_index < 16; ++player_index)

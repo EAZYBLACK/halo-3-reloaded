@@ -46,7 +46,7 @@ public:
     long error_name;
     int category;
     int icon;
-    long time;
+    long posted_time;
     long title;
     long message;
     e_controller_index controller_index;
@@ -55,7 +55,7 @@ public:
     bool blocking;
     __forceinline bool is_valid() const { return valid; }
     __forceinline int get_error_category() const { return category; }
-    __forceinline long get_posted_time() const { return time; }
+    __forceinline long get_posted_time() const { return posted_time; }
     void set(s_gui_alert_description *description, const wchar_t *custom_title, const wchar_t *custom_message,
         e_controller_index controller_index, long posted_time, bool requires_resolution, bool final_flag);
     __forceinline void clear() { valid = false; }
@@ -74,7 +74,7 @@ public:
     }
     __forceinline bool get_resolved() const { return !requires_resolution; }
     __forceinline void set_resolved(bool resolved) { requires_resolution = !resolved; }
-    __forceinline void set_posted_time(long posted_time) { time = posted_time; }
+    __forceinline void set_posted_time(long posted_time) { this->posted_time = posted_time; }
     __forceinline e_controller_index get_controller_index() const { return controller_index; }
     __forceinline const wchar_t *get_custom_message() const
     {

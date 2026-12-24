@@ -14,7 +14,7 @@ struct s_planar_fog_definition
     word flags;
     short priority;
     string_id global_material_name;
-    short runtime_global_material_index;
+    short runtime_global_material_type;
     real maximum_density;
     real max_distance;
     real max_depth;

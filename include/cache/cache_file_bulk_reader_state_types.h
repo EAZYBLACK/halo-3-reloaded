@@ -15,10 +15,10 @@ class c_sound_cache_hash_source;
 
 struct s_cache_file_bulk_reader_slot {
     // match: buffer initialization follows iterator startup.
-    __forceinline s_cache_file_bulk_reader_slot() : buffer(c_basic_buffer<void>::_uninitialized) {}
+    __forceinline s_cache_file_bulk_reader_slot() : page_buffer(c_basic_buffer<void>::_uninitialized) {}
     volatile s_cache_file_bulk_reader_slot_bits bits;
-    c_basic_buffer<void> buffer;
-    __forceinline void reset() { buffer.m_address = 0; buffer.m_size = 0; }
+    c_basic_buffer<void> page_buffer;
+    __forceinline void reset() { page_buffer.m_address = 0; page_buffer.m_size = 0; }
 };
 
 struct s_cache_file_bulk_reader_slot_set {

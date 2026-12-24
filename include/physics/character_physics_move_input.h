@@ -24,13 +24,13 @@ struct s_character_physics_move_input_datum
     real_vector3d early_velocity;
     long object_index;
     long havok_component_index;
-    long ground_havok_component_index;
-    long ground_rigid_body_index;
-    bool ground_enabled;
+    long last_support_havok_component_index;
+    long last_support_rigid_body_index;
+    bool simple_ground_plane_calculation;
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
-    bool dead_enabled;
+    bool in_relaxation_state;
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;

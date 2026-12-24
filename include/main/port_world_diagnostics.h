@@ -18,15 +18,15 @@ struct s_port_diag_world {
     template<class T>
     void observe(const T &obj) {
         unsigned h = mix(2166136261u, (int)obj.definition_index);
-        h = mix(h, pd_scaled(obj.position.x, 1024));
-        h = mix(h, pd_scaled(obj.position.y, 1024));
-        h = mix(h, pd_scaled(obj.position.z, 1024));
+        h = mix(h, pd_scaled(obj.relative_position.x, 1024));
+        h = mix(h, pd_scaled(obj.relative_position.y, 1024));
+        h = mix(h, pd_scaled(obj.relative_position.z, 1024));
         unsigned health = mix(h, pd_scaled(obj.body_vitality, 4096));
         health = mix(health, pd_scaled(obj.shield_vitality, 4096));
         vitality += health;
-        h = mix(h, pd_scaled(obj.linear_velocity.i, 1024));
-        h = mix(h, pd_scaled(obj.linear_velocity.j, 1024));
-        h = mix(h, pd_scaled(obj.linear_velocity.k, 1024));
+        h = mix(h, pd_scaled(obj.translational_velocity.i, 1024));
+        h = mix(h, pd_scaled(obj.translational_velocity.j, 1024));
+        h = mix(h, pd_scaled(obj.translational_velocity.k, 1024));
         h = mix(h, pd_scaled(obj.forward.i, 4096));
         h = mix(h, pd_scaled(obj.forward.j, 4096));
         motion += mix(h, pd_scaled(obj.forward.k, 4096));

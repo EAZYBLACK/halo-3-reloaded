@@ -22,10 +22,10 @@ struct s_runtime_core_widget_definition {
     long render_depth_bias;
     real_rectangle2d current_bounds;
     real_rectangle2d authored_bounds;
-    long animation_definition_index;
+    long animation_collection_reference_index;
 
     __forceinline s_runtime_core_widget_definition()
-        : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), current_bounds(), animation_definition_index(-1) {
+        : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), current_bounds(), animation_collection_reference_index(-1) {
         current_bounds.y1 = 0.0f;
         current_bounds.y0 = 0.0f;
         current_bounds.x1 = 0.0f;

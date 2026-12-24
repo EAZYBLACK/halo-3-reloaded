@@ -10,10 +10,10 @@ struct s_tag_resource_cache_external_access_key {
     long third;
 };
 struct s_tag_resource_cache_external_access_hash_table {
-    long count;
+    long total_count;
     s_tag_resource_cache_external_access_key keys[8192];
-    short bucket_counts[8192];
-    short slot_buckets[8192];
+    short hash_entry_count[8192];
+    short original_hash_entry[8192];
 };
 
 struct s_range {
@@ -22,10 +22,10 @@ struct s_range {
     int offset;
 };
 struct s_range_set {
-    unsigned short range_count;
-    short first_range;
-    unsigned short index_count;
-    short first_index;
+    unsigned short predicted_atom_count;
+    short first_predicted_atom_index;
+    unsigned short predicted_resource_count;
+    short first_predicted_resource_index;
 };
 struct s_tag_resource_index_buffer { int *elements; };
 struct s_ranges {
@@ -44,14 +44,14 @@ struct tag_resource_external_access_key_list {
 };
 struct s_hash_entry { int value, key0, key1, key2; };
 struct s_tag_resource_cache_group_hash_table {
-    int entry_count;
+    int total_count;
     s_hash_entry entries[2048];
     short hash_entry_count[2048];
-    short original_hash_index[2048];
+    short original_hash_entry[2048];
 };
 struct s_tag_resource_cache_external_access_pair { long count; void *elements; };
-struct s_tag_resource_cache_external_access_allocation_slot { unsigned short owner; short generation; unsigned short count; short next; };
-struct s_tag_resource_cache_external_access_group { short identifier; unsigned short count; long first; };
+struct s_tag_resource_cache_external_access_allocation_slot { unsigned short predicted_atom_count; short first_predicted_atom_index; unsigned short predicted_resource_count; short first_predicted_resource_index; };
+struct s_tag_resource_cache_external_access_group { short identifier; unsigned short predicted_resource_count; long first_prediction_index; };
 template <typename t_type, long k_maximum_count>
 struct t_tag_resource_cache_external_access_list {
     t_type elements[k_maximum_count];
@@ -59,42 +59,42 @@ struct t_tag_resource_cache_external_access_list {
 };
 class c_tag_resource_cache_external_access_iterator;
 struct s_tag_resource_cache_external_access_published_table {
-    s_tag_resource_cache_external_access_hash_table hash_table;
-    union { s_tag_resource_cache_external_access_pair pairs[4]; s_ranges ranges; };
+    s_tag_resource_cache_external_access_hash_table molecule_index_table;
+    union { s_tag_resource_cache_external_access_pair precomputed_prediction_pairs[4]; s_ranges precomputed_prediction_table; };
 };
 struct s_tag_resource_cache_external_access_state : s_tag_resource_cache_external_access_published_table {
-    s_tag_resource_cache_group_hash_table group_hash_table;
-    c_tag_resource_cache_external_access_iterator *iterator;
-    unsigned short group_identifier;
-    tag_resource_external_access_key_list key_list;
-    s_tag_resource_cache_external_access_group groups[0x9000];
+    s_tag_resource_cache_group_hash_table tag_to_atom_table;
+    c_tag_resource_cache_external_access_iterator *tag_atom_generator;
+    unsigned short prediction_atom_salt_generator;
+    tag_resource_external_access_key_list prediction_quanta;
+    s_tag_resource_cache_external_access_group prediction_atoms[0x9000];
     long group_count;
-    t_tag_resource_cache_external_access_list<long, 0x9000> value_list;
+    t_tag_resource_cache_external_access_list<long, 0x9000> prediction_molecule_atoms;
     struct s_slot_list {
         s_tag_resource_cache_external_access_allocation_slot slots[0x2000];
         long count;
-    } slot_list;
-    unsigned char key_list_overflow_reported;
-    unsigned char group_overflow_reported;
-    unsigned char value_overflow_reported;
-    unsigned char slot_overflow_reported;
-    unsigned char key_list_overflow;
-    unsigned char group_overflow;
-    unsigned char value_overflow;
-    unsigned char slot_overflow;
+    } prediction_molecules;
+    unsigned char ever_ran_out_of_quanta;
+    unsigned char ever_ran_out_of_atoms;
+    unsigned char ever_ran_out_of_molecule_atoms;
+    unsigned char ever_ran_out_of_molecules;
+    unsigned char ran_out_of_quanta;
+    unsigned char ran_out_of_atoms;
+    unsigned char ran_out_of_molecule_atoms;
+    unsigned char ran_out_of_molecules;
 };
 
 typedef char external_access_state_key_list_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, key_list) == 0x32030))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, prediction_quanta) == 0x32030))) ? 1 : -1];
 typedef char external_access_state_groups_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, groups) == 0x42034))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, prediction_atoms) == 0x42034))) ? 1 : -1];
 typedef char external_access_state_slots_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, slot_list) == 0xae03c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, prediction_molecules) == 0xae03c))) ? 1 : -1];
 typedef char external_access_state_flags_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, key_list_overflow_reported) == 0xbe040))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, ever_ran_out_of_quanta) == 0xbe040))) ? 1 : -1];
 
 typedef char external_access_state_overflow_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, key_list_overflow) == 0xbe044))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, ran_out_of_quanta) == 0xbe044))) ? 1 : -1];
 typedef char external_access_state_size[(sizeof(void *) != 4 || ((sizeof(s_tag_resource_cache_external_access_state) == 0xbe048))) ? 1 : -1];
 
 #endif

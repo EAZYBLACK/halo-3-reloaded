@@ -90,7 +90,7 @@ bool collision_model_test_vector(struct collision_model_instance const *__restri
 {
     bool hit = false;
     collision_model_bsp_iterator iterator;
-    result->bsp_result.fraction = 3.4028234663852886e+38f;
+    result->bsp_result.t = 3.4028234663852886e+38f;
     collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutations);
     if (collision_model_bsp_iterator_next(&iterator)) {
         do {
@@ -101,7 +101,7 @@ bool collision_model_test_vector(struct collision_model_instance const *__restri
             matrix4x3_inverse_transform_point(&instance->node_matrices[node_index], point, &local_point);
             matrix4x3_inverse_transform_vector(&instance->node_matrices[node_index], vector, &local_vector);
             if (collision_bsp_test_vector(p1, (const collision_bsp *)iterator.bsp, 0, 0, 0, &local_point, &local_vector,
-                    result->bsp_result.fraction, &result->bsp_result))
+                    result->bsp_result.t, &result->bsp_result))
             {
                 result->bsp_reference = reference;
                 hit = true;

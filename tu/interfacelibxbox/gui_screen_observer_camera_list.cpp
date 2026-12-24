@@ -61,13 +61,13 @@ void c_observer_camera_list_screen::update(unsigned long current_milliseconds)
 {
     long player_index = -1;
     if (m_user_index != -1)
-        player_index = tls_player_mapping_globals()->player_indices[m_user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[m_user_index];
     m_responds_to_controller_events = false;
     c_gui_screen_widget::update(current_milliseconds);
     if (m_camera_list_datasource)
         m_camera_list_datasource->populate(player_index);
     if ((!game_is_playback() || player_index == -1)
-        && ((m_user_index != -1 && tls_player_mapping_globals()->unit_indices[m_user_index] != -1) || player_index == -1))
+        && ((m_user_index != -1 && tls_player_mapping_globals()->output_user_unit_mapping[m_user_index] != -1) || player_index == -1))
         transition_out_with_transition_type(0, _screen_transition_normal);
 }
 
@@ -200,7 +200,7 @@ void c_observer_camera_list_screen::initialize_datasource()
     if (datasource) {
         long player_index = -1;
         if (m_user_index != -1)
-            player_index = tls_player_mapping_globals()->player_indices[m_user_index];
+            player_index = tls_player_mapping_globals()->output_user_player_mapping[m_user_index];
         if (datasource->initialize(_string_id_camera_list_datasource, player_index)) {
             m_datasource[m_datasource_count] = m_camera_list_datasource;
             m_datasource_count++;

@@ -2,7 +2,7 @@
 // arguments (zero-based place, combined score, current round score).
 void board_start(bool teams,int count) {
     start(teams); slots=count;
-    for (auto &cache:g_game_engine_score_cache) cache.time=NONE;
+    for (auto &cache:g_game_engine_score_cache) cache.last_ranking_calculation_tick=NONE;
 }
 c_gui_scoreboard_data rows_for(long mode=2) {
     c_gui_scoreboard_data d{};
@@ -65,9 +65,9 @@ void tie_breaks() {
     tracker.m_player_stats[0][_statborg_entry_assists]=1;
     d=rows_for(); assert(d.rows[0].player_index==handle(0));
     // A point award must invalidate the list even within the very same tick.
-    assert(g_game_engine_score_cache[0].time==tick);
+    assert(g_game_engine_score_cache[0].last_ranking_calculation_tick==tick);
     game_engine_adjust_player_score(handle(2),2);
-    assert(g_game_engine_score_cache[0].time==NONE && g_game_engine_score_cache[1].time==NONE);
+    assert(g_game_engine_score_cache[0].last_ranking_calculation_tick==NONE && g_game_engine_score_cache[1].last_ranking_calculation_tick==NONE);
     d=rows_for();
     assert(d.rows[0].player_index==handle(2) && d.rows[1].place==1 && d.rows[2].place==1);
     assert(game_engine_choose_winner_index()==handle(2));

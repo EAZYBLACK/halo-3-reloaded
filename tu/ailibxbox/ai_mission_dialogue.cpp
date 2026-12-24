@@ -36,7 +36,7 @@ struct s_equipment_spawn_influence;
 
 struct s_unit_dialogue_tag_definition
 {
-    s_tag_reference global_dialogue_info;
+    s_tag_reference global_dialogue_reference;
     unsigned long flags;
     s_tag_block vocalizations;
     long mission_dialogue_designator;
@@ -87,10 +87,10 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                         {
                             long playback = ai_mission_dialogue_pick(ai_mission_dialogue_default_playback(), line->default_sound_effect_id);
                             unit_datum *object = (unit_datum *)object_get(actor->unit_index);
-                            s_unit_dialogue *dialogue = (s_unit_dialogue *)object_header_block_get(object, &object->unit.dialogue_reference);
+                            s_unit_dialogue *dialogue = (s_unit_dialogue *)object_header_block_get(object, &object->unit.speech_storage);
                             if (dialogue->dialogue_index != -1)
                             {
-                                long fallback = dialogue->playback_label;
+                                long fallback = dialogue->dialogue_effect_id;
                                 s_unit_dialogue_tag_definition *tag
                                     = (s_unit_dialogue_tag_definition *)tag_get('udlg', dialogue->dialogue_index);
                                 playback = ai_mission_dialogue_pick(playback, fallback);
@@ -100,13 +100,13 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                                 for (short k = 0; k < variant_count; k++)
                                 {
                                     s_ai_mission_dialogue_variant *variant = &line->variants.begin()[k];
-                                    if (variant->id == tag->mission_dialogue_designator)
+                                    if (variant->variant_name == tag->mission_dialogue_designator)
                                     {
                                         if (variant->sound.index != -1)
                                         {
-                                            playback = ai_mission_dialogue_pick(playback, variant->playback_label);
-                                            if (variant->playback_label != 0 && variant->playback_label != -1)
-                                                playback = variant->playback_label;
+                                            playback = ai_mission_dialogue_pick(playback, variant->sound_effect_id);
+                                            if (variant->sound_effect_id != 0 && variant->sound_effect_id != -1)
+                                                playback = variant->sound_effect_id;
                                             float duration = ai_scripting_play_sound_internal(p0, p1, p2, variant->sound.index, playback, 1.0f, 1.0f);
                                             if (p4 != 0)
                                                 *p4 = duration;
@@ -169,7 +169,7 @@ s_ai_mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, 
                                 for (short j = 0; j < variant_count; j++)
                                 {
                                     s_ai_mission_dialogue_variant *variant = &line->variants.begin()[j];
-                                    if (variant->id == sub_id)
+                                    if (variant->variant_name == sub_id)
                                     {
                                         result = variant;
                                         break;
@@ -178,7 +178,7 @@ s_ai_mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, 
                             }
                             if (result != 0)
                             {
-                                long value = result->playback_label;
+                                long value = result->sound_effect_id;
                                 if (value != 0 && value != -1)
                                     *out = value;
                             }

@@ -304,8 +304,8 @@ public:
     e_network_channel_closure_reason m_closure_reason;
     transport_address m_closed_remote_address;
     transport_address m_remote_address;
-    bool m_should_connect;
-    unsigned long m_connect_start_time;
+    bool m_send_connect_packets;
+    unsigned long m_first_connect_packet_timestamp;
     unsigned long m_next_connect_packet_time;
     long m_connect_packet_count;
     unsigned long m_established_time;

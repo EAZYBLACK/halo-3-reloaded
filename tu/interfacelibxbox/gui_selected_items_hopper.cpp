@@ -64,9 +64,9 @@ bool c_gui_hopper_category_datasource::initialize(long name)
             if (user_interface_matchmaking_get_category_name(category_id, m_categories[m_item_count].name) &&
                 user_interface_matchmaking_get_category_description(category_id, m_categories[m_item_count].description))
             {
-                m_categories[m_item_count].identifier = category_id;
+                m_categories[m_item_count].category_id = category_id;
                 int category_value = user_interface_matchmaking_get_category_value(category_id);
-                m_categories[m_item_count].value = category_value;
+                m_categories[m_item_count].category_image_index = category_value;
                 m_item_count++;
             }
             categories_remaining--;
@@ -105,13 +105,13 @@ bool c_gui_hopper_category_datasource::get_integer_value(long element_handle, lo
         {
             if (value_name == _hopper_string_image_index)
             {
-                *value = m_categories[element_handle].value;
+                *value = m_categories[element_handle].category_image_index;
                 result = true;
             }
         }
         else
         {
-            *value = m_categories[element_handle].identifier;
+            *value = m_categories[element_handle].category_id;
             result = true;
         }
     }

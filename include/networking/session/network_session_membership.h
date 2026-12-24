@@ -140,13 +140,13 @@ public:
             player = &m_current_membership.players[peer->user_player_indices[user_index]];
         return player;
     }
-    long get_observer_channel_index(long peer_index) const { return m_peer_channels[peer_index].observer_channel_index; }
-    long get_host_observer_channel_index() const { return m_peer_channels[m_current_membership.host_peer_index].observer_channel_index; }
-    long get_membership_update_number(long peer_index) const { return m_peer_channels[peer_index].membership_update_number; }
-    void set_membership_update_number(long peer_index, long update_number) { m_peer_channels[peer_index].membership_update_number = update_number; }
-    bool get_peer_needs_reestablishment(long peer_index) const { return m_peer_channels[peer_index].peer_needs_reestablishment; }
+    long get_observer_channel_index(long peer_index) const { return m_local_peer_state[peer_index].observer_channel_index; }
+    long get_host_observer_channel_index() const { return m_local_peer_state[m_current_membership.host_peer_index].observer_channel_index; }
+    long get_membership_update_number(long peer_index) const { return m_local_peer_state[peer_index].membership_update_number; }
+    void set_membership_update_number(long peer_index, long update_number) { m_local_peer_state[peer_index].membership_update_number = update_number; }
+    bool get_peer_needs_reestablishment(long peer_index) const { return m_local_peer_state[peer_index].peer_needs_reestablishment; }
     void set_peer_needs_reestablishment(long peer_index,
-        bool needs_reestablishment) { m_peer_channels[peer_index].peer_needs_reestablishment = needs_reestablishment; }
+        bool needs_reestablishment) { m_local_peer_state[peer_index].peer_needs_reestablishment = needs_reestablishment; }
     const s_player_identifier *get_player_identifier(long player_index) const { return &m_current_membership.players[player_index].identifier; }
     unsigned __int64 get_player_xuid(long player_index) const { return m_current_membership.players[player_index].configuration.client.xuid; }
     // March: the xuid only for a silver/gold player on another peer or a local player (body not written: unused)
@@ -201,8 +201,8 @@ public:
     __forceinline const s_player_add_queue_entry *get_first_player_from_player_add_queue() const
     {
         const s_player_add_queue_entry *result = 0;
-        if (m_player_add_queue_first != m_player_add_queue_count)
-            result = &m_player_add_queue[m_player_add_queue_first];
+        if (m_add_queue_first_used_slot != m_add_queue_first_free_slot)
+            result = &m_player_add_queue[m_add_queue_first_used_slot];
         return result;
     }
     const s_player_add_queue_entry *get_player_add_queue_entry(long index) const;
@@ -239,7 +239,7 @@ public:
     void clear_update_number() { m_current_membership.update_number = 0; }
     void copy_current_to_transmitted();
     void dump_membership(const s_network_session_shared_membership *membership) const;
-    void flush_all_local_state() { m_player_add_queue_first = 0; m_player_add_queue_count = 0; }
+    void flush_all_local_state() { m_add_queue_first_used_slot = 0; m_add_queue_first_free_slot = 0; }
     void idle();
     void increment_update() { ++m_current_membership.update_number; ++m_local_membership_update_number; }
     void lock_slots();
@@ -288,10 +288,10 @@ public:  // access not attested for the fields; units still read and write sever
     long m_host_transition_peer_index;                     // March host_transition_peer_index
     long m_local_peer_index;                               // March local_peer_index
     long m_local_membership_update_number;                 // March local_membership_update_number
-    s_peer_channel m_peer_channels[16];
+    s_peer_channel m_local_peer_state[16];
     s_player_add_queue_entry m_player_add_queue[4];
-    long m_player_add_queue_first;                         // March flush_all_local_state clears both
-    long m_player_add_queue_count;
+    long m_add_queue_first_used_slot;                         // March flush_all_local_state clears both
+    long m_add_queue_first_free_slot;
 };
 
 typedef char network_session_membership_size_peer_properties[(sizeof(s_network_session_peer_properties) == 0xc0) ? 1 : -1];

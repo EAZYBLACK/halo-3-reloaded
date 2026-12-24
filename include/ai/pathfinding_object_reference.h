@@ -5,10 +5,10 @@
 
 struct pathfinding_object_bsp_reference
 {
-    unsigned long bsp_index;
+    unsigned long bsp_reference;
     short node_index;
     short unused;
-    s_tag_block nodes;
+    s_tag_block bsp2d_refs;
     long vertex_offset;
 };
 struct pathfinding_object_reference

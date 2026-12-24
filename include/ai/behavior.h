@@ -12,9 +12,9 @@
 struct s_behavior_impulse
 {
     unsigned char type;
-    signed char mode;
+    signed char subtype;
     union {
-        struct { short index; short variant; };
+        struct { short activity_index; short variant; };
         long object_index;
         c_ai_point3d point;
     };
@@ -42,7 +42,7 @@ public:
 
 typedef char behavior_state_size_must_be_0x24[(sizeof(c_behavior_state) == 0x24) ? 1 : -1];
 typedef char behavior_state_offset_activation_time[((offsetof(c_behavior_state, activation_time)) == 0x08) ? 1 : -1];
-typedef char behavior_state_offset_impulse_index[((offsetof(c_behavior_state, impulse.index)) == 0x10) ? 1 : -1];
+typedef char behavior_state_offset_impulse_activity_index[((offsetof(c_behavior_state, impulse.activity_index)) == 0x10) ? 1 : -1];
 typedef char behavior_state_offset_impulse_sector[((offsetof(c_behavior_state, impulse.sector)) == 0x20) ? 1 : -1];
 
 
@@ -52,20 +52,20 @@ typedef char behavior_state_offset_impulse_sector[((offsetof(c_behavior_state, i
 // +0x24 (false), +0x28 (NONE) and +0x38 (false).
 struct deploy_turret_state_data : public c_behavior_state
 {
-    bool b24;
-    long turret_index;
-    real_vector3d facing;
-    bool deployed;
-    bool keep;
-    long point_ref;
+    bool turret_deployed;
+    long deployed_vehicle_index;
+    real_vector3d alignment_vector;
+    bool alignment_valid;
+    bool scripted_cs_index_valid;
+    long scripted_cs_index;
 };
 
-typedef char deploy_turret_state_b24_offset[(offsetof(deploy_turret_state_data, b24) == 0x24) ? 1 : -1];
-typedef char deploy_turret_state_turret_index_offset[(offsetof(deploy_turret_state_data, turret_index) == 0x28) ? 1 : -1];
-typedef char deploy_turret_state_facing_offset[(offsetof(deploy_turret_state_data, facing) == 0x2c) ? 1 : -1];
-typedef char deploy_turret_state_deployed_offset[(offsetof(deploy_turret_state_data, deployed) == 0x38) ? 1 : -1];
-typedef char deploy_turret_state_keep_offset[(offsetof(deploy_turret_state_data, keep) == 0x39) ? 1 : -1];
-typedef char deploy_turret_state_point_ref_offset[(offsetof(deploy_turret_state_data, point_ref) == 0x3c) ? 1 : -1];
+typedef char deploy_turret_state_turret_deployed_offset[(offsetof(deploy_turret_state_data, turret_deployed) == 0x24) ? 1 : -1];
+typedef char deploy_turret_state_deployed_vehicle_index_offset[(offsetof(deploy_turret_state_data, deployed_vehicle_index) == 0x28) ? 1 : -1];
+typedef char deploy_turret_state_alignment_vector_offset[(offsetof(deploy_turret_state_data, alignment_vector) == 0x2c) ? 1 : -1];
+typedef char deploy_turret_state_alignment_valid_offset[(offsetof(deploy_turret_state_data, alignment_valid) == 0x38) ? 1 : -1];
+typedef char deploy_turret_state_scripted_cs_index_valid_offset[(offsetof(deploy_turret_state_data, scripted_cs_index_valid) == 0x39) ? 1 : -1];
+typedef char deploy_turret_state_scripted_cs_index_offset[(offsetof(deploy_turret_state_data, scripted_cs_index) == 0x3c) ? 1 : -1];
 
 
 // Behavior inputs, arguments and child tables shared by the behavior callbacks.

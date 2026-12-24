@@ -268,8 +268,8 @@ void rasterizer_quad_screenspace_explicit(const point2d (&points)[4], unsigned l
     parameters.scale1.i = parameters.scale1.j = 1.0f;
     parameters.scale0.i = parameters.scale0.j = 1.0f;
     parameters.textures[0] = texture_ref;
-    parameters.explicit_shader_index = NONE;
-    parameters.alpha_blend_mode = (short)alpha_blend_mode;
+    parameters.explicit_override_index = NONE;
+    parameters.framebuffer_blend_function = (short)alpha_blend_mode;
     parameters.point_sampled = false;
     rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
 }
@@ -1069,7 +1069,7 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
         ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index) : NULL;
     // TU2 (12070): explicit shader index -2 and -3 draw with the shared shaders 8 and 9 instead of a rasterizer globals
     // explicit shader (c_gui_bitmap_widget_render asks for them).
-    long explicit_shader_index = parameters->explicit_shader_index;
+    long explicit_shader_index = parameters->explicit_override_index;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: should shared shader 8 or 9 not have been created, a bitmap that asks for one (the lobby's rank badges and
     // player bitmaps in matchmaking) is drawn the way TU0 drew it, with the default explicit shader, instead of not at
@@ -1127,7 +1127,7 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
             color.i = color.j = color.k = 1.0f;
             color.l = c_rasterizer::get_render_target_alpha_multiplier(0);
             D3DDevice_SetPixelShaderConstantF(c_rasterizer::get_device(), 2, &color.i, 1);
-            long alpha_blend_mode = parameters->alpha_blend_mode;
+            long alpha_blend_mode = parameters->framebuffer_blend_function;
             if (alpha_blend_mode != c_rasterizer::get_current_alpha_blend_mode())
             {
                 c_rasterizer::set_current_alpha_blend_mode(static_cast<c_rasterizer::e_alpha_blend_mode>(alpha_blend_mode));

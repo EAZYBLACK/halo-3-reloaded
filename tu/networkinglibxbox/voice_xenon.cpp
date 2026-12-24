@@ -189,7 +189,7 @@ extern "C" void voice_initialize_engine(char *) {
 bool voice_enforcing_team_restrictions(void) {
     bool enforcing = false;
     if (game_engine_has_teams() || current_game_engine() &&
-        (current_game_variant()->engine_type == 7 || current_game_variant()->engine_type == 10))
+        (current_game_variant()->m_game_engine_index == 7 || current_game_variant()->m_game_engine_index == 10))
         enforcing = true;
     return enforcing;
 }
@@ -1018,7 +1018,7 @@ extern "C" long voice_get_in_game_lifecycle(void) {
     long result = 0;
     s_voice_hopper_settings settings;
     if (voice_try_and_get_hopper_settings(&settings)) {
-        switch (settings.voice_option_40) {
+        switch (settings.in_match_voice_configuration) {
         case 0:
         case 1:
             result = 1;
@@ -1076,7 +1076,7 @@ void voice_interface_update_voice_lifecycle(void) {
         long lifecycle = _voice_lifecycle_none;
         s_voice_hopper_settings settings;
         if (voice_try_and_get_hopper_settings(&settings)) {
-            switch (settings.voice_option_44) {
+            switch (settings.post_match_voice_configuration) {
             case 0:
             case 1:
                 lifecycle = _voice_lifecycle_out_of_game;
@@ -1243,9 +1243,9 @@ extern "C" bool voice_try_and_get_hopper_settings(s_voice_hopper_settings *__res
         if (parameters->m_parameters.matchmaking_hopper.get_allowed()) {
             const s_network_session_matchmaking_hopper *hopper = parameters->m_parameters.matchmaking_hopper.get();
             settings->voice_mode = hopper->pre_match_voice_configuration;
-            settings->voice_option_40 = hopper->in_match_voice_configuration;
-            settings->voice_option_44 = hopper->post_match_voice_configuration;
-            settings->voice_option_48 = hopper->restrict_open_channel;
+            settings->in_match_voice_configuration = hopper->in_match_voice_configuration;
+            settings->post_match_voice_configuration = hopper->post_match_voice_configuration;
+            settings->restrict_open_channel = hopper->restrict_open_channel;
             settings->teams = hopper->team_game;
             success = true;
         }
@@ -1383,10 +1383,10 @@ void voice_interface_update_local_player_voice(long player_index) {
     c_controller_interface *controller = &(*controller_get(controller_index));
     unsigned char *status_flags = &voice_player_get_state(player_index)->status_flags.m_storage;
     s_voice_player_state *player = voice_player_get_state(player_index);
-    controller_state->input_preference = profile->voice.voice_mask;
-    controller_state->voice_output = profile->voice.unknown_setting_104;
-    controller_state->output_preference = profile->voice.voice_output_setting;
-    bool disabled = profile->voice.voice_output_setting == 1;
+    controller_state->input_preference = profile->voice.output_setting;
+    controller_state->voice_output = profile->voice.matchmaking_setting;
+    controller_state->output_preference = profile->voice.mute_setting;
+    bool disabled = profile->voice.mute_setting == 1;
     bool allowed = true;
     if (controller->is_silver_or_gold_live())
         allowed = user_interface_controller_voice_allowed(controller_index) && !user_interface_controller_has_blocked_communications();
@@ -1475,8 +1475,8 @@ extern "C" void voice_get_player_voice_state(long player_index, long * state, lo
                 }
                 s_voice_hopper_settings settings;
                 if (voice_xenon_lifecycle_in_matchmaking() && voice_try_and_get_hopper_settings(&settings)) {
-                    if (settings.voice_option_40 == 3 ||
-                        (!settings.teams && !voice_enforcing_team_restrictions() && settings.voice_option_40 == 2)) {
+                    if (settings.in_match_voice_configuration == 3 ||
+                        (!settings.teams && !voice_enforcing_team_restrictions() && settings.in_match_voice_configuration == 2)) {
                         voice_state = 2;
                         break;
                     }

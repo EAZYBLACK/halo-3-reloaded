@@ -313,14 +313,14 @@ void predicted_resources_iterate_model_permutation(c_visitor *visitor, long tag_
                         render_model_definition *render_model = TAG_GET('mode', render_model_definition, model_definition->render_model_index);
                         const s_render_model_permutation *permutation =
                             &((s_render_model_region *)render_model->regions.address)[region_index].permutations[permutation_index];
-                        if (permutation->count != 0)
+                        if (permutation->mesh_count != 0)
                         {
                             do
                             {
                                 predicted_resources_add_resources_from_render_geometry_parts(visitor, &render_model->render_geometry,
-                                    &render_model->materials, permutation->start_index + section_index);
+                                    &render_model->materials, permutation->mesh_start_index + section_index);
                                 section_index++;
-                            } while (section_index < permutation->count);
+                            } while (section_index < permutation->mesh_count);
                         }
                     }
                 }
@@ -409,8 +409,8 @@ extern "C" void predicted_resources_iterate_object_instance(c_visitor *visitor, 
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
     long tag_index = object->definition_index;
     if (tag_index == -1) return;
-    long permutation_table_size = object->block_size;
-    char *permutation_table = (char *)object + object->block_offset;
+    long permutation_table_size = object->region_information_size;
+    char *permutation_table = (char *)object + object->region_information_offset;
     if ((bool)((object->flags >> 11) & 1))
         permutation_table_size -= 16;
     long region_count = permutation_table_size / 10;

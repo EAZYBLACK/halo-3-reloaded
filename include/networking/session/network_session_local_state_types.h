@@ -82,7 +82,7 @@ union s_network_session_local_state_data
 typedef char network_session_local_state_data_size_check[(sizeof(s_network_session_local_state_data) == 0x8d8) ? 1 : -1];
 #define NETWORK_SESSION_STATE_OFFSET_CHECK(type, field, offset) typedef char type##_##field##_offset[(offsetof(type, field) == (offset)) ? 1 : -1]
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, joining_player_count, 0x394);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, join_from_recruiting, 0x798);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, join_to_public_slots, 0x798);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_join_request, payload, 0x79c);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_creating, join_request, 0x10);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_joining, join_usable_address, 0x28);
@@ -92,10 +92,10 @@ NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_joining, join_re
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_join_abort, join_usable_address, 0x24);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_join_abort, join_nonce, 0x60);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_peer_join_abort, join_abort_request_timestamp, 0x70);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, start_time, 0x14);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, handoff_selection_timestamp, 0x14);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, handoff_initiated, 0x1e);
 NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_handoff, handoff_transition_time, 0x2c);
-NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_reestablish, left_peer_mask, 0x1c);
+NETWORK_SESSION_STATE_OFFSET_CHECK(s_network_session_state_host_reestablish, reestablish_leaving_peer_flags, 0x1c);
 #undef NETWORK_SESSION_STATE_OFFSET_CHECK
 
 #endif

@@ -189,7 +189,7 @@ bool render_object_is_first_person(long player_index, long object_index)
                 resolved_object_index = headers[datum_index_to_absolute_index(index)].datum->parent_object_index;
             index = resolved_object_index;
             if (index != -1 && headers[datum_index_to_absolute_index(index)].object_type == 0) {
-                if (index == player_mapping_globals->unit_indices[player_index])
+                if (index == player_mapping_globals->output_user_unit_mapping[player_index])
                     is_first_person = true;
             }
         }
@@ -258,7 +258,7 @@ long object_get_cached_render_state(long object_index)
                         }
                         if (entry->frame_index != current_frame && entry->last_access_frame != current_frame)
                         {
-                            unsigned long age_source = (entry->update_frame == -1) ? entry->last_access_frame : entry->frame_index;
+                            unsigned long age_source = (entry->render_frame_index == -1) ? entry->last_access_frame : entry->frame_index;
                             long age = (long)(current_frame - age_source);
                             long candidate = age >= 0 ? age : 1000;
                             if (candidate > max_diff)
@@ -326,22 +326,22 @@ long object_get_cached_render_state(long object_index)
             if (newly_allocated)
             {
                 state->object_index = object_index;
-                state->sample_frame = -1;
-                state->update_frame = -1;
+                state->refresh_frame_index = -1;
+                state->render_frame_index = -1;
 #ifdef HALO3_64BIT
                 state->last_access_frame = current_frame;
-                state->converged = false;
+                state->reach_desired_lighting = false;
 #endif
-                state->sample_valid = false;
-                state->valid = 0;
+                state->valid_sample_has_been_made = false;
+                state->valid_lighting = 0;
 
-                initialize_default_shader_extern_info(&state->shader_info);
-                state->shader_info.context = object_index;
-                state->shader_info.context_interface = object_get_function_value_simple;
+                initialize_default_shader_extern_info(&state->render_info);
+                state->render_info.context = object_index;
+                state->render_info.context_interface = object_get_function_value_simple;
 
                 state->cubemap_sample.set_defaults();
 
-                state->lod = -1;
+                state->last_level_of_detail_rendered = -1;
 
                 object_datum *datum = ((s_object_header
                     *)object_header_data->data)[(datum_index_to_absolute_index(object_index))].datum;
@@ -352,7 +352,7 @@ long object_get_cached_render_state(long object_index)
 
                 int copy_size = region_size / 10;
                 char *source = region_base + (copy_size << 3);
-                char *dest = state->region_data[0];
+                char *dest = state->last_rendered_permutation_indices[0];
                 for (unsigned int i = 4; i != 0; --i)
                 {
                     memcpy(dest, source, copy_size);
@@ -409,7 +409,7 @@ extern "C" void render_object_compute_light_scale(long object_index, const float
             float value = definition->values[object_index];
             if (value > 0.0f) {
                 c_player_view *view =
-                    &c_player_view::x_global_player_views[g_visibility_globals.collection_input->option1];
+                    &c_player_view::x_global_player_views[g_visibility_globals.collection_input->player_window_index];
                 if (view != 0) {
                     bool in_progress = false;
                     s_cinematic_globals_definition *cinematic = cinematic_globals;
@@ -473,15 +473,15 @@ void render_object_update_change_colors(long object_index, bool force)
             {
                 s_visibility_cached_object_render_state *state = &((s_visibility_cached_object_render_state
                     *)g_cached_object_render_states->data)[datum_index_to_absolute_index(render_state_index)];
-                state->shader_info.change_color_count = 0;
+                state->render_info.change_color_count = 0;
                 for (long i = 0; i < 4; ++i)
                 {
                     real_rgb_color color;
                     if (object_get_change_color(object_index, i + 1, &color))
                     {
-                        ((unsigned long *)&state->shader_info.change_colors)[i] =
+                        ((unsigned long *)&state->render_info.change_colors)[i] =
                             render_objects_static_lighting_real_rgb_color_to_pixel32(&color);
-                        state->shader_info.change_color_count++;
+                        state->render_info.change_color_count++;
                     }
                 }
             }
@@ -520,8 +520,8 @@ extern "C" const render_lighting *object_get_cached_render_lighting(long object_
         if (state_index != -1)
         {
             s_visibility_cached_object_render_state *state = render_objects_static_lighting_cached_get(state_index);
-            if (state->valid)
-                lighting = &state->shader_info.lighting;
+            if (state->valid_lighting)
+                lighting = &state->render_info.lighting;
         }
     }
     return lighting;
@@ -610,7 +610,7 @@ void render_object_invalidate_render_state(long object_index)
     {
         long render_state_index = object_get_cached_render_state(object_index);
         if (render_state_index != -1)
-            render_objects_static_lighting_cached_get(render_state_index)->sample_valid = false;
+            render_objects_static_lighting_cached_get(render_state_index)->valid_sample_has_been_made = false;
     }
 }
 
@@ -917,7 +917,7 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
         if (sky_index != -1 && sky_index >= 0 && sky_index < scenario_view->skies.count)
         {
             long object_tag_index = ((const scenario_sky_reference
-                *)scenario_view->skies.address)[sky_index].object.index;
+                *)scenario_view->skies.address)[sky_index].sky_reference.index;
             if (object_tag_index != -1)
             {
                 const s_object_definition *object_definition =
@@ -1128,7 +1128,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
         if (ultimate_parent_index == object_index)
         {
             render_objects_refresh_lighting(cached_index, object_index, value);
-            result = &parent_state->shader_info.lighting;
+            result = &parent_state->render_info.lighting;
         }
         else
         {
@@ -1137,9 +1137,9 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
             {
                 s_visibility_cached_object_render_state *object_state =
                     render_objects_static_lighting_cached_get(object_cached_index);
-                object_state->shader_info.lighting = parent_state->shader_info.lighting;
-                result = &object_state->shader_info.lighting;
-                object_state->target_lighting = parent_state->target_lighting;
+                object_state->render_info.lighting = parent_state->render_info.lighting;
+                result = &object_state->render_info.lighting;
+                object_state->desired_lighting = parent_state->desired_lighting;
             }
         }
     }
@@ -1225,37 +1225,37 @@ extern "C" void render_object_compute_fade(long object_index, float distance, un
     if (model_index == -1)
         return;
     s_model_fade_parameters parameters = ((s_model_definition
-        *)render_objects_static_lighting_fade_tag_get(model_index))->fade;
+        *)render_objects_static_lighting_fade_tag_get(model_index))->level_of_detail;
     long parent_index = inl_object_get_ultimate_parent(object_index);
     if (parent_index != object_index) {
         long parent_model_index =
             render_objects_static_lighting_render_model_get(object_get(parent_index));
         if (parent_model_index != -1)
-            parameters = ((s_model_definition *)render_objects_static_lighting_fade_tag_get(parent_model_index))->fade;
+            parameters = ((s_model_definition *)render_objects_static_lighting_fade_tag_get(parent_model_index))->level_of_detail;
     }
-    if (parameters.fade_start_distance > 0.0f && parameters.disappear_distance - parameters.fade_start_distance >
+    if (parameters.begin_fade_distance > 0.0f && parameters.max_draw_distance - parameters.begin_fade_distance >
         0.0001f) {
         float scale;
-        if (!render_objects_static_lighting_fade_cinematic() && !players_globals->suppressed &&
-            player_mapping_globals->local_player_count > 1 &&
+        if (!render_objects_static_lighting_fade_cinematic() && !players_globals->reading_terminal &&
+            player_mapping_globals->active_output_user_count > 1 &&
 #if !defined(_XBOX) || defined(__clang__)
             !port_config_splitscreen_full_quality() &&
 #endif
-                render_objects_static_lighting_fade_split_view(player_mapping_globals->local_player_count))
+                render_objects_static_lighting_fade_split_view(player_mapping_globals->active_output_user_count))
             {
-            scale = g_game_tuning_globals.values[object_type] * g_player_render_tuning.distance_scale;
+            scale = g_game_tuning_globals.values[object_type] * g_player_render_tuning.object_fade_modifier;
             scale = PIN(scale, 0.001f, 1.0f);
         } else {
-            scale = PIN(g_player_render_tuning.distance_scale, 0.001f, 1.0f);
+            scale = PIN(g_player_render_tuning.object_fade_modifier, 0.001f, 1.0f);
         }
-        parameters.disappear_distance *= scale;
-        parameters.fade_start_distance *= scale;
-        parameters.lod_distance *= scale;
-        parameters.lod_distance = MIN(parameters.lod_distance, parameters.disappear_distance);
+        parameters.max_draw_distance *= scale;
+        parameters.begin_fade_distance *= scale;
+        parameters.instance_max_draw_distance *= scale;
+        parameters.instance_max_draw_distance = MIN(parameters.instance_max_draw_distance, parameters.max_draw_distance);
     }
-    float fade_end = parameters.disappear_distance;
-    float fade_start = parameters.fade_start_distance;
-    float lod_distance = parameters.lod_distance;
+    float fade_end = parameters.max_draw_distance;
+    float fade_start = parameters.begin_fade_distance;
+    float lod_distance = parameters.instance_max_draw_distance;
     float bounding_radius = object->bounding_radius;
     float radius_distance = bounding_radius * 7.0f;
     float shadow_fade = 1.0f;
@@ -1267,10 +1267,10 @@ extern "C" void render_object_compute_fade(long object_index, float distance, un
     if (render_quality_shadow_mode() != _port_shadow_quality_original)
         shadow_distance *= 1.0f / 1.5f;
 #endif
-    if ((shadow_distance < parameters.shadow_fade_start_distance + radius_distance) == false) {
+    if ((shadow_distance < parameters.cutoff_distance + radius_distance) == false) {
         shadow_fade = 0.0f;
-    } else if (shadow_distance > parameters.shadow_fade_start_distance) {
-        shadow_fade = 1.0f - (shadow_distance - parameters.shadow_fade_start_distance) / radius_distance;
+    } else if (shadow_distance > parameters.cutoff_distance) {
+        shadow_fade = 1.0f - (shadow_distance - parameters.cutoff_distance) / radius_distance;
         shadow_fade = PIN(shadow_fade, 0.0f, 1.0f);
         if ((shadow_fade > 0.03f) == false)
             shadow_fade = 0.0f;
@@ -1367,7 +1367,7 @@ void render_object_calculate_alphas(long object_index, const real_point3d *posit
                 {
                     float brightness = PIN(
                         datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states, cached_index)
-                            ->shader_info.lightprobe_sample.dominant_light_contrast,
+                            ->render_info.lightprobe_sample.dominant_light_contrast,
                         k_render_objects_static_lighting_alpha_minimum, 8.0f);
                     fade[2] = (unsigned char)(((brightness - k_render_objects_static_lighting_alpha_minimum) *
                         (float)fade[2]) * 0.16666667f);
@@ -1397,7 +1397,7 @@ void render_object_calculate_alphas(long object_index, const real_point3d *posit
         {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             unit_datum *object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-            long tick = game_time_globals->time - object->unit.last_active_time;
+            long tick = game_time_globals->time - object->unit.time_of_death;
             float spawn_fade = 1.0f - ((float)tick * game_time_globals->tick_length -
                 k_render_objects_static_lighting_alpha_minimum);
             float spawn_scale = PIN(spawn_fade, 0.0f, 1.0f);
@@ -1663,8 +1663,8 @@ extern "C" long render_objects_add_visible_hierarchy(long object_index, const re
 
         hierarchy->flags = (lit ? 1 : 0) | (shadow ? 2 : 0) | (fully_contained ? 4 : 0);
         hierarchy->region_cluster_bitvector_index = -1;
-        hierarchy->object_count = 0;
-        hierarchy->levels = levels;
+        hierarchy->visibility_object_index_count = 0;
+        hierarchy->lod_transparency = levels;
 
         object_datum *object = object_get(object_index);
         bool test_visibility = object->object_identifier.get_source() == 4;
@@ -1686,9 +1686,9 @@ extern "C" long render_objects_add_visible_hierarchy(long object_index, const re
                 }
             }
         }
-        hierarchy->first_object = render_objects_add_visible_object(object_index, view_index, distance,
+        hierarchy->first_visibility_object_index = render_objects_add_visible_object(object_index, view_index, distance,
             lighting_distance,
-                                               &hierarchy->object_count, test_visibility, exclude_first_person,
+                                               &hierarchy->visibility_object_index_count, test_visibility, exclude_first_person,
                                                    player_index);
     }
     return hierarchy_index;
@@ -1753,22 +1753,22 @@ extern "C" bool render_objects_sample_lighting(long object_index, bool flag, s_g
         (s_effect_lightprobe_result *)sample) == 0)
         sampled = true;
     const object_datum *lighting = (const object_datum *)object;
-    if (!sampled && lighting->cinematic_object_index != -1 && scenario_definition->lightmap.index != -1)
+    if (!sampled && lighting->air_probe_index != -1 && scenario_definition->lightmap.index != -1)
     {
-        if (lighting->cinematic_object_index == 30000)
+        if (lighting->air_probe_index == 30000)
         {
             if (render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_center,
                 (s_effect_lightprobe_result *)sample) == 0)
                 sampled = true;
         }
-        else if (lighting->cinematic_object_index >= 0)
+        else if (lighting->air_probe_index >= 0)
         {
-            if (geometry_sampling_get_lightmap_probe(&object->bounding_center, lighting->cinematic_object_index,
+            if (geometry_sampling_get_lightmap_probe(&object->bounding_center, lighting->air_probe_index,
                 (s_geometry_sampling_probe *)sample) == 0)
                 sampled = true;
         }
     }
-    if (!sampled && lighting->cinematic_light_index != -1 && scenario_definition->lightmap.index != -1)
+    if (!sampled && lighting->stock_probe_index != -1 && scenario_definition->lightmap.index != -1)
     {
         s_object_header *sample_header = render_objects_static_lighting_sample_header(object_index);
         const s_lightmap_half_rgb_probe *probe;
@@ -1781,7 +1781,7 @@ extern "C" bool render_objects_sample_lighting(long object_index, bool flag, s_g
                     (const s_scenario_lightmap_definition
                         *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->lightmap.index)].definition;
                 probe = &((const s_lightmap_scenery_probe
-                    *)lightmap->scenery_light_probes.address)[lighting->cinematic_light_index].probe;
+                    *)lightmap->scenery_light_probes.address)[lighting->stock_probe_index].probe;
                 render_objects_static_lighting_sample_compressed(probe, object_index, sample);
                 sampled = true;
             }
@@ -1792,7 +1792,7 @@ extern "C" bool render_objects_sample_lighting(long object_index, bool flag, s_g
                 (const s_scenario_lightmap_definition
                     *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->lightmap.index)].definition;
             const s_lightmap_machine_probe *machine = &((const s_lightmap_machine_probe
-                *)lightmap->machine_light_probes.address)[lighting->cinematic_light_index];
+                *)lightmap->device_probes.address)[lighting->stock_probe_index];
             if (!(header->flags & 16) && machine->probe_count > 0)
             {
                 probe = &machine->probes[0].probe;
@@ -1806,18 +1806,18 @@ extern "C" bool render_objects_sample_lighting(long object_index, bool flag, s_g
         long flags = 0;
         long needs_fallback = false;
         bool vertical_only = false;
-        if (definition->object_type == 1)
+        if (definition->type == 1)
         {
             if ((1 << vehicle_get_type(object_index)) & 0x94)
                 vertical_only = true;
         }
-        else if (definition->object_type == 0)
+        else if (definition->type == 0)
         {
             if (((const biped_datum
                 *)object_get(object_index))->biped.physics.get_mode() == 2)
                 vertical_only = true;
         }
-        else if (definition->object_type == 11)
+        else if (definition->type == 11)
         {
             const object_datum *giant = object_get(object_index);
             const s_giant_definition *giant_definition =
@@ -1901,7 +1901,7 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
 {
     s_visibility_cached_object_render_state *state =
         (s_visibility_cached_object_render_state *)render_objects_static_lighting_cached_get(cached_index);
-    long frames_since_sample = c_render_globals::get_frame_index() - state->sample_frame;
+    long frames_since_sample = c_render_globals::get_frame_index() - state->refresh_frame_index;
     object_datum *object = object_get(object_index);
     float radius = object->bounding_radius;
     bool is_sky = false;
@@ -1920,7 +1920,7 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
         const render_model_definition *render_model =
             (const render_model_definition
                 *)global_tag_instances[datum_index_to_absolute_index(model->render_model_index)].definition;
-        render_lighting *lighting = &state->shader_info.lighting;
+        render_lighting *lighting = &state->render_info.lighting;
         memcpy(lighting->sample.light_probe_r, render_model->default_lightprobe_r, 9 * sizeof(*lighting->sample.light_probe_r));
         memcpy(lighting->sample.light_probe_g, render_model->default_lightprobe_g, 9 * sizeof(*lighting->sample.light_probe_g));
         memcpy(lighting->sample.light_probe_b, render_model->default_lightprobe_b, 9 * sizeof(*lighting->sample.light_probe_b));
@@ -1933,22 +1933,22 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
         lighting->sample.dominant_light_direction = direction;
         lighting->sample.dominant_light_intensity = color;
         lighting->sample.dominant_light_contrast = intensity;
-        state->valid = true;
-        state->converged = true;
+        state->valid_lighting = true;
+        state->reach_desired_lighting = true;
     }
     else if (frames_since_sample)
     {
-        long frames_since_update = c_render_globals::get_frame_index() - state->update_frame;
+        long frames_since_update = c_render_globals::get_frame_index() - state->render_frame_index;
         bool refresh_sample = false;
         bool refresh_lighting = false;
         bool snap = false;
-        bool invalid = !state->valid || !state->sample_valid;
+        bool invalid = !state->valid_lighting || !state->valid_sample_has_been_made;
         if (frames_since_sample < 0)
             frames_since_sample = 1;
         float distance = render_objects_static_lighting_refresh_distance3d(&state->sample_position,
             &object->bounding_center);
         bool stale;
-        if (state->update_frame == -1 || frames_since_update > 1)
+        if (state->render_frame_index == -1 || frames_since_update > 1)
             stale = true;
         else
             stale = false;
@@ -1978,11 +1978,11 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                     snap = true;
                     refresh_sample = false;
                     refresh_lighting = false;
-                    state->converged = true;
+                    state->reach_desired_lighting = true;
                 }
             }
         }
-        if (!invalid && refresh_sample && state->sample_frame != -1 && frames_since_update < 2)
+        if (!invalid && refresh_sample && state->refresh_frame_index != -1 && frames_since_update < 2)
         {
             if (value > 400.0f)
                 refresh_sample = frames_since_sample > 2;
@@ -2001,12 +2001,12 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
             snap = true;
         if (refresh_sample)
         {
-            state->shader_info.cubemap_sample.update(&object->bounding_center,
+            state->render_info.cubemap_state.update(&object->bounding_center,
                 k_render_objects_static_lighting_refresh_cubemap_rate);
-            state->sample_frame = c_render_globals::get_frame_index();
-            if (render_objects_sample_lighting(object_index, invalid, &state->target_sample, state->valid))
+            state->refresh_frame_index = c_render_globals::get_frame_index();
+            if (render_objects_sample_lighting(object_index, invalid, &state->target_sample, state->valid_lighting))
             {
-                state->sample_valid = true;
+                state->valid_sample_has_been_made = true;
                 state->sample_position = object->bounding_center;
                 s_geometry_sample *sample = &state->target_sample;
                 state->target_down.i = -sample->dominant_light_direction.i;
@@ -2015,17 +2015,17 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                 if (magnitude3d(&state->target_down) < 0.01f)
                     state->target_down = *global_down3d;
                 normalize3d(&state->target_down);
-                state->converged = false;
+                state->reach_desired_lighting = false;
                 if (!state->target_sample.needs_interpolation)
                     snap = true;
             }
         }
-        if ((refresh_lighting && state->sample_valid) || !state->converged)
+        if ((refresh_lighting && state->valid_sample_has_been_made) || !state->reach_desired_lighting)
         {
-            if (state->valid && !snap)
+            if (state->valid_lighting && !snap)
             {
-                render_lighting *lighting = &state->shader_info.lighting;
-                render_lighting *target = &state->target_lighting;
+                render_lighting *lighting = &state->render_info.lighting;
+                render_lighting *target = &state->desired_lighting;
                 const float minimum_speed = 0.15f;
                 const float maximum_speed = 30.0f;
                 real_vector3d velocity;
@@ -2039,7 +2039,7 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
                 rate *= (game_is_in_progress() ? game_time_globals->speed : 1.0f)
                     * (game_is_playback() ? g_saved_film_timer_globals.playback_speed : 1.0f);
                 rate = MAX(rate, 0.08f);
-                state->converged = render_objects_interpolate_lightprobe(&lighting->sample,
+                state->reach_desired_lighting = render_objects_interpolate_lightprobe(&lighting->sample,
                     &target->sample, MAX(0.0f, MIN(rate, 1.0f)), 0);
                 render_objects_static_lighting_refresh_cubemap(&lighting->cubemap, rate * 0.5f);
                 interpolate_vector3d(&lighting->shadow_direction, &target->shadow_direction, rate *
@@ -2047,22 +2047,22 @@ extern "C" void render_objects_refresh_lighting(long cached_index, long object_i
             }
             else
             {
-                state->shader_info.down = state->target_down;
-                state->shader_info.lightprobe_sample = state->target_sample;
-                state->shader_info.instance_index = state->instance_index;
-                state->converged = true;
+                state->render_info.shadow_direction = state->target_down;
+                state->render_info.lightprobe_sample = state->target_sample;
+                state->render_info.cinematic_sh_light_index = state->instance_index;
+                state->reach_desired_lighting = true;
             }
-            state->valid = true;
+            state->valid_lighting = true;
         }
         else
         {
-            render_objects_static_lighting_refresh_cubemap(&state->shader_info.cubemap_sample, 1.0f);
+            render_objects_static_lighting_refresh_cubemap(&state->render_info.cubemap_state, 1.0f);
         }
     }
-    state->update_frame = c_render_globals::get_frame_index();
-    state->shader_info.down.k = -fabsf(state->shader_info.down.k);
-    if (state->shader_info.down.k > rasterizer_states_mode_5_slope_scale_bias)
-        state->shader_info.down.k = rasterizer_states_mode_5_slope_scale_bias;
+    state->render_frame_index = c_render_globals::get_frame_index();
+    state->render_info.shadow_direction.k = -fabsf(state->render_info.shadow_direction.k);
+    if (state->render_info.shadow_direction.k > rasterizer_states_mode_5_slope_scale_bias)
+        state->render_info.shadow_direction.k = rasterizer_states_mode_5_slope_scale_bias;
 }
 
 typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

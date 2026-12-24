@@ -31,15 +31,15 @@ static void unpack_havok_vehicle_physics_shapes_64(s_tag_block *block)
         memcpy(&dst[i].list_shape.m_child_info.m_capacity_and_flags, src + 0x20, sizeof(int));
         memcpy(&dst[i].list_shape.m_aabb_half_extents, src + 0x30, sizeof(phys_vec4));
         memcpy(&dst[i].list_shape.m_aabb_center, src + 0x40, sizeof(phys_vec4));
-        memcpy(&dst[i].shape_count, src + 0x50, sizeof(long));
+        memcpy(&dst[i].multisphere_count, src + 0x50, sizeof(long));
         memcpy(&dst[i].flags, src + 0x54, sizeof(long));
         memcpy(&dst[i].phantom_aabb, src + 0x58, sizeof(real_rectangle3d));
 
         for (long s = 0; s < 4; s++)
         {
             const char *sphere_src = src + 0x70 + (size_t)s * 0xa0;
-            memcpy(&dst[i].spheres[s].m_sphere_count, sphere_src + 0x10, sizeof(int));
-            memcpy(dst[i].spheres[s].m_sphere_array, sphere_src + 0x20,
+            memcpy(&dst[i].multisphere_shapes[s].m_sphere_count, sphere_src + 0x10, sizeof(int));
+            memcpy(dst[i].multisphere_shapes[s].m_sphere_array, sphere_src + 0x20,
                 sizeof(phys_vec4) * phys_multi_sphere_shape::MULTI_SPHERE_MAX);
         }
 
@@ -81,18 +81,18 @@ void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *
         s_havok_vehicle_physics_shapes *shapes = (s_havok_vehicle_physics_shapes *)tag_block_get_element_with_size(
             &definition->shapes, 0, sizeof(s_havok_vehicle_physics_shapes));
 
-        for (long shape_index = 0; shape_index < shapes->shape_count; shape_index++)
+        for (long shape_index = 0; shape_index < shapes->multisphere_count; shape_index++)
         {
-            c_multi_sphere_shape *multi_sphere_shape = new (&shapes->spheres[shape_index]) c_multi_sphere_shape(phys_fixup_tag());
+            c_multi_sphere_shape *multi_sphere_shape = new (&shapes->multisphere_shapes[shape_index]) c_multi_sphere_shape(phys_fixup_tag());
         }
 
-        if (shapes->shape_count > 0)
+        if (shapes->multisphere_count > 0)
         {
             phys_list_shape::child_shape_entry *child_infos = shapes->child_infos;
 
-            for (long shape_index = 0; shape_index < shapes->shape_count; shape_index++)
+            for (long shape_index = 0; shape_index < shapes->multisphere_count; shape_index++)
             {
-                child_infos[shape_index].m_proxy_shape = &shapes->spheres[shape_index];
+                child_infos[shape_index].m_proxy_shape = &shapes->multisphere_shapes[shape_index];
                 child_infos[shape_index].m_collision_filter_info = 0;
                 const_cast<phys_shape *>(child_infos[shape_index].m_proxy_shape)->set_user_data(shape_index + 1);
             }

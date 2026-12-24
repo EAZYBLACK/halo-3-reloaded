@@ -25,14 +25,14 @@ struct s_grenade_definition
     short maximum_count;
     s_tag_reference throwing_effect;
     char reserved[0x10];
-    s_tag_reference equipment;
+    s_tag_reference item;
     s_tag_reference projectile;
 };
 
 typedef char grenade_definition_size[(sizeof(s_grenade_definition) == 0x44) ? 1 : -1];
 typedef char grenade_definition_maximum_count_offset[(offsetof(s_grenade_definition, maximum_count) == 0) ? 1 : -1];
 typedef char grenade_definition_effect_offset[((offsetof(s_grenade_definition, throwing_effect) + offsetof(s_tag_reference, index)) == 0x10) ? 1 : -1];
-typedef char grenade_definition_item_offset[((offsetof(s_grenade_definition, equipment) + offsetof(s_tag_reference, index)) == 0x30) ? 1 : -1];
+typedef char grenade_definition_item_offset[((offsetof(s_grenade_definition, item) + offsetof(s_tag_reference, index)) == 0x30) ? 1 : -1];
 typedef char grenade_definition_projectile_offset[((offsetof(s_grenade_definition, projectile) + offsetof(s_tag_reference, index)) == 0x40) ? 1 : -1];
 struct s_player_information_definition;
 struct s_player_representation

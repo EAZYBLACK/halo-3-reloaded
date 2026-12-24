@@ -630,7 +630,7 @@ static __forceinline long game_engine_spawn_influencer_object_owner_unit_index(l
     else
     {
         item_datum *weapon = (item_datum *)object_header_get(object_index)->datum;
-        unit_index = weapon->owner_relation ? weapon->unit_object_index : -1;
+        unit_index = weapon->inventory_state ? weapon->inventory_unit_index : -1;
     }
     return unit_index;
 }
@@ -652,8 +652,8 @@ static __forceinline long game_engine_spawn_influencer_weapon_owner(long weapon_
     {
         item_datum *weapon = (item_datum *)object_header_get(weapon_index)->datum;
         owner = -1;
-        if (weapon->owner_relation)
-            owner = weapon->unit_object_index;
+        if (weapon->inventory_state)
+            owner = weapon->inventory_unit_index;
     }
     return owner;
 }
@@ -1452,8 +1452,8 @@ bool game_engine_build_weapon_spawn_influencer(long weapon_index, s_dynamic_spaw
         {
             item_datum *weapon = (item_datum *)object_header_get(weapon_index)->datum;
             long owner_index = -1;
-            if (weapon->owner_relation)
-                owner_index = weapon->unit_object_index;
+            if (weapon->inventory_state)
+                owner_index = weapon->inventory_unit_index;
             unit_index = owner_index;
         }
         if (unit_index != -1)

@@ -36,7 +36,7 @@ struct s_damage_owner {
     void set(long s,long p,long t) { *this = {s,p,t}; }
 };
 const s_damage_owner k_damage_owner_unknown{-1,-1,-1};
-struct s_vehicle_auto_control { bool active; s_damage_owner damage_owner; } control;
+struct s_vehicle_auto_control { bool damage_owner_valid; s_damage_owner damage_owner; } control;
 auto vehicle_get_auto_control(int, long) { return &control; }
 struct physics_state {
     int mode;
@@ -50,14 +50,14 @@ enum e_object_type { _object_type_biped, _object_type_vehicle };
 struct object_datum {
     struct { e_object_type type; long parent_object_index; int definition_index;
              long first_child_object_index, next_object_index; } object;
-    real_vector3d linear_velocity;
+    real_vector3d translational_velocity;
     long parent;
     e_object_type object_type;
     int collision_damage_scale;
     struct { int type_state; } vehicle;
-    struct { long driver_object_index, actor_index, player_index, team, death_state, gunner_object_index;
+    struct { long motion_control_unit_index, actor_index, player_index, team, special_death_type, weapon_control_unit_index;
              unsigned unit_flags;
-             float boost_time, boost_decay_time; short parent_seat_index; } unit;
+             float boost_time, boost_dead_time; short parent_seat_index; } unit;
     struct { physics_state physics; } biped;
     s_damage_owner damage_owner;
     int definition_index, havok_component_index, location;
@@ -111,11 +111,11 @@ struct s_damage_effect_definition {
     float aoe_spike_damage_bump;
 } effect{{{100,100},0},0};
 struct s_object_definition {
-    e_object_type object_type;
+    e_object_type type;
     reference model, material_effects;
     int sweetener_size;
     reference collision_damage, boost_collision_damage;
-    float boost_peak_time, boost_decay_time;
+    float boost_rise_time, boost_fall_time;
 } defs[] = {
     {_object_type_biped,{-1},{-1},0,{-1},{-1},1,1},
     {_object_type_vehicle,{-1},{-1},0,{4},{5},2,1},
@@ -235,7 +235,7 @@ void setup() {
     objects[0].maximum_body_vitality = 100;
     objects[0].shield_vitality = 0.25f;
     objects[0].maximum_shield_vitality = 40;
-    objects[1].unit.driver_object_index = 2;
+    objects[1].unit.motion_control_unit_index = 2;
     objects[1].damage_owner = {10,11,12};
     objects[2].unit.player_index = 42;
     control = {false,{90,91,92}};
@@ -364,7 +364,7 @@ void boost() {
     objects[1].unit.boost_time = 0.5f;
     assert(near(unit_compute_boost_fraction(1),0.25f));
     assert(hit(2) && near(captured.scale,0.6f));
-    objects[1].unit.boost_decay_time = 0.5f;
+    objects[1].unit.boost_dead_time = 0.5f;
     assert(!hit(2));
     objects[0].collision_damage_scale = 40;
     assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
@@ -377,10 +377,10 @@ void attribution() {
     setup();
     assert(hit(4) && captured.owner.player_index == 42 && captured.owner.object_index == 2);
     assert(captured.collision_damage_object_index == 1);
-    control.active = true;
+    control.damage_owner_valid = true;
     assert(hit(4) && captured.owner.object_index == 90 && captured.owner.player_index == 91);
-    control.active = false;
-    objects[1].unit.driver_object_index = NONE;
+    control.damage_owner_valid = false;
+    objects[1].unit.motion_control_unit_index = NONE;
     assert(hit(4) && captured.owner.object_index == 10);
     objects[1].unit.actor_index = 8;
     assert(hit(4) && captured.owner.object_index == 1 && captured.owner.player_index == NONE);

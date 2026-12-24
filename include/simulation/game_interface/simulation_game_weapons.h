@@ -205,7 +205,7 @@ struct s_simulation_weapon_fire_projectile
     long projectile_id;
     bool impact_valid;
     real_point3d impact_position;
-    long object_node_index;
+    long impact_node_index;
     long target_index;
     bool conical_valid;
     unsigned short conical_random_seed;

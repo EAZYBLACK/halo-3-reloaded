@@ -123,14 +123,14 @@ public:
     c_gui_campaign_metagame_data()
     {
         for (short i = 0; i < 4; i++)
-            player_indices[i] = -1;
+            element_to_player[i] = -1;
     }
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_index, long value_name, long *value);
     virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
 
-    long player_indices[4];
+    long element_to_player[4];
     short player_count;
 
 protected:
@@ -289,7 +289,7 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *results)
 {
     c_gui_data *pages = find_data(_carnage_report_string_page, 0);
     if (pages) {
-        struct s_engine_page { long engine; long name; };
+        struct s_engine_page { long type; long name; };
         s_engine_page engine_pages[9] = {
             {1, _carnage_report_string_page_objectives_ctf},
             {2, _carnage_report_string_page_objectives_slayer},
@@ -316,7 +316,7 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *results)
                 game_engine = results->game_variant.get_game_engine_index();
             pages->clear_disabled_elements();
             for (unsigned long index = 0; index < 9; ++index) {
-                if (engine_pages[index].engine != game_engine)
+                if (engine_pages[index].type != game_engine)
                     pages->set_disabled_element(_string_id_name, engine_pages[index].name);
             }
             for (short index = 0; (unsigned short)index < 5; ++index)
@@ -438,7 +438,7 @@ extern "C" bool gui_screen_carnage_report_parse_map_name(void *context, wchar_t 
     if (results) {
         s_datum level;
         if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, results->map_id, &level)) {
-            ustrnzcpy(buffer, level.display_name, buffer_length);
+            ustrnzcpy(buffer, level.name, buffer_length);
             result = true;
         }
     }
@@ -553,7 +553,7 @@ bool c_gui_game_results_data::get_integer_value(long element_index, long value_n
                 result = true;
                 break;
             case _scoreboard_column_team:
-                *value = player->configuration.host.default_e8;
+                *value = player->configuration.host.team_index;
                 result = true;
                 break;
             case _scoreboard_column_controller:
@@ -1234,14 +1234,14 @@ bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long va
     if (globals && (globals->flags & 2))
         metagame = globals;
     s_campaign_metagame_player_globals *slots = 0;
-    if (g_campaign_metagame_player_globals.active)
+    if (g_campaign_metagame_player_globals.initialized)
         slots = &g_campaign_metagame_player_globals;
     bool result = false;
     if (metagame && slots && element_index >= 0 && element_index < player_count) {
-        long player_index = player_indices[element_index];
+        long player_index = element_to_player[element_index];
         if ((unsigned long)player_index <= 3) {
             const s_campaing_metagame_player *player = &metagame->players[player_index];
-            const s_campaign_metagame_player_slot *slot = &slots->slots[player_index];
+            const s_campaign_metagame_player_slot *slot = &slots->stats[player_index];
             int datum_index = player_find_by_identifier(player->identifier);
             if (datum_index != -1) {
                 switch (value_name) {
@@ -1294,7 +1294,7 @@ bool c_gui_campaign_metagame_data::get_text_value(long element_index, long value
         globals = metagame;
     bool result = false;
     if (globals && element_index >= 0 && element_index < player_count) {
-        long player_index = player_indices[element_index];
+        long player_index = element_to_player[element_index];
         if ((unsigned long)player_index <= 3) {
             int index = player_find_by_identifier(globals->players[player_index].identifier);
             if (index != -1 && value_name == _string_id_name) {
@@ -1447,7 +1447,7 @@ bool c_gui_campaign_metagame_data::initialize(long name)
             if (player_find_by_identifier(metagame->players[index].identifier) != -1) {
                 short slot = match_count;
                 match_count = (short)(slot + 1);
-                player_indices[slot] = index;
+                element_to_player[slot] = index;
             }
             index = (short)(index + 1);
         } while (index < 4);

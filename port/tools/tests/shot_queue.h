@@ -44,10 +44,10 @@ bool predicted_aim_assist_decode(c_bitstream *p,s_player_predicted_aim_assist *a
     a->entity_index=p->read_integer("",32); return true;
 }
 void aim_assist_targeting_encode(c_bitstream *p,const s_aim_assist_targeting_result *a) {
-    p->write_integer("",a->target_object_index,32);
+    p->write_integer("",a->object_index,32);
 }
 bool aim_assist_targeting_decode(c_bitstream *p,s_aim_assist_targeting_result *a) {
-    a->target_object_index=p->read_integer("",32); return true;
+    a->object_index=p->read_integer("",32); return true;
 }
 long bitstream_encode_unit_vector(const real_vector3d *v) { return int(v->i); }
 void bitstream_decode_unit_vector(long i,real_vector3d *v) { v->i=float(i); }

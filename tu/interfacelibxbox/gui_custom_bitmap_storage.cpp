@@ -107,12 +107,12 @@ static_assert(offsetof(gui_custom_bitmap_storage_slot, item) == 0xc,
 long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long height, bool use_compressed_format)
 {
     internal_critical_section_enter(0x14);
-    unsigned long index = datum_new(m_bitmap_data);
+    unsigned long index = datum_new(m_bitmap_storage_items);
     if (index != 0xffffffff)
     {
 #ifdef HALO3_64BIT
         gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)(
-            m_bitmap_data->data + (index & 0xffff) * m_bitmap_data->element_size);
+            m_bitmap_storage_items->data + (index & 0xffff) * m_bitmap_storage_items->element_size);
 #else
         gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)((m_bitmap_data)->data + (index & 0xffff) * 0x94);
 #endif
@@ -120,7 +120,7 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
         c_gui_custom_bitmap_storage_item *item = &slot->item;
         if (!item->initialize(width, height, use_compressed_format))
         {
-            gui_custom_bitmap_storage_release(&m_bitmap_data, index);
+            gui_custom_bitmap_storage_release(&m_bitmap_storage_items, index);
             index = 0xffffffff;
         }
     }

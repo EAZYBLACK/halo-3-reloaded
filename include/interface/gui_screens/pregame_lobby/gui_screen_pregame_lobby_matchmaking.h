@@ -11,8 +11,8 @@
 class c_gui_screen_pregame_lobby_matchmaking : public c_gui_screen_pregame_lobby {
 public:
     __forceinline c_gui_screen_pregame_lobby_matchmaking(long name) :
-        c_gui_screen_pregame_lobby(name), m_hopper_statistics_downloader(), m_nightmap_version(0),
-        m_nightmap_downloader(), m_nightmap_loaded(false), hopper_catalog_state(0), hopper_id(0xffff)
+        c_gui_screen_pregame_lobby(name), m_hopper_statistics_downloader(), m_url_key(0),
+        m_nightmap_downloader(), m_nightmap_download_completed(false), hopper_catalog_state(0), hopper_id(0xffff)
     {
     }
     virtual void initialize();
@@ -32,9 +32,9 @@ protected:
     virtual bool advanced_options_enabled();
 public:
     c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_hopper_statistics_downloader;
-    long m_nightmap_version;
+    long m_url_key;
     c_http_stored_buffer_downloader<102400> m_nightmap_downloader;
-    bool m_nightmap_loaded;
+    bool m_nightmap_download_completed;
     long hopper_catalog_state;
     unsigned short hopper_id;
     s_matchmaking_single_hopper_statistics m_hopper_statistics;

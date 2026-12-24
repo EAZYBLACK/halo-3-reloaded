@@ -472,7 +472,7 @@ void game_engine_award_medal(
     if ((unsigned char)tls_game_globals()->options.game_simulation == 4) mode4 = true;
     if (mode4) return;
     s_game_engine_event_data d;
-    d.type = 1;
+    d.event_type = 1;
     d.event = word;
     d.identifier = -1;
     d.audience_player_index = -1;
@@ -481,7 +481,7 @@ void game_engine_award_medal(
     d.effect_player_index = -1;
     d.effect_team_index = -1;
     d.event_quantity = mode4;
-    d.data_word = -1;
+    d.territory_index = -1;
     if (cause_player_index != -1) {
         d.cause_player_index = cause_player_index;
         d.cause_team_index = (*datum_get<player_datum>(tls_player_data(), cause_player_index)).configuration.host.team_index;
@@ -518,13 +518,13 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
     game_engine_get_player_name(event->effect_player_index, &name);
     GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
   } else if (!game_engine_util_compare_token(L"#cause_team", token, token_length) && event) {
-    if ((event->type == 0 && (event->event == 46 || event->event == 24)) || event->cause_team_index != -1) {
+    if ((event->event_type == 0 && (event->event == 46 || event->event == 24)) || event->cause_team_index != -1) {
       c_static_wchar_string<256> name;
       game_engine_get_team_name(event->cause_team_index, &name);
       GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
     }
   } else if (!game_engine_util_compare_token(L"#effect_team", token, token_length) && event) {
-    if ((event->type == 0 && (event->event == 46 || event->event == 24)) || event->effect_team_index != -1) {
+    if ((event->event_type == 0 && (event->event == 46 || event->event == 24)) || event->effect_team_index != -1) {
       c_static_wchar_string<256> name;
       game_engine_get_team_name(event->effect_team_index, &name);
       GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));

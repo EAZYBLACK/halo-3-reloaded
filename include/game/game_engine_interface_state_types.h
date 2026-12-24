@@ -26,17 +26,17 @@ struct game_engine_interface_state
     bool friendly_over_enemy;
     long score_max;
     bool talking_player_available;
-    wchar_t talker_name[32];
+    wchar_t talking_player_name_string[32];
     bool arming_meter_available;
     float arming_meter_fraction;
     unsigned long arming_meter_color;
     wchar_t arming_meter_string[64];
     char spare[0x1a4 - 0x160];
     unsigned long variant_custom_flags;
-    long editing_state;
+    long crosshair_state;
     float budget_fraction;
     float budget;
-    float budget_used;
+    float budget_spent;
 };
 
 typedef char game_engine_interface_state_size[(sizeof(game_engine_interface_state) == 0x1b8) ? 1 : -1];
@@ -46,7 +46,7 @@ typedef char game_engine_interface_enemy_has_possession_marker_offset[(offsetof(
 typedef char game_engine_interface_flag_return_offset[(offsetof(game_engine_interface_state, arming_meter_available) == 0xd6) ? 1 : -1];
 typedef char game_engine_interface_flag_text_offset[(offsetof(game_engine_interface_state, arming_meter_string) == 0xe0) ? 1 : -1];
 typedef char game_engine_interface_variant_custom_flags_offset[(offsetof(game_engine_interface_state, variant_custom_flags) == 0x1a4) ? 1 : -1];
-typedef char game_engine_interface_editing_state_offset[(offsetof(game_engine_interface_state, editing_state) == 0x1a8) ? 1 : -1];
+typedef char game_engine_interface_crosshair_state_offset[(offsetof(game_engine_interface_state, crosshair_state) == 0x1a8) ? 1 : -1];
 typedef char game_engine_interface_budget_offset[(offsetof(game_engine_interface_state, budget_fraction) == 0x1ac) ? 1 : -1];
 
 #endif // GAME_GAME_ENGINE_INTERFACE_STATE_TYPES_H

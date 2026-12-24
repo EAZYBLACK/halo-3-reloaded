@@ -25,21 +25,21 @@ typedef char network_session_parameter_matchmaking_rematch_teams_offset[(offseto
 struct s_network_session_matchmaking_hopper_category
 {
     unsigned short identifier;
-    unsigned short hopper_count;
+    unsigned short category_image_index;
     char name[32];
 };
-typedef char network_session_hopper_category_count_offset[(offsetof(s_network_session_matchmaking_hopper_category, hopper_count) == 2) ? 1 : -1];
+typedef char network_session_hopper_category_count_offset[(offsetof(s_network_session_matchmaking_hopper_category, category_image_index) == 2) ? 1 : -1];
 
 struct s_network_session_matchmaking_hopper_description
 {
     unsigned short identifier;
     unsigned short category_identifier;
-    unsigned char rich_presence_context_id;
+    unsigned char presence_hopper_identifier;
     long image_index;
     bool is_visible;
     bool is_playable;
     bool is_ranked;
-    bool experience_penalty_enabled;
+    bool has_xp_penalty;
     char name[32];
 };
 
@@ -49,7 +49,7 @@ struct s_network_session_matchmaking_hopper_list
     long session_membership_version;
     unsigned long visible_category_mask;
     long category_count;
-    s_network_session_matchmaking_hopper_category categories[4];
+    s_network_session_matchmaking_hopper_category hopper_categories[4];
     long hopper_count;
     s_network_session_matchmaking_hopper_description hoppers[32];
 };
@@ -141,7 +141,7 @@ struct s_replicated_life_cycle_progress_post_match
 
 struct s_replicated_life_cycle_matchmaking_progress
 {
-    long type;                                      // March "progress-type"
+    long progress_type;                                      // March "progress-type"
     union
     {
         s_replicated_life_cycle_matchmaking_progress_searching_for_match searching_for_match;

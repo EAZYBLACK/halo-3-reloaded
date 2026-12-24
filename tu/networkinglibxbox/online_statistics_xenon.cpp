@@ -609,7 +609,7 @@ public:
         memset(m_user_xuids, 0, sizeof(m_user_xuids));
         memset(m_queries, 0, sizeof(m_queries));
         memset(m_result_buffer, 0, sizeof(m_result_buffer));
-        m_user_count = user_count;
+        m_xuid_count = user_count;
         memcpy(m_user_xuids, user_xuids, user_count * sizeof(unsigned __int64));
         m_query_count = query_count;
         memcpy(m_queries, queries, query_count * sizeof(XUSER_STATS_SPEC));
@@ -618,7 +618,7 @@ public:
 private:
     char m_result_buffer[1024];
     unsigned long m_result_size;
-    long m_user_count;
+    long m_xuid_count;
     unsigned __int64 m_user_xuids[4];
     long m_query_count;
     XUSER_STATS_SPEC m_queries[4];
@@ -637,7 +637,7 @@ const char *c_statistics_query_overlapped_task::get_context_string() const
 
 unsigned long c_statistics_query_overlapped_task::start(void *overlapped)
 {
-    unsigned long result = XUserReadStats(0, m_user_count, m_user_xuids, m_query_count, m_queries,
+    unsigned long result = XUserReadStats(0, m_xuid_count, m_user_xuids, m_query_count, m_queries,
         &m_result_size, (XUSER_STATS_READ_RESULTS *)m_result_buffer, (XOVERLAPPED *)overlapped);
     return result;
 }
@@ -712,7 +712,7 @@ static __forceinline unsigned short online_statistics_xenon_column_id_by_view_ge
 {
     unsigned long result = (unsigned long)-1;
     const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view];
-    for (long index = 0; index < current_view->count; index++)
+    for (long index = 0; index < current_view->column_map_count; index++)
     {
         if (current_view->columns[index].column == column)
         {
@@ -796,12 +796,12 @@ static __forceinline long online_statistics_xenon_column_by_id_and_view(unsigned
     for (unsigned long view_index = 0; view_index < 99; view_index++)
     {
         const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view_index];
-        if ((unsigned long)current_view->view == view)
+        if ((unsigned long)current_view->leaderboard_id == view)
         {
             long column_index = 0;
-            if (current_view->count > 0)
+            if (current_view->column_map_count > 0)
             {
-                for (; column_index < current_view->count; column_index++)
+                for (; column_index < current_view->column_map_count; column_index++)
                 {
                     if (current_view->columns[column_index].id == id)
                     {
@@ -844,7 +844,7 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
             {
                 XUSER_STATS_COLUMN *column = &row->pColumns[stat_index];
                 s_online_stat_query_stat *stat = &player_stat_collection->stats[stat_index];
-                stat->column_id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
+                stat->id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
                 stat->data = column->Value;
             }
         }

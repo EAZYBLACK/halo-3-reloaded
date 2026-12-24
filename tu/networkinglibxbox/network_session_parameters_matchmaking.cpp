@@ -48,7 +48,7 @@ struct s_matchmaking_criteria_ranked {
 };
 
 struct s_matchmaking_search_variant {
-    long type;
+    long progress_type;
     union {
         s_matchmaking_criteria_basic basic;
         struct { long give_up_timer_seconds, give_up_timer_maximum_seconds, qos_listener_data_replies_sent; } mixed;
@@ -118,21 +118,21 @@ void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *dat
  stream->write_integer("mask",list->visible_category_mask,16);
  stream->write_integer("category-count",list->category_count,3);
  for(long index=0;index<list->category_count;index++) {
-  stream->write_integer("category-identifier",list->categories[index].identifier,16);
-  stream->write_string("category-name",list->categories[index].name,32);
-  stream->write_integer("category-count",list->categories[index].hopper_count,6);
+  stream->write_integer("category-identifier",list->hopper_categories[index].identifier,16);
+  stream->write_string("category-name",list->hopper_categories[index].name,32);
+  stream->write_integer("category-count",list->hopper_categories[index].category_image_index,6);
  }
  stream->write_integer("hopper-count",list->hopper_count,6);
  for(long index=0;index<list->hopper_count;index++) {
   const s_network_session_matchmaking_hopper_description *h=&list->hoppers[index];
   stream->write_integer("hopper-identifier",h->identifier,16);
   stream->write_integer("hopper-category",h->category_identifier,16);
-  stream->write_integer("hopper-presence",h->rich_presence_context_id,16);
+  stream->write_integer("hopper-presence",h->presence_hopper_identifier,16);
   stream->write_integer("hopper-image",h->image_index,6);
   stream->write_bool("visible",h->is_visible);
   stream->write_bool("playable",h->is_playable);
   stream->write_bool("ranked",h->is_ranked);
-  stream->write_bool("extra",h->experience_penalty_enabled);
+  stream->write_bool("extra",h->has_xp_penalty);
   stream->write_string("hopper-name",h->name,32);
  }
 }
@@ -147,21 +147,21 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, lo
     list->visible_category_mask = stream->read_integer("category_populated_mask", 16);
     list->category_count = stream->read_integer("category_count", 3);
     for (long category_index = 0; category_index < list->category_count; ++category_index) {
-        list->categories[category_index].identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        stream->read_string("name", list->categories[category_index].name, 32);
-        list->categories[category_index].hopper_count = (unsigned short)stream->read_integer("hopper-count", 6);
+        list->hopper_categories[category_index].identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
+        stream->read_string("name", list->hopper_categories[category_index].name, 32);
+        list->hopper_categories[category_index].category_image_index = (unsigned short)stream->read_integer("hopper-count", 6);
     }
     list->hopper_count = stream->read_integer("hopper_count", 6);
     for (long hopper_index = 0; hopper_index < list->hopper_count; ++hopper_index) {
         s_network_session_matchmaking_hopper_description *h = &list->hoppers[hopper_index];
         h->identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
         h->category_identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        h->rich_presence_context_id = (unsigned char)stream->read_integer("hopper-presence", 16);
+        h->presence_hopper_identifier = (unsigned char)stream->read_integer("hopper-presence", 16);
         h->image_index = stream->read_integer("image_index", 6);
         h->is_visible = stream->read_bool("is_visible");
         h->is_playable = stream->read_bool("is_playable");
         h->is_ranked = stream->read_bool("is_ranked");
-        h->experience_penalty_enabled = stream->read_bool("experience_penalty_enabled");
+        h->has_xp_penalty = stream->read_bool("experience_penalty_enabled");
         char *name = h->name;
         stream->read_string("name", name, 32);
     }
@@ -314,8 +314,8 @@ bool matchmaking_progress_decode_ranked_criteria(c_bitstream *stream, s_matchmak
 void matchmaking_progress_encode(c_bitstream *stream, const void *data, long size)
 {
     const s_matchmaking_search_variant *criteria = (const s_matchmaking_search_variant *)data;
-    stream->write_integer("progress-type", criteria->type, 3);
-    switch (criteria->type) {
+    stream->write_integer("progress-type", criteria->progress_type, 3);
+    switch (criteria->progress_type) {
     case 1:
         stream->write_integer("search_stage", criteria->basic.search_stage, 2);
         stream->write_integer("searching_skill_min", criteria->basic.searching_skill_min, 6);
@@ -360,7 +360,7 @@ bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long 
     bool success = true;
     unsigned int progress_type = stream->read_integer("progress-type", 3);
     int criteria_result = progress_type - 1;
-    progress->type = progress_type;
+    progress->progress_type = progress_type;
     if ((unsigned int)criteria_result <= 4) {
         do {
             switch (criteria_result) {
@@ -552,7 +552,7 @@ bool matchmaking_rematch_decode_function(c_bitstream *stream, void *data, long s
 void matchmaking_messaging_encode(c_bitstream *stream, const void *data, long size)
 {
     const s_network_session_parameter_matchmaking_messaging *values = (const s_network_session_parameter_matchmaking_messaging *)data;
-    stream->write_integer("message_type", values->message_type, 3);
+    stream->write_integer("message_type", values->type, 3);
     stream->write_integer("display_cookie", values->display_cookie, 4);
     stream->write_integer("message_data", values->player_sequence_number, 0x14);
 }
@@ -573,9 +573,9 @@ static __forceinline bool network_session_parameters_matchmaking_stream_overflow
 bool matchmaking_messaging_decode(c_bitstream *stream, void *data, long size)
 {
     s_network_session_parameter_matchmaking_messaging *values = (s_network_session_parameter_matchmaking_messaging *)data;
-    values->message_type = stream->read_integer("message_type", 3);
+    values->type = stream->read_integer("message_type", 3);
     values->display_cookie = stream->read_integer("display_cookie", 4);
     unsigned int message_data = stream->read_integer("message_data", 20);
     values->player_sequence_number = message_data;
-    return network_session_parameters_matchmaking_valid_type(&values->message_type) && !network_session_parameters_matchmaking_stream_overflow(stream);
+    return network_session_parameters_matchmaking_valid_type(&values->type) && !network_session_parameters_matchmaking_stream_overflow(stream);
 }

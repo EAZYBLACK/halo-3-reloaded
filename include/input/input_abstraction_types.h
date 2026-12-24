@@ -147,18 +147,18 @@ struct s_controller_look_settings
 struct s_game_input_state
 {
     c_abstract_button buttons[16];
-    unsigned char abstract_buttons[k_input_action_count];
+    unsigned char button_remap[k_input_action_count];
     point2d thumbsticks[2];
     real_vector2d throttle;
     real_vector2d look;
     float aircraft_pitch;
-    float vehicle_pitch;
-    bool raw_look;
+    float lookstick_pitch;
+    bool aim_instantaneously;
 
     c_abstract_button &get_button(long action)
     {
-        buttons[abstract_buttons[action]].set_access(action);
-        return buttons[abstract_buttons[action]];
+        buttons[button_remap[action]].set_access(action);
+        return buttons[button_remap[action]];
     }
 };
 

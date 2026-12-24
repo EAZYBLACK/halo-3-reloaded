@@ -69,10 +69,10 @@ static __forceinline long remap_weapon_definition(long definition_index, const s
         for (long index = 0; index < weapon_set->remaps.count; ++index)
         {
             const s_weapon_set_remap *remap = &((const s_weapon_set_remap *)weapon_set->remaps.address)[index];
-            long original_definition = ::multiplayer_universal_data_get_weapon_selection_definition_index(remap->original_selection);
+            long original_definition = ::multiplayer_universal_data_get_weapon_selection_definition_index(remap->placed_object_name);
             if (original_definition == definition_index)
             {
-                result = ::multiplayer_universal_data_get_weapon_selection_definition_index(remap->replacement_selection);
+                result = ::multiplayer_universal_data_get_weapon_selection_definition_index(remap->replacement_object_name);
                 break;
             }
         }
@@ -88,10 +88,10 @@ static __forceinline long remap_vehicle_definition(long definition_index, const 
         for (long index = 0; index < vehicle_set->remaps.count; ++index)
         {
             const s_multiplayer_vehicle_set_remap *remap = &((const s_multiplayer_vehicle_set_remap *)vehicle_set->remaps.address)[index];
-            long original_definition = multiplayer_universal_data_get_vehicle_selection_definition_index(remap->original_selection);
+            long original_definition = multiplayer_universal_data_get_vehicle_selection_definition_index(remap->placed_object_name);
             if (original_definition == definition_index)
             {
-                result = multiplayer_universal_data_get_vehicle_selection_definition_index(remap->replacement_selection);
+                result = multiplayer_universal_data_get_vehicle_selection_definition_index(remap->replacement_object_name);
                 break;
             }
         }
@@ -332,7 +332,7 @@ bool c_candy_spawner::spawn_object(bool)
             bool clear = true;
             s_object_definition *blocker =
                 (s_object_definition *)tag_get('obje', definition_index);
-            if (blocker->object_type == 1)
+            if (blocker->type == 1)
             {
                 real_point3d center;
                 center.x = blocker->bounding_offset.x + placement.position.x;
@@ -346,7 +346,7 @@ bool c_candy_spawner::spawn_object(bool)
                 {
                     unit_datum *object =
                         (unit_datum *)((object_datum *)object_get_and_verify_type(object_indices[i], 8195));
-                    if (object->unit.type_change_time == -1)
+                    if (object->unit.time_of_death == -1)
                     {
                         clear = false;
                         break;
@@ -390,7 +390,7 @@ bool c_candy_spawner::spawn_object(bool)
                     variant_object.flags.set(_map_variant_object_candy_monitored, true);
                     map_variant->set_variant_object_datum(map_variant_index, &variant_object, false);
                     game_engine_register_object(object_index);
-                    object->flags_d6 |= 4;
+                    object->simulation_flags |= 4;
                     simulation_action_object_create(object_index);
                     respawn_timer_seconds = 32767;
                     result = true;
@@ -518,7 +518,7 @@ extern "C" long game_engine_candy_monitor_count_quota_objects(c_multiplayer_cand
     if (definition_index != -1)
     {
         s_object_definition *definition = (s_object_definition *)tag_get('obje', definition_index);
-        long object_type = definition->object_type;
+        long object_type = definition->type;
         if ((unsigned long)object_type <= 13)
         {
             c_object_iterator<object_datum> iterator;
@@ -666,7 +666,7 @@ static __forceinline long game_engine_candy_monitor_scenario_abandonment_time(e_
     if (scenario_index != -1) {
         const s_scenario_multiplayer_object_properties *properties =
             (const s_scenario_multiplayer_object_properties *)scenario_multiplayer_object_properties_try_and_get(type, scenario_index);
-        seconds = properties ? (short)properties->abandon_time : -1;
+        seconds = properties ? (short)properties->abandoned_time_seconds : -1;
     }
     return seconds;
 }
@@ -674,7 +674,7 @@ static __forceinline bool game_engine_candy_monitor_scenario_has_infinite_lifeti
 {
     const s_scenario_multiplayer_object_properties *properties =
         (const s_scenario_multiplayer_object_properties *)scenario_multiplayer_object_properties_try_and_get(type, scenario_index);
-    bool infinite = properties ? (short)properties->abandon_time > 0 || ((1 << type) & 0x40e) != 0 : false;
+    bool infinite = properties ? (short)properties->abandoned_time_seconds > 0 || ((1 << type) & 0x40e) != 0 : false;
     return infinite;
 }
 }
@@ -712,7 +712,7 @@ extern "C" int game_engine_candy_monitor_count_scenario_objects(
                     long variant_index = object->map_variant_index;
                     if (variant_index != -1) {
                         if ((unsigned int)variant_index <= 639) {
-                            const s_variant_object_datum *variant_object = &map_variant->objects[variant_index];
+                            const s_variant_object_datum *variant_object = &map_variant->m_variant_objects[variant_index];
                             if (variant_object != 0) {
                                 long quota_index = variant_object->definition_index;
                                 if (quota_index != -1) {
@@ -788,7 +788,7 @@ extern "C" bool game_engine_object_is_marked_item(long object_index)
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, 0));
         if ((1 << object->object_type) & 12)
         {
-            if (((item_datum *)object)->owner_relation != 0)
+            if (((item_datum *)object)->inventory_state != 0)
                 result = true;
         }
     }

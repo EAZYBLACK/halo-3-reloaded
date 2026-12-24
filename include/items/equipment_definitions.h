@@ -8,9 +8,9 @@
 
 struct s_equipment_super_shield_definition
 {
-    float shield_recharge_delay_scale;
-    float shield_recharge_rate_scale;
-    float shield_ceiling_scale;
+    float shield_recharge_delay_multiplier;
+    float shield_recharge_rate_multiplier;
+    float shield_ceiling_multiplier;
     s_tag_reference shield_effect;
     s_tag_reference overcharge_effect;
     s_tag_reference overcharge_damage_effect;
@@ -24,18 +24,18 @@ struct s_equipment_spawner_definition
     float spawn_z_offset;
     float spawn_area_radius;
     float spawn_velocity;
-    short type;
+    short spawn_type;
 };
 
 struct s_equipment_orbit_definition
 {
     float arm_time;
     float radius;
-    long function;
-    float speed;
+    long noise_count;
+    float flash_radius;
 };
 
-typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_super_shield_definition, shield_ceiling_scale) == 8) ? 1 : -1];
+typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_super_shield_definition, shield_ceiling_multiplier) == 8) ? 1 : -1];
 typedef char equipment_spawner_object_index_offset[
     (offsetof(s_equipment_spawner_definition, spawned_object) + offsetof(s_tag_reference, index) == 0xc) ? 1 : -1];
 
@@ -58,8 +58,8 @@ struct s_equipment_type_invincibility
 
 struct s_equipment_proximity_mine_definition
 {
-    s_tag_reference detonation_effect;
-    s_tag_reference detonation_damage_effect;
+    s_tag_reference explosion_effect;
+    s_tag_reference explosion_damage_effect;
     float arm_time;
     float self_destruct_time;
     float trigger_time;

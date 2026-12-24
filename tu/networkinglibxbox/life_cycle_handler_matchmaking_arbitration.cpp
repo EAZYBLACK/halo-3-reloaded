@@ -80,7 +80,7 @@ extern "C" {
 }
 struct s_network_configuration;
 static __forceinline unsigned long arbitration_network_time_get() {
-    if (g_network_time_globals.enabled) return g_network_time_globals.time;
+    if (g_network_time_globals.time_locked) return g_network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 static __forceinline long arbitration_network_time_since(unsigned long time) {
@@ -213,7 +213,7 @@ static __forceinline const game_player_options *life_cycle_arbitration_initial_s
     c_network_session_parameter_initial_participants *parameter = &session->get_session_parameters()->m_parameters.initial_participants;
     const game_player_options *result = 0;
     if (parameter->get_allowed() && parameter->m_data.initial_participants_exist)
-        result = parameter->m_data.player_options;
+        result = parameter->m_data.initial_players;
     return result;
 }
 static __forceinline const s_network_session_matchmaking_hopper *life_cycle_arbitration_initial_stats_hopper_get(
@@ -230,7 +230,7 @@ static __forceinline const game_player_options *life_cycle_arbitration_initial_s
     const c_network_session_parameter_initial_participants *parameter = &parameters->m_parameters.initial_participants;
     const game_player_options *result = 0;
     if (parameter->get_allowed() && parameter->m_data.initial_participants_exist)
-        result = parameter->m_data.player_options;
+        result = parameter->m_data.initial_players;
     return result;
 }
 static __forceinline bool life_cycle_arbitration_player_valid(const c_network_session_membership *membership, long index)
@@ -655,7 +655,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
     if (((const c_network_session *)(group_session))->is_host()) {
         s_replicated_life_cycle_matchmaking_progress progress;
         memset(&progress, 0, sizeof(progress));
-        progress.type = 3;
+        progress.progress_type = 3;
         c_network_session_parameters *parameters = group_session->get_session_parameters();
         parameters->m_parameters.matchmaking_progress.set(&progress);
     }

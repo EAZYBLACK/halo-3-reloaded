@@ -455,7 +455,7 @@ s_multiplayer_event_response_definition *find_event_response(long player_index, 
             'mulg', s_multiplayer_globals_definition,
             game_engine_simulation_get_game_globals()->multiplayer_globals_index)->runtime.address;
 #endif
-    switch (event_data->type) {
+    switch (event_data->event_type) {
     case _game_engine_event_response_general: responses = &runtime->general_events; break;
     case _game_engine_event_response_slayer: responses = &runtime->slayer_events; break;
     case _game_engine_event_response_ctf: responses = &runtime->ctf_events; break;
@@ -617,7 +617,7 @@ extern "C" void game_engine_simulation_play_event_sound(long player, const s_gam
         float cumulative = 0.0f;
         for (long i = 0; i < response->sound_permutation_count; i++) {
             s_game_engine_simulation_sound_permutation *permutation = &response->sound_permutations[i];
-            cumulative += permutation->weight;
+            cumulative += permutation->probability;
             if (cumulative < random) {
                 sound = permutation->sounds[language].index;
                 localized = (permutation->flags & 1) != 0;

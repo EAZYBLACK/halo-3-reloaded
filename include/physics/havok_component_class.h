@@ -108,7 +108,7 @@ public:
             unsigned char flags;
             signed char constraint_type;                    /* e_physics_model_constraint_type */
             signed char constraint_type_index;
-            char pad3;
+            char stretched_counter;
         } m_header;
         long m_impact_datum_index;                          /* NONE when built */
         phys_constraint *m_contact_constraint;
@@ -118,7 +118,7 @@ public:
             m_header.flags = flag != 0;
             m_header.constraint_type = (signed char)constraint_type;
             m_header.constraint_type_index = (signed char)constraint_type_index;
-            m_header.pad3 = 0;
+            m_header.stretched_counter = 0;
             m_impact_datum_index = -1;
             m_contact_constraint = constraint;
         }

@@ -54,7 +54,7 @@ void c_xenon_audio_reverb_manager::update_reverb(long index, const s_platform_so
         const sound_environment *environment = reverb->reverb_settings;
         XAUDIOREVERBI3DL2SETTINGS params;
         params.lRoom = (long)(environment->room * 100.0f);
-        params.lRoomHF = (long)(environment->room_hf * 100.0f);
+        params.lRoomHF = (long)(environment->room_intensity_hf_db * 100.0f);
         params.flRoomRolloffFactor = environment->room_rolloff;
         params.flDecayTime = environment->decay_time;
         params.flDecayHFRatio = environment->decay_hf_ratio;

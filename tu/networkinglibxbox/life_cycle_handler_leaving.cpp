@@ -54,7 +54,7 @@ void c_life_cycle_state_handler_leaving::update()
     if (m_leave_and_disconnect) {
         if (session->disconnected()) m_flags |= 1;
         else if (!session->leaving_session()) {
-            session->m_disconnect_reestablish_state = 1;
+            session->m_disconnection_policy = 1;
             session->initiate_leave_protocol(false);
         }
     } else {

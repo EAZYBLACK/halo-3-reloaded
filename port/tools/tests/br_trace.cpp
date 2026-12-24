@@ -68,8 +68,8 @@ struct s_player_motion {
     struct { float primary_autoaim_level,secondary_autoaim_level; int entity_index,model_target; } aim_assist;
 };
 struct player_action {
-    int unit_valid,unit_flags,facing,move_vector,flags,extra_short,weapons,zoom;
-    int aim_assist,velocity_exceeds_motion_tracker_threshold;
+    int control_context,control_context_identifier,desired_facing_angles,move_vector,control_flags,extra_short,weapons,zoom;
+    int aim_assist,player_velocity_exceeds_motion_sensor_threshold;
 };
 void player_action_clear(player_action *a) { *a={}; }
 auto simulation_game_motion_weapon(const s_player_motion *m) { return &m->weapon_set; }
@@ -87,17 +87,17 @@ void simulation_game_reconstruct_predicted_aim_assist(const decltype(s_player_mo
 int motion_flags() {
     s_player_motion m{};
     m.fire[0]=true;
-    simulation_game_build_predicted_weapon(owner,&world.unit.unit.targeting,&m);
+    simulation_game_build_predicted_weapon(owner,&world.unit.unit.aim_assist_data,&m);
     player_action action{};
     simulation_game_reconstruct_simulated_action(&m,&action);
-    return action.flags;
+    return action.control_flags;
 }
 
 void start(const Profile &p,int hz,int mode) {
     p.start(hz,mode);
     seed=2007;
     assert(trigger.prediction_type==0 && bd.prediction_type==2 && trigger.behavior==4);
-    assert(def.misfire_chance==0 && bd.rounds_per_second_lower==15 && bd.shots_minimum==3);
+    assert(def.misfire_chance==0 && bd.initial_rate_of_fire==15 && bd.shots_minimum==3);
     step(0);
 }
 

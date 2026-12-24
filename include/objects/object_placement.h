@@ -119,7 +119,7 @@ struct object_placement_activation_region
     short identifier;
     long creation_time;
     real_rectangle3d bounds;
-    unsigned long filter_info;
+    unsigned long havok_group;
     s_location location;
 };
 typedef char object_placement_activation_region_size[(sizeof(object_placement_activation_region) == 40) ? 1 : -1];

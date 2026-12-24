@@ -37,8 +37,8 @@ void sound_effect_notify_origin_in_channel(long sound_index, long playback_index
 {
     sound_effect_manager_origin *o = (sound_effect_manager_origin *)origin;
     if (o->handler == 0) return;
-    if (o->handler->start_proc == 0) return;
-    o->handler->start_proc(sound_index, playback_index, tag_index, origin);
+    if (o->handler->notify_channel_proc == 0) return;
+    o->handler->notify_channel_proc(sound_index, playback_index, tag_index, origin);
 }
 
 void sound_effect_notify_origin_sound(long sound_index, const void *origin, long definition_index, long pitch_range_index,
@@ -46,8 +46,8 @@ void sound_effect_notify_origin_sound(long sound_index, const void *origin, long
 {
     sound_effect_manager_origin *o = (sound_effect_manager_origin *)origin;
     if (o->handler == 0) return;
-    if (o->handler->update_proc == 0) return;
-    o->handler->update_proc(sound_index, origin, definition_index, pitch_range_index, permutation, time);
+    if (o->handler->notify_proc == 0) return;
+    o->handler->notify_proc(sound_index, origin, definition_index, pitch_range_index, permutation, time);
 }
 
 bool sound_effect_update_origin_sound_output_properties(long sound_index, long playback_index, const void *origin,
@@ -55,8 +55,8 @@ bool sound_effect_update_origin_sound_output_properties(long sound_index, long p
 {
     bool result = false;
     const sound_effect_manager_origin *o = (const sound_effect_manager_origin *)origin;
-    if (o->handler != 0 && o->handler->spatialization_proc != 0)
-        result = o->handler->spatialization_proc(sound_index, playback_index, origin, output);
+    if (o->handler != 0 && o->handler->update_output_proc != 0)
+        result = o->handler->update_output_proc(sound_index, playback_index, origin, output);
     return result;
 }
 
@@ -243,7 +243,7 @@ static __forceinline float sound_effect_manager_sound_source_get_minimum_distanc
 {
     float result;
     if (sound_source->source_flags.test(_sound_source_overrides_minimum_distance_bit))
-        result = sound_source->minimum_distance;
+        result = sound_source->override_minimum_distance;
     else
         result = sound_definition_get_minimum_distance(sound_index);
     return result;
@@ -252,7 +252,7 @@ static __forceinline float sound_effect_manager_sound_source_get_maximum_distanc
 {
     float result;
     if (sound_source->source_flags.test(_sound_source_overrides_maximum_distance_bit))
-        result = sound_source->maximum_distance;
+        result = sound_source->override_maximum_distance;
     else
         result = sound_definition_get_maximum_distance(sound_index);
     return result;
@@ -271,9 +271,9 @@ void sound_effect_get_source(long sound_effect_index, s_sound_source *sound_sour
             memcpy(sound_source, &sound->source, sizeof(s_sound_source));
             if (sound_source->source_flags.test(_sound_source_radioize_hack_bit))
             {
-                sound_source->minimum_distance = sound_effect_manager_sound_source_get_minimum_distance(&sound->source, sound->definition_index);
+                sound_source->override_minimum_distance = sound_effect_manager_sound_source_get_minimum_distance(&sound->source, sound->definition_index);
                 sound_source->source_flags.set(_sound_source_overrides_minimum_distance_bit, true);
-                sound_source->maximum_distance = sound_effect_manager_sound_source_get_maximum_distance(&sound->source, sound->definition_index);
+                sound_source->override_maximum_distance = sound_effect_manager_sound_source_get_maximum_distance(&sound->source, sound->definition_index);
                 sound_source->source_flags.set(_sound_source_overrides_maximum_distance_bit, true);
                 sound_source->source_flags.set(_sound_source_invert_rolloff_bit, true);
             }
@@ -287,7 +287,7 @@ void sound_effect_get_source(long sound_effect_index, s_sound_source *sound_sour
         sound_source->spatialization &= 0xf0;
         sound_source->spatialization &= 0x0f;
         sound_source->scale = sound_effect->manual_volume;
-        sound_source->name = 0;
+        sound_source->gain_db = 0;
         break;
     default:
         // match: 0x20af28: assume(0) omits cmplwi-3/bge upper range guard on the source_type dispatch

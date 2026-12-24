@@ -58,7 +58,7 @@ public:
     c_flags<e_animation_channel_settings_flags, long, 2> m_flags;
     float m_playback_ratio;
     float m_playback_speed;
-    c_animation_id m_blend_ids[2];
+    c_animation_id m_blended_animation_id[2];
     float m_blended_animation_weight[2];
 };
 typedef char animation_channel_settings_size[(sizeof(c_animation_channel_settings) == 44) ? 1 : -1];
@@ -203,7 +203,7 @@ public:
     float m_playback_speed;
     float m_frame_position;
     float m_frame_ratio;
-    c_animation_id m_animation_ids[2];
+    c_animation_id m_additional_id[2];
     t_short_fixed<13> m_weights[2];
     c_flags<e_animation_frame_event_types, unsigned short, 13> m_event_flags;
     c_flags<e_animation_frame_event_types, unsigned short, 13> m_future_event_flags;

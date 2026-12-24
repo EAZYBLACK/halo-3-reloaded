@@ -58,8 +58,8 @@ public:
         bool identifier_valid;
         s_player_configuration configuration;
         bool configuration_valid;
-        long team_index;
-        long game_team_index;
+        long skill;
+        long experience;
         long machine_index;
         long squad_join_sequence_number;
         unsigned __int64 squad_nonce;

@@ -72,7 +72,7 @@ struct swarm_datum {
     bool connected_to_spawner;
 };
 
-// A swarm creature's object header block (creature_datum::creature.creature_reference); March swarm_creature_update_timers.
+// A swarm creature's object header block (creature_datum::creature.ai_state_storage); March swarm_creature_update_timers.
 struct swarm_creature_state {
     short flags;
     long actor_index;

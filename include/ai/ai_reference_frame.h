@@ -10,7 +10,7 @@ struct s_attachment_state
     union
     {
         long unknown;
-        struct { short flags; short reserved; };
+        struct { short runtime_flags; short reserved; };
     };
 };
 

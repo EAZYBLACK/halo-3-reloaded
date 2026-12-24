@@ -26,8 +26,8 @@ struct s_water_physics_test_vector_result
     long structure_bsp_index;
     long water_instance_index;
     c_global_material_type material_type;
-    real_vector3d flow;
-    real_vector3d velocity;
+    real_vector3d water_velocity;
+    real_vector3d water_interaction_velocity;
     __forceinline s_water_physics_test_vector_result() {}
 };
 

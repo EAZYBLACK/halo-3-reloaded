@@ -9,11 +9,11 @@
 
 struct s_lens_flare_color_function
 {
-    string_id input_variable;
-    string_id range_variable;
+    string_id input_string_id;
+    string_id range_string_id;
     short output_modifier;
     short pad10;
-    string_id output_modifier_input;
+    string_id output_modifier_string_id;
     c_function_definition function;
 };
 

@@ -96,7 +96,7 @@ void c_replication_event_manager_view::reset()
     }
 
     m_events_pending = 0;
-    m_events_delivered = 0;
+    m_events_sent = 0;
     m_events_in_transit = 0;
 }
 
@@ -368,7 +368,7 @@ void c_replication_event_manager_view::mark_packet_delivered(long packet_index, 
             else
             {
                 c_replication_event_manager *manager = m_manager;
-                m_events_delivered++;
+                m_events_sent++;
                 unsigned long outgoing_mask = event->m_outgoing_mask & ~(1 << m_view_index);
                 event->m_outgoing_mask = outgoing_mask;
                 if (outgoing_mask == 0)

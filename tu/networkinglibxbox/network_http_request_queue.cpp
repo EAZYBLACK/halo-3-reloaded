@@ -136,7 +136,7 @@ static __forceinline s_start_request_item *network_http_request_queue_find_start
     s_start_request_item *item = 0;
     for (long request_index = 0; request_index < (long)queue->m_request_count; request_index++)
     {
-        if (queue->m_requests[request_index].m_request_id == request_id)
+        if (queue->m_requests[request_index].m_request_cookie == request_id)
         {
             item = &queue->m_requests[request_index];
             break;
@@ -191,14 +191,14 @@ enum e_network_http_request_result c_network_http_request_queue::is_fill_buffer_
     s_network_http_request_queue *queue = (s_network_http_request_queue *)this;
     s_queue_item *item = 0;
     for (long i = 0; i < queue->request_count; ++i) {
-        if (queue->items[i].id == request_id) {
+        if (queue->items[i].m_request_cookie == request_id) {
             item = &queue->items[i];
             break;
         }
     }
-    char *buffer = item->buffer;
-    long buffer_size = item->buffer_size;
-    long position = item->buffer_position;
+    char *buffer = item->m_fill_buffer;
+    long buffer_size = item->m_fill_buffer_length;
+    long position = item->m_fill_buffer_progress;
     long bytes_read = 0;
 #ifdef HALO3_64BIT
     typedef char nhrq_item_size_match1[(sizeof(s_start_request_item) == sizeof(c_network_http_request_item)) ? 1 : -1];
@@ -213,16 +213,16 @@ enum e_network_http_request_result c_network_http_request_queue::is_fill_buffer_
     long result = read_bytes_internal((c_network_http_request_item *)item, buffer + position, buffer_size - position, &bytes_read,
         &item_removed, out_failure_reason);
     if (result == 3) {
-        item->buffer_position = 0;
+        item->m_fill_buffer_progress = 0;
         *out_position = 0;
         result = 0;
     } else {
         long new_position = bytes_read + position;
         *out_position = new_position;
         if (result == 0) {
-            item->buffer_position = new_position;
+            item->m_fill_buffer_progress = new_position;
             if (new_position == buffer_size) {
-                cancel_request(item->id);
+                cancel_request(item->m_request_cookie);
                 result = 2;
             }
         } else if (result == 1) {
@@ -276,7 +276,7 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
     internal_critical_section_enter(27);
     int item_index = -1;
     for (int i = 0; i < queue->request_count; ++i) {
-        if (item->id == queue->items[i].id) {
+        if (item->m_request_cookie == queue->items[i].m_request_cookie) {
             item_index = i;
             break;
         }
@@ -286,12 +286,12 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
     *out_bytes_read = 0;
     *out_item_was_removed = false;
     if (item_index == 0) {
-        if (item->phase == 0) {
+        if (item->m_request_state == 0) {
             // TU2 (12070): matchmaking requests ignore the UI networking throttle
             if (network_life_cycle_in_matchmaking() || !user_interface_networking_is_throttled())
                 result = acquire_server(request_item);
             else result = 0;
-        } else if (item->phase == 1) {
+        } else if (item->m_request_state == 1) {
             bool request_complete = false;
             long response_code = 0;
             if (run_request(buffer, buffer_length, out_bytes_read, &request_complete, &response_code)) {
@@ -317,14 +317,14 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
         make_url(item->url, failure_url);
         if (failure_reason == 1 || failure_reason == 2) {
             request_failed(request_item, false, false);
-            item->phase = 0;
+            item->m_request_state = 0;
             --queue->request_count;
             memmove(queue->items, queue->items + 1, queue->request_count * sizeof(s_queue_item));
             *out_item_was_removed = true;
         } else {
             request_failed(request_item, true, true);
-            item->phase = 0;
-            if (item->retry_count > 0) result = 3;
+            item->m_request_state = 0;
+            if (item->m_retries_remaining > 0) result = 3;
             else {
                 --queue->request_count;
                 memmove(queue->items, queue->items + 1, queue->request_count * sizeof(s_queue_item));

@@ -12,8 +12,8 @@ struct s_scenario_player_starting_location
     real_point3d position;
     float facing;
     float pitch;
-    short pad14;
-    short pad16;
+    short bsp_index;
+    short campaign_player_type;
 };
 
 typedef char scenario_player_starting_location_size[(sizeof(s_scenario_player_starting_location) == 24) ? 1 : -1];

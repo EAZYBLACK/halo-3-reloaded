@@ -70,13 +70,13 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
 {
     bool sub_camera_active = false;
     bool sub_camera_following = false;
-    if (TEST_BIT(g_saved_film_timer_globals.replay_flags, 0))
+    if (TEST_BIT(g_saved_film_timer_globals.valid_camera_mask, 0))
     {
-        s_film_replay_metadata metadata = g_saved_film_timer_globals.replay_metadata;
+        s_film_replay_metadata metadata = g_saved_film_timer_globals.camera_updates;
         long unit_index = -1;
-        if (g_saved_film_timer_globals.replay_metadata.type != 0)
+        if (g_saved_film_timer_globals.camera_updates.camera_type != 0)
         {
-            long absolute_player_index = g_saved_film_timer_globals.replay_metadata.player_index;
+            long absolute_player_index = g_saved_film_timer_globals.camera_updates.target_absolute_player_index;
             player_datum *player = authored_camera_player_try_and_get_absolute(absolute_player_index);
             if (player && !TEST_BIT(player->flags, 1))
             {
@@ -84,13 +84,13 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
                 unit_index = player->unit_index;
             }
         }
-        if (metadata.type == 1)
+        if (metadata.camera_type == 1)
         {
             m_camera.set_target(unit_index);
             m_camera.update(user_index, elapsed_time, command);
             sub_camera_active = true;
         }
-        else if (metadata.type == 2)
+        else if (metadata.camera_type == 2)
         {
             m_target = unit_index;
             m_position = metadata.position;
@@ -98,13 +98,13 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             command->focus_position = m_position;
             command->forward = m_forward;
             generate_up_vector3d(&command->forward, &command->up);
-            bool following = metadata.following;
+            bool following = metadata.zoomed;
             float field_of_view;
             if (following)
                 field_of_view = g_camera_globals.flying_camera_field_of_view * 0.017453292f;
             else
                 field_of_view = authored_camera_suggested_field_of_view();
-            command->field_of_view = field_of_view;
+            command->horizontal_field_of_view = field_of_view;
             if (m_last_zoomed != following)
             {
                 command->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;

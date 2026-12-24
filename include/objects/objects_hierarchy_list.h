@@ -19,8 +19,8 @@ struct s_objects_definition_list {
     void add(const object_datum *object) { long i = count++; indices[i] = object->definition_index; }
 };
 struct s_objects_hierarchy_list {
-    long cluster_object_count;
-    s_objects_index_set object_set;
+    long object_visit_count;
+    s_objects_index_set visited_objects;
     s_objects_index_list object_indices;
     s_objects_definition_list definition_indices;
 };

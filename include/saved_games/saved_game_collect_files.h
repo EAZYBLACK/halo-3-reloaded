@@ -11,7 +11,7 @@
 struct s_saved_game_queue_item
 {
     s_file_reference file;
-    long valid;
+    long state;
     s_saved_game_item_metadata_packed metadata;
     s_file_last_modification_date modification_date;
 };

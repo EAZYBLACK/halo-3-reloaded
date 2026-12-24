@@ -8,7 +8,7 @@ struct s_collision_surface
 {
     short plane;
     unsigned short first_edge;
-    short seam_link_index;
+    short material_index;
     short breakable_surface_index;
     short breakable_set_index;
     unsigned char flags;

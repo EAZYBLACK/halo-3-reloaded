@@ -112,7 +112,7 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
             m_blend_factor = 0.0f;
             m_current.cluster_reference = cluster_reference;
             m_current.cubemap_index = best_index;
-            m_current.next_cubemap_index = best_point->cubemap_bitmap_index;
+            m_current.bitmap_index = best_point->cubemap_bitmap_index;
             if ((unsigned long)m_last.cubemap_index == 0xffff || !previous_point)
             {
                 m_last = m_current;

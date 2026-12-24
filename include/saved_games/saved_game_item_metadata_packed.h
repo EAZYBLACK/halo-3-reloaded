@@ -8,7 +8,7 @@
 struct s_saved_game_item_metadata_packed
 {
     unsigned __int64 unique_id;
-    wchar_t name[16];
+    wchar_t display_name[16];
     char description[128];
     char author[16];
     long file_type;
@@ -20,9 +20,9 @@ struct s_saved_game_item_metadata_packed
     long length_seconds;
     long campaign_id;
     long map_id;
-    long game_engine_type;
+    long game_engine_index;
     long campaign_difficulty;
-    unsigned short campaign_insertion_point;
+    unsigned short hopper_id;
     short campaign_survival_enabled;
     unsigned __int64 game_id;
 };

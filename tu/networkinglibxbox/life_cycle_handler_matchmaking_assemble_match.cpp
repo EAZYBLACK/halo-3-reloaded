@@ -59,7 +59,7 @@ extern "C" bool life_cycle_initialize_qos_request(const void *description, s_lif
 {
     bool result = false;
     memset(request, 0, sizeof(*request));
-    request->size = sizeof(*request);
+    request->data_size = sizeof(*request);
     if (XNetQosGetListenStats(description, request) == 0)
         result = true;
     return result;
@@ -153,7 +153,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::exit(c_life_cycle_st
             quality->submit_to_webstats();
         }
     }
-    group_session->m_close_session = false;
+    group_session->m_only_use_squad_session_for_election = false;
 }
 
 // @address 0x3ff8b0 ?enter@c_life_cycle_state_handler_matchmaking_assemble_match@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
@@ -168,14 +168,14 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::enter(c_life_cycle_s
     assemble_group_session = get_manager()->get_group_session();
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
     m_flags = 0;
-    time_override_enabled = g_network_time_globals.enabled;
+    time_override_enabled = g_network_time_globals.time_locked;
     if (!((time_override_enabled == 0))) {
-        progress_timestamp = (int)g_network_time_globals.time;
+        progress_timestamp = (int)g_network_time_globals.time_locked_timestamp;
         start_timestamp = progress_timestamp;
     } else {
         start_timestamp = (int)GetTickCount();
-        progress_timestamp = (int)g_network_time_globals.time;
-        time_override_enabled = g_network_time_globals.enabled;
+        progress_timestamp = (int)g_network_time_globals.time_locked_timestamp;
+        time_override_enabled = g_network_time_globals.time_locked;
     }
     m_start_time = start_timestamp;
     if (!((((unsigned char)time_override_enabled) != 0))) {
@@ -191,7 +191,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::enter(c_life_cycle_s
         assemble_group_session->get_session_parameters()->clear_parameters_with_mask(
             (((((unsigned __int64)1) << 37) | (((unsigned __int64)1) >> 27)) & 0xffffffffffffffffui64));
     }
-    assemble_group_session->m_close_session = true;
+    assemble_group_session->m_only_use_squad_session_for_election = true;
     current_join_mode = g_network_join_data.join_queue_mode;
     if (current_join_mode != _network_join_process_queued_group_joins &&
         current_join_mode != _network_join_queue_joins_to_group)
@@ -275,9 +275,9 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
     s_replicated_life_cycle_matchmaking_progress progress;
     memset(&progress, 0, sizeof(progress));
     unsigned long contacted = 0;
-    if (parameters->m_parameters.matchmaking_progress.get_allowed() && parameters->m_parameters.matchmaking_progress.get()->type == 2)
+    if (parameters->m_parameters.matchmaking_progress.get_allowed() && parameters->m_parameters.matchmaking_progress.get()->progress_type == 2)
         contacted = parameters->m_parameters.matchmaking_progress.get()->assembling_match.qos_listener_data_replies_sent;
-    progress.type = 2;
+    progress.progress_type = 2;
     if (network_time_since(m_qos_listener_stats_query_time) / 1000 >= 1)
     {
         s_transport_session_description description;
@@ -638,7 +638,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
         group_parameters->m_parameters.matchmaking_hopper_list.get_allowed() &&
         group_parameters->m_parameters.matchmaking_hopper.get_allowed()) {
         const s_replicated_life_cycle_matchmaking_progress *progress = group_parameters->m_parameters.matchmaking_progress.get();
-        if (progress->type == 2) {
+        if (progress->progress_type == 2) {
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
@@ -658,8 +658,8 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
                     break;
                 }
             }
-            progress_out->minimum_players = hopper->is_ranked;
-            progress_out->maximum_players = hopper->team_game;
+            progress_out->hopper_is_ranked_value = hopper->is_ranked;
+            progress_out->hopper_is_team_value = hopper->team_game;
             progress_out->squad_player_count = squad_session->get_session_membership()->get_player_count();
             long established_count = 0;
             for (long player_index = group_membership->get_first_player(); player_index != -1;
@@ -667,7 +667,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
                 if (group_membership->m_current_membership.peers[group_membership->m_current_membership.players[player_index].peer_index].connection_state == 8)
                     established_count++;
             }
-            progress_out->group_player_count = established_count;
+            progress_out->current_group_player_count = established_count;
         }
     }
 }

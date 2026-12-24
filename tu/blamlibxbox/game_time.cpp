@@ -412,9 +412,9 @@ extern "C" unsigned char game_time_get_film_ticks_remaining(long *out)
     bool result = false;
     s_saved_film_timer_globals *timers = &g_saved_film_timer_globals;
     if (game_time_saved_film_in_progress() && game_is_playback() && timers->film.get_mode() == 0) {
-        long limit = timers->timer_limit;
+        long limit = timers->seek_film_tick;
         long now = g_saved_film_playback_tick.peek();
-        if (timers->timer_limit != -1 && limit >= now) {
+        if (timers->seek_film_tick != -1 && limit >= now) {
             *out = limit - now;
             result = 1;
         }

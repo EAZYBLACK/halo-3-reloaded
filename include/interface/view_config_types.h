@@ -3,7 +3,7 @@
 
 #include "math/real_math_types.h"
 
-struct view_config { float x0, y0, x1, y1; long extra; };
+struct view_config { float left, top, right, bottom; long render_target_resolution; };
 
 // Index 0 selects standard aspect, 1 widescreen; then player count - 1; then window.
 extern "C" const view_config k_interface_splitscreen_view_configs[2][4][4];

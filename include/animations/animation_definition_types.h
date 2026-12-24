@@ -19,13 +19,13 @@ struct s_vehicle_suspension {
     long name;
     c_animation_id animation;
     long marker;
-    float extension;
-    float compression;
-    float rate;
-    long region;
-    float scale;
     float offset;
-    float limit;
+    float extension_distance;
+    float compression_distance;
+    long region;
+    float destroyed_offset;
+    float destroyed_extension_distance;
+    float destroyed_compression_distance;
 };
 
 struct s_object_overlay {
@@ -86,16 +86,16 @@ public:
 };
 
 struct s_frame_event { short type; short frame; };
-struct s_animation_asset_event { short reference, frame; long marker; };
+struct s_animation_asset_event { short sound_index, frame; long marker; };
 struct s_animation_dialogue_event { short dialogue, frame; };
 
 struct s_object_space_correction;
 
 struct s_foot_tracking_cycle {
-    short start;
-    short plant;
-    short unplant;
-    short end;
+    short begin_locking;
+    short lock;
+    short begin_unlocking;
+    short unlock;
     real_point3d lock_point;
 };
 struct s_foot_tracking_foot {

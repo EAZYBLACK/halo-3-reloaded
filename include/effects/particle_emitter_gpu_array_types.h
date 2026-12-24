@@ -7,11 +7,11 @@
 struct s_particle_emitter_gpu_block
 {
     short identifier;
-    long source;
-    long unit_index;
+    long system_index;
+    long emitter_def_index;
     long emitter_index;
-    long block_index;
-    unsigned short count;
+    long row_head;
+    unsigned short particle_count;
 };
 typedef char particle_emitter_gpu_block_size[(sizeof(s_particle_emitter_gpu_block) == 0x18) ? 1 : -1];
 

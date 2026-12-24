@@ -24,7 +24,7 @@ static __forceinline bool try_get_vehicle_auto_control_damage_owner(vehicle_datu
     if (control)
     {
         bool found = false;
-        if (control->active)
+        if (control->damage_owner_valid)
         {
             *owner = control->damage_owner;
             found = true;
@@ -52,10 +52,10 @@ void damage_compute_damage_owner_from_object_index(long object_index, s_damage_o
             {
                 handled = true;
             }
-            else if (object->unit.driver_object_index != -1)
+            else if (object->unit.motion_control_unit_index != -1)
             {
                 handled = true;
-                damage_compute_damage_owner_from_object_index(object->unit.driver_object_index, owner);
+                damage_compute_damage_owner_from_object_index(object->unit.motion_control_unit_index, owner);
             }
             else if (object->unit.actor_index != -1 || object->unit.player_index != -1)
             {

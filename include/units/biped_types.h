@@ -50,7 +50,7 @@ struct _biped_datum {
     char interpolation_padding[0x540 - 0x53c];
     // Simulation interpolation storage.
     s_object_block_reference simulation_interpolation;
-    real_point3d following_camera_offset;
+    real_point3d root_offset;
     real_vector3d ground_fit_normal;
     float pivot_on_foot_scale;
     float pivot_on_foot_scale_boost;
@@ -61,12 +61,9 @@ struct _biped_datum {
     union {
         struct {
             real_point3d leap_destination;                  // (leap_anticipation_submit)
-            real_vector3d leap_velocity;
+            real_vector3d leap_destination_normal;
         };
-        struct {
-            real_vector3d leap_recovery_velocity;           // (leap_anticipation_finished)
-            real_vector3d leap_recovery_normal;
-        };
+        real_vector3d leap_arrival_velocity;                // (leap_anticipation_finished)
     };
     union {
         struct {
@@ -74,7 +71,7 @@ struct _biped_datum {
             real_matrix4x3 camera_b;
             real_matrix4x3 camera_e;
         };
-        real_matrix4x3 node_matrix_history[3];
+        real_matrix4x3 root_matrix_history[3];
     };
     float landing_recovery_offset;
     float pendulum_scale;
@@ -99,9 +96,9 @@ typedef char biped_types_falling_cooldown_offset[(offsetof(biped_datum, biped.ai
 typedef char biped_types_offset_unit[(offsetof(biped_datum, unit) == 0x160) ? 1 : -1];
 typedef char biped_types_offset_biped[(offsetof(biped_datum, biped) == 0x448) ? 1 : -1];
 typedef char biped_types_offset_physics[(offsetof(biped_datum, biped.physics) == 0x4c0) ? 1 : -1];
-typedef char biped_types_offset_camera[(offsetof(biped_datum, biped.following_camera_offset) == 0x544) ? 1 : -1];
+typedef char biped_types_offset_camera[(offsetof(biped_datum, biped.root_offset) == 0x544) ? 1 : -1];
 typedef char biped_types_offset_leap_destination[(offsetof(biped_datum, biped.leap_destination) == 0x5e0) ? 1 : -1];
-typedef char biped_types_offset_leap_velocity[(offsetof(biped_datum, biped.leap_velocity) == 0x5ec) ? 1 : -1];
+typedef char biped_types_offset_leap_destination_normal[(offsetof(biped_datum, biped.leap_destination_normal) == 0x5ec) ? 1 : -1];
 typedef char biped_types_offset_swarm_actor[(offsetof(biped_datum, biped.character_definition_index) == 0x6ac) ? 1 : -1];
 
 typedef char biped_types_offset_gravity_scale[(offsetof(biped_datum, biped.gravity_scale) == 0x6a8) ? 1 : -1];

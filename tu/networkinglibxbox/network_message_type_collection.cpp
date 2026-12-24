@@ -49,7 +49,7 @@ bool c_network_message_type_collection::decode_message_header(c_bitstream *packe
     if (!packet->error_occurred() && *type >= 0 && *type < k_network_message_type_count)
     {
         const s_network_message_type_definition *definition = &m_message_types[*type];
-        if (definition->initialized && *size >= definition->minimum_size && *size <= definition->maximum_size)
+        if (definition->initialized && *size >= definition->message_size && *size <= definition->message_size_maximum)
             result = !packet->error_occurred();
     }
     return result;

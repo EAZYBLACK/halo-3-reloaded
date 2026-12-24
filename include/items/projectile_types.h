@@ -20,8 +20,8 @@ c_flags_no_init<e_projectile_flags, unsigned long, 21> flags;
     union {
         s_projectile_targeting_data targeting_data;
         struct {
-            long target_object_index;
-            short target_node_index;
+            long object_index;
+            short model_target_index;
         };
     };
     long weapon_index;

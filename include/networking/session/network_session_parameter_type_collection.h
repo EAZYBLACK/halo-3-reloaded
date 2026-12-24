@@ -14,7 +14,7 @@ typedef bool (*t_decode_network_session_parameter)(c_bitstream *, void *, long);
 struct s_network_session_parameter_type
 {
     bool initialized;
-    const char *session_parameter_name;
+    const char *name;
     t_encode_network_session_parameter update_encode;
     t_decode_network_session_parameter update_decode;
     long update_size;
@@ -38,9 +38,9 @@ public:
     {
         s_network_session_parameter_type *parameter = &m_session_parameter_types[session_parameter_type];
         if (session_parameter_type == _network_session_parameter_type_session_size)
-            m_session_parameter_types[0].session_parameter_name = session_parameter_name;
+            m_session_parameter_types[0].name = session_parameter_name;
         else
-            parameter->session_parameter_name = session_parameter_name;
+            parameter->name = session_parameter_name;
         parameter->update_encode = update_encode;
         parameter->update_decode = update_decode;
         parameter->update_size = update_size;

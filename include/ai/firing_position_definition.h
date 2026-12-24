@@ -21,7 +21,7 @@ struct firing_position_definition
         };
     };
     short flags;
-    union { unsigned short posture_flags; short unknown; };
+    union { unsigned short posture_flags; short posture_flags_signed; };
     union { short area; short area_index; };
     union { short cluster; short cluster_index; };
     union { c_sector_ref sector; c_sector_ref sector_ref; };

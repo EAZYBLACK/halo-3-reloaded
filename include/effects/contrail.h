@@ -26,14 +26,14 @@ public:
     long definition_index;
     long location_index;
     unsigned long flags;
-    mutable unsigned long random_seed;
-    float random[2];
+    mutable unsigned long random_seed_starter;
+    float random_seed[2];
     float profile_accumulator;
     real_point3d previous_profile_position;
     float length;
     union { unsigned long property0; float emission_rate; };
     union { unsigned long property1; float profile_lifespan; };
-    union { real_vector2d initial; struct { float initial0, initial1; }; };
+    union { real_vector2d uv_offset; struct { float initial0, initial1; }; };
     static long create(unsigned char type, long parent, long definition_index, unsigned long seed);
     void pulse(float delta_time, bool force, c_contrail_states *states);
 private:

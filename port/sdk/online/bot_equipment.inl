@@ -121,7 +121,7 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
         info.offensive_throw = true;
         info.pickup_value = 0.58f;
     } else if (mine_def && !info.offensive_throw && mine_def->trigger_velocity > 0.01f &&
-               mine_def->detonation_damage_effect.index != NONE)
+               mine_def->explosion_damage_effect.index != NONE)
     {
         info.kind = _bot_equip_trip_mine;
         info.pickup_value = 0.65f;
@@ -142,7 +142,7 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
             }
         } else if (spawn_group == 'bloc' && bound_r >= 1.35f) {
             // Large protective dome (Bubble Shield) vs medium directional shield (Deployable Cover).
-            info.kind = (bound_r >= 2.0f || sp->type == 0) ? _bot_equip_bubble_shield : _bot_equip_deploy_cover;
+            info.kind = (bound_r >= 2.0f || sp->spawn_type == 0) ? _bot_equip_bubble_shield : _bot_equip_deploy_cover;
             info.pickup_value = (info.kind == _bot_equip_bubble_shield) ? 0.92f : 0.68f;
         } else if (spawn_group == 'bloc' && bound_r >= 0.65f) {
             info.kind = _bot_equip_deploy_cover;

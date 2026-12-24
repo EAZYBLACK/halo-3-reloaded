@@ -244,8 +244,8 @@ void motor_preprocess_node_orientations_adapter(long object_index, const c_stati
     // Retail motor.preprocess_node_orientations tail-called leaping_preprocess_node_orientations through
     // mover_preprocess_root_node_matrix (2 declared params on Xbox), preserving all 4 argument registers.
     mover_datum *object = static_cast<mover_datum *>(object_get_and_verify_type(object_index, NONE));
-    if (object->motor_program.size > 0) {
-        c_motor_program_state *state = static_cast<c_motor_program_state *>(object_header_block_get(object, &object->motor_program));
+    if (object->motor_state.size > 0) {
+        c_motor_program_state *state = static_cast<c_motor_program_state *>(object_header_block_get(object, &object->motor_state));
         c_motor_program_definition *definition = state->definition_get();
         if (definition && definition->preprocess_root_node_matrix) {
             typedef void (*t_preprocess_node_orientations)(long, const c_static_flags<255> *, long, real_orientation *);
@@ -638,9 +638,9 @@ void object_type_delete(long object_index) {
  object_type_definition *definition=object_type_definition_get(object_data->object_identifier.get_type());
  for(short type_index=0;definition->parts[type_index];type_index++) {
   object_type_definition *type_definition=definition->parts[type_index];
-  if(type_definition->datum_delete && object_data->type_part_flags.test(type_index)) {
+  if(type_definition->datum_delete && object_data->types_created.test(type_index)) {
    type_definition->datum_delete(object_index);
-   object_data->type_part_flags.set(type_index,false);
+   object_data->types_created.set(type_index,false);
   }
  }
 }
@@ -658,11 +658,11 @@ bool object_type_new(long object_index, object_placement_data *placement, bool *
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  bool success = true;
- object_data->type_part_flags.clear();
+ object_data->types_created.clear();
  for (short type_index = 0; definition->parts[type_index]; type_index++) {
   object_type_definition *type_definition = definition->parts[type_index];
   if (type_definition->datum_new) {
-   object_data->type_part_flags.set(type_index, success);
+   object_data->types_created.set(type_index, success);
    success = success && type_definition->datum_new(object_index, placement, out_of_objects);
   }
  }

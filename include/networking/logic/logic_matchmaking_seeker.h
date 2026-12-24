@@ -45,13 +45,13 @@ enum e_matchmaking_seeker_flags
 
 struct s_matchmaking_session_search_query
 {
-    long search_type;
-    long step;
+    long stage;
+    long stage_round;
     unsigned short hopper_identifier;
     long minimum_skill;
     long maximum_skill;
-    long hopper_ranking;
-    bool composition_flag_2;
+    long party_size;
+    bool mixed_skill_party;
     long nat_type;
     long minimum_average_skill_level;
     long maximum_average_skill_level;
@@ -62,9 +62,9 @@ struct s_matchmaking_session_search_query
     long language;
     long country;
     long region;
-    long maximum_latency;
-    bool composition_flag_0;
-    long preference;
+    long connection_threshold_ms;
+    bool session_of_quitters;
+    long search_preference;
     c_flags<e_matchmaking_session_search_query_flags, short, k_matchmaking_session_search_query_flag_count> flags;
     short pad52;
     long pad54;

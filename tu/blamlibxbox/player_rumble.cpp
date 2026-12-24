@@ -39,9 +39,9 @@
 
 struct s_rumble_entry_data
 {
-    long tag_index;
-    long function_index;
-    float intensity;
+    long damage_response_index;
+    long class_index;
+    float rumble_scale;
 };
 struct player_rumble_datum
 {
@@ -93,9 +93,9 @@ void rumble_initialize_for_new_map(void)
         int entry_index = 0;
         do {
             s_rumble_entry *entry = &rumble_globals->players[player_index].entries[entry_index];
-            entry->rumble_index = -1;
-            entry->rumble_type = -1;
-            entry->intensity = initial_value;
+            entry->damage_response_index = -1;
+            entry->class_index = -1;
+            entry->rumble_scale = initial_value;
             entry_index++;
         } while (entry_index < 8);
         player_index++;
@@ -119,9 +119,9 @@ void rumble_player_impulse(long player_index, long rumble_index, long rumble_typ
                 best = player->priorities[i];
             }
         }
-        player->entries[slot].rumble_index = rumble_index;
-        player->entries[slot].rumble_type = rumble_type;
-        player->entries[slot].intensity = intensity;
+        player->entries[slot].damage_response_index = rumble_index;
+        player->entries[slot].class_index = rumble_type;
+        player->entries[slot].rumble_scale = intensity;
         player->priorities[slot] = 0.0f;
     }
 }
@@ -140,7 +140,7 @@ void rumble_clear_all_now(void)
     player_index = 0;
     do {
         entries = rumble_globals->players[player_index].entries;
-        cursor = &entries->intensity;
+        cursor = &entries->rumble_scale;
         entry_index = 0;
         do {
             *cursor = intensity;
@@ -168,26 +168,26 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
     position.x = datum->target.x;
     position.y = datum->target.y;
     for (long i = 0; i < 8; i++) {
-        if (datum->entries[i].tag_index == -1)
+        if (datum->entries[i].damage_response_index == -1)
             continue;
-        if (datum->entries[i].function_index == -1)
+        if (datum->entries[i].class_index == -1)
             continue;
         float scale = datum->scales[i];
         s_damage_response_definition *definition =
-            (s_damage_response_definition *)tag_get('drdf', datum->entries[i].tag_index);
-        if (datum->entries[i].function_index < 0
-            || datum->entries[i].function_index >= definition->classes.count())
+            (s_damage_response_definition *)tag_get('drdf', datum->entries[i].damage_response_index);
+        if (datum->entries[i].class_index < 0
+            || datum->entries[i].class_index >= definition->classes.count())
             continue;
-        s_damage_response_class *element = &definition->classes[datum->entries[i].function_index];
-        s_damage_response_rumble_frequency *tracks = element->tracks;
+        s_damage_response_class *element = &definition->classes[datum->entries[i].class_index];
+        s_damage_response_rumble_frequency *tracks = element->rumble;
         float *accumulator = &position.x;
         for (long j = 0; j < 2; j++) {
-            if (tracks[j].range > scale) {
+            if (tracks[j].time_period_in_seconds > scale) {
                 accumulator[j] += tracks[j].function.evaluate_legacy(
-                                      PIN(scale / tracks[j].range,
+                                      PIN(scale / tracks[j].time_period_in_seconds,
                                                  0.0f, 1.0f),
                                       1.0f)
-                                  * datum->entries[i].intensity;
+                                  * datum->entries[i].rumble_scale;
             }
         }
     }
@@ -438,7 +438,7 @@ static __forceinline long player_rumble_player_index(long user)
 {
     long player = -1;
     if (user != -1)
-        player = tls_player_mapping_globals()->player_indices[user];
+        player = tls_player_mapping_globals()->output_user_player_mapping[user];
     return player;
 }
 static __forceinline void player_rumble_set_motors(s_input_globals *input, short controller, unsigned short left, unsigned short right)

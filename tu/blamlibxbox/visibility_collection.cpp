@@ -55,7 +55,7 @@ real_rgb_color g_scripted_player_effect_screen_fade_color;
 
 __forceinline void c_visible_items::clear()
 {
-    memset(m_items.instance_visibility, 0, m_items.instance_visibility_count * sizeof(long));
+    memset(m_items.visible_subpart_bitvector, 0, m_items.visible_subpart_bitvector_count * sizeof(long));
     m_items.hierarchies.clear();
     m_items.objects.clear();
     m_items.instance_lists.clear();
@@ -63,8 +63,8 @@ __forceinline void c_visible_items::clear()
     m_items.clusters.clear();
     m_items.objects_to_render.clear();
     m_items.skies.clear();
-    m_items.instance_visibility_count = 0;
-    m_items.instance_visibility_bit_count = 0;
+    m_items.visible_subpart_bitvector_count = 0;
+    m_items.visibility_region_cluster_bitvector_count = 0;
     m_marker_count = -1;
 }
 void c_visible_items::clear_all()
@@ -81,8 +81,8 @@ void c_visible_items::push_marker()
     m_markers[m_marker_count].objects = (unsigned short)m_items.objects.get_count();
     m_markers[m_marker_count].root_objects_starting_index = (unsigned short)m_items.hierarchies.get_count();
     m_markers[m_marker_count].sky_count = (unsigned short)m_items.skies.get_count();
-    m_markers[m_marker_count].visible_subpart_bitvector_count = m_items.instance_visibility_count;
-    m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.instance_visibility_bit_count;
+    m_markers[m_marker_count].visible_subpart_bitvector_count = m_items.visible_subpart_bitvector_count;
+    m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.visibility_region_cluster_bitvector_count;
 }
 // @address 0x166bb0 ?sphere_is_visible@c_visibility_collection@@IAA_NPBTreal_point3d@@MF_NPA_N22@Z
 bool c_visibility_collection::sphere_is_visible(const real_point3d *center, float radius, short cluster_index, bool unused,
@@ -113,9 +113,9 @@ e_collection_shape c_visibility_collection::prepare_collection_for_build(long fl
 {
     this->m_input->sphere_cluster_reference = cluster_reference;
     this->m_input->collection_type = collection_type;
-    this->m_input->option0 = option0;
+    this->m_input->user_index = option0;
     long marker_index = c_visible_items::get_marker_index();
-    this->m_input->option1 = option1;
+    this->m_input->player_window_index = option1;
     this->m_input->flags = flags;
     this->m_input->original_projection_count = (short)projection_count;
     this->m_input->sphere_center = *point;
@@ -145,12 +145,12 @@ unsigned long *c_visibility_collection::get_part_bitvector_space(long bit_count)
     if (bit_count > 0)
     {
         long word_count = (bit_count + 31) >> 5;
-        result = (unsigned long *)c_visible_items::m_items.instance_visibility;
-        long used = c_visible_items::m_items.instance_visibility_count;
+        result = (unsigned long *)c_visible_items::m_items.visible_subpart_bitvector;
+        long used = c_visible_items::m_items.visible_subpart_bitvector_count;
         if (used + word_count < 512)
         {
-            c_visible_items::m_items.instance_visibility_count = (unsigned short)(used + word_count);
-            result = (unsigned long *)&c_visible_items::m_items.instance_visibility[used];
+            c_visible_items::m_items.visible_subpart_bitvector_count = (unsigned short)(used + word_count);
+            result = (unsigned long *)&c_visible_items::m_items.visible_subpart_bitvector[used];
         }
     }
     return result;
@@ -166,8 +166,8 @@ void c_visible_items::pop_marker()
         m_items.objects.set_count(m_markers[m_marker_count].objects);
         m_items.hierarchies.set_count(m_markers[m_marker_count].root_objects_starting_index);
         m_items.skies.set_count(m_markers[m_marker_count].sky_count);
-        m_items.instance_visibility_count = m_markers[m_marker_count].visible_subpart_bitvector_count;
-        m_items.instance_visibility_bit_count = m_markers[m_marker_count].visibility_region_cluster_bitvector_count;
+        m_items.visible_subpart_bitvector_count = m_markers[m_marker_count].visible_subpart_bitvector_count;
+        m_items.visibility_region_cluster_bitvector_count = m_markers[m_marker_count].visibility_region_cluster_bitvector_count;
         --m_marker_count;
     }
 }
@@ -231,9 +231,9 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
                  c_visible_items::m_items.hierarchies.list_iterator_new(&iterator, c_visible_items::get_root_objects_starting_index());
             root; root = c_visible_items::m_items.hierarchies.list_iterator_next(&iterator))
         {
-            if ((root->flags & 8) && root->object_count > 0)
+            if ((root->flags & 8) && root->visibility_object_index_count > 0)
             {
-                s_object_visibility &visibility = c_visible_items::m_items.objects[root->first_object];
+                s_object_visibility &visibility = c_visible_items::m_items.objects[root->first_visibility_object_index];
                 if (visibility.render_setup.object_index == object_index)
                 {
                     result = true;
@@ -298,7 +298,7 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
         {
             *clear++ = 0;
         } while (--clear_count != 0);
-        signed char *set = (signed char *)(i * 256 + (char *)m_input + offsetof(s_visibility_region_build, visible_cluster_region));
+        signed char *set = (signed char *)(i * 256 + (char *)m_input + offsetof(s_visibility_region_build, cluster_to_visibility_cluster_lookup));
         long set_count = 256;
         do
         {

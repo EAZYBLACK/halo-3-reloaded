@@ -56,7 +56,7 @@ struct c_replication_event_manager_view {
     struct c_packet_record { long m_sequence_number; c_packet_record *m_next; c_event_record *m_events; };
     c_packet_record *m_packet_list=nullptr;
     c_replication_event_manager *m_manager;
-    long m_view_index=0,m_client_index=0,m_events_pending=1,m_events_in_transit=0,m_events_delivered=0,m_packet_list_length=0;
+    long m_view_index=0,m_client_index=0,m_events_pending=1,m_events_in_transit=0,m_events_sent=0,m_packet_list_length=0;
     bool m_fatal_error=false;
     long build_outgoing_requests(const void *,long,s_replication_outgoing_request *);
     void write_to_packet(LONG_PTR,long,const void *,long,c_bitstream *,long);
@@ -128,7 +128,7 @@ int main() {
         } else v.notify_packet_acknowledged(10);
         v.notify_packet_retired(10,true);
         assert(!v.m_events_pending && !v.m_events_in_transit && !v.m_packet_list_length);
-        assert(v.m_events_delivered==(lost!=2) && client.retired==1 && !m.m_outgoing_events);
+        assert(v.m_events_sent==(lost!=2) && client.retired==1 && !m.m_outgoing_events);
     }
     c_network_connection c;
     long seq;

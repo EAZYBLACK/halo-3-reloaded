@@ -167,7 +167,7 @@ bool c_simulation_view_telemetry_provider::entity_is_active(long handle) const
   c_replication_entity_manager_view *table = &((s_simulation_distributed_view *)owner->m_distributed_view)->entities;
   if (index >= 0 && (unsigned long)index < 1024) {
     s_replication_entity_view_entry *entry = &table->entries[index];
-    if (entry->id == handle) {
+    if (entry->entity_index == handle) {
       unsigned char flags = table->entity_manager->m_entity_data[index].flags;
       if (flags & 4)
         result = (unsigned short)entry->state.m_storage == 3 && !(flags & 2);

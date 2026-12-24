@@ -114,8 +114,8 @@ __forceinline void c_network_session_membership::clear()
     m_host_transition_peer_index = -1;
     m_local_peer_index = -1;
     for (unsigned long peer_index = 0; peer_index < 16; ++peer_index) {
-        m_peer_channels[peer_index].membership_update_number = -1;
-        m_peer_channels[peer_index].observer_channel_index = -1;
+        m_local_peer_state[peer_index].membership_update_number = -1;
+        m_local_peer_state[peer_index].observer_channel_index = -1;
     }
 }
 
@@ -155,7 +155,7 @@ void c_network_session_membership::reset_transmitted_membership_state()
         memset(m_transmitted_membership.peers[peer_index].user_player_indices, -1,
             sizeof(m_transmitted_membership.peers[peer_index].user_player_indices));
 
-    s_peer_channel *entry = m_peer_channels;
+    s_peer_channel *entry = m_local_peer_state;
     int index = 0;
     do {
         if ((1U << (index & 31)) & m_current_membership.valid_peer_mask.m_storage[index >> 5]) {
@@ -247,7 +247,7 @@ long c_network_session_membership::get_peer_from_observer_channel(long observer_
     long peer_index = -1;
     if (observer_channel != -1) {
         peer_index = (this)->get_first_peer();
-        while (peer_index != -1 && m_peer_channels[peer_index].observer_channel_index != observer_channel) {
+        while (peer_index != -1 && m_local_peer_state[peer_index].observer_channel_index != observer_channel) {
             peer_index = (this)->get_next_peer(peer_index);
         }
     }
@@ -379,7 +379,7 @@ bool c_network_session_membership::add_peer_internal(long peer_index, e_network_
 {
     bool success = true;
     s_network_session_peer *peer = &m_current_membership.peers[peer_index];
-    s_peer_channel *transmitted = &m_peer_channels[peer_index];
+    s_peer_channel *transmitted = &m_local_peer_state[peer_index];
     c_network_session *network_session = m_session;
     c_network_observer *observer = network_session ? network_session->m_observer : 0;
     long observer_index = -1;
@@ -415,7 +415,7 @@ bool c_network_session_membership::add_peer_internal(long peer_index, e_network_
 void c_network_session_membership::remove_peer_internal(long peer_index)
 {
     s_network_session_peer *peer = get_raw_peer(peer_index);
-    s_peer_channel *transmitted = &m_peer_channels[peer_index];
+    s_peer_channel *transmitted = &m_local_peer_state[peer_index];
     const c_network_session *network_session = get_session();
     c_network_observer *observer = (network_session ? network_session->m_observer : 0);
     for (unsigned int player_index = 0; player_index < 4; ++player_index) {}
@@ -728,12 +728,12 @@ bool c_network_session_membership::add_player_to_player_add_queue(const s_player
     const s_player_configuration_from_client *player_data_from_client, unsigned long flags)
 {
     int index = find_player_in_player_add_queue(player_identifier);
-    int next = m_player_add_queue_count + 1;
+    int next = m_add_queue_first_free_slot + 1;
     next = next - ((next / 4) << 2);
 
-    if (index == -1 && next != m_player_add_queue_first) {
-        index = m_player_add_queue_count;
-        m_player_add_queue_count = next;
+    if (index == -1 && next != m_add_queue_first_used_slot) {
+        index = m_add_queue_first_free_slot;
+        m_add_queue_first_free_slot = next;
     }
 
     if (index != -1) {
@@ -754,17 +754,17 @@ void c_network_session_membership::remove_player_from_player_add_queue(const s_p
 {
     long index = find_player_in_player_add_queue(identifier);
     if (index != -1) {
-        if (index == m_player_add_queue_first) {
-            m_player_add_queue_first = (m_player_add_queue_first + 1) % 4;
-        } else if ((index + 1) % 4 == m_player_add_queue_count) {
-            if (m_player_add_queue_count == 0)
-                m_player_add_queue_count = 4;
-            --m_player_add_queue_count;
+        if (index == m_add_queue_first_used_slot) {
+            m_add_queue_first_used_slot = (m_add_queue_first_used_slot + 1) % 4;
+        } else if ((index + 1) % 4 == m_add_queue_first_free_slot) {
+            if (m_add_queue_first_free_slot == 0)
+                m_add_queue_first_free_slot = 4;
+            --m_add_queue_first_free_slot;
             return;
         } else {
             void *(*const copy)(void *, const void *, size_t) = memcpy;
-            copy(&m_player_add_queue[index], &m_player_add_queue[m_player_add_queue_first], sizeof(s_player_add_queue_entry));
-            m_player_add_queue_first = (m_player_add_queue_first + 1) % 4;
+            copy(&m_player_add_queue[index], &m_player_add_queue[m_add_queue_first_used_slot], sizeof(s_player_add_queue_entry));
+            m_add_queue_first_used_slot = (m_add_queue_first_used_slot + 1) % 4;
         }
     }
 }
@@ -772,7 +772,7 @@ void c_network_session_membership::remove_player_from_player_add_queue(const s_p
 // 0x3cc5e0
 void c_network_session_membership::commit_player_from_player_add_queue(const s_player_identifier *player_identifier)
 {
-    s_player_add_queue_entry *entry = &m_player_add_queue[m_player_add_queue_first];
+    s_player_add_queue_entry *entry = &m_player_add_queue[m_add_queue_first_used_slot];
     s_network_session_peer *peer = get_peer(entry->peer_index);
     bool left_game = false;
     for (unsigned long user_index = 0; user_index < 4; ++user_index) {
@@ -789,15 +789,15 @@ void c_network_session_membership::commit_player_from_player_add_queue(const s_p
         entry->player_data.is_friend_created_content_allowed, left_game);
     set_player_properties(player_index, entry->player_update_number, (e_controller_index)entry->controller_index,
         (const s_player_configuration_from_client *)&entry->player_data, entry->player_voice_settings);
-    m_player_add_queue_first = (m_player_add_queue_first + 1) % 4;
+    m_add_queue_first_used_slot = (m_add_queue_first_used_slot + 1) % 4;
 }
 
 // c_network_session_membership::find_player_in_player_add_queue
 long c_network_session_membership::find_player_in_player_add_queue(const s_player_identifier *identifier) const
 {
     int result = -1;
-    int index = m_player_add_queue_first;
-    int count = m_player_add_queue_count;
+    int index = m_add_queue_first_used_slot;
+    int count = m_add_queue_first_free_slot;
     if (index != count) {
         do {
             if (memcmp(identifier->data, m_player_add_queue[index].player_identifier.data, sizeof(identifier->data)) == 0) {
@@ -1018,7 +1018,7 @@ bool c_network_session_membership::clone_for_connect(const c_network_session_mem
         peer_index = (this)->get_next_peer(peer_index))
     {
         s_network_session_peer *peer = get_peer(peer_index);
-        s_peer_channel *transmitted = &m_peer_channels[peer_index];
+        s_peer_channel *transmitted = &m_local_peer_state[peer_index];
         peer->join_start_time = time;
         transmitted->peer_needs_reestablishment = 0;
         transmitted->membership_update_number = -1;
@@ -1184,8 +1184,8 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
         update->slot_counts_updated = true;
         update->private_slot_count = current->private_slot_count;
         update->public_slot_count = current->public_slot_count;
-        update->are_slots_locked = current->friends_only;
-        update->request_modification = current->request_modification;
+        update->friends_only = current->friends_only;
+        update->are_slots_locked = current->request_modification;
     }
     update->checksum = (long)fast_checksum<s_network_session_shared_membership>(-1, current);
 }
@@ -1217,7 +1217,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
             for (long peer_index = 0; peer_index < message->peer_count; ++peer_index) {
                 const s_network_message_membership_update_peer *peer = &message->peers[peer_index];
                 if (is_peer_valid(peer->peer_index)) {
-                    long observer_channel = m_peer_channels[peer->peer_index].observer_channel_index;
+                    long observer_channel = m_local_peer_state[peer->peer_index].observer_channel_index;
                     if (peer->update_type == 0) {
                         if (observer_channel != -1 && network_session->m_session_class == 2)
                             network_session->m_observer->quality_statistics_notify_peer_left(network_session->observer_owner(), observer_channel); // TU2
@@ -1237,8 +1237,8 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
     }
 
     if (message->slot_counts_updated) {
-        m_current_membership.request_modification = message->request_modification;
-        bool friends_only = message->are_slots_locked;
+        m_current_membership.request_modification = message->are_slots_locked;
+        bool friends_only = message->friends_only;
         long private_slot_count = message->public_slot_count;
         long public_slot_count = message->private_slot_count;
         m_current_membership.friends_only = friends_only;
@@ -1273,7 +1273,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                 if (peer->properties_updated) {
                     s_network_session_peer *session_peer = &m_current_membership.peers[peer_index_value];
                     apply_peer_properties_update(&session_peer->properties, &peer->properties);
-                    long observer_channel = m_peer_channels[peer_index_value].observer_channel_index;
+                    long observer_channel = m_local_peer_state[peer_index_value].observer_channel_index;
                     if (observer_channel != -1) {
                         if (!g_network_configuration.observer.disable_bad_client_anticheating)
                             network_session->m_observer->observer_channel_set_quality_statistics_ignored(

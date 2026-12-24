@@ -87,7 +87,7 @@ void c_gui_queued_error::set(s_gui_alert_description *description, const wchar_t
     this->valid = true;
     this->requires_resolution = requires_resolution;
     this->blocking = final_flag;
-    this->time = posted_time;
+    this->posted_time = posted_time;
 }
 
 static __forceinline const s_user_interface_shared_globals *user_interface_error_manager_shared_tag_globals_try_and_get()

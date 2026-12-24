@@ -85,18 +85,18 @@ void c_gui_model_widget::add_definition_fields(const s_model_widget_definition *
     ::c_gui_widget::add_definition_fields((e_gui_widget_type)m_type, (s_core_widget_definition const *)model_widget_definition,
         (s_runtime_core_widget_definition *)&m_definition, (real_rectangle2d const *)bounds, require_nonzero_bounds);
     const s_model_widget_definition *definition = model_widget_definition;
-    for (long i = 0; i < definition->elements.count(); i++)
+    for (long i = 0; i < definition->camera_settings_block.count(); i++)
     {
-        const s_model_widget_tag_element *source = &definition->elements[i];
-        m_definition.elements[i].identifier = source->identifier;
-        m_definition.elements[i].field_of_view = source->body.bounds4.x0;
-        m_definition.elements[i].lower = source->body.bounds4.x1;
-        m_definition.elements[i].upper = source->body.bounds4.y0;
-        m_definition.elements[i].scale = source->body.bounds4.y1;
-        m_definition.elements[i].height_lower = source->body.bounds20.x0;
-        m_definition.elements[i].height_upper = source->body.bounds20.x1;
-        m_definition.elements[i].height_scale = source->body.bounds20.y0;
-        m_definition.elements[i].rotation_scale = source->body.bounds20.y1;
+        const s_model_widget_tag_element *source = &definition->camera_settings_block[i];
+        m_definition.elements[i].name = source->identifier;
+        m_definition.elements[i].camera_fov_degrees = source->body.bounds4.x0;
+        m_definition.elements[i].initial_camera_radial_offset = source->body.bounds4.x1;
+        m_definition.elements[i].final_camera_radial_offset = source->body.bounds4.y0;
+        m_definition.elements[i].camera_radial_step_size = source->body.bounds4.y1;
+        m_definition.elements[i].initial_camera_vertical_offset = source->body.bounds20.x0;
+        m_definition.elements[i].final_camera_vertical_offset = source->body.bounds20.x1;
+        m_definition.elements[i].camera_vertical_step_size = source->body.bounds20.y0;
+        m_definition.elements[i].camera_rotational_step_size_degrees = source->body.bounds20.y1;
         if (source->body.distance_function_block.count > 0)
             m_definition.elements[i].distance_function = (const c_function_definition *)source->body.distance_function_block.address;
         if (source->body.height_function_block.count > 0)
@@ -127,8 +127,8 @@ bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_f
     position_factor *= console_frames;
 #endif
     s_runtime_model_widget_element *slot = get_current_model_element();
-    float displacement = slot->scale * position_factor;
-    float span = slot->upper - slot->lower;
+    float displacement = slot->camera_radial_step_size * position_factor;
+    float span = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
     float position = m_zoom + displacement;
     float angle = m_yaw + angle_delta;
     m_yaw = angle;
@@ -284,16 +284,16 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
     if (object_index != NONE)
     {
         s_runtime_model_widget_element *slot = get_current_model_element();
-        float distance_range = slot->upper - slot->lower;
-        float height_range = slot->height_upper - slot->height_lower;
+        float distance_range = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
+        float height_range = slot->final_camera_vertical_offset - slot->initial_camera_vertical_offset;
         float abs_distance_range = distance_range < 0.0f ? -distance_range : distance_range;
         float zoom_fraction = abs_distance_range > k_model_distance_epsilon ? m_zoom / distance_range : 0.0f;
         const float &unit_range = static_cast<float>(k_model_unit_range);
         float distance_fraction = slot->distance_function ? slot->distance_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
         float height_fraction = slot->height_function ? slot->height_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
-        float raw_distance = slot->lower + distance_fraction * distance_range;
+        float raw_distance = slot->initial_camera_radial_offset + distance_fraction * distance_range;
         float distance = raw_distance > k_model_minimum_camera_distance ? raw_distance : k_model_minimum_camera_distance;
-        float height = slot->height_lower + height_fraction * height_range;
+        float height = slot->initial_camera_vertical_offset + height_fraction * height_range;
 
         union
         {
@@ -324,9 +324,9 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         object_forward.k = 0.0f;
         fast_normalize3d(&object_forward);
 
-        g_havok_monitor_globals.lock_count_4c++;
+        g_havok_monitor_globals.can_modify_state++;
         object_set_position_direct(object_index, NULL, &object_forward, global_up3d, NULL, false);
-        g_havok_monitor_globals.lock_count_4c--;
+        g_havok_monitor_globals.can_modify_state--;
         }
 
         {
@@ -342,12 +342,12 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         camera_position.z += height;
 
         s_gui_model_widget_render_data *model_render_data = (s_gui_model_widget_render_data *)render_data;
-        model_render_data->object_index = object_index;
+        model_render_data->unit_index = object_index;
         memcpy(&model_render_data->player_appearance, &m_player_appearance, sizeof(m_player_appearance));
         model_render_data->camera_position = camera_position;
         model_render_data->camera_up = camera_up;
         model_render_data->camera_forward = camera_forward;
-        model_render_data->field_of_view = slot->field_of_view != 0.0f ? slot->field_of_view * k_model_degrees_to_radians : g_observer_default_field_of_view;
+        model_render_data->field_of_view = slot->camera_fov_degrees != 0.0f ? slot->camera_fov_degrees * k_model_degrees_to_radians : g_observer_default_field_of_view;
 
         real_argb_color tint;
         model_render_data->tint = c_gui_model_widget_get_pixel_tint(this, &tint);

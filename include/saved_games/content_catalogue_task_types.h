@@ -11,7 +11,7 @@ struct _XCONTENT_DATA;
 class c_content_item_overlapped_task : public c_overlapped_task {
 public:
     __forceinline c_content_item_overlapped_task(const char *file, long line) :
-        c_overlapped_task(file, line), m_task_type(_content_item_task_type_none), m_content_item(0), m_create_disposition(0),
+        c_overlapped_task(file, line), m_task_type(_content_item_task_type_none), m_content_item(0), m_content_creation_flags(0),
         m_flush_completed(0)
     {
     }
@@ -23,7 +23,7 @@ public:
     __forceinline e_content_item_task_type get_task_type() const { return m_task_type; }
     __forceinline void set_task_type(e_content_item_task_type task_type) { m_task_type = task_type; }
     __forceinline void set_content_item(s_content_item *content_item) { m_content_item = content_item; }
-    __forceinline void set_content_creation_flags(long flags) { m_create_disposition = flags; }
+    __forceinline void set_content_creation_flags(long flags) { m_content_creation_flags = flags; }
     __forceinline void set_maximum_content_size_bytes(long bytes) { m_flush_completed = bytes; }
     __forceinline s_content_item *get_content_item() const { return m_content_item; }
 private:
@@ -33,7 +33,7 @@ private:
     long start_content_close(void *overlapped);
     e_content_item_task_type m_task_type;
     s_content_item *m_content_item;
-    unsigned long m_create_disposition;
+    unsigned long m_content_creation_flags;
     unsigned long m_flush_completed;
 };
 class c_content_enumeration_overlapped_task : public c_overlapped_task {

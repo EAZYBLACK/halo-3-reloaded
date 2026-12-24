@@ -9,7 +9,7 @@ struct s_saved_film_description
     long map_id;
     long difficulty;
     char film_path[0x100];
-    wchar_t name[128];
+    wchar_t film_name[128];
     long controller_index;
     long length_seconds;
 };

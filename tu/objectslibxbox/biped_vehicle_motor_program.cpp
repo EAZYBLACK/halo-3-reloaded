@@ -33,7 +33,7 @@
 // @address 0x36d5f0 ?motor_task_set_mode_and_state@@YAPAVc_motor_task@@JW4e_motor_task@@W4e_action@@JJMFJJ_N@Z
 // @address 0x36d6b0 ?motor_task_start_animation@@YAPAVc_motor_task@@JW4e_motor_task@@W4e_action@@JJW4e_unit_weapon_config@@FM_N@Z
 
-// The biped_vehicle program block (unit.motor_program): the common program state, then one word that
+// The biped_vehicle program block (unit.motor_state): the common program state, then one word that
 // biped_vehicle_activate clears (biped_ground_activate clears its own activation_flags the same way).
 struct biped_vehicle_motor_state {
     c_motor_program_state program;
@@ -49,7 +49,7 @@ extern "C" bool biped_vehicle_ejection_end(long object_index, c_motor_task *task
 {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     unsigned long *vehicle_flags = (unsigned long *)object_header_block_get(object, &object->unit.action);
-    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_program);
+    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
     bool ejected = (*vehicle_flags >> 2) & 1;
     state->set_program(object_index, _motor_program_airborne);
     motor_animation_exit_seat_reset_velocity(object_index, 0, 1, true, 0, 0);
@@ -70,7 +70,7 @@ bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
     if (object->object.parent_object_index != -1 && object->unit.parent_seat_index != -1 &&
         unit_seat_test_flag(object->object.parent_object_index, object->unit.parent_seat_index, _unit_seat_boarding_seat_bit)) {
         motor_animation_exit_seat_reset_velocity(object_index, 1, 0, false, 0, 0);
-        c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_program);
+        c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
         state->set_program(object_index, _motor_program_airborne);
     }
     return true;
@@ -79,7 +79,7 @@ bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
 bool biped_vehicle_activate(long object_index)
 {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-    biped_vehicle_motor_state *motor = (biped_vehicle_motor_state *)object_header_block_get(object, &object->unit.motor_program);
+    biped_vehicle_motor_state *motor = (biped_vehicle_motor_state *)object_header_block_get(object, &object->unit.motor_state);
     motor->activation_flags = 0;
     motor->program.generic_flags = 0;
     return true;
@@ -148,7 +148,7 @@ void biped_vehicle_board_end(long object_index)
             {
                 motor_animation_exit_seat_reset_velocity(object_index, 1, 0, false, 0, 0);
             }
-            c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_program);
+            c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
             state->set_program(object_index, _motor_program_airborne);
         }
     }

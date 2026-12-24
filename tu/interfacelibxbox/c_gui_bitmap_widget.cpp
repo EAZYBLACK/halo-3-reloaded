@@ -283,10 +283,10 @@ void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition
     if (source_definition->bitmap.index != -1 && source_definition->bitmap.index != 0)
         dest_definition->bitmap_definition_index = source_definition->bitmap.index;
     if (source_definition->shader.index != -1 && source_definition->shader.index != 0)
-        dest_definition->shader_definition_index = source_definition->shader.index;
-    short blend_method = (short)source_definition->blend_method;
+        dest_definition->explicit_shader_reference_index = source_definition->shader.index;
+    short blend_method = (short)source_definition->render_blend_mode;
     if (blend_method >= 0 && blend_method < 13 && blend_method != 0)
-        dest_definition->blend_method = blend_method;
+        dest_definition->render_blend_mode = blend_method;
     if ((short)source_definition->initial_sprite_sequence > 0)
         dest_definition->initial_sprite_sequence = source_definition->initial_sprite_sequence;
     if ((short)source_definition->initial_sprite_frame > 0)
@@ -480,8 +480,8 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         bitmap_render_data->tint = real_a_rgb_color_to_pixel32(cumulative_tint->alpha, &cumulative_tint->rgb);
     }
     bitmap_render_data->texture_offset = m_animated_state.texture_uv;
-    bitmap_render_data->frame_buffer_blend_function = PIN(m_definition.blend_method, 0, 12);
-    bitmap_render_data->explicit_shader_index = m_definition.shader_definition_index;
+    bitmap_render_data->frame_buffer_blend_function = PIN(m_definition.render_blend_mode, 0, 12);
+    bitmap_render_data->explicit_shader_index = m_definition.explicit_shader_reference_index;
     bool clip_to_window = (bitmap_render_data->flags >> 2) & 1;
     if (clip_to_window)
     {
@@ -804,8 +804,8 @@ extern "C" void c_gui_bitmap_widget_render(const s_gui_bitmap_widget_render_data
                 parameters.texture_address[1] = parameters.texture_address[0];
                 parameters.secondary_scale = parameters.scale1;
             }
-            parameters.alpha_blend_mode = (short)PIN(render_data->frame_buffer_blend_function, 0, 12);
-            parameters.explicit_shader_index = shader_index;
+            parameters.framebuffer_blend_function = (short)PIN(render_data->frame_buffer_blend_function, 0, 12);
+            parameters.explicit_override_index = shader_index;
 #if !defined(_XBOX) || defined(__clang__)
             // Blur generation above uses the full render target. Only its
             // compositing quad (also used for model previews) is a CUI draw.

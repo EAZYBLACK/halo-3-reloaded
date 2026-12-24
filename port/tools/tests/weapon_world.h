@@ -40,8 +40,8 @@ struct s_weapon_trigger_definition {
     short behavior, input, primary_barrel, barrel_index, primary_action, secondary_action, prediction_type;
     long flags, charging_damage_response, charging_effect, cancelled_trigger_throw;
     long charging_damage, release_damage, release_effect, overcharged_action;
-    float charging_time, charged_time, release_time, lock_time, locked_time;
-    float autofire_time, autofire_threshold, tracking_time, charging_age_degeneration;
+    float charging_time, charged_time, spew_time, lock_time, lock_on_acquire_time;
+    float autofire_time, autofire_throw, lock_on_grace_period, charged_drain_rate;
 };
 struct s_barrel_firing_effect {
     short shot_count_lower_bound, shot_count_upper_bound;
@@ -49,20 +49,20 @@ struct s_barrel_firing_effect {
 };
 struct s_weapon_barrel_definition {
     unsigned long flags;
-    short minimum_rounds, rounds_per_shot, magazine_index, shots_minimum, shots_maximum;
-    short prediction_type, firing_noise, firing_recoil_function, tracer_frequency, distribution_function, projectile_count;
+    short rounds_per_shot, minimum_rounds_loaded_per_shot, magazine_index, shots_minimum, shots_maximum;
+    short prediction_type, firing_noise, angle_change_function, rounds_between_tracers, distribution_function, projectiles_per_shot;
     long marker_name, projectile_index, secondary_projectile_index, damage_effect_index, crate_index, first_person_offset_count;
     real_point3d *first_person_offsets;
     unsigned char damage_reporting_type;
     long firing_effect_count;
     s_barrel_firing_effect *firing_effects;
-    float rounds_per_second_lower, rounds_per_second_upper, recovery_time, recovery_fraction;
-    float error_rate, error_rate_b, dual_error_rate, dual_error_decay_rate, error_decay_rate, error_decay_rate_b;
-    float heat_recovery_threshold, amount_a, amount_b, firing_recoil_minimum, firing_recoil_maximum;
-    float ejection_port_recovery_time, ejection_port_recovery_rate, illumination_recovery_rate;
-    float rate_of_fire_acceleration, rate_of_fire_deceleration, firing_effect_threshold, firing_noise_scale;
-    float direction_error_lower, direction_error_upper, dual_error_lower, dual_error_upper, dual_error_minimum;
-    float error_lower, error_upper, error_minimum, spread_angle, dual_damage_scale, crate_velocity;
+    float initial_rate_of_fire, final_rate_of_fire, recovery_time, recovery_fraction;
+    float runtime_angle_change_acceleration_rate, runtime_error_acceleration_rate, dual_error_rate, runtime_dual_error_deceleration_rate, runtime_angle_change_deceleration_rate, runtime_error_deceleration_rate;
+    float heat_generated_per_round, age_generated_per_round, age_generated_per_round_campaign, initial_angle_change_per_shot, final_angle_change_per_shot;
+    float illumination_recovery_time, ejection_port_recovery_rate, illumination_recovery_rate;
+    float rate_of_fire_acceleration, rate_of_fire_deceleration, blurred_rate_of_fire, barrel_spin_scale;
+    float damage_error_lower_bound, damage_error_upper_bound, dual_error_lower, dual_error_upper, projectile_dual_error_inner_cone_angle;
+    float error_lower, error_upper, projectile_error_inner_cone_angle, projectile_distribution_angle, dual_damage_scale, crate_projectile_speed;
 };
 struct s_weapon_magazine_definition { long flags; short rounds_loaded_maximum, rounds_recharged, rounds_reload;
     long chamber_effect, reload_effect;
@@ -70,14 +70,14 @@ struct s_weapon_magazine_definition { long flags; short rounds_loaded_maximum, r
 struct s_tag_block { long count; };
 struct weapon_definition {
     c_flags<> m_flags;
-    short trigger_count, barrel_count, reload_interrupt_mode, tracking_type;
+    short trigger_count, barrel_count, weapon_type, tracking_type;
     s_weapon_trigger_definition triggers[2];
     mutable s_weapon_barrel_definition barrels[2];
     struct : s_tag_block { s_weapon_magazine_definition data[2]; } magazines;
     long depleted_effect, overheated_effect, overheated_damage_effect, turn_on_effect, turn_off_effect;
-    float heat_rate_scale, overheated_threshold, heat_recovery_threshold, heat_loss_age_scale;
-    float heat_loss_per_second, overheated_heat_loss_per_second, turn_on_speed, turn_off_speed;
-    float heat_detonation_threshold, heat_detonation_fraction, misfire_start, misfire_chance;
+    float age_rate_of_fire_penalty, overheated_threshold, heat_recovery_threshold, age_heat_recovery_penalty;
+    float heat_loss_per_second, overheated_heat_loss_per_second, runtime_weapon_power_on_velocity, runtime_weapon_power_off_velocity;
+    float heat_detonation_threshold, overheated_explosion_fraction, misfire_start, misfire_chance;
     float active_camo_ding, active_camo_regrowth_rate;
 };
 struct object_datum {
@@ -87,28 +87,28 @@ struct object_datum {
     struct { long offset, size; } animation, node_matrices;
 };
 struct weapon_datum {
-    union { struct { object_datum object; long inventory_flags, owner_relation, unit_object_index; } item; long definition_index; };
+    union { struct { object_datum object; long inventory_flags, inventory_state, inventory_unit_index; } item; long definition_index; };
     union { unsigned short flags; c_flags<int,unsigned short,16> weapon_flags; };
     unsigned short control_flags;
-    unsigned char analog_trigger, previous_analog_trigger, trigger_reference, prediction_ticks, analog_value;
-    signed char trigger_direction, trigger_ticks, current_state_ticks;
-    short weapon_state;
+    unsigned char primary_trigger, last_primary_trigger, last_hill_or_valley, predicted_delay_timer, barrel_spin;
+    signed char trigger_direction, trigger_ticks, tracked_model_target_index;
+    short state;
     struct {
         struct { void clear() {} } animation_id;
-        long animation_graph_index, animation_name, secondary;
-        float authored_time;
+        long animation_graph_index, state_name, weapon_slot;
+        float animation_time;
     } first_person_emulation;
-    short ready_ticks, time_184, ready_for_use_timer, turn_on_timer, queued_projectile_count;
+    short state_timer, weapon_disabled_by_reload_timer, ready_for_use_timer, turn_on_timer, alternate_shots_loaded;
     long tracked_object_index, target_time, overheated_effect_index, game_time_last_fired;
-    float heat, age, predicted_age, f198, f1a0, current_power;
+    float heat, age, delayed_age, overcharged, desired_power, current_power;
     s_weapon_barrel barrels[2];
     s_weapon_trigger triggers[2];
     s_weapon_magazine magazines[2];
 };
 struct unit_definition { long flags; };
 struct s_aim_assist_targeting_result {
-    union { long target_object_index, object_index; };
-    union { long model_target, entry_index; };
+    long object_index;
+    union { long model_target, model_target_index; };
     float primary_autoaim_level;
 };
 struct s_object_definition { struct { long index; } model; long autoaim_flags; };
@@ -117,19 +117,19 @@ struct s_model_target { long flags; };
 struct s_model_definition { struct { long count; s_model_target *address; } targets; };
 struct action_request {
     long type;
-    struct { long type, target, melee_prediction_type; } melee_player;
+    struct { long melee_player_type, target_unit_index, melee_prediction_type; } melee_player;
 };
 struct unit_datum {
     object_datum object;
     struct Fields {
-        long player_index, actor_index, gunner_object_index, parent_seat_index;
+        long player_index, actor_index, weapon_control_unit_index, parent_seat_index;
         struct { short weapon_indices[2]; } current_weapon_set;
         long weapon_object_indices[4];
         short current_weapon_index, secondary_weapon_index, current_weapon_indices[2];
 #ifdef REPLAY_HANDS
         unsigned char dual_error_ticks[2];
 #endif
-        s_aim_assist_targeting_result targeting;
+        s_aim_assist_targeting_result aim_assist_data;
     } unit;
 };
 struct s_object_header { void *datum; unsigned long object_type; };

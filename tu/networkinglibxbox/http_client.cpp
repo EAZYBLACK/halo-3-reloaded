@@ -54,9 +54,9 @@ static __forceinline void http_client_transport_endpoint_setup(transport_endpoin
 
 c_http_client::c_http_client()
 {
-    m_current_time = 0;
-    m_previous_time = 0;
-    m_rate = -1;
+    m_current_frame_time = 0;
+    m_last_frame_time = 0;
+    m_quota_upstream_bytes_per_second = -1;
     m_current_state = 0;
     memset(&m_endpoint_storage, 0, sizeof(m_endpoint_storage));
     m_endpoint = &m_endpoint_storage;
@@ -97,7 +97,7 @@ bool c_http_client::stop()
         if (!m_upload_stream->reset())
             success = false;
         transport_endpoint_disconnect(m_endpoint);
-        --m_socket_count;
+        --m_content_remaining;
         m_current_state = 0;
     }
     return success;
@@ -153,11 +153,11 @@ static __forceinline short http_client_transport_endpoint_write(transport_endpoi
 bool c_http_client::do_work(
     bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_response_code)
 {
-    __int64 previous_time = m_current_time;
+    __int64 previous_time = m_current_frame_time;
     bool result = false;
     *out_completed_successfully = false;
-    m_previous_time = previous_time;
-    m_current_time = __mftb();
+    m_last_frame_time = previous_time;
+    m_current_frame_time = __mftb();
     if (m_current_state == 1)
     {
         bool connected = false;
@@ -192,8 +192,8 @@ bool c_http_client::send_data()
 {
     bool success = true;
     long bytes_to_send = -1;
-    if (m_rate != -1)
-        bytes_to_send = (long)(m_rate * ((double)(m_current_time - m_previous_time) / 49875.0) / 1000.0);
+    if (m_quota_upstream_bytes_per_second != -1)
+        bytes_to_send = (long)(m_quota_upstream_bytes_per_second * ((double)(m_current_frame_time - m_last_frame_time) / 49875.0) / 1000.0);
     while (success && (bytes_to_send == -1 || bytes_to_send > 0))
     {
         long position = m_upload_stream->get_position();
@@ -252,7 +252,7 @@ bool c_http_client::start_connect()
     if (::transport_endpoint_async_connect(m_endpoint, &m_address))
     {
         m_current_state = 1;
-        m_socket_count++;
+        m_content_remaining++;
         result = true;
     }
     else
@@ -274,7 +274,7 @@ bool c_http_client::receive_data(
         input_buffer_size = *out_response_content_buffer_count;
         *out_response_content_buffer_count = 0;
     }
-    if (4096 - m_response_position > 0 && (m_current_state == 3 || m_unknown > 0))
+    if (4096 - m_response_position > 0 && (m_current_state == 3 || m_response_buffer_count > 0))
     {
         bytes_read = (short)transport_endpoint_read(
             m_endpoint, m_response_buffer + m_response_position, (short)(4096 - m_response_position));
@@ -316,7 +316,7 @@ bool c_http_client::receive_data(
                             for (long index = 0; index < content_buffer_size; ++index)
                                 m_response_buffer[index] = m_response_buffer[index + http_header_size];
                             m_response_position = content_buffer_size;
-                            m_unknown = content_length - content_buffer_size;
+                            m_response_buffer_count = content_length - content_buffer_size;
                             m_current_state = 4;
                             result = true;
                         }
@@ -338,7 +338,7 @@ bool c_http_client::receive_data(
         }
         else
         {
-            m_unknown -= bytes_read;
+            m_response_buffer_count -= bytes_read;
             result = true;
         }
     }
@@ -350,7 +350,7 @@ bool c_http_client::receive_data(
         for (long index = 0; index < m_response_position - bytes_to_copy; ++index)
             m_response_buffer[index] = m_response_buffer[index + bytes_to_copy];
         m_response_position -= bytes_to_copy;
-        if (m_unknown == 0 && m_response_position == 0)
+        if (m_response_buffer_count == 0 && m_response_position == 0)
             *out_completed_successfully = true;
     }
     return result;

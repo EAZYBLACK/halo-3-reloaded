@@ -95,7 +95,7 @@ struct sound_effect_manager_component
 
 struct sound_effect_manager_definition
 {
-    char header_storage[16];
+    char effect_template[16];
     sound_effect_manager_block<sound_effect_manager_component> components;
     char parameter_storage[44];
 };

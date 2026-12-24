@@ -138,7 +138,7 @@ static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
     action->ticks = 0;
     action->impulse_index = 0;
     action->point.set(global_origin3d);
-    action->direction.clear();
+    action->alignment.clear();
 }
 
 static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
@@ -146,15 +146,15 @@ static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *
     action->ai_action = 5;
     action->point_valid = false;
     if (direction)
-        action->direction = *direction;
+        action->alignment = *direction;
     else
-        action->direction.clear();
+        action->alignment.clear();
     action->impulse_index = animation;
 }
 
 void cs_custom_animation(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index)
 {
-    if (actor_index != -1 && direction->type != -1)
+    if (actor_index != -1 && direction->direction_type != -1)
     {
         if (animation_index >= 0 && animation_index < 21)
         {
@@ -389,7 +389,7 @@ extern "C" void cs_custom_animation_point(long actor_index, long command_index, 
         const cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->points,
                                                       (unsigned short)point_ref, cs_point);
         c_ai_direction direction = {};
-        direction.type = 4;
+        direction.direction_type = 4;
         memcpy(&direction.m_point, &point->position, sizeof(direction.m_point));
         cs_custom_animation(actor_index, command_index, active, &direction, animation_index);
     }
@@ -432,7 +432,7 @@ void cs_custom_animation_player(long actor_index, long command_index, bool activ
         {
             c_ai_direction direction = {};
             direction.object_index = closest_unit;
-            direction.type = 7;
+            direction.direction_type = 7;
             cs_custom_animation(actor_index, command_index, active, &direction, animation_index);
         }
     }
@@ -470,7 +470,7 @@ long cs_find_player_unit(long actor_index)
                 real_point3d head;
                 unit_get_head_position(p->unit_index, &head);
                 real_vector3d offset;
-                vector_from_points3d(&head, &a->position.head, &offset);
+                vector_from_points3d(&head, &a->position.head_position, &offset);
                 // match: 0x52c7e0: sums j, then i + k
                 float d = offset.j * offset.j + (offset.i * offset.i + offset.k * offset.k);
                 if (d < distance)
@@ -496,9 +496,9 @@ bool cs_running_atom_internal(long ai_index, short atom_mask)
     actor_datum *actor;
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
     {
-        if (actor->command_script_index != -1)
+        if (actor->command_list_active != -1)
         {
-            if (::cs_atom_executing(iterator.actor_index, actor->command_script_index, atom_mask))
+            if (::cs_atom_executing(iterator.actor_index, actor->command_list_active, atom_mask))
             {
                 running = true;
                 break;
@@ -562,10 +562,10 @@ void cs_vehicle_speed_instantaneous(long actor_index, long script_index, float s
             {
                 if (actor->vehicle_driver_type != 5)
                     return;
-                actor->vehicle_throttle.k = direction;
+                actor->flying_turn_current_throttle.k = direction;
                 return;
             }
-            actor->vehicle_speed = direction;
+            actor->turn_angle_value = direction;
         }
     }
 }
@@ -613,7 +613,7 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
             forward.i = to.x - from.x;
             forward.j = to.y - from.y;
             forward.k = to.z - from.z;
-            if (actor->use_object)
+            if (actor->flying)
             {
                 if (normalize3d(&forward) == 0.0f)
                     ::object_get_orientation(unit_index, &forward, 0);
@@ -645,11 +645,11 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
             object_reset(root_index);
             actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = 0;
-            actor->path.obstacle_object_index = -1;
-            actor->path.result_value = 0;
-            actor->path_result_time = 0;
-            actor->path_result_count = 0;
-            actor->path_state = 0;
+            actor->path.ignorable_object_index = -1;
+            actor->path.ignorable_object_flags_value = 0;
+            actor->path_error_stage = 0;
+            actor->path_error_num_thresholds = 0;
+            actor->path_status = 0;
             actor->destination_orders.clear();
         }
     }
@@ -708,7 +708,7 @@ void cs_player_melee(long actor_index, long script_index, long type)
                 memset(&request, 0, sizeof(request));
                 request.action = 60;
                 request.melee.direction = (short)((type > 0 ? type : 0) < 3 ? (type > 0 ? type : 0) : 3);
-                request.melee.player_target = -1;
+                request.melee.target_unit_index = -1;
                 action_submit(actor->unit_index, &request);
             }
         }
@@ -729,8 +729,8 @@ void cs_smash_direction(long actor_index, long script_index, bool blocking, long
             memset(&request, 0, sizeof(request));
             request.action = 39;
             request.melee.direction = (short)((direction > 0 ? direction : 0) < 2 ? (direction > 0 ? direction : 0) : 2);
-            request.melee.target = -1;
-            request.melee.flags = 1;
+            request.melee.smash_object_index = -1;
+            request.melee.smash_blind = 1;
             action_submit(actor->unit_index, &request);
         }
     }
@@ -766,7 +766,7 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
             action_request request;
             ai_atom_scripting_action_request_clear(&request);
             request.action = 1;
-            request.custom_animation.animation = animation;
+            request.custom_animation.animation_graph_index = animation;
             request.custom_animation.animation_name_id = variant;
             request.custom_animation.interpolate = interpolate;
             request.custom_animation.relative_object_index = -1;
@@ -850,7 +850,7 @@ void cs_posture_set(long actor_index, long script_index, long posture, bool ente
                 request.posture.mode_name = posture;
                 request.posture.immediate = enter;
                 request.action = 11;
-                request.posture.use_posture_physics = info->locked;
+                request.posture.use_posture_physics = info->use_posture_physics;
                 if (action_submit(actor->unit_index, &request))
                 {
                     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);

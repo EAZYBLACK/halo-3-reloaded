@@ -15,8 +15,8 @@ struct s_render_model_region {
 struct s_render_model_permutation
 {
     long name;
-    short start_index;
-    unsigned short count;
+    short mesh_start_index;
+    unsigned short mesh_count;
     unsigned long instance_mask[2];
 };
 

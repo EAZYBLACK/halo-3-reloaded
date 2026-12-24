@@ -62,7 +62,7 @@ static __forceinline const s_simulation_entity_update_configuration *network_con
 static bool campaign_carrier_priority()
 {
     const auto *game = tls_game_globals();
-    return game && game->options.game_mode == 1 && game->options.simulation_type == 5 && !game->options.game_playback;
+    return game && game->options.game_mode == 1 && game->options.game_simulation == 5 && !game->options.game_playback;
 }
 #endif
 
@@ -154,7 +154,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
         *period_out = period;
 
     unsigned long last_update_time = update_data->update_timestamp;
-    long time_since_update = (g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount()) - last_update_time;
+    long time_since_update = (g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount()) - last_update_time;
     if (time_since_update < period)
     {
         priority = configuration->normal_minimum_priority +
@@ -179,7 +179,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
             {
                 unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(object_index, 0x2003);
                 // A scripted carrier can have attached units but no driver.
-                if (vehicle->unit.driver_object_index != -1
+                if (vehicle->unit.motion_control_unit_index != -1
 #if !defined(_XBOX) || defined(__clang__)
                     || (vehicle->object.first_child_object_index != -1 && campaign_carrier_priority())
 #endif

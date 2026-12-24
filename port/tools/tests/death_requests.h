@@ -44,7 +44,7 @@ void export_deaths() {
             game.options.multiplayer_variant.social_options_flags=1;
             if (test==4) effect.damage.flags|=FLAG(18);
             break;
-        case 5: game.options.simulation_type=4; break;
+        case 5: game.options.game_simulation=4; break;
         case 9: stats.m_track_stats=false; break;
         case 10: shot.flags|=FLAG(7); break;
         }

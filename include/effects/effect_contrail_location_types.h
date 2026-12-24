@@ -13,16 +13,16 @@ struct s_effect_contrail_location
     s_datum_header header;
     short pad2;
     long next_index;
-    long owner_index;
-    long first_instance_index;
+    long parent_system_index;
+    long first_light_volume_index;
     long pad10;
     real_point3d position;
     real_vector3d direction;
 };
 
 typedef char effect_contrail_location_size[(sizeof(s_effect_contrail_location) == 44) ? 1 : -1];
-typedef char effect_contrail_location_owner_offset[(offsetof(s_effect_contrail_location, owner_index) == 8) ? 1 : -1];
-typedef char effect_contrail_location_instance_offset[(offsetof(s_effect_contrail_location, first_instance_index) == 12) ? 1 : -1];
+typedef char effect_contrail_location_owner_offset[(offsetof(s_effect_contrail_location, parent_system_index) == 8) ? 1 : -1];
+typedef char effect_contrail_location_instance_offset[(offsetof(s_effect_contrail_location, first_light_volume_index) == 12) ? 1 : -1];
 typedef char effect_contrail_location_position_offset[(offsetof(s_effect_contrail_location, position) == 20) ? 1 : -1];
 typedef char effect_contrail_location_direction_offset[(offsetof(s_effect_contrail_location, direction) == 32) ? 1 : -1];
 

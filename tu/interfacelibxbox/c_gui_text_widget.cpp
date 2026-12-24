@@ -235,16 +235,16 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
     {
         real_argb_color zero = real_argb_color();
         bool color_is_zero = memcmp(&dest_definition->color, &zero, sizeof(zero)) == 0;
-        if (source_definition->color_name != 0 || color_is_zero)
+        if (source_definition->text_color_preset != 0 || color_is_zero)
         {
-            if (source_definition->color_name == 0 && globals->text_colors.count() > 0)
+            if (source_definition->text_color_preset == 0 && globals->text_colors.count() > 0)
                 dest_definition->color = globals->text_colors[0].color;
             else
             {
                 for (long index = 0; index < globals->text_colors.count(); ++index)
                 {
                     const s_named_text_color *color = &globals->text_colors[index];
-                    if (source_definition->color_name == color->name)
+                    if (source_definition->text_color_preset == color->name)
                     {
                         dest_definition->color = color->color;
                         break;
@@ -397,7 +397,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     c_static_wchar_string<1024> string;
     bool force = selected || was_selected;
     if (use_item_label && list_item != 0)
-        found = this->set_string_from_string_id(&string, screen, list_item->m_definition.item_label, force);
+        found = this->set_string_from_string_id(&string, screen, list_item->m_definition.item_text_identifier, force);
     if (!found)
     {
         c_gui_screen_widget *parent_screen = this->get_parent_screen();
@@ -630,7 +630,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     compute_layout_bounds(window_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
         m_animated_state.scale.i, m_animated_state.scale.j, &text_render_data->rotation_origin, &text_render_data->bounds,
-        &text_render_data->clip_bounds, &text_render_data->scale);
+        &text_render_data->clip_bounds, &text_render_data->glyph_scale);
     wchar_t *render_text = text_render_data->text;
     long text_length = get_text_buffer_size();
     ustrnzcpy(render_text, get_text(), text_length);

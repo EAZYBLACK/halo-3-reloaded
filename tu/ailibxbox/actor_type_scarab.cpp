@@ -72,9 +72,9 @@ public:
 };
 class c_scarab_search_data : public c_behavior_state {
 public:
-    short search_duration;
-    long search_start;
-    long search_target;
+    short search_desired_time;
+    long start_time;
+    long cached_target_prop;
 };
 class c_scarab_search_pause_data : public c_behavior_state {
 public:
@@ -108,8 +108,8 @@ short behavior_scarab_cure_isolation_get_desire(long actor_index, const s_behavi
 {
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->pathfinding_location_invalid != 0) {
-        if (actor->dialogue_sector.valid())
+    if (actor->pathfinding_currently_invalid != 0) {
+        if (actor->last_valid_sector.valid())
             result = 3;
     }
     return result;
@@ -120,7 +120,7 @@ short behavior_scarab_cure_isolation_next(long actor_index, c_behavior_state *, 
     short result = -2;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_find_pathfinding_location(actor_index);
-    if (actor->pathfinding_sector.valid())
+    if (actor->pathfinding_sector_ref.valid())
         result = -1;
     return result;
 }
@@ -132,7 +132,7 @@ bool behavior_scarab_cure_isolation_perform(long actor_index, c_behavior_state *
     if (actor->unit_index != -1) {
         object_datum *object = object_get(actor->unit_index);
         real_vector3d direction;
-        ai_vector_from_points3d(&object->bounding_center, &actor->dialogue_point, &direction);
+        ai_vector_from_points3d(&object->bounding_center, &actor->last_valid_pathfinding_point, &direction);
 #if defined(_XBOX) && !defined(__clang__)
         float zero = AI_REAL_CONSTANTS[-553];
 #else
@@ -150,16 +150,16 @@ bool behavior_scarab_cure_isolation_perform(long actor_index, c_behavior_state *
             if (properties)
                 extra_distance = properties->pathfinding_radius * AI_REAL_CONSTANTS[0];
             scale_vector3d(&direction, distance + extra_distance, &direction);
-            actor->blind_panic_control_active = true;
-            actor->control_vector = direction;
+            actor->override_movement_direction = true;
+            actor->override_movement_direction_vector = direction;
         }
     }
     long target_prop_index = actor->target_prop_index;
     if (target_prop_index != -1) {
         prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, target_prop_index);
         if (prop_ref->status >= 1 && prop_ref->status <= 2) {
-            actor->look_mode = 4;
-            actor->look_direction.to_target();
+            actor->aim_type = 4;
+            actor->aim_direction.to_target();
         }
     }
     return true;
@@ -169,7 +169,7 @@ short behavior_scarab_fight_get_desire(long actor_index, const s_behavior_input 
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *first = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
-    long high = ((unsigned long)(unsigned char)first->flags_1e << 24) & 0xf0000000;
+    long high = ((unsigned long)(unsigned char)first->visibility_and_line_of_sight << 24) & 0xf0000000;
     if (high < 0x10000000)
         return 0;
     return 3;
@@ -181,7 +181,7 @@ static __forceinline short scarab_fight_desire(long actor_index)
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
-    long level = ((unsigned long)(unsigned char)prop_ref->flags_1e << 24) & 0xf0000000;
+    long level = ((unsigned long)(unsigned char)prop_ref->visibility_and_line_of_sight << 24) & 0xf0000000;
     if (level >= 0x10000000)
         result = 3;
     return result;
@@ -246,7 +246,7 @@ short behavior_scarab_search_get_desire(long actor_index, const s_behavior_input
     long first_index = datum_get<actor_datum>(actor_data, actor_index)->target_prop_index;
     if (first_index != -1) {
         prop_ref_datum *first = datum_get<prop_ref_datum>(prop_ref_data, first_index);
-        long second_index = first->view_index;
+        long second_index = first->tracking_index;
         if (second_index != -1) {
             tracking_datum *second = datum_get<tracking_datum>(TLS_PROP_DATA, second_index);
             if (second != 0) {
@@ -271,24 +271,24 @@ namespace {
 static __forceinline bool actor_type_scarab_path_finished(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    return actor->path_state == 2;
+    return actor->path_status == 2;
 }
 static __forceinline void actor_type_scarab_path_result_reset(long actor_index, bool reset_time)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor->path.valid = 0;
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags_value = 0;
     if (reset_time) {
-        actor->path_result_time = 0;
-        actor->path_result_count = 0;
+        actor->path_error_stage = 0;
+        actor->path_error_num_thresholds = 0;
     }
 }
 static __forceinline void actor_type_scarab_actor_path_clear(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_type_scarab_path_result_reset(actor_index, true);
-    actor->path_state = 0;
+    actor->path_status = 0;
     actor->destination_orders.clear();
 }
 }
@@ -300,8 +300,8 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     short result;
     if (datum_get<prop_datum>(prop_data, prop_ref->prop_index)->flag != 0) {
-        if (prop_ref->view_index != -1) {
-            tracking_datum *prop = datum_get<tracking_datum>(TLS_PROP_DATA, prop_ref->view_index);
+        if (prop_ref->tracking_index != -1) {
+            tracking_datum *prop = datum_get<tracking_datum>(TLS_PROP_DATA, prop_ref->tracking_index);
             if (prop != 0) {
                 prop_view *view = &prop->tracking_view;
                 result = -1;
@@ -330,7 +330,7 @@ short behavior_scarab_search_next(long actor_index, c_behavior_state *state, c_b
     if (prop_ref->status >= 3) {
         prop_view *view = prop_view_get(prop_ref);
         if (view && !(view->flags & 16)) {
-            if (search->search_start + search->search_duration < TLS_GAME_TIME_GLOBALS->time) {
+            if (search->start_time + search->search_desired_time < TLS_GAME_TIME_GLOBALS->time) {
                 actor_prop_abandon_search(actor_index, actor->target_prop_index, 1);
                 actor->target_flags &= ~8;
             } else {
@@ -351,9 +351,9 @@ bool behavior_scarab_search_activate(long actor_index, c_behavior_state *state)
     float search_time = 40.0f;
     if (properties)
         search_time = _real_random_range(TLS_RANDOM_SEED, properties->search_time_lower, properties->search_time_upper);
-    search->search_duration = (short)game_seconds_to_ticks_round(search_time);
-    search->search_start = TLS_GAME_TIME_GLOBALS->time;
-    search->search_target = -1;
+    search->search_desired_time = (short)game_seconds_to_ticks_round(search_time);
+    search->start_time = TLS_GAME_TIME_GLOBALS->time;
+    search->cached_target_prop = -1;
     actor->searching = 1;
     return result;
 }
@@ -369,17 +369,17 @@ bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *s
     c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)state;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_state *prop = (prop_state *)prop_state_get_by_index(actor->target_prop_index);
-    bool pause_flag = (actor->position.head.z - prop->position.z > 2.0f);
+    bool pause_flag = (actor->position.head_position.z - prop->body_position.z > 2.0f);
     game_time_globals_definition *time_globals = TLS_GAME_TIME_GLOBALS;
     pause->crouch = pause_flag;
     pause->pause_end_time = (long)((float)time_globals->ticks_per_second * 15.0f + 0.5f) + time_globals->time;
     actor_datum *path_actor = datum_get<actor_datum>(actor_data, actor_index);
     path_actor->path.valid = 0;
-    path_actor->path.obstacle_object_index = -1;
-    path_actor->path.result_value = 0;
-    path_actor->path_result_time = 0;
-    path_actor->path_result_count = 0;
-    path_actor->path_state = 0;
+    path_actor->path.ignorable_object_index = -1;
+    path_actor->path.ignorable_object_flags_value = 0;
+    path_actor->path_error_stage = 0;
+    path_actor->path_error_num_thresholds = 0;
+    path_actor->path_status = 0;
     path_actor->destination_orders.clear();
     return true;
 }
@@ -410,8 +410,8 @@ void behavior_scarab_search_pause_control(long actor_index, c_behavior_state *st
     if (!(facing <= 0.8660254f))
         actor->crouch = pause->crouch;
     else {
-        actor->look_mode = 4;
-        actor->look_direction.to_target();
+        actor->aim_type = 4;
+        actor->aim_direction.to_target();
     }
 }
 
@@ -450,7 +450,7 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
         {
             actor_find_pathfinding_location(actor_index);
             path_collision_result collision;
-            pathfinding_test_vector(&actor->pathfinding_point.point, actor->pathfinding_sector, g_sector_none, &direction, prop->distance, 0, &collision);
+            pathfinding_test_vector(&actor->pathfinding_point.point, actor->pathfinding_sector_ref, g_sector_none, &direction, prop->distance, 0, &collision);
             if (!collision.collision || collision.t > k_scarab_pursuit_distance)
             {
                 real_point3d point;
@@ -459,10 +459,10 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
                 if (sector.valid())
                 {
                     s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.structure_bsp_index, &point);
-                    view->pursuit.pursuit_type = 1;
-                    actor_type_scarab_pursuit_set_point(&view->pursuit.aim_point, &point, -1, sector.structure_bsp_index);
+                    view->pursuit.type = 1;
+                    actor_type_scarab_pursuit_set_point(&view->pursuit.position, &point, -1, sector.structure_bsp_index);
                     view->pursuit.sector = sector;
-                    view->pursuit.cluster_reference = cluster;
+                    view->pursuit.static_cluster_ref = cluster;
                     result = true;
                 }
             }
@@ -522,14 +522,14 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
         max_distance = scarab->fighting_max_radius;
     }
     distance = prop_ref->distance;
-    if (distance < min_distance && prop_ref->awareness >= 1) {
+    if (distance < min_distance && prop_ref->line_of_sight >= 1) {
         if (fight->retreating != 0) {
             close_to_target = true;
         } else {
             actor_type_scarab_actor_path_clear(actor_index);
             if (distance > 0.01f) {
                 actor_find_pathfinding_location(actor_index);
-                if (actor->pathfinding_sector.valid()) {
+                if (actor->pathfinding_sector_ref.valid()) {
                     object_datum *object = object_get(actor->unit_index);
                     character_vehicle_properties *properties = (character_vehicle_properties *)character_vehicle_properties_get(
                         actor_index, object->definition_index);
@@ -537,19 +537,19 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                     if (properties)
                         radius = properties->pathfinding_radius;
                     real_vector3d direction;
-                    vector_from_points3d(&prop->position, &actor->position.body, &direction);
+                    vector_from_points3d(&prop->body_position, &actor->position.body, &direction);
                     direction.k = 0.0f;
                     if (normalize3d(&direction) == 0.0f)
                         direction = *global_forward3d;
                     real_point3d point;
                     ai_point_get_position(&actor->pathfinding_point, &point);
                     pathfinding_test_pill2d_result test_result;
-                    if (!pathfinding_test_pill2d(false, 0, -1, 2, true, &point, actor->pathfinding_sector, g_sector_none, &direction,
+                    if (!pathfinding_test_pill2d(false, 0, -1, 2, true, &point, actor->pathfinding_sector_ref, g_sector_none, &direction,
                             radius, min_distance, false, false, false, 0, &test_result))
                     {
                         scale_vector3d(&direction, min_distance, &direction);
-                        actor->blind_panic_control_active = true;
-                        actor->control_vector = direction;
+                        actor->override_movement_direction = true;
+                        actor->override_movement_direction_vector = direction;
                     } else {
                         close_to_target = true;
                         fight->retreating = 1;
@@ -557,7 +557,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                 }
             }
         }
-    } else if (distance < max_distance && prop_ref->awareness >= 1) {
+    } else if (distance < max_distance && prop_ref->line_of_sight >= 1) {
         fight->retreating = 0;
         actor_type_scarab_actor_path_clear(actor_index);
         select_firing_position = true;
@@ -565,12 +565,12 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
         fight->retreating = 0;
         move_to_target = true;
     }
-    if (actor->uncovering != 0) {
+    if (actor->pathfinding_timeslice != 0) {
         if (move_to_target) {
             prop_find_pathfinding_location(actor_index, actor->target_prop_index);
             if (prop->pathfinding_sector.valid()) {
                 c_destination_orders orders;
-                memset(&orders.action.direction, 0, sizeof(orders.action.direction));
+                memset(&orders.action.alignment, 0, sizeof(orders.action.alignment));
                 memset(&orders.action, 0, sizeof(orders.action));
                 memset(&orders, 0, sizeof(orders));
                 orders.to_prop(actor->target_prop_index);
@@ -600,22 +600,22 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
         if (actor_type_scarab_path_finished(actor_index))
             select_firing_position = true;
     }
-    actor->aim_mode = 2;
-    actor->aim_direction.to_target();
-    actor->look_mode = 4;
+    actor->look_type = 2;
     actor->look_direction.to_target();
+    actor->aim_type = 4;
+    actor->aim_direction.to_target();
     if (distance >= min_distance) {
-        actor->lower_weapon_blocked_b = 1;
-        if (prop_ref->awareness < 1) {
+        actor->shoot_at_target = 1;
+        if (prop_ref->line_of_sight < 1) {
             prop_view *view = prop_view_get(prop_ref);
             if (TLS_GAME_TIME_GLOBALS->time - view->last_visible_time < game_seconds_to_ticks_round(7.0f)) {
                 real_point3d point;
                 ai_point_get_position(&view->last_visible_position, &point);
-                actor->look_mode = 4;
-                actor->look_direction.to_point(&point);
-                actor->aim_mode = 2;
+                actor->aim_type = 4;
                 actor->aim_direction.to_point(&point);
-                actor->allow_unseen_target_fire = 1;
+                actor->look_type = 2;
+                actor->look_direction.to_point(&point);
+                actor->disregard_visibility = 1;
                 actor->move_target_type = 2;
                 actor->move_target_point = view->last_visible_position;
                 return true;
@@ -624,7 +624,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                 fight->done = 1;
         }
     } else {
-        if (select_firing_position && prop_ref->awareness < 1)
+        if (select_firing_position && prop_ref->line_of_sight < 1)
             fight->done = 1;
     }
     return true;

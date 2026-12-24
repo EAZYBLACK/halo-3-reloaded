@@ -34,8 +34,8 @@ struct s_swarm_spawner {
 typedef char swarm_spawner_size_check[(sizeof(s_swarm_spawner) == 120) ? 1 : -1];
 
 struct s_swarm_spawner_reference {
-    long definition_index;
-    long starting_location_index;
+    long character_definition_index;
+    long object_index;
     long marker_name;
 };
 

@@ -91,16 +91,16 @@ protected:
  virtual long get_current_item_count_internal();
 public:
  int unused;
- c_gui_saved_film_selected_item items[151]; int item_count,category,controller; bool busy; s_async_state async;
+ c_gui_saved_film_selected_item items[151]; int saved_film_count,category,controller; bool enumeration_complete; s_async_state async;
  c_gui_saved_film_subitem_datasource(int,int);
 
 };
 struct s_saved_film_category
 {
-    wchar_t title[48];
+    wchar_t name[48];
     wchar_t description[256];
     e_saved_film_category category;
-    long mode;
+    long special_item_type;
 };
 class c_gui_saved_film_category_datasource : public c_gui_ordered_data
 {

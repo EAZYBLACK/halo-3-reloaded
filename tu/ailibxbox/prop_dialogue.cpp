@@ -101,10 +101,10 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
    } else if(clump->dialogue_state==1 || clump->dialogue_state==2) {
     if(prop->type==1) {
      if(!clump->dialogue_ready) dialogue_index=6;
-     else if(valid && (!flag || !friendly || clump->count<3)) dialogue_index=4;
+     else if(valid && (!flag || !friendly || clump->behavior_current_state<3)) dialogue_index=4;
     }
    } else if(clump->dialogue_state==4 || clump->dialogue_state==5) {
-    if(valid && (!flag || !friendly || clump->count<3)) {
+    if(valid && (!flag || !friendly || clump->behavior_current_state<3)) {
      if(prop->prop_class==0) dialogue_index=4;
      else if(prop->prop_class>1 && !special) {
       if(clump->dialogue_state==5) dialogue_index=12;
@@ -115,20 +115,20 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
   }
   break;
  case 2:
-  if(prop && valid && clump->count<3) {
+  if(prop && valid && clump->behavior_current_state<3) {
    allowed=true;
    if(clump->dialogue_state==1) dialogue_index=8;
    else dialogue_index=9;
   }
   break;
  case 3:
-  if(prop && valid && !special && (flag || (prop->prop_class<7 && (!friendly || clump->count<3)))) dialogue_index=20;
+  if(prop && valid && !special && (flag || (prop->prop_class<7 && (!friendly || clump->behavior_current_state<3)))) dialogue_index=20;
   break;
  case 4:
-  if(prop && valid && !special && (!friendly || clump->count<3)) dialogue_index=27;
+  if(prop && valid && !special && (!friendly || clump->behavior_current_state<3)) dialogue_index=27;
   break;
  case 1:
-  if(clump->count==1) dialogue_index=54;
+  if(clump->behavior_current_state==1) dialogue_index=54;
   break;
  }
  allowed=dialogue_index!=-1;
@@ -217,8 +217,8 @@ bool clump_dialogue_allowed(long clump_index,long prop_index,e_dialogue_state st
    allowed=true;
    if(friendly) {
     switch(state) {
-    case 1: case 2: case 4: case 5: allowed=clump->count<3; break;
-    case 3: allowed=clump->count>=3; break;
+    case 1: case 2: case 4: case 5: allowed=clump->behavior_current_state<3; break;
+    case 3: allowed=clump->behavior_current_state>=3; break;
     }
    }
   }

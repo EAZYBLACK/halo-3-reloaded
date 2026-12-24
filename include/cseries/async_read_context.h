@@ -9,7 +9,7 @@ struct s_async_read_completion
 {
     c_synchronized_long done;
     unsigned long error;
-    unsigned long bytes_read;
+    unsigned long bytes_transferred;
     unsigned long requested_size;
 
     __forceinline s_async_read_completion() { done.set(0); }

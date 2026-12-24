@@ -320,7 +320,7 @@ static __forceinline bool glyph_cache_predict_character(c_font_cache *font_cache
     {
         long index = -1;
         if (g_font_globals.package && font >= 0 && (unsigned long)font < 16)
-            index = g_font_globals.package->font_indices[font];
+            index = g_font_globals.package->font_mapping[font];
         unsigned long key = -1;
         if (index != -1)
             key = (character.character & 0xffff) | (index << 16);
@@ -491,7 +491,7 @@ extern "C" bool rasterizer_text_try_and_get_glyph(c_font_cache *font_cache, e_fo
     {
         long font_index = -1;
         if (g_font_globals.package && font >= 0 && (unsigned long)font < 16)
-            font_index = g_font_globals.package->font_indices[font];
+            font_index = g_font_globals.package->font_mapping[font];
         unsigned long key = -1;
         if (font_index != -1)
             key = (character.character & 0xffff) | (font_index << 16);
@@ -673,7 +673,7 @@ c_rasterizer_draw_string::c_rasterizer_draw_string() :
     m_rotation(0.0f),
     m_sine(0.0f),
     m_cosine(1.0f),
-    m_glyph_cache_dirty(false),
+    m_use_shader_system(false),
     m_glyph_group_render_data()
 {
     m_rotation_origin.x = 0.0f;
@@ -850,10 +850,10 @@ void c_rasterizer_draw_string::add_character_to_glyph_cache(c_font_cache *font_c
         m_glyph_group_render_data.shadow_color = shadow_color;
     }
     m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].character = character.character;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].x = x;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].y = y;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].tx = tx;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].ty = ty;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].screen_left = x;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].screen_top = y;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].bitmap_xoffset = tx;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].bitmap_yoffset = ty;
     m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].width = width;
     m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].height = height;
     m_glyph_group_render_data.index_count++;
@@ -889,9 +889,9 @@ void c_simple_font_draw_string::flush()
 {
     if ((long)m_count > 0)
     {
-        m_text[m_count] = 0;
+        m_characters[m_count] = 0;
         m_count++;
-        simple_font_render_text(g_simple_font_display, m_x, m_y, 0x400, 0, m_color, m_text, m_count, true);
+        simple_font_render_text(g_simple_font_display, m_x, m_y, 0x400, 0, m_color, m_characters, m_count, true);
     }
     m_color = 0;
     m_y = 0;
@@ -915,7 +915,7 @@ void c_simple_font_draw_string::draw_character(c_font_cache *font_cache, e_font_
         text_character = 63;
     else
         text_character = (unsigned char)character.character;
-    m_text[m_count] = text_character;
+    m_characters[m_count] = text_character;
     m_count++;
 }
 
@@ -1548,12 +1548,12 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache 
             }
             s_hardware_character *hardware_character = &g_rasterizer_text_glyph_cache.entries[hardware_index];
 #endif
-            float x = m_glyph_group_render_data.glyphs[i].x;
-            float y = m_glyph_group_render_data.glyphs[i].y;
+            float x = m_glyph_group_render_data.glyphs[i].screen_left;
+            float y = m_glyph_group_render_data.glyphs[i].screen_top;
             float left = offset->i * scale + x;
             float top = offset->j * scale + y;
-            float tx = m_glyph_group_render_data.glyphs[i].tx;
-            float ty = m_glyph_group_render_data.glyphs[i].ty;
+            float tx = m_glyph_group_render_data.glyphs[i].bitmap_xoffset;
+            float ty = m_glyph_group_render_data.glyphs[i].bitmap_yoffset;
             float width = m_glyph_group_render_data.glyphs[i].width;
             float height = m_glyph_group_render_data.glyphs[i].height;
 #if !defined(_XBOX) || defined(__clang__)

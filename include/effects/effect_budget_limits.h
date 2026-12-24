@@ -11,7 +11,7 @@ struct s_effect_limit
     long priority;
     unsigned long absolute_count;
     unsigned long relative_percentage;
-    unsigned long maximum_count;
+    unsigned long budget;
 };
 
 // effects.cpp's s_effect_limit_block is 20 bytes, with the limits pointer at +12.

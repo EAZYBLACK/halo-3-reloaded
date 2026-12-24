@@ -16,11 +16,11 @@ long map_variant_value_pair_get_value_index(long property_name, long search_valu
         for (short property_index = 0; property_index < properties->properties.count(); ++property_index)
         {
             const s_object_property_definition *property = &properties->properties[property_index];
-            if (property->name == property_name)
+            if (property->property_name == property_name)
             {
-                for (long value_index = 0; value_index < property->values.count(); ++value_index)
+                for (long value_index = 0; value_index < property->allowed_values.count(); ++value_index)
                 {
-                    const s_text_value_pair *value = &property->values[value_index];
+                    const s_text_value_pair *value = &property->allowed_values[value_index];
                     if (value && value->value == search_value)
                     {
                         result = value_index;
@@ -36,11 +36,11 @@ long map_variant_value_pair_get_value_index(long property_name, long search_valu
             for (short property_index = 0; property_index < properties->properties.count(); ++property_index)
             {
                 const s_object_property_definition *property = &properties->properties[property_index];
-                if (property->name == property_name)
+                if (property->property_name == property_name)
                 {
-                    for (long value_index = 0; value_index < property->values.count(); ++value_index)
+                    for (long value_index = 0; value_index < property->allowed_values.count(); ++value_index)
                     {
-                        const s_text_value_pair *value = &property->values[value_index];
+                        const s_text_value_pair *value = &property->allowed_values[value_index];
                         if (value && value->value < search_value && value->value > closest_value)
                         {
                             closest_value = value->value;
@@ -64,11 +64,11 @@ long map_variant_value_pair_get_value_index(long property_name, float search_val
         for (short property_index = 0; property_index < properties->properties.count(); ++property_index)
         {
             const s_object_property_definition *property = &properties->properties[property_index];
-            if (property->name == property_name && property->values.count() > 1)
+            if (property->property_name == property_name && property->allowed_values.count() > 1)
             {
-                const s_text_value_pair *value = &property->values[0];
+                const s_text_value_pair *value = &property->allowed_values[0];
                 float min_value = (float)value->value;
-                value = &property->values[1];
+                value = &property->allowed_values[1];
                 float max_value = (float)value->value;
                 result = (long)((search_value - min_value) / 0.5f);
                 break;
@@ -89,9 +89,9 @@ float map_variant_value_pair_get_real(long property_name, long value_index)
             for (short property_index = 0; property_index < properties->properties.count(); ++property_index)
             {
                 const s_object_property_definition *property = &properties->properties[property_index];
-                if (property->name == property_name)
+                if (property->property_name == property_name)
                 {
-                    const s_text_value_pair *value = &property->values[0];
+                    const s_text_value_pair *value = &property->allowed_values[0];
                     float min_value = (float)value->value;
                     result = min_value + 0.5f * (float)value_index;
                     break;
@@ -113,9 +113,9 @@ long map_variant_value_pair_get_integer(long property_name, long value_index)
             for (short property_index = 0; property_index < properties->properties.count(); ++property_index)
             {
                 const s_object_property_definition *property = &properties->properties[property_index];
-                if (property->name == property_name)
+                if (property->property_name == property_name)
                 {
-                    const s_text_value_pair *value = &property->values[value_index];
+                    const s_text_value_pair *value = &property->allowed_values[value_index];
                     if (value)
                     {
                         result = value->value;

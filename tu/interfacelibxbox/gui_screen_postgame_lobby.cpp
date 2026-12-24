@@ -340,7 +340,7 @@ void c_gui_screen_postgame_lobby::update_status(unsigned short hopper_id, s_hopp
   status = _postgame_lobby_string_matchmaking_postgame_status_preparing_for_rematch;
  else if (!progress->rematch_enabled)
   status = _postgame_lobby_string_matchmaking_postgame_status_rematch_disabled;
- else if (!progress->rematch_ready)
+ else if (!progress->rematch_available_to_squad_leader)
   status = _postgame_lobby_string_matchmaking_postgame_status_prepare_to_deploy;
  else if (leader_has_voted)
   status = _postgame_lobby_string_matchmaking_postgame_status_party_has_voted_to_join;

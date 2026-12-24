@@ -98,21 +98,21 @@ public:
     s_network_http_buffer_url value;
     __forceinline s_simulation_view_download_url()
     {
-        value.name[0] = 0;
+        value.url_string[0] = 0;
         value.service_type = 0;
-        value.cache_mode = 0;
+        value.cachable_type = 0;
         value.lifetime_seconds = 600;
-        value.queue_type = 0;
+        value.request_type = 0;
     }
     __forceinline s_simulation_view_download_url(const char *name)
     {
         s_network_http_buffer_url &url = value;
-        strncpy(url.name, name, 256);
-        url.name[255] = 0;
+        strncpy(url.url_string, name, 256);
+        url.url_string[255] = 0;
         url.service_type = 0;
-        url.cache_mode = 0;
+        url.cachable_type = 0;
         url.lifetime_seconds = 600;
-        url.queue_type = 0;
+        url.request_type = 0;
     }
     __forceinline void set(const char *name)
     {
@@ -166,11 +166,11 @@ struct s_entity_definition;
 
 struct s_view_message
 {
-    long type;
-    long value;
-    bool valid;
-    long size;
-    char data[60];
+    long establishment_mode;
+    long establishment_identifier;
+    bool signature_exists;
+    long signature_size_bytes;
+    char signature_data[60];
 };
 
 
@@ -360,23 +360,23 @@ extern "C" void simulation_view_send_establishment(c_simulation_view *view)
     s_view_message message;
     memset(&message, 0, sizeof(message));
     long type = view->m_establishment_mode;
-    message.type = type;
-    message.value = view->m_establishment_identifier;
+    message.establishment_mode = type;
+    message.establishment_identifier = view->m_establishment_identifier;
     if (type == 2)
     {
         long size = 0;
         const void *data = 0;
         if (cache_file_try_and_get_map_digest((unsigned long *)&size, &data))
         {
-            message.size = size;
+            message.signature_size_bytes = size;
             if (size > 0)
-                memcpy(message.data, data, size);
+                memcpy(message.signature_data, data, size);
         }
         else
         {
-            message.size = 0;
+            message.signature_size_bytes = 0;
         }
-        message.valid = true;
+        message.signature_exists = true;
     }
     view->send_message(_network_message_type_view_establishment, sizeof(message), &message, false);
 }
@@ -889,8 +889,8 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
         m_synchronous_catchup_buffer_offset = 0;
         m_synchronous_catchup_stage = 1;
         m_catchup_start = world->next_update_number;
-        if (g_network_time_globals.enabled)
-            time = g_network_time_globals.time;
+        if (g_network_time_globals.time_locked)
+            time = g_network_time_globals.time_locked_timestamp;
         else
             time = GetTickCount();
         m_synchronous_catchup_time_of_last_activity = time;
@@ -928,9 +928,9 @@ static __forceinline const char *simulation_view_game_state_get_buffer(
 {
     const char *buffer = NULL;
     *size = requested_size;
-    if (offset >= 0 && offset < compressor->extra) {
-        if (offset + requested_size >= compressor->extra)
-            *size = compressor->extra - offset;
+    if (offset >= 0 && offset < compressor->compressed_game_state_size) {
+        if (offset + requested_size >= compressor->compressed_game_state_size)
+            *size = compressor->compressed_game_state_size - offset;
         buffer = (const char *)compressor->compressed_buffer + offset;
     } else {
         *size = 0;
@@ -942,14 +942,14 @@ extern "C" void simulation_view_send_catchup_state(c_simulation_view *view)
 {
     s_game_state_compressed_buffer *compressor = simulation_view_game_state_get_compressor();
     if (view->established()) {
-        if (!compressor->active) {
+        if (!compressor->locked) {
             view->kill_view(_simulation_view_reason_synchronous_catchup_failed);
         } else {
             bool complete = false;
             long minimum_space = g_simulation_catchup_threshold * 3 / 2;
             for (;;) {
                 if (simulation_view_channel_get_message_space_available(view->m_channel) < minimum_space || complete) break;
-                view->m_synchronous_catchup_time_of_last_activity = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+                view->m_synchronous_catchup_time_of_last_activity = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
                 switch (view->m_synchronous_catchup_stage) {
                 case 1: {
                     struct { unsigned char type; char pad[3]; long index; long reserved[2]; } message;
@@ -1008,7 +1008,7 @@ static __forceinline long simulation_view_next_active_entity(const c_replication
         short state = view->entries[index].state;
         if (state == 1 || state == 2)
         {
-            result = view->entries[index].id;
+            result = view->entries[index].entity_index;
             break;
         }
     }
@@ -1167,7 +1167,7 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
                 if (parser.read_string("InitialUrl: ", (char *)(value), sizeof(value)))
                     name.set(value);
                 url.set(name.get_string());
-                url.value.queue_type = 1;
+                url.value.request_type = 1;
                 url.value.service_type = 2;
                 http_buffer_downloader_set_url(&screen->m_content_downloader, &url.value);
                 // TU2: the content request carries a "title" header
@@ -1193,7 +1193,7 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
             "&startPosition=%d&fromAutoQueue=%d&preview=%d", online_url_get_title_id(), // TU2: title
             screen->m_owner_xuid,screen->m_target_xuid, screen->m_slot, screen->m_filename, 0, 0, 1);
         url.set(name.get_string());
-        url.value.queue_type = 1;
+        url.value.request_type = 1;
         url.value.service_type = 2;
         http_buffer_downloader_set_url(&screen->m_manifest_downloader, &url.value);
         screen->m_download_state = 1;
@@ -1279,7 +1279,7 @@ static __forceinline void simulation_view_initialize_event_view(
     view->m_initialized = true;
     view->m_fatal_error = false;
     view->m_events_pending = 0;
-    view->m_events_delivered = 0;
+    view->m_events_sent = 0;
     view->m_events_in_transit = 0;
 }
 static __forceinline void simulation_view_register_event_view(c_replication_event_manager *manager, long view_index,
@@ -1299,10 +1299,10 @@ static __forceinline void simulation_view_initialize_entity_view(
     for (long entity_index = 0; entity_index < 1024; ++entity_index)
     {
         s_replication_entity_view_entry *entry = &view->entries[entity_index];
-        entry->id = -1;
+        entry->entity_index = -1;
         entry->state = _replication_entity_view_state_none;
         entry->update_mask = 0;
-        entry->last_update_time = 0;
+        entry->update_timestamp = 0;
         entry->flags = c_flags<e_replication_entity_view_data_entity_flags, short, 1>(0);
     }
     memset(view->valid_entity_mask, 0, sizeof(view->valid_entity_mask));

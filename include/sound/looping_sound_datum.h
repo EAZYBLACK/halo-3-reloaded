@@ -56,14 +56,14 @@ struct looping_sound_datum                    // 0x124 bytes
     long playback_designator;
     looping_sound_flags16 flags;
     unsigned char volume_type, location;
-    float volume;
-    real_decibel gain_offset;
+    float scale;
+    real_decibel gain_db;
     real_point3d position;
     real_quaternion orientation;
-    real_vector3d velocity;
-    s_location bsp_location;
-    float length;
-    float minimum, maximum;
+    real_vector3d translational_velocity;
+    s_location game_location;
+    float cylinder_height;
+    float override_minimum_distance, override_maximum_distance;
     short inner, outer;
     real_decibel outer_cone_gain;
     looping_sound_flags8 state_flags;
@@ -85,7 +85,7 @@ public:
 
 
 STATIC_ASSERT(offsetof(looping_sound_datum, playback_flags) == 2, looping_sound_update_flags_offset);
-STATIC_ASSERT(offsetof(looping_sound_datum, length) == 0x48, looping_sound_length_offset);
+STATIC_ASSERT(offsetof(looping_sound_datum, cylinder_height) == 0x48, looping_sound_length_offset);
 STATIC_ASSERT(sizeof(looping_sound_datum) == 0x124, looping_sound_runtime_datum_size);
 
 #endif

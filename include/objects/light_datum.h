@@ -7,9 +7,9 @@
 
 struct light_state {
     real_point3d position;
-    real_point3d endpoint;
-    float offset_distance;
-    real_point3d valid_point;
+    real_point3d target_position;
+    float offset_origin_distance;
+    real_point3d offset_origin;
     real_vector3d forward;
     real_vector3d up;
 };
@@ -42,20 +42,20 @@ struct light_datum {
     union {
         struct {
             real_point3d position;
-            real_point3d endpoint;
-            float offset_distance;
-            real_point3d valid_point;
+            real_point3d target_position;
+            float offset_origin_distance;
+            real_point3d offset_origin;
             real_vector3d forward;
             real_vector3d up;
         };
         s_lights_placement placement;
     };
-    float custom_radius;
+    float size_modifier;
     // Always 0.0 here and never read back. The March 2007 build computed a
     // parent-object dim factor into this slot, in code dead there and gone here.
-    float reservedc0;
-    float scale;
-    float initial_scale;
+    float fade;
+    float maximum_scale;
+    float current_scale;
     real_rgb_color color;
     float gel_offset_u;
     float gel_offset_v;

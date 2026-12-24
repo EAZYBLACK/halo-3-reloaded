@@ -15,7 +15,7 @@ void reset(int rate=30) {
         auto &o=scene.objects[i];
         scene.headers[i]={&o,0};
         o.parent=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
-        o.weapon_index=o.target_object_index=o.targeting_data.object_index=NONE;
+        o.weapon_index=o.object_index=o.targeting_data.object_index=NONE;
         o.gamestate_index=100+i;
         o.definition_index=11;
         o.unit.player_index=o.havok_component_index=o.component_index=NONE;
@@ -30,12 +30,12 @@ void reset(int rate=30) {
     for (int i=0;i<8;++i) scene.responses[i].material={i};
     def.responses={8,scene.responses};
     def.targeting_flags=1<<5;
-    def.guided1=300;
-    def.maximum_damage_distance_default=100;
-    def.maximum_damage_distance_flagged=50;
-    def.collision_damage={30};
-    def.impact_damage=def.attached_impact_damage=def.super_impact_damage={NONE};
-    def.detonation_damage=def.attached_detonation_damage=def.super_detonation_damage={NONE};
+    def.initial_velocity=300;
+    def.air_maximum_damage_distance=100;
+    def.water_maximum_damage_distance=50;
+    def.impact_damage={30};
+    def.attached_detonation_damage=def.boarding_attached_detonation_damage=def.super_attached_detonation_damage={NONE};
+    def.detonation_damage=def.boarding_detonation_damage=def.super_detonation_damage={NONE};
     def.impact_effect=def.object_impact_effect=def.detonation_started=def.flyby_sound={NONE};
     def.detonation_sound=def.detonation_effect_airborne=def.detonation_effect_ground=def.super_detonation={NONE};
     p.definition_index=10;
@@ -49,7 +49,7 @@ void reset(int rate=30) {
 }
 
 void spawn(long player=7) {
-    object_placement_data placement{shooter,player,p.position};
+    object_placement_data placement{shooter,player,p.relative_position};
     assert(projectile_new(round_id,&placement,nullptr));
     assert(p.shot_id==NONE);
     p.shot_id=101; // assigned by the weapon after object_new
@@ -76,7 +76,7 @@ bool near_value(float a,float b) { return std::fabs(a-b)<.0001f; }
 void check_basic() {
     reset();
     launch();
-    assert(near_value(p.position.x,10) && scene.rays==1 && !scene.hits);
+    assert(near_value(p.relative_position.x,10) && scene.rays==1 && !scene.hits);
     reset();
     patch(4,target);
     launch();
@@ -93,10 +93,10 @@ void check_flight() {
         reset(hz);
         def.targeting_flags=0;
         launch();
-        assert(p.time_of_flight_ticks==0 && p.position.x==0 && !scene.rays);
+        assert(p.time_of_flight_ticks==0 && p.relative_position.x==0 && !scene.rays);
         for (int i=1; i<=hz; ++i) {
             advance();
-            assert(near_value(p.odometer,300.f*i/hz) && near_value(p.position.x,p.odometer));
+            assert(near_value(p.odometer,300.f*i/hz) && near_value(p.relative_position.x,p.odometer));
         }
         assert(p.time_of_flight_ticks==hz && !scene.hits && !scene.areas && !scene.deletes);
         reset(hz);
@@ -104,21 +104,21 @@ void check_flight() {
         def.water_gravity_scale=.5f;
         launch();
         for (int i=1;i<hz;++i) advance();
-        assert(near_value(p.position.z,-5) && near_value(p.linear_velocity.k,-10));
-        assert(p.odometer>p.position.x);
+        assert(near_value(p.relative_position.z,-5) && near_value(p.translational_velocity.k,-10));
+        assert(p.odometer>p.relative_position.x);
         reset(hz);
         scene.water=true;
         def.water_gravity_scale=.5f;
         launch();
-        assert(p.maximum_damage_distance==50 && near_value(p.linear_velocity.k,-5.f/hz));
+        assert(p.maximum_damage_distance==50 && near_value(p.translational_velocity.k,-5.f/hz));
         reset(hz);
-        def.guided2=600;
-        def.scale=.01f;
+        def.final_velocity=600;
+        def.runtime_oo_acceleration_distance=.01f;
         launch();
         assert(near_value(p.thrust_odometer,300.f/hz));
         advance();
-        assert(near_value(p.linear_velocity.i,300+900.f/hz));
-        assert(near_value(p.position.x,(600+450.f/hz)/hz));
+        assert(near_value(p.translational_velocity.i,300+900.f/hz));
+        assert(near_value(p.relative_position.x,(600+450.f/hz)/hz));
         reset(hz);
         def.targeting_flags|=1;
         p.angular_velocity={0,0,1};
@@ -128,39 +128,39 @@ void check_flight() {
         assert(near_value(dot_product3d(&p.forward,&p.up),0));
         reset(hz);
         scene.multiplier=.5f;
-        p.linear_velocity={5,2,0};
+        p.translational_velocity={5,2,0};
         scene.objects[shooter].parent=other;
         spawn(NONE);
-        assert(p.ignore_object_index==other && p.linear_velocity.i==155 && p.linear_velocity.j==2);
+        assert(p.ignore_object_index==other && p.translational_velocity.i==155 && p.translational_velocity.j==2);
     }
     reset();
-    def.guided2=300;
-    def.angular_velocity_minimum=def.angular_velocity_maximum=1;
-    def.minimum_angular_velocity=1;
-    scene.objects[target].position={10,10,0};
+    def.final_velocity=300;
+    def.guided_angular_velocity_lower_bound=def.guided_angular_velocity_upper_bound=1;
+    def.guided_angular_velocity_at_rest=1;
+    scene.objects[target].relative_position={10,10,0};
     spawn();
-    p.target_object_index=p.targeting_data.object_index=target;
+    p.object_index=p.targeting_data.object_index=target;
     advance();
-    assert(p.position.y>0 && p.linear_velocity.j>0);
+    assert(p.relative_position.y>0 && p.translational_velocity.j>0);
     reset();
     // Use the actual float tick product for equality (300.f / 30 differs from 300.f * (1.f/30)).
-    def.lifetime=def.guided1*game_tick_length();
+    def.detonation_maximum_range=def.initial_velocity*game_tick_length();
     def.detonation_damage={31};
     launch();
-    assert(near_value(p.position.x,10) && !scene.deletes);
+    assert(near_value(p.relative_position.x,10) && !scene.deletes);
     advance();
-    assert(near_value(p.position.x,10) && scene.deletes==1 && scene.areas==1);
+    assert(near_value(p.relative_position.x,10) && scene.deletes==1 && scene.areas==1);
     reset();
-    def.maximum_travel_distance=3;
+    def.bounce_detonation_maximum_range=3;
     def.detonation_damage={31};
     patch(4,target);
     launch();
-    assert(near_value(p.position.x,3) && scene.hits==0 && scene.areas==1);
+    assert(near_value(p.relative_position.x,3) && scene.hits==0 && scene.areas==1);
     reset();
-    def.lifetime=3;
-    def.maximum_travel_distance=7;
+    def.detonation_maximum_range=3;
+    def.bounce_detonation_maximum_range=7;
     launch();
-    assert(near_value(p.position.x,7)); // second limit replaces the first scale
+    assert(near_value(p.relative_position.x,7)); // second limit replaces the first scale
     reset();
     p.physics_flags=1<<9;
     launch();
@@ -173,7 +173,7 @@ void check_obstruction() {
     patch(2,NONE).breakable=true;
     patch(1,shooter);
     launch();
-    assert(scene.hits==0 && scene.surfaces==1 && near_value(p.position.x,2));
+    assert(scene.hits==0 && scene.surfaces==1 && near_value(p.relative_position.x,2));
     assert(scene.surface[0].data.shot_id==101 && scene.surface[0].data.definition_index==30);
     reset();
     def.collision_radius=1;
@@ -181,7 +181,7 @@ void check_obstruction() {
     patch(2,other,0,-1);
     launch();
     assert(scene.rays==2 && scene.offset_rays==1 && scene.last_self==NONE);
-    assert(scene.direct[0].target==target && near_value(p.position.y,1));
+    assert(scene.direct[0].target==target && near_value(p.relative_position.y,1));
     reset();
     def.collision_radius=1;
     def.targeting_flags|=1<<11;
@@ -189,7 +189,7 @@ void check_obstruction() {
     patch(2,other,0,-1);
     launch();
     assert(scene.rays==5 && scene.offset_rays==4 && scene.last_self==round_id);
-    assert(scene.direct[0].target==other && near_value(p.position.y,0) && near_value(p.position.x,2));
+    assert(scene.direct[0].target==other && near_value(p.relative_position.y,0) && near_value(p.relative_position.x,2));
     for (bool wide : {false,true})
     for (bool player : {false,true})
     for (int wall=1;wall<=9;++wall)
@@ -203,7 +203,7 @@ void check_obstruction() {
         launch();
         bool selected=wide && side<wall;
         assert(scene.hits==selected);
-        assert(near_value(p.position.x,float(selected ? side : wall)));
+        assert(near_value(p.relative_position.x,float(selected ? side : wall)));
         assert(scene.rays==(wide ? 5 : 1));
     }
     for (bool player : {false,true})
@@ -224,7 +224,7 @@ void check_obstruction() {
     def.targeting_flags|=1<<11;
     def.collision_radius=1;
     launch();
-    assert(!scene.hits && scene.rays==5 && near_value(p.position.x,10));
+    assert(!scene.hits && scene.rays==5 && near_value(p.relative_position.x,10));
     real_point3d vertical{0,0,10},from[4],to[4];
     projectile_collision_build_fat_test_points(&origin,&vertical,1,4,from,to);
     assert(from[0].y==1 && from[1].y==-1 && from[2].x==1 && from[3].x==-1);
@@ -239,14 +239,14 @@ void check_penetration() {
     patch(5,other,1);
     launch();
     assert(scene.hits==2 && scene.direct[0].target==target && scene.direct[1].target==other);
-    assert(scene.last_ignored==target && scene.rays==2 && near_value(p.position.x,5));
+    assert(scene.last_ignored==target && scene.rays==2 && near_value(p.relative_position.x,5));
     reset();
     response.response=2;
     response.initial_friction=.5f;
     patch(2,target);
     patch(7,other,1);
     launch();
-    assert(scene.hits==1 && near_value(p.position.x,6) && p.linear_velocity.i==150);
+    assert(scene.hits==1 && near_value(p.relative_position.x,6) && p.translational_velocity.i==150);
     advance();
     assert(scene.hits==2 && scene.direct[1].target==other);
     reset();
@@ -255,7 +255,7 @@ void check_penetration() {
     patch(2,NONE);
     launch();
     assert(scene.hits==1 && scene.deletes==1 && scene.last_effect==_effect_type_impact);
-    assert(near_value(p.position.x,2));
+    assert(near_value(p.relative_position.x,2));
     reset();
     response.response=2;
     scene.objects[5].parent=target;
@@ -273,7 +273,7 @@ void check_penetration() {
     reset();
     response.response=2;
     def.targeting_flags|=1<<4;
-    def.maximum_damage_distance_default=8;
+    def.air_maximum_damage_distance=8;
     patch(2,target);
     patch(6,other);
     patch(9,5);
@@ -287,7 +287,7 @@ void check_penetration() {
     for (int i=0;i<12;++i) patch(.5f*(i+1),i%2 ? other : target);
     launch();
     assert(scene.rays==10 && scene.hits==10 && scene.deletes==1);
-    assert(near_value(p.position.x,5));
+    assert(near_value(p.relative_position.x,5));
 }
 
 void check_responses();
@@ -306,7 +306,7 @@ void setup_blast(float cover, float core, float distance=4) {
     s.effect.radius={2,6};
     s.effect.damage.area_of_effect_core_radius=core;
     auto &victim=scene.objects[target];
-    victim.position={2+distance,0,0};
+    victim.relative_position={2+distance,0,0};
     victim.unit.player_index=5;
 }
 
@@ -341,7 +341,7 @@ void check_blast() {
         }
     }
     setup_blast(-1,0);
-    scene.objects[other].position={3,0,0};
+    scene.objects[other].relative_position={3,0,0};
     blast::state.candidates[blast::state.count++]=other;
     launch();
     assert(scene.hits==2 && scene.direct[0].target==other && scene.direct[1].target==target);
@@ -355,7 +355,7 @@ void check_blast() {
     assert(blast::area_of_effect_cause_damage(&data,NONE,other)==NONE && scene.hits==1);
     setup_blast(-1,0);
     scene.objects[target].first_child_object_index=other;
-    scene.objects[other].position={5,0,0};
+    scene.objects[other].relative_position={5,0,0};
     scene.objects[other].physics_flags=1<<4;
     launch();
     assert(scene.hits==2 && scene.direct[1].target==other && scene.direct[1].data.scale==.75f);
@@ -393,7 +393,7 @@ void export_contacts() {
     for (int id=0;id<15;++id) {
         reset();
         def.targeting_flags|=1<<4;
-        def.maximum_damage_distance_default=8;
+        def.air_maximum_damage_distance=8;
         float distance[]={6,4,2,2,9,9,2,2,2,2,2};
         if (id<11) patch(distance[id],target);
         else setup_blast(id==11 ? -1.f : id==14 ? 1.f : .2f,id>=13 ? 1.f : 0.f);
@@ -402,7 +402,7 @@ void export_contacts() {
         if (id==8) p.damage_owner.team=0;
         scene.objects[shooter].unit.team=p.damage_owner.team;
         conical_distribution pair{1,2,0,1};
-        if (id==10) def.conical_distribution={1,&pair};
+        if (id==10) def.conical_projection={1,&pair};
         spawn();
         bool distributed=false;
         unsigned short seed=0;
@@ -455,19 +455,19 @@ void check_responses() {
         assert(scene.attaches==(type==3));
         if (type==3) assert(p.parent==target && p.flags.test(_projectile_attached_bit));
         if (type==4 || type==5) {
-            assert(near_value(p.position.x,-2) && p.linear_velocity.i==-300);
+            assert(near_value(p.relative_position.x,-2) && p.translational_velocity.i==-300);
             assert(p.damage_scale==(type==5 ? 0 : 1));
             assert(p.consecutive_collision_counter==1 && p.ignore_object_index==NONE);
         }
     }
     reset();
-    p.linear_velocity={0,30,0};
+    p.translational_velocity={0,30,0};
     response.response=4;
     response.perpendicular_friction=.25f;
     response.parallel_friction=.5f;
     patch(4,NONE,0,0,0,3);
     launch();
-    assert(near_value(p.linear_velocity.i,-225) && near_value(p.linear_velocity.j,15));
+    assert(near_value(p.translational_velocity.i,-225) && near_value(p.translational_velocity.j,15));
     reset();
     response.response=5;
     patch(2,NONE);
@@ -507,7 +507,7 @@ void check_responses() {
         response.possible_response=2;
         response.velocity={100,200};
         response.chance=.5f;
-        def.guided1=speed;
+        def.initial_velocity=speed;
         scene.roll=roll;
         patch(1,target);
         launch();
@@ -541,7 +541,7 @@ void check_responses() {
         reset();
         game.options.game_simulation=mode;
         if (local) p.gamestate_index=NONE;
-        if (suppressed) p.flags_d6=2;
+        if (suppressed) p.simulation_flags=2;
         def.detonation_damage={31};
         def.detonation_effect_airborne={32};
         patch(3,target);
@@ -574,8 +574,8 @@ void check_responses() {
 void check_timers() {
     for (int start : {0,1,2,3}) {
         reset();
-        def.timer_start=start;
-        def.lifetime_minimum=def.detonation_timer=2.f/30;
+        def.detonation_timer_mode=start;
+        def.detonation_minimum_time=def.detonation_maximum_time=2.f/30;
         def.detonation_damage={31};
         launch();
         assert(p.detonation_timer==(start==0 ? .5f : 0.f));
@@ -591,10 +591,10 @@ void check_timers() {
     reset();
     response.response=4;
     response.perpendicular_friction=1;
-    def.detonation_timer=def.lifetime_minimum=.5f;
-    def.timer_start=2;
+    def.detonation_maximum_time=def.detonation_minimum_time=.5f;
+    def.detonation_timer_mode=2;
     patch(4,NONE).normal={0,0,1};
-    def.guided1=.2f;
+    def.initial_velocity=.2f;
     scene.patches[0].x=.002f;
     launch();
     assert(p.flags.test(_projectile_stopped_after_collision_bit) && p.flags.test(_projectile_collided_once_on_floor_bit));
@@ -604,13 +604,13 @@ void check_timers() {
     reset();
     response.response=2;
     response.initial_friction=.9f;
-    def.minimum_velocity=40;
-    def.timer_duration=1;
+    def.detonation_minimum_velocity=40;
+    def.arming_time=1;
     patch(2,target);
     launch();
     assert(scene.deletes==1 && scene.hits==1);
     reset();
-    def.timer_duration=.1f;
+    def.arming_time=.1f;
     def.detonation_damage={31};
     patch(2,target);
     launch();
@@ -620,22 +620,22 @@ void check_timers() {
     advance();
     assert(scene.areas==1 && scene.deletes==1);
     reset();
-    def.maximum_travel_distance=2;
-    def.detonation_proximity=.5f;
+    def.bounce_detonation_maximum_range=2;
+    def.material_effect_radius=.5f;
     def.detonation_effect_airborne={35};
     launch();
     assert(scene.rays==2 && scene.events==1 && (scene.last_flags&16) && scene.deletes==1);
     for (bool attached : {false,true}) {
         reset();
         response.response=3;
-        def.impact_damage={32};
-        def.attached_impact_damage={33};
+        def.attached_detonation_damage={32};
+        def.boarding_attached_detonation_damage={33};
         def.detonation_damage={34};
-        def.attached_detonation_damage={35};
-        def.timer_start=3;
+        def.boarding_detonation_damage={35};
+        def.detonation_timer_mode=3;
         def.targeting_flags|=1<<2;
-        def.detonation_timer=2.f/30;
-        def.attached_detonation_timescale=1.f/30;
+        def.detonation_maximum_time=2.f/30;
+        def.boarding_detonation_time=1.f/30;
         p.flags.set(_projectile_boarding_bit,attached);
         patch(4,target);
         launch();
@@ -669,8 +669,8 @@ void check_combine() {
         game.options.game_simulation=mode;
         game.options.game_mode=campaign_player ? 1 : 2;
         scene.objects[target].unit.player_index=5;
-        def.supercombine_count=2;
-        def.super_impact_damage={40};
+        def.super_detonation_projectile_count=2;
+        def.super_attached_detonation_damage={40};
         def.super_detonation_damage={41};
         def.targeting_flags|=1<<3;
         response.response=3;
@@ -681,7 +681,7 @@ void check_combine() {
             child.definition_index=p.definition_index;
             child.damage_owner=p.damage_owner;
             child.parent=target;
-            child.position={float(2+2*i),0,0};
+            child.relative_position={float(2+2*i),0,0};
             scene.objects[i==1 ? round_id : 4+i].next_object_index=5+i;
         }
         long first=NONE;
@@ -715,7 +715,7 @@ void check_distribution() {
     for (bool use_seed : {false,true}) {
         reset();
         conical_distribution cone{2,3,.1f,1};
-        def.conical_distribution={1,&cone};
+        def.conical_projection={1,&cone};
         patch(3,target);
         spawn();
         bool distributed=false;
@@ -728,8 +728,8 @@ void check_distribution() {
     }
     reset();
     conical_distribution stationary{2,2,0,1};
-    def.guided1=0;
-    def.conical_distribution={1,&stationary};
+    def.initial_velocity=0;
+    def.conical_projection={1,&stationary};
     launch();
     assert(!scene.rays && !scene.emissions && !scene.deletes);
     reset();
@@ -737,8 +737,8 @@ void check_distribution() {
     launch();
     assert(!scene.moves);
     advance();
-    assert(scene.moves==1 && !scene.use_physics && p.linear_velocity.j==2);
+    assert(scene.moves==1 && !scene.use_physics && p.translational_velocity.j==2);
     p.physics_flags=8;
     advance();
-    assert(scene.moves==2 && scene.use_physics && p.linear_velocity.j==2);
+    assert(scene.moves==2 && scene.use_physics && p.translational_velocity.j==2);
 }

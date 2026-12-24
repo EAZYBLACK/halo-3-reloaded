@@ -39,7 +39,7 @@ static __forceinline bool language_pack_get_string_1024(c_language_pack *, long,
 static __forceinline bool language_pack_test_string(c_language_pack *pack, long string_id, long offset, long length)
 {
     bool result = false;
-    if (pack->string_count) {
+    if (pack->m_data_loaded) {
         for (long index = offset; index < offset + length; ++index) {
             if (index >= 0 && index < pack->count && pack->strings[index].string_id == string_id) {
                 result = true;
@@ -53,7 +53,7 @@ static __forceinline bool language_pack_get_string(c_language_pack *pack, long s
     s_string_definition *definition, long language, c_static_wchar_string<256> *string)
 {
     bool result = false;
-    if (pack->string_count) {
+    if (pack->m_data_loaded) {
         const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->languages[language].offset, definition->languages[language].length);
         if (string_utf8) {
             wchar_t buffer[256];
@@ -68,7 +68,7 @@ static __forceinline bool language_pack_get_string_1024(c_language_pack *pack, l
     s_string_definition *definition, long language, c_static_wchar_string<1024> *string)
 {
     bool result = false;
-    if (pack->string_count) {
+    if (pack->m_data_loaded) {
         const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->languages[language].offset, definition->languages[language].length);
         if (string_utf8) {
             wchar_t buffer[1024];
@@ -172,7 +172,7 @@ bool string_list_get_string(long tag_index, long string_id, wchar_t *string, lon
         c_language_pack *pack = &global_game_globals->language_packs[language];
         s_string_definition *definition = TAG_GET('unic', s_string_definition, tag_index);
         bool success = false;
-        if (pack->string_count) {
+        if (pack->m_data_loaded) {
             const utf8 *string_utf8 = pack->get_string_utf8(string_id, definition->languages[language].offset,
                 definition->languages[language].length);
             if (string_utf8) {
@@ -203,8 +203,8 @@ bool c_language_pack::load_data()
     bool digests_valid = true;
     long string_references_size = count * sizeof(s_language_pack_string_reference);
     digests_valid &= text_group_verify_digest(strings, string_references_size, false,
-        &m_string_references_digest, (s_network_http_request_hash *)&scratch.computed_digests[8]);
-    digests_valid &= text_group_verify_digest(data, m_string_data_size, false, &m_string_data_digest, (s_network_http_request_hash *)scratch.computed_digests);
+        &m_string_reference_checksum, (s_network_http_request_hash *)&scratch.computed_digests[8]);
+    digests_valid &= text_group_verify_digest(data, m_string_data_size, false, &m_string_data_checksum, (s_network_http_request_hash *)scratch.computed_digests);
     if (digests_valid) {
 #if !defined(_XBOX) || defined(__clang__)
         // The string references are big-endian {string_id, offset} pairs on disc and the digest covers those
@@ -219,13 +219,13 @@ bool c_language_pack::load_data()
 #endif
         }
 #endif
-        string_count = 1;
+        m_data_loaded = 1;
         result = true;
     } else {
         text_group_get_digest_string((s_network_http_request_hash *)&scratch.computed_digests[8], scratch.digest_strings[0], 0x100);
-        text_group_get_digest_string(&m_string_references_digest, scratch.digest_strings[1], 0x100);
+        text_group_get_digest_string(&m_string_reference_checksum, scratch.digest_strings[1], 0x100);
         text_group_get_digest_string((s_network_http_request_hash *)scratch.computed_digests, scratch.digest_strings[2], 0x100);
-        text_group_get_digest_string(&m_string_data_digest, scratch.digest_strings[3], 0x100);
+        text_group_get_digest_string(&m_string_data_checksum, scratch.digest_strings[3], 0x100);
     }
     return result;
 }

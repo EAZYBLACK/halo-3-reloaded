@@ -29,7 +29,7 @@
 #endif
 
 typedef char instanced_geometry_resource_size[(sizeof(s_structure_instanced_geometry_resource) == 0xb8) ? 1 : -1];
-typedef char instanced_geometry_resource_collision_offset[(offsetof(s_structure_instanced_geometry_resource, collision_info) == 0x14) ? 1 : -1];
+typedef char instanced_geometry_resource_collision_offset[(offsetof(s_structure_instanced_geometry_resource, bsp) == 0x14) ? 1 : -1];
 typedef char instanced_geometry_resource_mopp_offset[(offsetof(s_structure_instanced_geometry_resource, collision_mopp_codes) == 0x80) ? 1 : -1];
 
 #ifdef HALO3_64BIT
@@ -114,7 +114,7 @@ bool collision_model_instance_list_fixup(long handle, void *list)
             resources->instanced_geometry_definitions.address)[instance->definition_index];
         if (instance->physics_count > 0) {
             collision_bsp_physics_definition_fixup((s_collision_bsp_physics_definition *)instance->physics.address, 0,
-                &entry->collision_mopp_codes, &entry->collision_info);
+                &entry->collision_mopp_codes, &entry->bsp);
         }
     }
     for (int marker_index = 0; marker_index < definition->clusters.count; marker_index = marker_index + 1) {

@@ -6,17 +6,17 @@
 
 #include "networking/logic/logic_matchmaking_seeker.h"
 struct s_recruiting_search_statistics {
-    long count;                     /* (session_search.count in the search) */
-    unsigned long start;
-    unsigned long finish;
+    long session_count;                     /* (session_search.count in the search) */
+    unsigned long start_timestamp;
+    unsigned long completed_timestamp;
     long failures;                  /* (0x10 in the search) */
-    long unknown;
+    long retry_count;
     unsigned long failure_time;
-    long c1, c2, c3, c4;
-    c_static_array<long, 12> by_a;
-    long c5;
-    c_static_array<long, 2> by_b;
-    long join_failures[20];
+    long qos_desired_count, probe_only_qos_completed_count, full_qos_completed_count, unsuitable_session_count;
+    c_static_array<long, 12> unsuitable_reasons_count;
+    long undesirable_session_count;
+    c_static_array<long, 2> undesirable_reasons_count;
+    long join_results[20];
 };
 struct s_recruiting_session_search {
     long unused_first;
@@ -42,17 +42,17 @@ enum e_recruiting_seeker_flags {
 class c_recruiting_seeker {
 public:
  c_flags<e_recruiting_seeker_flags, unsigned char, k_recruiting_seeker_flags_count> flags;
- long playlist;
+ long m_squad_search_flags;
  e_controller_index controller;
- long a,m_current_session_search_index,m_failure_count,d,e,m_contacted_count,g;
+ long m_session_search_count,m_current_session_search_index,m_total_session_search_failures,m_total_session_searches,m_total_sessions_found,m_current_sessions_contacted_count,m_total_session_contacted_count;
  unsigned long start_time;
- long time;
+ long m_current_search_completed_time;
  s_recruiting_session_search m_searches[16];
- long h,i;
+ long m_game_mode,m_game_type;
  __forceinline void initialize() {
-  flags.clear(); playlist=0; controller=::user_interface_controller_get_first_xbox_live_signed_in_non_guest();
-  a=0; m_current_session_search_index=-1; m_failure_count=0; d=0; g=0; e=0; m_contacted_count=0;
-  memset(m_searches,0,sizeof(m_searches)); start_time=0; time=0; h=0; i=0;
+  flags.clear(); m_squad_search_flags=0; controller=::user_interface_controller_get_first_xbox_live_signed_in_non_guest();
+  m_session_search_count=0; m_current_session_search_index=-1; m_total_session_search_failures=0; m_total_session_searches=0; m_total_session_contacted_count=0; m_total_sessions_found=0; m_current_sessions_contacted_count=0;
+  memset(m_searches,0,sizeof(m_searches)); start_time=0; m_current_search_completed_time=0; m_game_mode=0; m_game_type=0;
  }
  bool search_begin(e_controller_index controller_index, long playlist_index, bool, c_matchmaking_quality *quality);
 private:

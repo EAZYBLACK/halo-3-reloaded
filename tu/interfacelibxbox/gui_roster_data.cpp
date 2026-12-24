@@ -57,7 +57,7 @@ enum e_session_game_start_error;
 
 typedef char gui_roster_configuration_offset[(offsetof(c_gui_roster_data::s_player_row, configuration) == 0x18) ? 1 : -1];
 
-typedef char gui_roster_team_offset[(offsetof(c_gui_roster_data::s_player_row, team_index) == 0x12c) ? 1 : -1];
+typedef char gui_roster_team_offset[(offsetof(c_gui_roster_data::s_player_row, skill) == 0x12c) ? 1 : -1];
 
 typedef char gui_roster_flags_offset[(offsetof(c_gui_roster_data::s_player_row, flags) == 0x15c) ? 1 : -1];
 typedef char gui_roster_party_skill_offset[(offsetof(c_gui_roster_data::s_player_row, party_skill) == 0x164) ? 1 : -1];
@@ -102,8 +102,8 @@ c_gui_roster_data::s_player_row *c_gui_roster_data::add_player_internal(
         memset(row, 0, sizeof(*row));
         row->type = row_type;
         row->player_index = player_index;
-        row->team_index = 0;
-        row->game_team_index = 0;
+        row->skill = 0;
+        row->experience = 0;
         if (identifier) {
             row->identifier = *identifier;
             row->identifier_valid = true;
@@ -112,8 +112,8 @@ c_gui_roster_data::s_player_row *c_gui_roster_data::add_player_internal(
             row->configuration = *configuration;
             row->configuration_valid = true;
             if (use_team_overrides) {
-                row->team_index = configuration->host.hopper_stats_valid ? configuration->host.hopper_skill_display : -1;
-                row->game_team_index = configuration->host.global_stats_valid ? configuration->host.global_experience : -1;
+                row->skill = configuration->host.hopper_stats_valid ? configuration->host.hopper_skill_display : -1;
+                row->experience = configuration->host.global_stats_valid ? configuration->host.global_experience : -1;
             }
         }
         row->controller_index = controller;
@@ -271,7 +271,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             result = true;
             break;
         case _roster_data_column_skill:
-            *value = row->team_index;
+            *value = row->skill;
             result = true;
             break;
         case _roster_data_column_state:
@@ -363,8 +363,8 @@ static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, in
         memset(s, 0, sizeof(*s));
         s->type = (c_gui_roster_data::e_player_row_type)type;
         s->player_index = -1;
-        s->team_index = 0;
-        s->game_team_index = 0;
+        s->skill = 0;
+        s->experience = 0;
         s->controller_index = _controller_none;
         s->voice = c_gui_roster_data::_voice_not_talking;
         s->party_bar_length = 0;
@@ -385,7 +385,7 @@ void c_gui_roster_data::update_matchmaking_slots(void)
     network_life_cycle_get_matchmaking_progress(&progress);
     g_user_interface_matchmaking_progress = progress;
     lo = progress.squad_player_count;
-    hi = (progress.group_player_count > lo) ? progress.group_player_count : lo;
+    hi = (progress.current_group_player_count > lo) ? progress.current_group_player_count : lo;
     kind = progress.type;
     a = 0;
     b = 0;
@@ -395,7 +395,7 @@ void c_gui_roster_data::update_matchmaking_slots(void)
         b = m_matchmaking_last_known_good_extra_slots_found;
         break;
     case 1: case 2:
-        a = progress.search_criteria.want_player_count - hi;
+        a = progress.search_criteria.hopper_preferred_player_count - hi;
         b = hi - lo;
         break;
     case 3:
@@ -528,8 +528,8 @@ void gui_roster_data_add_joinable_controllers(c_gui_roster_data *roster)
         memset(row, 0, sizeof(*row));
         row->type = c_gui_roster_data::_player_row_joinable_controller;
         row->player_index = -1;
-        row->team_index = 0;
-        row->game_team_index = 0;
+        row->skill = 0;
+        row->experience = 0;
         row->controller_index = (e_controller_index)controller_index;
         row->voice = c_gui_roster_data::_voice_not_talking;
         row->party_bar_length = 0;
@@ -645,7 +645,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
     }
     if (equal)
     {
-        equal = gui_roster_data_compare_long(a->team_index, b->team_index, &result);
+        equal = gui_roster_data_compare_long(a->skill, b->skill, &result);
         result = -result;
     }
     if (equal)
@@ -655,7 +655,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
     }
     if (equal)
     {
-        equal = gui_roster_data_compare_long(a->game_team_index, b->game_team_index, &result);
+        equal = gui_roster_data_compare_long(a->experience, b->experience, &result);
         result = -result;
     }
     if (equal)
@@ -737,10 +737,10 @@ extern "C" void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster)
                 c_gui_roster_data::s_player_row *other = &roster->m_players[other_index];
                 if (gui_roster_data_rows_match(row, other)) {
                     roster->m_players[index].party_skill =
-                        roster->m_players[index].party_skill > other->team_index ? roster->m_players[index].party_skill : other->team_index;
-                    roster->m_players[index].party_experience = roster->m_players[index].party_experience > other->game_team_index
+                        roster->m_players[index].party_skill > other->skill ? roster->m_players[index].party_skill : other->skill;
+                    roster->m_players[index].party_experience = roster->m_players[index].party_experience > other->experience
                         ? roster->m_players[index].party_experience
-                        : other->game_team_index;
+                        : other->experience;
                 }
             }
         }

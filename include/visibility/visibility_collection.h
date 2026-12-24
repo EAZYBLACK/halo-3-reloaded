@@ -74,8 +74,8 @@ struct s_visibility_input
             char projection_header[14];
             visibility_projection projection;
             char region_storage[0x2fc44 - 0x240];
-            long option0;
-            long option1;
+            long user_index;
+            long player_window_index;
             char region_options[0x2fc6c - 0x2fc4c];
             long visible_items_marker_index;
             char region_tail[200304 - 0x2fc70];

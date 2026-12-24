@@ -116,7 +116,7 @@ enum e_simulation_entity_type simulation_entity_type_from_object_creation(long d
 {
     s_object_definition *definition = TAG_GET('obje', s_object_definition, definition_index);
     long result = -1;
-    switch (definition->object_type)
+    switch (definition->type)
     {
     case _object_type_biped: result = _simulation_entity_type_unit; break;
     case _object_type_weapon: if (object_index == -1) result = _simulation_entity_type_weapon; break;

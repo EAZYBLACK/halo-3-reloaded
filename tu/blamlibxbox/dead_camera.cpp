@@ -92,17 +92,17 @@ void c_dead_camera::set_target(long target)
 			long best = 0;
 			for (long i = 1; i < 4; i++)
 			{
-				if (unit->unit.damage_records[i].damage > unit->unit.damage_records[best].damage)
+				if (unit->unit.attackers[i].damage > unit->unit.attackers[best].damage)
 					best = i;
 			}
-			const s_unit_damage_record *record = &unit->unit.damage_records[best];
-			const player_datum *player = DATUM_TRY_AND_GET_CONST(tls_player_data(), player_datum, record->player_index);
+			const s_unit_damage_record *record = &unit->unit.attackers[best];
+			const player_datum *player = DATUM_TRY_AND_GET_CONST(tls_player_data(), player_datum, record->damage_owner_player_index);
 			if (player != 0)
 			{
 				this->m_killer_object_index = player->unit_index;
 				return;
 			}
-			long object_index = record->object_index;
+			long object_index = record->damage_owner_object_index;
 			if (object_try_and_get_and_verify_type(object_index, 0xffffffff) != 0)
 				this->m_killer_object_index = object_index;
 		}
@@ -120,7 +120,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				&& flag_test(OBJECT_GET(this->m_target, biped_datum, _object_mask_biped)->biped.flags, (int)_biped_falling_to_his_death_bit))
 			{
 				this->m_unit_fell_to_death = true;
-				this->m_falling_camera_position = g_observer_globals->blocks[this->m_user_index].camera_result.position;
+				this->m_falling_camera_position = g_observer_globals->observers[this->m_user_index].camera_result.position;
 			}
 			if (this->m_unit_fell_to_death)
 			{
@@ -130,7 +130,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				vector_from_points3d(&this->m_falling_camera_position, &nodes->position, &command->forward);
 				normalize3d_with_default(&command->forward, global_down3d);
 				generate_up_vector3d(&command->forward, &command->up);
-				command->field_of_view = this->m_field_of_view;
+				command->horizontal_field_of_view = this->m_field_of_view;
 				object_get_velocities(this->m_target, &command->focus_velocity, 0);
 				command->flags = 1;
 				float timer = g_camera_globals.dead_camera_transition_time - this->m_timer;
@@ -174,7 +174,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 						next = maximum_distance;
 					this->m_focus_distance = next;
 				}
-				command->field_of_view = this->m_field_of_view;
+				command->horizontal_field_of_view = this->m_field_of_view;
 				// Point view of the shared zero vector; s_observer_command unions velocity the same way.
 				union { const real_vector3d *as_vector; const real_point3d *as_point; } zero = { global_zero_vector3d };
 				command->focus_offset = *zero.as_point;

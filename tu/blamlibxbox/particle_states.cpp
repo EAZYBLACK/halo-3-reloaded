@@ -110,7 +110,7 @@ void c_particle_state_list::set_particle_location(class c_particle_location cons
 
 static __forceinline const c_particle_system_definition *particle_states_system_definition_get(const c_particle_system *system)
 {
-  const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_tag_index);
+  const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_definition_index);
   const s_particle_location_effect_event *events = (const s_particle_location_effect_event *)effect->events.address;
   return &events[system->m_event_block_index].particle_systems[system->m_particle_system_definition_index];
 }

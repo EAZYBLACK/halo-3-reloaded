@@ -22,8 +22,8 @@ public:
     long get_upload_position() { return m_upload_stream->get_position(); }
     long get_upload_length() { return m_upload_stream->get_length(); }
     unsigned long get_ip_address() { unsigned long address = 0; if (is_started()) address = m_address.address.ipv4_address; return address; }
-    long get_upstream_quota() { return m_rate; }
-    void set_upstream_quota(long quota) { m_rate = quota; }
+    long get_upstream_quota() { return m_quota_upstream_bytes_per_second; }
+    void set_upstream_quota(long quota) { m_quota_upstream_bytes_per_second = quota; }
     static void get_ip_address_string(long ip_address, c_static_string<16> *string);
 private:
     bool start_connect();
@@ -40,11 +40,11 @@ private:
     c_http_stream *m_upload_stream;
     char m_response_buffer[4096];
     long m_response_position;
-    long m_unknown;
-    long m_socket_count;
-    __int64 m_current_time;
-    __int64 m_previous_time;
-    long m_rate;
+    long m_response_buffer_count;
+    long m_content_remaining;
+    __int64 m_current_frame_time;
+    __int64 m_last_frame_time;
+    long m_quota_upstream_bytes_per_second;
     long m_current_state;
 };
 

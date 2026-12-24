@@ -104,7 +104,7 @@ void havok_vehicle_physics_remove_impacts_for_friction_point_index(
     c_havok_component *component = havok_vehicle_physics_component_datum_get(object->havok_component);
     if (!disconnected_from_physics) {
         for (long index = 0; index < component->get_impact_count(); ++index) {
-            long impact_index = datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indices[index];
+            long impact_index = datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
             c_impact *impact = havok_vehicle_physics_impact_datum_get(impact_index);
             if (impact->physics_reference_count > 0 && impact->vehicle_friction_point_index == friction_point_index)
                 impact->remove_reference(impact_index, false);
@@ -174,15 +174,15 @@ static __forceinline bool havok_vehicle_physics_is_locally_controlled(unsigned l
 {
     const unit_datum *unit = (const unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
     bool result = false;
-    if (havok_vehicle_physics_is_distributed(game_globals->options.simulation_type) && ((1 << unit->object.object_type) & 0x1003) != 0)
+    if (havok_vehicle_physics_is_distributed(game_globals->options.game_simulation) && ((1 << unit->object.object_type) & 0x1003) != 0)
     {
         long player_index = unit->unit.player_index;
         if (player_index == -1)
         {
             long primary_player_index = -1;
-            if (unit->unit.driver_object_index != -1)
+            if (unit->unit.motion_control_unit_index != -1)
             {
-                const unit_datum *primary = (const unit_datum *)headers[datum_index_to_absolute_index(unit->unit.driver_object_index)].datum;
+                const unit_datum *primary = (const unit_datum *)headers[datum_index_to_absolute_index(unit->unit.motion_control_unit_index)].datum;
                 primary_player_index = primary->unit.player_index;
             }
             player_index = primary_player_index;
@@ -196,8 +196,8 @@ static __forceinline unsigned char havok_vehicle_physics_should_use_default(
     bool use_default, const unit_datum *unit, const s_object_header *headers)
 {
     long has_actor;
-    if (unit->unit.driver_object_index == -1 ||
-        ((const unit_datum *)headers[datum_index_to_absolute_index(unit->unit.driver_object_index)].datum)->unit.actor_index != -1)
+    if (unit->unit.motion_control_unit_index == -1 ||
+        ((const unit_datum *)headers[datum_index_to_absolute_index(unit->unit.motion_control_unit_index)].datum)->unit.actor_index != -1)
         has_actor = true;
     else
         has_actor = false;
@@ -224,7 +224,7 @@ static __forceinline void havok_vehicle_physics_object_get_region_information(
 // @address 0x591db0 havok_vehicle_physics_get_update_scale
 extern "C" float havok_vehicle_physics_get_update_scale(unsigned long object_index)
 {
-    long simulation_type = game_globals->options.simulation_type;
+    long simulation_type = game_globals->options.game_simulation;
     const s_object_header *headers = (const s_object_header *)object_header_data->data;
     const unit_datum *unit = (const unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
     const vehicle_definition *definition =
@@ -297,8 +297,8 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
                     instance->anti_gravity_points[index].local_physics_object_index = -1;
                     memcpy(&instance->anti_gravity_points[index], &instance->world_matrix, sizeof(real_matrix4x3));
                     instance->anti_gravity_points[index].marker_position = markers[0].matrix.position;
-                    instance->anti_gravity_points[index].node_position = markers[0].node_matrix.position;
-                    instance->anti_gravity_points[index].is_root_node = !markers[0].node_index;
+                    instance->anti_gravity_points[index].local_offset = markers[0].node_matrix.position;
+                    instance->anti_gravity_points[index].valid = !markers[0].node_index;
                 }
                 for (long index = 0; index < definition->friction_points.count; index++)
                 {
@@ -423,7 +423,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(instance->vehicle_index, -1);
     c_havok_component *component = havok_vehicle_physics_component_datum_get(object->object.havok_component);
     s_havok_vehicle_physics_definition *physics = instance->physics;
-    s_havok_sphere_test_cache *cache = (s_havok_sphere_test_cache *)object_header_block_get(&object->object, &object->vehicle.suspension);
+    s_havok_sphere_test_cache *cache = (s_havok_sphere_test_cache *)object_header_block_get(&object->object, &object->vehicle.vehicle_physics_cache);
     real_vector3d linear_velocity;
     real_vector3d angular_velocity;
     real_vector3d early_mover_linear_velocity;
@@ -452,7 +452,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             add_vectors3d(&point->velocity, &linear_velocity, &point->velocity);
             float offset = definition->radius;
             float height = definition->antigrav_height;
-            float node_height = point->node_position.y;
+            float node_height = point->local_offset.y;
             const float &steering_scale = physics->steering_scale;
             float steering = PIN(steering_scale * instance->steering / k_pi, -1.0f, 1.0f) * (instance->throttle.i >= 0.0f ? -1.0f : 1.0f);
             float throttle_force = -throttle * node_height;
@@ -461,35 +461,35 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             float dead_zone = 0.1f;
             float modulation = use_throttle ? throttle_force : steering_force;
             modulation = modulation > 0.0f ? PIN(modulation - dead_zone, 0.0f, 1.0f) : PIN(modulation + dead_zone, -1.0f, 0.0f);
-            offset *= 1.0f + modulation * physics->anti_gravity_modulation;
-            height *= 1.0f + modulation * physics->anti_gravity_modulation;
+            offset *= 1.0f + modulation * physics->anti_gravity_bank_lift;
+            height *= 1.0f + modulation * physics->anti_gravity_bank_lift;
             s_havok_ray_test ray_test;
             scale_vector3d(global_down3d, offset + height, &ray_test.vector);
             ray_test.start = point->marker_position;
-            if (point->is_root_node && havok_ray_cast_in_aabb_phantom(object->object.havok_component, &ray_test))
+            if (point->valid && havok_ray_cast_in_aabb_phantom(object->object.havok_component, &ray_test))
             {
                 float distance = (offset + height) * ray_test.fraction - offset;
                 float slope_fraction = havok_vehicle_physics_pin_fraction(point->matrix.up.k, definition->antigrav_normal_k0,
                     definition->antigrav_normal_k1);
                 float compression = distance > 0.0f ? 1.0f - distance / height : 1.0f;
                 float normal_velocity = havok_vehicle_physics_contact_dot_product3d(&point->velocity, &ray_test.normal);
-                float spring_force = point->strength * definition->antigrav_strength * slope_fraction * instance->mass *
-                    (g_physics_constants->gravity * compression * compression - definition->antigrav_damp_factor * normal_velocity);
+                float spring_force = point->antigrav_fraction * definition->antigrav_strength * slope_fraction * instance->mass *
+                    (g_physics_constants->gravity * compression * compression - definition->antigrav_damp_fraction * normal_velocity);
                 if (TEST_BIT(ray_test.flags, 6) && ray_test.normal.k < global_slip_surface_maximum_k_get())
                     instance->anti_gravity_points_on_slip_surface_count++;
-                if (point->oscillation > 0.0f)
+                if (point->antigrav_error > 0.0f)
                 {
                     float frequency = 0.9f + (float)((index + 1) / physics->anti_gravity_points.count) * (1.0f - 0.9f);
                     float phase = (float)index * 42.0f + frequency * 0.3f * (float)TLS_GAME_TIME_GLOBALS->time * TLS_GAME_TIME_GLOBALS->tick_length;
-                    float oscillation = point->oscillation * (0.45f + (1.0f - 0.45f) * periodic_function_evaluate(8, phase));
+                    float oscillation = point->antigrav_error * (0.45f + (1.0f - 0.45f) * periodic_function_evaluate(8, phase));
                     spring_force *= 1.0f - oscillation;
                 }
-                point_from_line3d(&point->spring_force, &ray_test.normal, spring_force, &point->spring_force);
+                point_from_line3d(&point->powered_force, &ray_test.normal, spring_force, &point->powered_force);
                 point->local_physics_object_index = ray_test.object_index;
-                point->active = true;
-                point->compression = compression;
+                point->anti_gravitating = true;
+                point->antigrav_height_fraction = compression;
             }
-            add_vectors3d(&point->force, &point->spring_force, &point->force);
+            add_vectors3d(&point->force, &point->powered_force, &point->force);
             cross_product3d(&point->position_offset, &point->force, &point->torque);
             havok_vehicle_physics_accumulate_anti_gravity_force(force, &point->force, &force->k);
             // match: 0x591f08: keep the vertical torque address as an inline parameter after unifying gravity.
@@ -502,10 +502,10 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
     long sound_impact_indexes[32];
     bool on_moving_object = false;
     s_havok_sphere_test tests[16];
-    float maximum_friction_force = physics->maximum_friction_acceleration * instance->mass;
+    float maximum_friction_force = physics->maximum_normal_force_friction_contribution * instance->mass;
     if (physics->friction_points.count > 0)
     {
-        havok_calculate_features_in_simple_shape_phantom(object->object.havok_component, physics->minimum_k,
+        havok_calculate_features_in_simple_shape_phantom(object->object.havok_component, physics->ground_plane_minimum_k1,
             (const s_havok_sphere_query *)instance->friction_points, tests,
             physics->friction_points.count, cache, !instance->cache_invalid);
         if (instance->cache_invalid)
@@ -535,8 +535,8 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             {
                 real_vector3d effect_direction = *global_up3d;
                 bool slip_surface = false;
-                float spring_constant = physics->spring_constant * point->current_radius / definition->radius;
-                float damping = physics->spring_damping;
+                float spring_constant = physics->ground_depth * point->current_radius / definition->radius;
+                float damping = physics->ground_damp_fraction;
                 float normal_velocity = dot_product3d(&point->velocity, &point->normal);
                 if (fabsf(spring_constant) >= k_real_epsilon)
                     point->normal_force_magnitude = instance->mass * (g_physics_constants->gravity * point->ground_depth / spring_constant - damping * normal_velocity);
@@ -606,12 +606,12 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                             all_axes = true;
                         else
                             all_axes = false;
-                        float dynamic_friction = point->emergency_braking ? definition->e_brake_moving_friction : physics->dynamic_friction;
+                        float dynamic_friction = point->emergency_braking ? definition->e_brake_moving_friction : physics->ground_moving_friction;
                         float threshold = point->emergency_braking ? definition->e_brake_moving_friction_vel_diff : definition->moving_friction_velocity_diff;
-                        float static_friction = point->emergency_braking ? definition->e_brake_friction : physics->static_friction;
+                        float static_friction = point->emergency_braking ? definition->e_brake_friction : physics->ground_friction;
                         float speed = all_axes ? sqrtf(magnitude_squared3d(&tangent_velocity)) : point->ground_tire_relative_velocity;
                         const real_vector3d *velocity = all_axes ? &tangent_velocity : &sideways_velocity;
-                        float slope_fraction = 1.0f - PIN((physics->maximum_k - point->normal.k) / (physics->maximum_k - physics->minimum_k), 0.0f, 1.0f);
+                        float slope_fraction = 1.0f - PIN((physics->ground_plane_minimum_k0 - point->normal.k) / (physics->ground_plane_minimum_k0 - physics->ground_plane_minimum_k1), 0.0f, 1.0f);
                         if (speed > threshold)
                         {
                             float dynamic_friction_scale = sqrtf(dynamic_friction * friction_scale);
@@ -637,7 +637,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                     }
                 }
                 point->grounded = true;
-                if (point->current_radius > k_real_epsilon && point->normal.k > physics->minimum_k)
+                if (point->current_radius > k_real_epsilon && point->normal.k > physics->ground_plane_minimum_k1)
                 {
                     float volume = MAX(point->ground_tire_relative_velocity - definition->moving_friction_velocity_diff, 0.0f);
                     c_impact::s_contact_description description;
@@ -647,7 +647,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                     point_from_line3d(&point->marker_position, &point->normal,
                         -(point->current_radius - point->ground_depth - k_real_epsilon), &contact_position);
                     impact_initialize_contact_description(&description, 0, false, instance->vehicle_index, 0,
-                        definition->collision_global_material_index, -1,
+                        definition->collision_global_material_type, -1,
                         -1, global_material_resolve_underwater_material_proxy(point->material, &contact_position), &contact_position,
                         &point->normal, index, 0);
                     havok_vehicle_physics_update_contact_description(instance, &description, &effect_direction, volume,
@@ -701,7 +701,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
     }
     for (long index = 0; index < component->get_impact_count(); index++)
     {
-        long impact_index = datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indices[index];
+        long impact_index = datum_get_typed<s_impact_array>(TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[index];
         c_impact *impact = havok_vehicle_physics_impact_datum_get(impact_index);
         if (impact->sound_only)
         {
@@ -713,7 +713,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                     for (long other_index = 0; other_index < component->get_impact_count(); other_index++)
                     {
                         long other_impact_index = datum_get_typed<s_impact_array>(
-                            TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indices[other_index];
+                            TLS_IMPACT_ARRAY_DATA, component->m_impact_array_index)->impact_indexes[other_index];
                         c_impact *other_impact = havok_vehicle_physics_impact_datum_get(other_impact_index);
                         if (other_impact->vehicle_friction_point_index != -1 && !other_impact->sound_only
                             && other_impact->get_global_material_index_a() == impact->get_global_material_index_a()
@@ -734,7 +734,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             }
         }
     }
-    return !on_moving_object && physics->friction_points.count && grounded_count > (active_count >> 1) && instance->world_matrix.up.k > physics->minimum_k;
+    return !on_moving_object && physics->friction_points.count && grounded_count > (active_count >> 1) && instance->world_matrix.up.k > physics->ground_plane_minimum_k1;
 }
 
 static const float k_havok_vehicle_physics_linear_damping = 270.0f;
@@ -797,7 +797,7 @@ void havok_vehicle_physics_update(long object_index, s_havok_vehicle_physics_ins
     for (long index = 0; index < physics->friction_points.count; index++)
         grounded_friction_points += instance->friction_points[index].grounded != 0;
     for (long index = 0; index < physics->anti_gravity_points.count; index++)
-        active_anti_gravity_points += instance->anti_gravity_points[index].strength != 0.0f;
+        active_anti_gravity_points += instance->anti_gravity_points[index].antigrav_fraction != 0.0f;
     lost_contact |= instance->friction_points_on_slip_surface_count != 0 && instance->friction_points_on_slip_surface_count >= grounded_friction_points;
     lost_contact |= instance->anti_gravity_points_on_slip_surface_count != 0 && instance->anti_gravity_points_on_slip_surface_count >= active_anti_gravity_points;
 #if !defined(_XBOX) || defined(__clang__)

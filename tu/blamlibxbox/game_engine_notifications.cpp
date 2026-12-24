@@ -140,7 +140,7 @@ void game_engine_player_nearby_item(long player_index, long object_index)
                 engine->player_nearby_multiplayer_weapon(player_index, object_index);
                 return;
             }
-            item->relevance_time = game_time_get();
+            item->last_relevant_time = game_time_get();
         }
     }
 }
@@ -356,13 +356,13 @@ void game_engine_setup_player_for_respawn(long player_index)
         player->respawn_penalty_ticks = 0;
     if (player->unit_index != -1)
     {
-        waypoint->active = true;
-        unit_get_head_position(player->unit_index, &waypoint->position);
+        waypoint->last_living_location_valid = true;
+        unit_get_head_position(player->unit_index, &waypoint->last_living_location);
     }
     else
     {
-        waypoint->active = false;
-        waypoint->position = k_game_engine_invalid_dead_point;
+        waypoint->last_living_location_valid = false;
+        waypoint->last_living_location = k_game_engine_invalid_dead_point;
     }
     ::simulation_action_game_engine_player_update((short)player_index, 1);
     if (!notifications_game_is_predicted())
@@ -378,8 +378,8 @@ void game_engine_setup_player_for_respawn(long player_index)
         (*count)++;
         game_engine_player_set_respawn_timer(player_index, ticks);
     }
-    waypoint->ticks = (unsigned short)ticks;
-    waypoint->initial_ticks = (unsigned short)ticks;
+    waypoint->total_time_to_respawn_in_ticks = (unsigned short)ticks;
+    waypoint->current_time_to_respawn_in_ticks = (unsigned short)ticks;
 }
 
 // @address 0x289958 ?game_engine_recompute_active_teams@@YAXXZ
@@ -408,7 +408,7 @@ void game_engine_player_changed_teams(long player_index, e_game_team team, e_gam
         if (!notifications_game_is_predicted() && game_time_get() > 1)
         {
             s_game_engine_event_data event;
-            event.type = 0;
+            event.event_type = 0;
             event.event = 24;
             event.identifier = -1;
             event.audience_player_index = -1;
@@ -417,7 +417,7 @@ void game_engine_player_changed_teams(long player_index, e_game_team team, e_gam
             event.effect_player_index = -1;
             event.effect_team_index = -1;
             event.event_quantity = 0;
-            event.data_word = -1;
+            event.territory_index = -1;
             event.cause_player_index = player_index;
             event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
             event.effect_team_index = team2;
@@ -446,7 +446,7 @@ void game_engine_player_rejoined(long player_index)
         if (!notifications_game_is_predicted())
         {
             s_game_engine_event_data event;
-            event.type = 0;
+            event.event_type = 0;
             event.event = 25;
             event.identifier = -1;
             event.audience_player_index = -1;
@@ -455,7 +455,7 @@ void game_engine_player_rejoined(long player_index)
             event.effect_player_index = -1;
             event.effect_team_index = -1;
             event.event_quantity = 0;
-            event.data_word = -1;
+            event.territory_index = -1;
             event.cause_player_index = player_index;
             event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
             game_engine_send_event((s_game_engine_event_data *)&event);
@@ -541,8 +541,8 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
             tracker->carrier_player_index = -1;
             const c_game_engine *engine = current_game_engine();
             engine->multiplayer_weapon_register(weapon_index);
-            if (weapon->item.unit_object_index != -1)
-                game_engine_multiplayer_weapon_picked_up(weapon_index, weapon->item.unit_object_index);
+            if (weapon->item.inventory_unit_index != -1)
+                game_engine_multiplayer_weapon_picked_up(weapon_index, weapon->item.inventory_unit_index);
         }
     }
 }
@@ -556,7 +556,7 @@ void game_engine_multiplayer_weapon_deregister(long weapon_index)
         weapon_datum *weapon = inventory_object_get(weapon_index);
         s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
         if (tracker->carrier_unit_index != -1)
-            game_engine_multiplayer_weapon_drop_internal(weapon_index, weapon->item.unit_object_index);
+            game_engine_multiplayer_weapon_drop_internal(weapon_index, weapon->item.inventory_unit_index);
         const c_game_engine *engine = game_engine_get();
         engine->multiplayer_weapon_deregister(weapon_index);
         weapon->weapon_flags.set(6, false);
@@ -591,8 +591,8 @@ void item_update_player_inventory(long weapon_index)
 {
     weapon_datum *weapon = inventory_object_get(weapon_index);
     bool owned_by_player = false;
-    if (weapon->item.owner_relation != 0)
-        owned_by_player = ((unit_datum *)inventory_object_get(weapon->item.unit_object_index))->unit.player_index != -1;
+    if (weapon->item.inventory_state != 0)
+        owned_by_player = ((unit_datum *)inventory_object_get(weapon->item.inventory_unit_index))->unit.player_index != -1;
     if (owned_by_player)
         weapon->item.inventory_flags |= 2;
     else
@@ -610,7 +610,7 @@ void item_update_player_inventory(long weapon_index)
 
 static __forceinline void notifications_event_initialize(long type, long event, s_game_engine_event_data *data)
 {
-    data->type = type;
+    data->event_type = type;
     data->event = event;
     data->identifier = -1;
     data->audience_player_index = -1;
@@ -619,7 +619,7 @@ static __forceinline void notifications_event_initialize(long type, long event, 
     data->effect_player_index = -1;
     data->effect_team_index = -1;
     data->event_quantity = 0;
-    data->data_word = -1;
+    data->territory_index = -1;
 }
 
 static __forceinline void notifications_event_set_cause(long player_index, s_game_engine_event_data *data)
@@ -1018,7 +1018,7 @@ extern "C" void game_engine_notify_player_killed(long killer,
                             (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon_header->datum->definition_index)]
                                 .definition;
                         bool action = notifications_kill_unit_is_action(unit_header);
-                        if (definition->animation_weapon_class == 0x306 && action && damage_type != 25)
+                        if (definition->weapon_class_name == 0x306 && action && damage_type != 25)
                         { ::game_engine_award_medal(33,
                             absolute_killer,
                             killer,

@@ -146,9 +146,9 @@ void c_life_cycle_state_handler_matchmaking_start::get_progress(s_life_cycle_mat
                 break;
             }
         }
-        progress_out->game_found = hopper->is_ranked;
-        progress_out->teams = hopper->team_game;
-        progress_out->group_player_count = 0;
+        progress_out->hopper_is_ranked_value = hopper->is_ranked;
+        progress_out->hopper_is_team_value = hopper->team_game;
+        progress_out->current_group_player_count = 0;
         progress_out->squad_player_count = membership->get_player_count();
     }
 }
@@ -304,7 +304,7 @@ static __forceinline long matchmaking_start_next_controller(long index)
 }
 static __forceinline long matchmaking_start_network_time_get()
 {
-    return g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    return g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
 }
 static __forceinline long matchmaking_start_network_time_since(long time)
 {
@@ -423,7 +423,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     group->leave_session();
     c_network_session *target = manager->m_target_squad_session;
     if (target->m_local_state != 0) {
-        target->m_disconnect_reestablish_state = 1;
+        target->m_disconnection_policy = 1;
         target->disconnect();
     }
     c_matchmaking_quality *quality = manager->get_matchmaking_quality();

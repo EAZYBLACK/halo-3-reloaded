@@ -93,13 +93,13 @@ void c_wrapped_flags_allocation_description::assign_storage(c_raw_storage_buffer
 
 unsigned long c_data_array_allocation_description::get_unaligned_size() const
 {
-    return data_allocation_size(m_maximum_count, m_datum_size, m_alignment_bits) + 3;
+    return data_allocation_size(m_maximum_count, m_size, m_alignment_bits) + 3;
 }
 
 void c_data_array_allocation_description::assign_storage(c_raw_storage_buffer_iterator &iterator) const
 {
     s_data_array *data = (s_data_array *)iterator.get_array_elements_explicit(
-        data_allocation_size(m_maximum_count, m_datum_size, m_alignment_bits), 2, 1);
-    data_initialize(data, m_name, m_maximum_count, m_datum_size, m_alignment_bits, &g_no_allocation_storage);
+        data_allocation_size(m_maximum_count, m_size, m_alignment_bits), 2, 1);
+    data_initialize(data, m_name, m_maximum_count, m_size, m_alignment_bits, &g_no_allocation_storage);
     *m_data = data;
 }

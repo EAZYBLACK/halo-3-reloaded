@@ -74,7 +74,7 @@ public:
     {
         action = action_index;
         m_task = _motor_task_force_relaxation_state;
-        m_force_relaxation_state.relaxation_type = relaxation_type;
+        m_force_relaxation_state.force_relaxation_type = relaxation_type;
         m_force_relaxation_state.fixup_position = interrupt;
         m_initialized = true;
     }
@@ -146,13 +146,13 @@ public:
         action = action_index;
         m_task = _motor_task_animation;
         m_animation.animation = animation;
-        m_animation.mode = mode;
+        m_animation.mode_name = mode;
         m_animation.interpolation = interpolation;
         m_animation.disallow_default_mode = skip_default_mode;
         if (facing)
         {
             m_animation.alignment_valid = true;
-            m_animation.facing = *facing;
+            m_animation.alignment = *facing;
         }
         else
         {
@@ -166,9 +166,9 @@ public:
     {
         action = action_index;
         m_task = _motor_task_weapon_animation;
-        m_weapon_animation.animation = animation;
-        m_weapon_animation.config = config;
-        m_weapon_animation.interpolation = interpolation;
+        m_weapon_animation.animation_name = animation;
+        m_weapon_animation.weapon_config = config;
+        m_weapon_animation.interpolation_time = interpolation;
         m_initialized = true;
     }
 
@@ -180,39 +180,39 @@ public:
     {
         action = (e_action)(action_index);
         m_task = _motor_task_dash;
-        dash.target_object_index = target_object_index;
-        dash.ticks = ticks;
-        dash.flag = flag;
+        dash.target_unit_index = target_object_index;
+        dash.ticks_until_attack = ticks;
+        dash.uber_dash = flag;
         m_initialized = true;
     }
     __forceinline void setup_melee(long action_index, long animation_name, const real_vector2d *direction, bool flag)
     {
         action = (e_action)(action_index);
         m_task = _motor_task_melee;
-        melee.animation = animation_name;
-        if (direction) { melee.vector = *direction; melee.has_vector = true; }
-        else melee.has_vector = false;
-        melee.flag = flag;
+        melee.melee_animation = animation_name;
+        if (direction) { melee.alignment_vector = *direction; melee.alignment_valid = true; }
+        else melee.alignment_valid = false;
+        melee.use_interpolation = flag;
         m_initialized = true;
     }
     __forceinline void setup_resurrect(long a, short p, short q)
     {
         action = (e_action)(a);
         m_task = _motor_task_resurrect;
-        resurrect.first=p;
-        resurrect.type=q;
+        resurrect.resurrection_type=p;
+        resurrect.resurrection_ticks=q;
         m_initialized=true;
     }
     __forceinline void setup_animation(long a, long b, long c, float d, const real_point3d *v, bool e)
     {
         action = (e_action)(a);
         m_task = _motor_task_animation;
-        animation.second=c;
-        animation.first=b;
-        animation.value=d;
-        animation.extra=e;
-        if(v) { animation.has_vector=true; animation.vector=*v; }
-        else animation.has_vector=false;
+        animation.animation_name=c;
+        animation.mode_name=b;
+        animation.interpolation_time=d;
+        animation.disallow_default_mode=e;
+        if(v) { animation.alignment_valid=true; animation.alignment=*v; }
+        else animation.alignment_valid=false;
         m_initialized=true;
     }
     __forceinline void setup_posture(long action_, long posture_, const real_point3d *position_,
@@ -220,8 +220,8 @@ public:
     {
         action = (e_action)(action_);
         m_task = _motor_task_posture;
-        posture.value=posture_;
-        posture.position=*position_;
+        posture.mode_name=posture_;
+        posture.point=*position_;
         posture.alignment=*forward_;
         posture.immediate=a_;
         posture.use_posture_physics=b_;
@@ -233,22 +233,22 @@ public:
         m_task = _motor_task_jump;
         if(point)
         {
-        jump.point=*point;
-        jump.has_point=true;
+        jump.alignment_as_point=*point;
+        jump.alignment_valid=true;
         }
-        else jump.has_point=false;
-        jump.flag=flag;
+        else jump.alignment_valid=false;
+        jump.boosted=flag;
         m_initialized=true;
     }
     __forceinline void setup_ping(long action_index, signed char ping_type, signed char region, short direction, const real_vector3d *vector)
     {
         action = (e_action)(action_index);
         m_task = _motor_task_ping;
-        ping.type = (e_motor_task)(ping_type);
+        ping.ping_type = (e_motor_task)(ping_type);
         ping.damage_part=region;
-        ping.direction=direction;
-        if(vector) { ping.has_vector=true; ping.vector=*vector; }
-        else ping.has_vector=false;
+        ping.damage_direction=direction;
+        if(vector) { ping.alignment_valid=true; ping.alignment_vector=*vector; }
+        else ping.alignment_valid=false;
         m_initialized=true;
     }
     __forceinline void setup_surge(long action_index, float value)
@@ -269,8 +269,8 @@ public:
     {
         action = (e_action)(a);
         m_task = _motor_task_transient_posture;
-        transient_posture.animation=anim;
-        transient_posture.goal=g;
+        transient_posture.mode_name=anim;
+        transient_posture.state_name=g;
         transient_posture.position=*point;
         transient_posture.alignment=*vector;
         m_initialized=true;
@@ -279,7 +279,7 @@ public:
     {
         action = (e_action)(a);
         m_task = _motor_task_hoist;
-        hoist.hoist=height;
+        hoist.height=height;
         hoist.position=*point;
         hoist.alignment=*vector;
         m_initialized=true;
@@ -296,25 +296,25 @@ public:
     {
         action = (e_action)(a);
         m_task = _motor_task_leap_recovery;
-        leap.second=c;
-        leap.first=b;
-        leap.value=t;
-        if(v) { leap.has_vector=true; leap.vector=*v; }
-        else leap.has_vector=false;
+        leap.animation_name=c;
+        leap.mode_name=b;
+        leap.interpolation_time=t;
+        if(v) { leap.alignment_valid=true; leap.alignment=*v; }
+        else leap.alignment_valid=false;
         m_initialized=true;
     }
     __forceinline void setup_land(long action_index,const real_point3d *point,const real_vector3d *vector,float scale)
     {
         action = (e_action)(action_index);
         m_task = _motor_task_land;
-        land.scale=scale;
+        land.landing_speed=scale;
         if(point && vector)
         {
         land.point=*point;
-        land.vector=*vector;
-        land.has_point=true;
+        land.alignment=*vector;
+        land.anchor_valid=true;
         }
-        else land.has_point=false;
+        else land.anchor_valid=false;
         m_initialized=true;
     }
     __forceinline void setup_play_animation(long action_index, long graph, long animation, bool custom, bool loop, long object,
@@ -322,15 +322,15 @@ public:
     {
         action = (e_action)(action_index);
         m_task = _motor_task_play_animation;
-        play_animation.graph=graph;
-        play_animation.animation=animation;
-        play_animation.custom=custom;
-        play_animation.object_index=object;
-        play_animation.interpolate=interpolate;
-        play_animation.loop=loop;
-        if(object==-1 && point && vector) { play_animation.position=*point; play_animation.forward=*vector; play_animation.use_position=true; }
-        else play_animation.use_position=false;
-        play_animation.extra=extra_arg;
+        play_animation.animation_graph_index=graph;
+        play_animation.animation_name_id=animation;
+        play_animation.interpolate=custom;
+        play_animation.relative_object_index=object;
+        play_animation.enable_looping=interpolate;
+        play_animation.hold_last_frame=loop;
+        if(object==-1 && point && vector) { play_animation.position=*point; play_animation.alignment=*vector; play_animation.alignment_and_position_valid=true; }
+        else play_animation.alignment_and_position_valid=false;
+        play_animation.animate_to_death=extra_arg;
         m_initialized=true;
     }
 
@@ -341,29 +341,29 @@ public:
     e_action action;
     union
     {
-        struct { bool boosted; bool alignment_valid; real_vector2d direction; } m_jump;                       // 1
+        struct { bool boosted; bool alignment_valid; real_vector2d alignment; } m_jump;                       // 1
         struct { real_vector3d acceleration; } m_accelerate;                                                        // 3
-        struct { long target_unit_index; long ticks; bool uber_dash; } m_dash;                                            // 4
-        struct { long relaxation_type; bool fixup_position; } m_force_relaxation_state;                                   // 8
+        struct { long target_unit_index; long ticks_until_attack; bool uber_dash; } m_dash;                                            // 4
+        struct { long force_relaxation_type; bool fixup_position; } m_force_relaxation_state;                                   // 8
         struct { bool heavy; } m_force_heavy;                                                                        // 9
         struct { bool kill; bool immediate; } m_ejection;                                                            // 11
         struct { bool immediate; } m_takeoff;                                                                          // 12
-        struct { short perch_type; real_point3d position; real_vector3d direction; } m_perch;        // 13
+        struct { short perch_type; real_point3d point; real_vector3d alignment; } m_perch;        // 13
         struct { bool anchor_valid; real_point3d point; real_vector3d alignment; float landing_speed; } m_land;     // 14
         struct { real_point3d point; real_vector2d alignment; bool immediate; } m_attach;                                    // 15
-        struct { long pad_0c; real_vector3d alignment; real_point3d position; } m_detach;                            // 16
-        struct { real_point3d position; real_vector3d forward; short phase; } m_bunker;                               // 17, 18
-        struct { long animation; real_vector2d alignment_vector; bool alignment_valid; bool use_interpolation; } m_melee;             // 19
-        struct { short first; short type; } resurrect;                                                             // 20 (March: m_resurrect)
+        struct { long type_value; real_vector3d alignment; real_point3d point; } m_detach;                            // 16
+        struct { real_point3d point; real_vector3d alignment; short corner_type; } m_bunker;                               // 17, 18
+        struct { long melee_animation; real_vector2d alignment_vector; bool alignment_valid; bool use_interpolation; } m_melee;             // 19
+        struct { short resurrection_type; short resurrection_ticks; } resurrect;                                                             // 20 (March: m_resurrect)
         struct { long attacking_mover_index; } m_get_infected;                                                           // 21
         struct { long target_mover_index; short ticks; } m_infect;                                                 // 22
         struct { bool immediate; bool startup_only; } m_open;                                                               // 23, 24
         struct { long flipper_unit_index; } m_flip;                                                                         // 25
         struct { long unit_index; short seat_index; bool immediate; } m_unit_enter;                                 // 26
-        struct { long animation; long config; float interpolation; } m_weapon_animation;                            // 27
+        struct { long animation_name; long weapon_config; float interpolation_time; } m_weapon_animation;                            // 27
         struct { bool to_weapon_up; bool immediate; } m_weapon_draw;                                                      // 29
         struct { bool exit_to_standing; bool immediate; bool attempt_idle_exit; bool exit_and_detach; } m_exit;                // 31
-        struct { bool exit_to_default; bool immediate; bool animate; } m_posture_exit;                               // 32
+        struct { bool exit_to_standing; bool immediate; bool attempt_idle_exit; } m_posture_exit;                               // 32
         struct
         {
             signed char type;
@@ -376,7 +376,7 @@ public:
         struct { bool immediate; } m_die;                                                                                // 34
         struct
         {
-            long mode;
+            long mode_name;
             long animation;
             float interpolation;
             bool alignment_valid;
@@ -384,8 +384,8 @@ public:
 
             union
             {
-                real_vector3d facing;               // full facing vector, written by setup_animation
-                real_vector2d direction;            // horizontal facing, read by ground animation
+                real_vector3d alignment;               // full facing vector, written by setup_animation
+                real_vector2d alignment_2d;            // horizontal facing, read by ground animation
             };
         } m_animation;                                                                                               // 35, posture animation
         struct { long mode_name; real_point3d position; real_vector3d alignment; bool immediate; bool use_posture_physics; } m_posture; // 36
@@ -400,7 +400,7 @@ public:
             long object_index;
             bool enable_looping;
             bool hold_last_frame;
-            bool use_position;
+            bool alignment_and_position_valid;
 
             real_point3d position;
             real_vector3d alignment;
@@ -409,44 +409,44 @@ public:
         struct { float time; } m_surge;                                                                          // 44
         struct { real_point3d destination; float time; } m_phase;                                                   // 45
 
-        struct { bool has_point; real_point3d point; real_vector3d vector; float scale; } land;
-        struct { unsigned char flag; bool has_point; real_point2d point; } jump;
+        struct { bool anchor_valid; real_point3d point; real_vector3d alignment; float landing_speed; } land;
+        struct { unsigned char boosted; bool alignment_valid; real_point2d alignment_as_point; } jump;
         struct { long value; short index; char mode; } update;
         struct { unsigned char a, b, c, d; } bytes;
-        struct { unsigned short value; real_point3d position; real_vector3d velocity; } motion;
+        struct { unsigned short perch_type; real_point3d point; real_vector3d alignment; } motion;
         struct { real_point3d position; real_vector3d velocity; unsigned short value; } vectors;
-        struct { long pad; real_point3d a; real_vector3d b; } aligned_vectors;
-        struct { real_point3d point; real_vector2d vector; bool flag; } attach;
-        struct { long first, second; float value; bool has_vector, extra; real_point3d vector; } animation;
-        struct { long first, second; float value; bool has_vector; real_vector3d vector; } leap;
-        struct { long animation; real_vector2d vector; bool has_vector, flag; } melee;
-        struct { long animation; long effect; float interpolation; unsigned char a, b; } flurry;
+        struct { long type_value; real_point3d a; real_vector3d b; } aligned_vectors;
+        struct { real_point3d position; real_vector2d alignment; bool immediate; } attach;
+        struct { long mode_name, animation_name; float interpolation_time; bool alignment_valid, disallow_default_mode; real_point3d alignment; } animation;
+        struct { long mode_name, animation_name; float interpolation_time; bool alignment_valid; real_vector3d alignment; } leap;
+        struct { long melee_animation; real_vector2d alignment_vector; bool alignment_valid, use_interpolation; } melee;
+        struct { long animation_name; long weapon_config; float interpolation_time; unsigned char a, b; } flurry;
         struct { float time; } surge;
-        struct { long value; real_point3d position; real_vector3d alignment; bool immediate, use_posture_physics; } posture;
+        struct { long mode_name; real_point3d point; real_vector3d alignment; bool immediate, use_posture_physics; } posture;
         struct
         {
-            long graph, animation;
-            bool custom;
+            long animation_graph_index, animation_name_id;
+            bool interpolate;
 
-            long object_index;
-            bool interpolate, loop, use_position;
+            long relative_object_index;
+            bool enable_looping, hold_last_frame, alignment_and_position_valid;
 
             real_point3d position;
-            real_vector3d forward;
-            bool extra;
+            real_vector3d alignment;
+            bool animate_to_death;
         } play_animation;
-        struct { long animation, goal; real_point3d position; real_vector3d alignment; } transient_posture;
-        struct { long hoist; real_point3d position; real_vector3d alignment; } hoist;
+        struct { long mode_name, state_name; real_point3d position; real_vector3d alignment; } transient_posture;
+        struct { long height; real_point3d position; real_vector3d alignment; } hoist;
         struct { real_point3d destination; float time; } phase;
-        struct { long target_object_index; long ticks; bool flag; } dash;
-        struct { signed char type, damage_part; short direction; bool has_vector; real_vector3d vector; } ping;
+        struct { long target_unit_index; long ticks_until_attack; bool uber_dash; } dash;
+        struct { signed char ping_type, damage_part; short damage_direction; bool alignment_valid; real_vector3d alignment_vector; } ping;
     };
 
 };
 
 typedef char motor_request_size[(sizeof(c_motor_request) == 0x3c) ? 1 : -1];
-typedef char motor_request_detach_position_offset[(offsetof(c_motor_request, m_detach.position) == 0x1c) ? 1 : -1];
-typedef char motor_request_animation_direction_offset[(offsetof(c_motor_request, m_animation.direction) == 0x1c) ? 1 : -1];
+typedef char motor_request_detach_point_offset[(offsetof(c_motor_request, m_detach.point) == 0x1c) ? 1 : -1];
+typedef char motor_request_animation_alignment_2d_offset[(offsetof(c_motor_request, m_animation.alignment_2d) == 0x1c) ? 1 : -1];
 typedef char motor_request_infect_target_offset[(offsetof(c_motor_request, m_infect.target_mover_index) == 0xc) ? 1 : -1];
 typedef char motor_request_infect_ticks_offset[(offsetof(c_motor_request, m_infect.ticks) == 0x10) ? 1 : -1];
 typedef char motor_request_posture_immediate_offset[(offsetof(c_motor_request, m_posture.immediate) == 0x28) ? 1 : -1];
@@ -454,19 +454,19 @@ typedef char motor_request_posture_exit_offset[(offsetof(c_motor_request, m_post
 
 typedef char motor_request_m_task_layout[(offsetof(c_motor_request, m_task) == 0x4) ? 1 : -1];
 typedef char motor_request_action_layout[(offsetof(c_motor_request, action) == 0x8) ? 1 : -1];
-typedef char motor_request_m_jump_direction_layout[(offsetof(c_motor_request, m_jump.direction) == 0x10) ? 1 : -1];
-typedef char motor_request_m_perch_position_layout[(offsetof(c_motor_request, m_perch.position) == 0x10) ? 1 : -1];
+typedef char motor_request_m_jump_alignment_layout[(offsetof(c_motor_request, m_jump.alignment) == 0x10) ? 1 : -1];
+typedef char motor_request_m_perch_point_layout[(offsetof(c_motor_request, m_perch.point) == 0x10) ? 1 : -1];
 typedef char motor_request_m_land_point_layout[(offsetof(c_motor_request, m_land.point) == 0x10) ? 1 : -1];
 typedef char motor_request_m_ping_alignment_vector_layout[(offsetof(c_motor_request, m_ping.alignment_vector) == 0x14) ? 1 : -1];
-typedef char motor_request_m_animation_facing_layout[(offsetof(c_motor_request, m_animation.facing) == 0x1c) ? 1 : -1];
+typedef char motor_request_m_animation_alignment_layout[(offsetof(c_motor_request, m_animation.alignment) == 0x1c) ? 1 : -1];
 typedef char motor_request_m_custom_animation_object_index_layout[(offsetof(c_motor_request, m_custom_animation.object_index) == 0x18) ? 1 : -1];
 typedef char motor_request_m_custom_animation_position_layout[(offsetof(c_motor_request, m_custom_animation.position) == 0x20) ? 1 : -1];
 typedef char motor_request_m_custom_animation_animate_to_death_layout[(offsetof(c_motor_request, m_custom_animation.animate_to_death) == 0x38) ? 1 : -1];
-typedef char motor_request_jump_point_layout[(offsetof(c_motor_request, jump.point) == 0x10) ? 1 : -1];
-typedef char motor_request_motion_position_layout[(offsetof(c_motor_request, motion.position) == 0x10) ? 1 : -1];
-typedef char motor_request_animation_vector_layout[(offsetof(c_motor_request, animation.vector) == 0x1c) ? 1 : -1];
-typedef char motor_request_leap_vector_layout[(offsetof(c_motor_request, leap.vector) == 0x1c) ? 1 : -1];
+typedef char motor_request_jump_alignment_as_point_layout[(offsetof(c_motor_request, jump.alignment_as_point) == 0x10) ? 1 : -1];
+typedef char motor_request_motion_point_layout[(offsetof(c_motor_request, motion.point) == 0x10) ? 1 : -1];
+typedef char motor_request_animation_alignment_layout[(offsetof(c_motor_request, animation.alignment) == 0x1c) ? 1 : -1];
+typedef char motor_request_leap_alignment_layout[(offsetof(c_motor_request, leap.alignment) == 0x1c) ? 1 : -1];
 typedef char motor_request_play_animation_position_layout[(offsetof(c_motor_request, play_animation.position) == 0x20) ? 1 : -1];
-typedef char motor_request_ping_vector_layout[(offsetof(c_motor_request, ping.vector) == 0x14) ? 1 : -1];
+typedef char motor_request_ping_alignment_vector_layout[(offsetof(c_motor_request, ping.alignment_vector) == 0x14) ? 1 : -1];
 
 #endif // UNITS_MOTOR_REQUEST_H

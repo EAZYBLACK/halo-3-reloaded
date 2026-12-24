@@ -188,7 +188,7 @@ void c_life_cycle_state_handler_pre_game::update()
 void c_life_cycle_state_handler_pre_game::exit(c_life_cycle_state_handler *handler)
 {
     c_network_session *state = get_manager()->get_active_squad_session();
-    state->m_close_session_for_matchmaking = false;
+    state->m_enable_speculative_host_migration = false;
     if (((const c_network_session *)(state))->is_host()) {
         s_network_session_parameter_game_start_status request;
         memset(&request, 0, sizeof(request));
@@ -206,7 +206,7 @@ struct s_networking_join_data;
 static __forceinline void life_cycle_handler_pre_game_network_leaderboard_refresh(c_network_session *session)
 {
     if (session->m_local_state != 0 && session->m_session_type == 2) {
-        session->m_disconnect_reestablish_state = 1;
+        session->m_disconnection_policy = 1;
         session->disconnect();
     }
 }
@@ -244,7 +244,7 @@ void c_life_cycle_state_handler_pre_game::enter(c_life_cycle_state_handler *from
     life_cycle_handler_pre_game_network_leaderboard_refresh(target_session);
     life_cycle_handler_pre_game_cache_file_map_clear_all_failures();
     life_cycle_handler_pre_game_session_interface_clear_peer_status_flags();
-    squad_session->m_close_session_for_matchmaking = true;
+    squad_session->m_enable_speculative_host_migration = true;
     if (squad_session->is_host()) {
         memset(cleared_out_of_sync, 0, sizeof(unsigned short));
         squad_session->get_session_parameters()->m_parameters.synchronous_out_of_sync.set((const
@@ -597,10 +597,10 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
             hopper_data.repeated_opponents_experience_threshold = hopper->get_repeated_opponents_experience_threshold();
             hopper_data.repeated_opponents_skill_throttle_start = hopper->get_repeated_opponents_skill_throttle_start();
             hopper_data.repeated_opponents_skill_throttle_stop = hopper->get_repeated_opponents_skill_throttle_stop();
-            hopper_data.pre_match_voice_configuration = hopper->m_configuration.runtime_stats_write;
-            hopper_data.in_match_voice_configuration = hopper->m_configuration.runtime_language_filter;
-            hopper_data.post_match_voice_configuration = hopper->m_configuration.runtime_country_code_filter;
-            hopper_data.restrict_open_channel = hopper->m_configuration.runtime_gamerzone_filter;
+            hopper_data.pre_match_voice_configuration = hopper->m_configuration.pre_match_voice_configuration;
+            hopper_data.in_match_voice_configuration = hopper->m_configuration.in_match_voice_configuration;
+            hopper_data.post_match_voice_configuration = hopper->m_configuration.post_match_voice_configuration;
+            hopper_data.restrict_open_channel = hopper->m_configuration.restrict_open_channel;
         }
         else
         {
@@ -644,8 +644,8 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
         {
             s_network_session_matchmaking_hopper_description *hopper_entry = hopper_list.hoppers;
             const c_network_session_membership *session_membership = squad_session->get_session_membership();
-            s_network_session_matchmaking_hopper_category *category_entry = hopper_list.categories;
-            for (long category_index = 0; category_index < NUMBEROF(hopper_list.categories); category_index++)
+            s_network_session_matchmaking_hopper_category *category_entry = hopper_list.hopper_categories;
+            for (long category_index = 0; category_index < NUMBEROF(hopper_list.hopper_categories); category_index++)
             {
                 const s_network_session_matchmaking_hopper_category *category =
                     life_cycle_handler_pre_game_get_category_from_index(category_index);
@@ -654,7 +654,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
                 category_entry->identifier = category->identifier;
                 memcpy(category_entry->name, category->name,
                     life_cycle_handler_pre_game_min<unsigned int>(sizeof(category_entry->name), strlen(category->name) + 1));
-                category_entry->hopper_count = category->hopper_count;
+                category_entry->category_image_index = category->category_image_index;
                 category_entry++;
                 hopper_list.category_count++;
             }
@@ -667,13 +667,13 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
                 long hopper_category = hopper_configuration->get_hopper_category();
                 hopper_entry->identifier = hopper_identifier;
                 hopper_entry->category_identifier = (short)hopper_category;
-                hopper_entry->rich_presence_context_id = hopper_configuration->get_rich_presence_context_id();
+                hopper_entry->presence_hopper_identifier = hopper_configuration->get_rich_presence_context_id();
                 hopper_entry->image_index = hopper_configuration->get_image_index();
                 hopper_entry->is_visible = multiplayer_game_hopper_is_hopper_visible(hopper_identifier, session_membership);
                 hopper_entry->is_playable = multiplayer_game_is_playable(hopper_identifier, true, true, session_membership, NULL) ==
                     _session_game_start_error_none;
                 hopper_entry->is_ranked = hopper_configuration->is_ranked();
-                hopper_entry->experience_penalty_enabled = hopper_configuration->get_experience_penalty_per_drop() > 0;
+                hopper_entry->has_xp_penalty = hopper_configuration->get_experience_penalty_per_drop() > 0;
                 memcpy(hopper_entry->name, hopper_configuration->get_name(),
                     ((strlen(hopper_configuration->get_name()) + 1) > 32) ? 32 : (strlen(hopper_configuration->get_name()) + 1));
                 if (hopper_entry->is_visible)

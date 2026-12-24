@@ -369,7 +369,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
     float field_of_view = get_field_of_view();
     float field_of_view_scale = g_camera_globals.field_of_view_scale;
     field_of_view *= field_of_view_scale;
-    result->field_of_view = minimum(maximum(field_of_view, g_flying_camera_min_field_of_view), g_flying_camera_max_field_of_view);
+    result->horizontal_field_of_view = minimum(maximum(field_of_view, g_flying_camera_min_field_of_view), g_flying_camera_max_field_of_view);
     result->flags = 0x801;
     observer_validate_camera_command(result);
 }

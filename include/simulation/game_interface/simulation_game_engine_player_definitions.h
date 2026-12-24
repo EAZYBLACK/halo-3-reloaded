@@ -10,16 +10,16 @@ struct s_simulation_game_engine_player_state_data
 {
     signed char waypoint_action;
     unsigned long respawn_timer_ticks;
-    real_vector3d dead_location;
+    real_vector3d last_living_location;
     c_player_traits traits;
     bool blocking_teleporter;
     short lives_remaining;
     long last_betrayer;
-    unsigned short respawn_timer;
+    unsigned short respawn_timer_seconds;
     bool vehicle_entrance_ban;
     bool active_in_game;
     bool sitting_out;
-    short desired_respawn_player;
+    short dead_camera_target_player_absolute_index;
     real_vector3d desired_aiming_vector;
     bool is_host;
     unsigned short host_estimated_bps;

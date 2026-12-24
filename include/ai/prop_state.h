@@ -8,17 +8,9 @@
 
 // AI prop actor state.
 struct prop_state {
-    union {
-        long flags;
-        long index0;
-        long unknown;
-    };
-    union {
-        real_point3d position;
-        real_point3d body_position;
-        real_point3d base_position;
-    };
-    real_point3d center;
+    long last_update_time;
+    real_point3d body_position;
+    real_point3d center_of_mass;
     real_vector3d velocity;
     union
     {
@@ -28,51 +20,40 @@ struct prop_state {
     s_location location;
     union {
         real_point3d head_position;
-        real_point3d target_position;
         struct {
             real_point2d head_position_xy;
             float height;
         };
     };
-    union {
-        long object_index;
-        long index44;
-        long vehicle_index;
-        long parent;
-        long parent_object_index;
-    };
+    long vehicle_index;
     union {
         c_sector_ref pathfinding_sector;
         struct {
-            short s48;
-            unsigned short s4a;
+            short bsp_index;
+            unsigned short sector_index;
         };
     };
     union {
         c_ai_point3d pathfinding_point;
-        c_ai_point3d path_point;
         struct {
             long target[3];
             short s58;
             short s5a;
         };
     };
-    union {
-        long inactive_time;
-        long index5c;
-    };
+    long death_time;
     long posture;
-    union { bool inactive; bool orphaned; bool b64; };
+    bool dead;
     bool noncombat;
     bool in_combat;
     bool fighting;
-    union { bool heard_shooting; bool b68; };
-    union { bool dead; bool b69; };
+    bool shooting;
+    bool flying;
     bool vehicle_gunner;
     bool dangerous_vehicle_driver;
-    union { bool prefer_target; bool b6c; };
+    bool preferred_target;
     bool underwater;
-    union { bool valid; bool b6e; };
+    bool pathfinding_data_valid;
     char pad6f;
 };
 

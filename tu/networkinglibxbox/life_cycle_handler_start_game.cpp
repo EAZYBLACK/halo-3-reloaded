@@ -252,7 +252,7 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
     m_attempted_delegation = false;
     m_allow_delegation = true;
     m_require_random_delegation = false;
-    session->m_close_session_for_matchmaking = false;
+    session->m_enable_speculative_host_migration = false;
     if (parameters->start_mode.get_allowed() && *parameters->start_mode.get() == 3)
         m_allow_delegation = false;
     if (session->is_host() && parameters->session_mode.get() == 2)

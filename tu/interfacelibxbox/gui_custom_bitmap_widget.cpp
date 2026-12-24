@@ -99,7 +99,7 @@ long c_gui_custom_bitmap_widget::get_allocated_size()
     c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_try_and_get(
         &g_gui_custom_bitmap_storage_data.data, m_storage_index);
     if (item != 0)
-        return item->m_allocated_size;
+        return item->m_bitmap_pixel_buffer;
     return 0;
 }
 
@@ -109,7 +109,7 @@ long c_gui_custom_bitmap_widget::get_overhang_size()
     c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_try_and_get(
         &g_gui_custom_bitmap_storage_data.data, m_storage_index);
     if (item != 0)
-        return item->m_overhang_size;
+        return item->m_bitmap_pixel_buffer_length;
     return 0;
 }
 

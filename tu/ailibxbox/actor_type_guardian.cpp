@@ -55,10 +55,10 @@ bool guardian_check_surge_timer(long actor_index)
   }
 
   bool result = false;
-  if (property == 0 || actor->child_test_times[12] == -1) {
+  if (property == 0 || actor->behavior_check_timer[12] == -1) {
     result = true;
   } else {
-    float elapsed = (float)(long long)(tls_game_time_globals()->time - actor->child_test_times[12]) * tls_game_time_globals()->tick_length;
+    float elapsed = (float)(long long)(tls_game_time_globals()->time - actor->behavior_check_timer[12]) * tls_game_time_globals()->tick_length;
     if (elapsed > property->surge_delay_time)
       result = true;
   }
@@ -91,7 +91,7 @@ short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *s
     prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
     character_guardian_properties *properties = actor_type_guardian_proximity_properties_get(actor->character_index);
     float proximity = properties && properties->proximity_surge_distance > 0.0f ? properties->proximity_surge_distance : actor_type_guardian_default_proximity;
-    if (prop->distance < proximity && prop->awareness >= 2)
+    if (prop->distance < proximity && prop->line_of_sight >= 2)
       result = 154;
   }
   return result;
@@ -101,7 +101,7 @@ short guardian_isolation_surge_get_impulse(long guardian_actor_index, c_behavior
 {
     short result = -1;
     actor_datum *p = datum_get<actor_datum>(tls_actor_data(), guardian_actor_index);
-    if (p->isolation_level > 2 && !guardian_is_surging(guardian_actor_index))
+    if (p->isolation_count > 2 && !guardian_is_surging(guardian_actor_index))
         result = 154;
     return result;
 }
@@ -121,14 +121,14 @@ short guardian_danger_surge_get_impulse(long actor_index, c_behavior_state *)
         else if (danger || projectile_danger) {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = false;
-            actor->path.obstacle_object_index = NONE;
-            actor->path.result_value = 0;
-            actor->path_result_time = 0;
-            actor->path_result_count = 0;
-            actor->path_state = 0;
+            actor->path.ignorable_object_index = NONE;
+            actor->path.ignorable_object_flags_value = 0;
+            actor->path_error_stage = 0;
+            actor->path_error_num_thresholds = 0;
+            actor->path_status = 0;
             actor->destination_orders.clear();
-            if (!fp_ref_equals(actor->firing_position_reference, FP_REF_NONE))
-                actor_discard_firing_position(actor_index, actor->firing_position_reference, 0);
+            if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE))
+                actor_discard_firing_position(actor_index, actor->current_position_index, 0);
         }
     }
     return result;
@@ -152,11 +152,11 @@ static __forceinline void actor_type_guardian_path_clear(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   actor->path.valid = false;
-  actor->path.obstacle_object_index = NONE;
-  actor->path.result_value = 0;
-  actor->path_result_time = 0;
-  actor->path_result_count = 0;
-  actor->path_state = 0;
+  actor->path.ignorable_object_index = NONE;
+  actor->path.ignorable_object_flags_value = 0;
+  actor->path_error_stage = 0;
+  actor->path_error_num_thresholds = 0;
+  actor->path_status = 0;
   actor->destination_orders.clear();
 }
 bool behavior_surge_activate(long actor_index, c_behavior_state *state)
@@ -179,7 +179,7 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *state)
     actor_set_current_firing_position(actor_index, no_firing_position.word);
     actor->flags &= ~0x2000000ul;
     static_cast<s_guardian_surge_behavior_state *>(state)->performed = false;
-    actor->child_test_times[12] = tls_game_time_globals()->time;
+    actor->behavior_check_timer[12] = tls_game_time_globals()->time;
     result = true;
   }
   return result;
@@ -202,7 +202,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
   s_guardian_surge_behavior_state *state = (s_guardian_surge_behavior_state *)behavior_state;
   actor_datum *a = datum_get<actor_datum>(tls_actor_data(), actor_index);
   bool result = true;
-  if (a->uncovering && !state->performed) {
+  if (a->pathfinding_timeslice && !state->performed) {
     float self_radius = 5.0f;
     float target_radius = 3.0f;
     character_guardian_properties *properties = character_definition_guardian_properties_get(a->character_index);
@@ -223,7 +223,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     if (a->target_prop_index != -1) {
       prop_state *p = (prop_state *)prop_state_get_by_index(a->target_prop_index);
       c.influences[c.influence_count].reject = true;
-      c.influences[c.influence_count].position = p->position;
+      c.influences[c.influence_count].position = p->body_position;
       c.influences[c.influence_count].radius = target_radius;
       c.influence_count++;
     }
@@ -238,7 +238,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     }
     if (!fp_ref_equals(ref, FP_REF_NONE)) {
       actor_change_firing_position(actor_index, ref, &position, index, 0, false);
-      a->surge_destination = position.definition->point;
+      a->phase_destination = position.definition->point;
       a->flags |= 0x2000000;
     }
     state->performed = true;

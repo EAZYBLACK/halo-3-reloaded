@@ -93,7 +93,7 @@ private:
     {
         long string_index;
         const utf32 *string;
-        long token;
+        long result;
         long previous_result;
         utf32 character;
         utf32 previous_character;

@@ -70,9 +70,9 @@ public:
 union u_online_file_transfer_data {
     struct {
         s_queued_work_item_status_tracker transfers[16];
-        long transfer_count;
-        long upstream_quota;
-        long transfer_priority;
+        long enumerated_files_count;
+        long highest_priority;
+        long lowest_priority;
     } enumeration;
     struct {
         s_file_reference queued_file;

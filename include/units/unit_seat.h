@@ -70,10 +70,10 @@ struct s_unit_predicted_weapon_state {
 };
 
 struct s_unit_damage_record {
-    unsigned long time;
+    unsigned long game_time_stamp;
     float damage;
-    long object_index;
-    long player_index;
+    long damage_owner_object_index;
+    long damage_owner_player_index;
 };
 
 typedef char unit_seat_listener_interpolation_offset[(offsetof(unit_seat, listener_interpolation) == 0x44) ? 1 : -1];

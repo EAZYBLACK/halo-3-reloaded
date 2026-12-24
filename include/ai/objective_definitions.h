@@ -7,7 +7,7 @@
 struct squads_area_zone_set_entry {
     short type;
     short flags;
-    short firing_positions;
+    short character_flags;
     short zone_index;
     short area_index;
 };

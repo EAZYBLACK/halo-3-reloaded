@@ -22,7 +22,7 @@ __forceinline void c_user_interface_text_parse_manager::unregister_parser(c_game
 {
     for (long parser_index = 0; parser_index < m_count; parser_index++)
     {
-        if (m_parsers[parser_index].parser == parser && m_parsers[parser_index].id == id)
+        if (m_parsers[parser_index].parser == parser && m_parsers[parser_index].screen_index == id)
         {
             m_parsers[parser_index].parser = 0;
             for (long shift_index = parser_index; shift_index < m_count; shift_index++)
@@ -40,7 +40,7 @@ __forceinline bool c_user_interface_text_parse_manager::parse_xml_text(const wch
     c_xml_tag_parser<wchar_t> *parsers[256];
     for (long parser_index = 0; parser_index < m_count; parser_index++)
     {
-        if (m_parsers[parser_index].id == -1 || m_parsers[parser_index].id == id)
+        if (m_parsers[parser_index].screen_index == -1 || m_parsers[parser_index].screen_index == id)
             parsers[count++] = m_parsers[parser_index].parser;
     }
     parser.set_parsers(parsers, count);
@@ -97,7 +97,7 @@ void c_user_interface_text_parse_manager::register_parser(c_game_tag_parser *par
         bool register_parser = true;
         for (long parser_index = 0; parser_index < g_parse_manager.m_count; parser_index++)
         {
-            if (g_parse_manager.m_parsers[parser_index].id == id &&
+            if (g_parse_manager.m_parsers[parser_index].screen_index == id &&
                 wcscmp(g_parse_manager.m_parsers[parser_index].parser->get_tag_text(), parser->get_tag_text()) == 0)
             {
                 register_parser = false;
@@ -117,7 +117,7 @@ void c_user_interface_text_parse_manager::register_parser(c_game_tag_parser *par
             }
             parser_index = g_parse_manager.m_count;
             g_parse_manager.m_parsers[parser_index].parser = parser;
-            g_parse_manager.m_parsers[parser_index].id = id;
+            g_parse_manager.m_parsers[parser_index].screen_index = id;
             parser->set_magic_character(0);
             parser_index = 0; do { if (!flags.test(parser_index)) break; parser_index++; } while ((unsigned long)parser_index < 256);
             wchar_t magic_character = (wchar_t)(parser_index + 0xf7ff);

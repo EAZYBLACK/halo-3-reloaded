@@ -16,22 +16,22 @@ class c_gui_screen_in_progress : public c_gui_screen_widget
 {
 public:
     __forceinline c_gui_screen_in_progress(long name) :
-        c_gui_screen_widget(name), m_title(NONE), m_message(NONE), m_show_progress(false)
+        c_gui_screen_widget(name), m_title(NONE), m_message(NONE), m_loaded_manually(false)
     {
     }
     virtual void update(unsigned long current_milliseconds);
 
     __forceinline void setup(long title, long message) { m_title = title; m_message = message; }
-    __forceinline void set_show_progress(bool show_progress) { m_show_progress = show_progress; }
+    __forceinline void set_show_progress(bool show_progress) { m_loaded_manually = show_progress; }
 
     long m_title;
     long m_message;
     // Progress screens use the flag; rank displays use the whole word.
-    union { long m_second_rank; bool m_show_progress; };
+    union { long m_second_rank; bool m_loaded_manually; };
     long m_second_grade;
 };
 
-typedef char gui_in_progress_show_progress_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_in_progress, m_show_progress) == 0x1a90))) ? 1 : -1];
+typedef char gui_in_progress_show_progress_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_in_progress, m_loaded_manually) == 0x1a90))) ? 1 : -1];
 
 class c_gui_screen_spartan_dialog : public c_gui_screen_widget
 {

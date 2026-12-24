@@ -69,10 +69,10 @@ bool g_particle_instance_type_has_capacity[4];
 
 struct s_particle_impact_effect
 {
-    real_point3d position;
-    real_vector3d normal;
-    real_vector3d direction;
-    c_global_material_type target_material;
+    real_point3d collision_point;
+    real_vector3d collision_forward;
+    real_vector3d collision_normal;
+    c_global_material_type material_type;
 };
 
 // @address 0xa53820 g_effect_pending_pool
@@ -99,14 +99,14 @@ long particle_new_location_from_spawn(unsigned char type, long system_index, s_p
 {
     long result = -1;
     if ((unsigned long)(g_particle_instance_location_data->actual_count + 1) <=
-        g_effect_budget_limits->table->blocks[_particle_instance_location_budget].limits[type].maximum_count) {
+        g_effect_budget_limits->table->blocks[_particle_instance_location_budget].limits[type].budget) {
         long location_index = datum_new(g_particle_instance_location_data);
         s_particle_instance *previous = 0;
         long i = 0;
         s_effect_contrail_location *location = &((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)location_index];
         location->next_index = -1;
-        location->owner_index = system_index;
-        location->first_instance_index = -1;
+        location->parent_system_index = system_index;
+        location->first_light_volume_index = -1;
         location->position = spawn->matrix.position;
         location->direction = spawn->matrix.forward;
         s_light_volume_system_definition *definition = (s_light_volume_system_definition *)
@@ -119,7 +119,7 @@ long particle_new_location_from_spawn(unsigned char type, long system_index, s_p
                     if (previous)
                         previous->next = instance_index;
                     else
-                        location->first_instance_index = instance_index;
+                        location->first_light_volume_index = instance_index;
                     previous = particle_instance_get(instance_index);
                 }
                 ++i;
@@ -138,20 +138,20 @@ long particle_instance_new(unsigned char type, long location, long definition, u
 {
     long result = -1;
     if (((s_data_array *)g_particle_instance_data)->actual_count + 1 <=
-        g_effect_budget_limits->table->blocks[_particle_instance_budget].limits[type].maximum_count) {
+        g_effect_budget_limits->table->blocks[_particle_instance_budget].limits[type].budget) {
         long index = datum_new((s_data_array *)g_particle_instance_data);
         s_particle_instance *instance = particle_instance_get(index);
         instance->location_index = location;
         instance->next = -1;
-        instance->definition_index = definition;
+        instance->definition_block_index = definition;
         instance->flags = 0;
         particle_instance_set_uninitialized(&instance->length);
         particle_instance_set_uninitialized(&instance->offset);
         particle_instance_set_uninitialized(&instance->density);
         particle_instance_set_uninitialized(&instance->profile_length);
-        instance->random_seed = seed;
+        instance->random_seed_starter = seed;
         for (long i = 0; i < 2; ++i)
-            instance->random_values[i] = particle_instance_real_random(&instance->random_seed);
+            instance->random_seed[i] = particle_instance_real_random(&instance->random_seed_starter);
         instance->gpu_index = particle_block_new_contrail_element(type, index);
         if (instance->gpu_index == -1) {
             particle_instance_delete(index);
@@ -201,8 +201,8 @@ extern "C" void particle_delete_location_chain(int index)
     s_effect_contrail_location *datum =
         datum_get<s_effect_contrail_location>(g_particle_instance_location_data, index);
 
-    if (datum->first_instance_index != -1)
-        particle_instance_delete(datum->first_instance_index);
+    if (datum->first_light_volume_index != -1)
+        particle_instance_delete(datum->first_light_volume_index);
     if (datum->next_index != -1)
         particle_delete_location_chain(datum->next_index);
     ::datum_delete((s_data_array *)g_particle_instance_location_data, index);
@@ -325,7 +325,7 @@ extern "C" void particle_submit_gpu_state(s_particle_instance *instance)
     states.dirty = k_contrail_default_dirty_mask;
     contrail_states_set_definition((s_object_14 *)&states,
         (s_definition_14 *)&((c_light_volume_system *)((s_data_array *)g_particle_instance_owner_data)->data)[
-            (unsigned short)((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index].owner_index]);
+            (unsigned short)((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index].parent_system_index]);
     s_effect_contrail_location *location = &((s_effect_contrail_location *)g_particle_instance_location_data->data)[(unsigned short)instance->location_index];
     if (location != states.location) {
         states.location = location;
@@ -358,17 +358,17 @@ extern "C" void particle_handle_impact_effect(c_particle *particle, s_particle_c
     scenario_location_from_point(&location, &particle->m_position);
     if (impact)
     {
-        short target_material_index = impact->target_material.m_index;
+        short target_material_index = impact->material_type.m_index;
         float magnitude = sqrtf(particle->m_velocity.j * particle->m_velocity.j + particle->m_velocity.i * particle->m_velocity.i +
             particle->m_velocity.k * particle->m_velocity.k) - 0.5f;
         float intensity = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
-        const real_vector3d *direction = &impact->direction;
-        const real_vector3d *normal = &impact->normal;
-        material_effect_find_effects(false, &impact->position, source->reference.index,
+        const real_vector3d *direction = &impact->collision_normal;
+        const real_vector3d *normal = &impact->collision_forward;
+        material_effect_find_effects(false, &impact->collision_point, source->reference.index,
             k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _material_effect_collision_small,
             (e_sweetener_size)sweetener_size, material_effect_values);
-        effect_spawn_impact_effects(material_effect_values, &impact->position, normal, direction, &location, 0);
-        game_sound_new_material_effect_sounds(material_effect_values, &impact->position, normal, direction, (const long *)&location, -1, intensity);
+        effect_spawn_impact_effects(material_effect_values, &impact->collision_point, normal, direction, &location, 0);
+        game_sound_new_material_effect_sounds(material_effect_values, &impact->collision_point, normal, direction, (const long *)&location, -1, intensity);
     }
 }
 
@@ -384,7 +384,7 @@ extern "C" void particle_handle_collision_event(const c_particle *particle, long
     const c_particle_location *location = &((c_particle_location *)locations->data)[(emitter->m_location_index & 0xffffUL)];
     const c_particle_system *part = &((c_particle_system *)particles->data)[(location->system_index & 0xffffUL)];
     const s_effect_definition *tag = (const s_effect_definition *)
-        global_tag_instances[datum_index_to_absolute_index(part->m_tag_index)].definition;
+        global_tag_instances[datum_index_to_absolute_index(part->m_definition_index)].definition;
     const c_particle_system_definition *group = &((const s_particle_movement_effect_event *)tag->events.address)[part->m_event_block_index]
         .particle_systems[part->m_particle_system_definition_index];
     const s_particle_collision_effect *def;
@@ -420,12 +420,12 @@ extern "C" void particle_handle_collision_event(const c_particle *particle, long
                         direction = &particle->m_velocity;
                         velocity = &global_identity4x3->up;
                     }
-                    unsigned char flag_a = entry->flag_a;
+                    unsigned char flag_a = entry->primary_scale;
                     float scale_a = zero;
                     float scale_b = zero;
                     if (((1 << flag_a) & 0xffefffff) != 0)
                         scale_a = state_list->get_state_value(flag_a);
-                    unsigned char flag_b = entry->flag_b;
+                    unsigned char flag_b = entry->secondary_scale;
                     if (((1 << flag_b) & 0xffefffff) != 0)
                         scale_b = state_list->get_state_value(flag_b);
                     long effect_storage;

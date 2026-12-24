@@ -9,7 +9,7 @@ public:
     long allocate_bitmap(long width, long height, bool use_compressed_format);
 
 private:
-    s_data_array *m_bitmap_data;
+    s_data_array *m_bitmap_storage_items;
 };
 
 typedef char gui_custom_bitmap_storage_manager_size[(sizeof(void *) != 4 || sizeof(c_gui_custom_bitmap_storage_manager) == 4) ? 1 : -1];

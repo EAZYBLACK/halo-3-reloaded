@@ -50,9 +50,9 @@ class c_tag_resource_cache_controller;
 #include "memory/datum_index_inlines.h"
 
 struct tag_resource_cache_lookup_result {
-    bool optional;
-    s_tag_resource_control_datum_data *data;
-    __forceinline bool is_optional() const { return optional; }
+    bool acquired_access_cache;
+    s_tag_resource_control_datum_data *access_cache;
+    __forceinline bool is_optional() const { return acquired_access_cache; }
 };
 
 struct s_tag_resource_page_reservations
@@ -165,32 +165,32 @@ class c_bit_vector_expression_iterator
 {
 public:
     __forceinline c_bit_vector_expression_iterator(unsigned long bit_count) :
-        m_word_index(-1), m_word_count((bit_count + 31) >> 5), m_word(0)
+        m_current_dword_index(-1), m_dword_count((bit_count + 31) >> 5), m_current_bits_copy(0)
     {
     }
     template<typename t_expression>
     __forceinline bool next(const t_expression &expression, long *bit_index)
     {
-        while (m_word == 0)
+        while (m_current_bits_copy == 0)
         {
-            if (++m_word_index >= m_word_count)
+            if (++m_current_dword_index >= m_dword_count)
                 break;
-            m_word = expression.get_word(m_word_index);
+            m_current_bits_copy = expression.get_word(m_current_dword_index);
         }
         bool result = false;
-        if (m_word_index < m_word_count)
+        if (m_current_dword_index < m_dword_count)
         {
-            unsigned long lowest_bit = m_word & -m_word;
-            m_word = (m_word - 1) & m_word;
+            unsigned long lowest_bit = m_current_bits_copy & -m_current_bits_copy;
+            m_current_bits_copy = (m_current_bits_copy - 1) & m_current_bits_copy;
             result = true;
-            *bit_index = (m_word_index << 5) + 31 - _CountLeadingZeros(lowest_bit & -lowest_bit);
+            *bit_index = (m_current_dword_index << 5) + 31 - _CountLeadingZeros(lowest_bit & -lowest_bit);
         }
         return result;
     }
 private:
-    long m_word_index;
-    long m_word_count;
-    unsigned long m_word;
+    long m_current_dword_index;
+    long m_dword_count;
+    unsigned long m_current_bits_copy;
 };
 
 typedef c_bit_vector_and<c_bit_vector_or<c_bit_vector_operand, c_bit_vector_constant>, c_bit_vector_operand> c_tag_resource_needed_expression;
@@ -273,7 +273,7 @@ void c_cache_file_tag_resource_runtime_manager_storage::allocate(c_basic_buffer<
 
  __forceinline c_tag_resource_control_datum c_tag_resource_cache_controller::get_resource_control_from_handle(long h)
  {
-     return c_tag_resource_control_datum(m_optional_caching_enabled, h, &m_datum_info,
+     return c_tag_resource_control_datum(m_optional_caching_enabled, h, &m_cache_controller,
          datum_get<s_tag_resource_control_datum_data>(m_control_data, h),
          (c_resource_buffer_handler *)m_resource_datum_handler);
  }
@@ -446,7 +446,7 @@ void c_tag_resource_cache_controller::initialize_for_new_map(unsigned long maxim
     m_available.clear();
     m_pending_release.clear();
     m_pending_resources.clear();
-    m_datum_info.initialize_for_new_map(this);
+    m_cache_controller.initialize_for_new_map(this);
     m_usage_frame_index = 0;
     m_prediction_can_occur = 0;
     m_can_load_all_desired_resources = 0;
@@ -608,15 +608,15 @@ static __forceinline tag_resource_cache_lookup_result tag_resource_cache_control
 {
     tag_resource_cache_lookup_result result;
     long salt = handle >> 16;
-    result.optional = tag_resource_cache_control_optional_bit(handle);
-    result.data = &((s_tag_resource_control_datum_data *)controller->m_control_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(handle)];
+    result.acquired_access_cache = tag_resource_cache_control_optional_bit(handle);
+    result.access_cache = &((s_tag_resource_control_datum_data *)controller->m_control_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(handle)];
     return result;
 }
 // @address 0x95eb8 ?all_pages_loaded@c_tag_resource_cache_controller@@AAA_NJ@Z
 bool c_tag_resource_cache_controller::all_pages_loaded(long resource_handle)
 {
     tag_resource_cache_lookup_result resource = tag_resource_cache_control_lookup_resource(this, resource_handle);
-    s_tag_resource_control_datum_data *datum = resource.data;
+    s_tag_resource_control_datum_data *datum = resource.access_cache;
     bool optional = resource.is_optional();
     bool result = true;
     if ((datum->flags & 0x20) != 0) {
@@ -646,7 +646,7 @@ static __forceinline void tag_resource_set_wrapped_flag(c_wrapped_flags *flags, 
 // @address 0x2c4258 tag_resource_cache_update_resource_reservation
 extern "C" void tag_resource_cache_update_resource_reservation(c_tag_resource_cache_controller *controller, long handle)
 {
-    c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, handle, &controller->m_datum_info,
+    c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, handle, &controller->m_cache_controller,
         (s_tag_resource_control_datum_data *)controller->m_control_data->data + (handle & 0xffff),
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
     if (resource.test_flag_5())
@@ -719,7 +719,7 @@ extern "C" s_tag_resource_page_reservations tag_resource_cache_build_resource_ad
 void c_tag_resource_cache_controller::release_resource_page_references(
     long resource_handle, c_tag_resource_address_cache_control_interface *address_cache_control)
 {
-    c_tag_resource_control_datum resource(m_optional_caching_enabled, resource_handle, &m_datum_info,
+    c_tag_resource_control_datum resource(m_optional_caching_enabled, resource_handle, &m_cache_controller,
         (s_tag_resource_control_datum_data *)m_control_data->data + (resource_handle & 0xffff),
         (c_resource_buffer_handler *)m_resource_datum_handler);
     if (resource.deferred())
@@ -760,7 +760,7 @@ void c_tag_resource_cache_controller::update_required_resources(class c_tag_reso
     bool fixed_up = false;
     while (iterator.next()) {
         long resource_handle = iterator.get_index();
-        c_tag_resource_control_datum resource(m_optional_caching_enabled, resource_handle, &m_datum_info,
+        c_tag_resource_control_datum resource(m_optional_caching_enabled, resource_handle, &m_cache_controller,
             (s_tag_resource_control_datum_data *)m_control_data->data + (resource_handle & 0xffff),
             (c_resource_buffer_handler *)m_resource_datum_handler);
         if (resource.always_required())
@@ -812,7 +812,7 @@ static __forceinline c_tag_resource_control_datum tag_resource_cache_control_get
     c_tag_resource_cache_controller *const &controller, const long &handle)
 {
     s_tag_resource_control_datum_data *datum = &((s_tag_resource_control_datum_data *)controller->m_control_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(handle)];
-    return c_tag_resource_control_datum(controller->m_optional_caching_enabled, handle, &controller->m_datum_info,
+    return c_tag_resource_control_datum(controller->m_optional_caching_enabled, handle, &controller->m_cache_controller,
         datum, (c_resource_buffer_handler *)controller->m_resource_datum_handler);
 }
 static __forceinline void tag_resource_cache_control_unpin_resource_pages(c_tag_resource_cache_controller *controller, long handle)
@@ -914,7 +914,7 @@ bool c_tag_resource_cache_controller::resource_rebuild_references(long resource_
     if (resource_handle != -1) {
         bool cache_enabled = m_optional_caching_enabled;
         s_tag_resource_control_datum_data *datum_data = (s_tag_resource_control_datum_data *)m_control_data->data + (resource_handle & 0xffff);
-        c_tag_resource_control_datum resource(cache_enabled, resource_handle, &m_datum_info, datum_data,
+        c_tag_resource_control_datum resource(cache_enabled, resource_handle, &m_cache_controller, datum_data,
             (c_resource_buffer_handler *)m_resource_datum_handler);
         if (datum_data->state == 2) {
             if (datum_data->flags & 0x20)
@@ -959,7 +959,7 @@ static __forceinline bool tag_resource_cache_register_resource(
 // @address 0x95fd8 ?resource_update_state_to_valid@c_tag_resource_cache_controller@@AAAXJ@Z
 void c_tag_resource_cache_controller::resource_update_state_to_valid(long resource_handle)
 {
-    c_tag_resource_control_datum resource(m_optional_caching_enabled, resource_handle, &m_datum_info,
+    c_tag_resource_control_datum resource(m_optional_caching_enabled, resource_handle, &m_cache_controller,
         (s_tag_resource_control_datum_data *)m_control_data->data + (resource_handle & 0xffff),
         (c_resource_buffer_handler *)m_resource_datum_handler);
     if ((resource.resource_datum->flags & 1) != 0)
@@ -987,7 +987,7 @@ static __forceinline bool tag_resource_cache_control_valid_state(const c_tag_res
 extern "C" void tag_resource_cache_update_resource_address(c_tag_resource_cache_controller *controller, bool required, long resource_handle,
     bool *fixed_up, c_tag_resource_address_cache_control_interface *address_cache_control)
 {
-    c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, resource_handle, &controller->m_datum_info,
+    c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, resource_handle, &controller->m_cache_controller,
         (s_tag_resource_control_datum_data *)controller->m_control_data->data + (resource_handle & 0xffff),
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
     if (required)

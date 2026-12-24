@@ -96,18 +96,18 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     long desired_capacity = maximum(1L, network_bandwidth_get_estimated_desired_machine_capacity_of_bandwidth(bandwidth));
     long maximum_capacity = maximum(1L, network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(bandwidth));
     if (peer_index == membership->host_peer_index())
-        score += weights->local_host;
+        score += weights->host_bonus;
     *peer_connection_count = (unsigned char)count_bits<long>(connectivity_mask);
     score += MAX(0, *peer_connection_count - 1) * weights->connectivity;
     if (connectivity_mask == valid_peer_mask)
         *connected_peer_mask |= peer_flag;
     long bounded_desired_hostable_peers = MAX(MIN(desired_capacity, maximum_peer_count), 1);
-    score += (bounded_desired_hostable_peers - 1) * weights->peer_capacity;
-    score += (maximum_capacity - 1) * weights->machine_capacity;
-    score += (MAX(desired_capacity, 1) - 1) * weights->player_capacity;
+    score += (bounded_desired_hostable_peers - 1) * weights->desired_hostable_peers_multiplier;
+    score += (maximum_capacity - 1) * weights->maximum_hostable_peers_multiplier;
+    score += (MAX(desired_capacity, 1) - 1) * weights->unbounded_hostable_peers_multiplier;
     long bandwidth_capacity = bandwidth / g_network_configuration.observer.bandwidth_per_player;
     long bounded_bandwidth_hostable_peers = MAX(MIN(bandwidth_capacity, maximum_peer_count), 1);
-    score += (MAX(bounded_bandwidth_hostable_peers, 1) - 1) * weights->bandwidth_capacity;
+    score += (MAX(bounded_bandwidth_hostable_peers, 1) - 1) * weights->synchronous_hostable_peers_multiplier;
     unsigned long latency_score = configuration->latency_scores[MIN(latency_bucket, 19)];
     score += latency_score * weights->latency;
     if (session->does_peer_have_gamestate(peer_index))
@@ -119,11 +119,11 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     if (bandwidth == 0)
         *all_peers_connected = false;
     if (peer->properties.has_hard_drive)
-        score += weights->flagged;
+        score += weights->hard_drive_bonus;
     long player_count_score = MAX(0, configuration->player_count_scores[peer->player_count] - 1);
-    score += player_count_score * weights->player_count;
-    score += latency_tier * weights->quality_tier;
-    score += quality_tier * weights->latency_tier;
+    score += player_count_score * weights->local_user_table_multiplier;
+    score += latency_tier * weights->host_rating_multiplier;
+    score += quality_tier * weights->connectivity_rating_multiplier;
     return score;
 }
 
@@ -132,17 +132,17 @@ static __forceinline void network_session_host_log_score_key(const s_bandwidth_h
 {
     unsigned long score_key[12];
     score_key[0] = weights->connectivity * 15;
-    score_key[1] = weights->local_host;
-    score_key[2] = weights->peer_capacity * 15;
-    score_key[3] = weights->machine_capacity * 15;
-    score_key[4] = weights->player_capacity * 15;
+    score_key[1] = weights->host_bonus;
+    score_key[2] = weights->desired_hostable_peers_multiplier * 15;
+    score_key[3] = weights->maximum_hostable_peers_multiplier * 15;
+    score_key[4] = weights->unbounded_hostable_peers_multiplier * 15;
     score_key[5] = weights->latency * 15;
     score_key[6] = weights->gamestate;
     score_key[7] = weights->open_nat;
-    score_key[8] = weights->flagged;
-    score_key[9] = weights->player_count * 3;
-    score_key[10] = weights->quality_tier * 7;
-    score_key[11] = weights->latency_tier * 7;
+    score_key[8] = weights->hard_drive_bonus;
+    score_key[9] = weights->local_user_table_multiplier * 3;
+    score_key[10] = weights->host_rating_multiplier * 7;
+    score_key[11] = weights->connectivity_rating_multiplier * 7;
     long total = 0;
     total += peer_scores[0] + peer_scores[1] + peer_scores[2] + peer_scores[3];
     total += peer_scores[4] + peer_scores[5] + peer_scores[6] + peer_scores[7];
@@ -223,7 +223,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         if (bots_need_keeper && peer_index != membership->host_peer_index() && !port_peer_keeps_bots_as_host(this, peer_index))
             continue;
 #endif
-        long observer_channel_index = membership->m_peer_channels[peer_index].observer_channel_index;
+        long observer_channel_index = membership->m_local_peer_state[peer_index].observer_channel_index;
         if (observer_channel_index != NONE && m_observer->m_channel_observers[observer_channel_index].state != 7)
             continue;
         if (!network_session_host_peer_connection_ready(membership, peer_index))
@@ -443,7 +443,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         long current_host_peer_index = membership->host_peer_index();
         if (host_preference == _host_preference_lobby)
         {
-            unsigned long weight = configuration->host_preference_weights[0].latency_tier;
+            unsigned long weight = configuration->host_preference_weights[0].connectivity_rating_multiplier;
             unsigned long current_score = peer_scores[current_host_peer_index] & (weight * 7);
             unsigned long host_score = peer_scores[host_peer_index] & (weight * 7);
             if (host_score <= current_score)
@@ -451,8 +451,8 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         }
         else
         {
-            unsigned long capacity_weight = configuration->host_preference_weights[host_preference].peer_capacity;
-            unsigned long tier_weight = configuration->host_preference_weights[host_preference].quality_tier;
+            unsigned long capacity_weight = configuration->host_preference_weights[host_preference].desired_hostable_peers_multiplier;
+            unsigned long tier_weight = configuration->host_preference_weights[host_preference].host_rating_multiplier;
             long capacity_threshold;
             long tier_threshold;
             if (host_preference == _host_preference_matchmaking)

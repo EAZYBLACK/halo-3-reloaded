@@ -8,23 +8,23 @@
 
 struct s_cache_file_resource_handle_pair
 {
-    short first;
-    short second;
-    long first_fixup_value;
-    long second_fixup_value;
-    short first_shared_page;
-    short second_shared_page;
+    short pageable_file_location_index;
+    short optional_file_location_index;
+    long pageable_location_offset;
+    long optional_location_offset;
+    short pageable_sublocation_table_index;
+    short optional_sublocation_table_index;
 };
 struct s_cache_file_span
 {
-    unsigned long start;
+    unsigned long offset;
     unsigned long size;
 };
 // A shared page: its total size (the runtime address once the page is resident) and its 16-byte subpage table.
 struct s_cache_file_resource_shared_page
 {
-    long size;
-    c_typed_tag_block<s_cache_file_span> subpages;
+    long total_memory_size;
+    c_typed_tag_block<s_cache_file_span> stream_locations;
 };
 struct s_cache_file_resource_fixed_array
 {

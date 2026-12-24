@@ -3,9 +3,9 @@
 
 struct s_havok_runtime_pool_bucket_usage
 {
-    long page_count;
-    long allocation_count;
-    long allocation_size;
+    long bucket_size;
+    long total_elements;
+    long elements_in_use;
 };
 
 struct s_havok_pool_memory_usage

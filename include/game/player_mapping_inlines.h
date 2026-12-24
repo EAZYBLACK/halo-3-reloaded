@@ -8,7 +8,7 @@ static __forceinline long player_index_from_user_index_render(long user_index)
 {
     long result = -1;
     if (user_index != -1)
-        result = tls_player_mapping_globals()->player_indices[user_index];
+        result = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     return result;
 }
 

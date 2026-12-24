@@ -59,32 +59,32 @@
 // @address 0x37e3b8 ?cloth_get_is_transparent@@YA_NJ@Z
 // @address 0x34b940 ?widget_delete_type_datum@@YAXJJ_N@Z
 
-struct s_cloth_sim_vertex { real_point3d position; real_point3d previous_position; unsigned long normal; };
+struct s_cloth_sim_vertex { real_point3d position; real_point3d last_position; unsigned long normal; };
 struct s_cloth_attachment {
     short vertex_index;
     short marker_index;
 };
 struct s_cloth_datum {
     s_datum_header header;
-    long tag_index;
+    long definition_index;
     long object_index;
-    float field_c;
-    real_point3d sorting_position;
-    float speed;
+    float time_accumulator;
+    real_point3d last_attached_object_position;
+    float object_velocity;
     s_cloth_sim_vertex vertices[121];
-    c_static_flags<120> attached_vertices;
+    c_static_flags<120> attached_flags;
     s_cloth_attachment attachments[6];
     short attachment_count;
-    short attached_edge_indices[1210];
-    unsigned char attached_edges_initialized;
-    short attached_edge_count;
+    short attached_links[1210];
+    unsigned char attachment_links_initialized;
+    short attached_link_count;
     long last_update;
 };
 typedef char cloth_layout_assert_1[(sizeof(s_cloth_datum) == 0x1704) ? 1 : -1];
 typedef char cloth_layout_assert_2[(offsetof(s_cloth_datum, vertices) == 0x20) ? 1 : -1];
-typedef char cloth_layout_assert_3[(offsetof(s_cloth_datum, attached_vertices) == 0xd5c) ? 1 : -1];
-typedef char cloth_layout_assert_4[(offsetof(s_cloth_datum, attached_edge_indices) == 0xd86) ? 1 : -1];
-typedef char cloth_layout_assert_5[(offsetof(s_cloth_datum, attached_edge_count) == 0x16fc) ? 1 : -1];
+typedef char cloth_layout_assert_3[(offsetof(s_cloth_datum, attached_flags) == 0xd5c) ? 1 : -1];
+typedef char cloth_layout_assert_4[(offsetof(s_cloth_datum, attached_links) == 0xd86) ? 1 : -1];
+typedef char cloth_layout_assert_5[(offsetof(s_cloth_datum, attached_link_count) == 0x16fc) ? 1 : -1];
 typedef char cloth_layout_assert_6[(offsetof(s_cloth_definition, collision_spheres) == 0x28) ? 1 : -1];
 typedef char cloth_layout_assert_7[(offsetof(s_cloth_definition, iteration_base) == 0x36) ? 1 : -1];
 typedef char cloth_layout_assert_8[(offsetof(s_cloth_definition, vertices) == 0x64) ? 1 : -1];
@@ -154,12 +154,12 @@ void cloth_render_debug(long object_index, long cloth_index)
 void cloth_render_opaque(long cloth_index, long p1)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     long render_state = object_get_cached_render_state(cloth->object_index);
     if (render_state != -1 && definition->render_method.index != -1)
     {
         s_shader_extern_info *extern_info = &datum_get<s_visibility_cached_object_render_state>(g_cached_object_render_states,
-            render_state)->shader_info;
+            render_state)->render_info;
         rasterizer_vertex_world vertices[726];
         for (long pass = 0; pass < 2; pass++)
         {
@@ -174,7 +174,7 @@ void cloth_render_opaque(long cloth_index, long p1)
                 long vertex_index = *TAG_BLOCK_GET_ELEMENT(&definition->indices, i, short);
                 s_cloth_sim_vertex *sim_vertex = &cloth->vertices[vertex_index];
                 vertices[i].position = sim_vertex->position;
-                vertices[i].texcoord = TAG_BLOCK_GET_ELEMENT(&definition->vertices, vertex_index, s_cloth_definition_vertex)->texcoord;
+                vertices[i].texcoord = TAG_BLOCK_GET_ELEMENT(&definition->vertices, vertex_index, s_cloth_definition_vertex)->uvs;
                 vertices[i].normal = sim_vertex->normal;
                 vertices[i].tangent = rasterizer_pack_vector_dhenn3(&global_forward3d->i);
                 vertices[i].binormal = rasterizer_pack_vector_dhenn3(&axis.i);
@@ -189,7 +189,7 @@ bool cloth_get_is_transparent(long cloth_index)
 {
     bool result = false;
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     if (definition->render_method.index != -1)
         result = c_render_method::get_is_transparent(definition->render_method.index);
     return result;
@@ -205,7 +205,7 @@ void cloth_render_transparent(const void *user_data, long cloth_index)
 void cloth_get_sorting_position(long cloth_index, real_point3d *position, s_location *location, long *object_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    *position = cloth->sorting_position;
+    *position = cloth->last_attached_object_position;
     *object_index = cloth->object_index;
     object_get_location(cloth->object_index, location);
 }
@@ -277,7 +277,7 @@ static __forceinline float cloth_normalize(real_point3d *v)
 void cloth_calculate_normals(long cloth_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     real_point3d normals[122];
     memset(normals, 0, definition->vertices.count * sizeof(real_point3d));
     for (long i = 0; i < definition->indices.count; i += 3)
@@ -360,7 +360,7 @@ void t_restricted_allocation_manager<3,
 static __forceinline bool cloth_user_is_active(long user)
 {
     bool result = false;
-    if (user != -1) result = player_mapping_globals->player_indices[user] != -1;
+    if (user != -1) result = player_mapping_globals->output_user_player_mapping[user] != -1;
     return result;
 }
 static __forceinline float cloth_distance(const real_point3d *a, const real_point3d *b)
@@ -388,7 +388,7 @@ extern "C" bool cloth_is_update_due(long index)
             bool cinematic = false;
             if (cinematic_globals)
                 cinematic = cinematic_globals->in_progress;
-            if (!cinematic && state->speed == 0.0f) {
+            if (!cinematic && state->object_velocity == 0.0f) {
                 float distance = 3.402823466e+38f;
                 for (long user = 0; user < 4; ++user) {
                     if (cloth_user_is_active(user)) {
@@ -398,9 +398,9 @@ extern "C" bool cloth_is_update_due(long index)
                         camera.x = director->get_director()->m_last_observer_command.focus_position.x + offset * director->get_director()->m_last_observer_command.forward.i;
                         camera.y = director->get_director()->m_last_observer_command.focus_position.y + offset * director->get_director()->m_last_observer_command.forward.j;
                         camera.z = director->get_director()->m_last_observer_command.focus_position.z + offset * director->get_director()->m_last_observer_command.forward.k;
-                        float scale = observer_get_globals()->blocks[user].camera_result.field_of_view_scale;
-                        if (cloth_distance(&cloth->sorting_position, &camera) * scale < distance)
-                            distance = cloth_distance(&cloth->sorting_position, &camera) * scale;
+                        float scale = observer_get_globals()->observers[user].camera_result.field_of_view_scale;
+                        if (cloth_distance(&cloth->last_attached_object_position, &camera) * scale < distance)
+                            distance = cloth_distance(&cloth->last_attached_object_position, &camera) * scale;
                     }
                 }
                 if (distance > 20.0f)
@@ -424,7 +424,7 @@ static __forceinline float cloth_collision_minimum_distance_squared() { return c
 void cloth_collide(long cloth_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     if (definition->collision_spheres.count > 0) {
         bool valid[16];
         object_marker markers[8];
@@ -485,7 +485,7 @@ static __forceinline float cloth_enforce_distance_squared3d(const real_point3d *
 }
 static __forceinline void cloth_enforce_attach_vertex(s_cloth_datum *cloth, long vertex_index)
 {
-    cloth->attached_vertices.m_storage[vertex_index >> 5] |= 1 << (vertex_index & 31);
+    cloth->attached_flags.m_storage[vertex_index >> 5] |= 1 << (vertex_index & 31);
 }
 // @address 0x37f350 ?cloth_enforce_attachments@@YAXJ@Z
 void __cdecl cloth_enforce_attachments(long cloth_index)
@@ -537,25 +537,25 @@ void __cdecl cloth_enforce_attachments(long cloth_index)
     long il_slot_43 = cloth_index;
     long il_slot_44 = cloth_index;
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     real_point3d center;
     float radius;
     object_get_bounding_sphere(cloth->object_index, &center, &radius);
-    if (cloth_enforce_distance_squared3d(&center, &cloth->sorting_position) > 0.4f * 0.4f)
+    if (cloth_enforce_distance_squared3d(&center, &cloth->last_attached_object_position) > 0.4f * 0.4f)
     {
         real_vector3d delta;
-        vector_from_points3d(&cloth->sorting_position, &center, &delta);
+        vector_from_points3d(&cloth->last_attached_object_position, &center, &delta);
         for (long i = 0; i < definition->vertices.count; i++)
         {
             point_from_line3d(&cloth->vertices[i].position, &delta, 1.0f, &cloth->vertices[i].position);
-            cloth->vertices[i].previous_position = cloth->vertices[i].position;
+            cloth->vertices[i].last_position = cloth->vertices[i].position;
         }
     }
     real_vector3d velocity;
     object_get_velocities(cloth->object_index, &velocity, 0);
     float speed = magnitude3d(&velocity);
-    cloth->speed = speed;
-    cloth->sorting_position = center;
+    cloth->object_velocity = speed;
+    cloth->last_attached_object_position = center;
     for (long i = 0; i < cloth->attachment_count; i++)
     {
         s_cloth_attachment *attachment = &cloth->attachments[i];
@@ -572,23 +572,23 @@ void __cdecl cloth_enforce_attachments(long cloth_index)
             cloth_enforce_attach_vertex(cloth, attachment->vertex_index);
         }
     }
-    if (!cloth->attached_edges_initialized)
+    if (!cloth->attachment_links_initialized)
     {
-        cloth->attached_edge_count = 0;
+        cloth->attached_link_count = 0;
         for (long i = 0; i < definition->attachment_edges.count; i++)
         {
             s_cloth_attachment_edge *edge = TAG_BLOCK_GET_ELEMENT(&definition->attachment_edges, i, s_cloth_attachment_edge);
             short vertex_a = edge->vertex_index_a;
             short vertex_b = edge->vertex_index_b;
-            if (cloth->attached_edge_count < 1210 &&
-                (cloth->attached_vertices.test(vertex_a) || cloth->attached_vertices.test(vertex_b)))
+            if (cloth->attached_link_count < 1210 &&
+                (cloth->attached_flags.test(vertex_a) || cloth->attached_flags.test(vertex_b)))
             {
-                long edge_index = cloth->attached_edge_count;
-                cloth->attached_edge_count++;
-                cloth->attached_edge_indices[edge_index] = (short)i;
+                long edge_index = cloth->attached_link_count;
+                cloth->attached_link_count++;
+                cloth->attached_links[edge_index] = (short)i;
             }
         }
-        cloth->attached_edges_initialized = true;
+        cloth->attachment_links_initialized = true;
     }
 }
 
@@ -598,15 +598,15 @@ void __cdecl cloth_enforce_attachments(long cloth_index)
 void __cdecl cloth_reset_flag_to_default_positions(long cloth_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     for (long i = 0; i < definition->vertices.count; i++) {
         s_cloth_sim_vertex *vertex = &cloth->vertices[i];
         s_cloth_definition_vertex *vertex_definition = TAG_BLOCK_GET_ELEMENT(&definition->vertices, i, s_cloth_definition_vertex);
-        vertex->position = vertex_definition->position;
-        vertex->previous_position = vertex->position;
+        vertex->position = vertex_definition->initial_position;
+        vertex->last_position = vertex->position;
         vertex->normal = rasterizer_pack_vector_dhenn3(&global_left3d->i);
     }
-    cloth->sorting_position = *global_origin3d;
+    cloth->last_attached_object_position = *global_origin3d;
     cloth_enforce_attachments(cloth_index);
 }
 
@@ -620,17 +620,17 @@ long __cdecl cloth_new(long tag_index, long object_index, real_matrix4x3 *)
         if (cloth_index != -1)
         {
             s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-            cloth->tag_index = tag_index;
-            cloth->field_c = 0.0f;
+            cloth->definition_index = tag_index;
+            cloth->time_accumulator = 0.0f;
             cloth->object_index = object_index;
-            cloth->attached_edges_initialized = 0;
+            cloth->attachment_links_initialized = 0;
             cloth->last_update = -1;
             s_cloth_datum *setup_cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
             bool success = cloth_setup_attachments(cloth_index);
             if (success)
             {
                 cloth_reset_flag_to_default_positions(cloth_index);
-                setup_cloth->attached_vertices.clear();
+                setup_cloth->attached_flags.clear();
                 cloth_enforce_attachments(cloth_index);
                 unsigned long count = 5;
                 do
@@ -699,8 +699,8 @@ static const float cloth_relax_five = 5.0f;
 void cloth_constrain_positions_relaxation(long cloth_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
-    long iteration_count = (long)(cloth->speed * cloth_relax_five + (float)definition->iteration_base);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
+    long iteration_count = (long)(cloth->object_velocity * cloth_relax_five + (float)definition->iteration_base);
     long total_iterations = 0;
     iteration_count = PIN(iteration_count, 1, 15);
     long iteration = 0;
@@ -711,10 +711,10 @@ void cloth_constrain_positions_relaxation(long cloth_index)
             float max_correction = cloth_collision_zero;
             cloth_enforce_attachments(cloth_index);
             long stretch_index = 0;
-            if (cloth->attached_edge_count > 0)
+            if (cloth->attached_link_count > 0)
             {
-                short *pair = cloth->attached_edge_indices;
-                for (; stretch_index < cloth->attached_edge_count; stretch_index++, pair++)
+                short *pair = cloth->attached_links;
+                for (; stretch_index < cloth->attached_link_count; stretch_index++, pair++)
                 {
                     s_cloth_attachment_edge *constraint = TAG_BLOCK_GET_ELEMENT(&definition->attachment_edges, *pair, s_cloth_attachment_edge);
                     s_cloth_sim_vertex *vertex_a = &cloth->vertices[constraint->vertex_index_a];
@@ -733,13 +733,13 @@ void cloth_constrain_positions_relaxation(long cloth_index)
                     dy *= scale;
                     dz *= scale;
                     if (((1 << (constraint->vertex_index_a & 31))
-                            & cloth->attached_vertices.m_storage[constraint->vertex_index_a >> 5]) == 0)
+                            & cloth->attached_flags.m_storage[constraint->vertex_index_a >> 5]) == 0)
                     {
                         vertex_a->position.x += dx;
                         vertex_a->position.y += dy;
                         vertex_a->position.z += dz;
                         if (((1 << (constraint->vertex_index_b & 31))
-                            & cloth->attached_vertices.m_storage[constraint->vertex_index_b >> 5]) != 0)
+                            & cloth->attached_flags.m_storage[constraint->vertex_index_b >> 5]) != 0)
                         {
                             vertex_a->position.x += dx;
                             vertex_a->position.y += dy;
@@ -747,13 +747,13 @@ void cloth_constrain_positions_relaxation(long cloth_index)
                         }
                     }
                     if (((1 << (constraint->vertex_index_b & 31))
-                            & cloth->attached_vertices.m_storage[constraint->vertex_index_b >> 5]) == 0)
+                            & cloth->attached_flags.m_storage[constraint->vertex_index_b >> 5]) == 0)
                     {
                         vertex_b->position.x -= dx;
                         vertex_b->position.y -= dy;
                         vertex_b->position.z -= dz;
                         if (((1 << (constraint->vertex_index_a & 31))
-                            & cloth->attached_vertices.m_storage[constraint->vertex_index_a >> 5]) != 0)
+                            & cloth->attached_flags.m_storage[constraint->vertex_index_a >> 5]) != 0)
                         {
                             vertex_b->position.x -= dx;
                             vertex_b->position.y -= dy;
@@ -833,7 +833,7 @@ void cloth_update(float dt)
 bool cloth_setup_attachments(long cloth_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     long marker_indices[k_maximum_cloth_attachments] = { 0, 1, 2, 3 };
     object_marker markers[k_maximum_cloth_attachments];
     cloth->attachment_count = object_get_markers_by_string_id(
@@ -950,13 +950,13 @@ void cloth_update_wind(real_point3d *point, real_vector3d *vector, bool update)
 void __cdecl cloth_update_positions_verlet(long cloth_index)
 {
     s_cloth_datum *cloth = datum_get<s_cloth_datum>(g_cloth_data, cloth_index);
-    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->tag_index);
+    s_cloth_definition *definition = TAG_GET('clwd', s_cloth_definition, cloth->definition_index);
     float maximum_speed = 1.5f;
     real_vector3d wind;
     cloth_update_wind(&cloth->vertices[0].position, &wind, true);
     float wind_scale = definition->wind_scale;
     scale_vector3d(&wind, wind_scale, &wind);
-    if (cloth->speed < maximum_speed)
+    if (cloth->object_velocity < maximum_speed)
     {
         float drag = -definition->weight * 9.78f * 0.328084f / (float)game_time_globals->ticks_per_second / 32.0f;
         real_vector3d gravity;
@@ -968,12 +968,12 @@ void __cdecl cloth_update_positions_verlet(long cloth_index)
         {
             s_cloth_sim_vertex *vertex = &cloth->vertices[vertex_index];
             real_vector3d vertex_wind = wind;
-            if (!cloth->attached_vertices.test(vertex_index))
+            if (!cloth->attached_flags.test(vertex_index))
             {
                 real_vector3d position;
                 memcpy(&position, &vertex->position, sizeof(position));
                 real_vector3d previous;
-                memcpy(&previous, &vertex->previous_position, sizeof(previous));
+                memcpy(&previous, &vertex->last_position, sizeof(previous));
                 scale_vector3d(&position, position_scale, &position);
                 scale_vector3d(&previous, previous_scale, &previous);
                 subtract_vectors3d(&position, &previous, &position);
@@ -986,7 +986,7 @@ void __cdecl cloth_update_positions_verlet(long cloth_index)
                 scale_vector3d(&perpendicular, definition->wind_flappiness_scale, &perpendicular);
                 subtract_vectors3d(&vertex_wind, &perpendicular, &vertex_wind);
                 add_vectors3d(&position, &vertex_wind, &position);
-                vertex->previous_position = vertex->position;
+                vertex->last_position = vertex->position;
                 memcpy(&vertex->position, &position, sizeof(vertex->position));
             }
         }
@@ -996,7 +996,7 @@ void __cdecl cloth_update_positions_verlet(long cloth_index)
         for (long vertex_index = 0; vertex_index < definition->vertices.count; vertex_index++)
         {
             s_cloth_sim_vertex *vertex = &cloth->vertices[vertex_index];
-            vertex->previous_position = vertex->position;
+            vertex->last_position = vertex->position;
         }
     }
 }

@@ -41,12 +41,12 @@ struct chud_table_row
 struct chud_shader_pair { s_tag_reference vertex_shader; s_tag_reference pixel_shader; };
 struct player_training_chud_entry
 {
-    long text;
-    unsigned short delay;
-    unsigned short completion_count;
-    unsigned short ticks;
+    long display_string;
+    unsigned short maximum_display_time;
+    unsigned short display_count;
+    unsigned short disappear_delay;
     unsigned short delay_seconds;
-    float seconds;
+    float display_delay;
     unsigned short flags;
 };
 
@@ -73,7 +73,7 @@ struct s_chud_globals_definition
     s_tag_reference directional_damage_microtexture;
     float directional_damage_microtexture_scale;
     float blip_radius[6];
-    s_tag_reference blip_shape;
+    s_tag_reference blip_texture_reference;
     s_tag_reference grunt_birthday_party_effect;
     s_tag_reference cinematic_strip_resource;
     s_tag_reference cinematic_strip_bitmap;
@@ -94,7 +94,7 @@ typedef char chud_globals_definition_size[(sizeof(s_chud_globals_definition) == 
 
 typedef char chud_globals_emblem_offset[(offsetof(s_chud_globals_definition, metagame_emblems) + offsetof(s_tag_reference, index) == 0x48) ? 1 : -1];
 typedef char chud_globals_blip_radius_offset[(offsetof(s_chud_globals_definition, blip_radius) == 0x98) ? 1 : -1];
-typedef char chud_globals_blip_shape_offset[(offsetof(s_chud_globals_definition, blip_shape) + offsetof(s_tag_reference, index) == 0xbc) ? 1 : -1];
+typedef char chud_globals_blip_shape_offset[(offsetof(s_chud_globals_definition, blip_texture_reference) + offsetof(s_tag_reference, index) == 0xbc) ? 1 : -1];
 typedef char chud_row_navpoint_arrow_offset[(offsetof(chud_table_row, navpoint_arrow_bitmap) + offsetof(s_tag_reference, index) == 0x108) ? 1 : -1];
 typedef char chud_row_navpoint_offset[(offsetof(chud_table_row, navpoint_bitmap) + offsetof(s_tag_reference, index) == 0x118) ? 1 : -1];
 typedef char chud_row_medals_offset[(offsetof(chud_table_row, medals) == 0x17c) ? 1 : -1];

@@ -66,9 +66,9 @@
 
 
 struct s_vehicle_phase_motor_state : c_motor_program_state {
-    bool active;
-    short duration;
-    real_point3d position;
+    bool initialized;
+    short phase_ticks;
+    real_point3d phase_destination;
 };
 
 #include "game/game_time_access.h"
@@ -82,8 +82,8 @@ struct s_vehicle_phase_motor_state : c_motor_program_state {
 
 /* the block at datum + motor_program_state.offset */
 struct s_vehicle_motor_state : c_motor_program_state {
-    unsigned short animation_state;
-    union { unsigned char surge_active; bool reset_throttle; };
+    unsigned short vehicle_state;
+    union { unsigned char surge_active; bool frozen; };
 };
 
 
@@ -116,7 +116,7 @@ struct s_vehicle_close_motor : c_motor_program_state {
 #include "tag_files/tag_groups.h"
 static __forceinline s_vehicle_motor_state *vehicle_motor_program_state_get(vehicle_datum *datum)
 {
-    return (s_vehicle_motor_state *)((char *)datum + datum->unit.motor_program.offset);
+    return (s_vehicle_motor_state *)((char *)datum + datum->unit.motor_state.offset);
 }
 
 static __forceinline long vehicle_motor_program_seconds_to_ticks(float seconds)
@@ -134,7 +134,7 @@ e_motor_result vehicle_surge_submit(long object_index, const c_motor_request *re
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
             vehicle_motor_program_state_get(datum)->surge_active = true;
-            task->duration = vehicle_motor_program_seconds_to_ticks(request->m_surge.time);
+            task->timer_unsigned = vehicle_motor_program_seconds_to_ticks(request->m_surge.time);
             result = 2;
         }
     }
@@ -146,12 +146,12 @@ bool vehicle_surge_update(long object_index, c_motor_task *motor_task)
 {
     vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
     datum->unit.control_flags |= 0x2000;
-    short remaining = (short)(motor_task->duration - 1);
+    short remaining = (short)(motor_task->timer_unsigned - 1);
     if (remaining >= 0) {
-        motor_task->duration = remaining;
+        motor_task->timer_unsigned = remaining;
         return true;
     }
-    motor_task->duration = remaining;
+    motor_task->timer_unsigned = remaining;
     return false;
 }
 
@@ -172,12 +172,12 @@ e_motor_result unit_phase_submit(long object_index, const c_motor_request *reque
         c_motor_task *task = motor_task_new(object_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
-            s_vehicle_phase_motor_state *state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_program.offset);
+            s_vehicle_phase_motor_state *state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_state.offset);
             if (state->set_program(object_index, _motor_program_phase)) {
-                state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_program.offset);
-                state->duration = (short)vehicle_motor_program_seconds_to_ticks(request->m_phase.time);
-                state->position = request->m_phase.destination;
-                state->active = true;
+                state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_state.offset);
+                state->phase_ticks = (short)vehicle_motor_program_seconds_to_ticks(request->m_phase.time);
+                state->phase_destination = request->m_phase.destination;
+                state->initialized = true;
             }
             result = 2;
         }
@@ -219,7 +219,7 @@ e_motor_result vehicle_close_submit(long object_index, const c_motor_request *mo
     const c_motor_request *request = (const c_motor_request *)motor_request;
     e_motor_result result = _motor_result_none;
     s_vehicle_close_object *object = vehicle_close_object_get(object_index);
-    s_vehicle_close_motor *state = (s_vehicle_close_motor *)((char *)object + object->unit.motor_program.offset);
+    s_vehicle_close_motor *state = (s_vehicle_close_motor *)((char *)object + object->unit.motor_state.offset);
     if (state->closed == 1) {
         result = _motor_immediate;
     } else if (motor_task_recursive_start_animation(object_index, _motor_task_close, (e_action)request->action, 97, request->force())) {
@@ -249,7 +249,7 @@ e_motor_result vehicle_animation_task_submit(long object_index, const c_motor_re
 {
     const c_motor_request *request = (const c_motor_request *)motor_request;
     bool force = request->force();
-    long mode = request->m_animation.mode;
+    long mode = request->m_animation.mode_name;
     float interpolation_time = request->m_animation.interpolation;
     long impulse = request->m_animation.animation;
     long action = request->action;
@@ -259,7 +259,7 @@ e_motor_result vehicle_animation_task_submit(long object_index, const c_motor_re
     if (motor_task_start_animation(object_index, _motor_task_animation, (e_action)action, impulse, mode, _unit_weapon_config_none, 0,
         interpolation_time, force)) {
         result = _motor_persistent;
-        state->animation_state = 4;
+        state->vehicle_state = 4;
     }
     return result;
 }
@@ -268,7 +268,7 @@ e_motor_result vehicle_animation_task_submit(long object_index, const c_motor_re
 bool vehicle_animation_finished(long object_index, c_motor_task *motor_task)
 {
     vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
-    vehicle_motor_program_state_get(datum)->animation_state = 3;
+    vehicle_motor_program_state_get(datum)->vehicle_state = 3;
     return true;
 }
 
@@ -284,9 +284,9 @@ bool vehicle_program_default_finished(long object_index, c_motor_task *motor_tas
 bool vehicle_open_finished(long object_index, c_motor_task *motor_task)
 {
     s_vehicle_close_object *object = vehicle_close_object_get(object_index);
-    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_program.offset);
+    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
-    state->animation_state = 3;
+    state->vehicle_state = 3;
     return true;
 }
 
@@ -294,9 +294,9 @@ bool vehicle_open_finished(long object_index, c_motor_task *motor_task)
 bool vehicle_close_finished(long object_index, c_motor_task *motor_task)
 {
     s_vehicle_close_object *object = vehicle_close_object_get(object_index);
-    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_program.offset);
+    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
-    state->animation_state = 1;
+    state->vehicle_state = 1;
     return true;
 }
 
@@ -399,12 +399,12 @@ static __forceinline void vehicle_motor_program_open_pause(s_vehicle_close_objec
 {
     if (pause == 1) {
         c_animation_manager *animation = (c_animation_manager *)((char *)object + object->animation.offset);
-        state->animation_state = 3;
+        state->vehicle_state = 3;
         animation->pause_state_channel(true);
     } else {
         c_animation_manager *animation = (c_animation_manager *)((char *)object + object->animation.offset);
         animation->pause_state_channel(false);
-        state->animation_state = 2;
+        state->vehicle_state = 2;
     }
 }
 // @address 0x3a4f78 ?vehicle_open_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -412,8 +412,8 @@ e_motor_result vehicle_open_submit(long object_index, const c_motor_request *mot
 {
     e_motor_result result = _motor_result_none;
     s_vehicle_close_object *object = vehicle_close_object_get(object_index);
-    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_program.offset);
-    if (state->animation_state == 3) {
+    s_vehicle_motor_state *state = (s_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
+    if (state->vehicle_state == 3) {
         result = _motor_immediate;
     } else if (motor_task_recursive_start_animation(object_index, _motor_task_open, (e_action)motor_request->action, 96, motor_request->force())) {
         result = _motor_persistent;
@@ -421,7 +421,7 @@ e_motor_result vehicle_open_submit(long object_index, const c_motor_request *mot
             vehicle_close_go_to_last_frame_of_animation(object_index, 96);
             for (long child = object->first_child_object_index; child != NONE; child = vehicle_close_object_get(child)->next_object_index)
                 vehicle_close_go_to_last_frame_of_animation(child, 96);
-            state->animation_state = 3;
+            state->vehicle_state = 3;
             result = _motor_immediate;
         } else {
             vehicle_motor_program_open_pause(object, state, motor_request->m_open.startup_only);
@@ -554,12 +554,12 @@ bool update_suspension(long object_index, bool update)
 }
 
 /* 0x38f7c0: pushes the vehicle along its up vector while its parent rises (impulse at 0x764) */
-typedef char dp20_layout_5[(offsetof(vehicle_datum, unit.motor_program) == 0x164) ? 1 : -1];
+typedef char dp20_layout_5[(offsetof(vehicle_datum, unit.motor_state) == 0x164) ? 1 : -1];
 typedef char dp20_layout_6[(offsetof(vehicle_datum, vehicle.upside_down_ticks) == 0x44a) ? 1 : -1];
 typedef char dp20_layout_7[(offsetof(s_vehicle_close_object, animation.offset) == 0x150) ? 1 : -1];
 typedef char dp20_layout_8[(offsetof(vehicle_datum, object.forward) == 0x60) ? 1 : -1];
 typedef char dp20_layout_9[(offsetof(vehicle_datum, vehicle.suspension_last_measurement) == 0x4bc) ? 1 : -1];
-typedef char dp20_layout_10[(offsetof(vehicle_datum, vehicle.impulse) == 0x764) ? 1 : -1];
+typedef char dp20_layout_10[(offsetof(vehicle_datum, vehicle.driver_force_scale) == 0x764) ? 1 : -1];
 
 typedef char vehicle_impulse_parent_height_offset[(offsetof(unit_datum, unit.secondary_trigger) == 0x210) ? 1 : -1];
 
@@ -585,14 +585,14 @@ extern "C" bool vehicle_impulse_update(long object_index)
         if (havok_component_index != -1)
         {
             float delta = 0.0f;
-            long parent_object_index = vehicle->unit.driver_object_index;
+            long parent_object_index = vehicle->unit.motion_control_unit_index;
             if (parent_object_index != -1)
             {
                 unit_datum *parent = (unit_datum *)object_get(parent_object_index);
-                float old_parent_height = vehicle->vehicle.parent_height;
+                float old_parent_height = vehicle->vehicle.driver_force_position;
                 float seconds_per_tick = game_time_globals->tick_length;
                 delta = -((parent->unit.secondary_trigger - old_parent_height) * seconds_per_tick);
-                vehicle->vehicle.parent_height = parent->unit.secondary_trigger;
+                vehicle->vehicle.driver_force_position = parent->unit.secondary_trigger;
             }
 
             unsigned char airborne_ticks = vehicle->vehicle.airborne_ticks;
@@ -601,29 +601,29 @@ extern "C" bool vehicle_impulse_update(long object_index)
             {
                 if (delta > k_real_epsilon)
                 {
-                    if (vehicle->vehicle.impulse < rasterizer_states_mode_7_depth_bias)
+                    if (vehicle->vehicle.driver_force_scale < rasterizer_states_mode_7_depth_bias)
                     {
-                        float raised_impulse = delta * k_vehicle_impulse_rise_scale + vehicle->vehicle.impulse;
-                        vehicle->vehicle.impulse = raised_impulse;
-                        vehicle->vehicle.impulse = PIN(vehicle->vehicle.impulse, -1.0f, k_vehicle_impulse_maximum);
+                        float raised_impulse = delta * k_vehicle_impulse_rise_scale + vehicle->vehicle.driver_force_scale;
+                        vehicle->vehicle.driver_force_scale = raised_impulse;
+                        vehicle->vehicle.driver_force_scale = PIN(vehicle->vehicle.driver_force_scale, -1.0f, k_vehicle_impulse_maximum);
                     }
                 }
                 else if (delta < rasterizer_states_mode_7_depth_bias)
                 {
-                    vehicle->vehicle.impulse += delta * k_vehicle_impulse_fall_scale;
-                    vehicle->vehicle.impulse = PIN(vehicle->vehicle.impulse, -1.0f, k_vehicle_impulse_maximum);
+                    vehicle->vehicle.driver_force_scale += delta * k_vehicle_impulse_fall_scale;
+                    vehicle->vehicle.driver_force_scale = PIN(vehicle->vehicle.driver_force_scale, -1.0f, k_vehicle_impulse_maximum);
                 }
                 else
                 {
-                    vehicle->vehicle.impulse *= k_vehicle_impulse_decay;
+                    vehicle->vehicle.driver_force_scale *= k_vehicle_impulse_decay;
                 }
             }
             else
             {
-                vehicle->vehicle.impulse *= k_vehicle_impulse_airborne_decay;
+                vehicle->vehicle.driver_force_scale *= k_vehicle_impulse_airborne_decay;
             }
 
-            float impulse = vehicle->vehicle.impulse;
+            float impulse = vehicle->vehicle.driver_force_scale;
             real_vector3d *up = &vehicle->object.up;
             if (fabsf(impulse) >= k_real_epsilon)
             {
@@ -867,7 +867,7 @@ void compute_airborne_ticks(long vehicle_index, s_havok_vehicle_physics_instance
         for (long wheel_index = 0; wheel_index < physics->anti_gravity_points.count; wheel_index++)
         {
             const s_havok_vehicle_anti_gravity_point *wheel = &instance->anti_gravity_points[wheel_index];
-            if (wheel->active)
+            if (wheel->anti_gravitating)
             {
                 vehicle->vehicle.airborne_ticks = 0;
                 break;
@@ -943,7 +943,7 @@ static __forceinline e_vehicle_type vehicle_motor_program_definition_type(long d
     const vehicle_definition *definition =
         (const vehicle_definition *)tag_get(0, definition_index);
     for (long type = 0; type < k_vehicle_type_count; type++)
-        if (definition->types[type].count)
+        if (definition->physics_types[type].count)
             return (e_vehicle_type)type;
     return _vehicle_type_none;
 }
@@ -1025,7 +1025,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                 real_vector3d velocity;
                 object_get_velocities(vehicle_index, &velocity, NULL);
                 s_vehicle_motor_state *motor = (s_vehicle_motor_state *)((char *)vehicle + vehicle->unit.motor_offset);
-                if (motor->reset_throttle) {
+                if (motor->frozen) {
                     vehicle->unit.throttle = *global_zero_vector3d;
                     object_get_orientation(vehicle_index, &vehicle->unit.facing_vector, NULL);
                 }
@@ -1040,7 +1040,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                     float total = 0.0f;
                     for (long i = 0; i < physics->anti_gravity_points.count; i++) {
                         const s_havok_vehicle_anti_gravity_point *point = &instance.anti_gravity_points[i];
-                        total += point->compression;
+                        total += point->antigrav_height_fraction;
                     }
                     vehicle->vehicle.mean_antigrav_fraction = physics->anti_gravity_points.count ? total / physics->anti_gravity_points.count : 0.0f;
                 }
@@ -1084,28 +1084,28 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                 vehicle->unit.unit_flags |= FLAG(22);
             else
                 vehicle->unit.unit_flags &= ~FLAG(22);
-            float power = vehicle->unit.powered_seat_power;
+            float power = vehicle->unit.crouch;
             if (bit_test(vehicle->unit.unit_flags, 22)) {
                 if (power < 1.0f) {
-                    power += game_time_globals->tick_length * definition->powered_seat_power_rate;
-                    vehicle->unit.powered_seat_power = power;
+                    power += game_time_globals->tick_length * definition->runtime_crouch_transition_velocity;
+                    vehicle->unit.crouch = power;
                     if (power > 1.0f)
                         power = 1.0f;
-                    vehicle->unit.powered_seat_power = power;
+                    vehicle->unit.crouch = power;
                     result = true;
                 }
             } else if (power > 0.0f) {
-                power -= game_time_globals->tick_length * definition->powered_seat_power_rate;
-                vehicle->unit.powered_seat_power = power;
+                power -= game_time_globals->tick_length * definition->runtime_crouch_transition_velocity;
+                vehicle->unit.crouch = power;
                 power = MAX(power, 0.0f);
-                vehicle->unit.powered_seat_power = power;
+                vehicle->unit.crouch = power;
                 result = true;
             }
             float function_value;
             bool function_active;
             if (type_component->compute_function_value(vehicle_index, 0x21b, &function_value, &function_active)) {
                 bool braking = type_component->is_e_braking(vehicle_index);
-                bool damaged = function_value >= definition->damaged_threshold ? true : false;
+                bool damaged = function_value >= definition->blur_speed ? true : false;
                 bool changed;
                 if (braking)
                     changed = damaged != bit_test(vehicle->vehicle.flags, 1);

@@ -502,8 +502,8 @@ static __forceinline void network_messages_session_protocol_register_type(c_netw
     s_network_message_type_definition *type = &c->m_message_types[id];
     type->name = name;
     type->flags = flags;
-    type->minimum_size = minimum_size;
-    type->maximum_size = maximum_size;
+    type->message_size = minimum_size;
+    type->message_size_maximum = maximum_size;
     type->encode = encode;
     type->decode = decode;
     type->compare = compare;

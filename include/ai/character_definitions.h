@@ -160,10 +160,10 @@ typedef char character_guardian_properties_size[(sizeof(character_guardian_prope
 // Equipment selection weights and usage conditions.
 struct character_equipment_condition
 {
-    short condition;
-    short action;
-    float normal_chance;
-    float heroic_chance;
+    short use_when;
+    short use_how;
+    float normal_skip_fraction;
+    float legendary_skip_fraction;
 };
 
 struct character_equipment_properties
@@ -179,7 +179,7 @@ struct character_equipment_properties
 typedef char character_equipment_flags_offset[(offsetof(character_equipment_properties, flags) == 0x10) ? 1 : -1];
 
 typedef char character_equipment_condition_size[(sizeof(character_equipment_condition) == 0xc) ? 1 : -1];
-typedef char character_equipment_action_offset[(offsetof(character_equipment_condition, action) == 2) ? 1 : -1];
+typedef char character_equipment_use_how_offset[(offsetof(character_equipment_condition, use_how) == 2) ? 1 : -1];
 typedef char character_equipment_properties_size[(sizeof(character_equipment_properties) == 0x24) ? 1 : -1];
 typedef char character_equipment_conditions_offset[(offsetof(character_equipment_properties, condition_count) == 0x18) ? 1 : -1];
 

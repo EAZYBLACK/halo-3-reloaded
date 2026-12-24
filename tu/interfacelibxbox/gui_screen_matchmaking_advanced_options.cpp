@@ -258,11 +258,11 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         const char *buffer = 0;
         long buffer_size = 0;
         s_network_http_buffer_url url;
-        url.name[0] = 0;
+        url.url_string[0] = 0;
         url.service_type = 0;
-        url.cache_mode = 0;
+        url.cachable_type = 0;
         url.lifetime_seconds = 600;
-        url.queue_type = 0;
+        url.request_type = 0;
         long team_index = 0;
         long player_index = user_interface_squad_get_player_at_local_controller(this->get_any_responding_controller());
         if (player_index != -1)
@@ -271,7 +271,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
             if (::user_interface_matchmaking_get_hopper_information(hopper, &hopper_information) && hopper_information.ranked)
             {
                 const s_player_configuration *player = user_interface_squad_get_player_data(player_index);
-                if (player && player->host.team_override)
+                if (player && player->host.hopper_stats_valid)
                     team_index = player->host.hopper_skill_display;
             }
         }
@@ -283,10 +283,10 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
             language = get_e_language_from_xbox_language(XTLGetLanguage());
             g_current_language = (e_language)language;
         }
-        ((c_static_string<256> *)url.name)->append_print("%05u/%s/dynamic_matchmaking_histogram_%02d.jpg", url_hopper,
+        ((c_static_string<256> *)url.url_string)->append_print("%05u/%s/dynamic_matchmaking_histogram_%02d.jpg", url_hopper,
             get_language_suffix((e_language)language, false), team_index);
-        url.cache_mode = 2;
-        url.queue_type = 1;
+        url.cachable_type = 2;
+        url.request_type = 1;
         http_buffer_downloader_set_url(&m_histogram_downloader, &url);
         if (m_histogram_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
         {

@@ -771,8 +771,8 @@ void user_interface_controller_get_player_configuration(
 static __forceinline bool user_interface_controller_progress_test(const c_player_profile_interface *profile, long table, long level, long difficulty)
 {
   bool result = false;
-  if ((level == -1 || level >= 0 && level < sizeof(profile->campaign.map_completed_flags[table])) && difficulty >= 0 && difficulty < 4)
-    result = level != -1 ? (profile->campaign.map_completed_flags[table][level] & (1 << difficulty)) != 0 : false;
+  if ((level == -1 || level >= 0 && level < sizeof(profile->campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
+    result = level != -1 ? (profile->campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
   return result;
 }
 

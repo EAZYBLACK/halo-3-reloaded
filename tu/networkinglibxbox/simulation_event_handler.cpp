@@ -132,7 +132,7 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
                         index = entity_reference & 1023;
                         marked = false;
                         table = &telemetry_provider->m_view->m_distributed_view->entities;
-                        if (index >= 0 && (unsigned int)index < 1024 && table->entries[index].id == entity_reference) {
+                        if (index >= 0 && (unsigned int)index < 1024 && table->entries[index].entity_index == entity_reference) {
                             entry_flags = table->entity_manager->m_entity_data[index].flags;
                             if ((entry_flags & 4) != 0) {
                                 marked = _rotl(entry_flags, 31) & 1;

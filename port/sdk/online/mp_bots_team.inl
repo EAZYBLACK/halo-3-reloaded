@@ -238,8 +238,8 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
                 const auto *constants = game_engine_multiplayer_constants_try_and_get();
                 if (constants && constants->flag_touch_return_radius > 0.0f)
                     live.touch_radius = constants->flag_touch_return_radius;
-                team_flag_clock(f, (short)ctf->m_option_d, ge->bomb_arming_timers[side],
-                    ctf->m_option_g, ge->bomb_reset_timers[side], rate);
+                team_flag_clock(f, (short)ctf->m_touch_return_time, ge->bomb_arming_timers[side],
+                    ctf->m_flag_reset_time, ge->bomb_reset_timers[side], rate);
                 f.threat_object = tr.weapon_index;
                 continue;
             }

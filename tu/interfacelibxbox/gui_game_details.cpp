@@ -826,7 +826,7 @@ bool parse_time_remaining(void *screen, wchar_t *buffer, long size)
 // 0x49b2e0
 extern "C" bool parse_first_detail_number(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_details.details.score_to_win_round);
+  usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_details.details.target_score);
   return true;
 }
 
@@ -884,12 +884,12 @@ extern "C" bool parse_map_name(c_gui_screen_widget *screen, wchar_t *destination
   if (campaign_id != -1) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_details.details.map_id;
     if (levels_try_and_get_datum(g_level_globals.map_levels, map_id, &level))
-      text.set(level.display_name);
+      text.set(level.name);
   } else if (static_cast<c_gui_game_details *>(screen)->m_game_details.details.game_engine_type >= 1
       && static_cast<c_gui_game_details *>(screen)->m_game_details.details.game_engine_type <= 10) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_details.details.map_id;
     if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, map_id, &level))
-      text.set(level.display_name);
+      text.set(level.name);
   }
   if (text.length() > 0) {
     ustrnzcpy(destination, text.get_string(), count);
@@ -910,14 +910,14 @@ extern "C" bool parse_team_count(c_gui_screen_widget *screen, wchar_t *destinati
 {
   c_static_wchar_string<1024> text;
   bool success = false;
-  if (static_cast<c_gui_game_details *>(screen)->m_game_details.details.teams_enabled == 0) {
+  if (static_cast<c_gui_game_details *>(screen)->m_game_details.details.game_has_teams == 0) {
     gui_game_details_global_string_get(_game_details_string_teams_info_none, &text);
     if (text.length() > 0) {
       ustrnzcpy(destination, text.get_string(), count);
       success = true;
     }
   } else {
-    usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_details.details.maximum_team_count);
+    usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_details.details.game_team_count);
     success = true;
   }
   return success;

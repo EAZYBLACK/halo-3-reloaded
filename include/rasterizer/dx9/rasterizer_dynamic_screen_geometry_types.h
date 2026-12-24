@@ -33,13 +33,13 @@ struct rasterizer_dynamic_screen_geometry_parameters : s_rasterizer_screenshot_c
     long : 32;
     long : 32;
     long : 32;
-    short alpha_blend_mode;
+    short framebuffer_blend_function;
     bool point_sampled;
-    long explicit_shader_index;
+    long explicit_override_index;
 };
 typedef char dynamic_screen_geometry_secondary_scale_offset[
     (sizeof(void *) != 4 || ((offsetof(rasterizer_dynamic_screen_geometry_parameters, secondary_scale) == 0x44))) ? 1 : -1];
 typedef char dynamic_screen_geometry_alpha_blend_mode_offset[
-    (sizeof(void *) != 4 || ((offsetof(rasterizer_dynamic_screen_geometry_parameters, alpha_blend_mode) == 0x90))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(rasterizer_dynamic_screen_geometry_parameters, framebuffer_blend_function) == 0x90))) ? 1 : -1];
 typedef char dynamic_screen_geometry_size[(sizeof(void *) != 4 || ((sizeof(rasterizer_dynamic_screen_geometry_parameters) == 0x98))) ? 1 : -1];
 #endif

@@ -129,7 +129,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
     const c_network_session_membership *membership = group_session->get_session_membership();
     const c_network_session_membership *progress_membership = group_session->get_session_membership();
     const s_replicated_life_cycle_matchmaking_progress *status = parameters->m_parameters.matchmaking_progress.get();
-    if (status->type != 5)
+    if (status->progress_type != 5)
         return;
 
     const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
@@ -158,7 +158,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
             squad_session->get_session_membership()->m_current_membership.player_count;
     else
         rematch_ready = false;
-    progress->rematch_ready = rematch_ready;
+    progress->rematch_available_to_squad_leader = rematch_ready;
     progress->rematch_team_player_mask = 0;
     progress->rematch_requested_player_mask = 0;
     progress->rematch_party_player_mask = 0;
@@ -202,14 +202,14 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
     for (long map_index = 0; map_index < hopper->hopper_count; map_index++) {
         if (hopper->hoppers[map_index].identifier == hopper_map->hopper_identifier) {
             ::utf8_string_to_wchar_string(
-                (utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name, (wchar_t *)(progress->map_name), 32, (long *)(0));
+                (utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name, (wchar_t *)(progress->hopper_name), 32, (long *)(0));
             break;
         }
     }
-    progress->teams_enabled = hopper_map->is_ranked;
-    progress->map_options = hopper_map->team_game;
+    progress->hopper_is_ranked = hopper_map->is_ranked;
+    progress->hopper_is_team_value = hopper_map->team_game;
     progress->squad_player_count = squad_session->get_session_membership()->m_current_membership.player_count;
-    progress->group_player_count = progress_membership->m_current_membership.player_count;
+    progress->current_group_player_count = progress_membership->m_current_membership.player_count;
 }
 
 // @address 0x404850 ?update_for_state_transition@c_life_cycle_state_handler_post_match@@UAA?AW4e_life_cycle_state_transition_type@@XZ
@@ -534,7 +534,7 @@ void c_life_cycle_state_handler_post_match::get_state_from_progress(struct s_rep
   progress->countdown = parameters->m_parameters.matchmaking_hopper.get()->rematch_timer;
   if (parameters->m_parameters.matchmaking_progress.get_allowed()) {
     const s_replicated_life_cycle_matchmaking_progress *value = parameters->m_parameters.matchmaking_progress.get();
-    if (value->type == 5)
+    if (value->progress_type == 5)
       *progress = value->post_match;
   }
 }
@@ -587,7 +587,7 @@ bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_ma
     int start_time;
     start_time = handler->m_ready_for_next_match_timer;
     unsigned char time_locked;
-    time_locked = g_network_time_globals.enabled;
+    time_locked = g_network_time_globals.time_locked;
     const c_network_session_membership *squad_membership;
     squad_membership = manager->get_active_squad_session()->get_session_membership();
     const c_network_session_membership *group_membership;
@@ -595,12 +595,12 @@ bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_ma
     int time_value;
     int now;
     if (time_locked != 0) {
-        time_value = g_network_time_globals.time;
+        time_value = g_network_time_globals.time_locked_timestamp;
         now = time_value;
     } else {
         now = GetTickCount();
-        time_value = g_network_time_globals.time;
-        time_locked = g_network_time_globals.enabled;
+        time_value = g_network_time_globals.time_locked_timestamp;
+        time_locked = g_network_time_globals.time_locked;
     }
     if (now - start_time >= g_network_configuration.post_match_recover_time && squad_membership->all_peers_established() &&
         group_membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_match_ready_for_next_match_bit))
@@ -611,8 +611,8 @@ bool life_cycle_handler_post_match_is_settled(c_life_cycle_state_handler_post_ma
                 now = time_value;
             } else {
                 now = GetTickCount();
-                time_value = g_network_time_globals.time;
-                time_locked = g_network_time_globals.enabled;
+                time_value = g_network_time_globals.time_locked_timestamp;
+                time_locked = g_network_time_globals.time_locked;
             }
             handler->m_waiting_for_stats_replication_timer = now;
             unsigned short *flags_ref;
@@ -705,10 +705,10 @@ void c_life_cycle_state_handler_post_match::update()
         s_replicated_life_cycle_progress_post_match progress;
         get_state_from_progress(&progress);
         if (progress.countdown_running && progress.countdown == 0) {
-            unsigned long time_locked = g_network_time_globals.enabled;
+            unsigned long time_locked = g_network_time_globals.time_locked;
             life_cycle_handler_post_match_flag_set(&m_flags, 6, true);
             network_session_interface_set_peer_status_flag(_network_session_peer_properties_status_match_ready_for_next_match_bit, true);
-            m_ready_for_next_match_timer = time_locked ? g_network_time_globals.time : GetTickCount();
+            m_ready_for_next_match_timer = time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
         }
     }
     if (squad_session->get_session_membership()->is_leader())
@@ -793,7 +793,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
             &tail_group_session->get_session_parameters()->m_parameters;
         s_replicated_life_cycle_matchmaking_progress progress_update;
         memset(&progress_update, 0, sizeof(progress_update));
-        progress_update.type = 5;
+        progress_update.progress_type = 5;
         progress_update.post_match = state;
         tail_parameters->matchmaking_progress.set(&progress_update);
     }

@@ -31,7 +31,7 @@ public:
             if (name == k_facial_emotion_string_ids[emotion_index])
             {
                 m_emotions[emotion_index].m_target.m_value = (signed char)(long)(MIN(MAX(value * 127.0f, -127.0f), 127.0f));
-                m_emotions[emotion_index].m_rate.m_value = (short)(time * 256.0f);
+                m_emotions[emotion_index].m_transition.m_value = (short)(time * 256.0f);
                 break;
             }
         }

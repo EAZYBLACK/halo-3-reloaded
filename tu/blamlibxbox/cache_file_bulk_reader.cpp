@@ -81,11 +81,11 @@ void c_cache_file_tag_resource_runtime_manager_storage::update_bulk_reader()
 {
     g_asynchronous_io_arena.update_with_quantum_entanglement(false);
     s_cache_file_tag_resource_page_request *request = &m_page_cursor;
-    const volatile long &request_id = request->id;
-    if (!request->ready && request_id != -1) {
+    const volatile long &request_id = request->task_id;
+    if (!request->task_done && request_id != -1) {
         long completed = request->done.peek();
         if (completed) {
-            request->ready = 1;
+            request->task_done = 1;
         }
     }
     if (request->is_ready()) {
@@ -144,7 +144,7 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
             files[file_index].outstanding_io_count -= 1;
             c_asynchronous_io_marker *io_marker = marker;
             outstanding_io_requests -= 1;
-            if (ok && io_marker->requested_size <= bytes_transferred) {
+            if (ok && io_marker->unaligned_requested_size <= bytes_transferred) {
                 cache_file_bulk_reader_set_io_status(io_marker, 1);
             } else {
                 cache_file_bulk_reader_set_io_status(io_marker, 0);
@@ -162,8 +162,8 @@ void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_requ
     c_asynchronous_io_marker *marker;
     int success;
     state->busy = false;
-    slot = request->slot;
-    source = request->source;
+    slot = request->active_decompressor_identifier;
+    source = request->active_decompressor;
     if (slot == -1) {
         state->stream.object = 0;
     } else if ((slot & (int)0x80000000) == 0) {
@@ -181,8 +181,8 @@ void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_requ
     success = (request->success != 0);
     __lwsync();
     _InterlockedExchange((long *)&marker->io_status, success);
-    request->ready = 0;
-    request->id = -1;
+    request->task_done = 0;
+    request->task_id = -1;
 }
 
 
@@ -198,9 +198,9 @@ bool c_asynchronous_io_arena::submit_async_read(
 #endif
     void *handle = files[file_index].handle;
     marker->offset = offset;
-    marker->offset_high = 0;
-    marker->event = 0;
-    marker->requested_size = size;
+    marker->overlapped_offset_high = 0;
+    marker->overlapped_event = 0;
+    marker->unaligned_requested_size = size;
 #if !defined(_XBOX) || defined(__clang__)
     bool success = port_cache_io_submit(this, file_index, handle, offset, size,
         buffer.m_size, buffer.m_address, marker) != 0;
@@ -284,7 +284,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource
             {
                 unsigned char alternate = false;
                 unsigned long result = 0xFFFFFFFF;
-                if (m_element_set.first->find_direct(entry->location_index, offset, size, &alternate, &result))
+                if (m_element_set.file_location_table->find_direct(entry->location_index, offset, size, &alternate, &result))
                 {
                     success = tag_resource_cache_get_page_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
                     if (success)
@@ -305,7 +305,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource
                     request.buffer = buffer;
                     unsigned char alternate;
                     unsigned long result;
-                    if (m_element_set.first->find_with_offset(sel, offset, size, &alternate, &result))
+                    if (m_element_set.file_location_table->find_with_offset(sel, offset, size, &alternate, &result))
                     {
                         long location;
                         if (alternate)
@@ -366,7 +366,7 @@ static void cache_file_bulk_reader_initialize_slots(s_cache_file_bulk_reader_slo
         c_basic_buffer<void> block;
         block.m_address = (char *)source->m_address + offset;
         block.m_size = 0x10000;
-        slots->slots[index].buffer = block;
+        slots->slots[index].page_buffer = block;
         offset += 0x10000;
     }
 }
@@ -448,7 +448,7 @@ bool c_sound_cache_file_reader::read_complete(long request_index, unsigned long 
     {
         if (m_completions[request_index].error == 0)
         {
-            unsigned long size = m_completions[request_index].bytes_read;
+            unsigned long size = m_completions[request_index].bytes_transferred;
             unsigned long remaining = m_total_size - m_contexts[request_index].offset + m_base_offset;
 #if !defined(_XBOX) || defined(__clang__)
             // Submission already advanced past this block. A short host read can
@@ -655,7 +655,7 @@ extern "C" void cache_file_bulk_reader_update_reads(s_sound_cache_hash_state *st
         slots->slots[index].bits.offset = 0;
         unsigned long bytes_read;
         const s_cache_file_bulk_reader_slot *slot = &slots->slots[index];
-        if (static_cast<c_sound_cache_reader *>(reader)->start_read(slot->buffer, state_loc->read_offset, &bytes_read, index))
+        if (static_cast<c_sound_cache_reader *>(reader)->start_read(slot->page_buffer, state_loc->read_offset, &bytes_read, index))
             state_loc->read_offset += bytes_read;
         else
         {
@@ -718,7 +718,7 @@ extern "C" void cache_file_bulk_reader_update_hash(s_sound_cache_hash_state *sta
         s_cache_file_bulk_reader_slot *slot = &slots->slots[index];
         s_cache_file_bulk_reader_slot_bits slot_bits;
         slot_bits.value = slot->bits.value;
-        c_basic_buffer<void> buffer = slot->buffer;
+        c_basic_buffer<void> buffer = slot->page_buffer;
         c_basic_buffer<void> request;
         request.m_address = buffer.m_address;
         request.m_size = slot_bits.offset;

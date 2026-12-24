@@ -233,7 +233,7 @@ extern "C" long observer_director_get_dead_camera_mode(long unit_index, long use
             s_object_header *header = observer_director_object_header(unit_index);
             long type_mask = 1 << header->object_type;
             if (type_mask & 0x1003)
-                last_active_time = ((unit_datum *)header->object)->unit.last_active_time;
+                last_active_time = ((unit_datum *)header->object)->unit.time_of_death;
             if (type_mask & 1)
             {
                 is_biped = true;
@@ -271,7 +271,7 @@ extern "C" long observer_director_get_dead_camera_mode(long unit_index, long use
                 {
                     s_object_header *header = observer_director_object_header(target);
                     if ((1 << header->object_type) & 0x1003)
-                        active = ((unit_datum *)header->object)->unit.last_active_time == -1;
+                        active = ((unit_datum *)header->object)->unit.time_of_death == -1;
                 }
             }
             if (active)
@@ -291,7 +291,7 @@ extern "C" long observer_director_get_dead_camera_mode(long unit_index, long use
 
 static __forceinline const s_observer_result_fields *observer_director_get_camera(long user_index)
 {
-    return &g_observer_globals->blocks[user_index].result;
+    return &g_observer_globals->observers[user_index].result;
 }
 
 
@@ -300,10 +300,10 @@ extern "C" void observer_director_update_coop_camera_position(c_observer_directo
 {
     if (!game_is_playback())
         return;
-    if (!g_observer_globals->blocks[director->m_user_index].result_valid)
+    if (!g_observer_globals->observers[director->m_user_index].result_valid)
         return;
     bool zone_switched = false;
-    const s_observer_result *camera_result = &g_observer_globals->blocks[director->m_user_index].camera_result;
+    const s_observer_result *camera_result = &g_observer_globals->observers[director->m_user_index].camera_result;
     real_point3d position = camera_result->position;
     s_location location;
     scenario_location_from_point(&location, &position);
@@ -321,7 +321,7 @@ extern "C" void observer_director_update_coop_camera_position(c_observer_directo
             {
                 bool check = false;
                 if ((unsigned long)index <= 349)
-                    check = ((((s_players_globals *)tls_players_globals())->disabled[index >> 5] & (1 << (index & 31))) == 0);
+                    check = ((((s_players_globals *)tls_players_globals())->disabled_zone_set_switch_trigger_volume_flags[index >> 5] & (1 << (index & 31))) == 0);
                 if (!check)
                     continue;
                 s_scenario_zone_set_switch_trigger_volume *volume = &((s_scenario_zone_set_switch_trigger_volume *)
@@ -475,7 +475,7 @@ static __forceinline bool observer_director_saved_film_ready()
 {
     bool result = false;
     if (saved_film_is_recording()) {
-        result = observer_director_valid_slot_count(g_saved_film_recording_globals.state);
+        result = observer_director_valid_slot_count(g_saved_film_recording_globals.current_state);
     }
     return result;
 }
@@ -504,7 +504,7 @@ extern "C" void observer_director_handle_camera_input(c_observer_director *direc
             if (k_observer_director_camera_modes[director->m_current_camera_mode_index] != _camera_mode_following) {
                 camera->set_target(-1);
                 camera->set_position(&focus);
-                camera->set_forward(&g_observer_globals->blocks[director->m_user_index].result.forward);
+                camera->set_forward(&g_observer_globals->observers[director->m_user_index].result.forward);
                 camera->m_camera_state = 5;
                 camera->m_camera_flags.set(0, true);
             }
@@ -516,10 +516,10 @@ extern "C" void observer_director_handle_camera_input(c_observer_director *direc
                 flags.collision_flags = k_collision_test_camera.collision_flags;
                 flags.object_flags = k_collision_test_camera.object_flags | 2;
                 real_vector3d offset;
-                offset.i = g_observer_globals->blocks[director->m_user_index].result.forward.i * 100.0f;
-                offset.j = g_observer_globals->blocks[director->m_user_index].result.forward.j * 100.0f;
-                offset.k = g_observer_globals->blocks[director->m_user_index].result.forward.k * 100.0f;
-                if (collision_test_vector(flags, false, &g_observer_globals->blocks[director->m_user_index].result.position, &offset, -1, -1, -1, &collision)) {
+                offset.i = g_observer_globals->observers[director->m_user_index].result.forward.i * 100.0f;
+                offset.j = g_observer_globals->observers[director->m_user_index].result.forward.j * 100.0f;
+                offset.k = g_observer_globals->observers[director->m_user_index].result.forward.k * 100.0f;
+                if (collision_test_vector(flags, false, &g_observer_globals->observers[director->m_user_index].result.position, &offset, -1, -1, -1, &collision)) {
                     if (collision.object_index != -1) {
                         s_object_header *header = observer_director_object_header(collision.object_index);
                         if (header->object_type == 0) {
@@ -706,7 +706,7 @@ void c_observer_director::update(float dt)
             if (coop_player->unit_index == -1 && coop_player->dead_unit_index == -1)
             {
                 bool survival = false;
-                if (tls_game_globals()->options.simulation_type == 4)
+                if (tls_game_globals()->options.game_simulation == 4)
                     survival = true;
                 if (survival && game_is_playback() && (coop_player->flags & 8) == 0 && game_engine_sandbox_is_active())
                     check_coop = false;

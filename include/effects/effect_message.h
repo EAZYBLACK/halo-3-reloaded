@@ -9,35 +9,35 @@
 struct s_effect_message_system
 {
     s_location location;
-    long reserved1c;
-    float duration;
+    long random_seed;
+    float lifespan;
     float lightprobe_slot_index;
-    float scale_a;
-    float scale_b;
+    float effect_scale_a;
+    float effect_scale_b;
     long object_index;
-    long first_person_flags;
-    long part_index;
+    long first_person_user_mask;
+    long particle_system_block_index;
 };
 struct s_effect_message_particle
 {
     s_location location;
     unsigned long random_seed;
-    long reserved20;
-    float count;
-    float scale;
-    float rate;
-    long owner_index;
-    long owner_type;
-    long sub_index;
-    long value;
+    long lifespan_bits;
+    float lightprobe_index;
+    float effect_scale_a;
+    float effect_scale_b;
+    long object_index;
+    long first_person_user_mask;
+    long particle_system_block_index;
+    long breakable_surface_event_index;
 };
 struct s_effects_message_location { real_matrix4x3 matrix; real_vector3d velocity; unsigned long random_seed; };
 struct s_effects_message_decal {
     real_point3d position;
     real_vector3d velocity;
-    long definition_index;
+    long part_reference_index;
     long object_index;
-    unsigned char limit_type;
+    unsigned char part_priority;
 };
 enum e_effect_message_type
 {
@@ -64,7 +64,7 @@ enum e_effect_message_type
 struct s_effect_message {
     long type;
     long effect_index;
-    c_tag_index definition_index;
+    c_tag_index effect_definition_index;
     long event_index;
     unsigned char event_block_index;
     unsigned char priority;

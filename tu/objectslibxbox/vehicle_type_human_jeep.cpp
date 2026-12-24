@@ -94,10 +94,10 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
  float sine=(float)sin(half_turning);
  float throttle=vehicle_compute_throttle1d(vehicle_index);
  float abs_throttle=throttle>=0.0f?throttle:-throttle;
- braking_counter.update(vehicle_index);
- bool braking=braking_counter.is_braking(vehicle_index);
+ braking_ticks.update(vehicle_index);
+ bool braking=braking_ticks.is_braking(vehicle_index);
  short desired_gear=vehicle_engine_get_desired_gear(&engine, &definition->engine, throttle, braking,
-     vehicle->unit.driver_object_index!=-1, false);
+     vehicle->unit.motion_control_unit_index!=-1, false);
  vehicle_engine_update(vehicle_index,&engine,&definition->engine,abs_throttle,desired_gear,braking);
  float wheel_speed=braking?0.0f:human_jeep_wheel_ground_speed(&engine,&definition->engine);
  real_quaternion quaternion;
@@ -124,8 +124,8 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
   }
  }
  for(long wheel_index=0;wheel_index<instance->physics->anti_gravity_points.count;wheel_index++)
-  instance->anti_gravity_points[wheel_index].strength=vehicle->unit.throttle_scale;
- float stop_fraction=stop_counter.calculate_fraction(vehicle_index);
+  instance->anti_gravity_points[wheel_index].antigrav_fraction=vehicle->unit.throttle_scale;
+ float stop_fraction=stop_ticks.calculate_fraction(vehicle_index);
  havok_vehicle_physics_update(vehicle_index,instance,stop_fraction,true,0,0,0);
  engine.torque_from_wheels=instance->wheel_total_frictional_torque;
  bool any_active=false;
@@ -136,7 +136,7 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
   }
  }
  if(!any_active) engine.ticks_above_shift_threshold=0;
- stop_counter.update(vehicle_index,abs_throttle,braking);
+ stop_ticks.update(vehicle_index,abs_throttle,braking);
  wheel+=wheel_speed*tick_length;
  wheel=definition->wheel_circumference>0.001f?(float)fmod(wheel,definition->wheel_circumference):0.0f;
  if(wheel<0.0f) wheel+=definition->wheel_circumference;
@@ -231,7 +231,7 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
   *value=PIN(1.0f-engine.cruising_to_loaded_transition,0.0f,1.0f)*human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
   break;
  case _string_id_jump:
-  *value=braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || e_braking ? 1.0f : 0.0f;
+  *value=braking_ticks.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || e_braking ? 1.0f : 0.0f;
   break;
  case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
   *value=human_jeep_safe_divide(wheel,definition->wheel_circumference);
@@ -240,13 +240,13 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
   *value=human_jeep_safe_divide(rear_wheel,definition->wheel_circumference);
   break;
  case _string_id_front_left_tire_velocity: case _string_id_front_right_tire_velocity:
-  if(braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0)
+  if(braking_ticks.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0)
    *value=0.0f;
   else
    *value=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
   break;
  case _string_id_back_left_tire_velocity: case _string_id_back_right_tire_velocity:
-  if(braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || e_braking)
+  if(braking_ticks.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || e_braking)
    *value=0.0f;
   else
    *value=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));

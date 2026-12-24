@@ -17,9 +17,9 @@ struct recorded_seat_event { short type; unsigned short ticks; signed char seat;
 struct recorded_aiming_speed_event { short type; unsigned short ticks; signed char speed; };
 struct recorded_flags_event { short type; unsigned short ticks; unsigned short flags; };
 struct recorded_weapon_event { short type; unsigned short ticks; unsigned short index; };
-struct recorded_throttle_event { short type; unsigned short ticks; real_vector2d throttle; };
-struct recorded_angles_event { unsigned short type; unsigned short ticks; real_euler_angles2d angles; };
-struct recorded_vector_event { unsigned short type; unsigned short ticks; real_vector3d vector; };
+struct recorded_throttle_event { short type; unsigned short time_delta; real_vector2d throttle; };
+struct recorded_angles_event { unsigned short type; unsigned short time_delta; real_euler_angles2d angles; };
+struct recorded_vector_event { unsigned short type; unsigned short time_delta; real_vector3d vector; };
 
 typedef char recorded_animation_event_v1_size[(sizeof(animation_event_v1) == 4) ? 1 : -1];
 typedef char recorded_animation_vector_event_size[(sizeof(recorded_vector_event) == 16) ? 1 : -1];

@@ -52,7 +52,7 @@ public:
         m_y(0),
         m_count(0)
     {
-        memset(m_text, 0, sizeof(m_text));
+        memset(m_characters, 0, sizeof(m_characters));
     }
     virtual bool draw(c_font_cache *font_cache, const char *string)
     {
@@ -75,6 +75,6 @@ private:
     long m_x;
     long m_y;
     unsigned long m_count;
-    char m_text[256];
+    char m_characters[256];
 };
 #endif // RASTERIZER_RASTERIZER_TEXT_H

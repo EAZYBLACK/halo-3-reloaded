@@ -281,7 +281,7 @@ void c_facial_animation_channel::apply_node_orientations(
                     facial_animation_channel_compute_phoneme_weights(this, phoneme_weights);
                     float total_weight = 0.0f;
                     for (long i = 0; i < 9; i++) {
-                        track_weights[i] = m_emotions[i].m_value.unpack();
+                        track_weights[i] = m_emotions[i].m_weight.unpack();
                         if (i != 0)
                             track_weights[i] = MAX(track_weights[i], phoneme_weights[i + 25]);
                         total_weight += track_weights[i];
@@ -365,7 +365,7 @@ void c_facial_animation_channel::apply_node_orientations(
             apply_gesture_orientations(render_model, gesture5, 195, 196, static_flags, node_count, orientations, 0, user_data);
             apply_gesture_orientations(render_model, gesture6, 197, 198, static_flags, node_count, orientations, 0, user_data);
             internal_apply_weighted_node_orientations(get_animation_id(), 4.0f, render_model,
-                (float)m_emotions[0].m_value.m_value * gesture7 * (1.0f / 127.0f), static_flags, node_count, orientations, 0, user_data,
+                (float)m_emotions[0].m_weight.m_value * gesture7 * (1.0f / 127.0f), static_flags, node_count, orientations, 0, user_data,
                 false);
         }
     }
@@ -421,21 +421,21 @@ bool c_facial_animation_channel::update()
     short elapsed_short = (short)(elapsed * 256.0f);
     bool any = false;
     for (unsigned long index = 0; index < 9; index++) {
-        c_facial_animation_value *current = &m_emotions[index].m_value;
-        short rate = m_emotions[index].m_rate.m_value;
+        c_facial_animation_value *current = &m_emotions[index].m_weight;
+        short rate = m_emotions[index].m_transition.m_value;
         if (rate > elapsed_short) {
-            float duration = (float)(short)m_emotions[index].m_rate.m_value * 0.00390625f;
+            float duration = (float)(short)m_emotions[index].m_transition.m_value * 0.00390625f;
             float cratio = PIN(elapsed / duration, 0.0f, 1.0f);
             float base = current->unpack_scaled();
             float v = (m_emotions[index].m_target.unpack_scaled() - base) * cratio + base;
             current->pack(v);
-            m_emotions[index].m_rate = MAX(0, rate - elapsed_short);
+            m_emotions[index].m_transition = MAX(0, rate - elapsed_short);
         } else if (rate != 0) {
-            m_emotions[index].m_rate.m_value = 0;
+            m_emotions[index].m_transition.m_value = 0;
             *current = m_emotions[index].m_target;
         } else if (elapsed_short > 0 && (m_state_flags.m_storage & 8) == 0) {
             m_emotions[index].m_target.m_value = 0;
-            m_emotions[index].m_rate.m_value = 0xA00;
+            m_emotions[index].m_transition.m_value = 0xA00;
         }
         bool active = current->active();
         if (active)

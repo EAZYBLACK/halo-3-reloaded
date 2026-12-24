@@ -145,7 +145,7 @@ public:
     s_blffile_game_variant m_variant_file;
     e_controller_index m_asynchronous_operation_controller;
     c_virtual_keyboard_task *m_keyboard_task;
-    wchar_t m_variant_name[256];
+    wchar_t m_virtual_keyboard_results_buffer[256];
     c_string_verify_task m_string_verify_task;
     wchar_t m_variant_title[128];
     wchar_t m_variant_description[128];

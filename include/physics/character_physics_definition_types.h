@@ -38,7 +38,7 @@ struct s_character_physics_flying_definition
     float flying_angular_velocity;
     float flying_angular_acceleration;
     float crouch_velocity_modifier;
-    long flags;
+    long flying_flags;
 };
 
 struct s_character_physics_definition
@@ -53,8 +53,8 @@ struct s_character_physics_definition
     float mass;
     long collision_global_material_name;
     long dead_material_name;
-    short living_global_material_index;
-    short dead_global_material_index;
+    short collision_global_material_type;
+    short dead_collision_global_material_type;
     s_tag_block dead_spheres;
     s_tag_block pills;
     s_tag_block spheres;

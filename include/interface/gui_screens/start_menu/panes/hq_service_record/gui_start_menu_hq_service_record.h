@@ -14,9 +14,9 @@ class c_service_record_motd_downloader
 {
 public:
     __forceinline c_service_record_motd_downloader() :
-        m_last_retry_count(m_downloader.get_retry_count()),
-        m_data(0),
-        m_data_size(0)
+        m_last_attempt_index(m_downloader.get_retry_count()),
+        m_last_chunk_data(0),
+        m_last_data_length(0)
     {
     }
 
@@ -26,9 +26,9 @@ public:
 private:
     c_http_stored_buffer_downloader<2721> m_downloader;
 public:
-    long m_last_retry_count;
-    const s_service_record_motd_chunk *m_data;
-    long m_data_size;
+    long m_last_attempt_index;
+    const s_service_record_motd_chunk *m_last_chunk_data;
+    long m_last_data_length;
 };
 
 // The service-record update owns the downloader layout; campaign owns the

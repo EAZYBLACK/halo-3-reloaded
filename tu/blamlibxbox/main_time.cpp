@@ -118,22 +118,22 @@ void main_time_reset()
 extern "C" void main_time_update_throttle_sample(__int64 target)
 {
     s_rasterizer_timing_globals *globals = &g_rasterizer_timing_globals;
-    globals->current_record.vblank_index = target;
-    globals->current_record.render_present_vblank_delta = (long)rasterizer_get_vblank_index() - (long)target;
-    globals->current_record.render_present_milliseconds = GetTickCount();
+    globals->next_time_set.vblank_index = target;
+    globals->next_time_set.throttle_vblank_overrun = (long)rasterizer_get_vblank_index() - (long)target;
+    globals->next_time_set.present_start_time = GetTickCount();
     void *entry = InterlockedPopEntrySList(&globals->present_free_records);
     __lwsync();
     if (entry) {
         __int64 * dst = (__int64 *)entry;
         // match: 0x1a24c0: pointer __restrict qualifier prevents alias reload
-        __int64 * __restrict src = (__int64 *)&globals->current_record;
+        __int64 * __restrict src = (__int64 *)&globals->next_time_set;
         for (long count = 12; count-- > 0; )
             *dst++ = *src++;
         __lwsync();
         InterlockedPushEntrySList(&globals->present_pending_overflow_records, entry);
     }
     long input_collection_milliseconds = (long)globals->last_presented_record.input_collection_milliseconds;
-    long presented_milliseconds = (long)globals->last_presented_record.milliseconds;
+    long presented_milliseconds = (long)globals->last_presented_record.present_end_time;
     long input_adjustment_time = (long)globals->last_presented_record.input_adjustment_time;
     long input_lag = presented_milliseconds - input_collection_milliseconds;
     long camera_lag = presented_milliseconds - input_adjustment_time;

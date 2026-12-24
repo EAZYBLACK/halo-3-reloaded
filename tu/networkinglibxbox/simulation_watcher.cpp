@@ -245,14 +245,14 @@ static __forceinline void watcher_players_get_machines(unsigned long *machine_va
 {
     s_players_globals *globals = tls_players_globals();
     *machine_valid_mask = globals->machine_valid_mask;
-    memcpy(machine_identifiers, globals->machines, sizeof(globals->machines));
+    memcpy(machine_identifiers, globals->machine_identifiers, sizeof(globals->machine_identifiers));
 }
 static __forceinline bool watcher_players_get_local_machine(s_machine_identifier *machine_identifier)
 {
     s_players_globals *globals = tls_players_globals();
-    if (globals->network_valid)
-        *machine_identifier = globals->machine;
-    return globals->network_valid;
+    if (globals->local_machine_exists)
+        *machine_identifier = globals->local_machine_identifier;
+    return globals->local_machine_exists;
 }
 }
 
@@ -1070,8 +1070,8 @@ __forceinline bool c_simulation_watcher::player_update_must_leave_game(long play
         if (memcmp(&player->identifier, &network_player->identifier, sizeof(player->identifier)) == 0 &&
             memcmp(&player->machine_identifier, &network_machine_identifiers[network_player->peer_index],
                 sizeof(player->machine_identifier)) == 0 &&
-            player->machine_index == network_player->peer_user_index &&
-            player->machine_user_index == network_player->controller_index)
+            player->user_index == network_player->peer_user_index &&
+            player->controller_index == network_player->controller_index)
         {
             must_leave = false;
         }
@@ -1136,8 +1136,8 @@ void c_simulation_watcher::generate_player_updates(
                                     if (!test_player->left_game &&
                                         memcmp(&test_player->machine_identifier, machine_identifier,
                                             sizeof(test_player->machine_identifier)) == 0 &&
-                                        (test_player->machine_index == network_player->peer_user_index ||
-                                            test_player->machine_user_index == network_player->controller_index))
+                                        (test_player->user_index == network_player->peer_user_index ||
+                                            test_player->controller_index == network_player->controller_index))
                                     {
                                         add_player = false;
                                         break;

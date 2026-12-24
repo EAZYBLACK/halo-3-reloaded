@@ -116,15 +116,15 @@ union u_gpu_particle_default_constants {
 
 struct s_particle_block_element {
     short identifier;
-    long previous_index;
+    long prev;
     long next_index;
-    unsigned short index;
-    unsigned char state;
-    float value;
+    unsigned short row;
+    unsigned char used_count;
+    float lifespan;
 };
 typedef char particle_block_element_size[(sizeof(s_particle_block_element) == 20) ? 1 : -1];
-typedef char particle_block_element_state_offset[(offsetof(s_particle_block_element, state) == 14) ? 1 : -1];
-typedef char particle_block_element_value_offset[(offsetof(s_particle_block_element, value) == 16) ? 1 : -1];
+typedef char particle_block_element_used_count_offset[(offsetof(s_particle_block_element, used_count) == 14) ? 1 : -1];
+typedef char particle_block_element_lifespan_offset[(offsetof(s_particle_block_element, lifespan) == 16) ? 1 : -1];
 
 #include "effects/particle_emitter_gpu_array_types.h"
 
@@ -247,24 +247,24 @@ static __forceinline s_particle_block_element *particle_block_get(long block_ind
 int particle_block_allocate_element_slot(s_particle_emitter_gpu_block *reference, int type, float value)
 {
     int result;
-    long element_index = reference->block_index;
+    long element_index = reference->row_head;
     s_particle_block_element *element = 0;
-    if (element_index == -1 || (element = particle_block_get(element_index)) == 0 || element->state >= 16) {
+    if (element_index == -1 || (element = particle_block_get(element_index)) == 0 || element->used_count >= 16) {
         element_index = particle_block_element_allocate(type, element_index);
         if (element_index != -1) {
-            reference->block_index = element_index;
+            reference->row_head = element_index;
             element = particle_block_get(element_index);
         }
     }
     if (element_index != -1) {
-        float maximum = element->value;
+        float maximum = element->lifespan;
         if (maximum <= value)
             maximum = value;
-        unsigned char state = element->state;
-        element->value = maximum;
-        element->state = state + 1;
-        reference->count++;
-        result = ((element->index + 1) << 4) - element->state;
+        unsigned char state = element->used_count;
+        element->lifespan = maximum;
+        element->used_count = state + 1;
+        reference->particle_count++;
+        result = ((element->row + 1) << 4) - element->used_count;
     } else {
         result = -1;
     }
@@ -277,10 +277,10 @@ extern "C" void particle_block_delete_element(long block_index, bool delete_foll
     if (block_index != -1)
     {
         s_particle_block_element *block = particle_block_get(block_index);
-        if (block->previous_index != -1)
-            particle_block_get(block->previous_index)->next_index = block->next_index;
+        if (block->prev != -1)
+            particle_block_get(block->prev)->next_index = block->next_index;
         if (block->next_index != -1)
-            particle_block_get(block->next_index)->previous_index = block->previous_index;
+            particle_block_get(block->next_index)->prev = block->prev;
         if (delete_following)
             particle_block_delete_element(block->next_index, true);
         ::datum_delete((s_data_array *)g_particle_emitter_gpu_data, block_index);
@@ -360,13 +360,13 @@ int particle_block_element_allocate(int type, int owner)
     type = (unsigned char)type;
     int result = -1;
     if (((s_data_array *)g_particle_emitter_gpu_data)->actual_count + 1
-        <= g_effect_budget_limits->table->blocks[_particle_gpu_row_budget].limits[type].maximum_count) {
+        <= g_effect_budget_limits->table->blocks[_particle_gpu_row_budget].limits[type].budget) {
         long index = datum_new((s_data_array *)g_particle_emitter_gpu_data);
         s_particle_block_element *element = particle_block_get(index);
-        element->value = 0.0f;
-        element->index = (unsigned short)index;
-        element->state = 0;
-        element->previous_index = -1;
+        element->lifespan = 0.0f;
+        element->row = (unsigned short)index;
+        element->used_count = 0;
+        element->prev = -1;
         element->next_index = owner;
         s_particle_block_owner_datum *datum = (s_particle_block_owner_datum *)particle_emitter_gpu_try_and_get(owner);
         if (datum)
@@ -398,7 +398,7 @@ static __forceinline s_contrail_chain_link *particle_block_contrail_chain_link_t
 static __forceinline long particle_block_contrail_chain_link_new(s_particle_system_limits_owner *limits, unsigned char type, long next_index)
 {
     long result;
-    if (g_contrail_gpu_link_data->actual_count + 1 > limits->table->blocks[_contrail_gpu_budget].limits[type].maximum_count)
+    if (g_contrail_gpu_link_data->actual_count + 1 > limits->table->blocks[_contrail_gpu_budget].limits[type].budget)
         result = -1;
     else
     {
@@ -419,9 +419,9 @@ static __forceinline void particle_block_contrail_chain_element_delete(long inde
     if (index != -1)
     {
         s_contrail_chain_element *element = particle_block_contrail_chain_element_get(index);
-        contrail_gpu_destroy_links(element->first_link, 1);
-        element->first_link = -1;
-        element->link_count = 0;
+        contrail_gpu_destroy_links(element->row_head, 1);
+        element->row_head = -1;
+        element->profile_count = 0;
         ::datum_delete(g_contrail_chain_data, index);
     }
 }
@@ -430,28 +430,28 @@ extern "C" long particle_block_new_contrail_element(unsigned char type, long ins
 {
     long element_index = datum_new(g_contrail_chain_data);
     s_contrail_chain_element *element = particle_block_contrail_chain_element_get(element_index);
-    element->instance_index = instance_index;
-    s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, element->instance_index);
+    element->contrail_index = instance_index;
+    s_particle_instance *instance = datum_get<s_particle_instance>(g_particle_instance_data, element->contrail_index);
     s_effect_contrail_location *location = datum_get<s_effect_contrail_location>(g_particle_instance_location_data, instance->location_index);
-    c_light_volume_system *owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->owner_index);
+    c_light_volume_system *owner = datum_get<c_light_volume_system>(g_particle_instance_owner_data, location->parent_system_index);
     s_contrail_effect_definition *definition = TAG_GET('cntl', s_contrail_effect_definition, owner->m_definition_index);
-    s_effect_entry *entry = &definition->entries[instance->definition_index];
-    element->first_link = -1;
-    element->link_count = 0;
+    s_effect_entry *entry = &definition->entries[instance->definition_block_index];
+    element->row_head = -1;
+    element->profile_count = 0;
     unsigned long profile = 0;
     if (entry->profile_bytes > 0)
     {
         s_particle_system_limits_owner *limits = g_effect_budget_limits;
         do
         {
-            long link_index = particle_block_contrail_chain_link_new(limits, type, element->first_link);
+            long link_index = particle_block_contrail_chain_link_new(limits, type, element->row_head);
             if (link_index == -1)
             {
                 g_contrail_element_alloc_success[type] = 0;
                 particle_block_contrail_chain_element_delete(element_index);
                 return -1;
             }
-            element->first_link = link_index;
+            element->row_head = link_index;
             profile += 16;
         } while (profile < entry->profile_bytes);
     }
@@ -841,7 +841,7 @@ void __tls_set_g_particle_row_data_array_allocator(void *object)
 __forceinline c_particle_system *system_get(long index) {return &*((c_particle_system *)((s_data_array *)g_particle_system_data_array)->data + (index&0xffff));}
 __forceinline c_particle_system_definition *get_system_definition(c_particle_system *s)
 {
-    const s_effect_definition *e = TAG_GET('effe', const s_effect_definition, s->m_tag_index);
+    const s_effect_definition *e = TAG_GET('effe', const s_effect_definition, s->m_definition_index);
     return &((s_particle_movement_effect_event *)e->events.address)[s->m_event_block_index].particle_systems[s->m_particle_system_definition_index];
 }
 __forceinline c_particle_emitter *emitter_get(long index) {return &*((c_particle_emitter *)((s_data_array *)g_particle_emitter_data)->data + (index&0xffff));}
@@ -884,10 +884,10 @@ static __forceinline s_particle_block_element *particle_block_element_try_get(lo
 extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_block *object, float dt, c_constant_table *table, c_particle_state_list *states)
 {
     c_particle_emitter *emitter = emitter_get(object->emitter_index);
-    if (object->block_index == -1 || !flag_test_mask(emitter->m_flags, 3))
+    if (object->row_head == -1 || !flag_test_mask(emitter->m_flags, 3))
         return;
 
-    c_particle_system *system = system_get(object->source);
+    c_particle_system *system = system_get(object->system_index);
     c_particle_system_definition *definition = get_system_definition(system);
 
     BOOL use_fade = flag_test_mask(system->m_flags, 7) && system->m_effect_index != -1;
@@ -909,20 +909,20 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
         (const s_gpu_constant_table<c_particle_emitter_gpu::s_update_vertex_shader_constant_list> *)table, states);
     c_rasterizer::get_device()->SetVertexShaderConstantF(22, g_gpu_particle_default_constants, 1);
 
-    long element_index = object->block_index;
+    long element_index = object->row_head;
     s_particle_block_element *element;
     while ((element = particle_block_element_try_get(element_index)) != 0) {
-        float lifetime = element->value;
+        float lifetime = element->lifespan;
         if (lifetime < 0.0f) {
-            object->count -= element->state;
-            if (element_index == object->block_index)
-                object->block_index = element->next_index;
+            object->particle_count -= element->used_count;
+            if (element_index == object->row_head)
+                object->row_head = element->next_index;
             long next_index = element->next_index;
             particle_block_delete_element(element_index, false);
             element_index = next_index;
         } else {
-            element->value = lifetime - dt;
-            c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_point_list, ((element->index + 1) << 4) - element->state, element->state);
+            element->lifespan = lifetime - dt;
+            c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_point_list, ((element->row + 1) << 4) - element->used_count, element->used_count);
             if (g_particle_gpu_block_until_idle)
                 c_rasterizer::get_device()->BlockUntilIdle();
             element_index = element->next_index;
@@ -932,9 +932,9 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
 // @address 0x160890 particle_block_set_emitter_args
 extern "C" void particle_block_set_emitter_args(s_particle_emitter_gpu_block *object, c_constant_table *table)
 {
-    c_particle_system *system = system_get(object->source);
+    c_particle_system *system = system_get(object->system_index);
     const c_particle_system_definition *definition = get_system_definition(system);
-    const c_particle_emitter_definition *emitter = definition->get_emitter(object->unit_index);
+    const c_particle_emitter_definition *emitter = definition->get_emitter(object->emitter_def_index);
     table->set_scaled(2, emitter->value_a, emitter->value_b);
     table->set(3, (unsigned char)emitter->count_a, emitter->arg_a);
     table->set(4, (unsigned char)emitter->count_b, emitter->arg_b);
@@ -958,7 +958,7 @@ template<> void c_particle_emitter_gpu::set_shader_render_state<c_particle_emitt
  state.count.x=(float)particle->m_billboard_orientation;
  state.render_flags.x=(float)flags;
  state.inverse_far=1.0f/definition->near_fade_range;
- state.near_fade=get_override_near_fade((c_particle_system_definition*)definition)?definition->override_fade:definition->near_fade;
+ state.near_fade=get_override_near_fade((c_particle_system_definition*)definition)?definition->near_fade_override:definition->near_fade_cutoff;
  state.inverse_angle=1.0f/(particle->m_edge_fade_range*0.017453292f);
  state.angle=particle->m_edge_fade_cutoff*0.017453292f;
  set_struct((const s_gpu_constant_table_base *)table,3,&state);
@@ -976,10 +976,10 @@ extern "C" void particle_block_delete_contrail_block(long block_index, bool dele
     if (block_index != -1)
     {
         s_particle_block_element *block = particle_block_link_get(block_index);
-        if (block->previous_index != -1)
-            particle_block_link_get(block->previous_index)->next_index = block->next_index;
+        if (block->prev != -1)
+            particle_block_link_get(block->prev)->next_index = block->next_index;
         if (block->next_index != -1)
-            particle_block_link_get(block->next_index)->previous_index = block->previous_index;
+            particle_block_link_get(block->next_index)->prev = block->prev;
         if (delete_following)
             particle_block_delete_contrail_block(block->next_index, true);
         ::datum_delete((s_data_array *)g_contrail_gpu_row_data, block_index);
@@ -1208,7 +1208,7 @@ void c_particle_emitter_gpu::set_shader_state<c_particle_emitter_gpu::s_update_v
 {
     real_vector4d dest[27];
     c_particle_system *system = system_get(m_system_index);
-    const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_tag_index);
+    const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_definition_index);
     s_particle_movement_effect_event *event = &((s_particle_movement_effect_event *)effect->events.address)[system->m_event_block_index];
     c_particle_system_definition *system_def = &event->particle_systems[system->m_particle_system_definition_index];
     const c_particle_emitter_definition *emitter_def = system_def->get_emitter(m_definition_index);
@@ -1347,7 +1347,7 @@ extern "C" void particle_block_set_direction_constants(const c_particle_emitter_
     c_particle_system *system = system_get(emitter->m_system_index);
     const c_particle_definition *definition = TAG_GET('prt3', const c_particle_definition, get_particle_definition_index(system));
     particle_block_scale_direction(g_particle_render_camera->velocity.n, definition->m_motion_blur_translation_scale, constants.forward.n);
-    particle_block_scale_direction(view->angular_velocity.n, definition->m_motion_blur_rotation_scale, constants.up.n);
+    particle_block_scale_direction(view->rotation.n, definition->m_motion_blur_rotation_scale, constants.up.n);
     constants.depth.x = definition->m_motion_blur_aspect_scale;
     memset(&constants.depth.y, 0, sizeof(float) * 2);
     ((c_rasterizer_constant_table_ref const *)table)->set_constants(&table->constants[4], (void const *)(&constants));
@@ -1480,11 +1480,11 @@ static __forceinline void draw_primitive_unindexed(c_rasterizer_index_buffer::e_
 }
 static __forceinline long particle_block_row_used_count(const s_particle_block_element *row)
 {
-    return row->state;
+    return row->used_count;
 }
 static __forceinline long particle_block_row_used_start(const s_particle_block_element *row)
 {
-    return ((row->index + 1) << 4) - particle_block_row_used_count(row);
+    return ((row->row + 1) << 4) - particle_block_row_used_count(row);
 }
 
 static __forceinline const real_matrix4x3 *particle_block_get_render_matrix(c_particle_emitter *emitter, bool local_space, real_matrix4x3 *storage)
@@ -1554,7 +1554,7 @@ void c_particle_emitter_gpu::render() const
         c_lighting_interface::calculate_and_set_ravi_constants(sample->light_probe_r, sample->light_probe_g, sample->light_probe_b, 1.0f);
     }
 
-    long definition_index = system->m_tag_index;
+    long definition_index = system->m_definition_index;
     c_render_method_data::m_valid = true;
     if (render_method_submit(definition_index, (const c_render_method *)render_method, (e_vertex_type)variant->vertex_type,
             _transfer_vector_vertex_none, _entry_point_default, false))
@@ -1729,7 +1729,7 @@ extern "C" unsigned long particle_block_queue_gpu_particle(
 {
     unsigned long allocation = (unsigned char)type;
     unsigned long index = g_particle_block_queue_system.next->count;
-    if (index + 1 > g_effect_budget_limits->table->blocks[_particle_queued_gpu_budget].limits[allocation].maximum_count) {
+    if (index + 1 > g_effect_budget_limits->table->blocks[_particle_queued_gpu_budget].limits[allocation].budget) {
         g_particle_queue_alloc_success[allocation] = false;
         return -1;
     }
