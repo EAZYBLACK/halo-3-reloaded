@@ -5197,7 +5197,13 @@ static bool bot_radar_jammed(const real_point3d &head)
 {
     if (!g_chud_scripting_globals)
         return false;
-    return chud_find_slot_containing_point(g_chud_scripting_globals->equipment_slots, &head, false) != -1;
+    // (A field is `active` from one tick of the game to the next, and `in_use` until the display is next drawn: going by
+    // that, how long a jammer lasted would depend on the frame rate.)
+    for (const s_equipment_slot &field : g_chud_scripting_globals->equipment_slots) {
+        if (field.active && vec_dist_sq(head, field.center) < field.radius * field.radius)
+            return true;
+    }
+    return false;
 }
 
 // Does this enemy show as a dot on a tracker of that range held at my_pos, and where (flat position only)?
