@@ -87,7 +87,7 @@ static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_
 // @address 0x4a9308 ?get_current_bitmap@c_gui_custom_bitmap_widget@@UBAPBUbitmap_data@@XZ
 const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(&g_gui_custom_bitmap_storage_data.data, m_storage_index);
+    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_index);
     if (item != 0)
         return gui_custom_bitmap_widget_ready_bitmap(item);
     return 0;
@@ -97,7 +97,7 @@ const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
 long c_gui_custom_bitmap_widget::get_current_buffer()
 {
     c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
-        &g_gui_custom_bitmap_storage_data.data, m_storage_index);
+        &g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_index);
     if (item != 0)
         return item->m_bitmap_pixel_buffer;
     return 0;
@@ -107,7 +107,7 @@ long c_gui_custom_bitmap_widget::get_current_buffer()
 long c_gui_custom_bitmap_widget::get_current_buffer_length()
 {
     c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
-        &g_gui_custom_bitmap_storage_data.data, m_storage_index);
+        &g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_index);
     if (item != 0)
         return item->m_bitmap_pixel_buffer_length;
     return 0;
@@ -152,7 +152,7 @@ static __forceinline void gui_custom_bitmap_widget_add_reference(int handle)
     internal_critical_section_enter(20);
     if (handle != -1)
     {
-        s_data_array *array = g_gui_custom_bitmap_storage_data.data;
+        s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
         if ((handle & 0xffff) < array->first_unallocated)
         {
             gui_custom_bitmap_storage_slot *datum =
@@ -182,7 +182,7 @@ void c_gui_custom_bitmap_widget::reset()
     }
     if (m_storage_index != -1)
     {
-        gui_custom_bitmap_storage_manager_release_bitmap(&g_gui_custom_bitmap_storage_data.data, m_storage_index);
+        gui_custom_bitmap_storage_manager_release_bitmap(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_index);
         m_storage_index = -1;
     }
     if (m_async_load_buffer)
@@ -203,7 +203,7 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     if (widget->get_dimensions(&width, &height))
     {
         widget->m_storage_index =
-            g_gui_custom_bitmap_storage_data.manager.allocate_bitmap(
+            g_gui_custom_bitmap_storage_manager.manager.allocate_bitmap(
                 width, height, use_compressed_format);
         if (widget->m_storage_index != -1)
         {
@@ -348,7 +348,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                 {
                     bool started = false;
                     m_storage_index =
-                        g_gui_custom_bitmap_storage_data.manager.allocate_bitmap(
+                        g_gui_custom_bitmap_storage_manager.manager.allocate_bitmap(
                             width, height, m_loading);
                     if (m_storage_index != -1)
                     {
@@ -393,7 +393,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             int storage_handle = (int)handle;
                             if (storage_handle != -1)
                             {
-                                s_data_array *array = g_gui_custom_bitmap_storage_data.data;
+                                s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
                                 if ((storage_handle & 0xffff) < array->first_unallocated)
                                 {
                                     gui_custom_bitmap_storage_slot *datum =

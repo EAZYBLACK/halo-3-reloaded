@@ -1253,7 +1253,7 @@ extern "C" void simulation_write_snippet_snapshot(bool force)
 #else
       g_saved_film_work_globals.buffer->set_position(entry->buffer_offset);
 #endif
-      game_state_lock_and_halt_render_thread(0x100);
+      game_state_call_before_save_procs(0x100);
       long bytes_written = 0;
       char *buffer = game_state_globals.game_state_buffer;
       entry->checksum = fast_checksum_buffer(
@@ -1277,7 +1277,7 @@ extern "C" void simulation_write_snippet_snapshot(bool force)
       g_saved_film_timer_globals.playback_abort_reason = 10;
     }
   } else {
-    game_state_lock_and_halt_render_thread(0x100);
+    game_state_call_before_save_procs(0x100);
     game_state_call_after_save_procs(0x100);
   }
 }
@@ -1437,7 +1437,7 @@ void simulation_apply_before_game(const struct simulation_update *update)
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
         if (!simulation_world_type_is_client(world->m_world_type)) {
             if (!world->m_gamestate_flush_client_skip) {
-                game_state_lock_and_halt_render_thread(0x100);
+                game_state_call_before_save_procs(0x100);
                 game_state_call_after_save_procs(0x100);
             }
             world->m_gamestate_flush_client_skip = false;
@@ -1619,7 +1619,7 @@ static __forceinline bool simulation_world_type_is_playback(long type)
 __forceinline void c_simulation_world::gamestate_flush()
 {
     if (!m_gamestate_flush_client_skip) {
-        game_state_lock_and_halt_render_thread(0x100);
+        game_state_call_before_save_procs(0x100);
         game_state_call_after_save_procs(0x100);
     }
     m_gamestate_flush_client_skip = false;

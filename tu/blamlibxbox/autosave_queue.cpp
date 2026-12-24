@@ -185,9 +185,9 @@ struct s_autosave_queue_buffered_file_writer {
 typedef char autosave_queue_file_size_offset[
     (offsetof(s_autosave_queue_file_header, end_of_file) +
         offsetof(s_blf_chunk_end_of_file, total_file_size) == 0x144) ? 1 : -1];
-typedef char autosave_queue_busy_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue, busy) == 0x8cac))) ? 1 : -1];
-typedef char autosave_queue_buffer_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue, buffer) == 0x8cc8))) ? 1 : -1];
-typedef char autosave_queue_buffer_size_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue, buffer_size) == 0x8ccc))) ? 1 : -1];
+typedef char autosave_queue_busy_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshots_handler_task) == 0x8cac))) ? 1 : -1];
+typedef char autosave_queue_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshot_load_buffer) == 0x8cc8))) ? 1 : -1];
+typedef char autosave_queue_buffer_size_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshot_load_buffer_length) == 0x8ccc))) ? 1 : -1];
 typedef c_gui_saved_film_subitem_datasource s_autosave_queue_owner;
 typedef char saved_game_queue_owner_category_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, category) == 0x19b9c))) ? 1 : -1];
 typedef char saved_game_queue_owner_queue_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, async) == 0x19ba8))) ? 1 : -1];
@@ -489,91 +489,91 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
     return task->stage == 5 ? _async_completion_done : _async_completion_retry;
 }
 
-// @address 0x232500 autosave_queue_set_entry_name
-extern "C" inline void autosave_queue_set_entry_name(c_gui_screenshot_selected_item *entry, const wchar_t *name)
+// @address 0x232500 gui_simple_selected_item_set_title
+extern "C" inline void gui_simple_selected_item_set_title(c_gui_saved_screenshot_selected_item *entry, const wchar_t *name)
 {
     ustrnzcpy_inline(entry->m_metadata.display_name, name, 16);
 }
 
-// @address 0x232580 autosave_queue_set_entry_description
-extern "C" inline void autosave_queue_set_entry_description(c_gui_screenshot_selected_item *entry, const wchar_t *description)
+// @address 0x232580 gui_simple_selected_item_set_description
+extern "C" inline void gui_simple_selected_item_set_description(c_gui_saved_screenshot_selected_item *entry, const wchar_t *description)
 {
     ustrnzcpy_inline(entry->m_metadata.description, description, 128);
 }
 
-// @address 0x5083e8 ?get_file_path@c_gui_screenshot_selected_item@@UBA_NPADJ@Z
-bool c_gui_screenshot_selected_item::get_file_path(char *buffer, long size) const
+// @address 0x5083e8 ?get_file_path@c_gui_saved_screenshot_selected_item@@UBA_NPADJ@Z
+bool c_gui_saved_screenshot_selected_item::get_file_path(char *buffer, long size) const
 {
-    const s_file_reference *reference = &file_reference;
+    const s_file_reference *reference = &m_file_reference;
     file_location_get_full_path(reference->location, reference->path, buffer, size);
     return true;
 }
 
-// @address 0x232d50 ??4c_gui_screenshot_selected_item@@QAAAAV0@ABV0@@Z
-c_gui_screenshot_selected_item &c_gui_screenshot_selected_item::operator=(const c_gui_screenshot_selected_item &other)
+// @address 0x232d50 ??4c_gui_saved_screenshot_selected_item@@QAAAAV0@ABV0@@Z
+c_gui_saved_screenshot_selected_item &c_gui_saved_screenshot_selected_item::operator=(const c_gui_saved_screenshot_selected_item &other)
 {
     c_gui_simple_selected_item::operator=(other);
-    controller_index = other.controller_index;
-    file_reference = other.file_reference;
-    for (long index = 0; index < sizeof(author); index++)
-        author[index] = other.author[index];
-    date = other.date;
-    size_in_bytes = other.size_in_bytes;
-    bitmap_list_item_index = other.bitmap_list_item_index;
+    m_controller_index = other.m_controller_index;
+    m_file_reference = other.m_file_reference;
+    for (long index = 0; index < sizeof(m_author); index++)
+        m_author[index] = other.m_author[index];
+    m_date = other.m_date;
+    m_size_in_bytes = other.m_size_in_bytes;
+    m_list_item_index = other.m_list_item_index;
     return *this;
 }
 
 // @address 0x232e20 screenshots_handler_reset_screenshot_enumeration
-extern "C" long screenshots_handler_reset_screenshot_enumeration(s_autosave_queue *queue)
+extern "C" long screenshots_handler_reset_screenshot_enumeration(c_screenshots_handler *queue)
 {
     long result = 0;
-    if (!queue->busy) {
-        queue->catalogue_enumerated = 0;
-        queue->item_count = 0;
-        queue->selected_index = -1;
-        queue->selection_valid = 0;
+    if (!queue->m_screenshots_handler_task) {
+        queue->m_enumeration_complete = 0;
+        queue->m_saved_screenshot_count = 0;
+        queue->m_loaded_screenshot_index = -1;
+        queue->m_loaded_screenshot_valid = 0;
         result = 1;
     }
     return result;
 }
 
 // 0x222338
-// @address 0x232e80 ?screenshots_handler_begin_screenshot_load@@YAJPAUs_autosave_queue@@W4e_controller_index@@@Z
-long screenshots_handler_begin_screenshot_load(struct s_autosave_queue * queue, enum e_controller_index item_index)
+// @address 0x232e80 ?screenshots_handler_begin_screenshot_load@@YAJPAUc_screenshots_handler@@W4e_controller_index@@@Z
+long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * queue, enum e_controller_index item_index)
 {
     long result = 0;
-    if (!queue->busy) {
-        if (queue->task_id == -1) {
-            s_controller *controller = &controller_globals().controllers[queue->controller_index];
+    if (!queue->m_screenshots_handler_task) {
+        if (queue->m_screenshot_async_task == -1) {
+            s_controller *controller = &controller_globals().controllers[queue->m_controller_index];
             if (((c_controller_interface *)controller)->in_use()) {
                 c_content_catalogue *catalogue =
                     (c_content_catalogue *)&content_catalogues().catalogues[controller - controller_globals().controllers];
                 if (content_catalogue_has_storage_device(catalogue)) {
-                    c_gui_screenshot_selected_item *entry = &queue->items[((long)item_index)];
-                    if (!entry->get_enabled()) {
+                    c_gui_saved_screenshot_selected_item *entry = &queue->m_saved_screenshots[((long)item_index)];
+                    if (!entry->get_corrupt()) {
                         char path[256];
                         s_file_reference reference;
                         entry->get_file_path(path, 256);
                         long content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue,
                             file_reference_create_from_path(&reference, path, false));
-                        queue->content_item_index = content_item;
+                        queue->m_screenshot_load_content_item_index = content_item;
                         if (content_item != -1 && ((s_content_item *)catalogue)->make_ready_for_access(content_item, true)) {
-                            long task = async_read_entire_file(path, queue->buffer, queue->buffer_size, &queue->file_size,
-                                                     _async_category_saved_games, _async_priority_blocking_generic, &queue->lock,
-                                                     &queue->task_done);
-                            queue->task_id = task;
+                            long task = async_read_entire_file(path, queue->m_screenshot_load_buffer, queue->m_screenshot_load_buffer_length, &queue->m_screenshot_load_file_size,
+                                                     _async_category_saved_games, _async_priority_blocking_generic, &queue->m_task_success,
+                                                     &queue->m_task_done);
+                            queue->m_screenshot_async_task = task;
                             if (task != -1) {
-                                queue->busy = 2;
-                                queue->loading_item_index = ((long)item_index);
-                                queue->selected_index = -1;
+                                queue->m_screenshots_handler_task = _screenshots_handler_task_load;
+                                queue->m_screenshot_load_index = ((long)item_index);
+                                queue->m_loaded_screenshot_index = -1;
                                 result = 1;
-                                queue->selection_valid = 0;
+                                queue->m_loaded_screenshot_valid = 0;
                             }
                         }
                     } else {
                         result = 1;
-                        queue->selected_index = ((long)item_index);
-                        queue->selection_valid = 0;
+                        queue->m_loaded_screenshot_index = ((long)item_index);
+                        queue->m_loaded_screenshot_valid = 0;
                     }
                 }
             }
@@ -583,37 +583,37 @@ long screenshots_handler_begin_screenshot_load(struct s_autosave_queue * queue, 
 }
 
 // @address 0x233180 screenshots_handler_end_screenshot_load
-extern "C" void screenshots_handler_end_screenshot_load(s_autosave_queue *queue)
+extern "C" void screenshots_handler_end_screenshot_load(c_screenshots_handler *queue)
 {
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[queue->controller_index];
-    queue->task_id = -1;
-    queue->busy = 0;
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[queue->m_controller_index];
+    queue->m_screenshot_async_task = -1;
+    queue->m_screenshots_handler_task = _screenshots_handler_task_none;
     __lwsync();
-    _InterlockedExchange(&queue->lock.value, 0);
-    content_catalogue_close_item(catalogue, queue->content_item_index, true);
-    queue->content_item_index = -1;
+    _InterlockedExchange(&queue->m_task_success.value, 0);
+    content_catalogue_close_item(catalogue, queue->m_screenshot_load_content_item_index, true);
+    queue->m_screenshot_load_content_item_index = -1;
 }
 
 // @address 0x233230 screenshots_handler_begin_screenshot_delete
 // 0x2225e8
-extern "C" bool screenshots_handler_begin_screenshot_delete(s_autosave_queue *queue, long item_index)
+extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handler *queue, long item_index)
 {
     bool result = false;
-    if (!queue->busy) {
-        s_controller *controller = &controller_globals().controllers[queue->controller_index];
+    if (!queue->m_screenshots_handler_task) {
+        s_controller *controller = &controller_globals().controllers[queue->m_controller_index];
         if (((c_controller_interface *)controller)->in_use()) {
             c_content_catalogue *catalogue =
                 (c_content_catalogue *)&content_catalogues().catalogues[controller - controller_globals().controllers];
             if (content_catalogue_has_storage_device(catalogue)) {
                 long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
-                    catalogue, (const s_file_reference *)&queue->items[item_index].file_reference);
+                    catalogue, (const s_file_reference *)&queue->m_saved_screenshots[item_index].m_file_reference);
                 if (content_item != -1) {
-                    queue->task_id = saved_game_files_delete(queue->controller_index, content_item,
-                                                     &queue->lock,
-                                                     &queue->task_done);
+                    queue->m_screenshot_async_task = saved_game_files_delete(queue->m_controller_index, content_item,
+                                                     &queue->m_task_success,
+                                                     &queue->m_task_done);
                 }
-                if (queue->task_id != -1) {
-                    queue->busy = 3;
+                if (queue->m_screenshot_async_task != -1) {
+                    queue->m_screenshots_handler_task = _screenshots_handler_task_delete;
                     result = true;
                 }
             }
@@ -624,13 +624,13 @@ extern "C" bool screenshots_handler_begin_screenshot_delete(s_autosave_queue *qu
 
 // @address 0x233340 screenshots_handler_begin_screenshot_change_title_description
 // 0x2226f8
-extern "C" bool screenshots_handler_begin_screenshot_change_title_description(s_autosave_queue *queue, long item_index, const wchar_t *name, const wchar_t *description)
+extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_screenshots_handler *queue, long item_index, const wchar_t *name, const wchar_t *description)
 {
     bool result = false;
-    if (queue->busy == 0) {
-        long controller_index = queue->controller_index;
-        queue->name_valid = false;
-        queue->description_valid = false;
+    if (queue->m_screenshots_handler_task == _screenshots_handler_task_none) {
+        long controller_index = queue->m_controller_index;
+        queue->m_screenshot_name_renamed = false;
+        queue->m_screenshot_description_renamed = false;
         s_controller *controller = &controller_globals().controllers[controller_index];
         if (((c_controller_interface *)controller)->in_use()) {
             c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller - controller_globals().controllers];
@@ -638,26 +638,26 @@ extern "C" bool screenshots_handler_begin_screenshot_change_title_description(s_
                 const wchar_t *name_arg = 0;
                 const wchar_t *description_arg = 0;
                 if (name != 0) {
-                    ustrnzcpy_inline(queue->name_text, name, 16);
-                    name_arg = queue->name_text;
-                    queue->name_valid = true;
+                    ustrnzcpy_inline(queue->m_screenshot_name, name, 16);
+                    name_arg = queue->m_screenshot_name;
+                    queue->m_screenshot_name_renamed = true;
                 }
                 if (description != 0) {
-                    ustrnzcpy_inline(queue->description_text, description, 128);
-                    description_arg = queue->description_text;
-                    queue->description_valid = true;
+                    ustrnzcpy_inline(queue->m_screenshot_description, description, 128);
+                    description_arg = queue->m_screenshot_description;
+                    queue->m_screenshot_description_renamed = true;
                 }
                 char path[256];
-                queue->items[item_index].get_file_path(path, 256);
+                queue->m_saved_screenshots[item_index].get_file_path(path, 256);
                 long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
-                    catalogue, (const s_file_reference *)&queue->items[item_index].file_reference);
+                    catalogue, (const s_file_reference *)&queue->m_saved_screenshots[item_index].m_file_reference);
                 if (content_item != -1)
-                    queue->task_id = saved_game_files_update_metadata(queue->controller_index, content_item,
+                    queue->m_screenshot_async_task = saved_game_files_update_metadata(queue->m_controller_index, content_item,
                         name_arg, description_arg,
-                                                       &queue->lock, &queue->task_done);
-                if (queue->task_id != -1) {
-                    queue->busy = 4;
-                    queue->pending_index = item_index;
+                                                       &queue->m_task_success, &queue->m_task_done);
+                if (queue->m_screenshot_async_task != -1) {
+                    queue->m_screenshots_handler_task = _screenshots_handler_task_change_title_description;
+                    queue->m_renamed_screenshot_index = item_index;
                     result = true;
                 }
             }
@@ -668,80 +668,80 @@ extern "C" bool screenshots_handler_begin_screenshot_change_title_description(s_
 
 // 0x222978
 // @address 0x2335c0 screenshots_handler_update_screenshot_change_title_description
-extern "C" void screenshots_handler_update_screenshot_change_title_description(s_autosave_queue *queue)
+extern "C" void screenshots_handler_update_screenshot_change_title_description(c_screenshots_handler *queue)
 {
-    if (queue->busy != 4)
+    if (queue->m_screenshots_handler_task != _screenshots_handler_task_change_title_description)
         return;
-    if (queue->task_id == -1)
+    if (queue->m_screenshot_async_task == -1)
         return;
-    c_synchronized_long *state = &queue->task_done;
+    c_synchronized_long *state = &queue->m_task_done;
     if (state->peek() != 1)
         return;
-    c_synchronized_long *lock = &queue->lock;
+    c_synchronized_long *lock = &queue->m_task_success;
     if (lock->peek() == 1) {
-        long index = queue->pending_index;
-        if (index >= 0 && index < queue->item_count) {
-            c_gui_screenshot_selected_item *entry = &queue->items[index];
+        long index = queue->m_renamed_screenshot_index;
+        if (index >= 0 && index < queue->m_saved_screenshot_count) {
+            c_gui_saved_screenshot_selected_item *entry = &queue->m_saved_screenshots[index];
             if (entry != 0) {
-                if (queue->name_valid)
-                    autosave_queue_set_entry_name(entry, queue->name_text);
-                if (queue->description_valid)
-                    autosave_queue_set_entry_description(entry, queue->description_text);
+                if (queue->m_screenshot_name_renamed)
+                    gui_simple_selected_item_set_title(entry, queue->m_screenshot_name);
+                if (queue->m_screenshot_description_renamed)
+                    gui_simple_selected_item_set_description(entry, queue->m_screenshot_description);
             }
         }
     }
-    queue->task_id = -1;
-    queue->busy = 0;
+    queue->m_screenshot_async_task = -1;
+    queue->m_screenshots_handler_task = _screenshots_handler_task_none;
     lock->set(0);
 }
 
-// @address 0x781594 ?g_game_state_autosave_listener@@3Vc_game_state_autosave_listener@@A
+// @address 0x781594 ?g_screenshots_optional_cache_callback@@3Vc_screenshots_loader_optional_cache_callback@@A
 // Xbox uses the preinitialized listener at this address. Its vtable points to
 // the buffer-sizing routine, the shared empty body, and bitmap-storage reset.
 #if !defined(_XBOX) || defined(__clang__)
-void c_game_state_autosave_listener::set_mode(long mode, s_game_state_buffer_description *description)
+void c_screenshots_loader_optional_cache_callback::get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration)
 {
-    if (mode == 1)
+    if (configuration == _map_memory_configuration_main_menu)
     {
-        description->type = 1;
-        description->size = 0x96000;
+        memory_configuration->maximum_priority = _optional_cache_user_cant_fail_nonblocking;
+        memory_configuration->maximum_size = 0x96000;
         return;
     }
-    description->size = 0;
-    description->type = 0;
+    memory_configuration->maximum_size = 0;
+    memory_configuration->maximum_priority = _optional_cache_user_can_fail;
 }
 
-void c_game_state_autosave_listener::update(void *)
+void c_screenshots_loader_optional_cache_callback::idle(const void *)
 {
 }
 
-void c_game_state_autosave_listener::dispose(void *)
+void c_screenshots_loader_optional_cache_callback::terminate(const void *)
 {
     screenshots_handler_terminate_with_extreme_prejudice();
 }
 
-c_game_state_autosave_listener g_game_state_autosave_listener;
+c_screenshots_loader_optional_cache_callback g_screenshots_optional_cache_callback;
 #endif
 
 // @address 0x233080 screenshots_handler_update_screenshot_load
 // guessed name: TU2 split the finished-load check out of screenshots_handler_update
-static void screenshots_handler_update_screenshot_load(s_autosave_queue *queue)
+static void screenshots_handler_update_screenshot_load(c_screenshots_handler *queue)
 {
-    if (queue->busy == 2) {
-        if (queue->task_id != -1) {
-            if (queue->task_done.peek() == 1) {
-                if (queue->lock.peek() == 1) {
+    if (queue->m_screenshots_handler_task == _screenshots_handler_task_load) {
+        if (queue->m_screenshot_async_task != -1) {
+            if (queue->m_task_done.peek() == 1) {
+                if (queue->m_task_success.peek() == 1) {
                     // TU2 looks the screenshot chunk up and requires a fixed minimum file size
                     // instead of trusting the header's total_file_size
-                    network_blf_buffer_reader_find_chunk((const char *)queue->buffer, queue->buffer_size, 'scnd', 1,
+                    network_blf_buffer_reader_find_chunk((const char *)queue->m_screenshot_load_buffer, queue->m_screenshot_load_buffer_length, 'scnd', 1,
                         _blf_file_authentication_none, NULL);
-                    if (queue->file_size >= 0x2c9) {
-                        queue->selected_index = queue->loading_item_index;
-                        queue->selection_valid = 1;
+                    if (queue->m_screenshot_load_file_size >= 0x2c9) {
+                        queue->m_loaded_screenshot_index = queue->m_screenshot_load_index;
+                        queue->m_loaded_screenshot_valid = 1;
                     }
                 } else {
-                    queue->selected_index = queue->loading_item_index;
-                    queue->selection_valid = 0;
+                    queue->m_loaded_screenshot_index = queue->m_screenshot_load_index;
+                    queue->m_loaded_screenshot_valid = 0;
                 }
                 screenshots_handler_end_screenshot_load(queue);
             }
@@ -750,33 +750,33 @@ static void screenshots_handler_update_screenshot_load(s_autosave_queue *queue)
 }
 
 // @address 0x2336e0 screenshots_handler_update
-extern "C" void screenshots_handler_update(s_autosave_queue *queue)
+extern "C" void screenshots_handler_update(c_screenshots_handler *queue)
 {
-    if (!queue->initialized) {
+    if (!queue->m_initialized) {
         bool started = true;
-        volatile s_autosave_queue *manager = g_gui_custom_bitmap_storage_manager;
-        manager->buffer_size = 0x962c9;
-        void *result = game_state_procs_try_and_get_slot(2, 0, 0x962c9,
-            &g_game_state_autosave_listener);
-        manager->buffer = static_cast<s_autosave_queue_file_header *>(result);
+        volatile c_screenshots_handler *manager = g_screenshots_handler;
+        manager->m_screenshot_load_buffer_length = 0x962c9;
+        void *result = _optional_cache_try_to_allocate(_optional_cache_user_screenshots, _optional_cache_user_can_fail, 0x962c9,
+            &g_screenshots_optional_cache_callback);
+        manager->m_screenshot_load_buffer = static_cast<s_autosave_queue_file_header *>(result);
         if (result != 0)
-            manager->busy = 1;
+            manager->m_screenshots_handler_task = _screenshots_handler_task_enumerate;
         else
             started = false;
         if (started) {
-            volatile s_autosave_queue *storage_manager = g_gui_custom_bitmap_storage_manager;
-            storage_manager->initialized = true;
+            volatile c_screenshots_handler *storage_manager = g_screenshots_handler;
+            storage_manager->m_initialized = true;
         }
     }
-    if (!queue->initialized)
+    if (!queue->m_initialized)
         return;
     screenshots_handler_update_screenshot_enumeration(queue);
     screenshots_handler_update_screenshot_load(queue);
-    if (queue->busy == 3 && queue->task_id != -1 && queue->task_done.peek() == 1) {
-        c_synchronized_long *lock = &queue->lock;
+    if (queue->m_screenshots_handler_task == _screenshots_handler_task_delete && queue->m_screenshot_async_task != -1 && queue->m_task_done.peek() == 1) {
+        c_synchronized_long *lock = &queue->m_task_success;
         lock->peek();
-        queue->busy = 0;
-        queue->task_id = -1;
+        queue->m_screenshots_handler_task = _screenshots_handler_task_none;
+        queue->m_screenshot_async_task = -1;
         lock->set(0);
         screenshots_handler_reset_screenshot_enumeration(queue);
     }
@@ -1055,12 +1055,12 @@ static __forceinline bool autosave_queue_catalogue_enumeration_complete(const c_
 }
 
 // @address 0x232ab0 screenshots_handler_update_screenshot_enumeration
-extern "C" void screenshots_handler_update_screenshot_enumeration(s_autosave_queue *queue)
+extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_handler *queue)
 {
     bool complete = true;
-    if (!queue->catalogue_enumerated)
+    if (!queue->m_enumeration_complete)
     {
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[queue->controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[queue->m_controller_index];
         if (catalogue != 0 && content_catalogue_has_storage_device(catalogue))
         {
             if (!autosave_queue_catalogue_enumeration_complete(catalogue))
@@ -1072,7 +1072,7 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(s_autosave_que
                 long index = content_catalogue_first_content_item_index(catalogue);
                 while (index != -1)
                 {
-                    if (queue->item_count >= 50)
+                    if (queue->m_saved_screenshot_count >= 50)
                         break;
                     if (content_catalogue_content_item_get_game_content_type(catalogue, index) == _game_content_type_shot)
                     {
@@ -1083,28 +1083,28 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(s_autosave_que
                                 static_cast<e_controller_index>(index), &reference) &&
                             content_catalogue_item_metadata_matches(catalogue, index, &metadata))
                         {
-                            long item_index = queue->item_count++;
-                            queue->items[item_index] = c_gui_screenshot_selected_item(&metadata, metadata.author,
+                            long item_index = queue->m_saved_screenshot_count++;
+                            queue->m_saved_screenshots[item_index] = c_gui_saved_screenshot_selected_item(&metadata, metadata.author,
                                 metadata.date, metadata.size_in_bytes, _gui_stored_item_location_saved_game_file,
-                                queue->controller_index, &reference, corrupt);
+                                queue->m_controller_index, &reference, corrupt);
                         }
                     }
                     index = content_catalogue_next_content_item_index(catalogue, index);
                 }
 
-                for (long i = 0; i < queue->item_count / 2; i++)
+                for (long i = 0; i < queue->m_saved_screenshot_count / 2; i++)
                 {
-                    c_gui_screenshot_selected_item temporary(queue->items[i]);
-                    long swap_index = queue->item_count - i - 1;
-                    queue->items[i] = queue->items[swap_index];
-                    queue->items[swap_index] = temporary;
+                    c_gui_saved_screenshot_selected_item temporary(queue->m_saved_screenshots[i]);
+                    long swap_index = queue->m_saved_screenshot_count - i - 1;
+                    queue->m_saved_screenshots[i] = queue->m_saved_screenshots[swap_index];
+                    queue->m_saved_screenshots[swap_index] = temporary;
                 }
             }
         }
         if (complete)
         {
-            queue->busy = 0;
-            queue->catalogue_enumerated = 1;
+            queue->m_screenshots_handler_task = _screenshots_handler_task_none;
+            queue->m_enumeration_complete = 1;
         }
     }
 }

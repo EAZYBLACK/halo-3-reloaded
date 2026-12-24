@@ -14,7 +14,7 @@ public:
         long controller, const s_file_reference *file, long builtin, long sort, bool corrupt, bool is_new);
     static long get_game_engine_item_count(e_game_engine_type game_engine_type);
     virtual bool get_file_path(char *buffer, long size) const;
-    __forceinline long get_special_item_type() const { return m_special_type; }
+    __forceinline long get_special_item_type() const { return m_special_item_type; }
     __forceinline long get_sort_order() const { return sort; }
     bool get_game_variant(class c_game_variant *game_variant) const;
     __forceinline e_game_engine_type get_game_engine_type() const

@@ -106,19 +106,19 @@ static __forceinline void append_column_name(long *names, long *count, long name
     (*count)++;
 }
 
-__forceinline void c_gui_screen_download_widget::set_file_share_item(
+__forceinline void c_screenshots_file_share_previewer_screen_widget::setup(
     unsigned __int64 owner, unsigned __int64 target, long slot, const char *filename, const s_online_file_description *description)
 {
     m_owner_xuid = owner;
-    m_target_xuid = target;
-    m_slot = slot;
-    memcpy(m_filename, filename, sizeof(m_filename));
+    m_share_xuid = target;
+    m_slot_index = slot;
+    memcpy(m_server_identifier, filename, sizeof(m_server_identifier));
     m_description = *description;
 }
 
 void c_load_screenshots_file_share_previewer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
-    static_cast<c_gui_screen_download_widget *>(screen)->set_file_share_item(
+    static_cast<c_screenshots_file_share_previewer_screen_widget *>(screen)->setup(
         m_owner_xuid, m_share_xuid, m_slot, m_server_identifier, &m_description);
 }
 

@@ -26,7 +26,7 @@ struct s_bink_prediction_message;
 struct s_bink_runtime;
 
 extern "C" void bink_playback_memory_dispose(void);
-extern "C" void bink_playback_set_recording_enabled(e_map_memory_configuration configuration);
+extern "C" void bink_playback_memory_initialize(e_map_memory_configuration configuration);
 extern "C" void bink_playback_terminate(void);
 void bink_free(void *memory_block);
 void *bink_alloc(unsigned int size);

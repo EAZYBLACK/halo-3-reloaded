@@ -41,7 +41,7 @@ struct { decltype(::watcher) *watcher; } simulation = {&watcher};
 struct { struct { int get_mode() { return 0; } } film; } g_saved_film_timer_globals;
 bool g_checkpoint_protected, g_resume_menu_pending;
 bool g_game_state_checkpoint_autosave_armed, g_game_state_autosave_rollback_pending;
-int g_main_save_map_enabled = 1, g_game_state_load_listener;
+int g_main_save_map_enabled = 1, g_game_state_loading_optional_cache_callback;
 enum { GUIDE_TOAST_NOTICE };
 enum Fault { none, missing, incompatible, mismatch, short_read, mixed_pair, bad_digest,
              no_memory, post_load_mismatch, write_error };
@@ -65,11 +65,11 @@ void players_update_for_checkpoint() {}
 void game_state_wait_for_async_save(void *) {}
 void saved_game_files_wait_for_async_autosave(int) {}
 void saved_game_files_delete_campaign_session_saved_game_state(const game_options *) { ++deletes; }
-void game_state_lock_and_halt_render_thread(int) { ++locks; }
+void game_state_call_before_save_procs(int) { ++locks; }
 void game_state_call_after_save_procs(int) { --locks; }
-void game_state_prepare_for_load(long) {}
-void game_state_call_before_load_procs() {}
-void game_state_handle_after_load(long) { ++restores; }
+void game_state_call_before_load_procs(long) {}
+void restricted_region_handle_gamestate_load() {}
+void game_state_call_after_load_procs(long) { ++restores; }
 void game_state_save() { cache = live; }
 auto game_state_current_header() { return &live; }
 bool game_state_header_valid(game_state_header *) { return fault != incompatible; }
@@ -85,8 +85,8 @@ bool game_state_security_verify_signature_internal(game_state_header *state, boo
     assert(state && state != &live);
     return fault != bad_digest;
 }
-void *game_state_procs_try_and_get_slot(int, int, long, int *) { return lend_slot ? &staging : nullptr; }
-void game_state_call_after_load_procs(int, void *buffer) { assert(buffer == &staging); ++releases; }
+void *_optional_cache_try_to_allocate(int, int, long, int *) { return lend_slot ? &staging : nullptr; }
+void _optional_cache_free(int, void *buffer) { assert(buffer == &staging); ++releases; }
 bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index, game_state_header *out, long) {
     *out = disk;
     return fault != missing;

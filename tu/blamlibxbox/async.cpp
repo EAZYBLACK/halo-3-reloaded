@@ -285,8 +285,8 @@ bool async_task_change_priority(long task_id, e_async_priority priority)
 }
 
 
-// @address 0x204b00 ?dispose@c_cache_files_pending_load_listener@@UAAXPAX@Z
-void c_cache_files_pending_load_listener::dispose(void *)
+// @address 0x204b00 ?terminate@c_cache_file_copy_optional_cache_callback@@UAAXPBX@Z
+void c_cache_file_copy_optional_cache_callback::terminate(const void *)
 {
     if (g_cache_files_windows_pending_load.buffer != 0)
     {

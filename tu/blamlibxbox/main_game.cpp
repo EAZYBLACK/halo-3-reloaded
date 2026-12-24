@@ -119,14 +119,14 @@ void map_memory_initialize_empty(e_map_memory_configuration)
 // @tu0-rdata 0x820394f8..0x82039538
 const main_game_callback k_main_game_map_memory_callbacks[8] =
 {
-    { game_state_procs_reset_current_handler, game_state_procs_set_mode_handler },
+    { optional_cache_memory_dispose, optional_cache_memory_initialize },
     { network_memory_shared_dispose, network_memory_shared_initialize },
     { user_interface_memory_dispose, user_interface_memory_initialize },
     { async_block_until_content_finished, map_memory_initialize_empty },
     { online_files_memory_dispose, online_files_memory_initialize },
-    { bink_playback_memory_dispose, bink_playback_set_recording_enabled },
-    { saved_film_close, saved_film_initialize_history_storage },
-    { saved_film_dispose_playback, saved_film_new_playback }
+    { bink_playback_memory_dispose, bink_playback_memory_initialize },
+    { saved_film_manager_memory_dispose, saved_film_manager_memory_initialize },
+    { screenshots_uploader_memory_dispose, screenshots_uploader_memory_initialize }
 };
 // @rdata-end
 

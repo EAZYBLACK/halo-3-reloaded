@@ -9,14 +9,14 @@
 #include <stddef.h>
 
 struct c_gui_custom_bitmap_widget;
-struct s_gui_start_menu_settings_screenshots;
+struct c_gui_start_menu_hq_screenshots;
 class c_gui_list_item_widget;
 
 extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(c_gui_custom_bitmap_widget *self,
     bool use_compressed_format, const char *buffer, long size, long aspect_index);
-extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(c_gui_start_menu_hq_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
-extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
+extern "C" void gui_start_menu_hq_screenshots_clear_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item);
 
 // This widget holds the bitmap storage handle, the asynchronous file load
 // state, and the requested and loaded map image paths.
@@ -55,9 +55,9 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
 private:
     bool get_dimensions(long *width, long *height);
     void reset();
-    friend void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
+    friend void gui_start_menu_hq_screenshots_transfer_big_preview_image(c_gui_start_menu_hq_screenshots *screen,
         c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
-    friend void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
+    friend void gui_start_menu_hq_screenshots_clear_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item);
     friend unsigned char gui_custom_bitmap_widget_load_from_buffer(
         c_gui_custom_bitmap_widget *self, bool use_compressed_format, const char *buffer, long size, long aspect_index);
 };

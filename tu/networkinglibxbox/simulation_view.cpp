@@ -1089,10 +1089,10 @@ extern "C" unsigned char simulation_view_set_download_bitmap(c_gui_widget *widge
     return result;
 }
 
-// @address 0x4d8380 gui_screen_download_widget_update
-extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *screen)
+// @address 0x4d8380 screenshots_file_share_previewer_screen_widget_update_download
+extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c_screenshots_file_share_previewer_screen_widget *screen)
 {
-    switch (screen->m_download_state)
+    switch (screen->m_state)
     {
     case 2:
     {
@@ -1103,7 +1103,7 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
         {
             const char *result = 0;
             long result_size = 0;
-            status = screen->m_content_downloader.get_data(&result, &result_size);
+            status = screen->m_image_downloader.get_data(&result, &result_size);
             data = result;
             size = result_size;
         }
@@ -1129,16 +1129,16 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
                             unsigned long compressed_size = chunk->chunk_size - sizeof(*chunk);
                             char scratch[0x10000];
                             const unsigned long *decoded_size = &chunk->decoded_size;
-                            char *destination = screen->m_decompressed;
+                            char *destination = screen->m_uncompress_buffer;
                             if (((c_game_state_compressor *)decoded_size)
                                     ->game_state_decompress_buffer_and_load(compressed_size, (void *)(destination),
-                                        (unsigned long *)(&screen->m_decompressed_size), 0x4d800, sizeof(scratch), (void *)(scratch)))
+                                        (unsigned long *)(&screen->m_uncompress_buffer_length), 0x4d800, sizeof(scratch), (void *)(scratch)))
                                 success = simulation_view_set_download_bitmap(screen,
                                     (const s_simulation_view_bitmap_header *)destination, *decoded_size);
                         }
                     }
                 }
-                screen->m_download_state = 3;
+                screen->m_state = 3;
                 if (!success)
                     screen->transition_out_with_transition_type(0, _screen_transition_normal);
                 return;
@@ -1155,7 +1155,7 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
     {
         const char *data = 0;
         long size = 0;
-        long status = screen->m_manifest_downloader.get_data(&data, &size);
+        long status = screen->m_request_downloader.get_data(&data, &size);
         if (status == 2)
         {
             if (data && size > 0)
@@ -1169,12 +1169,12 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
                 url.set(name.get_string());
                 url.value.request_type = 1;
                 url.value.service_type = 2;
-                http_buffer_downloader_set_url(&screen->m_content_downloader, &url.value);
+                http_buffer_downloader_set_url(&screen->m_image_downloader, &url.value);
                 // TU2: the content request carries a "title" header
                 c_static_string<1024> headers;
                 headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
-                http_buffer_downloader_set_extra_headers(&screen->m_content_downloader, headers.get_string());
-                screen->m_download_state = 2;
+                http_buffer_downloader_set_extra_headers(&screen->m_image_downloader, headers.get_string());
+                screen->m_state = 2;
                 return;
             }
         }
@@ -1191,12 +1191,12 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
         s_simulation_view_download_url url;
         name.print("/gameapi/FilesStageForDownload.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s"
             "&startPosition=%d&fromAutoQueue=%d&preview=%d", online_url_get_title_id(), // TU2: title
-            screen->m_owner_xuid,screen->m_target_xuid, screen->m_slot, screen->m_filename, 0, 0, 1);
+            screen->m_owner_xuid,screen->m_share_xuid, screen->m_slot_index, screen->m_server_identifier, 0, 0, 1);
         url.set(name.get_string());
         url.value.request_type = 1;
         url.value.service_type = 2;
-        http_buffer_downloader_set_url(&screen->m_manifest_downloader, &url.value);
-        screen->m_download_state = 1;
+        http_buffer_downloader_set_url(&screen->m_request_downloader, &url.value);
+        screen->m_state = 1;
     
         return;
     }
@@ -1205,7 +1205,7 @@ extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *
     }
         e_controller_index controller = screen->get_any_responding_controller();
         g_gui_error_manager.post_error_with_custom_message(0x2003d, 0, 0, controller, false, true);
-        screen->m_download_state = 3;
+        screen->m_state = 3;
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
 }
 

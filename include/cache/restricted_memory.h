@@ -22,7 +22,7 @@ void rasterizer_main_wait_for_render_completion(unsigned long budget_ms);
 
 class c_restricted_memory;
 extern "C" void threads_unlock_restricted_region(s_field_layout *region);
-void game_state_call_before_load_procs();
+void restricted_region_handle_gamestate_load();
 class c_restricted_memory_callbacks
 {
 public:
@@ -63,7 +63,7 @@ public:
 private:
     friend class c_restricted_memory;
     friend bool threads_section_owned_by_current_thread(c_restricted_section *section);
-    friend void game_state_call_before_load_procs();
+    friend void restricted_region_handle_gamestate_load();
     friend void restricted_region_unlock_primary(long index);
     friend void threads_unlock_restricted_region(s_field_layout *region);
     void *try_and_lock();
@@ -211,7 +211,7 @@ private:
     friend void threads_unlock_restricted_region(s_field_layout *region);
     friend struct s_restricted_memory_layout_asserts;
     friend unsigned long _internal_halt_render_thread_and_lock_resources(const char *file, long line);
-    friend void game_state_call_before_load_procs();
+    friend void restricted_region_handle_gamestate_load();
     void uninitialize();
     void *internal_lock_mirror(bool wait);
     void unlock_mirror_internal(bool clear);

@@ -15,17 +15,17 @@ extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, 
 extern "C" bool content_catalogue_verify_name_or_show_error(c_content_catalogue *catalogue, e_controller_index controller, const wchar_t *name, long content_type);
 extern "C" e_async_completion create_and_copy_to_content_item_callback(s_async_task *task);
 
-struct s_saved_film_playback;
+struct c_screenshots_uploader;
 struct s_file_reference;
 extern "C" long D3DDevice_IsFencePending(long fence);
 extern "C" void saved_film_encode_screenshot_header(char *buffer, long size, e_controller_index controller, long content_type,
     const wchar_t *title, const wchar_t *description, __int64 length, long flags, const void *camera_data);
-extern "C" long saved_film_initialize_upload(s_saved_film_playback *playback, e_controller_index controller, long content_index,
+extern "C" long screenshots_uploader_begin_screenshot_upload(c_screenshots_uploader *playback, e_controller_index controller, long content_index,
     const s_file_reference *source, unsigned __int64 game_instance);
 
 extern "C" {
 
-extern s_saved_film_playback *g_saved_film_playback;
+extern c_screenshots_uploader *g_screenshots_uploader;
 
 }
 

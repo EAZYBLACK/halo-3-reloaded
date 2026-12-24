@@ -53,11 +53,11 @@
 
 typedef bool (*t_magic_string_callback)(void *context, wchar_t *output, long capacity);
 
-// @address 0x52458 ??_7s_start_menu_settings_datasource@@6B@
-// @address 0x5040a8 ??_Gs_start_menu_settings_datasource@@UAAPAXI@Z
-// @address 0x5040a8 ??_Es_start_menu_settings_datasource@@UAAPAXI@Z
+// @address 0x52458 ??_7c_player_screenshots_datasource@@6B@
+// @address 0x5040a8 ??_Gc_player_screenshots_datasource@@UAAPAXI@Z
+// @address 0x5040a8 ??_Ec_player_screenshots_datasource@@UAAPAXI@Z
 
-// @address 0x52444 ??_7c_load_hq_screenshots_item_options_screen_message@@6B@
+// @address 0x52444 ??_7c_load_hq_screenshots_options_screen_message@@6B@
 
 #include "interface/gui_screens/start_menu/panes/hq_screenshots/gui_start_menu_hq_screenshots_submenu.h"
 
@@ -68,13 +68,13 @@ typedef bool (*t_magic_string_callback)(void *context, wchar_t *output, long cap
 
 #include <new>
 
-struct s_autosave_slot_lookup
+struct s_saved_screenshot_lookup
 {
-    s_autosave_slot_lookup() : slot(0), handle(-1) {}
-    s_autosave_slot_lookup(const s_autosave_slot_lookup &other)
+    s_saved_screenshot_lookup() : slot(0), handle(-1) {}
+    s_saved_screenshot_lookup(const s_saved_screenshot_lookup &other)
         : slot(other.slot), handle(other.handle) {}
-    ~s_autosave_slot_lookup() {}
-    c_gui_screenshot_selected_item *slot;
+    ~s_saved_screenshot_lookup() {}
+    c_gui_saved_screenshot_selected_item *slot;
     long handle;
 };
 #include "interface/c_gui_list_item_widget.h"
@@ -127,10 +127,10 @@ bool parse_xml_look_centering(void *widget, wchar_t *buffer, long buffer_length)
     return success;
 }
 
-// @address 0x4cd8a0 ?apply_initial_state@c_load_hq_screenshots_item_options_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_hq_screenshots_item_options_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+// @address 0x4cd8a0 ?apply_initial_state@c_load_hq_screenshots_options_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
+void c_load_hq_screenshots_options_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
-    static_cast<s_gui_start_menu_hq_screenshots_submenu *>(screen)->selected_index = m_selected_index;
+    static_cast<c_gui_start_menu_hq_screenshots_options *>(screen)->m_screenshot_index = m_screenshot_index;
 }
 
 // @address 0x4cd8b0 parse_screenshot_title
@@ -273,56 +273,56 @@ extern "C" bool parse_screenshot_size(c_gui_widget *widget, wchar_t *buffer, uns
 
 // Bounds-checked row lookup; every datasource accessor re-checks the count
 // through it after its own range check.
-static __forceinline c_gui_screenshot_selected_item *start_menu_settings_queue_entry(s_autosave_queue *queue, long index)
+static __forceinline c_gui_saved_screenshot_selected_item *start_menu_settings_queue_entry(c_screenshots_handler *queue, long index)
 {
-    c_gui_screenshot_selected_item *result = 0;
-    if (index < queue->item_count)
-        result = &queue->items[index];
+    c_gui_saved_screenshot_selected_item *result = 0;
+    if (index < queue->m_saved_screenshot_count)
+        result = &queue->m_saved_screenshots[index];
     return result;
 }
 
-// @address 0x4cdd30 ?get_current_item_count_internal@s_start_menu_settings_datasource@@MAAJXZ
-long s_start_menu_settings_datasource::get_current_item_count_internal()
+// @address 0x4cdd30 ?get_current_item_count_internal@c_player_screenshots_datasource@@MAAJXZ
+long c_player_screenshots_datasource::get_current_item_count_internal()
 {
     long result = 0;
-    if (queue)
-        result = queue->item_count;
+    if (m_screenshots_handler)
+        result = m_screenshots_handler->m_saved_screenshot_count;
     return result;
 }
 
-// @address 0x4cdd50 ?initialize@s_start_menu_settings_datasource@@UAA_NJ@Z
-bool s_start_menu_settings_datasource::initialize(long value)
+// @address 0x4cdd50 ?initialize@c_player_screenshots_datasource@@UAA_NJ@Z
+bool c_player_screenshots_datasource::initialize(long value)
 {
     bool result = true;
     m_name = value;
-    queue = screenshots_handler_acquire(player_index);
-    if (!queue)
+    m_screenshots_handler = screenshots_handler_acquire(m_controller_index);
+    if (!m_screenshots_handler)
         result = false;
     return result;
 }
 
-// @address 0x4cdda8 ?dispose@s_start_menu_settings_datasource@@UAAXXZ
-void s_start_menu_settings_datasource::dispose()
+// @address 0x4cdda8 ?dispose@c_player_screenshots_datasource@@UAAXXZ
+void c_player_screenshots_datasource::dispose()
 {
-    if (queue)
+    if (m_screenshots_handler)
     {
         screenshots_handler_release();
-        queue = 0;
+        m_screenshots_handler = 0;
     }
 }
 
-// @address 0x4cdde8 ?get_gui_selected_item@s_start_menu_settings_datasource@@UBAPBVc_gui_selected_item@@J@Z
-const c_gui_selected_item *s_start_menu_settings_datasource::get_gui_selected_item(long element_handle) const
+// @address 0x4cdde8 ?get_gui_selected_item@c_player_screenshots_datasource@@UBAPBVc_gui_selected_item@@J@Z
+const c_gui_selected_item *c_player_screenshots_datasource::get_gui_selected_item(long element_handle) const
 {
-    const c_gui_screenshot_selected_item *result = 0;
-    s_autosave_queue *list = queue;
-    if (list && element_handle >= 0 && element_handle < list->item_count)
-        result = start_menu_settings_queue_entry(queue, element_handle);
+    const c_gui_saved_screenshot_selected_item *result = 0;
+    c_screenshots_handler *list = m_screenshots_handler;
+    if (list && element_handle >= 0 && element_handle < list->m_saved_screenshot_count)
+        result = start_menu_settings_queue_entry(m_screenshots_handler, element_handle);
     return result;
 }
 
-// @address 0x4cde30 ?get_column_names@s_start_menu_settings_datasource@@UAAXQAJPAJ@Z
-void s_start_menu_settings_datasource::get_column_names(long *const column_names, long *column_count)
+// @address 0x4cde30 ?get_column_names@c_player_screenshots_datasource@@UAAXQAJPAJ@Z
+void c_player_screenshots_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
     column_names[*column_count] = _string_id_name;
@@ -339,19 +339,19 @@ void s_start_menu_settings_datasource::get_column_names(long *const column_names
     (*column_count)++;
 }
 
-// @address 0x4cded8 ?get_integer_value@s_start_menu_settings_datasource@@UAA_NJJPAJ@Z
-bool s_start_menu_settings_datasource::get_integer_value(long element_handle, long value_name, long *value)
+// @address 0x4cded8 ?get_integer_value@c_player_screenshots_datasource@@UAA_NJJPAJ@Z
+bool c_player_screenshots_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     *value = NONE;
-    s_autosave_queue *list = queue;
-    if (list && element_handle >= 0 && element_handle < list->item_count)
+    c_screenshots_handler *list = m_screenshots_handler;
+    if (list && element_handle >= 0 && element_handle < list->m_saved_screenshot_count)
     {
-        c_gui_screenshot_selected_item *entry = start_menu_settings_queue_entry(queue, element_handle);
+        c_gui_saved_screenshot_selected_item *entry = start_menu_settings_queue_entry(m_screenshots_handler, element_handle);
         switch (value_name)
         {
         case _start_menu_string_corrupt_file:
-            *value = (unsigned char)entry->get_enabled() != 0;
+            *value = (unsigned char)entry->get_corrupt() != 0;
             result = true;
             break;
         case _hq_screenshots_submenu_string_image_index:
@@ -363,40 +363,40 @@ bool s_start_menu_settings_datasource::get_integer_value(long element_handle, lo
     return result;
 }
 
-// @address 0x4cdfc0 ?get_text_value@s_start_menu_settings_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool s_start_menu_settings_datasource::get_text_value(
+// @address 0x4cdfc0 ?get_text_value@c_player_screenshots_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
+bool c_player_screenshots_datasource::get_text_value(
     long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool result = false;
-    s_autosave_queue *list = queue;
-    if (list && element_handle >= 0 && element_handle < list->item_count)
+    c_screenshots_handler *list = m_screenshots_handler;
+    if (list && element_handle >= 0 && element_handle < list->m_saved_screenshot_count)
     {
         switch (value_name)
         {
         case _string_id_title:
-            value->set(start_menu_settings_queue_entry(queue, element_handle)->get_title());
+            value->set(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->get_title());
             return true;
         case _string_id_description:
-            value->set(start_menu_settings_queue_entry(queue, element_handle)->get_description());
+            value->set(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->get_description());
             return true;
         case _start_menu_string_author:
-            value->set_char(start_menu_settings_queue_entry(queue, element_handle)->author);
+            value->set_char(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->m_author);
             return true;
         case _start_menu_string_date:
-            result = user_interface_get_date_string(start_menu_settings_queue_entry(queue, element_handle)->date, value);
+            result = user_interface_get_date_string(start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->m_date, value);
             break;
         case _start_menu_string_size:
-            return user_interface_get_bytes_size_string((long)start_menu_settings_queue_entry(queue, element_handle)->size_in_bytes, value);
+            return user_interface_get_bytes_size_string((long)start_menu_settings_queue_entry(m_screenshots_handler, element_handle)->m_size_in_bytes, value);
         }
     }
     return result;
 }
 
-// @address 0x4ce198 ?initialize@s_gui_start_menu_settings_screenshots@@UAAXXZ
-void s_gui_start_menu_settings_screenshots::initialize()
+// @address 0x4ce198 ?initialize@c_gui_start_menu_hq_screenshots@@UAAXXZ
+void c_gui_start_menu_hq_screenshots::initialize()
 {
     gui_screen_widget_initialize(this);
-    array = screenshots_handler_acquire(get_any_responding_controller());
+    m_screenshots_handler = screenshots_handler_acquire(get_any_responding_controller());
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<screenshot-title", this, (t_magic_string_callback)parse_screenshot_title));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
@@ -409,17 +409,17 @@ void s_gui_start_menu_settings_screenshots::initialize()
             c_magic_string_game_tag_parser(L"<screenshot-size", this, (t_magic_string_callback)parse_screenshot_size));
 }
 
-// @address 0x4ce370 ?initialize_datasource@s_gui_start_menu_settings_screenshots@@UAAXXZ
-void s_gui_start_menu_settings_screenshots::initialize_datasource()
+// @address 0x4ce370 ?initialize_datasource@c_gui_start_menu_hq_screenshots@@UAAXXZ
+void c_gui_start_menu_hq_screenshots::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     // match: 0x4ce370: pointer __restrict qualifier prevents alias reload
-    s_start_menu_settings_datasource *__restrict datasource = (s_start_menu_settings_datasource *)user_interface_malloc_tracked(
-        sizeof(s_start_menu_settings_datasource), 0, 0);
+    c_player_screenshots_datasource *__restrict datasource = (c_player_screenshots_datasource *)user_interface_malloc_tracked(
+        sizeof(c_player_screenshots_datasource), 0, 0);
     if (datasource)
     {
         int player_index = get_any_responding_controller();
-        datasource = new (datasource) s_start_menu_settings_datasource(player_index);
+        datasource = new (datasource) c_player_screenshots_datasource(player_index);
         if (datasource->initialize(_start_menu_string_screenshots_list))
         {
             m_datasource[m_datasource_count] = datasource;
@@ -427,21 +427,21 @@ void s_gui_start_menu_settings_screenshots::initialize_datasource()
         }
         else
         {
-            datasource->~s_start_menu_settings_datasource();
+            datasource->~c_player_screenshots_datasource();
             user_interface_free(datasource);
         }
     }
 }
 
-// @address 0x4cea78 start_menu_settings_refresh_list_bitmaps
-extern "C" void start_menu_settings_refresh_list_bitmaps(s_gui_start_menu_settings_screenshots *screen)
+// @address 0x4cea78 gui_start_menu_hq_screenshots_update_screenshots_list
+extern "C" void gui_start_menu_hq_screenshots_update_screenshots_list(c_gui_start_menu_hq_screenshots *screen)
 {
-    if (screen->array)
+    if (screen->m_screenshots_handler)
     {
         c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list);
         c_gui_data *data = list ? ((c_gui_data *)(list)->get_data()) : 0;
-        screenshots_handler_update(screen->array);
-        start_menu_settings_update_list_bitmaps(screen);
+        screenshots_handler_update(screen->m_screenshots_handler);
+        gui_start_menu_hq_screenshots_update_screenshot_preview_images(screen);
         if (list && data)
         {
             for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5); item;
@@ -462,19 +462,19 @@ extern "C" void start_menu_settings_refresh_list_bitmaps(s_gui_start_menu_settin
     }
 }
 
-// @address 0x4ce458 ?dispose@s_gui_start_menu_settings_screenshots@@UAAXXZ
-void s_gui_start_menu_settings_screenshots::dispose()
+// @address 0x4ce458 ?dispose@c_gui_start_menu_hq_screenshots@@UAAXXZ
+void c_gui_start_menu_hq_screenshots::dispose()
 {
     c_gui_screen_widget::dispose();
-    if (array)
+    if (m_screenshots_handler)
     {
         screenshots_handler_release();
-        array = 0;
+        m_screenshots_handler = 0;
     }
 }
 
-// @address 0x4ce4a0 ?create_bitmap_widget@s_gui_start_menu_settings_screenshots@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
-c_gui_bitmap_widget *s_gui_start_menu_settings_screenshots::create_bitmap_widget(
+// @address 0x4ce4a0 ?create_bitmap_widget@c_gui_start_menu_hq_screenshots@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
+c_gui_bitmap_widget *c_gui_start_menu_hq_screenshots::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
     if (definition->widget_identifier != _start_menu_string_image && definition->widget_identifier != _start_menu_string_screenshots_preview)
@@ -485,62 +485,62 @@ c_gui_bitmap_widget *s_gui_start_menu_settings_screenshots::create_bitmap_widget
     return 0;
 }
 
-static __forceinline c_gui_screenshot_selected_item *start_menu_settings_slot_get(s_autosave_queue *array, int index)
+static __forceinline c_gui_saved_screenshot_selected_item *start_menu_settings_slot_get(c_screenshots_handler *array, int index)
 {
-    if (index >= 0 && index < array->item_count)
-        return &array->items[index];
+    if (index >= 0 && index < array->m_saved_screenshot_count)
+        return &array->m_saved_screenshots[index];
     return 0;
 }
 
-static __forceinline c_gui_screenshot_selected_item *start_menu_settings_find_slot(s_autosave_queue *array, long index)
+static __forceinline c_gui_saved_screenshot_selected_item *start_menu_settings_find_slot(c_screenshots_handler *array, long index)
 {
-    c_gui_screenshot_selected_item *result = 0;
-    if (index >= 0 && index < array->item_count)
-        result = &array->items[index];
+    c_gui_saved_screenshot_selected_item *result = 0;
+    if (index >= 0 && index < array->m_saved_screenshot_count)
+        result = &array->m_saved_screenshots[index];
     return result;
 }
 
-static __forceinline s_autosave_slot_lookup start_menu_settings_lookup_slot(s_autosave_queue *array, long index)
+static __forceinline s_saved_screenshot_lookup start_menu_settings_lookup_slot(c_screenshots_handler *array, long index)
 {
-    s_autosave_slot_lookup result;
-    if (index >= 0 && index < array->item_count)
-        result.slot = &array->items[index];
-    result.handle = result.slot ? result.slot->bitmap_list_item_index : -1;
+    s_saved_screenshot_lookup result;
+    if (index >= 0 && index < array->m_saved_screenshot_count)
+        result.slot = &array->m_saved_screenshots[index];
+    result.handle = result.slot ? result.slot->m_list_item_index : -1;
     return result;
 }
 
-// @address 0x4ce520 ?handle_list_item_chosen@s_gui_start_menu_settings_screenshots@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
-bool s_gui_start_menu_settings_screenshots::handle_list_item_chosen(
+// @address 0x4ce520 ?handle_list_item_chosen@c_gui_start_menu_hq_screenshots@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
+bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
     const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data)
 {
     c_gui_widget *list_widget;
-    s_autosave_queue *queue;
+    c_screenshots_handler *queue;
     int state;
     int element;
-    c_gui_screenshot_selected_item *slot;
+    c_gui_saved_screenshot_selected_item *slot;
     bool handled = false;
     if (list == _start_menu_string_screenshots_list)
     {
         list_widget = get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list);
         if (list_widget != 0 && ((c_gui_data *)((c_gui_list_widget *)list_widget)->get_data()) != 0)
         {
-            queue = array;
+            queue = m_screenshots_handler;
             if (queue != 0)
             {
-                state = queue->busy;
+                state = queue->m_screenshots_handler_task;
                 if (state == 0 || state == 1 || state == 2)
                 {
                     if (gui_list_widget_try_and_get_child_list_item_widget_by_element_handle((c_gui_list_widget *)list_widget,
                             ((c_gui_list_widget *)list_widget)->get_focused_element_handle()) != 0)
                     {
                         element = item->get_element_handle();
-                        queue = array;
+                        queue = m_screenshots_handler;
                         slot = 0;
-                        if (element >= 0 && element < queue->item_count)
-                            slot = &queue->items[element];
-                        if (!slot->get_enabled() && (slot->bitmap_list_item_index != -1 || state != 0))
+                        if (element >= 0 && element < queue->m_saved_screenshot_count)
+                            slot = &queue->m_saved_screenshots[element];
+                        if (!slot->get_corrupt() && (slot->m_list_item_index != -1 || state != 0))
                         {
-                            if (slot->bitmap_list_item_index == -1)
+                            if (slot->m_list_item_index == -1)
                             {
                                 ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
                             }
@@ -581,18 +581,18 @@ bool s_gui_start_menu_settings_screenshots::handle_list_item_chosen(
 
 template<class T> class c_robust_pointer;
 
-// @address 0x4ceb98 start_menu_settings_update_list_bitmaps
-extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_settings_screenshots *screen)
+// @address 0x4ceb98 gui_start_menu_hq_screenshots_update_screenshot_preview_images
+extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c_gui_start_menu_hq_screenshots *screen)
 {
-    if (!gui_widget_get_first_child_widget_by_type(screen, 8) && screen->array)
+    if (!gui_widget_get_first_child_widget_by_type(screen, 8) && screen->m_screenshots_handler)
     {
         c_gui_list_widget *list = static_cast<c_gui_list_widget *>(
             screen->get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list));
         if (list)
         {
             long scroll_position = list->m_scroll_position;
-            bool forwards = screen->last_scroll_position <= scroll_position;
-            screen->last_scroll_position = scroll_position;
+            bool forwards = screen->m_previous_scroll_position <= scroll_position;
+            screen->m_previous_scroll_position = scroll_position;
             c_gui_widget *item;
             if (forwards)
                 item = gui_widget_get_first_child_widget_by_type(list, 5);
@@ -612,8 +612,8 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
             {
                 c_gui_list_item_widget *list_item = static_cast<c_gui_list_item_widget *>(item);
                 long index = list_item->get_element_handle();
-                s_autosave_slot_lookup lookup = start_menu_settings_lookup_slot(screen->array, index);
-                c_gui_screenshot_selected_item *slot = lookup.slot;
+                s_saved_screenshot_lookup lookup = start_menu_settings_lookup_slot(screen->m_screenshots_handler, index);
+                c_gui_saved_screenshot_selected_item *slot = lookup.slot;
                 long previous_handle = lookup.handle;
                 c_gui_widget *previous;
                 if (previous_handle != -1)
@@ -628,44 +628,44 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
                     previous = 0;
                 if (item != previous)
                 {
-                    if (slot && !slot->get_enabled())
+                    if (slot && !slot->get_corrupt())
                     {
                         if (previous)
                             gui_start_menu_hq_screenshots_transfer_preview_image(screen, previous, list_item);
                         else
                         {
-                            long selected_index = screen->array->selection_valid ? screen->array->selected_index : -1;
+                            long selected_index = screen->m_screenshots_handler->m_loaded_screenshot_valid ? screen->m_screenshots_handler->m_loaded_screenshot_index : -1;
                             if (selected_index == index)
                             {
-                                if (!start_menu_settings_load_item_bitmap(screen, list_item))
-                                    slot->mark_bitmap_load_failed();
+                                if (!gui_start_menu_hq_screenshots_build_preview_image(screen, list_item))
+                                    slot->set_corrupt(true);
                             }
                             else
                             {
-                                start_menu_settings_reset_item_bitmap(screen, list_item);
+                                gui_start_menu_hq_screenshots_clear_preview_image(screen, list_item);
                                 screenshots_handler_begin_screenshot_load(
-                                    screen->array, static_cast<e_controller_index>(index));
+                                    screen->m_screenshots_handler, static_cast<e_controller_index>(index));
                             }
                         }
                     }
                     else
-                        start_menu_settings_reset_item_bitmap(screen, list_item);
+                        gui_start_menu_hq_screenshots_clear_preview_image(screen, list_item);
                 }
                 item = forwards ? gui_widget_get_next_list_item_widget(item, false) : gui_widget_get_previous_list_item_widget(item, false);
             }
-            for (long index = 0; index < screen->array->item_count; ++index)
+            for (long index = 0; index < screen->m_screenshots_handler->m_saved_screenshot_count; ++index)
             {
-                c_gui_screenshot_selected_item *slot = start_menu_settings_find_slot(screen->array, index);
+                c_gui_saved_screenshot_selected_item *slot = start_menu_settings_find_slot(screen->m_screenshots_handler, index);
                 c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, index);
                 if (slot && !item)
-                    slot->bitmap_list_item_index = -1;
+                    slot->m_list_item_index = -1;
             }
         }
     }
 }
 
-// @address 0x4ce720 ?handle_controller_input_message@s_gui_start_menu_settings_screenshots@@UAA_NPBVc_controller_input_message@@@Z
-bool s_gui_start_menu_settings_screenshots::handle_controller_input_message(const c_controller_input_message *message)
+// @address 0x4ce720 ?handle_controller_input_message@c_gui_start_menu_hq_screenshots@@UAA_NPBVc_controller_input_message@@@Z
+bool c_gui_start_menu_hq_screenshots::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
     c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list);
@@ -678,23 +678,23 @@ bool s_gui_start_menu_settings_screenshots::handle_controller_input_message(cons
             handled = true;
             break;
         case 2:
-            if (array != 0 && array->busy != 1)
+            if (m_screenshots_handler != 0 && m_screenshots_handler->m_screenshots_handler_task != _screenshots_handler_task_enumerate)
             {
                 c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(
                     (c_gui_list_widget *)list, ((c_gui_list_widget *)list)->get_focused_element_handle());
                 if (item != 0)
                 {
                     long element = item->get_element_handle();
-                    if (element < array->item_count)
+                    if (element < m_screenshots_handler->m_saved_screenshot_count)
                     {
-                        void *storage = ::user_interface_malloc_tracked(sizeof(c_load_hq_screenshots_item_options_screen_message), 0, 0);
+                        void *storage = ::user_interface_malloc_tracked(sizeof(c_load_hq_screenshots_options_screen_message), 0, 0);
                         if (storage != 0)
                         {
                             long screen_value = m_name;
                             e_controller_index controller = message->get_controller();
                             e_window_index window = get_render_window();
-                            c_load_hq_screenshots_item_options_screen_message *load =
-                                new (storage) c_load_hq_screenshots_item_options_screen_message(
+                            c_load_hq_screenshots_options_screen_message *load =
+                                new (storage) c_load_hq_screenshots_options_screen_message(
                                     controller, window, screen_value, element);
                             load->set_parent_screen_index(m_screen_index);
                             ::user_interface_messaging_post(load);
@@ -711,8 +711,8 @@ bool s_gui_start_menu_settings_screenshots::handle_controller_input_message(cons
     return handled;
 }
 
-// @address 0x4ce870 ?update@s_gui_start_menu_settings_screenshots@@UAAXK@Z
-void s_gui_start_menu_settings_screenshots::update(unsigned long current_milliseconds)
+// @address 0x4ce870 ?update@c_gui_start_menu_hq_screenshots@@UAAXK@Z
+void c_gui_start_menu_hq_screenshots::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _start_menu_string_screenshots_list);
@@ -722,9 +722,9 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
         (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, list->get_focused_element_handle());
     c_gui_widget *button_key = get_child_widget(_gui_group_widget, _start_menu_string_screenshots_metadata);
     c_gui_widget *no_items_button_key = get_child_widget(_gui_group_widget, _start_menu_string_screenshots_help);
-    bool busy = array && array->busy == 1;
-    bool has_items = array && array->item_count > 0;
-    start_menu_settings_refresh_list_bitmaps(this);
+    bool busy = m_screenshots_handler && m_screenshots_handler->m_screenshots_handler_task == _screenshots_handler_task_enumerate;
+    bool has_items = m_screenshots_handler && m_screenshots_handler->m_saved_screenshot_count > 0;
+    gui_start_menu_hq_screenshots_update_screenshots_list(this);
     if (bitmap)
         gui_start_menu_hq_screenshots_transfer_big_preview_image(this, list, bitmap);
     if (busy)
@@ -734,9 +734,9 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
         if (no_items_button_key)
             no_items_button_key->set_visible(!has_items);
     }
-    else if (item && array)
+    else if (item && m_screenshots_handler)
     {
-        long count = array->item_count;
+        long count = m_screenshots_handler->m_saved_screenshot_count;
         bool more_items = item->get_element_handle() < count;
         gui_screen_widget_load_display_group_by_name(this, 1, more_items ? 0x10056 : 0x10048);
     }
@@ -746,30 +746,30 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
         no_items_button_key->set_visible(!busy && !has_items);
 }
 
-// @address 0x1c3400 ?controller_event_should_go_to_parent@s_gui_start_menu_settings_screenshots@@MAA_NPBVc_controller_input_message@@@Z
+// @address 0x1c3400 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_screenshots@@MAA_NPBVc_controller_input_message@@@Z
 
 static __forceinline bool start_menu_settings_rasterizer_is_widescreen()
 {
     return rasterizer_get_is_widescreen()->fIsWideScreen != 0;
 }
 
-// @address 0x4cee58 start_menu_settings_load_item_bitmap
-extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item)
+// @address 0x4cee58 gui_start_menu_hq_screenshots_build_preview_image
+extern "C" bool gui_start_menu_hq_screenshots_build_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item)
 {
     bool result = false;
     c_gui_custom_bitmap_widget *bitmap =
         (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, _start_menu_string_image);
-    if (bitmap && screen->array)
+    if (bitmap && screen->m_screenshots_handler)
     {
-        if (screenshots_handler_build_image(screen->array, bitmap, false,
+        if (screenshots_handler_build_image(screen->m_screenshots_handler, bitmap, false,
                 !start_menu_settings_rasterizer_is_widescreen() + 1))
         {
             int current = list_item->get_element_handle();
-            s_autosave_queue *array = screen->array;
-            c_gui_screenshot_selected_item *slot = 0;
-            if (current >= 0 && current < array->item_count)
-                slot = &array->items[current];
-            slot->bitmap_list_item_index = list_item->get_list_item_index();
+            c_screenshots_handler *array = screen->m_screenshots_handler;
+            c_gui_saved_screenshot_selected_item *slot = 0;
+            if (current >= 0 && current < array->m_saved_screenshot_count)
+                slot = &array->m_saved_screenshots[current];
+            slot->m_list_item_index = list_item->get_list_item_index();
             result = true;
         }
     }
@@ -777,56 +777,56 @@ extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_s
 }
 
 // @address 0x4cef58 gui_start_menu_hq_screenshots_transfer_preview_image
-extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(c_gui_start_menu_hq_screenshots *screen,
     c_gui_widget *previous_widget, c_gui_list_item_widget *list_item)
 {
     c_gui_custom_bitmap_widget *source = static_cast<c_gui_custom_bitmap_widget *>(previous_widget->get_child_widget(
         _gui_bitmap_widget, _start_menu_string_image));
     c_gui_custom_bitmap_widget *target = static_cast<c_gui_custom_bitmap_widget *>(
         list_item->get_child_widget(_gui_bitmap_widget, _start_menu_string_image));
-    if (source == 0 || target == 0 || screen->array == 0)
+    if (source == 0 || target == 0 || screen->m_screenshots_handler == 0)
         return;
     target->acquire_from_custom_bitmap(source);
-    for (int i = 0; i < screen->array->item_count; i++)
+    for (int i = 0; i < screen->m_screenshots_handler->m_saved_screenshot_count; i++)
     {
-        c_gui_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->array, i);
+        c_gui_saved_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->m_screenshots_handler, i);
         if (slot)
         {
-            int id = slot->bitmap_list_item_index;
+            int id = slot->m_list_item_index;
             if (id == list_item->get_list_item_index())
-                slot->bitmap_list_item_index = -1;
+                slot->m_list_item_index = -1;
         }
     }
     int current = list_item->get_element_handle();
-    c_gui_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->array, current);
+    c_gui_saved_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->m_screenshots_handler, current);
     if (slot == 0)
         return;
-    slot->bitmap_list_item_index = list_item->get_list_item_index();
+    slot->m_list_item_index = list_item->get_list_item_index();
 }
 
-// @address 0x4cf098 start_menu_settings_reset_item_bitmap
-extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item)
+// @address 0x4cf098 gui_start_menu_hq_screenshots_clear_preview_image
+extern "C" void gui_start_menu_hq_screenshots_clear_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item)
 {
     c_gui_custom_bitmap_widget *bitmap =
         (c_gui_custom_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, _start_menu_string_image);
-    if (bitmap && screen->array)
+    if (bitmap && screen->m_screenshots_handler)
     {
         bitmap->reset();
-        for (int i = 0; i < screen->array->item_count; i++)
+        for (int i = 0; i < screen->m_screenshots_handler->m_saved_screenshot_count; i++)
         {
-            s_autosave_queue *array = screen->array;
-            c_gui_screenshot_selected_item *slot = 0;
-            if (i >= 0 && i < array->item_count)
-                slot = &array->items[i];
-            int id = slot->bitmap_list_item_index;
+            c_screenshots_handler *array = screen->m_screenshots_handler;
+            c_gui_saved_screenshot_selected_item *slot = 0;
+            if (i >= 0 && i < array->m_saved_screenshot_count)
+                slot = &array->m_saved_screenshots[i];
+            int id = slot->m_list_item_index;
             if (id == list_item->get_list_item_index())
-                slot->bitmap_list_item_index = -1;
+                slot->m_list_item_index = -1;
         }
     }
 }
 
 // @address 0x4cf160 gui_start_menu_hq_screenshots_transfer_big_preview_image
-extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(c_gui_start_menu_hq_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap)
 {
     long element_handle = (list)->get_focused_element_handle();
@@ -846,12 +846,12 @@ extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_s
         source = 0;
     }
     bool loaded = false;
-    if (source && screen->array)
+    if (source && screen->m_screenshots_handler)
     {
-        c_gui_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->array, element_handle);
+        c_gui_saved_screenshot_selected_item *slot = start_menu_settings_slot_get(screen->m_screenshots_handler, element_handle);
         if (slot)
         {
-            long id = slot->bitmap_list_item_index;
+            long id = slot->m_list_item_index;
             if (id == ((c_gui_list_item_widget *)item)->get_list_item_index())
             {
                 bitmap->acquire_from_custom_bitmap(source);

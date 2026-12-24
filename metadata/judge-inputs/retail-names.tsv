@@ -1894,7 +1894,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1ab3b0	216	callee	1/1	0x82168ec0	220	?game_state_prepare_for_revert@@YAXXZ	game_state_prepare_for_revert	blamlibxbox 360cache_release	game_state.obj	
 0x1ab488	580	caller	-	0x82168fa0	428	?game_state_revert@@YAXK@Z	game_state_revert	blamlibxbox 360cache_release	game_state.obj	
 0x1ab6d0	528	caller	-	0x82169150	292	?game_state_try_and_load_from_persistent_storage@@YAXW4e_controller_index@@@Z	game_state_try_and_load_from_persistent_storage	blamlibxbox 360cache_release	game_state.obj	
-0x1abab0	128	callee	-	0x822431b8	152	?game_state_call_before_load_procs@@YAXJ@Z	game_state_call_before_load_procs	blamlibxbox 360cache_release	game_state_procs.obj	
+0x1abab0	128	callee	-	0x822431b8	152	?restricted_region_handle_gamestate_load@@YAXXZ	restricted_region_handle_gamestate_load	blamlibxbox 360cache_release	game_state_procs.obj	
 0x1abd10	184	calls+sim	-	0x82169278	208	?game_state_header_valid@@YA_NPAUgame_state_header@@@Z	game_state_header_valid	CIL library: CIL module		
 0x1abf88	184	haiku	-	0x821694d0	256	?game_state_header_matches@@YA_NPBUgame_state_header@@PAU1@@Z	?game_state_header_matches@@YA_NPBUgame_state_header@@PAU1@@Z	blamlibxbox 360cache_play	game_state.obj	
 0x1ac180	48	haiku	-	0x821695d0	48	?game_state_set_revert_time@@YAXJ@Z	?game_state_set_revert_time@@YAXJ@Z	blamlibxbox 360cache_release	game_state.obj	
@@ -2307,7 +2307,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1f08f0	160	pairing	-	0x8218b3a0	160	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	t_restricted_allocation_manager<...>::reserve_memory	blamlibxbox 360cache_release	players.obj	
 0x1f0990	24	pairing	-	0x8218b440	24	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	t_restricted_allocation_manager<...>::allocate	blamlibxbox 360cache_release	players.obj	
 0x1f09a8	28	exact	-	0x8218b458	28	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z	blamlibxbox 360cache_release	players.obj	
-0x1f0d38	304	caller	-	0x822437c8	252	?saved_film_close@@YAXXZ	saved_film_close	blamlibxbox 360cache_release	saved_film.obj	
+0x1f0d38	304	caller	-	0x822437c8	252	?saved_film_manager_memory_dispose@@YAXXZ	saved_film_manager_memory_dispose	blamlibxbox 360cache_release	saved_film.obj	
 0x1f12f0	212	manual	-	0x82243ab8	192	?saved_film_notify_game_state_load@@YAXXZ	saved_film_notify_game_state_load	blamlibxbox 360cache_release	saved_film.obj	
 0x1f1430	56	haiku	-	0x822437a0	40	?saved_film_get_current_tick@@YAJXZ	?saved_film_get_current_tick@@YAJXZ	blamlibxbox 360cache_release	saved_film.obj	
 0x1f2a98	640	caller	-	0x822c4378	492	?saved_film_snippet_finished_seek@@YAXPAXJ@Z	saved_film_snippet_finished_seek	blamlibxbox 360cache_release	saved_film_snippet.obj	
@@ -2346,7 +2346,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1fadb0	264	calls+sim	-	0x82247260	268	?saved_game_read_metadata_from_open_file_internal@@YA_NPAUs_file_reference@@PAUs_saved_game_item_metadata@@@Z	saved_game_read_metadata_from_open_file_internal	CIL library: CIL module		
 0x1fbf60	100	exact	-	0x82247770	100	?set_char@?$c_static_wchar_string@$0EAA@@@QAAXPBD@Z	?set_char@?$c_static_wchar_string@$0EAA@@@QAAXPBD@Z	blamlibxbox 360cache_release	saved_game_files.obj	
 0x1fbfc8	104	exact	-	0x822477d8	104	?length@?$c_static_wchar_string@$0EAA@@@QBAJXZ	?length@?$c_static_wchar_string@$0EAA@@@QBAJXZ	blamlibxbox 360cache_release	saved_game_files.obj	
-0x1fc270	120	manual	-	0x82243250	140	?game_state_call_after_load_procs@@YAXJJ@Z	game_state_call_after_load_procs	blamlibxbox 360cache_release	game_state_procs.obj	
+0x1fc270	120	manual	-	0x82243250	140	?_optional_cache_free@@YAXJPAX@Z	_optional_cache_free	blamlibxbox 360cache_release	game_state_procs.obj	
 0x1fc2e8	196	calls+sim	1/1	0x82247840	188	?runtime_data_compress@@YA_NPBXKPAXPAKKW4e_zlib_compression_level@@K1@Z	runtime_data_compress	blamlibxbox 360cache_release	data_compress.obj	
 0x1fc3b0	176	manual	1/1	0x82169768	236	?game_state_decompress_buffer_and_load@c_game_state_compressor@@QAA_NKPAXPAKJJ0@Z	c_game_state_compressor::game_state_decompress_buffer_and_load	blamlibxbox 360cache_release	game_state.obj	
 0x1fc460	248	loose	2/2	0x82247900	248	?agnostic_stream_start@@YA_N_NPAUs_blam_zlib_memory@@PADJPAUz_stream_s@@W4e_zlib_compression_level@@@Z	agnostic_stream_start	CIL library: CIL module		
@@ -2771,7 +2771,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x231fc8	224	callee	-	0x8228e028	172	?write_integer@c_bitstream@@QAAXPBDKJ@Z	c_bitstream::write_integer	blamlibxbox 360cache_release	bitstream.obj	
 0x232190	284	callee	-	0x824248c8	208	?player_configuration_client_global_stats_decode@@YA_NPAVc_bitstream@@PAUs_queried_player_global_statistics@@W4e_player_configuration_encoding_type@@@Z	player_configuration_client_global_stats_decode	networkinglibxbox 360cache_release	network_game_definitions.obj	
 0x2322b0	284	callee	-	0x8228eb60	148	?read_quantized_real@c_bitstream@@QAAMPBDMMJ_N@Z	c_bitstream::read_quantized_real	blamlibxbox 360cache_release	bitstream.obj	
-0x232e80	512	manual	-	0x822c5238	760	?screenshots_handler_begin_screenshot_load@@YAJPAUs_autosave_queue@@W4e_controller_index@@@Z	screenshots_handler_begin_screenshot_load	blamlibxbox 360cache_release	autosave_queue.obj	
+0x232e80	512	manual	-	0x822c5238	760	?screenshots_handler_begin_screenshot_load@@YAJPAUc_screenshots_handler@@W4e_controller_index@@@Z	screenshots_handler_begin_screenshot_load	blamlibxbox 360cache_release	autosave_queue.obj	
 0x233960	92	loose	-	0x82191fa0	92	?visibility_collection_initialize@@YAXXZ	visibility_collection_initialize	blamlibxbox 360cache_release	visibility_collection.obj	
 0x2339c0	92	loose	-	0x821922b0	92	?compare_region_cluster_indices@@YA_NJJPBUs_visibility_region@@@Z	compare_region_cluster_indices	CIL library: CIL module		
 0x233a20	252	calls+sim	-	0x82192310	248	?setup_sphere_region@c_visibility_collection@@IAAXXZ	c_visibility_collection::setup_sphere_region	blamlibxbox 360cache_release	visibility_collection.obj	
@@ -8979,7 +8979,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x4cc338	908	manual	-	0x823c7380	636	?update@c_gui_start_menu_hq_service_record_file_share_item_selected@@UAAXK@Z	c_gui_start_menu_hq_service_record_file_share_item_selected::update	interfacelibxbox 360cache_release	gui_start_menu_hq_service_record_file_share_item_selected.obj	
 0x4cc6c8	600	refs	1/1	0x823c8310	752	?handle_list_item_chosen@c_gui_start_menu_hq_service_record_file_share_item_selected@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z	c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_item_chosen	interfacelibxbox 360cache_release	gui_start_menu_hq_service_record_file_share_item_selected.obj	
 0x4cd050	184	pairs-file	-	0x823c8788	192	?set_string_with_substitute@c_gui_start_menu_hq_service_record_file_share_item_selected@@AAA_NJW4e_saved_game_file_type@@PB_WPAV?$c_static_wchar_string@$0EAA@@@@Z	c_gui_start_menu_hq_service_record_file_share_item_selected::set_string_with_substitute	interfacelibxbox 360cache_release	gui_start_menu_hq_service_record_file_share_item_selected.obj	
-0x4ce198	472	caller	-	0x823c94c0	612	?initialize@c_start_menu_settings@@UAAXXZ	c_start_menu_settings::initialize	interfacelibxbox 360cache_release	start_menu_settings.obj	
+0x4ce198	472	caller	-	0x823c94c0	612	?initialize@c_gui_start_menu_hq_screenshots@@UAAXXZ	c_gui_start_menu_hq_screenshots::initialize	interfacelibxbox 360cache_release	start_menu_settings.obj	
 0x4cff68	8	gap+shape	-	0x823c88e8	8	?get_current_item_count_internal@c_active_transfers_datasource@@MAAJXZ	c_active_transfers_datasource::get_current_item_count_internal	interfacelibxbox 360cache_release	gui_start_menu_hq_transfers.obj	
 0x4cff70	120	loose	-	0x823c88f0	120	?update@c_active_transfers_datasource@@UAAXXZ	c_active_transfers_datasource::update	interfacelibxbox 360cache_release	gui_start_menu_hq_transfers.obj	
 0x4cffe8	260	order+shape	-	0x823c8968	260	?get_column_names@c_active_transfers_datasource@@UAAXQAJPAJ@Z	c_active_transfers_datasource::get_column_names	interfacelibxbox 360cache_release	gui_start_menu_hq_transfers.obj	
@@ -9044,7 +9044,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x4d4f90	364	loose	-	0x823cdac0	364	?set_color_values_from_profile@c_start_menu_settings_appearance_colors@@AAAXXZ	c_start_menu_settings_appearance_colors::set_color_values_from_profile	interfacelibxbox 360cache_release	start_menu_settings_appearance_colors.obj	
 0x4d5100	164	caller	-	0x823cdc30	148	?create_list_item_widget@c_start_menu_settings_appearance_colors@@MAAPAVc_gui_list_item_widget@@PBUs_list_item_widget_block@@@Z	c_start_menu_settings_appearance_colors::create_list_item_widget	interfacelibxbox 360cache_release	start_menu_settings_appearance_colors.obj	
 0x4d7bc8	132	caller	-	0x823cf058	132	?create_bitmap_widget@c_gui_screen_campaign_select_level@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z	c_gui_screen_campaign_select_level::create_bitmap_widget	interfacelibxbox 360cache_release	gui_screen_campaign_select_level.obj	
-0x4d7e70	412	caller	-	0x823ce6c0	804	?handle_list_item_chosen@c_gui_screen_campaign_options@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z	c_gui_screen_campaign_options::handle_list_item_chosen	interfacelibxbox 360cache_release	gui_screen_campaign_options.obj	
+0x4d7e70	412	caller	-	0x823ce6c0	804	?handle_controller_input_message@c_screenshots_viewer_screen_widget@@UAA_NPBVc_controller_input_message@@@Z	c_screenshots_viewer_screen_widget::handle_controller_input_message	interfacelibxbox 360cache_release	gui_screen_campaign_options.obj	
 0x4d87f0	4	order+shape	-	0x823bdb60	4	?post_initialize@c_gui_dialog_screen_widget@@UAAXXZ	c_gui_dialog_screen_widget::post_initialize	interfacelibxbox 360cache_release	gui_screen_dialog.obj	
 0x4d8bd0	244	pairs-file	-	0x823ce0d0	216	?handle_controller_input_message@c_gui_alert_screen_widget@@UAA_NPBVc_controller_input_message@@@Z	c_gui_alert_screen_widget::handle_controller_input_message	interfacelibxbox 360cache_release	gui_screen_alert.obj	
 0x4d8d40	8	pairing	-	0x823bdab0	8	?get_render_data_size@c_gui_alert_screen_widget@@MAA?AW4e_render_data_size@@XZ	c_gui_alert_screen_widget::get_render_data_size	interfacelibxbox 360cache_release	gui_screen_alert.obj	

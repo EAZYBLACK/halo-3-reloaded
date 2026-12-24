@@ -20,7 +20,7 @@ class c_map_variant;
 struct s_buffered_file_writer;
 struct s_player_marketplace_user;
 
-extern "C" void game_state_handle_after_load(long arg);
+extern "C" void game_state_call_after_load_procs(long arg);
 extern "C" void saved_game_files_delete_saved_game_state_blocking(long controller_index);
 extern "C" bool saved_game_write_metadata_to_open_file_internal(s_buffered_file_writer *writer);
 extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata_packed *metadata);

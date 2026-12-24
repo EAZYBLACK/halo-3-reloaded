@@ -3,7 +3,7 @@
 // @shared_bss 0x828c3f38..0x828c3f50
 // @address 0x8c3f10 g_shell_allocator_hook
 // @address 0x7fc258 g_shell_timing_globals
-// @address 0x9907c0 g_game_state_procs
+// @address 0x9907c0 g_optional_cache_globals
 // @address 0x76b844 g_runtime_state_allocation
 // @address 0x7f2e20 input_globals
 
@@ -299,10 +299,10 @@ extern "C" void shell_dispose(void)
     sound_dispose();
 
     data_dispose(g_geometry_globals.manager->m_shared_file_handles);
-    g_game_state_procs.handlers[1] = 0;
+    g_optional_cache_globals.cache_backends[1] = 0;
     g_physical_memory_globals.listener = 0;
     cache_file_tag_resource_runtime_dispose(&g_geometry_globals);
-    g_game_state_procs.entries[0].handler = 0;
+    g_optional_cache_globals.cache_users[_optional_cache_user_cache_file_copying].callback = 0;
 
 #if defined(_XBOX) && !defined(__clang__)
     if (g_font_globals.initialized) {

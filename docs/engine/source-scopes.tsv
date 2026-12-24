@@ -98,10 +98,10 @@ tu/blamlibxbox/animation_search_path_iterator.cpp	10	c_animation_search_path_ite
 tu/blamlibxbox/async.cpp	177	async_initialize	Async work setup
 tu/blamlibxbox/async_helpers.cpp	1142	async_create_file_callback	File creation callback
 tu/blamlibxbox/async_xoverlapped.cpp	372	overlapped_get_signin_info	Sign-in status
-tu/blamlibxbox/async_xoverlapped_memory.cpp	120	s_async_xoverlapped_memory::game_state_proc_handler_release	Releasing async task memory
+tu/blamlibxbox/async_xoverlapped_memory.cpp	120	c_fallback_optional_cache_backend::game_state_proc_handler_release	Releasing async task memory
 tu/blamlibxbox/atmosphere.cpp	185	atmosphere_fog_interface_get_sun_parameters	Sun parameters
 tu/blamlibxbox/authored_camera.cpp	69	c_authored_camera::update	Authored camera update
-tu/blamlibxbox/autosave_queue.cpp	753	screenshots_handler_update	Autosave queue
+tu/blamlibxbox/autosave_queue.cpp	753	screenshots_handler_update	Screenshot gallery: loading, saving and deleting saved screenshots
 tu/blamlibxbox/auxilary_channel.cpp	32	c_auxilary_channel::get_playback_ratio	Auxiliary animation playback
 tu/blamlibxbox/bink_playback.cpp	612	bink_playback_get_movie_path	Movie path selection
 tu/blamlibxbox/bitmap_group.cpp	234	bitmap_group_get_bitmap_from_sequence	Bitmap sequence lookup
@@ -231,7 +231,7 @@ tu/blamlibxbox/game_sound_spatialization.cpp	52	game_sound_find_cluster_attribut
 tu/blamlibxbox/game_sound_transmission.cpp	104	compute_structure_obstruction	Sound transmission source
 tu/blamlibxbox/game_statborg.cpp	356	c_game_statborg::apply_statborg_update	Applying match statistics
 tu/blamlibxbox/game_state.cpp	974	game_state_update_async_save	Async save progress
-tu/blamlibxbox/game_state_procs.cpp	167	game_state_procs_initialize	Game state callback setup
+tu/blamlibxbox/game_state_procs.cpp	167	optional_cache_initialize	Spare memory lent to file copying, films, screenshots and checkpoints
 tu/blamlibxbox/game_state_xenon.cpp	102	game_state_xenon_try_and_get_data	Console state data retrieval
 tu/blamlibxbox/game_time.cpp	336	game_time_update_paused_flags	Pause state
 tu/blamlibxbox/geometry_sampling.cpp	542	geometry_sampler_sample_one_air_probe	Lightmap probe lookup
@@ -739,7 +739,7 @@ tu/interfacelibxbox/gui_roster_list_widget.cpp	65	c_gui_roster_list_widget::upda
 tu/interfacelibxbox/gui_screen_alert.cpp	31	c_gui_alert_screen_widget::update	Alert screen
 tu/interfacelibxbox/gui_screen_alpha_motd.cpp	114	c_gui_screen_alpha_motd::post_initialize	Message of the day setup
 tu/interfacelibxbox/gui_screen_boot_betrayer.cpp	81	c_gui_screen_boot_betrayer::initialize	Betrayal removal prompt
-tu/interfacelibxbox/gui_screen_campaign_options.cpp	330	c_gui_screen_campaign_options::update	Campaign options
+tu/interfacelibxbox/gui_screen_campaign_options.cpp	330	c_screenshots_viewer_screen_widget::update	Campaign options
 tu/interfacelibxbox/gui_screen_campaign_select_difficulty.cpp	68	c_gui_screen_campaign_select_difficulty::update	Difficulty selection
 tu/interfacelibxbox/gui_screen_campaign_select_level.cpp	470	c_gui_screen_campaign_select_level::update	Campaign level selection
 tu/interfacelibxbox/gui_screen_carnage_report.cpp	1708	c_gui_screen_carnage_report::update	Carnage report
@@ -766,7 +766,7 @@ tu/interfacelibxbox/gui_screen_sandbox_menu.cpp	867	c_gui_data_proxy::get_elemen
 tu/interfacelibxbox/gui_screen_saved_film_control_pad.cpp	132	c_saved_film_control_pad::post_initialize	Film controls
 tu/interfacelibxbox/gui_screen_scoreboard.cpp	1396	c_gui_screen_scoreboard::update	Scoreboard updates
 tu/interfacelibxbox/gui_screen_start_menu.cpp	381	start_menu_screen_widget_get_current_game_pane_name	Start menu screen selection
-tu/interfacelibxbox/gui_screen_take_screenshot.cpp	317	c_gui_screen_take_screenshot::update	Screenshot screen
+tu/interfacelibxbox/gui_screen_take_screenshot.cpp	317	c_saved_film_take_screenshot::update	Screenshot screen
 tu/interfacelibxbox/gui_screen_terminals.cpp	533	gui_screen_terminal_set_screen_index	Terminal text selection
 tu/interfacelibxbox/gui_selected_items.cpp	29	c_gui_simple_selected_item::get_metadata	Selected item metadata
 tu/interfacelibxbox/gui_selected_items_difficulty.cpp	82	gui_selected_item_get_file_info	Difficulty item file information
@@ -776,7 +776,7 @@ tu/interfacelibxbox/gui_selected_items_level.cpp	246	level_selected_sub_item_sor
 tu/interfacelibxbox/gui_selected_items_map.cpp	629	map_selected_item_sort_proc	Map sorting
 tu/interfacelibxbox/gui_selected_items_network_mode.cpp	80	c_gui_network_mode_category_datasource::initialize	Network mode categories
 tu/interfacelibxbox/gui_selected_items_saved_film.cpp	606	gui_saved_film_subitem_datasource_update_autosave_enumeration	Queued film screen
-tu/interfacelibxbox/gui_start_menu_hq_screenshots_submenu.cpp	97	c_gui_start_menu_hq_screenshots_submenu::update	Screenshots submenu
+tu/interfacelibxbox/gui_start_menu_hq_screenshots_submenu.cpp	97	c_gui_start_menu_hq_screenshots_options::update	Screenshots submenu
 tu/interfacelibxbox/gui_start_menu_hq_service_record.cpp	224	c_gui_start_menu_hq_service_record::update	Service record
 tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share.cpp	807	gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user	File share ownership
 tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_choose_category.cpp	128	c_gui_start_menu_hq_service_record_file_share_choose_category::update	File share categories

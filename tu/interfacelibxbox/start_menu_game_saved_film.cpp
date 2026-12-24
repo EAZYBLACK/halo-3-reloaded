@@ -30,7 +30,7 @@
 #include "interface/gui_screens/saved_film/gui_screen_saved_film_control_pad.h"
 
 #include "saved_games/saved_film_playback.h"
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/user_interface_allocation.h"
 #include "interface/game_tag_parser.h"
@@ -109,7 +109,7 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
         case _film_control_upload_exit_dialog:
             if (incoming_message->get_dialog_result() == 0)
             {
-                saved_film_reset_playback_upload(g_saved_film_playback);
+                screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
                 saved_film_manager_request_end_film();
                 close_start_menu();
             }
@@ -182,7 +182,7 @@ bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_in
     handled=true;break;
    }
    case _start_menu_string_leave_film:
-    if(g_saved_film_playback->state) {
+    if(g_screenshots_uploader->m_screenshots_uploader_task) {
      c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory)
          load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),

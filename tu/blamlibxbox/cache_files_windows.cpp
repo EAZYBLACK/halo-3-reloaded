@@ -458,40 +458,40 @@ extern "C" long cache_files_get_pending_load_action(const char *path)
     return result;
 }
 
-// @address 0x204a90 ?set_mode@c_cache_files_pending_load_listener@@UAAXJPAUs_game_state_buffer_description@@@Z
-void c_cache_files_pending_load_listener::set_mode(long mode, s_game_state_buffer_description *description)
+// @address 0x204a90 ?get_memory_configuration@c_cache_file_copy_optional_cache_callback@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
+void c_cache_file_copy_optional_cache_callback::get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration)
 {
-    if (mode == 1) {
-        description->type = 1;
-        description->size = 0x100000;
+    if (configuration == _map_memory_configuration_main_menu) {
+        memory_configuration->maximum_priority = _optional_cache_user_cant_fail_nonblocking;
+        memory_configuration->maximum_size = 0x100000;
         return;
     }
-    bool known = mode == 4 || mode == 5 || mode == 6;
+    bool known = configuration == _map_memory_configuration_campaign || configuration == _map_memory_configuration_campaign_saved_film || configuration == _map_memory_configuration_campaign_epilogue;
     if (known) {
-        description->type = 1;
-        description->size = 0x40000;
+        memory_configuration->maximum_priority = _optional_cache_user_cant_fail_nonblocking;
+        memory_configuration->maximum_size = 0x40000;
         return;
     }
-    description->type = 0;
-    description->size = 0;
+    memory_configuration->maximum_priority = _optional_cache_user_can_fail;
+    memory_configuration->maximum_size = 0;
 }
 
-// @address 0x77de98 g_cache_files_pending_load_listener
+// @address 0x77de98 g_cache_file_copy_optional_cache_callback
 // PC build only: on Xbox update() is the shared empty body at 0x5bec98 and the image holds
 // the object's vtable word (0x3d560).
 #if !defined(_XBOX) || defined(__clang__)
-void c_cache_files_pending_load_listener::update(void *)
+void c_cache_file_copy_optional_cache_callback::idle(const void *)
 {
 }
 
-c_cache_files_pending_load_listener g_cache_files_pending_load_listener;
+c_cache_file_copy_optional_cache_callback g_cache_file_copy_optional_cache_callback;
 #endif
 
 // @address 0x204bf8 cache_file_copy_release_buffer
 extern "C" void cache_file_copy_release_buffer()
 {
     if (g_cache_files_windows_pending_load.buffer != 0) {
-        ::game_state_call_after_load_procs(0, g_cache_files_windows_pending_load.buffer);
+        ::_optional_cache_free(_optional_cache_user_cache_file_copying, g_cache_files_windows_pending_load.buffer);
         g_cache_files_windows_pending_load.buffer = 0;
         g_cache_files_windows_pending_load.buffer_size = 0;
     }
@@ -1014,7 +1014,7 @@ extern "C" void cache_files_windows_initialize(void)
     cache_files_delete_if_build_number_has_changed();
     bool unused = false;
     cached_map_files_open_all(&unused);
-    g_game_state_procs.entries[0].handler = &g_cache_files_pending_load_listener;
+    g_optional_cache_globals.cache_users[_optional_cache_user_cache_file_copying].callback = &g_cache_file_copy_optional_cache_callback;
 }
 
 

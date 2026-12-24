@@ -641,7 +641,7 @@ static __forceinline c_sound_playback_controller *sound_manager_playback_control
 }
 static __forceinline bool sound_manager_can_delete_sounds()
 {
-    return !g_game_state_lock.value && !g_sound_manager_globals->idling;
+    return !g_game_state_locked.value && !g_sound_manager_globals->idling;
 }
 static __forceinline void sound_manager_sound_delete(long sound_index)
 {
@@ -940,7 +940,7 @@ static __forceinline bool sound_manager_sound_class_stops_when_attached_to_objec
 
 static __forceinline bool sound_manager_sound_tracking_allowed(void)
 {
-    return !g_game_state_lock.value && !sound_manager_globals_view_get()->idling;
+    return !g_game_state_locked.value && !sound_manager_globals_view_get()->idling;
 }
 
 static __forceinline long sound_manager_sound_samples_per_second(short codec_index)

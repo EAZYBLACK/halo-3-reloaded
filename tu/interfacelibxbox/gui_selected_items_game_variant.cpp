@@ -450,7 +450,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
         }
         case _string_id_item_disabled: {
             c_gui_game_variant_selected_item *item = &m_entries[element_handle];
-            *value = -(item->get_enabled() == 0);
+            *value = -(item->get_corrupt() == 0);
             valid = true;
             break;
         }
@@ -470,7 +470,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
         }
         case _string_id_item_valid: {
             c_gui_game_variant_selected_item *item = &m_entries[element_handle];
-            *value = -(item->get_corrupt() == 0);
+            *value = -(item->get_is_new() == 0);
             valid = true;
             break;
         }

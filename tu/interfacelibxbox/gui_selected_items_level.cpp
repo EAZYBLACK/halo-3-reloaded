@@ -95,12 +95,12 @@ inline c_gui_level_selected_item::c_gui_level_selected_item(
 // 0x4f0270
 inline c_gui_level_selected_item &c_gui_level_selected_item::operator=(const c_gui_level_selected_item &other)
 {
-    m_type = other.m_type;
-    m_special_type = other.m_special_type;
+    m_selection_type = other.m_selection_type;
+    m_special_item_type = other.m_special_item_type;
     m_location = other.m_location;
-    m_flag14 = other.m_flag14;
-    m_flag15 = other.m_flag15;
-    m_flag16 = other.m_flag16;
+    m_enabled = other.m_enabled;
+    m_corrupt = other.m_corrupt;
+    m_is_new = other.m_is_new;
     m_metadata = other.m_metadata;
     m_campaign_id = other.m_campaign_id;
     m_map_id = other.m_map_id;
@@ -221,7 +221,7 @@ int __cdecl level_selected_item_sort_proc(const void *element_a, const void *ele
     const c_gui_level_selected_item *a = (const c_gui_level_selected_item *)element_a;
     const c_gui_level_selected_item *b = (const c_gui_level_selected_item *)element_b;
     int result;
-    int x = b->m_special_type; int y = a->m_special_type;
+    int x = b->m_special_item_type; int y = a->m_special_item_type;
     if (y < x) result = -1;
     else if (y > x) result = 1;
     else {

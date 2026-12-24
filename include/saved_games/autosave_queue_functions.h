@@ -3,7 +3,7 @@
 
 #include "shell/shell_types.h"
 
-struct s_autosave_queue;
-long screenshots_handler_begin_screenshot_load(s_autosave_queue *queue, e_controller_index controller_index);
+struct c_screenshots_handler;
+long screenshots_handler_begin_screenshot_load(c_screenshots_handler *queue, e_controller_index controller_index);
 
 #endif // SAVED_GAMES_AUTOSAVE_QUEUE_FUNCTIONS_H

@@ -38,15 +38,15 @@ def run(build, tmp):
     access = (ENGINE / "tag_resource_cache_external_access.cpp").read_text(encoding="utf-8")
     views = access[access.index("class c_tag_resource_cache_external_access_block_allocator {"):
                    access.index('#include "cache/tag_resource_external_access_calls.h"')]
-    start = access.index("void tag_resource_cache_free_block(s_cache_file_tag_resource_slots")
+    start = access.index("void cache_file_resource_optional_cache_backend_free_memory(c_cache_file_resource_optional_cache_backend")
     release = access[start:access.index("\n}", start) + 2]
     methods = definitions("cache_file_tag_resource_runtime.cpp", """
-        s_cache_file_tag_resource_slots::set_mode s_cache_file_tag_resource_slots::reset
-        s_cache_file_tag_resource_slots::game_state_proc_handler_allocate
-        s_cache_file_tag_resource_slots::game_state_proc_handler_release
-        cache_file_tag_resource_runtime_prepare cache_file_tag_resource_runtime_bit_vector_clear
-        s_cache_file_tag_resource_slots::try_and_get s_cache_file_tag_resource_slots::try_and_load
-        cache_file_tag_resource_requests_try_and_load
+        c_cache_file_resource_optional_cache_backend::set_mode c_cache_file_resource_optional_cache_backend::reset
+        c_cache_file_resource_optional_cache_backend::game_state_proc_handler_allocate
+        c_cache_file_resource_optional_cache_backend::game_state_proc_handler_release
+        tag_resource_cache_stoler_hint_pending_steal cache_file_tag_resource_runtime_bit_vector_clear
+        c_cache_file_resource_optional_cache_backend::try_and_get c_cache_file_resource_optional_cache_backend::try_and_load
+        cache_file_resource_optional_cache_backend_try_to_steal_memory_internal
     """)
     (tmp / "cache_slots.inl").write_text("\n".join([views, release, *methods]), encoding="utf-8")
     font = definitions("font_cache.cpp", "font_cache_new font_cache_pixels_delete")

@@ -360,21 +360,21 @@ extern "C" void start_menu_game_editor_post_progress_message(c_start_menu_game_e
     }
 }
 
-// @address 0x4cfa08 start_menu_game_editor_update_loading_message
-extern "C" void start_menu_game_editor_update_loading_message(s_gui_start_menu_hq_screenshots_submenu *editor, bool loading, bool *message_active)
+// @address 0x4cfa08 gui_start_menu_hq_screenshots_options_update_progress
+extern "C" void gui_start_menu_hq_screenshots_options_update_progress(c_gui_start_menu_hq_screenshots_options *editor, bool loading, bool *message_active)
 {
     if (!loading)
-        editor->timestamp = -1;
-    if (editor->timestamp != -1)
+        editor->m_progress_dialog_start_time_milliseconds = -1;
+    if (editor->m_progress_dialog_start_time_milliseconds != -1)
     {
         unsigned long now = start_menu_game_editor_milliseconds();
-        if (now > (unsigned long)(editor->timestamp + 500))
+        if (now > (unsigned long)(editor->m_progress_dialog_start_time_milliseconds + 500))
         {
-            editor->timestamp = -1;
-            editor->message_shown_time = start_menu_game_editor_milliseconds();
+            editor->m_progress_dialog_start_time_milliseconds = -1;
+            editor->m_progress_dialog_show_time_milliseconds = start_menu_game_editor_milliseconds();
             void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
             c_load_in_progress_screen_message *message = memory
-                ? new (memory) c_load_in_progress_screen_message((e_controller_index)editor->controller_index, editor->get_render_window(), 0x100eb, 0x100ec)
+                ? new (memory) c_load_in_progress_screen_message((e_controller_index)editor->m_controller_index, editor->get_render_window(), 0x100eb, 0x100ec)
                 : 0;
             if (message != 0)
             {
@@ -383,16 +383,16 @@ extern "C" void start_menu_game_editor_update_loading_message(s_gui_start_menu_h
             }
         }
     }
-    if (editor->message_shown_time == -1
-        || start_menu_game_editor_milliseconds() > (unsigned long)(editor->message_shown_time + 3000))
+    if (editor->m_progress_dialog_show_time_milliseconds == -1
+        || start_menu_game_editor_milliseconds() > (unsigned long)(editor->m_progress_dialog_show_time_milliseconds + 3000))
     {
         c_gui_screen_widget *message_screen = g_window_manager.get_screen_by_name(_screenshot_console_window, _string_id_in_progress);
-        editor->message_shown_time = -1;
+        editor->m_progress_dialog_show_time_milliseconds = -1;
         if (message_screen != 0)
             message_screen->transition_out_with_transition_type(0, _screen_transition_normal);
     }
     if (message_active != 0)
-        *message_active = editor->timestamp != -1 || editor->message_shown_time != -1;
+        *message_active = editor->m_progress_dialog_start_time_milliseconds != -1 || editor->m_progress_dialog_show_time_milliseconds != -1;
 }
 
 // @address 0x51750 ??_7c_start_menu_game_editor@@6B@

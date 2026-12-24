@@ -104,7 +104,7 @@ struct s_tag_resource_cache_external_access_block {
 
 enum { k_tag_resource_cache_external_access_block_count = 6 };
 
-struct s_tag_resource_cache_external_access_block_stack : public c_game_state_proc_handler {
+struct s_tag_resource_cache_external_access_block_stack : public c_optional_cache_backend {
     bool enabled;
 #ifdef HALO3_64BIT
     __declspec(align(8)) long frame_index;
@@ -302,17 +302,17 @@ void tag_resource_cache_set_bits_from_range(c_tag_resource_cache_prediction_tabl
 }
 
  // 0x1afc20
-// @address 0x1bfc00 tag_resource_cache_free_block
+// @address 0x1bfc00 cache_file_resource_optional_cache_backend_free_memory
 #if !defined(_XBOX) || defined(__clang__)
-void tag_resource_cache_free_block(s_cache_file_tag_resource_slots *slots, long index, void *)
+void cache_file_resource_optional_cache_backend_free_memory(c_cache_file_resource_optional_cache_backend *slots, long index, void *)
 {
     // The window grows downwards. Only its top and contiguous deferred
     // allocations below it can be returned in one advance.
-    auto &requests = slots->request_data.requests;
-    unsigned int &pending = slots->bitmap[0];
+    auto &requests = slots->m_cache_stoler.m_stolen_blocks;
+    unsigned int &pending = slots->m_pending_free_users[0];
     for (long next = index + 1; next < (long)(sizeof(requests) / sizeof(requests[0])); ++next)
     {
-        if (requests[next].resource)
+        if (requests[next].pointer)
         {
             pending |= 1u << index;
             return;
@@ -326,20 +326,20 @@ void tag_resource_cache_free_block(s_cache_file_tag_resource_slots *slots, long 
         unsigned int bit = 1u << i;
         if (i != index && !(pending & bit))
         {
-            if (request.resource)
+            if (request.pointer)
                 break;
             continue;
         }
-        released += request.token;
-        request.resource = NULL;
-        request.valid = 0;
-        request.token = 0;
+        released += request.size;
+        request.pointer = NULL;
+        request.pending = 0;
+        request.size = 0;
         pending &= ~bit;
     }
-    slots->loader->advance_window(0, released);
+    slots->m_memory_stoler->reclaim_stolen_memory(0, released);
 }
 #else
-void tag_resource_cache_free_block(s_tag_resource_cache_external_access_block_stack *stack, long block_index, void *address) {
+void cache_file_resource_optional_cache_backend_free_memory(s_tag_resource_cache_external_access_block_stack *stack, long block_index, void *address) {
     bool is_top = true;
     for (long index = block_index + 1; index < k_tag_resource_cache_external_access_block_count; index++) {
         if (stack->blocks[index].address != 0) {

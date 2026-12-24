@@ -38,8 +38,8 @@ struct {
     long task_id, copying_to_map_file_index;
     s_cache_files_windows_cached_map m_cached_maps[2];
 } g_cache_files_windows_pending_load;
-struct { struct { int *handler; } entries[1]; } g_game_state_procs;
-static int g_cache_files_pending_load_listener;
+struct { struct { int *handler; } entries[1]; } g_optional_cache_globals;
+static int g_cache_file_copy_optional_cache_callback;
 static bool g_cache_files_windows_stopping, CACHE_FILES_OVERRIDE, offline;
 static bool CACHE_FILES_ENABLED = true, g_utility_drive_mounted = true;
 static int opens, deletes, checks, waits;

@@ -504,8 +504,8 @@ c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handl
 
 __forceinline void c_cache_file_tag_resource_runtime_manager_storage::bind_file_slots()
 {
-    c_cache_file_tag_resource_window_allocator *allocator = this;
-    m_file_slots.loader = allocator;
+    c_cache_file_resource_stoler *allocator = this;
+    m_optional_cache_backend.m_memory_stoler = allocator;
 }
 
 inline c_tag_resource_cache_new::c_tag_resource_cache_new()
@@ -778,92 +778,92 @@ void s_cache_file_tag_resource_page_state::release(unsigned long long position, 
     cursor.object = 0;
 }
 
-// @address 0x1bfa00 ?set_mode@s_cache_file_tag_resource_slots@@UAAXJPAUs_game_state_buffer_description@@@Z
-void s_cache_file_tag_resource_slots::set_mode(long mode, s_game_state_buffer_description *descriptions)
+// @address 0x1bfa00 ?initialize@c_cache_file_resource_optional_cache_backend@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
+void c_cache_file_resource_optional_cache_backend::initialize(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *user_memory_configurations)
 {
-    m_reclaim_expired = true;
+    m_active = true;
 }
 
-// @address 0x1bfa10 ?reset@s_cache_file_tag_resource_slots@@UAAXXZ
-void s_cache_file_tag_resource_slots::reset()
+// @address 0x1bfa10 ?dispose@c_cache_file_resource_optional_cache_backend@@UAAXXZ
+void c_cache_file_resource_optional_cache_backend::dispose()
 {
-    m_reclaim_expired = false;
+    m_active = false;
 }
 
-// @address 0x1bfa20 ?game_state_proc_handler_allocate@s_cache_file_tag_resource_slots@@UAAPAXJJJPAUc_game_state_proc_listener@@@Z
-void *s_cache_file_tag_resource_slots::game_state_proc_handler_allocate(long slot_index, long load_mode, long token, c_game_state_proc_listener *listener)
+// @address 0x1bfa20 ?try_to_allocate@c_cache_file_resource_optional_cache_backend@@UAAPAXJJJPAVc_optional_cache_user_callback@@@Z
+void *c_cache_file_resource_optional_cache_backend::try_to_allocate(long slot_index, long load_mode, long token, c_optional_cache_user_callback *listener)
 {
-    return try_and_get(slot_index, load_mode, token, listener);
+    return try_to_steal_memory(slot_index, load_mode, token, listener);
 }
 
-// @address 0x1bfa28 ?game_state_proc_handler_release@s_cache_file_tag_resource_slots@@UAAXJPAX@Z
-void s_cache_file_tag_resource_slots::game_state_proc_handler_release(long slot_index, void *resource)
+// @address 0x1bfa28 ?deallocate@c_cache_file_resource_optional_cache_backend@@UAAXJPAX@Z
+void c_cache_file_resource_optional_cache_backend::deallocate(long slot_index, void *resource)
 {
-    request_data.requests[slot_index].owner = NULL;
-    request_data.requests[slot_index].external = false;
-    tag_resource_cache_free_block(this, slot_index, resource);
+    m_cache_stoler.m_stolen_blocks[slot_index].callback = NULL;
+    m_cache_stoler.m_stolen_blocks[slot_index].pinned = false;
+    cache_file_resource_optional_cache_backend_free_memory(this, slot_index, resource);
 }
 
-static __forceinline void cache_file_tag_resource_runtime_prepare(s_cache_file_tag_resource_requests *data, int slot_index, int token)
+static __forceinline void tag_resource_cache_stoler_hint_pending_steal(c_tag_resource_cache_stoler *data, int slot_index, int token)
 {
-    s_cache_file_tag_resource_request *request = &data->requests[slot_index];
-    if (request->external == 0 || request->resource == NULL)
+    s_stolen_memory_user *request = &data->m_stolen_blocks[slot_index];
+    if (request->pinned == 0 || request->pointer == NULL)
     {
-        if (request->valid == 0)
-            request->valid = 1;
-        request->timestamp = data->current_timestamp;
-        request->token = token;
+        if (request->pending == 0)
+            request->pending = 1;
+        request->hint_age = data->m_current_age;
+        request->size = token;
     }
 }
 static __forceinline void cache_file_tag_resource_runtime_bit_vector_clear(unsigned int *vector, int bit)
 {
     vector[bit >> 5] &= ~(1 << (bit & 31));
 }
-// @address 0x1bfa48 ?try_and_get@s_cache_file_tag_resource_slots@@QAAPAXHHHPAUc_game_state_proc_listener@@@Z
-void *s_cache_file_tag_resource_slots::try_and_get(int slot_index, int load_mode, int token, c_game_state_proc_listener *listener)
+// @address 0x1bfa48 ?try_to_steal_memory@c_cache_file_resource_optional_cache_backend@@QAAPAXHHHPAVc_optional_cache_user_callback@@@Z
+void *c_cache_file_resource_optional_cache_backend::try_to_steal_memory(int slot_index, int load_mode, int token, c_optional_cache_user_callback *listener)
 {
     void *result = NULL;
 #if !defined(_XBOX) || defined(__clang__)
     // A released slot may still own storage below another live allocation.
     // Keep its physical size for the eventual window advance. A larger request
     // must retry after the slots above it have been released.
-    const s_cache_file_tag_resource_request &held = request_data.requests[slot_index];
-    if (held.resource != NULL)
+    const s_stolen_memory_user &held = m_cache_stoler.m_stolen_blocks[slot_index];
+    if (held.pointer != NULL)
     {
-        if (token > held.token)
+        if (token > held.size)
             return NULL;
-        token = held.token;
+        token = held.size;
     }
 #endif
-    cache_file_tag_resource_runtime_prepare(&request_data, slot_index, token);
-    if (request_data.requests[(__int64)slot_index].resource == NULL)
+    tag_resource_cache_stoler_hint_pending_steal(&m_cache_stoler, slot_index, token);
+    if (m_cache_stoler.m_stolen_blocks[(__int64)slot_index].pointer == NULL)
     {
         if (load_mode == 2)
-            try_and_load(slot_index);
+            try_to_steal_memory_blocking(slot_index);
         else
-            cache_file_tag_resource_requests_try_and_load(this, slot_index);
+            cache_file_resource_optional_cache_backend_try_to_steal_memory_internal(this, slot_index);
     }
-    if (request_data.requests[(__int64)slot_index].resource != NULL)
+    if (m_cache_stoler.m_stolen_blocks[(__int64)slot_index].pointer != NULL)
     {
-        cache_file_tag_resource_runtime_bit_vector_clear(bitmap, slot_index);
-        request_data.requests[slot_index].listener = listener;
-        request_data.requests[slot_index].external = 1;
-        request_data.requests[slot_index].valid = 0;
-        result = request_data.requests[(__int64)slot_index].resource;
+        cache_file_tag_resource_runtime_bit_vector_clear(m_pending_free_users, slot_index);
+        m_cache_stoler.m_stolen_blocks[slot_index].callback = listener;
+        m_cache_stoler.m_stolen_blocks[slot_index].pinned = 1;
+        m_cache_stoler.m_stolen_blocks[slot_index].pending = 0;
+        result = m_cache_stoler.m_stolen_blocks[(__int64)slot_index].pointer;
     }
     return result;
 }
 
-// @address 0x1bfb30 ?try_and_load@s_cache_file_tag_resource_slots@@QAAXH@Z
-void s_cache_file_tag_resource_slots::try_and_load(int slot_index)
+// @address 0x1bfb30 ?try_to_steal_memory_blocking@c_cache_file_resource_optional_cache_backend@@QAAXH@Z
+void c_cache_file_resource_optional_cache_backend::try_to_steal_memory_blocking(int slot_index)
 {
-    if (request_data.requests[slot_index].resource == NULL && request_data.requests[slot_index].valid != 0)
+    if (m_cache_stoler.m_stolen_blocks[slot_index].pointer == NULL && m_cache_stoler.m_stolen_blocks[slot_index].pending != 0)
     {
-        int token = request_data.requests[slot_index].token;
+        int token = m_cache_stoler.m_stolen_blocks[slot_index].size;
         bool all_empty = true;
         for (int next = slot_index + 1; next < 6; next++)
         {
-            if (request_data.requests[next].resource != NULL || (unsigned char)request_data.requests[next].valid != 0)
+            if (m_cache_stoler.m_stolen_blocks[next].pointer != NULL || (unsigned char)m_cache_stoler.m_stolen_blocks[next].pending != 0)
             {
                 all_empty = false;
                 break;
@@ -871,9 +871,9 @@ void s_cache_file_tag_resource_slots::try_and_load(int slot_index)
         }
         if (all_empty)
         {
-            void *resource = loader->allocate(token);
+            void *resource = m_memory_stoler->allocate(token);
             if (resource != NULL)
-                request_data.requests[slot_index].resource = resource;
+                m_cache_stoler.m_stolen_blocks[slot_index].pointer = resource;
         }
     }
 }
@@ -1142,22 +1142,22 @@ static __forceinline c_basic_buffer<void> cache_file_tag_resource_buffer_get_ran
     return c_basic_buffer<void>(buffer, offset, size);
 }
 
-static __forceinline void cache_file_tag_resource_slots_release(s_cache_file_tag_resource_slots *slots, long slot_index)
+static __forceinline void tag_resource_cache_stoler_terminate_block(c_cache_file_resource_optional_cache_backend *slots, long slot_index)
 {
-    s_cache_file_tag_resource_request *slot = &slots->request_data.requests[slot_index];
-    if (slot->external)
-        slot->owner->terminate(slot->resource);
+    s_stolen_memory_user *slot = &slots->m_cache_stoler.m_stolen_blocks[slot_index];
+    if (slot->pinned)
+        slot->callback->terminate(slot->pointer);
     else
-        tag_resource_cache_free_block(slots, slot_index, slot->resource);
+        cache_file_resource_optional_cache_backend_free_memory(slots, slot_index, slot->pointer);
 }
 
-static __forceinline void cache_file_tag_resource_slots_release_last(s_cache_file_tag_resource_slots *slots)
+static __forceinline void cache_file_tag_resource_slots_release_last(c_cache_file_resource_optional_cache_backend *slots)
 {
     for (long slot_index = 5; slot_index >= 0; slot_index--)
     {
-        if (slots->request_data.requests[slot_index].resource)
+        if (slots->m_cache_stoler.m_stolen_blocks[slot_index].pointer)
         {
-            cache_file_tag_resource_slots_release(slots, slot_index);
+            tag_resource_cache_stoler_terminate_block(slots, slot_index);
             break;
         }
     }
@@ -1166,20 +1166,20 @@ static __forceinline void cache_file_tag_resource_slots_release_last(s_cache_fil
 // @address 0x1c2e48 ?allocate@c_cache_file_tag_resource_runtime_manager_storage@@UAAPAXK@Z
 void * c_cache_file_tag_resource_runtime_manager_storage::allocate(unsigned long size)
 {
-    void *result = allocate_lruv(size);
+    void *result = try_to_steal_memory(size);
     if (!result) {
         unsigned long available = m_result_window.available(m_window);
         if (available < size) {
             unsigned long needed = size - available;
             tag_resource_cache_new_try_to_buyback_memory_blocking(&m_resource_cache.m_cache, needed > size ? size : needed);
         }
-        result = allocate_lruv(size);
+        result = try_to_steal_memory(size);
     }
     return result;
 }
 
-// @address 0x1c2ef8 ?advance_window@c_cache_file_tag_resource_runtime_manager_storage@@UAAXHJ@Z
-void c_cache_file_tag_resource_runtime_manager_storage::advance_window(int unused, long size)
+// @address 0x1c2ef8 ?reclaim_stolen_memory@c_cache_file_tag_resource_runtime_manager_storage@@UAAXHJ@Z
+void c_cache_file_tag_resource_runtime_manager_storage::reclaim_stolen_memory(int unused, long size)
 {
     c_basic_buffer<void> &window = m_window;
     window.m_address = static_cast<char *>(window.m_address) + size;
@@ -2027,9 +2027,9 @@ extern "C" void cache_file_tag_resource_update_relocation_window(
 // @address 0x233de8 ?dispose_resize_buffer@c_cache_file_tag_resource_runtime_manager_storage@@UAAXV?$c_basic_buffer@X@@@Z
 // @address 0x3c190 ??_7s_cache_file_tag_resource_graph_interface@@6B@
 // @address 0x3c23c ??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bs_cache_file_tag_resource_graph_interface@@@
-// @address 0x3c1b4 ??_7c_cache_file_tag_resource_window_allocator@@6B@
+// @address 0x3c1b4 ??_7c_cache_file_resource_stoler@@6B@
 // @address 0x3c240 ??_7c_cache_file_tag_resource_runtime_manager_storage@@6Bc_cache_file_tag_resource_window_allocator@@@
-// @address 0x3c180 ??_7c_game_state_proc_handler@@6B@
+// @address 0x3c180 ??_7c_optional_cache_backend@@6B@
 
 
 // @address 0x1b78 ??_7c_cache_file_tag_resource_datum_handler@c_cache_file_tag_resource_runtime_manager@@6B@
@@ -2040,16 +2040,16 @@ extern "C" void cache_file_tag_resource_update_relocation_window(
 
 // @address 0x3c1e0 ??_7s_cache_file_tag_resource_page_state@@6B@
 
-// @address 0x3c1e8 ??_7s_cache_file_tag_resource_slots@@6B@
+// @address 0x3c1e8 ??_7c_cache_file_resource_optional_cache_backend@@6B@
 
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_thread_access_storage, m_access_cache_storage) == 0x24, runtime_thread_access_storage_offset);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_tag_resource_runtime_thread_access_storage, m_views) == 0x48, runtime_thread_access_view_offset);
 STATIC_ASSERT_ABI32(sizeof(c_cache_file_tag_resource_runtime_thread_access_storage) == 0x80, runtime_thread_access_storage_size);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, request_data) + offsetof(s_cache_file_tag_resource_requests, requests) == 0xc,
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_cache_stoler) + offsetof(c_tag_resource_cache_stoler, m_stolen_blocks) == 0xc,
     runtime_file_slot_array_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, request_data) == 8, runtime_file_slot_timestamp_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, bitmap) == 0x84, runtime_file_slot_bitmap_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, loader) == 0x88, runtime_file_slot_listener_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_cache_stoler) == 8, runtime_file_slot_timestamp_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_pending_free_users) == 0x84, runtime_file_slot_bitmap_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_memory_stoler) == 0x88, runtime_file_slot_listener_offset);
 STATIC_ASSERT_ABI32(sizeof(s_cache_file_tag_resource_runtime_resource_arrays) == 0x20, runtime_resource_arrays_size);
 
 static __forceinline s_cache_file_runtime_handle_stack &cache_file_tag_resource_handles(
@@ -2170,16 +2170,16 @@ void c_cache_file_tag_resource_runtime_manager_storage::resize_no_fail(c_basic_b
     }
 }
 
-static __forceinline void cache_file_tag_resource_file_slots_initialize(s_cache_file_tag_resource_slots *file_slots)
+static __forceinline void cache_file_resource_optional_cache_backend_initialize(c_cache_file_resource_optional_cache_backend *file_slots)
 {
-    file_slots->m_reclaim_expired = false;
-    s_cache_file_tag_resource_request empty_slot = {};
-    file_slots->request_data.requests[0] = empty_slot;
-    file_slots->request_data.requests[1] = empty_slot;
-    file_slots->request_data.requests[2] = empty_slot;
-    file_slots->request_data.requests[3] = empty_slot;
-    file_slots->request_data.requests[4] = empty_slot;
-    file_slots->request_data.requests[5] = empty_slot;
+    file_slots->m_active = false;
+    s_stolen_memory_user empty_slot = {};
+    file_slots->m_cache_stoler.m_stolen_blocks[0] = empty_slot;
+    file_slots->m_cache_stoler.m_stolen_blocks[1] = empty_slot;
+    file_slots->m_cache_stoler.m_stolen_blocks[2] = empty_slot;
+    file_slots->m_cache_stoler.m_stolen_blocks[3] = empty_slot;
+    file_slots->m_cache_stoler.m_stolen_blocks[4] = empty_slot;
+    file_slots->m_cache_stoler.m_stolen_blocks[5] = empty_slot;
 }
 
 static __forceinline void cache_file_tag_resource_cursor_reset(s_cache_file_tag_resource_named_value *cursor)
@@ -2197,8 +2197,8 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_
     storage->m_cache_file_resource_gestalt_index = -1;
     cache_file_tag_resource_cache_initialize(&storage->m_resource_cache);
     g_physical_memory_globals.listener = storage;
-    cache_file_tag_resource_file_slots_initialize(&storage->m_file_slots);
-    g_game_state_procs.handlers[1] = &storage->m_file_slots;
+    cache_file_resource_optional_cache_backend_initialize(&storage->m_optional_cache_backend);
+    g_optional_cache_globals.cache_backends[1] = &storage->m_optional_cache_backend;
     storage->m_shared_file_handles = data_new("shared file handles", 5, sizeof(s_cache_file_runtime_definition), 0, (c_allocation_base *)&g_runtime_state_allocation);
     cache_file_tag_resource_cursor_reset(&storage->m_second_cursor);
     cache_file_tag_resource_cursor_reset(&storage->m_first_cursor);
@@ -2526,16 +2526,16 @@ void cache_file_tag_resource_cache_initialize(s_cache_file_tag_resource_runtime_
     access->m_resource_thread_access_lock = NULL;
 }
 
-// @address 0x98570 cache_file_tag_resource_requests_try_and_load
-extern "C" void cache_file_tag_resource_requests_try_and_load(s_cache_file_tag_resource_slots *slots, int request_index)
+// @address 0x98570 cache_file_resource_optional_cache_backend_try_to_steal_memory_internal
+extern "C" void cache_file_resource_optional_cache_backend_try_to_steal_memory_internal(c_cache_file_resource_optional_cache_backend *slots, int request_index)
 {
-    if (slots->request_data.requests[request_index].resource == NULL && slots->request_data.requests[request_index].valid != 0)
+    if (slots->m_cache_stoler.m_stolen_blocks[request_index].pointer == NULL && slots->m_cache_stoler.m_stolen_blocks[request_index].pending != 0)
     {
-        int token = slots->request_data.requests[request_index].token;
+        int token = slots->m_cache_stoler.m_stolen_blocks[request_index].size;
         bool all_empty = true;
         for (int next = request_index + 1; next < 6; next++)
         {
-            if (slots->request_data.requests[next].resource != NULL || (unsigned char)slots->request_data.requests[next].valid != 0)
+            if (slots->m_cache_stoler.m_stolen_blocks[next].pointer != NULL || (unsigned char)slots->m_cache_stoler.m_stolen_blocks[next].pending != 0)
             {
                 all_empty = false;
                 break;
@@ -2543,9 +2543,9 @@ extern "C" void cache_file_tag_resource_requests_try_and_load(s_cache_file_tag_r
         }
         if (all_empty)
         {
-            void *resource = slots->loader->allocate_lruv(token);
+            void *resource = slots->m_memory_stoler->try_to_steal_memory(token);
             if (resource != NULL)
-                slots->request_data.requests[request_index].resource = resource;
+                slots->m_cache_stoler.m_stolen_blocks[request_index].pointer = resource;
         }
     }
 }
@@ -3289,11 +3289,11 @@ static __forceinline bool cache_file_tag_resource_external_access_dirty(const s_
 }
 static __forceinline s_data_array *cache_file_tag_resource_page_blocks(const s_lruv_cache *cache)
 { return (s_data_array *)cache->header.block_data; }
-static __forceinline bool cache_file_tag_resource_request_expired(const s_cache_file_tag_resource_requests *data, long index)
+static __forceinline bool tag_resource_cache_stoler_stolen_block_can_reclaim(const c_tag_resource_cache_stoler *data, long index)
 {
-    if (data->requests[index].resource && !data->requests[index].external)
+    if (data->m_stolen_blocks[index].pointer && !data->m_stolen_blocks[index].pinned)
     {
-        if (!data->requests[index].valid || (unsigned long)(data->current_timestamp - data->requests[index].timestamp) > 2)
+        if (!data->m_stolen_blocks[index].pending || (unsigned long)(data->m_current_age - data->m_stolen_blocks[index].hint_age) > 2)
             return true;
     }
     return false;
@@ -3319,16 +3319,16 @@ extern "C" void cache_file_tag_resource_runtime_manager_idle(c_cache_file_tag_re
         cache_file_tag_resource_runtime_manager_try_to_open_optional_shared_files(manager);
         tag_resource_update_active_map_file(manager);
     }
-    s_cache_file_tag_resource_slots *slots = &manager->m_file_slots;
-    if (slots->m_reclaim_expired)
+    c_cache_file_resource_optional_cache_backend *slots = &manager->m_optional_cache_backend;
+    if (slots->m_active)
     {
         for (long slot_index = 0; slot_index < 6; slot_index++)
         {
-            if (cache_file_tag_resource_request_expired(&slots->request_data, slot_index))
-                tag_resource_cache_free_block(slots, slot_index, slots->request_data.requests[slot_index].resource);
+            if (tag_resource_cache_stoler_stolen_block_can_reclaim(&slots->m_cache_stoler, slot_index))
+                cache_file_resource_optional_cache_backend_free_memory(slots, slot_index, slots->m_cache_stoler.m_stolen_blocks[slot_index].pointer);
         }
     }
-    slots->request_data.current_timestamp++;
+    slots->m_cache_stoler.m_current_age++;
     if (cache_file_tag_resource_buffer_end(manager->m_requested_buffer) > cache_file_tag_resource_buffer_end(manager->m_result_buffer)
         && (char *)manager->m_window.m_address > cache_file_tag_resource_buffer_end(manager->m_result_buffer))
     {
@@ -3575,7 +3575,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::resize(c_basic_buffer<vo
         while (available < minimum_size)
         {
             unsigned long previous_available = available;
-            cache_file_tag_resource_slots_release_last(&m_file_slots);
+            cache_file_tag_resource_slots_release_last(&m_optional_cache_backend);
             available = static_cast<char *>(m_window.m_address) - static_cast<char *>(m_buffer.m_address);
             if (previous_available == available)
                 break;
@@ -3813,8 +3813,8 @@ static __forceinline void cache_file_tag_resource_window_extend_start(c_basic_bu
     window->m_address = static_cast<char *>(window->m_address) - size;
     window->m_size += size;
 }
-// @address 0x1c2d20 ?allocate_lruv@c_cache_file_tag_resource_runtime_manager_storage@@UAAPAXK@Z
-void * c_cache_file_tag_resource_runtime_manager_storage::allocate_lruv(unsigned long size)
+// @address 0x1c2d20 ?try_to_steal_memory@c_cache_file_tag_resource_runtime_manager_storage@@UAAPAXK@Z
+void * c_cache_file_tag_resource_runtime_manager_storage::try_to_steal_memory(unsigned long size)
 {
     void *result = NULL;
     unsigned long available = m_result_window.available(m_window);
@@ -3974,10 +3974,10 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_from_old_map(c_c
     s_cache_file_resource_element_set *element_set = &manager->m_element_set;
     s_cache_file_tag_resource_set_iterator set_iterator(element_set, manager->m_streaming_enabled);
     manager->m_resource_cache.m_cache.unsetup_bulk_tracked_pages(&set_iterator);
-    if (manager->m_file_slots.m_reclaim_expired)
-        game_state_procs_dispose_active_entries();
+    if (manager->m_optional_cache_backend.m_active)
+        optional_cache_terminate_allocations();
     for (long index = 0; index < 6; index++)
-        manager->m_file_slots.request_data.requests[index].valid = false;
+        manager->m_optional_cache_backend.m_cache_stoler.m_stolen_blocks[index].pending = false;
     cache_file_tag_resource_buffer_clear(&manager->m_buffer);
     cache->dispose_from_old_map();
     element_set->file_location_table = NULL;

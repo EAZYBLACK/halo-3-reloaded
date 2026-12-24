@@ -12,7 +12,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x820451f4	-	0	0	k_network_configuration_url_format	0	networkinglibxbox 360cache_release:network_configuration.obj
 0x820474c8	-	0	0	??_7c_simulation_slayer_engine_globals_definition@B@	0	networkinglibxbox 360cache_release:simulation_game_engine_slayer.obj
 0x82054138	-	0	0	??_7c_gui_screen_pregame_lobby_theater@@6B@	0	interfacelibxbox 360cache_release:gui_screen_pregame_lobby_theater.obj
-0x82055d28	-	0	0	??_7c_gui_screen_take_screenshot@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
+0x82055d28	-	0	0	??_7c_saved_film_take_screenshot@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
 0x82055df0	-	0	0	??_7c_gui_screen_saved_film_snippet@@6B@	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
 0x820561a8	-	1	1	??_C@_1BC@IACMHOGI@?$DM?$AAt?$AAi?$AAm?$AAe?$AA_?$AAh?$AAm?$AA?$AA?$AA@	0	interfacelibxbox 360cache_release:user_interface_global_text_parsers.obj
 0x82058370	-	1	1	??_7?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@6B@	0	ailibxbox 360cache_release:props.obj

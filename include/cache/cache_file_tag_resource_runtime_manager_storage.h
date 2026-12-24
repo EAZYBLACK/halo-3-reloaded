@@ -112,7 +112,7 @@ class c_cache_file_tag_resource_runtime_manager_storage :
     public c_indirect_cache_file_location_atlas,
     public c_physical_memory_contiguous_region_listener,
     public s_cache_file_tag_resource_graph_interface,
-    public c_cache_file_tag_resource_window_allocator
+    public c_cache_file_resource_stoler
 {
 public:
     c_cache_file_tag_resource_runtime_manager_storage();
@@ -169,9 +169,9 @@ public:
 
     bool visit_tag_resources(long tag_index, void *context, s_cache_file_tag_resource_graph_visitor *visitor) override;
 
-    void *allocate_lruv(unsigned long size) override;
+    void *try_to_steal_memory(unsigned long size) override;
     void *allocate(unsigned long size) override;
-    void advance_window(int unused, long size) override;
+    void reclaim_stolen_memory(int unused, long size) override;
 
     tag_header *m_header;
     long m_cache_file_resource_gestalt_index;
@@ -233,7 +233,7 @@ public:
     s_cache_file_tag_resource_relocation_list m_relocations;
     s_cache_file_tag_resource_page_state m_page_storage;
     s_cache_file_tag_resource_page_request m_page_cursor;
-    s_cache_file_tag_resource_slots m_file_slots;
+    c_cache_file_resource_optional_cache_backend m_optional_cache_backend;
     long m_game_mode;
     bool m_streaming_enabled;
     bool m_locked;

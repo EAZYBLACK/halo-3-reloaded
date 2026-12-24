@@ -45,7 +45,7 @@
 // @address 0x970410 g_saved_film_timer_globals
 // @address 0x49a5e8 ??0c_load_dialog_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJJ@Z
 
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 // @address 0x97040c g_saved_film_playback_tick
 
 typedef char saved_film_control_pad_film_offset[(offsetof(s_saved_film_manager_globals, film) == 0x40) ? 1 : -1];
@@ -214,7 +214,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                     {
                         if (content_file_share_enabled() && controller->is_signed_in_to_machine())
                         {
-                            if (g_saved_film_playback && g_saved_film_playback->state == 0)
+                            if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none)
                             {
                                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
                                 if (memory)
@@ -310,7 +310,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
     case _film_control_exit_dialog:
         if (message->m_dialog_result == _gui_dialog_choice_first)
         {
-            if (g_saved_film_playback && g_saved_film_playback->state != 0)
+            if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task != _screenshots_uploader_task_none)
             {
                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                 if (memory)
@@ -331,7 +331,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
     case _film_control_upload_exit_dialog:
         if (message->m_dialog_result == _gui_dialog_choice_first)
         {
-            saved_film_reset_playback_upload(g_saved_film_playback);
+            screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
             saved_film_manager_request_end_film();
         }
         handled = true;
@@ -342,9 +342,9 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
     return handled;
 }
 
-static __forceinline s_saved_film_playback *saved_film_control_pad_playback()
+static __forceinline c_screenshots_uploader *saved_film_control_pad_playback()
 {
-    return g_saved_film_playback;
+    return g_screenshots_uploader;
 }
 
 void c_saved_film_control_pad::update(unsigned long current_milliseconds)
@@ -381,7 +381,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             case 0:
                 if (button_name == _film_control_save_primary)
                 {
-                    if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->state != 0)
+                    if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->m_screenshots_uploader_task != 0)
                         item->set_enabled(false);
                     else
                         item->set_enabled(true);

@@ -9,7 +9,7 @@ struct s_tag_resource_paging_fiber;
 #if !defined(_XBOX) || defined(__clang__)
 #include "cache/tag_resource_runtime_access.h"
 #else
-extern "C" void tag_resource_cache_free_block(s_tag_resource_cache_external_access_block_stack *stack, long block_index, void *address);
+extern "C" void cache_file_resource_optional_cache_backend_free_memory(s_tag_resource_cache_external_access_block_stack *stack, long block_index, void *address);
 #endif
 extern "C" void tag_resource_paging_fiber_dispose(s_tag_resource_paging_fiber *context);
 extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page_table *table);

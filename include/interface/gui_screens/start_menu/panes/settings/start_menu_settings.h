@@ -16,7 +16,7 @@ class c_gui_data;
 class c_gui_list_item_widget;
 class c_gui_list_widget;
 class c_gui_custom_bitmap_widget;
-struct s_autosave_queue;
+struct c_screenshots_handler;
 class c_gui_selected_item;
 
 // The settings pane of the start menu.
@@ -46,12 +46,12 @@ protected:
 #endif
 };
 
-struct s_gui_start_menu_settings_screenshots : c_start_menu_pane_screen_widget
+struct c_gui_start_menu_hq_screenshots : c_start_menu_pane_screen_widget
 {
-    __forceinline s_gui_start_menu_settings_screenshots(long name) :
+    __forceinline c_gui_start_menu_hq_screenshots(long name) :
         c_start_menu_pane_screen_widget(name, NONE),
-        last_scroll_position(NONE),
-        array(0)
+        m_previous_scroll_position(NONE),
+        m_screenshots_handler(0)
     {
     }
 
@@ -68,24 +68,24 @@ protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *message) { return false; }
 
 public:
-    long last_scroll_position;
-    s_autosave_queue *array;
+    long m_previous_scroll_position;
+    c_screenshots_handler *m_screenshots_handler;
 };
 
 typedef char settings_screenshots_scroll_position_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_gui_start_menu_settings_screenshots, last_scroll_position) == 0x1b08))) ? 1 : -1];
-typedef char settings_screenshots_array_offset[(sizeof(void *) != 4 || ((offsetof(s_gui_start_menu_settings_screenshots, array) == 0x1b0c))) ? 1 : -1];
-typedef char settings_screenshots_size[(sizeof(void *) != 4 || ((sizeof(s_gui_start_menu_settings_screenshots) == 0x1b10))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_screenshots, m_previous_scroll_position) == 0x1b08))) ? 1 : -1];
+typedef char settings_screenshots_array_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_screenshots, m_screenshots_handler) == 0x1b0c))) ? 1 : -1];
+typedef char settings_screenshots_size[(sizeof(void *) != 4 || ((sizeof(c_gui_start_menu_hq_screenshots) == 0x1b10))) ? 1 : -1];
 
 // Settings screenshots datasource: the ordered-data base owns the name and
 // disabled elements; the controller and the screenshot queue follow its
 // 0x10c bytes. Its rows are the queue's entries.
-struct s_start_menu_settings_datasource : public c_gui_ordered_data
+struct c_player_screenshots_datasource : public c_gui_ordered_data
 {
-    __forceinline s_start_menu_settings_datasource(long controller_index)
+    __forceinline c_player_screenshots_datasource(long controller_index)
     {
-        player_index = controller_index;
-        queue = 0;
+        m_controller_index = controller_index;
+        m_screenshots_handler = 0;
     }
     virtual bool initialize(long name);
     virtual void dispose();
@@ -98,18 +98,18 @@ protected:
     virtual long get_current_item_count_internal();
 
 public:
-    int player_index;
-    s_autosave_queue *queue;
+    int m_controller_index;
+    c_screenshots_handler *m_screenshots_handler;
 };
 
-typedef char settings_datasource_size[(sizeof(void *) != 4 || ((sizeof(s_start_menu_settings_datasource) == 0x114))) ? 1 : -1];
+typedef char settings_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_player_screenshots_datasource) == 0x114))) ? 1 : -1];
 
-extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_settings_screenshots *screen);
-extern "C" bool start_menu_settings_load_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
-extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c_gui_start_menu_hq_screenshots *screen);
+extern "C" bool gui_start_menu_hq_screenshots_build_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item);
+extern "C" void gui_start_menu_hq_screenshots_transfer_preview_image(c_gui_start_menu_hq_screenshots *screen,
     c_gui_widget *previous_widget, c_gui_list_item_widget *list_item);
-extern "C" void start_menu_settings_reset_item_bitmap(s_gui_start_menu_settings_screenshots *screen, c_gui_list_item_widget *list_item);
-extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(s_gui_start_menu_settings_screenshots *screen,
+extern "C" void gui_start_menu_hq_screenshots_clear_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item);
+extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(c_gui_start_menu_hq_screenshots *screen,
     c_gui_list_widget *list, c_gui_custom_bitmap_widget *bitmap);
 
 extern "C" bool parse_screenshot_title(c_gui_widget *widget, wchar_t *buffer, unsigned int buffer_length);

@@ -59,7 +59,7 @@ public:
     }
 
     const s_hopper_information *get_hopper_information() const { return &m_information; }
-    void set_enabled(bool value) { m_flag14 = value; }
+    void set_enabled(bool value) { m_enabled = value; }
     c_gui_hopper_selected_item &operator=(const c_gui_hopper_selected_item &other)
     {
         c_gui_simple_selected_item::operator=(other);

@@ -57,25 +57,25 @@ const wchar_t *c_gui_simple_selected_item::get_description() const
 // @address 0x2324e0 ?is_valid@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::is_valid() const
 {
-    return m_type != _gui_selected_item_none;
+    return m_selection_type != _gui_selected_item_none;
 }
 
-// @address 0x232668 ?get_flag14@c_gui_simple_selected_item@@UBA_NXZ
-bool c_gui_simple_selected_item::get_flag14() const
-{
-    return m_flag14;
-}
-
-// @address 0x232670 ?get_enabled@c_gui_simple_selected_item@@UBA_NXZ
+// @address 0x232668 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::get_enabled() const
 {
-    return m_flag15;
+    return m_enabled;
 }
 
-// @address 0x232678 ?get_corrupt@c_gui_simple_selected_item@@UBA_NXZ
+// @address 0x232670 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::get_corrupt() const
 {
-    return m_flag16;
+    return m_corrupt;
+}
+
+// @address 0x232678 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
+bool c_gui_simple_selected_item::get_is_new() const
+{
+    return m_is_new;
 }
 
 // @address 0x232680 gui_selected_item_get_file_info

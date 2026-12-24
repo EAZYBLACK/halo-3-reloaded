@@ -17,11 +17,11 @@
 // @address 0x21f558 ?deallocate@c_bink_allocation@@UAAXPAX@Z
 // @address 0x21f560 ?bink_get_memory_available@@YAXPBD_N@Z
 // @address 0x21f658 ?bink_playback_dispose@@YAXXZ
-// @address 0x21f700 bink_playback_set_recording_enabled
+// @address 0x21f700 bink_playback_memory_initialize
 // @address 0x21f788 bink_playback_clear_playing
 // @address 0x21f7b0 bink_playback_is_playing
 // @address 0x21f870 bink_playback_get_time
-// @address 0x21fb18 ?set_mode@c_bink_game_state_listener@@UAAXJPAUs_game_state_buffer_description@@@Z
+// @address 0x21fb18 ?get_memory_configuration@c_bink_optional_cache_callback@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
 // @address 0x21fb68 ?bink_alloc@@YAPAXI@Z
 // @address 0x21fcf8 ?bink_free@@YAXPAX@Z
 // @address 0x2207a0 ?bink_query_analog_controller_buttons@@YA_NXZ
@@ -41,7 +41,7 @@
 // @address 0x726270 BinkGetKeyFrame
 #include "bink/bink_playback_externs.h"
 #include "rasterizer/rasterizer_device_states.h"
-// @address 0x9907c0 g_game_state_procs
+// @address 0x9907c0 g_optional_cache_globals
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x75a248 ?render_globals@c_rasterizer@@2Us_rasterizer_render_globals@@A
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
@@ -222,7 +222,7 @@ void bink_get_memory_available(const char *path, bool flag)
 // @address 0x21f5b0 ?bink_playback_initialize@@YAXXZ
 void bink_playback_initialize()
 {
-    g_game_state_procs.entries[1].handler = &g_bink_game_state_listener;
+    g_optional_cache_globals.cache_users[_optional_cache_user_bink].callback = &g_bink_optional_cache_callback;
     int *prediction_frames = (int *)g_bink_globals_allocator.reserve_memory("bink game state", 0, 8, 0);
     *prediction_frames = 0;
     int **tls = &g_bink_prediction_frames;
@@ -239,11 +239,11 @@ void bink_playback_dispose(void)
         bink_playback_stop();
         memset(&bink_globals, 0, sizeof(bink_globals));
     }
-    g_game_state_procs.entries[1].handler = 0;
+    g_optional_cache_globals.cache_users[_optional_cache_user_bink].callback = 0;
 }
 
 // 0x20eec0
-extern "C" void bink_playback_set_recording_enabled(e_map_memory_configuration configuration)
+extern "C" void bink_playback_memory_initialize(e_map_memory_configuration configuration)
 {
     bink_globals.recording_enabled = (configuration - 1 == 0);
 }
@@ -255,7 +255,7 @@ extern "C" void bink_playback_memory_dispose(void)
     bink_thread_get_prediction_message(&bink_globals.runtime, &message);
     bink_playback_terminate();
     if (bink_globals.load_procs_pending != 0) {
-        ::game_state_call_after_load_procs(1, bink_globals.pending_load_procs);
+        ::_optional_cache_free(_optional_cache_user_bink, bink_globals.pending_load_procs);
         bink_globals.pending_load_procs = 0;
         bink_globals.load_procs_pending = 0;
     }
@@ -356,7 +356,7 @@ extern "C" void bink_playback_terminate(void)
             bink_globals.memory_pool = 0;
             bink_globals.memory_pool_size = 0;
             if (bink_globals.load_procs_pending) {
-                ::game_state_call_after_load_procs(1, bink_globals.pending_load_procs);
+                ::_optional_cache_free(_optional_cache_user_bink, bink_globals.pending_load_procs);
                 bink_globals.pending_load_procs = 0;
                 bink_globals.load_procs_pending = 0;
             }
@@ -391,20 +391,20 @@ extern "C" void bink_playback_stop(void)
 }
 
 // 0x20f2d0
-void c_bink_game_state_listener::set_mode(long mode, s_game_state_buffer_description *description)
+void c_bink_optional_cache_callback::get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration)
 {
-    if (mode == 1) {
-        description->type = 2;
-        description->size = 0x1d00000;
+    if (configuration == _map_memory_configuration_main_menu) {
+        memory_configuration->maximum_priority = _optional_cache_user_cant_fail_blocking;
+        memory_configuration->maximum_size = 0x1d00000;
         return;
     }
-    if (mode == 6) {
-        description->type = 2;
-        description->size = 0x8fffe0;
+    if (configuration == _map_memory_configuration_campaign_epilogue) {
+        memory_configuration->maximum_priority = _optional_cache_user_cant_fail_blocking;
+        memory_configuration->maximum_size = 0x8fffe0;
         return;
     }
-    description->size = 0;
-    description->type = 0;
+    memory_configuration->maximum_size = 0;
+    memory_configuration->maximum_priority = _optional_cache_user_can_fail;
 }
 
 // @address 0x21f7a8 bink_playback_abort_movie
@@ -413,20 +413,20 @@ extern "C" void bink_playback_abort_movie(void)
     bink_playback_terminate();
 }
 
-// @address 0x78150c g_bink_game_state_listener
+// @address 0x78150c g_bink_optional_cache_callback
 // PC build only: on Xbox update() is the shared empty body at 0x5bec98, dispose() is
 // bink_playback_abort_movie itself, and the image holds the object's vtable word (0x3e298).
 #if !defined(_XBOX) || defined(__clang__)
-void c_bink_game_state_listener::update(void *)
+void c_bink_optional_cache_callback::idle(const void *)
 {
 }
 
-void c_bink_game_state_listener::dispose(void *)
+void c_bink_optional_cache_callback::terminate(const void *)
 {
     bink_playback_abort_movie();
 }
 
-c_bink_game_state_listener g_bink_game_state_listener;
+c_bink_optional_cache_callback g_bink_optional_cache_callback;
 #endif
 
 void bink_free(void *memory_block)
@@ -551,7 +551,7 @@ extern "C" void bink_prediction_update(void)
         bink_globals.memory_pool_size = size;
         bink_globals.memory_pool_offset = 0;
         bink_globals.memory_pool = 0;
-        void *token = game_state_procs_try_and_get_slot(1, 0, size, &g_bink_game_state_listener);
+        void *token = _optional_cache_try_to_allocate(_optional_cache_user_bink, _optional_cache_user_can_fail, size, &g_bink_optional_cache_callback);
         if (token != 0) {
             bink_globals.pending_load_procs = token;
             bink_globals.load_procs_pending = size;

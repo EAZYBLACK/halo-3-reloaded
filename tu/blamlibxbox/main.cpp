@@ -7,7 +7,7 @@
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x970410 g_saved_film_timer_globals
-// @address 0x9907c0 g_game_state_procs
+// @address 0x9907c0 g_optional_cache_globals
 // @address 0x1201e80 game_globals
 // @address 0x1201edc x_persistent_user_data
 // @address 0x1201f5c g_chud_scripting_globals
@@ -17,7 +17,7 @@
 #include "networking/simulation_netstats.h"
 #include "networking/simulation_campaign_state.h"
 #include "networking/network_trace.h"
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 // @address 0x119f700 g_window_manager
 #include "render/water_interaction_tls.h"
 #include "memory/game_state_globals.h"
@@ -2818,7 +2818,7 @@ void main_save_map_and_exit_private()
             game_state_save_for_exit();
 #else
             game_state_revert(0);
-            game_state_lock_and_halt_render_thread(0);
+            game_state_call_before_save_procs(0);
             ::saved_game_files_write_saved_game_state((game_state_header const *)game_state_globals.game_state_buffer,
                 0xf998, (void const *)(game_state_globals.game_state_buffer), 0x7e0000);
             game_state_call_after_save_procs(0);
@@ -2842,10 +2842,10 @@ static const float main_loop_rate_scale_epsilon = 0.0001f;
 struct s_chud_globals_definition;
 struct main_loop_waypoints;
 struct main_loop_signin_cache;
-struct s_saved_film_playback;
+struct c_screenshots_uploader;
 extern "C" {
 
-static s_saved_film_playback *g_saved_film_playback;
+static c_screenshots_uploader *g_screenshots_uploader;
 // @address 0x8e6938 g_closed_caption_globals
 #if defined(_XBOX) && !defined(__clang__)
 static s_closed_caption_globals g_closed_caption_globals;
@@ -2941,10 +2941,10 @@ void main_loop_body()
 #endif
     long listener_index = 0;
     // match: 0x1b8eb8: signed address comparison keeps cmpw at the listener loop back edge.
-    for (s_game_state_proc_entry *entry = g_game_state_procs.entries;
-        (intptr_t)entry < (intptr_t)(g_game_state_procs.entries + NUMBEROF(g_game_state_procs.entries)); ++entry, ++listener_index)
-        if ((1 << (listener_index & 31)) & g_game_state_procs.active[listener_index >> 5])
-            entry->handler->update(entry->buffer);
+    for (s_optional_cache_user *entry = g_optional_cache_globals.cache_users;
+        (intptr_t)entry < (intptr_t)(g_optional_cache_globals.cache_users + NUMBEROF(g_optional_cache_globals.cache_users)); ++entry, ++listener_index)
+        if ((1 << (listener_index & 31)) & g_optional_cache_globals.active_cache_users[listener_index >> 5])
+            entry->callback->idle(entry->allocated_memory);
 #if defined(PORT_MACOS)
     g_main_can_receive_during_render_wait = true;
 #endif
@@ -2982,8 +2982,8 @@ void main_loop_body()
 #endif
         closed_caption_update();
         bink_playback_update();
-        if (g_saved_film_playback)
-            saved_film_update_playback_download(g_saved_film_playback);
+        if (g_screenshots_uploader)
+            screenshots_uploader_update(g_screenshots_uploader);
         main_update_profile_messages(g_controller_signin_cache);
         saved_film_manager_update();
 #if !defined(_XBOX) || defined(__clang__)

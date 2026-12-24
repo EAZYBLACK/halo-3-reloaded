@@ -51,7 +51,7 @@ struct s_custom_bitmap_chunk
     char data[1];
 };
 
-static s_autosave_queue *g_gui_custom_bitmap_storage_manager;
+static c_screenshots_handler *g_screenshots_handler;
 
 struct s_gui_custom_bitmap_storage_read_task
 {
@@ -162,33 +162,33 @@ extern "C" c_gui_custom_bitmap_storage_item *gui_custom_bitmap_storage_manager_g
 }
 
 // @address 0x2328b8 screenshots_handler_acquire
-extern "C" s_autosave_queue *screenshots_handler_acquire(long controller_index)
+extern "C" c_screenshots_handler *screenshots_handler_acquire(long controller_index)
 {
-    s_autosave_queue * result = 0;
+    c_screenshots_handler * result = 0;
     if (online_cached_user_can_use_file_share(controller_index))
     {
-        result = g_gui_custom_bitmap_storage_manager;
+        result = g_screenshots_handler;
         if (!result)
         {
-            result = new (user_interface_malloc_tracked(sizeof(s_autosave_queue), 0, 0)) s_autosave_queue;
+            result = new (user_interface_malloc_tracked(sizeof(c_screenshots_handler), 0, 0)) c_screenshots_handler;
             if (result)
             {
-                g_gui_custom_bitmap_storage_manager = result;
-                volatile s_autosave_queue *queue = result;
-                queue->item_count = 0;
-                queue->busy = 0;
-                queue->task_id = -1;
-                queue->lock.value = 0;
-                queue->task_done.value = 1;
-                queue->controller_index = controller_index;
-                queue->catalogue_enumerated = false;
-                queue->content_item_index = -1;
-                queue->reference_count++;
+                g_screenshots_handler = result;
+                volatile c_screenshots_handler *queue = result;
+                queue->m_saved_screenshot_count = 0;
+                queue->m_screenshots_handler_task = _screenshots_handler_task_none;
+                queue->m_screenshot_async_task = -1;
+                queue->m_task_success.value = 0;
+                queue->m_task_done.value = 1;
+                queue->m_controller_index = controller_index;
+                queue->m_enumeration_complete = false;
+                queue->m_screenshot_load_content_item_index = -1;
+                queue->m_reference_count++;
             }
         }
-        else if (result->controller_index == controller_index)
+        else if (result->m_controller_index == controller_index)
         {
-            result->reference_count++;
+            result->m_reference_count++;
         }
     }
     return result;
@@ -265,16 +265,16 @@ extern "C" long gui_custom_bitmap_storage_queue_async_read(e_async_priority prio
 
 // @address 0x233820 screenshots_handler_build_image
 extern "C" bool screenshots_handler_build_image(
-    s_autosave_queue *manager, c_gui_custom_bitmap_widget *widget, bool use_compressed_format, long aspect_index)
+    c_screenshots_handler *manager, c_gui_custom_bitmap_widget *widget, bool use_compressed_format, long aspect_index)
 {
     bool success = false;
-    if (widget && manager->selection_valid)
+    if (widget && manager->m_loaded_screenshot_valid)
     {
-        if (manager->selected_index >= 0 && manager->selected_index < NUMBEROF(manager->items))
+        if (manager->m_loaded_screenshot_index >= 0 && manager->m_loaded_screenshot_index < NUMBEROF(manager->m_saved_screenshots))
         {
             long chunk_size = 0;
             const s_custom_bitmap_chunk *chunk = (const s_custom_bitmap_chunk *)network_blf_buffer_reader_find_chunk(
-                (const char *)manager->buffer, manager->buffer_size, 'scnd', 1, _blf_file_authentication_none, (unsigned long *)&chunk_size);
+                (const char *)manager->m_screenshot_load_buffer, manager->m_screenshot_load_buffer_length, 'scnd', 1, _blf_file_authentication_none, (unsigned long *)&chunk_size);
 #if !defined(_XBOX) || defined(__clang__)
             // File-share screenshots may still be big-endian. Locally saved and imported images are native.
             long chunk_data_size = chunk && chunk_size > 4 ? chunk->size : 0;
@@ -289,8 +289,8 @@ extern "C" bool screenshots_handler_build_image(
                 success = true;
             if (!success)
             {
-                manager->items[manager->selected_index].mark_bitmap_load_failed();
-                manager->selection_valid = false;
+                manager->m_saved_screenshots[manager->m_loaded_screenshot_index].set_corrupt(true);
+                manager->m_loaded_screenshot_valid = false;
             }
         }
     }
@@ -301,38 +301,38 @@ extern "C" bool screenshots_handler_build_image(
 // @address 0x232a08 screenshots_handler_release
 extern "C" void screenshots_handler_release(void)
 {
-    if (--g_gui_custom_bitmap_storage_manager->reference_count == 0)
+    if (--g_screenshots_handler->m_reference_count == 0)
     {
-        s_autosave_queue *manager = g_gui_custom_bitmap_storage_manager;
-        if (manager->task_id != NONE)
+        c_screenshots_handler *manager = g_screenshots_handler;
+        if (manager->m_screenshot_async_task != NONE)
         {
-            internal_async_yield_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
-            manager->task_id = NONE;
+            internal_async_yield_until_done(&manager->m_task_done, simple_yield_function, 1, 0, 0, 0);
+            manager->m_screenshot_async_task = NONE;
         }
-        if (manager->buffer)
+        if (manager->m_screenshot_load_buffer)
         {
-            game_state_call_after_load_procs(2, manager->buffer);
-            manager->buffer = 0;
-            manager->initialized = false;
+            _optional_cache_free(_optional_cache_user_screenshots, manager->m_screenshot_load_buffer);
+            manager->m_screenshot_load_buffer = 0;
+            manager->m_initialized = false;
         }
-        user_interface_free(g_gui_custom_bitmap_storage_manager);
-        g_gui_custom_bitmap_storage_manager = 0;
+        user_interface_free(g_screenshots_handler);
+        g_screenshots_handler = 0;
     }
 }
 
 // @address 0x2326b0 screenshots_handler_terminate_with_extreme_prejudice
 extern "C" void screenshots_handler_terminate_with_extreme_prejudice(void)
 {
-    s_autosave_queue *manager = g_gui_custom_bitmap_storage_manager;
-    internal_async_yield_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
+    c_screenshots_handler *manager = g_screenshots_handler;
+    internal_async_yield_until_done(&manager->m_task_done, simple_yield_function, 1, 0, 0, 0);
     screenshots_handler_end_screenshot_load(manager);
-    manager->selected_index = manager->loading_item_index;
-    manager->selection_valid = false;
-    if (manager->buffer)
+    manager->m_loaded_screenshot_index = manager->m_screenshot_load_index;
+    manager->m_loaded_screenshot_valid = false;
+    if (manager->m_screenshot_load_buffer)
     {
-        game_state_call_after_load_procs(2, manager->buffer);
-        manager->buffer = 0;
+        _optional_cache_free(_optional_cache_user_screenshots, manager->m_screenshot_load_buffer);
+        manager->m_screenshot_load_buffer = 0;
     }
     screenshots_handler_reset_screenshot_enumeration(manager);
-    manager->initialized = false;
+    manager->m_initialized = false;
 }

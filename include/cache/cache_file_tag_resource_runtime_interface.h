@@ -45,58 +45,54 @@ struct s_cache_file_tag_resource_codec_resolver;
 struct s_cache_file_resource_runtime_data_new;
 
 // Shared runtime interface and resource request storage.
-class c_cache_file_tag_resource_window_allocator;
-struct s_cache_file_tag_resource_request
+class c_cache_file_resource_stoler;
+struct s_stolen_memory_user
 {
-    int timestamp;
-    signed char external;
-    signed char valid;
-    void *resource;
-    int token;
-    union
-    {
-        c_game_state_proc_listener *listener;
-        c_optional_cache_user_callback *owner;
-    };
+    int hint_age;
+    signed char pinned;
+    signed char pending;
+    void *pointer;
+    int size;
+    c_optional_cache_user_callback *callback;
 };
-struct s_cache_file_tag_resource_requests
+struct c_tag_resource_cache_stoler
 {
-    int current_timestamp;
-    s_cache_file_tag_resource_request requests[6];
+    int m_current_age;
+    s_stolen_memory_user m_stolen_blocks[6];
 };
 
-struct s_cache_file_tag_resource_slots : public c_game_state_proc_handler
+struct c_cache_file_resource_optional_cache_backend : public c_optional_cache_backend
 {
-    __forceinline s_cache_file_tag_resource_slots() {}
-    virtual void set_mode(long mode, s_game_state_buffer_description *descriptions);
-    virtual void reset();
-    virtual void *game_state_proc_handler_allocate(long slot_index, long load_mode, long token, c_game_state_proc_listener *listener);
-    void *try_and_get(int slot_index, int load_mode, int token, c_game_state_proc_listener *listener);
-    void try_and_load(int slot_index);
-    virtual void game_state_proc_handler_release(long slot_index, void *resource);
-    bool m_reclaim_expired;
-    s_cache_file_tag_resource_requests request_data;
-    unsigned int bitmap[1];
-    c_cache_file_tag_resource_window_allocator *loader;
+    __forceinline c_cache_file_resource_optional_cache_backend() {}
+    virtual void initialize(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *user_memory_configurations);
+    virtual void dispose();
+    virtual void *try_to_allocate(long slot_index, long load_mode, long token, c_optional_cache_user_callback *listener);
+    void *try_to_steal_memory(int slot_index, int load_mode, int token, c_optional_cache_user_callback *listener);
+    void try_to_steal_memory_blocking(int slot_index);
+    virtual void deallocate(long slot_index, void *resource);
+    bool m_active;
+    c_tag_resource_cache_stoler m_cache_stoler;
+    unsigned int m_pending_free_users[1];
+    c_cache_file_resource_stoler *m_memory_stoler;
 };
-STATIC_ASSERT_ABI32(sizeof(s_cache_file_tag_resource_request) == 0x14, resource_request_size);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_request, resource) == 8, resource_request_address_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_request, owner) == 0x10, resource_request_owner_offset);
-STATIC_ASSERT_ABI32(sizeof(s_cache_file_tag_resource_slots) == 0x8c, resource_slots_size);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, m_reclaim_expired) == 4, resource_slots_reclaim_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, request_data) == 8, resource_slots_requests_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, bitmap) == 0x84, resource_slots_bitmap_offset);
-STATIC_ASSERT_ABI32(offsetof(s_cache_file_tag_resource_slots, loader) == 0x88, resource_slots_loader_offset);
+STATIC_ASSERT_ABI32(sizeof(s_stolen_memory_user) == 0x14, resource_request_size);
+STATIC_ASSERT(offsetof(s_stolen_memory_user, pointer) == 8, resource_request_address_offset);
+STATIC_ASSERT_ABI32(offsetof(s_stolen_memory_user, callback) == 0x10, resource_request_owner_offset);
+STATIC_ASSERT_ABI32(sizeof(c_cache_file_resource_optional_cache_backend) == 0x8c, resource_slots_size);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_active) == 4, resource_slots_reclaim_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_cache_stoler) == 8, resource_slots_requests_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_pending_free_users) == 0x84, resource_slots_bitmap_offset);
+STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_optional_cache_backend, m_memory_stoler) == 0x88, resource_slots_loader_offset);
 
 
 
 class c_cache_file_tag_resource_runtime_manager_storage;
-class c_cache_file_tag_resource_window_allocator
+class c_cache_file_resource_stoler
 {
 public:
-    virtual void *allocate_lruv(unsigned long size) = 0;
+    virtual void *try_to_steal_memory(unsigned long size) = 0;
     virtual void *allocate(unsigned long size) = 0;
-    virtual void advance_window(int unused, long size) = 0;
+    virtual void reclaim_stolen_memory(int unused, long size) = 0;
 };
 
 class c_cache_file_tag_resource_allocator
@@ -314,7 +310,7 @@ public:
     s_cache_file_tag_resource_relocation_list m_relocations;
     s_cache_file_tag_resource_page_state m_page_storage;
     s_cache_file_tag_resource_page_request m_page_cursor;
-    s_cache_file_tag_resource_slots m_file_slots;
+    c_cache_file_resource_optional_cache_backend m_file_slots;
     long m_game_mode;
     bool m_streaming_enabled;
     bool m_locked;

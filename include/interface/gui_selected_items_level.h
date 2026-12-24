@@ -8,7 +8,7 @@
 class c_gui_level_selected_item : public c_gui_simple_selected_item
 {
 public:
-    __forceinline long get_special_item_type() const { return m_special_type; }
+    __forceinline long get_special_item_type() const { return m_special_item_type; }
     __forceinline long get_sort_key() const { return m_campaign_id; }
     __forceinline e_map_id get_map_id() const { return m_map_id; }
     __forceinline c_gui_level_selected_item() :

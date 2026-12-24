@@ -148,7 +148,7 @@ bool saved_film_write_data(c_saved_film *film, const void *data, long size);
 bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
 bool saved_film_initialize_from_name(long controller_index, const char *name);
 bool saved_film_try_and_get_game_state(void);
-void saved_film_initialize_history_storage(e_map_memory_configuration configuration);
+void saved_film_manager_memory_initialize(e_map_memory_configuration configuration);
 void saved_film_update_recording(const simulation_update *update);
 }
 
@@ -198,10 +198,10 @@ private:
     friend bool saved_film_is_recording_to_file(const s_file_reference *file);
 #endif
     friend bool saved_film_try_and_get_game_state(void);
-    friend void saved_film_initialize_history_storage(e_map_memory_configuration configuration);
+    friend void saved_film_manager_memory_initialize(e_map_memory_configuration configuration);
     friend bool saved_film_update_storage(c_saved_film *film, const simulation_update *update);
     friend void saved_film_update_recording(const simulation_update *update);
-    friend void saved_film_close(void);
+    friend void saved_film_manager_memory_dispose(void);
     friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const void *); // TU2
     friend bool saved_film_write_game_state_from_buffer(long, const void *, long);
     bool write_game_state_internal(long zone_set_index, void *buffer, long size);

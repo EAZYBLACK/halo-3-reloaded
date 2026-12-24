@@ -1096,7 +1096,7 @@ extern "C" void window_manager_render(
     {
         s_font_cache_thread_state font_lock;
         font_cache_lock(&font_lock);
-        window_manager_dispose_unused_bitmaps(&g_gui_custom_bitmap_storage_data.data);
+        window_manager_dispose_unused_bitmaps(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items);
         memcpy(&stacks->m_last_known_viewport_bounds[window_index], window_bounds, sizeof(rectangle2d));
         for (long screen_position = 0; screen_position < screenCount(stacks, window_index); screen_position++) {
             c_gui_screen_widget *screen = stacks->m_channels[window_index][screen_position];
@@ -1314,13 +1314,13 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
 // @address 0x4caa58 ??_Ec_gui_start_menu_hq_service_record_file_share_choose_item@@UAAPAXI@Z
 // @address 0x52168 ??_7c_gui_start_menu_hq_service_record_file_share_item_selected@@6B@
 // @address 0x4cc0d8 ??_Ec_gui_start_menu_hq_service_record_file_share_item_selected@@UAAPAXI@Z
-// @address 0x52378 ??_7s_gui_start_menu_settings_screenshots@@6B@
-// @address 0x4a91a8 ??_Es_gui_start_menu_settings_screenshots@@UAAPAXI@Z
-// @address 0x4a91a8 ??_Gs_gui_start_menu_settings_screenshots@@UAAPAXI@Z
-// @address 0x1c3400 ?controller_event_should_go_to_parent@s_gui_start_menu_settings_screenshots@@MAA_NPBVc_controller_input_message@@@Z
-// @address 0x52530 ??_7c_gui_start_menu_hq_screenshots_submenu@@6B@
-// @address 0x4a91a8 ??_Ec_gui_start_menu_hq_screenshots_submenu@@UAAPAXI@Z
-// @address 0x4a91a8 ??_Gc_gui_start_menu_hq_screenshots_submenu@@UAAPAXI@Z
+// @address 0x52378 ??_7c_gui_start_menu_hq_screenshots@@6B@
+// @address 0x4a91a8 ??_Ec_gui_start_menu_hq_screenshots@@UAAPAXI@Z
+// @address 0x4a91a8 ??_Gc_gui_start_menu_hq_screenshots@@UAAPAXI@Z
+// @address 0x1c3400 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_screenshots@@MAA_NPBVc_controller_input_message@@@Z
+// @address 0x52530 ??_7c_gui_start_menu_hq_screenshots_options@@6B@
+// @address 0x4a91a8 ??_Ec_gui_start_menu_hq_screenshots_options@@UAAPAXI@Z
+// @address 0x4a91a8 ??_Gc_gui_start_menu_hq_screenshots_options@@UAAPAXI@Z
 // @address 0x525f8 ??_7c_gui_start_menu_hq_transfers@@6B@
 // @address 0x4a91a8 ??_Ec_gui_start_menu_hq_transfers@@UAAPAXI@Z
 // @address 0x1c3400 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_transfers@@MAA_NPBVc_controller_input_message@@@Z
@@ -1366,12 +1366,12 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
 // @address 0x4a91a8 ??_Ec_start_menu_settings_film_autosave@@UAAPAXI@Z
 // @address 0x4a91a8 ??_Gc_start_menu_settings_film_autosave@@UAAPAXI@Z
 // @address 0x1c3400 ?controller_event_should_go_to_parent@c_start_menu_settings_film_autosave@@MAA_NPBVc_controller_input_message@@@Z
-// @address 0x53910 ??_7c_gui_screen_campaign_options@@6B@
-// @address 0x4a91a8 ??_Ec_gui_screen_campaign_options@@UAAPAXI@Z
-// @address 0x4a91a8 ??_Gc_gui_screen_campaign_options@@UAAPAXI@Z
-// @address 0x539e0 ??_7c_gui_screen_download_widget@@6B@
-// @address 0x4d8150 ??_Ec_gui_screen_download_widget@@UAAPAXI@Z
-// @address 0x4d8150 ??_Gc_gui_screen_download_widget@@UAAPAXI@Z
+// @address 0x53910 ??_7c_screenshots_viewer_screen_widget@@6B@
+// @address 0x4a91a8 ??_Ec_screenshots_viewer_screen_widget@@UAAPAXI@Z
+// @address 0x4a91a8 ??_Gc_screenshots_viewer_screen_widget@@UAAPAXI@Z
+// @address 0x539e0 ??_7c_screenshots_file_share_previewer_screen_widget@@6B@
+// @address 0x4d8150 ??_Ec_screenshots_file_share_previewer_screen_widget@@UAAPAXI@Z
+// @address 0x4d8150 ??_Gc_screenshots_file_share_previewer_screen_widget@@UAAPAXI@Z
 // @address 0x53ab0 ??_7c_gui_alert_screen_widget@@6B@
 // @address 0x4a91a8 ??_Ec_gui_alert_screen_widget@@UAAPAXI@Z
 // @address 0x4d87f0 ?post_initialize@c_gui_alert_screen_widget@@UAAXXZ
@@ -1444,9 +1444,9 @@ void c_window_manager::insert_screen_after_named_screen(e_window_index window_in
 // @address 0x4a91a8 ??_Gc_observer_camera_list_screen@@UAAPAXI@Z
 // @address 0x569f8 ??_7c_saved_film_control_pad@@6B@
 // @address 0x4a91a8 ??_Ec_saved_film_control_pad@@UAAPAXI@Z
-// @tu0-address 0x55d28 ??_7c_gui_screen_take_screenshot@@6B@
-// @address 0x4a91a8 ??_Ec_gui_screen_take_screenshot@@UAAPAXI@Z
-// @address 0x4a91a8 ??_Gc_gui_screen_take_screenshot@@UAAPAXI@Z
+// @tu0-address 0x55d28 ??_7c_saved_film_take_screenshot@@6B@
+// @address 0x4a91a8 ??_Ec_saved_film_take_screenshot@@UAAPAXI@Z
+// @address 0x4a91a8 ??_Gc_saved_film_take_screenshot@@UAAPAXI@Z
 // @tu0-address 0x55df0 ??_7c_gui_screen_saved_film_snippet@@6B@
 // @address 0x4a91a8 ??_Ec_gui_screen_saved_film_snippet@@UAAPAXI@Z
 // @address 0x4a91a8 ??_Gc_gui_screen_saved_film_snippet@@UAAPAXI@Z
@@ -1538,9 +1538,9 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
         else if (screen_name == _string_id_start_menu_hq_service_record_file_share_item_selected)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share_item_selected(screen_name);
         else if (screen_name == _start_menu_string_start_menu_hq_screenshots)
-            screen = UI_MALLOC_NEW s_gui_start_menu_settings_screenshots(screen_name);
+            screen = UI_MALLOC_NEW c_gui_start_menu_hq_screenshots(screen_name);
         else if (screen_name == _string_id_start_menu_hq_screenshots_item_options)
-            screen = UI_MALLOC_NEW c_gui_start_menu_hq_screenshots_submenu(screen_name);
+            screen = UI_MALLOC_NEW c_gui_start_menu_hq_screenshots_options(screen_name);
         else if (screen_name == _start_menu_string_start_menu_hq_transfers)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_transfers(screen_name);
         else if (screen_name == _string_id_start_menu_hq_transfers_item_selected)
@@ -1570,9 +1570,9 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
         else if (screen_name == _start_menu_string_start_menu_settings_film_autosave)
             screen = UI_MALLOC_NEW c_start_menu_settings_film_autosave(screen_name);
         else if (screen_name == _string_id_screenshots_viewer)
-            screen = UI_MALLOC_NEW c_gui_screen_campaign_options(screen_name);
+            screen = UI_MALLOC_NEW c_screenshots_viewer_screen_widget(screen_name);
         else if (screen_name == _string_id_screenshots_file_share_previewer)
-            screen = UI_MALLOC_NEW c_gui_screen_download_widget(screen_name);
+            screen = UI_MALLOC_NEW c_screenshots_file_share_previewer_screen_widget(screen_name);
         else if (screen_name == _string_id_gui_alert_nonblocking)
             screen = UI_MALLOC_NEW c_gui_alert_screen_widget(screen_name);
         else if (screen_name == _string_id_gui_alert_toast)
@@ -1697,7 +1697,7 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
         else if (screen_name == _string_id_saved_film_control_pad)
             screen = UI_MALLOC_NEW c_saved_film_control_pad(screen_name);
         else if (screen_name == _string_id_saved_film_take_screenshot)
-            screen = UI_MALLOC_NEW c_gui_screen_take_screenshot(screen_name);
+            screen = UI_MALLOC_NEW c_saved_film_take_screenshot(screen_name);
         else if (screen_name == _string_id_saved_film_snippet)
             screen = UI_MALLOC_NEW c_gui_screen_saved_film_snippet(screen_name);
         else if (screen_name == _string_id_terminal_screen)

@@ -49,12 +49,12 @@ void c_load_pregame_selection_screen_message::apply_initial_state(c_gui_screen_w
 c_gui_simple_selected_item::c_gui_simple_selected_item(e_gui_selected_item_type type, const wchar_t *name, const wchar_t *description,
     c_gui_selected_item::e_special_item_type special_type, e_gui_selected_item_location location, long, long)
 {
-    m_type = type;
-    m_special_type = special_type;
+    m_selection_type = type;
+    m_special_item_type = special_type;
     m_location = location;
-    m_flag14 = true;
-    m_flag15 = false;
-    m_flag16 = false;
+    m_enabled = true;
+    m_corrupt = false;
+    m_is_new = false;
     s_saved_game_item_metadata packed;
     saved_game_item_metadata_initialize(&packed, -1, -1, name, description, 0, 0);
     gui_selected_items_unpack_metadata(&m_metadata, (const s_saved_game_item_metadata_packed *)(&packed));

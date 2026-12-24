@@ -81,17 +81,17 @@ typedef char cache_stream_buffer_offset[(sizeof(void *) != 4 || ((offsetof(s_cac
 typedef char cache_stream_size[(sizeof(void *) != 4 || ((sizeof(s_cache_files_windows_stream_state) == 0x44))) ? 1 : -1];
 
 // Game-state proc listener of the map-copy buffer (slot 0, vtable 0x3d560).
-class c_cache_files_pending_load_listener : public c_game_state_proc_listener
+class c_cache_file_copy_optional_cache_callback : public c_optional_cache_user_callback
 {
 public:
-    virtual void set_mode(long mode, s_game_state_buffer_description *description);
-    virtual void update(void *);
-    virtual void dispose(void *);
+    virtual void get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration);
+    virtual void idle(const void *);
+    virtual void terminate(const void *);
 };
 
 extern "C" s_cache_files_windows_pending_load g_cache_files_windows_pending_load;
 extern "C" s_cache_files_windows_stream_state g_cache_files_windows_stream_state;
-extern "C" c_cache_files_pending_load_listener g_cache_files_pending_load_listener;
+extern "C" c_cache_file_copy_optional_cache_callback g_cache_file_copy_optional_cache_callback;
 
 // Shared storage read by the Windows cache implementation.
 struct s_xenon_game_state_globals;

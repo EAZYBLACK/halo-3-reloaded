@@ -246,12 +246,12 @@ c_gui_map_subitem_selectable_item_datasource::c_gui_map_subitem_selectable_item_
 // 0x4ec3b0
 c_gui_map_selected_item &c_gui_map_selected_item::operator=(const c_gui_map_selected_item &other)
 {
-    m_type = other.m_type;
-    m_special_type = other.m_special_type;
+    m_selection_type = other.m_selection_type;
+    m_special_item_type = other.m_special_item_type;
     m_location = other.m_location;
-    m_flag14 = other.m_flag14;
-    m_flag15 = other.m_flag15;
-    m_flag16 = other.m_flag16;
+    m_enabled = other.m_enabled;
+    m_corrupt = other.m_corrupt;
+    m_is_new = other.m_is_new;
     memcpy(&m_metadata, &other.m_metadata, sizeof(m_metadata));
     controller_index = other.controller_index;
     file = other.file;
@@ -591,7 +591,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
         case _string_id_corrupt_file:
         {
             const c_gui_map_selected_item *view = &m_entries[element_handle];
-            *value = -(view->get_enabled() == 0);
+            *value = -(view->get_corrupt() == 0);
             result = true;
             break;
         }
@@ -616,7 +616,7 @@ bool c_gui_map_subitem_selectable_item_datasource::get_integer_value(long elemen
         case _string_id_new:
         {
             const c_gui_map_selected_item *view = &m_entries[element_handle];
-            *value = -(view->get_corrupt() == 0);
+            *value = -(view->get_is_new() == 0);
             result = true;
             break;
         }

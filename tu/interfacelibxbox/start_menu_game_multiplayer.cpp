@@ -90,7 +90,7 @@
 struct utf8;
 
 
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 
 
 static __forceinline short start_menu_game_multiplayer_submenu_user_index(long controller)
@@ -287,7 +287,7 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
         else dialog = _start_menu_string_leave_game_multiplayer;
         break;
     case _gui_game_mode_theater:
-        if (g_saved_film_playback && g_saved_film_playback->state) dialog = _start_menu_string_leave_film_upload;
+        if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task) dialog = _start_menu_string_leave_film_upload;
         else if (single_player) dialog = _start_menu_string_leave_theater_single_player;
         else if (unsigned_in_user) dialog = _start_menu_string_leave_theater_unsigned_user;
         else dialog = _start_menu_string_leave_theater_multiplayer;
@@ -453,7 +453,7 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
     case _start_menu_string_leave_film_upload:
         if (message->get_dialog_result() == 0)
         {
-            saved_film_reset_playback_upload(g_saved_film_playback);
+            screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
             start_menu_game_multiplayer_handle_leave_game_choice(screen, message->get_controller());
         }
         handled = true;

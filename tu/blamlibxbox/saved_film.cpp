@@ -1,5 +1,5 @@
 // blamlibxbox/saved_film.obj: from the records 0x84c68 0x8eb38 0xa4288 0xa6230 0xa62f8 0xa6420 0xa6508 0x130d90 0x141c88 0x141ca0 0x141ce8 0x19faa0 0x1ad1d8 0x1e0a50 0x1e0ce8 0x1e0dc0 0x1e0ef0 0x1e1010 0x1e10c0 0x1e1160 0x1e11f0 0x1e1290 0x1e1378 0x1e1450 0x1e14b8 0x1e15f0 0x1e16f0 0x1e1750 0x1e1848 0x1e1948 0x1e1a58 0x1e1bf0 0x1e1e68 0x1e1ec0 0x1e1fe0 0x1e2528 0x1e26b8 0x1e2728 0x1e2780 0x1e2908 0x1e2a68 0x1e2da0 0x1e2e00 0x1e3058 0x1e3248 0x1e32f0 0x1e5b00 0x1ee928 0x210d18 0x210d60 0x210e28 0x210e78 0x2110c8 0x2111a8 0x211288 0x211300 0x228c40 0x27e328 0x27e3b0 0x27e448 0x27e590 0x27e688 0x27e768 0x27eb80 0x27ec20 0x27ed00 0x27ee38 0x27f118 0x27f178 0x27f2b0 0x27f458 0x27f4d0 0x27f5a0 0x27f650 0x27f6c0 0x27f8c0 0x27f938 0x27fe30 0x27ff48 0x27ffd0 0x280308 0x280418 0x2805c8 0x280698 0x280770 0x280878 0x2814f8 0x281610 0x281700 0x281890 0x2818e8 0x2819a8 0x281a78 0x281b00 0x283c38 0x2afe68 0x707a78 0x7083f8 0x708448 0x70bee8
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 // @address 0x119f700 g_window_manager
 // @tu0-address 0x39540 k_saved_film_sound_gain
 // @address 0x4bff10 ??_Gc_saved_film_load_in_progress_screen_message@@UAAPAXI@Z
@@ -54,7 +54,7 @@ struct utf8;
 // @address 0x1bd6b0 ?file_delete@@YA_NPAUs_file_reference@@@Z
 // @address 0x1fe3c0 ?allocate_storage@c_async_double_buffer@@QAA_NPAVc_allocation_base@@J@Z
 // @address 0x1fe4b8 ?release_storage@c_async_double_buffer@@QAAXPAVc_allocation_base@@@Z
-// @address 0x1f0d38 ?saved_film_close@@YAXXZ
+// @address 0x1f0d38 ?saved_film_manager_memory_dispose@@YAXXZ
 // @address 0x1f1430 ?saved_film_get_current_tick@@YAJXZ
 // @address 0x1bee40 ?file_create_parent_directories_if_not_present@@YA_NPBUs_file_reference@@@Z
 
@@ -483,7 +483,7 @@ s_saved_film_recording_globals g_saved_film_recording_globals;
 // each slot's async buffer, viewed from the slot's state pointer
 
 // 0x1e0dc0
-void saved_film_close(void)
+void saved_film_manager_memory_dispose(void)
 {
     if (g_saved_film_recording_globals.camera_file.current_buffer == 1)
         saved_film_update_buffer_padding();
@@ -1105,100 +1105,100 @@ extern "C" void saved_film_handle_keyboard_save(e_controller_index controller_in
 }
 
 
-// @address 0x2215a0 saved_film_new_playback
-extern "C" void saved_film_new_playback(e_map_memory_configuration configuration)
+// @address 0x2215a0 screenshots_uploader_memory_initialize
+extern "C" void screenshots_uploader_memory_initialize(e_map_memory_configuration configuration)
 {
     unsigned char enabled = configuration == 3 || configuration == 5;
     if (!enabled)
         return;
-    s_saved_film_playback *playback = (s_saved_film_playback *)::_physical_memory_malloc(
+    c_screenshots_uploader *uploader = (c_screenshots_uploader *)::_physical_memory_malloc(
         (memory_stage)4, (char const *)(0), 0xdfc, 0, (char const *)(0), -1);
-    if (playback != 0) {
-        new (playback) c_http_post_source();
-        c_http_stored_buffer_downloader<1024> &downloader = playback->downloader;
+    if (uploader != 0) {
+        new (uploader) c_http_post_source();
+        c_http_stored_buffer_downloader<1024> &downloader = uploader->m_http_uploader;
         // match: 0x2215a0: value range assumption guides branch lowering
         __assume(&downloader != 0);
         new (&downloader) c_http_stored_buffer_downloader<1024>();
-        playback->state = 0;
-        playback->url.url_string[0] = 0;
-        playback->url.service_type = 0;
-        playback->url.cachable_type = 0;
-        playback->url.lifetime_seconds = 0x258;
-        playback->url.request_type = 0;
-        s_saved_film_playback **slot = &g_saved_film_playback;
-        *slot = playback;
-        playback->content_item_index = -1;
-        playback->pending_screen_update = 0;
+        uploader->m_screenshots_uploader_task = _screenshots_uploader_task_none;
+        uploader->m_screenshots_uploader_url.url_string[0] = 0;
+        uploader->m_screenshots_uploader_url.service_type = 0;
+        uploader->m_screenshots_uploader_url.cachable_type = 0;
+        uploader->m_screenshots_uploader_url.lifetime_seconds = 0x258;
+        uploader->m_screenshots_uploader_url.request_type = 0;
+        c_screenshots_uploader **slot = &g_screenshots_uploader;
+        *slot = uploader;
+        uploader->m_content_item_index = -1;
+        uploader->m_progress_spinner_active = 0;
         return;
     }
-    g_saved_film_playback = 0;
+    g_screenshots_uploader = 0;
 }
 
-// @address 0x221558 saved_film_reset_active_playback
-extern "C" void saved_film_reset_active_playback(void)
+// @address 0x221558 screenshots_uploader_dispose_from_old_map
+extern "C" void screenshots_uploader_dispose_from_old_map(void)
 {
-    s_saved_film_playback *playback = g_saved_film_playback;
-    if (playback != 0) {
-        saved_film_reset_playback_upload(playback);
-        saved_film_update_playback_screen(playback);
+    c_screenshots_uploader *uploader = g_screenshots_uploader;
+    if (uploader != 0) {
+        screenshots_uploader_end_screenshot_upload(uploader);
+        screenshots_uploader_end_progress_spinner(uploader);
     }
 }
 
 
-// @address 0x221668 saved_film_dispose_playback
-extern "C" void saved_film_dispose_playback(void)
+// @address 0x221668 screenshots_uploader_memory_dispose
+extern "C" void screenshots_uploader_memory_dispose(void)
 {
-    if (g_saved_film_playback != 0) {
-        g_saved_film_playback->downloader.c_http_buffer_downloader::~c_http_buffer_downloader();
-        g_saved_film_playback = 0;
+    if (g_screenshots_uploader != 0) {
+        g_screenshots_uploader->m_http_uploader.c_http_buffer_downloader::~c_http_buffer_downloader();
+        g_screenshots_uploader = 0;
     }
 }
 
 
-// @address 0x2216b8 saved_film_initialize_upload
-extern "C" int saved_film_initialize_upload(
-    s_saved_film_playback *playback, e_controller_index controller_index, long content_item_index, const s_file_reference *source)
+// @address 0x2216b8 screenshots_uploader_begin_screenshot_upload
+extern "C" int screenshots_uploader_begin_screenshot_upload(
+    c_screenshots_uploader *uploader, e_controller_index controller_index, long content_item_index, const s_file_reference *source)
 {
     int result = 0;
-    if (playback->state == 0 && online_local_xuid_is_online_enabled())
+    if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none && online_local_xuid_is_online_enabled())
     {
-        playback->controller_index = controller_index;
+        uploader->m_controller_index = controller_index;
         c_controller_interface *controller = controller_get(controller_index);
         if (controller->in_use())
         {
             c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
             if (content_catalogue_has_storage_device(catalogue) && controller->is_silver_or_gold_live())
             {
-                playback->content_item_index = content_item_index;
-                memcpy(&playback->file, source, offsetof(s_file_reference, handle));
+                uploader->m_content_item_index = content_item_index;
+                memcpy(&uploader->m_screenshot_file, source, offsetof(s_file_reference, handle));
                 if (((s_content_item *)catalogue)->make_ready_for_access(content_item_index, true))
                 {
                     unsigned long error[4];
-                    if (file_open(&playback->file, 17, error))
+                    if (file_open(&uploader->m_screenshot_file, 17, error))
                     {
                         c_static_string<256> blf_name;
                         char file_name[256];
                         c_static_string<1024> headers;
                         blf_name.m_string[0] = 0;
                         headers.m_string[0] = 0;
-                        s_network_http_buffer_url *upload = &playback->url;
+                        s_network_http_buffer_url *upload = &uploader->m_screenshots_uploader_url;
                         ((c_static_string<256> *)upload->url_string)->print("/gameapi/FilesUploadBlind.ashx");
                         result = 1;
                         upload->service_type = 2;
                         upload->cachable_type = 0;
                         upload->request_type = result;
-                        file_reference_get_name(&playback->file, 4, file_name, 256);
+                        file_reference_get_name(&uploader->m_screenshot_file, 4, file_name, 256);
                         blf_name.print(k_custom_map_image_filename_format, file_name);
-                        c_http_buffer_downloader *downloader = &playback->downloader;
+                        c_http_buffer_downloader *downloader = &uploader->m_http_uploader;
                         downloader->reset();
-                        playback->post_source.set_source_as_file(&playback->file);
-                        char *upload_path = const_cast<char *>(playback->post_source.get_filename());
+                        uploader->m_http_post_source.set_source_as_file(&uploader->m_screenshot_file);
+                        char *upload_path = const_cast<char *>(uploader->m_http_post_source.get_filename());
                         strncpy(upload_path, blf_name.m_string, 260);
                         upload_path[259] = 0;
-                        char *content_type = const_cast<char *>(playback->post_source.get_content_type());
+                        char *content_type = const_cast<char *>(uploader->m_http_post_source.get_content_type());
                         strncpy(content_type, "application/x-halo3sharedfile", 32);
                         content_type[31] = 0;
-                        memcpy(&downloader->m_post_source, playback, sizeof(downloader->m_post_source));
+                        memcpy(&downloader->m_post_source, uploader, sizeof(downloader->m_post_source));
                         downloader->m_http_post_source_set = true;
                         // TU2: the upload names the title first
                         headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
@@ -1209,8 +1209,8 @@ extern "C" int saved_film_initialize_upload(
                         headers.append_print("userID: \"%016I64x\"\r\n", xuid);
                         headers.append_print("gameID: \"%d\"\r\n", 0);
                         http_buffer_downloader_set_extra_headers(downloader, headers.m_string);
-                        saved_film_render_load_screen(playback, 0);
-                        playback->state = result;
+                        screenshots_uploader_start_progress_spinner(uploader, 0);
+                        uploader->m_screenshots_uploader_task = result; // _screenshots_uploader_task_upload
                     }
                 }
             }
@@ -1220,33 +1220,33 @@ extern "C" int saved_film_initialize_upload(
 }
 
 
-// @address 0x221938 saved_film_reset_playback_upload
-extern "C" void saved_film_reset_playback_upload(s_saved_film_playback *playback)
+// @address 0x221938 screenshots_uploader_end_screenshot_upload
+extern "C" void screenshots_uploader_end_screenshot_upload(c_screenshots_uploader *uploader)
 {
-    if (playback->state == 1) {
-        playback->downloader.reset();
-        if (playback->content_item_index != -1) {
-            c_controller_interface *controller = controller_get(playback->controller_index);
-            file_close(&playback->file);
+    if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_upload) {
+        uploader->m_http_uploader.reset();
+        if (uploader->m_content_item_index != -1) {
+            c_controller_interface *controller = controller_get(uploader->m_controller_index);
+            file_close(&uploader->m_screenshot_file);
             if (controller->in_use()) {
                 c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
                 if (content_catalogue_has_storage_device(catalogue) && content_catalogue_has_storage_device(catalogue))
-                    content_catalogue_close_item(catalogue, playback->content_item_index, true);
+                    content_catalogue_close_item(catalogue, uploader->m_content_item_index, true);
             }
-            playback->content_item_index = -1;
+            uploader->m_content_item_index = -1;
         }
-        playback->state = 0;
+        uploader->m_screenshots_uploader_task = _screenshots_uploader_task_none;
     }
 }
 
-// @address 0x221af8 saved_film_update_playback_screen
-extern "C" void saved_film_update_playback_screen(s_saved_film_playback *playback)
+// @address 0x221af8 screenshots_uploader_end_progress_spinner
+extern "C" void screenshots_uploader_end_progress_spinner(c_screenshots_uploader *uploader)
 {
-    if (playback->pending_screen_update != 0) {
+    if (uploader->m_progress_spinner_active != 0) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x100b4);
         if (screen != 0)
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
-        playback->pending_screen_update = 0;
+        uploader->m_progress_spinner_active = 0;
     }
 }
 
@@ -1728,8 +1728,8 @@ extern "C" c_async_double_buffer *saved_film_get_async_buffer(void)
 }
 
 
-// @address 0x1f0c60 saved_film_initialize_history_storage
-extern "C" void saved_film_initialize_history_storage(e_map_memory_configuration configuration)
+// @address 0x1f0c60 saved_film_manager_memory_initialize
+extern "C" void saved_film_manager_memory_initialize(e_map_memory_configuration configuration)
 {
     bool uses_history = configuration == 3 || configuration == 5;
     if (uses_history)
@@ -2340,10 +2340,10 @@ bool c_saved_film::read_simulation_update(const s_saved_film_update *update_head
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 class c_gui_widget;
 
-// @address 0x221a18 saved_film_render_load_screen
-extern "C" void saved_film_render_load_screen(s_saved_film_playback *playback, long unused)
+// @address 0x221a18 screenshots_uploader_start_progress_spinner
+extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_uploader *uploader, long error)
 {
-    saved_film_update_playback_screen(playback);
+    screenshots_uploader_end_progress_spinner(uploader);
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b4);
     if (screen != 0)
     {
@@ -2351,7 +2351,7 @@ extern "C" void saved_film_render_load_screen(s_saved_film_playback *playback, l
         unsigned long current_time = g_user_interface_globals.milliseconds.value;
         _ReadWriteBarrier();
         __lwsync();
-        playback->load_screen_start_time = current_time;
+        uploader->m_screenshot_upload_time = current_time;
     }
     else
     {
@@ -2359,49 +2359,49 @@ extern "C" void saved_film_render_load_screen(s_saved_film_playback *playback, l
         if (storage != 0)
         {
             c_saved_film_load_in_progress_screen_message *message =
-                new (storage) c_saved_film_load_in_progress_screen_message(0x100b4, playback->controller_index, _console_window, 0x100ed, 0x100ee, 0, 1);
+                new (storage) c_saved_film_load_in_progress_screen_message(0x100b4, uploader->m_controller_index, _console_window, 0x100ed, 0x100ee, 0, 1);
             ::user_interface_messaging_post(message);
             unsigned long current_time = g_user_interface_globals.milliseconds.value;
             _ReadWriteBarrier();
         __lwsync();
-            playback->pending_screen_update = 1;
-            playback->load_screen_start_time = current_time;
+            uploader->m_progress_spinner_active = 1;
+            uploader->m_screenshot_upload_time = current_time;
         }
     }
 }
 
-// @address 0x221b70 saved_film_update_playback_download
-extern "C" void saved_film_update_playback_download(s_saved_film_playback *unused)
+// @address 0x221b70 screenshots_uploader_update
+extern "C" void screenshots_uploader_update(c_screenshots_uploader *unused)
 {
-    s_saved_film_playback **unused_address = &unused;
+    c_screenshots_uploader **unused_address = &unused;
     (void)unused_address;
-    s_saved_film_playback *playback = g_saved_film_playback;
-    if (playback->state == 1)
+    c_screenshots_uploader *uploader = g_screenshots_uploader;
+    if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_upload)
     {
-        c_http_buffer_downloader *downloader = &playback->downloader;
-        http_buffer_downloader_set_url(downloader, &playback->url);
+        c_http_buffer_downloader *downloader = &uploader->m_http_uploader;
+        http_buffer_downloader_set_url(downloader, &uploader->m_screenshots_uploader_url);
         downloader->get_data();
         long status = network_http_buffer_downloader_get_public_status(downloader->m_internal_status);
         if (status != 2)
         {
             if ((unsigned long)(status - 3) <= 1)
             {
-                saved_film_reset_playback_upload(playback);
-                saved_film_render_load_screen(playback, 1);
+                screenshots_uploader_end_screenshot_upload(uploader);
+                screenshots_uploader_start_progress_spinner(uploader, 1);
             }
         }
         else
         {
-            saved_film_reset_playback_upload(playback);
+            screenshots_uploader_end_screenshot_upload(uploader);
         }
     }
-    if (playback->state == 0)
+    if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none)
     {
         unsigned long current_time = g_user_interface_globals.milliseconds.value;
         _ReadWriteBarrier();
         __lwsync();
-        if (current_time - playback->load_screen_start_time > 0xbb8)
-            saved_film_update_playback_screen(playback);
+        if (current_time - uploader->m_screenshot_upload_time > 0xbb8)
+            screenshots_uploader_end_progress_spinner(uploader);
     }
 }
 
@@ -3180,7 +3180,7 @@ extern "C" bool saved_film_load_game_state(long index)
                 bytes_read = 0;
                 char *game_state = game_state_globals.game_state_buffer;
                 unsigned long checksum;
-                game_state_prepare_for_load(0);
+                game_state_call_before_load_procs(0);
                 buffer->read(game_state, 0x7e0000, &bytes_read);
                 if (game_state_security_verify_signature_internal(0, true))
                 {
@@ -3198,8 +3198,8 @@ extern "C" bool saved_film_load_game_state(long index)
                     if (!loaded)
                         main_halt_and_display_errors();
                 }
-                ((void (*)(void))game_state_call_before_load_procs)();
-                game_state_handle_after_load(0);
+                ((void (*)(void))restricted_region_handle_gamestate_load)();
+                game_state_call_after_load_procs(0);
             }
         }
         if (loaded)

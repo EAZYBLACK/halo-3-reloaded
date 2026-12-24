@@ -10,16 +10,16 @@
 
 struct s_screenshot_capture_storage;
 
-class c_gui_screen_take_screenshot : public c_gui_screen_widget
+class c_saved_film_take_screenshot : public c_gui_screen_widget
 {
 public:
-    __forceinline c_gui_screen_take_screenshot(long name) :
+    __forceinline c_saved_film_take_screenshot(long name) :
         c_gui_screen_widget(name),
         m_state(0),
-        m_keyboard(c_virtual_keyboard_task::get_instance(
+        m_keyboard_task(c_virtual_keyboard_task::get_instance(
             "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp",
             213, _controller_index_none, 0, 0, 0, 256, 0)),
-        m_task_index(NONE)
+        m_save_screenshot_task(NONE)
     {
     }
 
@@ -35,20 +35,20 @@ private:
 
     long m_state;
     e_controller_index m_controller_index;
-    c_virtual_keyboard_task *m_keyboard;
-    char m_capture[256];
-    wchar_t m_title[16];
-    wchar_t m_description[128];
-    s_file_reference m_file;
-    long m_task_index;
-    c_synchronized_long m_task_done;
-    c_synchronized_long m_task_success;
-    long m_content_item_index;
-    unsigned long m_started_time;
+    c_virtual_keyboard_task *m_keyboard_task;
+    char m_screenshot_container_path[256];
+    wchar_t m_screenshot_name[16];
+    wchar_t m_screenshot_description[128];
+    s_file_reference m_destination_file;
+    long m_save_screenshot_task;
+    c_synchronized_long m_save_screenshot_complete;
+    c_synchronized_long m_save_screenshot_success;
+    long m_screenshot_content_index;
+    unsigned long m_save_screenshot_time;
 };
 
 typedef char gui_screen_take_screenshot_size[
-    (sizeof(void *) != 4 || sizeof(c_gui_screen_take_screenshot) == 0x1dd8) ? 1 : -1];
+    (sizeof(void *) != 4 || sizeof(c_saved_film_take_screenshot) == 0x1dd8) ? 1 : -1];
 
 class c_gui_screen_saved_film_snippet : public c_gui_screen_widget
 {

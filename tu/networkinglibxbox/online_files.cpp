@@ -157,7 +157,7 @@ struct utf8;
 // @address 0x3da598 ?starts_with@?$c_static_string@$0EAA@@@QBA_NPBD@Z
 
 
-enum e_map_memory_configuration { _map_memory_configuration_main_menu = 1 };
+#include "cache/map_memory_configuration.h"
 
 class c_online_file_manager;
 struct s_online_files_writer_statistics {

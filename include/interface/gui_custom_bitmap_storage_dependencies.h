@@ -1,7 +1,7 @@
 #ifndef INTERFACE_GUI_CUSTOM_BITMAP_STORAGE_DEPENDENCIES_H
 #define INTERFACE_GUI_CUSTOM_BITMAP_STORAGE_DEPENDENCIES_H
 
-struct s_autosave_queue;
+struct c_screenshots_handler;
 class c_gui_custom_bitmap_widget;
 class c_synchronized_long;
 class c_sound_cache_hash_source;
@@ -14,8 +14,8 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     c_gui_custom_bitmap_widget *widget, bool a, const char *buffer, long size, long aspect_index);
 extern "C" bool internal_async_yield_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);
-extern "C" long screenshots_handler_reset_screenshot_enumeration(s_autosave_queue *manager);
-extern "C" void screenshots_handler_end_screenshot_load(s_autosave_queue *manager);
+extern "C" long screenshots_handler_reset_screenshot_enumeration(c_screenshots_handler *manager);
+extern "C" void screenshots_handler_end_screenshot_load(c_screenshots_handler *manager);
 
 
 #endif

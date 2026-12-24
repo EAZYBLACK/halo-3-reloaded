@@ -56,7 +56,7 @@ public:
     c_gui_map_selected_item(const s_gui_selected_items_block *metadata, e_gui_selected_item_location location,
         long controller_index, const s_file_reference *file, long sort_order, long, unsigned char enabled, unsigned char corrupt);
     virtual bool get_file_path(char *buffer, long size) const;
-    __forceinline long get_special_item_type() const { return m_special_type; }
+    __forceinline long get_special_item_type() const { return m_special_item_type; }
     __forceinline long get_sort_order() const { return sort; }
     __forceinline long get_map_id() const { return m_metadata.map_id; }
     c_gui_map_selected_item &operator=(const c_gui_map_selected_item &other);

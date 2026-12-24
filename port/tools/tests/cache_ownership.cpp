@@ -9,8 +9,8 @@
 // Pin absolute Win64 offsets as well as agreement between descriptions.
 using stack_view = s_tag_resource_cache_external_access_block_stack;
 using block_view = s_tag_resource_cache_external_access_block;
-using slots_view = s_cache_file_tag_resource_slots;
-using request_view = s_cache_file_tag_resource_request;
+using slots_view = c_cache_file_resource_optional_cache_backend;
+using request_view = s_stolen_memory_user;
 #define SAME_FIELD(a, x, b, y, offset) \
     static_assert(offsetof(a, x) == offset && offsetof(b, y) == offset && sizeof(a::x) == sizeof(b::y), #x)
 static_assert(sizeof(stack_view) == 232 && sizeof(slots_view) == 232);
@@ -18,7 +18,7 @@ static_assert(sizeof(block_view) == 32 && sizeof(request_view) == 32);
 SAME_FIELD(stack_view, enabled, slots_view, m_reclaim_expired, 8);
 static_assert(offsetof(stack_view, frame_index) == 16 && offsetof(slots_view, request_data.current_timestamp) == 16);
 static_assert(offsetof(stack_view, blocks) == 24 && offsetof(slots_view, request_data.requests) == 24);
-static_assert(sizeof(stack_view::blocks) == sizeof(s_cache_file_tag_resource_requests::requests));
+static_assert(sizeof(stack_view::blocks) == sizeof(c_tag_resource_cache_stoler::requests));
 SAME_FIELD(stack_view, pending_frees, slots_view, bitmap, 216);
 SAME_FIELD(stack_view, allocator, slots_view, loader, 224);
 SAME_FIELD(block_view, allocation_frame, request_view, timestamp, 0);
@@ -32,7 +32,7 @@ SAME_FIELD(block_view, owner, request_view, owner, 24);
 extern "C" int printf(const char *, ...);
 #define CHECK(x) do { if (!(x)) { printf("FAIL slots line %d  %s\n", __LINE__, #x); return false; } } while (0)
 
-struct window : c_cache_file_tag_resource_window_allocator {
+struct window : c_cache_file_resource_stoler {
     char data[256];
     long used = 0;
     int advances = 0;
@@ -52,7 +52,7 @@ struct window : c_cache_file_tag_resource_window_allocator {
 
 struct pool {
     window storage;
-    s_cache_file_tag_resource_slots slots;
+    c_cache_file_resource_optional_cache_backend slots;
     pool() {
         slots.request_data = {};
         slots.bitmap[0] = 0;

@@ -66,10 +66,10 @@ extern "C" long tag_resource_fixed_array_get_second_handle(const s_cache_file_re
 extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, long file_index, long flags, const char *file_name);
 
 struct s_cache_file_bit_vector_target;
-struct s_cache_file_tag_resource_slots;
+struct c_cache_file_resource_optional_cache_backend;
 
 void scenario_handle_tag_resource_lock(long thread_index);
-extern "C" void cache_file_tag_resource_requests_try_and_load(s_cache_file_tag_resource_slots *slots, int request_index);
+extern "C" void cache_file_resource_optional_cache_backend_try_to_steal_memory_internal(c_cache_file_resource_optional_cache_backend *slots, int request_index);
 extern "C" s_cache_file_bit_vector_target *cache_file_tag_resource_bit_vector_target_initialize(
     s_cache_file_bit_vector_target *scratch, long resource_count, void *resource_bits,
     long tag_count, void *tag_bits, unsigned char include_streamed_resources);

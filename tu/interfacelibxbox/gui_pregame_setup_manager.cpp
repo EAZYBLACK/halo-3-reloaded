@@ -217,7 +217,7 @@ typedef char pregame_campaign_setup_size[(sizeof(s_pregame_stored_campaign_setup
 
 typedef char pregame_storage_multiplayer_offset[(offsetof(s_pregame_stored_setup_layout, multiplayer) == 0x20) ? 1 : -1];
 
-typedef char pregame_selected_item_type_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_type) == 0x8))) ? 1 : -1];
+typedef char pregame_selected_item_type_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_selection_type) == 0x8))) ? 1 : -1];
 
 typedef char pregame_selected_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_metadata) == 0x18))) ? 1 : -1];
 
@@ -908,7 +908,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
 
 __forceinline e_gui_selected_item_type c_gui_selected_item::get_selection_type() const
 {
-    return m_type;
+    return m_selection_type;
 }
 
 

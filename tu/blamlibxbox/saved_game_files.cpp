@@ -353,23 +353,23 @@ void (*g_game_state_after_load_handlers[27])(long) =
 
 extern "C" {
 
-// @address 0x96c55c g_game_state_shared_lock
+// @address 0x96c55c g_game_state_proc_globals
 
 }
 // @address 0x1a2178 ?unlock_resources_and_resume_render_thread@@YAXK@Z
 
-// @address 0x1e68b0 game_state_handle_after_load
-extern "C" void game_state_handle_after_load(long arg)
+// @address 0x1e68b0 game_state_call_after_load_procs
+extern "C" void game_state_call_after_load_procs(long arg)
 {
-    _InterlockedExchange(&g_game_state_lock.value, 0);
+    _InterlockedExchange(&g_game_state_locked.value, 0);
     int token = ::tag_resources_lock_game();
     for (short i = 0; (unsigned short)i < 27; ++i) {
         g_game_state_after_load_handlers[i](arg);
     }
     ::tag_resources_unlock_game((*(long *)(&token)));
     __lwsync();
-    _InterlockedExchange(&g_game_state_shared_lock.state.value, 0);
-    unlock_resources_and_resume_render_thread(g_game_state_shared_lock.thread_inlock_token);
+    _InterlockedExchange(&g_game_state_proc_globals.state.value, 0);
+    unlock_resources_and_resume_render_thread(g_game_state_proc_globals.thread_inlock_token);
 }
 
 // @address 0x1f1468 saved_game_files_find_latest_film_path

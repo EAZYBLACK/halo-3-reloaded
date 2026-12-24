@@ -1,7 +1,7 @@
 // blamlibxbox/async_xoverlapped_memory.obj: from the records 0x2859d0 0x2859e0 0x2859e8 0x285aa0 0x285b20 0x285bb8 0x285bf0 0x285c58 0x2f77d8
 // @flags /TP /O2
 // @address 0x296f68 ?overlapped_free@@YAXPBX@Z
-// @address 0x30d650 async_xoverlapped_compute_cache_sizes
+// @address 0x30d650 optional_cache_calculate_priority_sizes
 #include <ppcintrinsics.h>
 #include <math.h>
 #include <stdlib.h>
@@ -21,7 +21,7 @@ struct s_memory_pool;
 struct s_synchronization_globals;
 
 
-struct cache_size_requirements
+struct s_optional_cache_priority_sizes
 {
     unsigned int minimum_no_fail_size;
     unsigned int desired_no_fail_size;
@@ -89,21 +89,21 @@ void overlapped_free(const void *block_address)
     return;
 }
 
-// @address 0x41370 ??_7s_async_xoverlapped_memory@@6B@
+// @address 0x41370 ??_7c_fallback_optional_cache_backend@@6B@
 
-// @address 0x297080 ?reset@s_async_xoverlapped_memory@@UAAXXZ
-void s_async_xoverlapped_memory::reset()
+// @address 0x297080 ?dispose@c_fallback_optional_cache_backend@@UAAXXZ
+void c_fallback_optional_cache_backend::dispose()
 {
-    ::memory_pool_dispose(pool);
-    pool = NULL;
+    ::memory_pool_dispose(m_memory_pool);
+    m_memory_pool = NULL;
 }
 
-// @address 0x2970b8 ?game_state_proc_handler_allocate@s_async_xoverlapped_memory@@UAAPAXJJJPAUc_game_state_proc_listener@@@Z
-void *s_async_xoverlapped_memory::game_state_proc_handler_allocate(
-    long index, long allocation_parameter, long allocation_size, c_game_state_proc_listener *listener)
+// @address 0x2970b8 ?try_to_allocate@c_fallback_optional_cache_backend@@UAAPAXJJJPAVc_optional_cache_user_callback@@@Z
+void *c_fallback_optional_cache_backend::try_to_allocate(
+    long index, long allocation_parameter, long allocation_size, c_optional_cache_user_callback *listener)
 {
     void *result = NULL;
-    s_memory_pool *memory_pool = pool;
+    s_memory_pool *memory_pool = m_memory_pool;
 
     if (memory_pool != NULL)
     {
@@ -116,10 +116,10 @@ void *s_async_xoverlapped_memory::game_state_proc_handler_allocate(
     return result;
 }
 
-// @address 0x297120 ?game_state_proc_handler_release@s_async_xoverlapped_memory@@UAAXJPAX@Z
-void s_async_xoverlapped_memory::game_state_proc_handler_release(long index, void *buffer)
+// @address 0x297120 ?deallocate@c_fallback_optional_cache_backend@@UAAXJPAX@Z
+void c_fallback_optional_cache_backend::deallocate(long index, void *buffer)
 {
-    s_memory_pool *memory_pool = pool;
+    s_memory_pool *memory_pool = m_memory_pool;
     long offset = (long)((const char *)buffer - (const char *)memory_pool);
 
     if (buffer == NULL)
@@ -130,8 +130,8 @@ void s_async_xoverlapped_memory::game_state_proc_handler_release(long index, voi
 }
 
 // 0x2f77d8
-extern "C" void async_xoverlapped_compute_cache_sizes(
-    const s_game_state_buffer_description *descriptions, cache_size_requirements *requirements)
+extern "C" void optional_cache_calculate_priority_sizes(
+    const s_optional_cache_user_memory_configuration *user_memory_configurations, s_optional_cache_priority_sizes *requirements)
 {
     unsigned int maximums[3];
     unsigned int totals[3];
@@ -143,9 +143,9 @@ extern "C" void async_xoverlapped_compute_cache_sizes(
     }
     for (int i = 0; i < 6; i++)
     {
-        const s_game_state_buffer_description *entry = &descriptions[i];
-        maximums[entry->type] = maximums[entry->type] > entry->size ? maximums[entry->type] : entry->size;
-        totals[entry->type] = entry->size + totals[entry->type];
+        const s_optional_cache_user_memory_configuration *entry = &user_memory_configurations[i];
+        maximums[entry->maximum_priority] = maximums[entry->maximum_priority] > entry->maximum_size ? maximums[entry->maximum_priority] : entry->maximum_size;
+        totals[entry->maximum_priority] = entry->maximum_size + totals[entry->maximum_priority];
     }
 
     requirements->minimum_no_fail_size = maximums[2] > maximums[1] ? maximums[2] : maximums[1];
@@ -154,14 +154,14 @@ extern "C" void async_xoverlapped_compute_cache_sizes(
     requirements->desired_can_fail_size = totals[0];
 }
 
-// @address 0x296fe8 ?set_mode@s_async_xoverlapped_memory@@UAAXJPAUs_game_state_buffer_description@@@Z
-void s_async_xoverlapped_memory::set_mode(long mode, s_game_state_buffer_description *descriptions)
+// @address 0x296fe8 ?initialize@c_fallback_optional_cache_backend@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
+void c_fallback_optional_cache_backend::initialize(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *user_memory_configurations)
 {
-    cache_size_requirements requirements;
+    s_optional_cache_priority_sizes requirements;
     unsigned int size;
 
-    async_xoverlapped_compute_cache_sizes(descriptions, &requirements);
-    if (mode == 1 || mode == 6)
+    optional_cache_calculate_priority_sizes(user_memory_configurations, &requirements);
+    if (configuration == _map_memory_configuration_main_menu || configuration == _map_memory_configuration_campaign_epilogue)
     {
         size = requirements.desired_no_fail_size + requirements.desired_can_fail_size;
     }
@@ -173,7 +173,7 @@ void s_async_xoverlapped_memory::set_mode(long mode, s_game_state_buffer_descrip
             size = requirements.minimum_can_fail_size;
         }
     }
-    pool = memory_pool_new(
-        "fallback optional cache memory pool", size + 0x400, 0, (unsigned int *)&allocator);
-    pool->allocation_from_anywhere = true;
+    m_memory_pool = memory_pool_new(
+        "fallback optional cache memory pool", size + 0x400, 0, (unsigned int *)&m_allocation);
+    m_memory_pool->allocation_from_anywhere = true;
 }

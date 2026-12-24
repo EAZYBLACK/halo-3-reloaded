@@ -461,7 +461,7 @@ extern "C" void user_interface_dispose_from_old_map(void)
       lock.active = 1;
       g_font_cache_globals = &g_internal_font_cache_globals;
     }
-    user_interface_dispose_custom_bitmaps(&g_gui_custom_bitmap_storage_data);
+    user_interface_dispose_custom_bitmaps(&g_gui_custom_bitmap_storage_manager);
     for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
       while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
         g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
@@ -675,8 +675,8 @@ void user_interface_initialize_for_new_map(void)
     g_message_globals.initialize_for_new_map();
     g_gui_error_manager.initialize_for_new_map();
     if (tls_game_globals()->options.game_mode == 3) {
-        g_gui_custom_bitmap_storage_data.d3dx_scratch_buffer_length = 0xa00000;
-        g_gui_custom_bitmap_storage_data.d3dx_scratch_buffer = user_interface_malloc_tracked(0xa00000, 0, 0);
+        g_gui_custom_bitmap_storage_manager.m_d3dx_scratch_buffer_length = 0xa00000;
+        g_gui_custom_bitmap_storage_manager.m_d3dx_scratch_buffer = user_interface_malloc_tracked(0xa00000, 0, 0);
     }
     zero = 0;
     g_window_manager.m_fade = visibility_projections_and_volumes_zero;
@@ -715,7 +715,7 @@ void user_interface_initialize(void)
     data_delete_all(first_array);
     internal_critical_section_enter(20);
     second_array = data_new("gui bitmap storage", 32, 148, 0, heap);
-    g_gui_custom_bitmap_storage_data.data = second_array;
+    g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items = second_array;
     second_array->valid = 1;
     data_delete_all(second_array);
     internal_critical_section_leave(20);
@@ -770,7 +770,7 @@ extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storag
   bool freed;
   do {
     internal_critical_section_enter(20);
-    iterator.begin(storage->data);
+    iterator.begin(storage->m_bitmap_storage_items);
     freed = false;
     if (iterator.next()) {
       gui_custom_bitmap_storage_slot *slot = iterator.get_datum();
@@ -786,7 +786,7 @@ extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storag
         item->m_initialized = false;
         _InterlockedDecrement(&g_synch_globals.critical_sections[20].lock_count.value);
         RtlLeaveCriticalSection(&g_synch_globals.critical_sections[20].critical_section);
-        ::datum_delete(storage->data, iterator.get_index());
+        ::datum_delete(storage->m_bitmap_storage_items, iterator.get_index());
       }
       freed = true;
     }
@@ -795,9 +795,9 @@ extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storag
     if (freed)
       SwitchToThread();
   } while (freed);
-  if (storage->d3dx_scratch_buffer != 0) {
-    user_interface_free(storage->d3dx_scratch_buffer);
-    storage->d3dx_scratch_buffer = 0;
+  if (storage->m_d3dx_scratch_buffer != 0) {
+    user_interface_free(storage->m_d3dx_scratch_buffer);
+    storage->m_d3dx_scratch_buffer = 0;
   }
 }
 
@@ -820,9 +820,9 @@ void user_interface_dispose(void)
   g_user_interface_networking_globals.last_join_error = -1;
   content_catalogue_dispose();
   internal_critical_section_enter(20);
-  if (g_gui_custom_bitmap_storage_data.data != 0) {
-    data_dispose(g_gui_custom_bitmap_storage_data.data);
-    g_gui_custom_bitmap_storage_data.data = 0;
+  if (g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items != 0) {
+    data_dispose(g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items);
+    g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items = 0;
   }
   internal_critical_section_leave(20);
   s_data_array *active_screens = g_window_manager.m_active_screens;
@@ -900,6 +900,6 @@ typedef char ui_datasource_registry_global_datasources_count_offset[(sizeof(void
 s_user_interface_globals g_user_interface_globals;
 
 extern "C" {
-// @address 0x11bc930 g_gui_custom_bitmap_storage_data
-s_gui_custom_bitmap_storage_globals g_gui_custom_bitmap_storage_data;
+// @address 0x11bc930 g_gui_custom_bitmap_storage_manager
+s_gui_custom_bitmap_storage_globals g_gui_custom_bitmap_storage_manager;
 }

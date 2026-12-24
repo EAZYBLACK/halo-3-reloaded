@@ -248,7 +248,7 @@ void c_gui_screen_campaign_select_level::post_initialize()
     for (long item_index = data->get_first_element_handle(); item_index != -1; item_index = data->get_next_element_handle(item_index))
     {
         gui_screen_campaign_select_level_selected_item *item = gui_screen_campaign_select_level_get(data, item_index);
-        if (item != 0 && item->m_type == 0 && item->m_campaign_id == m_campaign_id && item->m_map_id == m_map_id)
+        if (item != 0 && item->m_selection_type == 0 && item->m_campaign_id == m_campaign_id && item->m_map_id == m_map_id)
         {
             (this)->transfer_focus_to_list(list, item_index, false, false);
             return;

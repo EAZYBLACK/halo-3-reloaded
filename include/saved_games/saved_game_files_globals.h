@@ -20,7 +20,7 @@ extern "C" s_saved_game_files_globals g_saved_game_files_globals;
 extern "C" signed char g_saved_game_files_pending_dirty;
 extern "C" long g_saved_game_files_name_counters[];
 extern "C" char g_global_preferences_storage[];
-extern "C" s_game_state_shared_lock g_game_state_shared_lock;
+extern "C" s_game_state_proc_globals g_game_state_proc_globals;
 extern "C" long g_marketplace_active_controller_count;
 
 #include "saved_games/saved_film_storage.h"

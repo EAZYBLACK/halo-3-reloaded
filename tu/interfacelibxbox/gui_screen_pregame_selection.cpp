@@ -496,7 +496,7 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
     if (item == 0) {
         return;
     }
-    if (item->get_enabled()) {
+    if (item->get_corrupt()) {
         return;
     }
     if (item->get_location() != _gui_stored_item_location_saved_game_file) {
@@ -1351,7 +1351,7 @@ bool c_gui_screen_pregame_selection::handle_controller_input_message(const c_con
                         s_saved_game_item_metadata file_compact;
                         switch (item->get_location()) {
                         case 1: {
-                            long dialog_name = item->get_enabled()
+                            long dialog_name = item->get_corrupt()
                                 ? _string_id_pregame_selection_item_options_corrupt
                                 : _string_id_pregame_selection_item_options;
                             item->get_metadata(&metadata);
@@ -1510,7 +1510,7 @@ bool c_gui_screen_pregame_selection::handle_list_item_chosen(
     } else if (p2 == _string_id_subitem) {
         const c_gui_selected_item *item = gui_data->get_gui_selected_item(list_item_widget->get_element_handle());
         if (item != 0) {
-            if (item->get_enabled()) {
+            if (item->get_corrupt()) {
                 void *storage = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 if (storage != 0) {
                     long layer = this->get_name();
