@@ -102,8 +102,8 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         }
         observer_command->horizontal_field_of_view = g_observer_default_field_of_view;
         observer_command->flags = 1;
-        long controller_index = user_interface_controller_get_rumble_enabled(user_index);
-        if (controller_index != -1 && camera_responding_gate((e_controller_index)controller_index) == 0)
+        long controller_index = controller_index_from_user_index(user_index);
+        if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
         {
             float h_sens = input_abstraction_globals.look_settings[controller_index].preferences.horizontal_look_sensitivity;
             float h_scale = h_sens * 0.017453292f;

@@ -242,8 +242,8 @@ void vehicle_handle_deleted_object(unsigned int vehicle_object_index,int deleted
   vehicle_object = vehicles_get(vehicle_object_index);
   vehicle_kind = vehicle_get_type((long)vehicle_object_index);
   if (((vehicle_kind == 5) && ((bool)(vehicle_object->vehicle.flags >> 7 & 1))) &&
-     (vehicle_object->vehicle.type_component.get_type_turret()->m_auto_control.target_object_index == deleted_object_index)) {
-    vehicle_object->vehicle.type_component.get_type_turret()->m_auto_control.target_object_index = 0xffffffff;
+     (vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index == deleted_object_index)) {
+    vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index = 0xffffffff;
   }
   return;
 }
@@ -374,29 +374,29 @@ bool vehicle_about_to_detonate_near_any_player(long * vehicle_index)
     }
     return false;
 }
-// @address 0x37d088 ?init_auto_turret@c_vehicle_type_turret@@QAA_NJJMMMJ@Z
-bool c_vehicle_type_turret::init_auto_turret(long object_index, long trigger, float minimum_range, float maximum_range, float angle, long owner_index)
+// @address 0x37d088 ?init@c_vehicle_auto_turret@@QAA_NJJMMMJ@Z
+bool c_vehicle_auto_turret::init(long vehicle_index, long volume_index, float minimum_range, float alternate_range, float alternate_time, long owner_index)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(object_index);
+    vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
     const float zero = 0.0f;
-    this->m_auto_control.damage_owner_valid = false;
-    this->m_auto_control.damage_owner = *damage_owner_unknown();
-    this->m_min_range = zero;
-    this->m_alt_range = zero;
-    this->m_auto_control.target_object_index = -1;
-    this->m_alt_time = zero;
-    this->m_auto_control.target_time = -1;
-    this->m_auto_control.minimum_range_start_time = -1;
-    this->m_auto_control.target_lost_time = -1;
-    this->m_volume_index = trigger;
-    if (trigger != -1) {
-        this->m_min_range = minimum_range <= zero ? zero : minimum_range;
-        this->m_alt_range = maximum_range;
-        this->m_alt_time = angle;
+    m_damage_owner_valid = false;
+    m_damage_owner = *damage_owner_unknown();
+    m_min_range = zero;
+    m_alt_range = zero;
+    m_target_index = -1;
+    m_alt_time = zero;
+    m_target_time = -1;
+    m_range_time = -1;
+    m_lost_time = -1;
+    m_volume_index = volume_index;
+    if (volume_index != -1) {
+        m_min_range = minimum_range <= zero ? zero : minimum_range;
+        m_alt_range = alternate_range;
+        m_alt_time = alternate_time;
     }
     if (owner_index != -1) {
-        damage_compute_damage_owner_from_object_index(owner_index, &this->m_auto_control.damage_owner);
-        this->m_auto_control.damage_owner_valid = true;
+        damage_compute_damage_owner_from_object_index(owner_index, &m_damage_owner);
+        m_damage_owner_valid = true;
     }
     vehicle->vehicle.auto_aiming_vector = vehicle->object.forward;
     return true;
@@ -407,9 +407,9 @@ void vehicle_set_auto_turret(long object_index, long trigger, float minimum_rang
     if (object_index != NONE) {
         bool result = false;
         vehicle_datum *object = vehicles_get(object_index);
-        c_vehicle_type_turret *storage = (c_vehicle_type_turret *)vehicle_get_auto_control(&object->vehicle.type_component, object_index);
-        if (storage != 0)
-            result = storage->init_auto_turret(object_index, trigger, minimum_range, maximum_range, angle, owner_index);
+        c_vehicle_auto_turret *auto_turret = object->vehicle.type_component.get_auto_turret(object_index);
+        if (auto_turret != 0)
+            result = auto_turret->init(object_index, trigger, minimum_range, maximum_range, angle, owner_index);
         if (result) {
             object->vehicle.flags |= 0x80;
             unit_set_actively_controlled(object_index, true);
@@ -775,7 +775,7 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
         for (long index = 0; index < 3; ++index)
         {
             short id[2];
-            const c_animation_id *found = (const c_animation_id *)animation_manager_find_acceleration_overlay_id(
+            const c_animation_id *found = (const c_animation_id *)find_acceleration_axis_animation(
                 id, manager, index);
             vehicle->vehicle.acceleration_animation_id[index] = *found;
         }

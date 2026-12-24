@@ -18,7 +18,7 @@ extern "C" s_user_interface_string_parser k_user_interface_string_parsers[127];
 bool online_user_get_gamertag(long controller_index, c_static_wchar_string<16> *gamertag);
 bool string_contains_special_characters(const wchar_t *string);
 bool user_interface_parse_string(long user_index, wchar_t *string, long buffer_size);
-extern "C" void parse_player_gamertag_string();
+extern "C" void network_leaderboard_add_users();
 extern "C" bool parse_xml_lobby_multiplayer_map(long user_index, wchar_t *output, unsigned long capacity);
 
 // Data defined in tu/interfacelibxbox/user_interface_text.cpp that other units use.

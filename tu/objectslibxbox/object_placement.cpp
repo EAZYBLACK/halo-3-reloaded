@@ -513,8 +513,8 @@ extern "C" {
 signed char g_object_placement_sky_objects_enabled;
 }
 
-// @address 0x347880 object_placement_deactivate_zone_object
-extern "C" void object_placement_deactivate_zone_object(int object_index)
+// @address 0x347880 object_placement_deactivate_on_zone_set_switch
+extern "C" void object_placement_deactivate_on_zone_set_switch(int object_index)
 {
     object_datum *object = (object_datum *)object_get(object_index);
     bool should_remain = object->name_index != -1 ||
@@ -669,7 +669,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
                         }
                     }
                     else if (!valid)
-                        object_placement_deactivate_zone_object(index);
+                        object_placement_deactivate_on_zone_set_switch(index);
                 }
             }
         }
@@ -863,7 +863,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                 game_globals_storage *globals = game_globals;
                 c_map_variant *map_variant = &globals->options.map_variant;
                 if (map_variant_is_valid((const s_map_variant_validation *)map_variant) && !globals->options.map_variant.m_built_in) {
-                    long index = map_variant->get_object_index(type, scenario_index);
+                    long index = map_variant->get_scenario_object_reserved_map_variant_index(type, scenario_index);
                     s_variant_object_datum variant_object;
                     map_variant->get_variant_object_datum(index, &variant_object);
                     if (variant_object.flags.test(_variant_object_placement_edited_bit))
@@ -948,7 +948,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
             game_globals_storage *globals = game_globals;
             c_map_variant *map_variant = &globals->options.map_variant;
             if (map_variant_is_valid((const s_map_variant_validation *)map_variant) && !globals->options.map_variant.m_built_in) {
-                long index = map_variant->get_object_index(type, scenario_index);
+                long index = map_variant->get_scenario_object_reserved_map_variant_index(type, scenario_index);
                 if (index != -1) {
                     const s_variant_object_datum *variant_object = 0;
                     if (index >= 0 && index < 640)

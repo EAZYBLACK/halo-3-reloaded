@@ -35,7 +35,7 @@ struct s_geometry_sample;
 extern "C" void cinematic_sh_lighting_interface_apply_cinematic_lighting(long object_index, render_lighting *lighting);
 extern "C" bool lights_prepare_for_object_static_new(long object_index, bool flag, s_geometry_sample *sample, long unused);
 extern "C" void object_refresh_lighting(long cached_index, long object_index, float value);
-extern "C" void render_object_compute_fade(long object_index, float distance, unsigned char *fade);
+extern "C" void visibility_render_objects_compute_lod_transparency(long object_index, float distance, unsigned char *fade);
 
 // Data defined in tu/graphicslibxbox/render_objects_static_lighting.cpp that other units use.
 

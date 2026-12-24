@@ -5,7 +5,7 @@
 // Legacy storage declarations shared with the director implementation.
 #include "cutscene/cinematic_new_globals_types.h"
 extern "C" {
-bool players_is_player_local(long player_index);
+bool player_is_film_recorder(long player_index);
 }
 
 

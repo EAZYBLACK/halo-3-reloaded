@@ -36,8 +36,8 @@ struct s_damage_owner {
     void set(long s,long p,long t) { *this = {s,p,t}; }
 };
 const s_damage_owner k_damage_owner_unknown{-1,-1,-1};
-struct s_vehicle_auto_control { bool damage_owner_valid; s_damage_owner damage_owner; } control;
-auto vehicle_get_auto_control(int, long) { return &control; }
+struct c_vehicle_auto_turret { bool m_damage_owner_valid; s_damage_owner m_damage_owner; } auto_turret;
+struct c_vehicle_type_component { c_vehicle_auto_turret *get_auto_turret(long) { return &auto_turret; } };
 struct physics_state {
     int mode;
     bool immune;
@@ -54,7 +54,7 @@ struct object_datum {
     long parent;
     e_object_type object_type;
     int collision_damage_scale;
-    struct { int type_state; } vehicle;
+    struct { c_vehicle_type_component type_component; } vehicle;
     struct { long motion_control_unit_index, actor_index, player_index, team, special_death_type, weapon_control_unit_index;
              unsigned unit_flags;
              float boost_time, boost_dead_time; short parent_seat_index; } unit;
@@ -178,7 +178,7 @@ bool game_team_is_enemy(int,int) { assert(false); return false; }
 float game_difficulty_get_value_by_difficulty(int,int) { assert(false); return 0; }
 bool edited;
 bool game_engine_is_object_being_edited(long,long *) { return edited; }
-extern "C" float damage_compute_amount(s_damage_data *,const s_damage_effect_definition *,
+extern "C" float compute_total_damage(s_damage_data *,const s_damage_effect_definition *,
                                        const damage_definition *,long,bool *);
 float computed_amount;
 int submissions, stuns;
@@ -192,7 +192,7 @@ void damage_data_new(s_damage_data *d,long id) {
 void object_cause_damage(s_damage_data *d,long id,int,int,int,void *) {
     assert(id == 0);
     bool scaled = true;
-    computed_amount = damage_compute_amount(d,&effect,&effect.damage,id,&scaled);
+    computed_amount = compute_total_damage(d,&effect,&effect.damage,id,&scaled);
     assert(!scaled);
     captured = *d;
     ++submissions;
@@ -238,7 +238,7 @@ void setup() {
     objects[1].unit.motion_control_unit_index = 2;
     objects[1].damage_owner = {10,11,12};
     objects[2].unit.player_index = 42;
-    control = {false,{90,91,92}};
+    auto_turret = {false,{90,91,92}};
     predicted = distributed = edited = boarding = false;
     data.options.game_mode = 2;
 }
@@ -377,9 +377,9 @@ void attribution() {
     setup();
     assert(hit(4) && captured.owner.player_index == 42 && captured.owner.object_index == 2);
     assert(captured.collision_damage_object_index == 1);
-    control.damage_owner_valid = true;
+    auto_turret.m_damage_owner_valid = true;
     assert(hit(4) && captured.owner.object_index == 90 && captured.owner.player_index == 91);
-    control.damage_owner_valid = false;
+    auto_turret.m_damage_owner_valid = false;
     objects[1].unit.motion_control_unit_index = NONE;
     assert(hit(4) && captured.owner.object_index == 10);
     objects[1].unit.actor_index = 8;

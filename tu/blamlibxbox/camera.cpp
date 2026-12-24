@@ -20,8 +20,8 @@ static __forceinline long camera_responding_gate_field_64(c_gui_screen_widget *s
 }
 
 
-// @address 0x13a5c8 ?camera_responding_gate@@YAEW4e_controller_index@@@Z
-unsigned char camera_responding_gate(e_controller_index controller_index)
+// @address 0x13a5c8 ?camera_input_inhibited@@YAEW4e_controller_index@@@Z
+unsigned char camera_input_inhibited(e_controller_index controller_index)
 {
     c_gui_screen_widget *responding_screen = g_window_manager.get_responding_screen(controller_index, 0);
     c_gui_screen_widget *named_screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x10081);

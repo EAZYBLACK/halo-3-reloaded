@@ -251,7 +251,7 @@ static bool test_checkpoint_arrays()
     CHECK(!saved.contains((s_data_array *)((size_t)arrays + k_game_state_file_size - sizeof(s_data_array) + 1)));
     for (unsigned i = 0; i < 512; ++i) {
         owners[i].expected = &arrays[i];
-        data_initialize_header(&arrays[i], "slot", 1, 4, 0, &owners[i], (char *)&arrays[i + 1]);
+        data_initialize_disconnected(&arrays[i], "slot", 1, 4, 0, &owners[i], (char *)&arrays[i + 1]);
     }
     CHECK(saved.count == 512);
     for (int pass = 0; pass < 2; ++pass) {
@@ -268,8 +268,8 @@ static bool test_checkpoint_arrays()
     }
     saved.restore();
     CHECK(!saved.count && !previous.releases && !arrays[0].allocator);
-    data_initialize_header(arrays, "old", 1, 4, 0, &previous, (char *)(arrays + 1));
-    data_initialize_header(arrays, "new", 1, 4, 0, &owners[0], (char *)(arrays + 1));
+    data_initialize_disconnected(arrays, "old", 1, 4, 0, &previous, (char *)(arrays + 1));
+    data_initialize_disconnected(arrays, "new", 1, 4, 0, &owners[0], (char *)(arrays + 1));
     arrays[0].allocator = &previous;
     saved.restore();
     CHECK(saved.count == 1 && arrays[0].allocator == &owners[0]);

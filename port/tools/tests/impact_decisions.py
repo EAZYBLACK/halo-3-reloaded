@@ -7,9 +7,9 @@ from source_fixture import ROOT, run_cli
 FUNCTIONS = {
     "blamlibxbox/havok_component.cpp": ("c_havok_component::calculate_impulse",),
     "objectslibxbox/units.cpp": ("unit_compute_boost_fraction",),
-    "objectslibxbox/damage.cpp": ("damage_compute_amount",),
+    "objectslibxbox/damage.cpp": ("compute_total_damage",),
     "objectslibxbox/damage_owner.cpp": (
-        "try_get_vehicle_auto_control_damage_owner", "damage_owner_get_object_owner",
+        "try_get_auto_turret_damage_owner", "damage_owner_get_object_owner",
         "damage_compute_damage_owner_from_object_index",
     ),
     "blamlibxbox/havok_collision_damage.cpp": (

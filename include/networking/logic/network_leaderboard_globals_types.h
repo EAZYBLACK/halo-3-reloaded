@@ -7,7 +7,7 @@
 
 struct s_network_leaderboard_write_slot { long state; long value; };
 
-// Query initialization uses this alternate view of each user record (see parse_player_gamertag_string in
+// Query initialization uses this alternate view of each user record (see network_leaderboard_add_users in
 // user_interface_text.cpp). On 64-bit, c_http_stored_buffer_downloader<128> grows due to 8-byte pointers, so
 // s_leaderboard_user::query_downloader_storage must match its exact end offset to prevent users[i] from overflowing
 // into users[i+1] and breaking multi-player Live stats / Matchmaking playlist loading.

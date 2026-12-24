@@ -910,7 +910,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     window_count = count;
     window_index = index;
     view_index = controller;
-    controller_index = user_interface_controller_get_rumble_enabled(view_index);
+    controller_index = controller_index_from_user_index(view_index);
     camera_settings = &g_player_view_camera_settings[user];
 }
 // @address 0x17ad80 ?setup_camera_fx_parameters@c_player_view@@QAAXM@Z

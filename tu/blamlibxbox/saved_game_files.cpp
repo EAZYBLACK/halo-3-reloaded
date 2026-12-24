@@ -324,7 +324,7 @@ void (*g_game_state_after_load_handlers[27])(long) =
     main_time_restore,
     object_broaphase_load_from_game_state,
     game_state_after_load_proc_empty,
-    (void (*)(long))game_options_validate_active_variants,
+    (void (*)(long))game_options_validate_for_saved_game,
     (void (*)(long))director_reset_all_directors,
     havok_load_from_game_state,
     game_state_after_load_proc_empty,
@@ -628,7 +628,7 @@ extern "C" long saved_game_files_delete(
     task.done = done;
     task.content_item_index = content_item_index;
     return ::async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&task, _async_category_saved_games,
-        saved_game_files_delete_content_item_callback, done, true);
+        saved_game_files_delete_callback, done, true);
 }
 
 
@@ -652,8 +652,8 @@ extern "C" long saved_game_files_update_metadata(long catalogue_index, long cont
 }
 
 
-// @address 0x1fa8c0 saved_game_files_delete_content_item_callback
-extern "C" e_async_completion saved_game_files_delete_content_item_callback(s_async_task *task)
+// @address 0x1fa8c0 saved_game_files_delete_callback
+extern "C" e_async_completion saved_game_files_delete_callback(s_async_task *task)
 {
     s_catalogue_async_task *delete_task = (s_catalogue_async_task *)task;
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[delete_task->catalogue_index];
@@ -863,7 +863,7 @@ extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, co
     int result = 0;
     unsigned long error;
     if (file_open(reference, 3, &error)) {
-        result = ((int (*)(s_file_reference *, const s_saved_game_item_metadata_packed *, int, int))saved_game_write_metadata_to_open_file)(
+        result = ((int (*)(s_file_reference *, const s_saved_game_item_metadata_packed *, int, int))saved_game_write_metadata_to_open_file_internal)(
             reference, metadata, file_type, 1);
         file_close(reference);
     }
@@ -1438,7 +1438,7 @@ long saved_game_files_get_personal_storage_content_item(e_controller_index contr
         c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
         const wchar_t *display_name = controller->get_display_name();
-        result = catalogue->try_and_get_item_by_type_and_display_name(display_name);
+        result = catalogue->content_item_try_and_get_personal_storage_item(display_name);
         if (result == -1 && create)
             result = content_catalogue_content_item_create(catalogue, display_name, 0, 2, 1, 0xa00000, true);
     }
@@ -1497,8 +1497,8 @@ bool saved_game_read_metadata_from_open_file_internal(s_file_reference *referenc
 }
 
 
-// @address 0x1faeb8 saved_game_write_metadata_to_open_file
-extern "C" int saved_game_write_metadata_to_open_file(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type)
+// @address 0x1faeb8 saved_game_write_metadata_to_open_file_internal
+extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type)
 {
     int result = 0;
     char buffer[0x240];
@@ -2007,7 +2007,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
     long index;
     {
         c_saved_game_scope_lock lock;
-        if (catalogue->try_and_get_personal_storage_item(metadata.display_name, (e_content_item_status)content) != -1)
+        if (catalogue->find_content_item_index_from_name_and_type(metadata.display_name, content) != -1)
             return 2;
         index = content_catalogue_content_item_create(catalogue, metadata.display_name, label, content, false, 0, true);
     }
@@ -3073,7 +3073,7 @@ extern "C" e_async_completion saved_game_files_create_callback(s_async_task *tas
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[create_task->controller_index];
         s_file_reference file;
         long content_item_index;
-        if (saved_game_files_create_content_item_file(create_task->controller_index, content_type, (const wchar_t *)create_task->path, file_name,
+        if (saved_game_files_create_saved_game_file_reference(create_task->controller_index, content_type, (const wchar_t *)create_task->path, file_name,
             &file, &content_item_index) &&
             content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
             if (::file_create(&file))
@@ -3105,7 +3105,7 @@ extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_sav
                 if ((unsigned long)content_type <= (unsigned long)_game_content_type_shot) {
                     const char *file_name = (const char *)::saved_game_files_get_saved_game_file_name((e_saved_game_file_type)metadata->file_type);
                     saved_game_files_uniquify_name(controller_index, file_type, metadata->display_name, 16);
-                    if (saved_game_files_create_content_item_file(task->controller_index, content_type, task->metadata->display_name, file_name,
+                    if (saved_game_files_create_saved_game_file_reference(task->controller_index, content_type, task->metadata->display_name, file_name,
                         task->destination, &task->content_item_index) &&
                         task->content_item_index != -1) {
                         success = true;
@@ -3659,8 +3659,8 @@ e_async_completion saved_game_files_copy_file_into_content_item_callback(s_async
 }
 
 
-// @address 0x1f8488 saved_game_files_create_content_item_file
-extern "C" bool saved_game_files_create_content_item_file(long controller_index, e_game_content_type content_type,
+// @address 0x1f8488 saved_game_files_create_saved_game_file_reference
+extern "C" bool saved_game_files_create_saved_game_file_reference(long controller_index, e_game_content_type content_type,
     const wchar_t *display_name, const char *file_name, s_file_reference *reference, long *out_content_item_index)
 {
     long content_item_index = -1;
@@ -3756,7 +3756,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
         if (content_catalogue_has_storage_device(catalogue))
         {
             saved_game_files_uniquify_name(controller_index, 13, task->display_name, 16);
-            if (saved_game_files_create_content_item_file(task->controller_index, _game_content_type_shot, task->display_name,
+            if (saved_game_files_create_saved_game_file_reference(task->controller_index, _game_content_type_shot, task->display_name,
                 (const char *)::saved_game_files_get_saved_game_file_name(_saved_game_file_type_shot), task->file, task->content_item_index) &&
                     *task->content_item_index != -1 &&
                 content_catalogue_content_item_mount(catalogue, *task->content_item_index, true) &&
@@ -3807,7 +3807,7 @@ bool saved_game_files_create_personal_storage_file_reference(
     if (!saved_game_files_controller_can_persist((long)p0) || !p1 || !p2 || !p3)
         return false;
     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[p0];
-    long content_item_index = catalogue->try_and_get_item_by_type_and_display_name(p1);
+    long content_item_index = catalogue->content_item_try_and_get_personal_storage_item(p1);
     bool success = false;
     if (content_item_index == -1 && p5)
         content_item_index = content_catalogue_content_item_create(catalogue, p1, 0, 2, 1, 0xa00000, true);

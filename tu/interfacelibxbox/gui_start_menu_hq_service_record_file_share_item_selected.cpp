@@ -610,7 +610,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recomm
 // @address 0x52230 ??_7c_load_screenshots_file_share_previewer_screen_message@@6B@
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
 // @address 0x1f88a8 ?saved_game_file_type_to_game_content_type@@YA?AW4e_game_content_type@@W4e_saved_game_file_type@@@Z
-// @address 0x295638 ?try_and_get_personal_storage_item@c_content_catalogue@@QAAJPB_WW4e_content_item_status@@@Z
+// @address 0x295638 ?find_content_item_index_from_name_and_type@c_content_catalogue@@QAAJPB_WW4e_game_content_type@@@Z
 
 // @address 0x3d2738 ?update@c_online_files_deleter@@QAAXXZ
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
@@ -685,7 +685,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
         bool exists = false;
         if (type != _game_content_type_none)
             exists = content_catalogues().catalogues[controller]
-                         .try_and_get_personal_storage_item(screen->m_new_name, (e_content_item_status)type) != -1;
+                         .find_content_item_index_from_name_and_type(screen->m_new_name, type) != -1;
         if (exists)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);

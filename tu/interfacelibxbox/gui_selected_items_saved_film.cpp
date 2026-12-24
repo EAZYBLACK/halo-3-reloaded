@@ -10,7 +10,7 @@
 // @address 0x1cfd40 ?set@?$c_static_wchar_string@$0EAA@@@QAAXPB_W@Z
 // @address 0x94f90 ?simple_yield_function@@YA_NPAVc_synchronized_long@@@Z
 // @address 0x9a3c0 ?ustrnzcpy@@YAPA_WPA_WPB_WJ@Z
-// @address 0x5081f8 ?get_variants@c_gui_saved_film_selected_item@@QBA_NPAXPAVc_game_variant@@PAVc_map_variant@@@Z
+// @address 0x5081f8 ?get_film_details@c_gui_saved_film_selected_item@@QBA_NPAUgame_options@@PAJ1@Z
 // @address 0x5083e8 ?get_file_path@c_gui_saved_film_selected_item@@UBA_NPADJ@Z
 // @address 0x508420 ?initialize@c_gui_saved_film_category_datasource@@UAA_NJ@Z
 // @address 0x5085b0 ?add_category@c_gui_saved_film_category_datasource@@AAAXJJW4e_saved_film_category@@J@Z
@@ -62,7 +62,7 @@
 #include "saved_games/saved_game_item_metadata_packed.h"
 #include "saved_games/saved_film_recording_types.h"
 #include "multithreading/synchronized_value.h"
-// match: 0x5081f8: get_variants was tuned against non-initializing workspace flags.
+// match: 0x5081f8: get_film_details was tuned against non-initializing workspace flags.
 // Keep this unit's flag parameters and fields on one private type until that function is re-matched.
 
 struct s_saved_film_workspace {
@@ -147,7 +147,7 @@ c_gui_saved_film_selected_item::c_gui_saved_film_selected_item(const s_saved_gam
     memcpy(&file_reference, reference, offsetof(s_file_reference, handle));
 }
 
-bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_game_variant * _sym_p2, class c_map_variant * _sym_p3) const
+bool c_gui_saved_film_selected_item::get_film_details(game_options *options, long *length_in_ticks, long *snippet_start_tick) const
 {
     bool result = false;
     s_saved_film_workspace work;
@@ -161,7 +161,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
             internal_async_yield_until_done(&work.builtin_complete, simple_yield_function, 0, 0, 0, 0);
             if (work.builtin_success.peek() == 1) {
                 work.invalid = false;
-                if (blf_saved_film_copy_to_and_validate(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
+                if (blf_saved_film_copy_to_and_validate(&work.film, options, length_in_ticks, snippet_start_tick, &work.invalid))
                     result = true;
             }
         }
@@ -177,7 +177,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
                 internal_async_yield_until_done(&work.saved_complete, simple_yield_function, 0, 0, 0, 0);
                 if (work.saved_success.peek() == 1) {
                     work.invalid = false;
-                    if (blf_saved_film_copy_to_and_validate(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
+                    if (blf_saved_film_copy_to_and_validate(&work.film, options, length_in_ticks, snippet_start_tick, &work.invalid))
                         result = true;
                 }
             }

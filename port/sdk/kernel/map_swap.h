@@ -6,7 +6,7 @@
 //
 //   header reads   A ReadFile of exactly 0x3000 bytes at file offset 0 that yields a big-endian s_cache_file_header
 //                  ('head' / 'foot' in disk order) is converted to host order in the caller's buffer
-//                  (port_cache_swap_header): cache_files_windows_read_header, game_state_read_from_file (the d:\maps
+//                  (port_cache_swap_header): cache_files_windows_read_header, cached_map_file_read_header (the d:\maps
 //                  files and the utility-drive copies alike).
 //   header writes  A WriteFile of exactly 0x3000 bytes at offset 0 of a host-order header writes it in disk order
 //                  (from a scratch copy; the caller's buffer is untouched): the utility-drive map copy

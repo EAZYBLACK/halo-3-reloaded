@@ -459,7 +459,7 @@ static __forceinline bool gui_pregame_setup_manager_is_everyone_online_enabled()
 // @address 0x4ba0b0 ?set_default_privacy@c_gui_pregame_setup_manager@@CAXW4e_gui_game_mode@@_N@Z
 void c_gui_pregame_setup_manager::set_default_privacy(e_gui_game_mode, bool is_new_session)
 {
-    bool everyone_online = gui_pregame_setup_manager_is_everyone_online_enabled() && online_local_xuid_is_online_enabled();
+    bool everyone_online = gui_pregame_setup_manager_is_everyone_online_enabled() && online_is_connected_to_live();
     int mode = 4;
     if (is_new_session) {
         if (everyone_online) mode = global_preferences_get_xbox_live_private_privacy_setting();
@@ -630,7 +630,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             valid = valid && (custom->selection1 == -1 || (custom->selection1 >= 0 && custom->selection1 < 3));
         valid = valid && map_variant_is_valid((const s_map_variant_validation *)custom->map_variant_data);
         if (!valid) {
-            if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_slayer) > 0)
+            if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_slayer) > 0)
                 game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &request_setup.custom().variant);
             else
                 build_default_game_variant(&request_setup.custom().variant, _game_engine_slayer);
@@ -648,15 +648,15 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             custom = &request_setup.custom();
         }
         user_interface_set_desired_multiplayer_mode(_network_session_class_system_link);
-        if (!user_interface_squad_set_game_variant_with_verify(&custom->variant)) {
+        if (!user_interface_squad_set_game_variant(&custom->variant)) {
             variant.m_game_engine_index = 0;
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
-            if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_slayer) > 0)
+            if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_slayer) > 0)
                 game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &variant);
             else
                 build_default_game_variant(&variant, _game_engine_slayer);
-            user_interface_squad_set_game_variant_with_verify(&variant);
+            user_interface_squad_set_game_variant(&variant);
         }
         if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)custom->map_variant_data)) {
             new (options_buffer.map_variant_space) c_map_variant();
@@ -723,13 +723,13 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             ((c_map_variant *)options_buffer.map_variant_space)->create_default((e_map_id)map);
             user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)options_buffer.map_variant_space);
         }
-        if (c_gui_game_variant_selected_item::get_game_engine_item_count(_game_engine_sandbox) > 0) {
+        if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_sandbox) > 0) {
             game_engine_tag_defined_variant_get_built_in_variant(_game_engine_sandbox, 0, &variant);
-            user_interface_squad_set_game_variant_with_verify(&variant);
+            user_interface_squad_set_game_variant(&variant);
         }
         else {
             build_default_game_variant(&variant, _game_engine_sandbox);
-            user_interface_squad_set_game_variant_with_verify(&variant);
+            user_interface_squad_set_game_variant(&variant);
         }
         break;
     }
@@ -806,8 +806,8 @@ bool user_interface_networking_enter_pregame_location(long game_mode)
     bool is_new_session = false;
     if (!user_interface_squad_exists())
     {
-        success = user_interface_squad_restart(
-            gui_pregame_setup_manager_is_everyone_online_enabled() && online_local_xuid_is_online_enabled() ? 2 : 0);
+        success = user_interface_create_new_squad(
+            gui_pregame_setup_manager_is_everyone_online_enabled() && online_is_connected_to_live() ? 2 : 0);
         is_new_session = true;
     }
     if (success)
@@ -1031,7 +1031,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         {
             if (game_engine_variant_is_valid(&game_variant))
             {
-                if (user_interface_squad_set_game_variant_with_verify(&game_variant))
+                if (user_interface_squad_set_game_variant(&game_variant))
                 {
                     setup.custom() = last_setup->multiplayer;
                     setup_changed = true;
@@ -1062,7 +1062,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         switch (((const c_gui_network_mode_selected_item *)selected_item)->m_choice)
         {
         case _network_mode_choice_xbox_live_advertise_anyone:
-            if (gui_pregame_setup_manager_any_online_user() && !online_local_xuid_is_online_enabled())
+            if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
                 g_gui_error_manager.post_error(0x20067, controller_index, false);
                 parent_screen_index = -1;
@@ -1072,7 +1072,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             parent_screen_index = -1;
             break;
         case _network_mode_choice_xbox_live_advertise_friends:
-            if (gui_pregame_setup_manager_any_online_user() && !online_local_xuid_is_online_enabled())
+            if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
                 g_gui_error_manager.post_error(0x20067, controller_index, false);
                 parent_screen_index = -1;
@@ -1082,7 +1082,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             parent_screen_index = -1;
             break;
         case _network_mode_choice_xbox_live_advertise_invite_only:
-            if (gui_pregame_setup_manager_any_online_user() && !online_local_xuid_is_online_enabled())
+            if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
                 g_gui_error_manager.post_error(0x20067, controller_index, false);
                 parent_screen_index = -1;
@@ -1151,8 +1151,8 @@ void c_gui_pregame_setup_manager::set_selected_item(
         setup.theater() = last_setup->theater;
         setup_changed = true;
         if (((const c_gui_saved_film_selected_item *)selected_item)
-                ->get_variants(&setup.theater().options, (c_game_variant *)&setup.theater().game_engine_index,
-                    (c_map_variant *)&setup.theater().game_variant_index))
+                ->get_film_details(&setup.theater().options, &setup.theater().game_engine_index,
+                    &setup.theater().game_variant_index))
         {
             setup.theater().location = calls->get_location();
             controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.theater().owner);
@@ -1174,7 +1174,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 network_squad_session_set_saved_film_game_options(setup.theater().game_engine_index, setup.theater().game_variant_index, &setup.theater().options);
                 if (setup.theater().options.campaign_id == -1)
                 {
-                    user_interface_squad_set_game_variant_with_verify(&setup.theater().options.multiplayer_variant);
+                    user_interface_squad_set_game_variant(&setup.theater().options.multiplayer_variant);
                     // TU2 (12070) 0x4b9468: a map variant that fails verification now fails the film.
                     if (setup.theater().options.map_variant.m_map_id != _map_id_none)
                     {

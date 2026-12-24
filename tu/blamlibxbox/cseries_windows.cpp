@@ -31,8 +31,8 @@ void system_memory_information_get(s_system_memory_information *information)
 }
 
 
-// @address 0x1f4b10 main_get_crash_report_reference
-extern "C" bool main_get_crash_report_reference(long unused, s_file_reference *reference)
+// @address 0x1f4b10 upload_screenshot_start
+extern "C" bool upload_screenshot_start(long unused, s_file_reference *reference)
 {
     c_main_crash_report_path crash_report_path;
 

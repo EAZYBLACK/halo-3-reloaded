@@ -363,7 +363,7 @@ bool user_interface_networking_set_closed(bool closed)
     bool result = false;
     c_network_session *session = 0;
     if (network_life_cycle_in_squad_session(&session)) {
-        network_squad_session_set_privacy_mode(session, -1, -1, closed != 0, -1);
+        network_session_set_privacy_details(session, -1, -1, closed != 0, -1);
         result = true;
     }
     return result;
@@ -755,7 +755,7 @@ static __forceinline bool uinl_advert_session_established(c_network_session *ses
         c_network_session *session = 0; \
         result = false; \
         if (uinl_advert_life_cycle_in_squad_session(&session) && uinl_advert_session_established(session)) { \
-            network_squad_session_set_privacy_mode(session, privacy, -1, -1, -1); \
+            network_session_set_privacy_details(session, privacy, -1, -1, -1); \
             result = true; \
         } \
     } while (0)

@@ -2665,8 +2665,8 @@ extern "C" float vehicle_charge_get_min_weapon_range(long actor_index)
     return range;
 }
 
-// @address 0x549de8 behavior_vehicle_charge_activate_with_duration
-bool behavior_vehicle_charge_activate_with_duration(long actor_index, c_behavior_state *state)
+// @address 0x549de8 behavior_vehicle_charge_activate
+bool behavior_vehicle_charge_activate(long actor_index, c_behavior_state *state)
 {
     bool result = false;
     vehicle_charge_activate_data *data = (vehicle_charge_activate_data *)state;
@@ -13274,8 +13274,8 @@ extern "C" short behavior_perimeter_next(long actor_index, c_behavior_state *sta
 }
 // @rdata 0x82022e18
 static const float behavior_perimeter_minimum_distance = 0.1f;
-// @address 0x563478 behavior_perimeter_update
-extern "C" bool behavior_perimeter_update(long actor_index, c_behavior_state *state)
+// @address 0x563478 behavior_perimeter_perform
+extern "C" bool behavior_perimeter_perform(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     prop_ref_datum *target = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
@@ -16708,7 +16708,7 @@ Behavior_impulse unassailable_enemy_grenade_impulse = Behavior_impulse(37, 0x3ff
 
 // @address 0x7e5da0 ?perimeter_behavior@@3VPrimitive_behavior@@A
 Primitive_behavior perimeter_behavior = Primitive_behavior(38, 0x3ff007ff, behavior_perimeter_get_desire,
-    behavior_perimeter_next, behavior_perimeter_activate, 0, -1, behavior_perimeter_update,
+    behavior_perimeter_next, behavior_perimeter_activate, 0, -1, behavior_perimeter_perform,
     behavior_perimeter_control);
 
 // @address 0x7e43ac ?shield_depleted_berserk_impulse@@3VBehavior_impulse@@A
@@ -16994,7 +16994,7 @@ Primitive_behavior vehicle_fight_behavior = Primitive_behavior(107, 0x3ff00b80,
 // @address 0x7e46b0 ?vehicle_charge_behavior@@3VPrimitive_behavior@@A
 Primitive_behavior vehicle_charge_behavior = Primitive_behavior(109, 0x3ff00bc0,
     behavior_vehicle_charge_get_desire, behavior_vehicle_charge_next,
-    behavior_vehicle_charge_activate_with_duration, behavior_vehicle_charge_deactivate, -1,
+    behavior_vehicle_charge_activate, behavior_vehicle_charge_deactivate, -1,
     behavior_vehicle_charge_perform, behavior_vehicle_charge_control);
 
 // @address 0x7e4660 ?vehicle_ram_behavior@@3VPrimitive_behavior@@A

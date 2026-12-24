@@ -214,7 +214,7 @@ void *data_new_disconnected(const char *name, long maximum_count, long size, lon
     void *data = allocator->allocate((((maximum_count + 31) >> 5) + 21) << 2, name);
 #endif
     if (data != 0)
-        data_initialize_header((s_data_array *)data, name, maximum_count, size, 0, allocator, (char *)data + sizeof(s_data_array));
+        data_initialize_disconnected((s_data_array *)data, name, maximum_count, size, 0, allocator, (char *)data + sizeof(s_data_array));
     return data;
 }
 
@@ -239,7 +239,7 @@ void data_initialize(s_data_array *data, const char *name, long maximum_count, l
 {
     char *storage = data_align_storage(data, alignment_bits);
     char *end = storage + maximum_count * size;
-    data_initialize_header(data, name, maximum_count, size, alignment_bits, allocator, end);
+    data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocator, end);
     data->data = storage;
     data->data_offset = storage - (char *)data;
     data->flags &= ~2;
@@ -372,8 +372,8 @@ long data_next_absolute_index(const s_data_array *data, long index)
     return result;
 }
 
-// @address 0x1fc828 data_initialize_header
-void data_initialize_header(s_data_array *data, const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator, char *end)
+// @address 0x1fc828 data_initialize_disconnected
+void data_initialize_disconnected(s_data_array *data, const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator, char *end)
 {
     memset(data, 0, sizeof(*data));
     csstrnzcpy(data->name, name, sizeof(data->name));

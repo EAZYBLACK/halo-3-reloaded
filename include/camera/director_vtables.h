@@ -38,7 +38,10 @@ public:
     virtual void handle_deleted_player(long player_index);
     virtual void handle_deleted_object(long object_index);
     virtual bool can_use_camera_mode(e_camera_mode) const { return true; }
-    bool set_camera_mode(e_camera_mode camera_mode, float blend, unsigned char force);
+    __forceinline bool set_camera_mode(e_camera_mode camera_mode, float blend) { return set_camera_mode_internal(camera_mode, blend, false); }
+    __forceinline bool force_set_camera_mode(e_camera_mode camera_mode, float blend) { return set_camera_mode_internal(camera_mode, blend, true); }
+private:
+    bool set_camera_mode_internal(e_camera_mode camera_mode, float blend, bool force);
 public:
     union {
         mutable s_camera_interface m_camera;

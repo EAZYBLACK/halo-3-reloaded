@@ -813,7 +813,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             // The draw converts its vertices to clip space in place.
             const float x = vertices[0].x, y = vertices[0].y;
 #endif
-            rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
+            rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
 #if !defined(_XBOX) || defined(__clang__)
             if ((render_data->flags & k_extended_palette) && global_game_globals &&
                 global_game_globals->rasterizer_globals_ref.index != NONE) {
@@ -837,7 +837,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                             vertices[i].u = vertices[i].v = 0.5f;
                             vertices[i].color = render_data->tint & swatch;
                         }
-                        rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
+                        rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
                     }
                 }
             }

@@ -1056,8 +1056,8 @@ void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *me
       mesh_part->object_info->shader_extern_info);
 }
 
-// @address 0x480cb8 render_objects_render_clipped_mesh_part
-extern "C" void render_objects_render_clipped_mesh_part(s_context_mesh_part *part, long p1, long p2, long entry_point)
+// @address 0x480cb8 render_object_context_mesh_part
+extern "C" void render_object_context_mesh_part(s_context_mesh_part *part, long p1, long p2, long entry_point)
 {
   render_model_definition *definition =
       (render_model_definition *)tag_get(0, part->object_info->definition_index);
@@ -1137,7 +1137,7 @@ extern "C" void render_objects_render_transparent_part(s_object_render_context *
   s_render_object_globals *globals = g_render_object_globals;
   lighting_interface_setup_object_lighting_for_entry_point(pass->lighting, 0, 5);
   rasterizer_set_shadow_stencil_ref(pass->model_alpha, 0, 1, 0);
-  render_objects_render_clipped_mesh_part(&globals->mesh_parts[part_index], 8, 4, 0);
+  render_object_context_mesh_part(&globals->mesh_parts[part_index], 8, 4, 0);
   if (g_render_static_lighting_active == 0)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
 }
@@ -1187,7 +1187,7 @@ extern "C" void object_renderer_render_object_context(long object_index, long en
         if ((part->flags & 8) != 0) {
           c_object_renderer::render_object_context_instances(part, (e_entry_point)entry_point, part->subpart_bitvector, context->parameters, p2);
         } else {
-          render_objects_render_clipped_mesh_part(part, entry_point, p2, first_part == 0);
+          render_object_context_mesh_part(part, entry_point, p2, first_part == 0);
           first_part = false;
         }
       }
@@ -2355,7 +2355,7 @@ void c_player_view::render()
         c_water_renderer::ripple_apply();
         c_water_renderer::ripple_slope();
     }
-    chud_draw_text_widgets(view_index);
+    chud_draw_turbulence(view_index);
     render_objects_screen_effect_settings screen_effect;
     screen_effect_sample(&camera->position, &rasterizer_camera.forward, &screen_effect, view_index);
     setup_camera_fx_parameters(screen_effect.channels[0]);
@@ -2461,7 +2461,7 @@ void c_player_view::render()
         render_lens_flares();
         submit_occlusion_tests(true, false);
         long hud_user_index = view_index;
-        if (chud_draw_damage_indicators(hud_user_index))
+        if (chud_generate_damage_flash_texture(hud_user_index))
         {
             rasterizer_setup_targets_static_lighting_alpha_blend(false, true);
             rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 1.0f, true);

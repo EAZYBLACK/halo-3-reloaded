@@ -1059,7 +1059,7 @@ bool first_person_weapon_adjust_light(long object_index, long marker_name, real_
         for (;;)
         {
             if (player_index != -1)
-                perspective = ((long)::director_get_perspective(player_index, perspective));
+                perspective = player_mapping_get_next_output_user(player_index, perspective);
             if (perspective == -1)
                 break;
             fpw_first_person *user = fpw_first_person_get(perspective);

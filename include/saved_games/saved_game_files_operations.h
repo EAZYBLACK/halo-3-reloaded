@@ -29,7 +29,7 @@ extern "C" long saved_game_files_read(long catalogue_index, long content_item_in
     c_synchronized_long *completion, c_synchronized_long *done);
 extern "C" long saved_game_files_write(long catalogue_index, long content_item_index, long file_type, const void *buffer,
     unsigned long size, c_synchronized_long *completion, void *done);
-extern "C" bool saved_game_files_create_content_item_file(long controller_index, e_game_content_type content_type,
+extern "C" bool saved_game_files_create_saved_game_file_reference(long controller_index, e_game_content_type content_type,
     const wchar_t *display_name, const char *file_name, s_file_reference *reference, long *out_content_item_index);
 extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out, unsigned int index, int value, const wchar_t *name,
     const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);

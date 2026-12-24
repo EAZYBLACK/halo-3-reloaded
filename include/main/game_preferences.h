@@ -2,12 +2,13 @@
 #define MAIN_GAME_PREFERENCES_H
 
 #include "interface/gui_network_session_advertisement_types.h"
+#include "game/game_types.h"
 
 // Functions defined in tu/blamlibxbox/game_preferences.cpp.
 
 long global_preferences_get_betrayal_count();
 void global_preferences_flush(void);
-bool global_preferences_get_last_game_setup(long mode);
+bool can_save_settings(e_game_engine_type game_engine_type);
 void global_preferences_init(void);
 
 class c_gui_pregame_setup_manager;

@@ -506,8 +506,8 @@ static const int k_reverb_target_stride =
     ((int)offsetof(sound_class_datum, gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
 static const int k_reverb_gain_stride =
     ((int)offsetof(sound_class_datum, desired_gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
-// @address 0x149660 sound_xaudio_xenon_update_reverb_levels
-extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
+// @address 0x149660 sound_classes_update
+extern "C" void sound_classes_update(float p0)
 {
     float tf30;
     tf30 = 0.0f;

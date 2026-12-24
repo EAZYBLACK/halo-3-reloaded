@@ -608,8 +608,8 @@ void *bink_alloc(unsigned int size) {
     return result;
 }
 
-// @address 0x492920 bink_playback_get_movie_path
-extern "C" bool bink_playback_get_movie_path(int movie, c_static_string<256> *name)
+// @address 0x492920 attract_mode_get_built_in_movie_path
+extern "C" bool attract_mode_get_built_in_movie_path(int movie, c_static_string<256> *name)
 {
     const char *movie_name;
     switch (movie) {
@@ -829,7 +829,7 @@ extern "C" void attract_mode_start(void)
         index = 0;
     g_bink_idle_movie_index = index;
     c_static_string<256> name;
-    if (bink_playback_get_movie_path(index, &name) && predict_bink_movie_fullpath(name.get_string(), -1, 30)) {
+    if (attract_mode_get_built_in_movie_path(index, &name) && predict_bink_movie_fullpath(name.get_string(), -1, 30)) {
         bink_prediction_update();
         bink_globals.runtime.playback_requested = 1;
         bink_playback_start_internal(30);

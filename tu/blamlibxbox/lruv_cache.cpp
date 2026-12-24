@@ -16,7 +16,7 @@
 // @address 0x297e40 ?lruv_cache_find_hole@@YA_NPAUs_lruv_cache@@JJPAUs_lruv_cache_hole@@PAJPA_N@Z
 // @address 0x298140 lruv_block_new_at_index_and_page
 // @address 0x2982d0 lruv_block_delete
-// @address 0x46c408 lruv_block_delete_internal
+// @address 0x46c408 hardware_cache_free_character
 
 #include <string.h>
 #include <ppcintrinsics.h>
@@ -437,7 +437,7 @@ extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool pu
 // @address 0x7dc538 g_rasterizer_text_glyph_cache
 // @address 0x95fe50 g_font_globals
 
-extern "C" void lruv_block_delete_internal(c_font_cache *glyph_font_cache, int hardware_block_index)
+extern "C" void hardware_cache_free_character(c_font_cache *glyph_font_cache, int hardware_block_index)
 {
     s_hardware_character *entry = &g_rasterizer_text_glyph_cache.entries[hardware_block_index];
     if (!g_font_globals.emergency_mode)

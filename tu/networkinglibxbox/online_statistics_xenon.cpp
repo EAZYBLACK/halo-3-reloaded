@@ -650,7 +650,7 @@ const char *c_statistics_write_overlapped_task::get_context_string() const
 unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
 {
     unsigned long result = E_FAIL;
-    if (((unsigned char)::online_local_xuid_is_online_enabled()))
+    if (((unsigned char)::online_is_connected_to_live()))
     {
         if (managed_session_is_valid_handle(m_session))
             result = XSessionWriteStats(m_session, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);

@@ -53,7 +53,7 @@ public:
     unsigned __int64 m_sort_key;
     e_saved_film_category m_saved_film_category;
     e_saved_film_category get_saved_film_category() const { return m_saved_film_category; }
-    bool get_variants(void *game_options, class c_game_variant *game_variant, class c_map_variant *map_variant) const;
+    bool get_film_details(struct game_options *options, long *length_in_ticks, long *snippet_start_tick) const;
 };
 struct c_gui_saved_film_subitem_datasource;
 

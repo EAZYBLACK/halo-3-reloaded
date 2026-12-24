@@ -63,7 +63,7 @@ bool c_debug_director::inhibits_input() const
 // @address 0x2a4e60 ?changed_camera@c_debug_director@@AAAXXZ
 void c_debug_director::changed_camera()
 {
-    set_camera_mode(k_debug_director_camera_modes[m_camera_index], 0.0f, 0);
+    set_camera_mode(k_debug_director_camera_modes[m_camera_index], 0.0f);
     if (get_camera()->get_type() == _camera_mode_flying)
     {
         m_input_inhibited = true;
@@ -81,8 +81,8 @@ void c_debug_director::update(float dt)
 {
     s_collision_test_flags test_flags;
     real_vector3d direction;
-    long controller_index = user_interface_controller_get_rumble_enabled(m_user_index);
-    if (controller_index != -1 && camera_responding_gate((e_controller_index)controller_index) == 0)
+    long controller_index = controller_index_from_user_index(m_user_index);
+    if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
     {
         s_game_input_state *input_state = &input_abstraction_globals.input_states[controller_index];
         c_abstract_button *buttons = input_state->buttons;
@@ -105,11 +105,11 @@ void c_debug_director::update(float dt)
                 facing_button->m_flags |= 1;
                 if (m_input_inhibited)
                 {
-                    set_camera_mode(_camera_mode_flying, 0.0f, 0);
+                    set_camera_mode(_camera_mode_flying, 0.0f);
                     debug_director_flags_set(&m_camera.m_flags, 2, false);
                 }
                 else
-                    set_camera_mode(_camera_mode_static, 0.0f, 0);
+                    set_camera_mode(_camera_mode_static, 0.0f);
             }
         }
         if (buttons[13].down_frames() == 1)
@@ -128,13 +128,13 @@ void c_debug_director::update(float dt)
                     && ((s_object_header *)tls_object_header_data()->data)
                         [datum_index_to_absolute_index(collision.object_index)].object_type == 0)
                 {
-                    set_camera_mode(_camera_mode_orbiting, 0.5f, 0);
+                    set_camera_mode(_camera_mode_orbiting, 0.5f);
                     get_camera()->set_target(collision.object_index);
                 }
             }
             else if (get_camera()->get_type() == _camera_mode_orbiting)
             {
-                set_camera_mode(_camera_mode_flying, 0.0f, 0);
+                set_camera_mode(_camera_mode_flying, 0.0f);
                 debug_director_flags_set(&m_camera.m_flags, 2, false);
             }
         }

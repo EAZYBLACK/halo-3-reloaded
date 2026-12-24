@@ -93,7 +93,7 @@
 // @address 0x1e1870 map_variant_set_scenario_object_removed
 // @address 0x1e1f10 ?get_variant_object_datum@c_map_variant@@QBA_NJPAUs_variant_object_datum@@@Z
 // @address 0x1e25b0 ?set_variant_object_datum@c_map_variant@@QAAXJPBUs_variant_object_datum@@_N@Z
-// @address 0x1e2668 ?get_object_index@c_map_variant@@QBAJW4e_object_type@@J@Z
+// @address 0x1e2668 ?get_scenario_object_reserved_map_variant_index@c_map_variant@@QBAJW4e_object_type@@J@Z
 // @address 0x1e26d0 ?get_object_scenario_properties@c_map_variant@@QAA_NJPAW4e_object_type@@PAJ@Z
 // @address 0x1e2780 map_variant_get_object_scenario_multiplayer_properties
 // @address 0x1e3e90 ?save_to@c_map_variant@@QBAXPAV1@@Z
@@ -469,7 +469,7 @@ bool map_variant_can_place_scenario_object(c_map_variant *map_variant, e_object_
   return result;
 }
 
-long c_map_variant::get_object_index(e_object_type object_type, long scenario_index) const
+long c_map_variant::get_scenario_object_reserved_map_variant_index(e_object_type object_type, long scenario_index) const
 {
   long object_index = -1;
   bool valid_type = object_type == 6 || object_type == 10 || object_type == 1 || object_type == 2 || object_type == 3;
@@ -1279,7 +1279,7 @@ extern "C" void map_variant_process_attachment_for_all_scenario_objects(c_map_va
       if (!globals->options.map_variant.m_built_in) {
         c_map_variant *original = &globals->options.map_variant;
         if (map_variant_is_valid((const s_map_variant_validation *)original)) {
-          long original_index = original->get_object_index(object_type, scenario_index);
+          long original_index = original->get_scenario_object_reserved_map_variant_index(object_type, scenario_index);
           if (original_index != -1 && scenario_map_variant_try_get_object(globals, original_index)->flags.test(_variant_object_placement_edited_bit))
             update_attachment = false;
         }
@@ -1506,7 +1506,7 @@ void map_variant_register_object(long object_index, long variant_object_index, l
         bool from_game_options = false;
         if (map_variant_is_valid((const s_map_variant_validation *)variant)) {
           if (variant->m_map_id != -1) {
-            from_game_options = game_engine_sandbox_update_variant_object_properties(variant, object_index);
+            from_game_options = variant->update_scenario_object_properties(object_index);
           }
         }
         game_engine_globals->runtime_map_variant.register_scenario_object(object_index, from_game_options);
@@ -2102,7 +2102,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
         if (variant_index == -1) {
           short scenario_index = object->scenario_datum_index;
           if (scenario_index != -1)
-            variant_index = map_variant->get_object_index((e_object_type)object->object_type, scenario_index);
+            variant_index = map_variant->get_scenario_object_reserved_map_variant_index((e_object_type)object->object_type, scenario_index);
         }
         if (variant_index != -1) {
           // TU2: an object already being deleted is not registered with the game engine

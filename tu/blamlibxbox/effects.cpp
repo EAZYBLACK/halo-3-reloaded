@@ -1727,7 +1727,7 @@ bool effect_update_object(long effect_index)
                 effect_destroy(effect_index, false);
                 effect = 0;
             }
-            effect_update_location_from_object(effect);
+            effect_get_location_from_object(effect);
             bool started = effect->flags.test(_effect_looping_bit) || effect->flags.test(_effect_dynamic_loop_bit);
             if (started) {
                 long object_index = effect->object_index;
@@ -2649,8 +2649,8 @@ extern "C" void effect_update_attachments(float delta_time)
 
 
 // @address 0xd1338 ?game_test_cluster_activation@@YA_NPBUs_cluster_reference@@@Z
-// @address 0x249af8 effect_update_location_from_object
-extern "C" void effect_update_location_from_object(effect_datum *effect)
+// @address 0x249af8 effect_get_location_from_object
+extern "C" void effect_get_location_from_object(effect_datum *effect)
 {
     long object_index = effect->object_index;
     long root_object_index = -1;
@@ -3297,8 +3297,8 @@ static __forceinline const long &effects_lens_first_location(const effect_datum 
 }
 
 
-// @address 0x24a1b0 effect_create_lens_flares
-extern "C" void effect_create_lens_flares(long effect_index, long user_index)
+// @address 0x24a1b0 effect_generate_lens_flares
+extern "C" void effect_generate_lens_flares(long effect_index, long user_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
@@ -4601,7 +4601,7 @@ extern "C" void effects_render_pass(long user_index, long pass)
         {
             effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
             if (!effect->flags.test(_effect_stopping_bit) && !effect->flags.test(_effect_invisible_bit) && !effect->flags.test(_effect_marked_for_deletion_bit))
-                effect_create_lens_flares(effect_index, user_index);
+                effect_generate_lens_flares(effect_index, user_index);
         }
     }
     effect_submit_contrail_systems(user_index, pass);
@@ -5043,7 +5043,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                             long player_index = unit->unit.player_index;
                             effect->flags.set(_effect_first_person_bit, true);
                             for (long user_index = player_get_first_output_user(player_index); user_index != -1;
-                                user_index = (long)director_get_perspective(player_index, user_index))
+                                user_index = player_mapping_get_next_output_user(player_index, user_index))
                                 effect->first_person_player_user_mask |= 1 << user_index;
                         }
                         if (object->object_identifier.get_type() == _object_type_weapon) {
@@ -5077,7 +5077,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 effect_build_locations(effect_index, effect->object_index, effect->first_person_weapon_user_mask != 0,
                     creation_data->effect_vectors, creation_data->effect_vector_count, creation_data->node_index, reuse_mode != 0);
                 if (effect->object_index != -1 && effects_creation_flag_test(creation_data, 0)) {
-                    effect_update_location_from_object(effect);
+                    effect_get_location_from_object(effect);
                 } else if (effects_location_valid(&creation_data->location)) {
                     effect->location = creation_data->location;
                 } else {

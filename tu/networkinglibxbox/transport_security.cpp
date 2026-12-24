@@ -8,7 +8,7 @@
 // @address 0x3b7218 ?transport_secure_address_to_string@@YAPADPBUs_transport_secure_address@@PADJ_N2@Z
 // @address 0x3b7118 ?transport_secure_random@@YAXJPAE@Z
 // @address 0x3b71b8 ?transport_local_machine_nonce_get@@YA_KXZ
-// @address 0x3be6f8 transport_security_get_address_strings
+// @address 0x3be6f8 get_system_ip_addresses
 #include <string.h>   /* csmemset/csmemcpy = the memset/memcpy intrinsics */
 
 #include "networking/online/online_xenon.h"
@@ -335,7 +335,7 @@ bool transport_address_get_insecure_xbox_address(const transport_address *insecu
 }
 
 // 0x3a82e8
-extern "C" void transport_security_get_address_strings(c_static_string<16> *insecure_address, c_static_string<128> *secure_address)
+extern "C" void get_system_ip_addresses(c_static_string<16> *insecure_address, c_static_string<128> *secure_address)
 {
     s_transport_secure_address local_secure_address;
     local_secure_address.ina[0] = 0;

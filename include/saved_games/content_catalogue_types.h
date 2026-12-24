@@ -11,6 +11,7 @@ extern s_content_catalogues g_content_catalogue_globals;
 #include "saved_games/content_item_status_types.h"
 #include "saved_games/content_catalogue_flush.h"
 #include "saved_games/content_item_types.h"
+#include "saved_games/game_content_types.h"
 struct s_data_array;
 
 class c_content_catalogue {
@@ -21,9 +22,9 @@ protected:
 public:
     c_content_catalogue();
     ~c_content_catalogue();
-    s_content_item *try_and_get_item_by_file_reference(const s_file_reference *file, long *content_item_index) const;
-    long try_and_get_item_by_type_and_display_name(const wchar_t *display_name);
-    long try_and_get_personal_storage_item(const wchar_t *name, e_content_item_status content_item_status);
+    s_content_item *content_item_try_and_get_by_file_reference(const s_file_reference *file, long *content_item_index) const;
+    long content_item_try_and_get_personal_storage_item(const wchar_t *display_name);
+    long find_content_item_index_from_name_and_type(const wchar_t *name, e_game_content_type game_content_type);
     bool begin_enumeration();
     void dispose();
     __forceinline void initialize(long controller_index);

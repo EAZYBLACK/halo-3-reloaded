@@ -31,7 +31,7 @@ FUNCTIONS = {
         "damage_game_skull_is_active_primary", "armor_modifier_bsearch_proc", "damage_armor_table_lookup",
         "object_damage_vitality_pinned", "object_get_maximum_shield_vitality", "object_get_maximum_body_vitality",
         "game_uses_predicted_simulation", "damage_seconds_to_ticks_round", "damage_tick_rate",
-        "damage_unit_get_player_index", "damage_compute_amount", "damage_data_new",
+        "damage_unit_get_player_index", "compute_total_damage", "damage_data_new",
         "damage_global_get_material", "damage_vehicles_indestructible_variant", "compute_adjusted_body_damage",
         "damage_section_response_is_valid", "damage_section_respond_to_damage",
         "damage_update_get_owner", "damage_update_get_inherited_owner",

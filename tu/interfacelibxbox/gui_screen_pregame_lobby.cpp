@@ -1285,11 +1285,11 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
         }
         long group_id;
         if (teams_changed) {
-            if (::online_local_xuid_is_online_enabled())
+            if (::online_is_connected_to_live())
                 group_id = _pregame_lobby_string_pregame_lobby_online_team_change;
             else
                 group_id = _pregame_lobby_string_pregame_lobby_offline_team_change;
-        } else if (::online_local_xuid_is_online_enabled()) {
+        } else if (::online_is_connected_to_live()) {
             group_id = _pregame_lobby_string_pregame_lobby_online;
         } else {
             group_id = _pregame_lobby_string_pregame_lobby_offline;
@@ -1489,7 +1489,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
             handled = true;
             break;
         case 3:
-            if (::online_local_xuid_is_online_enabled())
+            if (::online_is_connected_to_live())
                 online_guide_show_friends_ui(message->m_controller);
             handled = true;
             break;

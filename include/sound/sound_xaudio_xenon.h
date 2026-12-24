@@ -33,7 +33,7 @@ struct s_sound_preferences;
 
 extern "C" void sound_xaudio_xenon_set_global_gain(float value);
 extern "C" void sound_xaudio_xenon_noop_callback(void);
-extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0);
+extern "C" void sound_classes_update(float p0);
 extern "C" bool platform_sound_initialize(const s_sound_preferences *preferences);
 
 class c_xenon_audio_dsp_manager;

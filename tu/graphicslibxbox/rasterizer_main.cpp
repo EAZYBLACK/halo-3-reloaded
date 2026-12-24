@@ -422,8 +422,8 @@ extern "C" bool render_thread_loop()
     }
 }
 
-// @address 0x1b9538 ?dispose@c_rasterizer@@SAXXZ
-void c_rasterizer::dispose()
+// @address 0x1b9538 ?main_loop_body_single_threaded@@YAXXZ
+void main_loop_body_single_threaded()
 {
     main_loop_body();
     if (!g_main_gamestate_timing_data->publishing_flags_empty()) {
@@ -438,7 +438,7 @@ void c_rasterizer::dispose()
             if (mirror != 0) {
                 tag_resources_lock_render();
                 process_published_game_state(true);
-                cleanup_d3d_states(false);
+                c_rasterizer::cleanup_d3d_states(false);
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
                 c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
                 if (manager->m_cache_file_resource_gestalt_index != -1) {
@@ -2423,9 +2423,9 @@ unsigned long k_rasterizer_pixel_shader_9[102] = {
 }
 
 // 0x447848
-// @address 0x45e420 rasterizer_main_dispose_shared_shaders
+// @address 0x45e420 ?dispose@c_rasterizer@@SAXXZ
 
-void rasterizer_main_dispose_shared_shaders(void)
+void c_rasterizer::dispose()
 {
     rasterizer_text_cache_dispose();
     for (int i = 0; i < k_rasterizer_shared_shader_count; i++) {
@@ -2440,14 +2440,14 @@ void rasterizer_main_dispose_shared_shaders(void)
             g_rasterizer_shared_shader_cache.vertex_shaders[i] = 0;
         }
     }
-    c_rasterizer::cleanup_d3d_states(true);
+    cleanup_d3d_states(true);
 }
 
 // @address 0x46fd60 rasterizer_initialize_global_shaders
 void rasterizer_initialize_global_shaders(void)
 {
     rasterizer_main_shader_cache *shader_cache = &g_rasterizer_shared_shader_cache;
-    // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_draw_dynamic_screen_quad, which
+    // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_psuedo_dynamic_screen_quad_draw, which
     // render_bitmap asks for to draw a matchmaking lobby's rank badges and player bitmaps.
     for (long i = 0; i < k_rasterizer_shared_shader_count; i++) {
         {

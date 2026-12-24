@@ -241,7 +241,7 @@ bool managed_session_can_create_session(enum e_network_session_class _sym_p0)
 {
     bool has_controller = get_first_signed_in_controller_index() != _controller_none;
     bool session_available = g_transport_security_globals.address_resolved;
-    bool online_available = ::online_local_xuid_is_online_enabled();
+    bool online_available = ::online_is_connected_to_live();
 
     if (((int)_sym_p0) == 2)
         return has_controller && session_available && online_available;
@@ -927,7 +927,7 @@ void managed_session_create_session_internal(long index, s_online_managed_sessio
         !(transport_available() && g_transport_security_globals.address_resolved)) {
         failed = true;
         session->create_failed_network_unavailable = true;
-    } else if (session->session_class == 2 && !::online_local_xuid_is_online_enabled()) {
+    } else if (session->session_class == 2 && !::online_is_connected_to_live()) {
         failed = true;
         session->create_failed_online_disabled = true;
     } else {
@@ -1614,7 +1614,7 @@ void managed_session_process_pending_operations(long index)
     }
     else if (managed_session_test_flags(session->managed_flags, _online_managed_session_create_failed_bit) && session->create_failed_online_disabled)
     {
-        if (online_local_xuid_is_online_enabled())
+        if (online_is_connected_to_live())
         {
             session->create_failed_online_disabled = false;
             session->pending_operation_bits.set(_online_managed_session_operation_create_bit, true);

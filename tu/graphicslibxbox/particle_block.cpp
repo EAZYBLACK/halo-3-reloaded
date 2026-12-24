@@ -248,7 +248,7 @@ int particle_emitter_gpu_allocate_particle(s_particle_emitter_gpu_block *referen
     long element_index = reference->row_head;
     s_particle_block_element *element = 0;
     if (element_index == -1 || (element = particle_block_get(element_index)) == 0 || element->used_count >= 16) {
-        element_index = particle_block_element_allocate(type, element_index);
+        element_index = particle_emitter_gpu_row_create(type, element_index);
         if (element_index != -1) {
             reference->row_head = element_index;
             element = particle_block_get(element_index);
@@ -351,9 +351,9 @@ unsigned char g_light_volume_gpu_allocation_succeeded[4];
 unsigned char g_light_volume_gpu_row_allocation_succeeded[4];
 }
 
-// @address 0x155bd8 ?particle_block_element_allocate@@YAHHH@Z
+// @address 0x155bd8 ?particle_emitter_gpu_row_create@@YAHHH@Z
 // 0x145b68
-int particle_block_element_allocate(int type, int owner)
+int particle_emitter_gpu_row_create(int type, int owner)
 {
     type = (unsigned char)type;
     int result = -1;

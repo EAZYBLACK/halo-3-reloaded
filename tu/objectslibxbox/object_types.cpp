@@ -164,7 +164,7 @@ void item_detach_from_parent(long item_index);
 void devices_initialize(void);
 void devices_dispose(void);
 void devices_initialize_for_new_map(void);
-void cloth_dispose_from_old_map();
+void devices_dispose_from_old_map();
 bool device_new(long object_index, object_placement_data *placement, bool *out_of_memory);
 void device_place(long object_index, s_scenario_device *scenario_device);
 void device_unplace(long object_index);
@@ -311,7 +311,7 @@ static object_type_definition g_item_type_definition = {
 };
 static object_type_definition g_device_type_definition = {
     "device", 'devi', 0x228, -1, -1, -1, 0, -1, 0,
-    devices_initialize, devices_dispose, devices_initialize_for_new_map, cloth_dispose_from_old_map, 0, 0,
+    devices_initialize, devices_dispose, devices_initialize_for_new_map, devices_dispose_from_old_map, 0, 0,
     0, device_new, object_place_cast<s_scenario_device, device_place>, device_unplace, 0, device_delete,
     device_update, 0, 0, device_compute_activation_adapter, device_compute_function_value,
     0, 0, 0, 0, 0, 0,

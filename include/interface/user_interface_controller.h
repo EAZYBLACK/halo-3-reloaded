@@ -5,7 +5,7 @@
 
 void user_interface_controller_initialize(void);
 void user_interface_controller_update(void);
-extern "C" long user_interface_controller_get_rumble_enabled(long user_index);
+extern "C" long controller_index_from_user_index(long user_index);
 extern "C" unsigned char user_interface_any_controller_voice_not_allowed(void);
 extern "C" unsigned char user_interface_any_controller_voice_is_for_friends_only(void);
 

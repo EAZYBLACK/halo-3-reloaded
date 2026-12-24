@@ -232,7 +232,7 @@ void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long play
                     for (;;)
                     {
                         if (player_index != -1)
-                            perspective = ((long)::director_get_perspective(player_index, perspective));
+                            perspective = player_mapping_get_next_output_user(player_index, perspective);
                         if (perspective == -1)
                             break;
                         ((c_game_engine *)_sym_p0)->player_hump(perspective);

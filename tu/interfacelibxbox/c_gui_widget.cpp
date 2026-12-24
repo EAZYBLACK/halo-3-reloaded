@@ -272,8 +272,8 @@ template bool c_gui_widget_robust_pointer_valid<c_gui_widget>(c_robust_pointer<c
 
 
 
-// @tu0-address 0x483540 ?apply_initial_state@c_saved_film_load_in_progress_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_saved_film_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+// @tu0-address 0x483540 ?apply_initial_state@c_load_in_progress_mini_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
+void c_load_in_progress_mini_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
     c_gui_screen_in_progress *in_progress_screen = static_cast<c_gui_screen_in_progress *>(screen);
 
@@ -285,7 +285,7 @@ void c_saved_film_load_in_progress_screen_message::apply_initial_state(c_gui_scr
     if (!m_blocking)
         in_progress_screen->m_responds_to_controller_events = false;
     in_progress_screen->m_loaded_manually = m_loaded_manually;
-    gui_widget_set_use_alternate_ambient_state(screen, m_alternate_state);
+    gui_widget_set_use_alternate_ambient_state(screen, m_error_state);
 }
 
 static __forceinline void c_gui_widget_offset_real_rectangle2d(real_rectangle2d *rectangle, float dx, float dy)

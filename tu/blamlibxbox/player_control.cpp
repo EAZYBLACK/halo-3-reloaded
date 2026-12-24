@@ -376,7 +376,7 @@ extern "C" void player_control_update_machinima(void)
         debug_controller_index = 0;
         do
         {
-            mapped_user_index = user_interface_controller_get_rumble_enabled(debug_controller_index);
+            mapped_user_index = controller_index_from_user_index(debug_controller_index);
             if (((unsigned int)mapped_user_index > 3))
                 continue;
             user_button_state = &input_abstraction_globals.input_states[mapped_user_index];
@@ -1505,7 +1505,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 skip_allowed = cinematic_globals->in_progress;
             if (skip_allowed && skip.down_frames())
             {
-                if (main_loading_get_action())
+                if (cinematic_can_be_skipped())
                 {
                     input->button_flags |= 0x1000;
                     skip.set_unlocked();

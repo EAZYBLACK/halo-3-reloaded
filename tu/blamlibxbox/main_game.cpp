@@ -493,8 +493,8 @@ extern "C" void main_game_sort_heap(s_cache_file_tag_resource_relocation *first,
         main_game_pop_heap(first, last, predicate);
 }
 
-// @address 0xe5160 main_game_dispose_from_old_structure_bsp
-extern "C" void main_game_dispose_from_old_structure_bsp(int flags)
+// @address 0xe5160 game_dispose_from_old_structure_bsp
+extern "C" void game_dispose_from_old_structure_bsp(int flags)
 {
     game_globals_storage *game_globals = tls_game_globals();
     for (long index = 0; index < 16; index++)
@@ -853,7 +853,7 @@ void main_game_reset_map(bool reset_random_seed)
     state.current[1] = 0;
     scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, zone_set_bsp_mask, 0, &state, 0, true);
     long lock = tag_resources_lock_game();
-    main_game_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
+    game_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
     tag_resources_unlock_game(lock);
     game_dispose_from_old_map();
     memset(input_globals.gamepads, 0, sizeof(input_globals.gamepads));

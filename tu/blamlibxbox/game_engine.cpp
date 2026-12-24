@@ -3480,7 +3480,7 @@ extern "C" void game_engine_interface_update(float param)
         for (long user = first_active_talker_user(); user != -1; user = players_next_active_user(user)) {
             long player_index = talker_player_from_user(user);
             player_datum *player = player_get(player_index);
-            long controller = user_interface_controller_get_rumble_enabled(user);
+            long controller = controller_index_from_user_index(user);
             if (controller == -1)
                 continue;
             const gamepad_state *settings = input_get_gamepad_state((short)controller);

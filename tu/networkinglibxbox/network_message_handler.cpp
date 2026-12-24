@@ -952,7 +952,7 @@ void c_network_message_handler::handle_channel_message(
         c_simulation_view *view = simulation_get_remote_view_by_channel(network_channel);
         if (!view || view->m_view_type != 2 || view->m_synchronous_catchup_buffer_offset == -1)
             return;
-        network_time_since(view);
+        view->synchronous_catchup_complete();
         return;
     }
     case _network_message_type_test:

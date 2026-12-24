@@ -82,12 +82,12 @@ void adopt_old_effect_render_message_queue(void *allocation);
 extern "C" void effect_send_restart_message(long effect_index);
 extern "C" void effect_send_event_restart_message(long effect_index, long event_index);
 void effect_send_sample_lightmap_message(long effect_index);
-extern "C" void effect_update_location_from_object(effect_datum *effect);
+extern "C" void effect_get_location_from_object(effect_datum *effect);
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
 extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
-extern "C" void effect_create_lens_flares(long effect_index, long user_index);
+extern "C" void effect_generate_lens_flares(long effect_index, long user_index);
 void event_create_particle_systems(long effect_index, long event_index);
 extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch);
 extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *record, float value);

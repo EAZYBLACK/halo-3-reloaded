@@ -165,7 +165,7 @@ struct s_variant_multiplayer_object_properties_definition;
 class c_teleporter_area;
 // @address 0xb13a0 ?game_engine_is_object_being_edited@@YA_NJPAJ@Z
 // @address 0x1e0d20 game_engine_sandbox_compute_budget_total
-// @address 0x1e1748 game_engine_sandbox_update_variant_object_properties
+// @address 0x1e1748 ?update_scenario_object_properties@c_map_variant@@QBA_NJ@Z
 // @address 0x27e5a0 player_in_edit_mode
 // @address 0x27e668 ?get_player_who_is_editing_object@@YAJJ@Z
 // @address 0x27eb28 game_engine_sandbox_is_object_tracked
@@ -185,7 +185,7 @@ class c_teleporter_area;
 // @address 0x2802d0 ?player_delete_object@c_sandbox_engine@@SAXJJ@Z
 // @address 0x27f0b8 game_engine_sandbox_set_variant_object_properties
 // @address 0x27f2a0 game_engine_sandbox_set_object_definition_index
-// @address 0x9b070 user_interface_controller_get_rumble_enabled
+// @address 0x9b070 controller_index_from_user_index
 // @address 0x9b2f8 player_get_user_from_controller
 // @address 0x9db58 ?get_screen_by_name@c_window_manager@@QAAPAVc_gui_screen_widget@@W4e_window_index@@J@Z
 // @address 0x281088 ?player_added@c_sandbox_engine@@UBAXJ@Z
@@ -315,23 +315,23 @@ void game_engine_sandbox_toggle_player_mode(unsigned long player_index)
 c_game_engine_sandbox_variant *g_sandbox_editor_variant;
 
 
-int game_engine_sandbox_update_variant_object_properties(c_map_variant *variant, long object_index)
+bool c_map_variant::update_scenario_object_properties(long object_index) const
 {
-  int result = 0;
+  bool result = false;
   s_object_header *headers = ((s_object_header *)object_header_data->data);
   object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
   long type = object->type;
   bool eligible = type == 6 || type == 10 || type == 1 || type == 2 || type == 3;
   if (eligible) {
-    long start_index = variant->m_object_type_start_index[type];
+    long start_index = m_object_type_start_index[type];
     if (start_index != -1) {
       long placement_index = object->scenario_datum_index + start_index;
-      s_variant_object_datum *placement = &variant->m_variant_objects[placement_index];
+      const s_variant_object_datum *placement = &m_variant_objects[placement_index];
       if (game_engine_sandbox_placement_is_active(placement->flags)) {
         if (game_engine_sandbox_object_root(object_index, headers) == object_index)
           ::object_set_position_direct(object_index, &placement->position,
               &placement->forward, &placement->up, 0, false);
-        ((c_map_variant const *)variant)->apply_multiplayer_properties/*0x1d4480*/(placement_index, object_index);
+        apply_multiplayer_properties/*0x1d4480*/(placement_index, object_index);
         result = true;
       }
     }
@@ -661,7 +661,7 @@ static __forceinline void game_engine_sandbox_update_player_screens(long player_
 void c_sandbox_engine::player_hump(long user_index) const
 {
   if (user_index != -1) {
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     long player_index = player_get_user_from_controller(controller_index);
     if (player_index == 4)
       return;
@@ -1979,7 +1979,7 @@ extern "C" void stop_tracking_object(long object_index, long tracked_index, bool
     if (object_index != -1 && !immediate) {
       real_point3d origin;
       object_get_origin(object_index, &origin);
-      if (breakable_surfaces_is_in_soft_ceiling(object_index) || !scenario_position_inside_safe_zone(&origin)) {
+      if (scenario_soft_ceilings_object_is_on_kill_surface(object_index) || !scenario_position_inside_safe_zone(&origin)) {
         object_datum *object = object_get(object_index);
         ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.remove_object(object->map_variant_index, _map_variant_object_removed_from_editor);
         object_delete(object_index);
@@ -2079,7 +2079,7 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long definition_
   if (player_index != -1) {
     long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
     if (user_index != -1 && !game_is_playback()) {
-      long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+      long controller_index = controller_index_from_user_index(user_index);
       if (controller_index != -1) {
         s_game_input_state *gamepad = &input_abstraction_globals.input_states[controller_index];
         gamepad->buttons[10].latch();

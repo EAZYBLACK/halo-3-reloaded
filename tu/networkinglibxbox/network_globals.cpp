@@ -493,7 +493,7 @@ void network_update_online_users(void)
                 } else {
                     entry->online_restricted = no_guest;
                 }
-            } else if (!live || online_local_xuid_is_online_enabled()) {
+            } else if (!live || online_is_connected_to_live()) {
                 entry->online_enabled = false;
             }
             if (XUserCheckPrivilege(query_user, XPRIVILEGE_USER_CREATED_CONTENT, &privilege_result) == 0 && privilege_result == 0) {
@@ -561,7 +561,7 @@ extern "C" void network_update(void)
         network_update_online_users();
         voice_update();
         network_leaderboard_remove_users();
-        parse_player_gamertag_string();
+        network_leaderboard_add_users();
         network_leaderboard_update_leaderboards();
         network_leaderboard_update_queries();
         network_leaderboard_update_writes_in_progress();

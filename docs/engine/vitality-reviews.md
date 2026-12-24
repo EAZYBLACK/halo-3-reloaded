@@ -17,7 +17,7 @@ For the twelve comparison cases run `python -B port/tools/tests/vitality.py --ts
 | Step | What we exercise | What is supplied or intercepted |
 | --- | --- | --- |
 | Entry | [`damage_data_new`](../../tu/objectslibxbox/damage.cpp#L1778) and [`object_cause_damage`](../../tu/objectslibxbox/damage.cpp#L3825) | Target, owner, valid shot ID, material and effect. No projectile flight. |
-| Scaling | [`damage_compute_amount`](../../tu/objectslibxbox/damage.cpp#L1720), team rules, player traits and armour search | Neutral AI adjustment, synthetic armour tables, no random draw. |
+| Scaling | [`compute_total_damage`](../../tu/objectslibxbox/damage.cpp#L1720), team rules, player traits and armour search | Neutral AI adjustment, synthetic armour tables, no random draw. |
 | State | [`object_damage_shield`](../../tu/objectslibxbox/damage.cpp#L3444), [`object_damage_body`](../../tu/objectslibxbox/damage.cpp#L2763), [`object_deplete_body_internal`](../../tu/objectslibxbox/damage.cpp#L1041) | One section with optional responses. Effects, section response handlers and network writes are intercepted. |
 | Result | [`object_compute_damage_aftermath`](../../tu/objectslibxbox/damage.cpp#L3650) and [`object_apply_damage_aftermath`](../../tu/objectslibxbox/damage.cpp#L2238) | Unit-specific reaction, achievement, statistics and simulation consumers are stand-ins. The test observes calls to them. |
 | Recovery | [`object_damage_update`](../../tu/objectslibxbox/damage.cpp#L4201) and [`object_damage_update_decay`](../../tu/objectslibxbox/damage.cpp#L1628) | The test advances one object update per tick. It bypasses the live scheduler. |
@@ -74,7 +74,7 @@ Multiplayer delegates to the engine. In campaign the [`game_team_is_enemy`](../.
 
 **Verified** · [`game_engine_get_damage_multiplier`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L107)
 
-Despite the name, [`damage_compute_amount`](../../tu/objectslibxbox/damage.cpp#L1720) uses the return as a damage multiplier. Distinct same-team players with social mask 1 clear yielded zero and cleared the event's [`in_range`](../../tu/objectslibxbox/damage.cpp#L1764) flag. Enabling the mask admitted the shooter's 200% modifier. The same player hitting themselves kept a factor of one. A request with bit 8 set skipped this adjustment, as seen in the [vehicle impact path](impact-reviews.md). Bit 8 is mask 256, distinct from the projectile's mask 8.
+Despite the name, [`compute_total_damage`](../../tu/objectslibxbox/damage.cpp#L1720) uses the return as a damage multiplier. Distinct same-team players with social mask 1 clear yielded zero and cleared the event's [`in_range`](../../tu/objectslibxbox/damage.cpp#L1764) flag. Enabling the mask admitted the shooter's 200% modifier. The same player hitting themselves kept a factor of one. A request with bit 8 set skipped this adjustment, as seen in the [vehicle impact path](impact-reviews.md). Bit 8 is mask 256, distinct from the projectile's mask 8.
 
 ### Player resistance, attack strength and recharge
 

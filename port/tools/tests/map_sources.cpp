@@ -94,7 +94,7 @@ long cached_map_files_find_map(const char *) { return NONE; }
 void cached_map_files_delete(e_map_file_index, e_map_file_index);
 void cache_files_delete_if_language_has_changed() { cached_map_files_delete(_map_file_index_mainmenu, k_number_of_map_files); }
 void cache_files_delete_if_build_number_has_changed() {}
-bool game_state_read_from_file(long);
+bool cached_map_file_read_header(long);
 bool cached_map_file_open_for_running_off_dvd(long i, const char *path)
 {
     CHECK(i >= 0 && i < 15);
@@ -102,7 +102,7 @@ bool cached_map_file_open_for_running_off_dvd(long i, const char *path)
     auto &header = xenon_game_state_globals.files[i].header;
     std::snprintf(header.source_path, sizeof(header.source_path), "%s", path);
     header.file_size = 4096;
-    return game_state_read_from_file(i);
+    return cached_map_file_read_header(i);
 }
 
 #include "map_sources.inl"
@@ -139,14 +139,14 @@ int main()
 
         // A truncated file must fail before validation, even with no mods enabled.
         source_size = 4095;
-        CHECK(!game_state_read_from_file(5) && checks == 5);
+        CHECK(!cached_map_file_read_header(5) && checks == 5);
         source_size = 4096;
         valid = false;
-        CHECK(!game_state_read_from_file(5) && checks == 6);
+        CHECK(!cached_map_file_read_header(5) && checks == 6);
         valid = true;
         reject_read = true;
         waits = 0;
-        CHECK(!game_state_read_from_file(5) && !waits);
+        CHECK(!cached_map_file_read_header(5) && !waits);
         reject_read = false;
     }
 }

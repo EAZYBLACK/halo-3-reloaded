@@ -88,7 +88,7 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
     bool reference = (request & 2) != 0;
     bool pending = false;
     if (chunk->file_offset_internal != -1 && chunk->cache_index == -1 && definition_index != -1 && (request & 1) != 0)
-        sound_cache_allocate_and_read_block(definition_index, chunk, &pending);
+        sound_cache_start_loading_sound(definition_index, chunk, &pending);
     if (chunk->cache_index != -1) {
         lruv_block_touch(g_sound_cache_globals.cache, chunk->cache_index);
         s_cache_sound_datum *cache_sound = sound_cache_get_datum(chunk->cache_index);
@@ -220,8 +220,8 @@ static __forceinline unsigned long xbox_sound_cache_align_size(unsigned long siz
 {
     return (size + 4095) & ~4095;
 }
-// @address 0x22b4e0 indirect_cache_file_read_blocking
-extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
+// @address 0x22b4e0 cache_file_read_single_request_synchronous
+extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
     c_indirect_cache_file_bulk_read_iterator *iterator, const s_indirect_cache_file_read_request *request, unsigned long offset,
     unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes)
 {
@@ -323,8 +323,8 @@ static __forceinline unsigned char xbox_sound_cache_read_permutation_chunk(const
     }
     return success;
 }
-// @address 0x206f10 sound_cache_allocate_and_read_block
-extern "C" void sound_cache_allocate_and_read_block(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed)
+// @address 0x206f10 sound_cache_start_loading_sound
+extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed)
 {
     s_sound_cache_globals *globals = &g_sound_cache_globals;
     long size = chunk->designator & 0x3ffffff;

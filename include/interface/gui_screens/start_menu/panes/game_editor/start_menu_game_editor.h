@@ -89,7 +89,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
 
 class c_map_variant;
 
-extern "C" void start_menu_game_editor_post_progress_message(c_start_menu_game_editor *editor, e_controller_index controller);
+extern "C" void start_menu_game_editor_load_progress_ui(c_start_menu_game_editor *editor, e_controller_index controller);
 extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_game_editor *screen,
     s_blffile_map_variant *file, const wchar_t *name, const wchar_t *description,
     e_map_id map_id, const c_map_variant *variant);

@@ -366,7 +366,7 @@ void rasterizer_text_cache_flush(void)
         for (int index = 0; index < 512; index++)
         {
             if (g_rasterizer_text_glyph_cache.entries[index].key != 0xffffffff)
-                lruv_block_delete_internal(&font_cache, index);
+                hardware_cache_free_character(&font_cache, index);
         }
     }
     reset_hardware_character_array();
@@ -1371,7 +1371,7 @@ extern "C" long hardware_cache_add_character(
             {
                 flushed = true;
                 if (hardware_character->key != 0xffffffff)
-                    lruv_block_delete_internal(font_cache, g_rasterizer_text_glyph_cache.read_index);
+                    hardware_cache_free_character(font_cache, g_rasterizer_text_glyph_cache.read_index);
             }
             else
             {
@@ -1392,7 +1392,7 @@ extern "C" long hardware_cache_add_character(
             {
                 flushed = true;
                 if (hardware_character->key != 0xffffffff)
-                    lruv_block_delete_internal(font_cache, g_rasterizer_text_glyph_cache.read_index);
+                    hardware_cache_free_character(font_cache, g_rasterizer_text_glyph_cache.read_index);
             }
             else
             {
@@ -1406,7 +1406,7 @@ extern "C" long hardware_cache_add_character(
     {
         flushed = true;
         if (g_rasterizer_text_glyph_cache.entries[g_rasterizer_text_glyph_cache.read_index].key != 0xffffffff)
-            lruv_block_delete_internal(font_cache, g_rasterizer_text_glyph_cache.read_index);
+            hardware_cache_free_character(font_cache, g_rasterizer_text_glyph_cache.read_index);
         g_rasterizer_text_glyph_cache.read_index = (g_rasterizer_text_glyph_cache.read_index + 1) & 511;
     }
     s_hardware_character *hardware_character = &g_rasterizer_text_glyph_cache.entries[g_rasterizer_text_glyph_cache.write_index];

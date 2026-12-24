@@ -4,7 +4,7 @@
 // @address 0x119cb88 g_controller_globals
 // @address 0x12020cc g_observer_globals
 // @address 0x3b08c k_director_zero_vector
-// @address 0x293858 players_is_player_local
+// @address 0x293858 player_is_film_recorder
 // @address 0x10a0 k_font_cache_vtable
 // @address 0x75a248 ?render_globals@c_rasterizer@@2Us_rasterizer_render_globals@@A
 // @address 0x11bd158 ?saved@?1??camera_globals_initialize_from_tags@@YAXXZ@4Us_camera_globals@@A
@@ -30,7 +30,7 @@
 #include "memory/tls_globals.h"
 #include "cache/restricted_memory.h"
 #include "cache/restricted_memory_registration.h"
-// @address 0xe5a70 ?director_get_perspective@@YA?AW4e_director_perspective@@JJ@Z
+// @address 0xe5a70 ?player_mapping_get_next_output_user@@YAJJJ@Z
 // @address 0x211d60 director_get_user_unit
 // @address 0x212e28 ?set_target@c_camera@@UAAXJ@Z
 // @address 0x45dc98 ?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z
@@ -39,7 +39,7 @@
 // @address 0x2114c0 ?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z
 // @address 0x2a46d0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x1f30b0 ?saved_film_manager_update_snippet_authored_cameras@@YAXXZ
-// @address 0x293940 director_try_and_get_user_player
+// @address 0x293940 get_saved_film_recorder_player_index
 #include "cache/restricted_memory_regions.h"
 #include "game/game.h"
 #include "camera/camera_scripting.h"
@@ -122,20 +122,20 @@ struct s_director_zero_facing { float unused; real_euler_angles2d facing; };
 #include "game/player_control_types.h"
 
 // Find the next set bit among the four mask bits; -1 starts at the first bit.
-enum e_director_perspective director_get_perspective(long datum_index, long previous_bit)
+long player_mapping_get_next_output_user(long player_index, long previous_output_user)
 {
   long result = -1;
-  unsigned char mask = (*(s_player_mapping_globals **)&player_mapping_globals)->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(datum_index)];
+  unsigned char mask = (*(s_player_mapping_globals **)&player_mapping_globals)->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(player_index)];
   if (mask) {
-    long first_bit = previous_bit == -1 ? 0 : previous_bit + 1;
-    for (long bit_index = first_bit; bit_index < 4; bit_index++) {
-      if ((1 << bit_index) & mask) {
-        result = bit_index;
+    long first_output_user = previous_output_user == -1 ? 0 : previous_output_user + 1;
+    for (long output_user = first_output_user; output_user < 4; output_user++) {
+      if ((1 << output_user) & mask) {
+        result = output_user;
         break;
       }
     }
   }
-  return (e_director_perspective)(result);
+  return result;
 }
 
 // @address 0x122298 ?handle_deleted_object@c_director@@UAAXJ@Z
@@ -196,7 +196,7 @@ int director_get_effective_perspective(c_director *object)
 // @address 0x13ab28 director_dispose_controller_screen
 bool director_dispose_controller_screen(c_director *director)
 {
-    long controller_index = user_interface_controller_get_rumble_enabled(director->m_user_index);
+    long controller_index = controller_index_from_user_index(director->m_user_index);
     bool result = false;
     if (controller_index != -1) {
         c_gui_screen_widget *screen = director_get_scoreboard_screen(((e_window_index *)g_controller_globals.controller_windows)[controller_index]);
@@ -520,14 +520,14 @@ extern "C" long director_get_user_unit(int user_index)
   return unit_index;
 }
 // 0x201690
-// @address 0x211dd8 ?set_camera_mode@c_director@@QAA_NW4e_camera_mode@@ME@Z
+// @address 0x211dd8 ?set_camera_mode_internal@c_director@@AAA_NW4e_camera_mode@@M_N@Z
 
 static __forceinline s_observer_result *u_director_observer_get_camera(long user_index)
 {
     return &g_observer_globals->observers[user_index].camera_result;
 }
 
-// The dead, static and authored cameras are built in place by c_director::set_camera_mode.
+// The dead, static and authored cameras are built in place by c_director::set_camera_mode_internal.
 __forceinline c_dead_camera::c_dead_camera(long user_index)
 {
     m_user_index = (unsigned char)user_index;
@@ -568,7 +568,7 @@ __forceinline c_authored_camera::c_authored_camera(long user_index)
     m_last_zoomed = false;
 }
 
-bool c_director::set_camera_mode(e_camera_mode camera_mode, float blend, unsigned char force)
+bool c_director::set_camera_mode_internal(e_camera_mode camera_mode, float blend, bool force)
 {
     bool changed = camera_mode != ((c_camera *)&this->m_camera)->get_type();
     c_camera *camera = (c_camera *)&this->m_camera;
@@ -673,7 +673,7 @@ void saved_film_manager_update_snippet_authored_cameras(void)
                 bit = 1 << (user_index & 31);
                 if ((saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5] & bit) == 0) {
                     directors = g_director_globals->directors;
-                    directors[user_index].get_director()->set_camera_mode(_camera_mode_authored, zero, 0);
+                    directors[user_index].get_director()->set_camera_mode(_camera_mode_authored, zero);
                     saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5]
                         = saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5] | bit;
                 }
@@ -693,7 +693,7 @@ void director_script_camera(bool scripted)
         long director_offset = 0;
         do {
             if (scripted_byte != 0) {
-                ((c_director *)((char *)g_director_globals + director_offset))->set_camera_mode(_camera_mode_scripted, 0.0f, 0);
+                ((c_director *)((char *)g_director_globals + director_offset))->set_camera_mode(_camera_mode_scripted, 0.0f);
             } else {
                 director_set_mode(user_index, (e_director_mode)(game_is_playback() != 0));
             }
@@ -976,7 +976,7 @@ void c_observer_director::select_fallback_target()
 void c_saved_film_director::select_fallback_target()
 {
     long player_index = watched_player_index;
-    director_try_and_get_user_player(m_user_index, &player_index);
+    get_saved_film_recorder_player_index(m_user_index, &player_index);
     if (player_index != -1)
     {
         player_datum *player = player_get(player_index);
@@ -996,7 +996,7 @@ void c_saved_film_director::select_fallback_target()
 // player, then the controller-identified player, then a machine-local player.
 struct s_data_array;
 
-extern "C" bool director_try_and_get_user_player(long user_index, long *out_player_index)
+extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_player_index)
 {
     long found_index = DIRECTOR_NONE;
     bool result = false;
@@ -1006,13 +1006,13 @@ extern "C" bool director_try_and_get_user_player(long user_index, long *out_play
     s_machine_identifier machine;
     if (user_index != DIRECTOR_NONE)
         player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[user_index];
-    if (players_is_player_local(player_index)) {
+    if (player_is_film_recorder(player_index)) {
         found_index = player_index;
         result = true;
     }
     if (!result) {
         bool got_identifier = false;
-        long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+        long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != DIRECTOR_NONE) {
             c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
             ((const c_controller_interface *)controller)->get_player_identifier((s_player_identifier *)&identifier);

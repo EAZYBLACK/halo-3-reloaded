@@ -39,7 +39,7 @@ extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector
     float maximum_angle, real_vector3d *result, float *turn_direction);
 extern "C" float cortana_effect_get_fov_scale(void);
 extern "C" float chud_get_cinematic_fade(void);
-extern "C" void chud_draw_text_widgets(long user_index);
+extern "C" void chud_draw_turbulence(long user_index);
 extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud);
 
 class c_chud_cortana_effect;
@@ -59,7 +59,7 @@ extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data
 extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, chud_metagame_state *state);
 extern "C" long chud_can_show_action_prompt(unsigned long user_index);
 extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_user_data *update_data, long user_index, long last_unit_index, bool force);
-extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *effect, long user_index);
+extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *effect, long user_index);
 
 struct s_chud_curve_follower_2d;
 union real_point2d;

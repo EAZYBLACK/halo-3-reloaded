@@ -14,7 +14,7 @@
 //     flag 4), i.e. c_screen_postprocess::blur_display (the display resolved, downsampled into surface 51 and blurred
 //     with the UI's blur_x / blur_y from the user interface shared globals) drawn back opaque, as the game's blurring
 //     widgets draw it (surface 51 carries no alpha), then tinted by the card's fill;
-//   - flat and gradient rectangles, hairlines, the selection bar: rasterizer_draw_dynamic_screen_quad with the
+//   - flat and gradient rectangles, hairlines, the selection bar: rasterizer_psuedo_dynamic_screen_quad_draw with the
 //     rasterizer globals' default texture 0 (color_white) and per-vertex colours, the path of draw_quad /
 //     rasterizer_quad_screenspace (letterboxes, fades);
 //   - text: user_interface_text_render, the text widgets' renderer (c_rasterizer_draw_string over the game's font
@@ -255,7 +255,7 @@ static void screen_quad(const s_frame *frame, const c_rasterizer_texture_ref &te
         vertices[i].v = vs[i];
         vertices[i].color = faded(frame, ui_fill_color(colors[i]));
     }
-    rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
+    rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
 }
 
 static void white_quad(const s_frame *frame, const float (&xs)[4], const float (&ys)[4], const float (&us)[4],

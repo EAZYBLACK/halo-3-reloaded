@@ -1253,8 +1253,8 @@ static __forceinline long user_interface_controller_get_next_controller(long con
   return next;
 }
 
-// @address 0x482060 user_interface_squad_restart
-extern "C" int user_interface_squad_restart(int session_class)
+// @address 0x482060 user_interface_create_new_squad
+extern "C" int user_interface_create_new_squad(int session_class)
 {
   network_life_cycle_end();
   int result = ((int (*)(e_network_session_class))network_life_cycle_create_local_squad)((e_network_session_class)session_class);
@@ -1579,7 +1579,7 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
     variant.copy_from_and_validate(source);
     if (enabled)
     {
-      if (online_local_xuid_is_online_enabled())
+      if (online_is_connected_to_live())
       {
         c_static_wchar_string<1024> description;
         result = false;
@@ -1604,7 +1604,7 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
       else
       {
         e_game_engine_type type = (e_game_engine_type)source->m_game_engine_index;
-        if (c_gui_game_variant_selected_item::get_game_engine_item_count(type) > 0)
+        if (game_engine_tag_defined_variant_get_default_variant_count(type) > 0)
           game_engine_tag_defined_variant_get_built_in_variant(type, 0, &variant);
         else
           build_default_game_variant(&variant, type);
@@ -1619,8 +1619,8 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
   return result;
 }
 
-// @address 0x484238 user_interface_squad_set_game_variant_with_verify
-extern "C" bool user_interface_squad_set_game_variant_with_verify(const c_game_variant *variant)
+// @address 0x484238 user_interface_squad_set_game_variant
+extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *variant)
 {
   bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live &&
                  !(((const c_game_engine_base_variant *)variant->m_variant_storage)->m_flags.test(_base_variant_flags_built_in));
@@ -1637,7 +1637,7 @@ extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const
   if (enabled)
   {
     ready = false;
-    if (online_local_xuid_is_online_enabled())
+    if (online_is_connected_to_live())
     {
       c_static_wchar_string<1024> description;
       c_static_wchar_string<1024> name;
@@ -1701,7 +1701,7 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
     if (enabled)
     {
       result = false;
-      if (online_local_xuid_is_online_enabled())
+      if (online_is_connected_to_live())
       {
         c_static_wchar_string<1024> name;
         if (user_interface_session_global_string(0x10314, &name))

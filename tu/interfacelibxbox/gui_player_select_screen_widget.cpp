@@ -1121,7 +1121,7 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
 }
 
 
-// 0x4ce990 (unpaired; March's update_player_information is the nearest): the target player's rank icon, rank and
+// 0x4ce990 (the official name is not known): the target player's rank icon, rank and
 // service tag line and skill text
 
 
@@ -1143,8 +1143,8 @@ static __forceinline bool gui_player_select_screen_widget_player_string(long str
 }
 
 
-// @address 0x4e6dc8 player_select_update_rank_display
-extern "C" void player_select_update_rank_display(c_gui_player_select_screen_widget *screen)
+// @address 0x4e6dc8 gui_player_select_screen_widget_update_player_information
+extern "C" void gui_player_select_screen_widget_update_player_information(c_gui_player_select_screen_widget *screen)
 {
     if (screen->m_valid)
     {
@@ -1414,7 +1414,7 @@ extern "C" void player_select_actions_datasource_update_actions(c_player_select_
         unsigned __int64 target_xuid = datasource->m_target_configuration.client.xuid;
         unsigned __int64 local_xuid = gui_player_select_screen_widget_user_xuid(controller->user_index);
         bool same_player = 0 == memcmp(&datasource->m_current_player_id, &datasource->m_target_player, sizeof(s_player_identifier));
-        bool online = ::online_local_xuid_is_online_enabled();
+        bool online = ::online_is_connected_to_live();
         bool silver_or_gold_live = controller->is_silver_or_gold_live();
         bool local_guest = silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(local_xuid);
         bool target_local = target_index != -1 ? user_interface_session_is_local_player(target_index) : false;
@@ -2230,7 +2230,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         }
     }
 
-    player_select_update_rank_display(this);
+    gui_player_select_screen_widget_update_player_information(this);
     update_rematch_timer();
     gui_player_select_screen_widget_set_child_visible(this, _gui_text_widget, _player_select_string_next_player, show_navigation);
 

@@ -488,7 +488,7 @@ static void sync_virtual_bot_peer_properties(c_network_session *session)
 }
 
 // Custom Games team games: the bots make up the numbers, so they are the ones who move to keep the sides even.
-// The lobby's own team assignment (network_session_update_team_assignments) only places a player once, and while the
+// The lobby's own team assignment (network_session_update_team_indices) only places a player once, and while the
 // lobby is on a free-for-all game type every player's team is just their player number, so nothing a bot is given
 // when it joins can be trusted once the host switches to a team game or changes sides. Run from the lobby idle tick:
 // people stay where they chose to be, the teams in play are the ones people are on (two at least), and bots are moved,
@@ -8041,7 +8041,7 @@ extern "C" void port_bot_sim_director_tick(void)
                 start->set_initial_primary_weapon_absolute_index((char)picks[0], true);
                 start->set_initial_secondary_weapon_absolute_index((char)picks[1], true);
             }
-            bool ok = user_interface_squad_set_game_variant_with_verify(&variant);
+            bool ok = user_interface_squad_set_game_variant(&variant);
             csnzprintf(line, sizeof(line), "botsim D ev=set_engine engine=%d teams=%d ok=%d\n", engine_id,
                 variant.has_teams() ? 1 : 0, ok ? 1 : 0);
             port_write_error(line);
@@ -8051,7 +8051,7 @@ extern "C" void port_bot_sim_director_tick(void)
             bool want_teams = (teams[0] != '0');
             if (variant.has_teams() != want_teams) {
                 variant.m_variant_storage[0x100 + sizeof(void *) - 4] ^= 1;
-                bool ok = user_interface_squad_set_game_variant_with_verify(&variant);
+                bool ok = user_interface_squad_set_game_variant(&variant);
                 csnzprintf(line, sizeof(line), "botsim D ev=set_teams teams=%d ok=%d\n", want_teams ? 1 : 0, ok ? 1 : 0);
                 port_write_error(line);
             }

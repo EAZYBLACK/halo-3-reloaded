@@ -196,7 +196,7 @@ Behavior_header *actor_behavior_get(actor_datum *actor, short layer);
 extern "C" float behavior_get_grenade_delay(long actor_index);
 bool actor_search_allowed(long actor_index);
 c_behavior_state *actor_behavior_state_allocate(actor_datum *actor, short layer);
-extern "C" bool behavior_vehicle_charge_activate_with_duration(long actor_index, c_behavior_state *state);
+extern "C" bool behavior_vehicle_charge_activate(long actor_index, c_behavior_state *state);
 void fight_reset_firing_position_timer(long actor_index, c_fight_state_data *state);
 short behavior_flee_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments);
 bool flee_at_flee_position(long actor_index, c_flee_state_data *state);

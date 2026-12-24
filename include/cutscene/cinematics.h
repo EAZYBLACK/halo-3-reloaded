@@ -54,7 +54,7 @@ extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index
 extern "C" void get_presentation_parameters(presentation_parameters *parameters);
 extern "C" void chud_draw_loading_setup_view(void *, const real_vector3d *position, const real_vector3d *focus);
 extern "C" void cinematic_reset_scene_and_show_chud(void);
-extern "C" bool main_loading_get_action(void);
+extern "C" bool cinematic_can_be_skipped(void);
 extern "C" void cinematic_clips_initialize_for_shot(long scene_index);
 extern "C" void cinematic_update(void);
 extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar);

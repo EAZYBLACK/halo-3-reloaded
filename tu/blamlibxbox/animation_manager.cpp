@@ -1135,9 +1135,9 @@ static __forceinline const c_animation_id *animation_manager_overlay_address(con
 }
 #endif
 
-// @address 0x2a0230 animation_manager_find_acceleration_overlay_id
+// @address 0x2a0230 find_acceleration_axis_animation
 // match: 0x2a0230: pointer __restrict qualifier prevents alias reload
-extern "C" short *animation_manager_find_acceleration_overlay_id(short *__restrict out, const c_animation_manager *request, int mode)
+extern "C" short *find_acceleration_axis_animation(short *__restrict out, const c_animation_manager *request, int mode)
 {
 #if defined(_XBOX) && !defined(__clang__)
  const c_animation_id *found;
@@ -2128,8 +2128,8 @@ bool c_animation_manager::update_animation_channel(
 struct real_matrix4x3;
 
 
-// @address 0x35e198 animation_manager_apply_vehicle_ik
-extern "C" void animation_manager_apply_vehicle_ik(long object_index, long marker_name, long ik_index, real_matrix4x3 *matrix)
+// @address 0x35e198 process_weapon_ik
+extern "C" void process_weapon_ik(long object_index, long marker_name, long ik_index, real_matrix4x3 *matrix)
 {
  object_datum *object = ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
  const c_animation_manager *manager = (const c_animation_manager *)((char *)object + object->animation.offset);

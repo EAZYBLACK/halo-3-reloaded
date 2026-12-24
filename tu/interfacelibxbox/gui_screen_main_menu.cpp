@@ -361,7 +361,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
         }
     }
     gui_screen_widget_load_display_group_by_name(
-        this, 1, ::online_local_xuid_is_online_enabled() ? _main_menu_string_main_menu_online : _main_menu_string_main_menu_offline);
+        this, 1, ::online_is_connected_to_live() ? _main_menu_string_main_menu_online : _main_menu_string_main_menu_offline);
 
     long mode = 1;
     if (g_user_interface_is_alpha) {
@@ -460,7 +460,7 @@ bool c_main_menu_screen_widget::handle_controller_input_message(const c_controll
             }
             break;
         case 3:
-            if (::online_local_xuid_is_online_enabled()) {
+            if (::online_is_connected_to_live()) {
                 online_guide_show_friends_ui(message->m_controller);
                 handled = true;
             }

@@ -830,8 +830,8 @@ void c_rasterizer::resolve_surface_tiled(e_surface surface_index, long source_re
     rasterizer_xenon_main_mark_resolved(surface);
 }
 
-// @address 0x45fdb0 rasterizer_set_light_render_targets
-extern "C" void rasterizer_set_light_render_targets(D3DSurface *render_target0, D3DSurface *render_target1, D3DSurface *depth_stencil)
+// @address 0x45fdb0 rasterizer_setup_targets_dynamic_light
+extern "C" void rasterizer_setup_targets_dynamic_light(D3DSurface *render_target0, D3DSurface *render_target1, D3DSurface *depth_stencil)
 {
     rasterizer_set_depth_stencil_surface_direct(depth_stencil);
     c_rasterizer::g_device->SetRenderTarget(0, render_target0);

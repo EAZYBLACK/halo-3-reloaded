@@ -2,7 +2,7 @@
 // @flags /TP /O2 /Oc
 // @address 0x1bc858 physical_memory_stage_pop
 // @address 0x1bc928 ?_physical_memory_malloc@@YAPAXW4memory_stage@@PBDJK1J@Z
-// @address 0x1bcab0 physical_memory_system_malloc
+// @address 0x1bcab0 physical_memory_initialize
 #include "cache/physical_memory_map.h"
 #include "memory/physical_memory_map_types.h"
 // @address 0x7fbf98 g_physical_memory_globals
@@ -86,7 +86,7 @@ void * _physical_memory_malloc(enum memory_stage stage, char const * name, long 
     return result;
 }
 
-void physical_memory_system_malloc(void)
+void physical_memory_initialize(void)
 
 {
   unsigned long page_size;

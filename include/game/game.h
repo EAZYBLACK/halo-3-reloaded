@@ -14,7 +14,7 @@ void game_simulation_set(e_game_simulation_type simulation_type);
 bool game_is_playback(void);
 bool game_is_distributed(void);
 bool game_is_predicted(void);
-extern "C" void game_options_validate_active_variants(void);
+extern "C" void game_options_validate_for_saved_game(void);
 bool game_is_authoritative(void);
 bool game_is_cooperative(void);
 short game_difficulty_level_get(void);

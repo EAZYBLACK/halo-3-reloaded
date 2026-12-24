@@ -439,7 +439,7 @@ void c_simulation_world::create_player(long player_index, e_game_simulation_type
     long user_index = -1;
     do {
         if (player_index != -1)
-            user_index = ((long)::director_get_perspective(player_index, user_index));
+            user_index = player_mapping_get_next_output_user(player_index, user_index);
     } while (user_index != -1);
     simulation_world_init_player(this, absolute_index, player_index, player_type, &player->player_identifier,
         &player->machine_identifier);
@@ -1219,7 +1219,7 @@ extern "C" bool simulation_world_all_client_views_active(c_simulation_world *wor
 // @address 0x3ef810 ?allocate@c_simulation_queue@@QAAXJPAPAUs_simulation_queue_element@@@Z
 // @address 0x3efea8 ?send_message@c_simulation_view@@QBAXW4e_network_message_type@@JPBX_N@Z
 // @address 0x3f00d0 ?set_view_establishment@c_simulation_view@@QAAXW4e_simulation_view_establishment_mode@@J@Z
-// @address 0x3f10d8 ?network_time_since@@YAJPAVc_simulation_view@@@Z
+// @address 0x3f10d8 ?synchronous_catchup_complete@c_simulation_view@@QAAXXZ
 // @address 0x420020 ?reset@c_simulation_entity_database@@QAAXXZ
 // @address 0x430870 ?reset@c_replication_event_manager_view@@QAAXXZ
 // @address 0x431198 ?reset@c_replication_entity_manager_view@@QAAXXZ
@@ -1637,7 +1637,7 @@ void c_simulation_world::update_client_join_progress()
                 long state = game_state_globals.catchup_state;
                 if (state != 1 && state != 2) {
                 if (state == 0) {
-                    network_time_since(view);
+                    view->synchronous_catchup_complete();
                     view->send_message(_network_message_type_synchronous_client_ready, 0, 0, false);
                 } else {
                     abort = true;
@@ -2558,7 +2558,7 @@ c_simulation_world::e_join_progress c_simulation_world::update_joining_view(c_si
         }
         else if (view->synchronous_catchup_in_progress())
         {
-            network_time_since(view);
+            view->synchronous_catchup_complete();
         }
         set_joining_view_establishment(view, _simulation_view_establishment_mode_active,
             view->get_view_establishment_identifier());

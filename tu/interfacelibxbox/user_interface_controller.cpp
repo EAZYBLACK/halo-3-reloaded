@@ -7,7 +7,7 @@
 #include "interface/c_player_profile.h"
 // @address 0x99300 ?user_interface_controller_update@@YAXXZ
 // @address 0x994e8 dpad_button_tabbed
-// @address 0x9b070 user_interface_controller_get_rumble_enabled
+// @address 0x9b070 controller_index_from_user_index
 // @address 0x9d808 ?user_interface_controller_is_player_profile_valid@@YA_NW4e_controller_index@@@Z
 // @tu0-address 0x211678 user_interface_controller_clear_signin_cache
 // @address 0x486ba8 ?user_interface_controller_update_network_properties@@YAXW4e_controller_index@@@Z
@@ -153,7 +153,7 @@ static __forceinline bool user_interface_controller_is_unsigned_in_user(const c_
   return (_rotl(controller->flags, 30) & 1) != 0;
 }
 
-extern "C" long user_interface_controller_get_rumble_enabled(long user_index)
+extern "C" long controller_index_from_user_index(long user_index)
 {
   long result = -1;
   if (user_index != -1) {

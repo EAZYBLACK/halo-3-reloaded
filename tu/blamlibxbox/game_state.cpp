@@ -115,7 +115,7 @@ enum memory_stage;
 // @address 0x1aa858 ?handle_allocation@c_gamestate_nondeterministic_allocation_callbacks@@UAAXPBVc_restricted_memory@@PBD1JPAXI@Z
 // @address 0x1aa8b8 ?game_state_reset_mapping@@YAXJ@Z
 // @address 0x1aa8d0 ?game_state_set_header_address@@YAXPAX@Z
-// @address 0x1aa8e8 game_state_allocate_buffer
+// @address 0x1aa8e8 game_state_shell_gobble_first_physical_allocation
 // @address 0x1ab080 ?game_state_initialize_for_new_map@@YAXXZ
 // @address 0x1ab210 ?game_state_initialize_for_new_structure_bsp@@YAXK@Z
 // @address 0x1ab210 ?game_state_initialize_for_new_designer_zone_set@@YAXPBUs_game_non_bsp_zone_set@@@Z
@@ -273,7 +273,7 @@ void game_state_set_header_address(void *address)
 
 
 // 0x19a978
-void game_state_allocate_buffer(void)
+void game_state_shell_gobble_first_physical_allocation(void)
 {
     game_state_globals.guard_page_size = 0;
     void *base = ::_physical_memory_malloc((memory_stage)1, (char const *)(0), 0xff0000, 0, (char const *)(0), -1);

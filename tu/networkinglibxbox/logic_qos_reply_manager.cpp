@@ -320,7 +320,7 @@ void c_live_service_qos_manager::update()
     c_live_service_qos_manager *self = this;
     void *qos;
 
-    if (!self->flags.test(1) && !self->flags.test(0) && online_local_xuid_is_online_enabled())
+    if (!self->flags.test(1) && !self->flags.test(0) && online_is_connected_to_live())
     {
         unsigned long last_attempt = self->last_attempt;
         if (!last_attempt || (long)(network_time_get() - last_attempt) >= 2000)

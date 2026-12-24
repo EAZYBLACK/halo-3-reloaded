@@ -138,7 +138,7 @@ class c_game_variant;
 // @address 0x3c7078 ?network_group_session_set_disable_host_election@@YAJJ@Z
 // @address 0x3c7100 ?network_squad_session_request_campaign_quit@@YA_NJJ@Z
 // @address 0x3c7230 network_group_session_get_membership
-// @address 0x3e3f50 network_squad_session_set_privacy_mode
+// @address 0x3e3f50 network_session_set_privacy_details
 // @address 0x1dec38 ?map_variant_is_valid@@YA_NPBUs_map_variant_validation@@@Z
 // @address 0x3c6d08 ?network_life_cycle_in_matchmaking@@YA_NXZ
 // @address 0x3c6f38 ?network_squad_session_get_maximum_player_count@@YAJXZ
@@ -163,7 +163,7 @@ class c_game_variant;
 // @address 0x3c88e8 ?network_session_calculate_peer_connectivity@@YAXPAVc_network_session@@PAUs_network_session_peer_connectivity@@@Z
 // @address 0x3c8fb8 ?network_session_interface_get_user_team_index@@YAJJ@Z
 // @address 0x3e8368 ?set@?$c_generic_network_session_parameter@Us_network_session_privacy_mode@@@@QAA_NPBUs_network_session_privacy_mode@@@Z
-// @address 0x3cb378 network_life_cycle_session_get_map_load_status
+// @address 0x3cb378 network_life_cycle_session_get_global_map_precache_status
 // @address 0x429800 ?set@c_network_session_parameter_ui_game_mode@@QAA_NW4e_gui_game_mode@@@Z
 // @address 0x4298b8 ?set@c_network_session_parameter_ui_game_mode@@QAA_NPBW4e_gui_game_mode@@@Z
 // @address 0x486848 network_session_interface_set_controller_desired_team
@@ -708,7 +708,7 @@ long network_group_session_set_disable_host_election(long disable_host_election)
   long result = 0;
   c_network_session *session = 0;
   if (network_session_try_get(&session)) {
-    network_squad_session_set_privacy_mode(session, -1, disable_host_election, -1, -1);
+    network_session_set_privacy_details(session, -1, disable_host_election, -1, -1);
     result = 1;
   }
   return result;
@@ -1482,7 +1482,7 @@ static __forceinline unsigned long network_session_interface_peer_mask_to_player
 }
 
 // 0x3b4f60
-extern "C" long network_life_cycle_session_get_map_load_status(long map_id, long *out_progress, unsigned long *out_player_mask, long unused)
+extern "C" long network_life_cycle_session_get_global_map_precache_status(long map_id, long *out_progress, unsigned long *out_player_mask, long unused)
 {
     s_network_session *session = 0;
     long status = 0;
@@ -1668,7 +1668,7 @@ static __forceinline const s_network_session_privacy_mode *network_session_inter
     result = &parameter->m_requested_data;
   return result;
 }
-extern "C" void network_squad_session_set_privacy_mode(
+extern "C" void network_session_set_privacy_details(
     c_network_session *session, long privacy_mode, long closed_mode, long is_closed_by_user, long maximum_player_count)
 {
   if (session->m_session_membership.is_leader()) {
@@ -2149,8 +2149,8 @@ void network_session_update_user_properties(c_network_session *session, long use
   }
 }
 
-// @address 0x3cafe8 network_session_update_team_assignments
-extern "C" void network_session_update_team_assignments(
+// @address 0x3cafe8 network_session_update_team_indices
+extern "C" void network_session_update_team_indices(
     c_network_session *session, bool teams_enabled, unsigned char current_teams_enabled, bool current_flag, long maximum_team_count)
 {
   c_network_session_membership *membership = &session->m_session_membership;
@@ -2379,7 +2379,7 @@ void network_session_check_properties(c_network_session *session)
           || teams_enabled_cache[session_index] != teams_enabled
           || observer_allowed_cache[session_index] != observer_allowed
           || maximum_team_counts[session_index] != maximum_team_count) {
-        network_session_update_team_assignments(session, teams_enabled, teams_enabled_cache[session_index], observer_allowed, maximum_team_count);
+        network_session_update_team_indices(session, teams_enabled, teams_enabled_cache[session_index], observer_allowed, maximum_team_count);
         teams_enabled_cache[session_index] = teams_enabled;
         observer_allowed_cache[session_index] = observer_allowed;
         maximum_team_counts[session_index] = maximum_team_count;

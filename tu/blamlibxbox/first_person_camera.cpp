@@ -217,8 +217,8 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
     if (m_target != target)
         set_target(target);
     if (m_allow_controled_facing) {
-        long controller_index = user_interface_controller_get_rumble_enabled(user_index);
-        if (controller_index != -1 && !camera_responding_gate((e_controller_index)controller_index)) {
+        long controller_index = controller_index_from_user_index(user_index);
+        if (controller_index != -1 && !camera_input_inhibited((e_controller_index)controller_index)) {
             const s_game_input_state *input;
             real_euler_angles2d angular_velocity;
             first_person_camera_input_state_get(controller_index, &input);

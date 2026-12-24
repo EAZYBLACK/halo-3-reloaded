@@ -368,7 +368,7 @@ extern "C" long content_catalogue_content_item_overwrite(c_content_catalogue *ca
     int item_index = -1;
     if (content_catalogue_has_storage_device(catalogue)) {
         c_saved_game_scope_lock lock;
-        item_index = catalogue->try_and_get_personal_storage_item(display_name, (e_content_item_status)content_type);
+        item_index = catalogue->find_content_item_index_from_name_and_type(display_name, content_type);
         if (item_index != -1) {
             unsigned short index = (unsigned short)item_index;
             s_data_array *storage = catalogue->get_personal_storage_link();

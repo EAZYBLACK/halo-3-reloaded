@@ -13,6 +13,7 @@ bool main_startup_sequence(void);
 void __tls_set_g_main_gamestate_timing_data_allocator(void *allocator);
 void __tls_set_g_water_interaction_event_allocator(void *allocator);
 void main_loop_body();
+void main_loop_body_single_threaded();
 void main_loop();
 void main_halt_and_display_errors();
 

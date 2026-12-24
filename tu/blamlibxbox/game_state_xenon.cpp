@@ -1,6 +1,6 @@
 // blamlibxbox/game_state_xenon.obj: from the records 0x1d6308 0x1f3318 0x1f35f8 0x1f3730 0x1f3798 0x1f5428 0x1f5530 0x1f55f0 0x1f56e0 0x1f5bc0 0x707c88
 // @flags /TP /O2 /Oc
-// @address 0x205ac0 game_state_read_from_file
+// @address 0x205ac0 cached_map_file_read_header
 // @address 0x206150 cache_map_file_nuke
 #include "saved_games/game_state_xenon_externs.h"
 #include "saved_games/game_state.h"
@@ -76,7 +76,7 @@ extern "C" bool cached_map_file_open_for_running_off_dvd(long file_index, const 
 #if !defined(_XBOX) || defined(__clang__)
     cache_file_mod_log(clean_path, "opening direct");
 #endif
-    if (cached_map_file_open((s_file_handle *)&file->handle, clean_path) && game_state_read_from_file(file_index) &&
+    if (cached_map_file_open((s_file_handle *)&file->handle, clean_path) && cached_map_file_read_header(file_index) &&
         game_state_xenon_header_matches(file_index))
     {
         char *file_path = &file->header.source_path[0];
@@ -150,7 +150,7 @@ extern "C" long cache_files_individual_map_size(const char *path)
     return result;
 }
 
-bool game_state_read_from_file(long file_index)
+bool cached_map_file_read_header(long file_index)
 {
 #if !defined(_XBOX) || defined(__clang__)
     c_synchronized_long done(0);

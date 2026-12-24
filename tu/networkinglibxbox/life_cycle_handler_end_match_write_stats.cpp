@@ -186,7 +186,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
             if (results && results->initialized)
                 stats_available = true;
         }
-        if (!stats_available || !::online_local_xuid_is_online_enabled())
+        if (!stats_available || !::online_is_connected_to_live())
             skip_write = true;
         m_flags.set(_end_match_write_stats_suppressed_bit, skip_write);
         m_flags.set(_end_match_write_stats_initialized_bit, true);

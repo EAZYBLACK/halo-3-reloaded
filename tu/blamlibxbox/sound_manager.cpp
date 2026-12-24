@@ -2253,9 +2253,9 @@ float sound_source_calculate_location_rolloff_factor(
 }
 
 
-// @address 0x1b7b80 sound_stop_all_of_sound_class
+// @address 0x1b7b80 stop_impulse_sounds_by_sound_class
 // stops every sound whose definition belongs to the sound class
-extern "C" void sound_stop_all_of_sound_class(long sound_class)
+extern "C" void stop_impulse_sounds_by_sound_class(long sound_class)
 {
     for (long sound_index = data_next_index(sound_manager_sound_data_array(), -1);
          sound_index != -1;
@@ -3177,7 +3177,7 @@ void sound_render(void)
             globals = sound_manager_globals_view_get();
             float reverb_rate = globals->seconds_elapsed;
             globals->custom_music_playing = bink_playing;
-            sound_xaudio_xenon_update_reverb_levels(reverb_rate);
+            sound_classes_update(reverb_rate);
             refresh_listener(true);
 
             for (long controller_index = data_next_index((s_data_array *)g_sound_playback_controller_data, -1);

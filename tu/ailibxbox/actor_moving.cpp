@@ -876,8 +876,8 @@ extern "C" bool actor_path_find_jump(long actor_index, float *distance_squared, 
     return tr3;
 }
 
-// @address 0xe0de0 actor_moving_update_nearest_object_distance
-extern "C" void actor_moving_update_nearest_object_distance(long actor_index, path_state *table)
+// @address 0xe0de0 actor_check_player_in_front
+extern "C" void actor_check_player_in_front(long actor_index, path_state *table)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor->in_front_distance = 0.0f;
@@ -2842,7 +2842,7 @@ bool actor_path_refresh(long actor_index, bool changed, path_state *extra)
                             result = path_state_build_path(actor_index, scratch_state, (path_result *)&actor->path.valid);
                             if (result)
                             {
-                                actor_moving_update_nearest_object_distance(actor_index, (path_state *)scratch_state);
+                                actor_check_player_in_front(actor_index, (path_state *)scratch_state);
                                 trivial = scratch_state->closest_distance == 0.0f;
                             }
                             else if (actor->path.obstacle_on_goal != 0 && orders->m_destination_type == 3)
@@ -2862,7 +2862,7 @@ bool actor_path_refresh(long actor_index, bool changed, path_state *extra)
                         result = path_state_build_path(actor_index, extra, (path_result *)&actor->path.valid);
                         if (result)
                         {
-                            actor_moving_update_nearest_object_distance(actor_index, (path_state *)extra);
+                            actor_check_player_in_front(actor_index, (path_state *)extra);
                             trivial = extra->closest_distance == 0.0f;
                         }
                     }

@@ -154,7 +154,7 @@ extern "C" void controller_update_all(unsigned long milliseconds)
         long window_index = 0;
         for (long user_index = 0; user_index < 4; ++user_index)
         {
-            long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+            long controller_index = controller_index_from_user_index(user_index);
             if (controller_index != -1)
             {
                 c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];

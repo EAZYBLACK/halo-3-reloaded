@@ -157,7 +157,7 @@ extern "C" bool object_find_initial_location(long object_index, s_location *loca
 extern "C" void objects_unregister_scenario_object(long object_index);
 extern "C" bool havok_state_is_accessible(void);
 extern "C" void object_placement_reset_scale_for_physics(object_placement_data *data);
-extern "C" bool object_try_and_get_marker_point(long object_index, long marker_name, long marker_index, real_point3d *point);
+extern "C" bool get_marker_position_in_world_space(long object_index, long marker_name, long marker_index, real_point3d *point);
 extern "C" long objects_compact_memory_pool(void);
 void objects_update_header_callback(long object_index, long handle);
 void objects_dispose();

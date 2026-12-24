@@ -1,7 +1,7 @@
 // networkinglibxbox/network_time.obj: from the records 0x3d3508 0x3d8418
 // @flags /TP /O2 /Oc
 // @address 0x3ec1c8 ?network_session_time_get_time@@YAKPBUs_transport_secure_identifier@@@Z
-// @address 0x3f10d8 ?network_time_since@@YAJPAVc_simulation_view@@@Z
+// @address 0x3f10d8 ?synchronous_catchup_complete@c_simulation_view@@QAAXXZ
 // @address 0x90608 GetTickCount
 
 #include "networking/network_time.h"
@@ -21,9 +21,9 @@ extern "C" {
 s_network_time_override g_network_time_globals;
 }
 
-long network_time_since(c_simulation_view *view)
+void c_simulation_view::synchronous_catchup_complete()
 {
-    c_simulation_view *v = view;
+    c_simulation_view *v = this;
     v->m_catchup_finish_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
     if (v->m_synchronous_catchup_buffer_offset != -1) {
         v->m_synchronous_catchup_buffer_offset = -1;
@@ -31,7 +31,6 @@ long network_time_since(c_simulation_view *view)
         v->m_catchup_start = -1;
         v->m_synchronous_catchup_time_of_last_activity = -1;
     }
-    return v->m_catchup_finish_time;
 }
 
 static __forceinline unsigned long network_time_add_session_tick(unsigned long session_time, unsigned long tick)

@@ -14,7 +14,7 @@
 // @address 0x1afab0 ?global_preferences_set_xbox_live_private_privacy_setting@@YAXW4e_gui_network_session_advertisement_mode@@@Z
 // @address 0x1af208 ??0s_game_preferences_file_image@@QAA@XZ
 // @address 0x1af260 ??0s_gui_game_setup_storage@@QAA@XZ
-// @address 0x4ee988 ?global_preferences_get_last_game_setup@@YA_NJ@Z
+// @address 0x4ee988 ?can_save_settings@@YA_NW4e_game_engine_type@@@Z
 // @address 0x129c28 ?global_preferences_get_ejection_count@@YAJXZ
 // @address 0x1af658 ?global_preferences_set_betrayal_count@@YAXJ@Z
 // @address 0x1af6f0 ?global_preferences_set_eviction_count@@YAXJ@Z
@@ -458,7 +458,7 @@ extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_
 
 
 // 0x4d6500
-bool global_preferences_get_last_game_setup(long mode)
+bool can_save_settings(e_game_engine_type game_engine_type)
 {
     bool leader;
     if (user_interface_squad_exists()) {
@@ -466,7 +466,7 @@ bool global_preferences_get_last_game_setup(long mode)
     } else {
         leader = true;
     }
-    return leader && mode != k_gui_game_mode_count;
+    return leader && game_engine_type != _game_engine_type_sandbox;
 }
 
 // @address 0x1afd98 ?global_preferences_init@@YAXXZ

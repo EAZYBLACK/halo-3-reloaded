@@ -131,7 +131,7 @@ struct s_download_compressed_chunk : s_blf_header
 
 // @address 0x3f13b8 simulation_view_distributed_join_in_progress
 // @address 0x3eff80 simulation_view_failed_to_join
-// @address 0x3f10d8 ?network_time_since@@YAJPAVc_simulation_view@@@Z
+// @address 0x3f10d8 ?synchronous_catchup_complete@c_simulation_view@@QAAXXZ
 // @address 0x3f0eb0 ?kill_view@c_simulation_view@@AAAXW4e_simulation_view_reason@@@Z
 // @address 0x3f14e0 ?handle_view_establishment@c_game_results_replicator@@QAAX_N@Z
 // @address 0x3efff0 ?update@c_simulation_view@@QAAXXZ
@@ -385,7 +385,7 @@ extern "C" void simulation_view_failed_to_join(c_simulation_view *view)
 {
     bool quiet = view->m_view_type == 3 || view->m_view_type == 4;
     if (!quiet && view->m_synchronous_catchup_buffer_offset != -1)
-        network_time_since(view);
+        view->synchronous_catchup_complete();
     view->kill_view(_simulation_view_reason_failed_to_join);
 }
 

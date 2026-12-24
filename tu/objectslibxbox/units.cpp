@@ -1346,9 +1346,9 @@ static __forceinline bool units_control_vehicle_auto_control(long vehicle_index)
 {
     bool result = false;
     vehicle_datum *vehicle = (vehicle_datum *)units_control_get(vehicle_index);
-    c_vehicle_type_turret *turret = (c_vehicle_type_turret *)vehicle_get_auto_control(vehicle->vehicle.type_state, vehicle_index);
-    if (turret)
-        result = turret->auto_control(vehicle_index);
+    c_vehicle_auto_turret *auto_turret = vehicle->vehicle.type_component.get_auto_turret(vehicle_index);
+    if (auto_turret)
+        result = auto_turret->control(vehicle_index);
     return result;
 }
 static __forceinline bool units_control_driven_by_ai(long unit_index)
@@ -3797,7 +3797,7 @@ void unit_unzoom(long unit_index, bool unknown)
         player_index = unit_get(unit_index)->unit.player_index;
         for (;;) {
             if (player_index != NONE)
-                user_index = ((long)::director_get_perspective(player_index, user_index));
+                user_index = player_mapping_get_next_output_user(player_index, user_index);
             if (user_index == NONE)
                 break;
             s_player_control_user_state *state = &((s_player_control_globals *)player_control_globals)->users[user_index];
@@ -4755,7 +4755,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     long user_index = NONE;
     while (true) {
         if (player_index != NONE)
-            user_index = (long)director_get_perspective(player_index, user_index);
+            user_index = player_mapping_get_next_output_user(player_index, user_index);
         if (user_index == NONE)
             break;
         real_vector3d direction = result->direction;
@@ -6044,7 +6044,7 @@ bool unit_update_weapons(long unit_index)
                     for (;;)
                     {
                         if (player_index != NONE)
-                            user_index = (long)::director_get_perspective(player_index, user_index);
+                            user_index = player_mapping_get_next_output_user(player_index, user_index);
                         if (user_index == NONE)
                             break;
                         long sound_index = units_weapon_update_grenade_sound_index(chud, user_index, grenade_index);

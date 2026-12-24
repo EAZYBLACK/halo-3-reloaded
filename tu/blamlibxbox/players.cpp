@@ -240,11 +240,11 @@
 // @address 0x1f08f0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x1e75b8 ?players_dispose_from_old_map@@YAXXZ
 // @address 0x1ef448 ?players_arm_unit_from_persistent_campaign_data@@YA_NPBUs_persistent_campaign_player@@J@Z
-// @address 0x207bc8 players_set_unit_for_player_views
-// @address 0x207c40 players_set_controller_mapping
+// @address 0x207bc8 player_mapping_set_player_unit
+// @address 0x207c40 player_mapping_input_user_set_unit
 // @address 0x1e9028 ?player_set_unit_index@@YAXJJ@Z
 // @address 0x1e7e30 ?player_set_configuration@@YAXJPBUs_player_configuration@@@Z
-// @address 0x2938e0 players_is_object_player_local
+// @address 0x2938e0 saved_film_director_unit_is_film_recorder
 
 template<typename datum_type> class c_player_data_iterator {
 public:
@@ -291,7 +291,7 @@ public:
     __forceinline bool next()
     {
         if (m_player_index != NONE)
-            m_user_index = ((long)::director_get_perspective(m_player_index, m_user_index));
+            m_user_index = player_mapping_get_next_output_user(m_player_index, m_user_index);
         return m_user_index != NONE;
     }
     __forceinline long get_index() const { return m_user_index; }
@@ -642,7 +642,7 @@ void players_compute_combined_pvs(s_game_cluster_bit_vectors *pvs, bool use_obse
         if (use_observers) {
             long player_index = iterator.iterator.index;
             for (long user_index = player_get_first_output_user(player_index); user_index != NONE;
-                user_index = ((long)::director_get_perspective(player_index, user_index)))
+                user_index = player_mapping_get_next_output_user(player_index, user_index))
                 cluster_references[cluster_reference_count++] = observer_get_globals()->observers[user_index].camera_result.location.cluster_reference;
         } else {
             cluster_references[cluster_reference_count++] = player->cluster_reference;
@@ -1527,8 +1527,8 @@ static __forceinline const s_machine_identifier *players_local_machine_identifie
     return &options->local_machine;
 }
 
-// @address 0x293858 players_is_player_local
-extern "C" bool players_is_player_local(long player_index)
+// @address 0x293858 player_is_film_recorder
+extern "C" bool player_is_film_recorder(long player_index)
 {
     s_machine_identifier machine;
     memcpy(&machine, players_local_machine_identifier(), sizeof(machine));
@@ -1537,10 +1537,10 @@ extern "C" bool players_is_player_local(long player_index)
 
 // whether an object's player belongs to this machine.
 
-bool players_is_object_player_local(long object_index)
+bool saved_film_director_unit_is_film_recorder(long object_index)
 {
     long player_index = ((unit_datum *)object_get(object_index))->unit.player_index;
-    return player_index != NONE && players_is_player_local(player_index);
+    return player_index != NONE && player_is_film_recorder(player_index);
 }
 
 // @address 0x4a8b80 players_is_object_campaign_companion
@@ -1615,17 +1615,17 @@ long players_get_next_user_with_player(long user_index)
 }
 
 
-void players_set_unit_for_player_views(int index, int value)
+void player_mapping_set_player_unit(int index, int value)
 {
     int active_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(index)];
     if (active_index != -1) {
-        players_set_controller_mapping(active_index, value);
+        player_mapping_input_user_set_unit(active_index, value);
     }
 
     int child_index = -1;
     while (true) {
         if (index != -1) {
-            child_index = ((long)::director_get_perspective(index, child_index));
+            child_index = player_mapping_get_next_output_user(index, child_index);
         }
         if (child_index == -1)
             break;
@@ -1642,7 +1642,7 @@ void players_remove_local_player(long player_index)
         long controller_index = -1;
         while (true) {
             if (player_index != -1)
-                controller_index = ((long)::director_get_perspective(player_index, controller_index));
+                controller_index = player_mapping_get_next_output_user(player_index, controller_index);
             if (controller_index == -1)
                 break;
             long occupant = globals->output_user_player_mapping[controller_index];
@@ -1657,12 +1657,12 @@ void players_remove_local_player(long player_index)
     }
 }
 
-void players_set_controller_mapping(int active_index, int value)
+void player_mapping_input_user_set_unit(int active_index, int value)
 {
     if (value == player_mapping_globals->input_user_unit_mapping[active_index])
         return;
     if (value != -1) {
-        players_set_controller_mapping(active_index, -1);
+        player_mapping_input_user_set_unit(active_index, -1);
         player_mapping_globals->input_user_unit_mapping[active_index] = value;
         player_control_input_set_unit_index(active_index, value);
         return;
@@ -1703,7 +1703,7 @@ extern "C" void players_set_local_player(long input_user_index, long player_inde
 bool player_iterate_output_users(player_iterator *iterator)
 {
     if (iterator->player_index != NONE) {
-        iterator->output_user_index = ((long)::director_get_perspective(iterator->player_index, iterator->output_user_index));
+        iterator->output_user_index = player_mapping_get_next_output_user(iterator->player_index, iterator->output_user_index);
     }
     return iterator->output_user_index != NONE;
 }
@@ -1920,7 +1920,7 @@ void player_set_unit_index(long player_index, long unit_index)
         return;
     if (player->unit_index != NONE) {
         unit_datum *previous = ((unit_datum *)object_get(player->unit_index));
-        players_set_unit_for_player_views(player_index, NONE);
+        player_mapping_set_player_unit(player_index, NONE);
         previous->unit.player_index = NONE;
         previous->unit.last_player_index = player_index;
         ::simulation_action_object_update(player->unit_index, 0x4000);
@@ -1948,7 +1948,7 @@ void player_set_unit_index(long player_index, long unit_index)
             pending_datum->object.recycling_time = game_time_globals->time;
     }
     player->dead_unit_index = NONE;
-    players_set_unit_for_player_views(player_index, unit_index);
+    player_mapping_set_player_unit(player_index, unit_index);
     unit_dialogue_set_variant(unit_index, player->configuration.client.appearance.flags & 1);
     if (current_game_engine() != 0)
         next->object.shield_vitality = player->traits.m_shield_vitality_traits.get_maximum_shield_vitality();
@@ -2274,7 +2274,7 @@ void players_rebuild_user_mapping(int value)
         if (it.datum != 0) {
             do {
                 long player_index = it.iterator.index;
-                players_set_input_user(player_index, -1);
+                player_mapping_set_input_user(player_index, -1);
                 long absolute_player_index = datum_index_to_absolute_index(player_index);
                 s_player_mapping_globals *globals = player_mapping_globals;
                 long user_index = globals->player_input_controller_mapping[absolute_player_index];
@@ -2342,7 +2342,7 @@ void players_rebuild_user_mapping(int value)
             fallback = iterator.get_index();
     }
     for (long user = 0; user < 4; user++) {
-        if (user_interface_controller_get_rumble_enabled(user) != -1) {
+        if (controller_index_from_user_index(user) != -1) {
             if (player_index_from_user_index_render(user) == -1)
                 players_set_local_player(user, fallback);
         }
@@ -2522,7 +2522,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         s_chud_globals_definition *chud = ((s_chud_globals_definition *)chud_globals);
         for (;;) {
             if (player_index != NONE)
-                perspective = ((long)::director_get_perspective(player_index, perspective));
+                perspective = player_mapping_get_next_output_user(player_index, perspective);
             if (perspective == -1)
                 break;
             if (!players_user_index_out_of_range(perspective) && chud != 0) {
@@ -3098,7 +3098,7 @@ extern "C" void player_died(long player_index)
             perspective = NONE;
             for (;;) {
                 if (player_index != NONE)
-                    perspective = ((long)::director_get_perspective(player_index, perspective));
+                    perspective = player_mapping_get_next_output_user(player_index, perspective);
                 if (perspective == NONE)
                     break;
                 c_game_engine *engine = (c_game_engine *)current_game_engine();
@@ -3127,8 +3127,8 @@ extern "C" void player_died(long player_index)
 #endif
     player->respawn_seconds = variant->respawn_time_seconds;
 }
-// @address 0x121360 players_handle_object_deletion
-extern "C" void players_handle_object_deletion(long player_index)
+// @address 0x121360 players_handle_deleted_object
+extern "C" void players_handle_deleted_object(long player_index)
 {
     object_datum *object = object_get(player_index);
     if (((1 << object->object_type) & 0x1003) != 0) {
@@ -3167,7 +3167,7 @@ static __forceinline int players14_invalid_controller(long controller_index)
 static __forceinline bool players14_iterator_next(player_iterator *iterator)
 {
     if (iterator->player_index != NONE)
-        iterator->output_user_index = ((long)::director_get_perspective(iterator->player_index, iterator->output_user_index));
+        iterator->output_user_index = player_mapping_get_next_output_user(iterator->player_index, iterator->output_user_index);
     return iterator->output_user_index != NONE;
 }
 // @address 0x1ee938 player_pickup_equipment
@@ -3229,8 +3229,8 @@ extern "C" void player_use_multiplayer_powerup(long player_index, long object_in
 }
 
 
-// @address 0x2079e0 players_set_input_user
-extern "C" void players_set_input_user(long player_index, long input_user_index)
+// @address 0x2079e0 player_mapping_set_input_user
+extern "C" void player_mapping_set_input_user(long player_index, long input_user_index)
 {
     // match: 0x2079e0: value range assumption guides branch lowering
     long index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index); __assume(index >= 0);
@@ -3251,13 +3251,13 @@ extern "C" void players_set_input_user(long player_index, long input_user_index)
             mapping->active_input_user_count--;
             return;
         }
-        players_set_input_user(player_index, NONE);
+        player_mapping_set_input_user(player_index, NONE);
         mapping = player_mapping_globals;
         players_controller_array_element(
             mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping)) = input_user_index;
         mapping->input_user_player_mapping[input_user_index] = player_index;
         mapping->active_input_user_count++;
-        players_set_controller_mapping(input_user_index, player->unit_index);
+        player_mapping_input_user_set_unit(input_user_index, player->unit_index);
     }
 }
 static __forceinline s_players_globals *players_global_data_get() { return players_globals; }
@@ -3490,7 +3490,7 @@ void players_set_local_machine(const s_machine_identifier *machine_identifier)
                 player_datum *player = iterator.get_datum();
                 if (player->machine_index == players_globals->local_machine_index) {
                     long player_index = iterator.get_index();
-                    players_set_input_user(player_index, player->user_index);
+                    player_mapping_set_input_user(player_index, player->user_index);
                     players_set_input_controller(player_index, player->controller_index);
                     players_set_local_player(player->user_index, player_index);
                 }
@@ -3830,7 +3830,7 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
             player_datum *player = player_get(player_index);
             player->user_index = (short)user_index;
             player->controller_index = controller_index;
-            players_set_input_user(player_index, user_index);
+            player_mapping_set_input_user(player_index, user_index);
             players_set_input_controller(player_index, controller_index);
             players_set_local_player(user_index, player_index);
         }
@@ -4085,7 +4085,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
                 if (first_local_player && !options->left_game)
                     players_rebuild_user_mapping(1);
             } else {
-                players_set_input_user(player_index, options->user_index);
+                player_mapping_set_input_user(player_index, options->user_index);
                 players_set_input_controller(player_index, options->controller_index);
                 players_set_local_player(options->user_index, player_index);
             }
@@ -4394,7 +4394,7 @@ typedef unsigned char bool;
 extern "C" void player_delete(long player_index)
 {
     player_set_unit_index(player_index, NONE);
-    players_set_input_user(player_index, NONE);
+    player_mapping_set_input_user(player_index, NONE);
     long absolute_player_index = datum_index_to_absolute_index(player_index);
     s_player_mapping_globals *mapping = player_mapping_globals;
     long controller_index = mapping->player_input_controller_mapping[absolute_player_index];
@@ -4917,7 +4917,7 @@ void player_leave_game_internal(long player_index)
     memset(&player->machine, 0, sizeof(player->machine));
     player->user_index = NONE;
     player->controller_index = NONE;
-    players_set_input_user(player_index, NONE);
+    player_mapping_set_input_user(player_index, NONE);
     long absolute_player_index = datum_index_to_absolute_index(player_index);
     s_player_mapping_globals *mapping = player_mapping_globals;
     long input_user_index = mapping->player_input_controller_mapping[absolute_player_index];
@@ -5220,7 +5220,7 @@ void players_update_after_game(const struct simulation_update *)
             long perspective = NONE;
             for (;;) {
                 if (player_index != NONE)
-                    perspective = (long)::director_get_perspective(player_index, perspective);
+                    perspective = player_mapping_get_next_output_user(player_index, perspective);
                 if (perspective == NONE)
                     break;
                 s_rumble_player *rumble = &g_rumble_globals->players[perspective];
@@ -7301,7 +7301,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
             long user_index = NONE;
             for (;;) {
                 if (player_index != NONE)
-                    user_index = (long)director_get_perspective(player_index, user_index);
+                    user_index = player_mapping_get_next_output_user(player_index, user_index);
                 if (user_index == NONE)
                     break;
                 chud_motion_sensor_invalidate(user_index);

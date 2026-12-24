@@ -458,19 +458,19 @@ static __forceinline void havok_utilities_cast_copy_index(real_vector3d *dest, c
     float y=(*src)(1), z=(*src)(2);
     dest->i=x; dest->j=y; dest->k=z;
 }
-// @address 0x266cd8 havok_ray_cast
-bool havok_ray_cast(c_havok_component *object, long, long, const real_matrix4x3 *matrix, const real_vector3d *offset,
+// @address 0x266cd8 ?fix_rigid_body_position_along_vector@c_havok_component@@QBA_NJW4e_havok_group@@PBUreal_matrix4x3@@PBTreal_vector3d@@JPAJPAU3@@Z
+bool c_havok_component::fix_rigid_body_position_along_vector(long, e_havok_group, const real_matrix4x3 *matrix, const real_vector3d *offset,
     // match: 0x266cd8: pointer __restrict qualifier prevents alias reload
-    long, long *__restrict index, real_matrix4x3 *result)
+    long, long *__restrict index, real_matrix4x3 *result) const
 {
     bool found = false;
-    phys_rigid_body *body = object->m_rigid_bodies.m_data->m_rigid_body;
+    phys_rigid_body *body = m_rigid_bodies.m_data->m_rigid_body;
     phys_transform initial;
     phys_transform_from_matrix4x3(&initial, matrix);
     void *thread_memory = &phys_thread_memory::get_singleton_instance();
     void *allocation = ((phys_thread_memory *)thread_memory)->allocate_chunk(sizeof(phys_simple_shape_volume), (phys_memory_class)47);
     ((phys_ref_object *)allocation)->m_mem_size_and_flags = sizeof(phys_simple_shape_volume);
-    int rfT0 = object->m_object_index + 1;
+    int rfT0 = m_object_index + 1;
     phys_simple_shape_volume *phantom = new (allocation) phys_simple_shape_volume(body->get_collider()->get_shape(), initial, ((rfT0) << 16) | 2);
     const float zero = real_constant_pool_zero();
     phys_vec4 direction;
@@ -499,7 +499,7 @@ bool havok_ray_cast(c_havok_component *object, long, long, const real_matrix4x3 
         phantom->get_penetrations(collector);
         if (!collector.get_early_out() &&
             !collision_test_point(k_placement_test_collision_flags, real_point3d_from_hkVector4_in_place(&transform.m_translation),
-                object->m_object_index, -1, 0))
+                m_object_index, -1, 0))
         {
             result->scale = real_constant_pool_one();
             found = true;

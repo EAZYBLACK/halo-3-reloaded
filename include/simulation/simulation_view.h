@@ -80,6 +80,7 @@ public:
     bool handle_synchronous_actions(long action_number, long update_number, unsigned long action_mask, const player_action *actions, unsigned long checksum);
     void dispatch_synchronous_actions(unsigned long action_mask, const player_action *actions, unsigned long checksum);
     bool synchronous_catchup_initiate(void);
+    void synchronous_catchup_complete();
     bool handle_synchronous_gamestate(const s_network_message_synchronous_gamestate *message, const void *chunk);
 
     bool exists() const { return m_view_type != 0; }

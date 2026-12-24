@@ -103,7 +103,7 @@ tu/blamlibxbox/atmosphere.cpp	185	atmosphere_fog_interface_get_sun_parameters	Su
 tu/blamlibxbox/authored_camera.cpp	69	c_authored_camera::update	Authored camera update
 tu/blamlibxbox/autosave_queue.cpp	753	screenshots_handler_update	Screenshot gallery: loading, saving and deleting saved screenshots
 tu/blamlibxbox/auxilary_channel.cpp	32	c_auxilary_channel::get_playback_ratio	Auxiliary animation playback
-tu/blamlibxbox/bink_playback.cpp	612	bink_playback_get_movie_path	Movie path selection
+tu/blamlibxbox/bink_playback.cpp	612	attract_mode_get_built_in_movie_path	Movie path selection
 tu/blamlibxbox/bitmap_group.cpp	234	bitmap_group_get_bitmap_from_sequence	Bitmap sequence lookup
 tu/blamlibxbox/bitmap_group_xenon_interop.cpp	50	bitmap_xenon_texture_build_header	Console texture header setup
 tu/blamlibxbox/bitmap_xenon.cpp	36	bitmap_group_2d_get_real_pixel	Reading texture pixels
@@ -119,7 +119,7 @@ tu/blamlibxbox/cache_file_bulk_reader.cpp	705	cache_file_bulk_reader_update_hash
 tu/blamlibxbox/cache_file_tag_resource_runtime.cpp	2192	cache_file_tag_resource_runtime_manager_initialize	Runtime resource setup
 tu/blamlibxbox/cache_files.cpp	377	tag_group_get_ancestor_depth	Tag group hierarchy
 tu/blamlibxbox/cache_files_windows.cpp	995	cache_files_initialize	Windows cache initialisation
-tu/blamlibxbox/camera.cpp	24	camera_responding_gate	Camera response gate
+tu/blamlibxbox/camera.cpp	24	camera_input_inhibited	Camera response gate
 tu/blamlibxbox/camera_scripting.cpp	405	c_scripted_camera::update	Scripted camera movement
 tu/blamlibxbox/campaign_metagame.cpp	148	campaign_metagame_initialize	Campaign scoring setup
 tu/blamlibxbox/channel_base.cpp	80	c_channel_base::get_authored_duration	Authored channel duration
@@ -153,7 +153,7 @@ tu/blamlibxbox/contrails.cpp	292	c_contrail_system::create	Contrail creation
 tu/blamlibxbox/convex_hulls.cpp	204	convex_hull2d_intersect_new	2D hull intersection
 tu/blamlibxbox/crc.cpp	29	crc_checksum_buffer	Buffer checksum
 tu/blamlibxbox/cseries.cpp	317	get_language_iso_639_1_name	Language codes
-tu/blamlibxbox/cseries_windows.cpp	35	main_get_crash_report_reference	Crash report reference
+tu/blamlibxbox/cseries_windows.cpp	35	upload_screenshot_start	Crash report reference
 tu/blamlibxbox/data.cpp	205	data_new_disconnected	Initialising disconnected data arrays
 tu/blamlibxbox/data_compress.cpp	66	data_compress_encrypted_writer_initialize	Compressed writer setup
 tu/blamlibxbox/data_mining.cpp	6	c_datamine::c_datamine	Initialising event data
@@ -921,7 +921,7 @@ tu/networkinglibxbox/online_service_record.cpp	14	online_service_record_dispose_
 tu/networkinglibxbox/online_session_xenon.cpp	44	calculate_slot_counts	Online session slots
 tu/networkinglibxbox/online_statistics_xenon.cpp	818	online_stats_query_get_results	Online statistics results
 tu/networkinglibxbox/online_url.cpp	43	online_url_make_cache_key	URL cache keys
-tu/networkinglibxbox/online_xenon.cpp	80	online_local_xuid_is_online_enabled	Online user status
+tu/networkinglibxbox/online_xenon.cpp	80	online_is_connected_to_live	Online user status
 tu/networkinglibxbox/replication_control_view.cpp	188	c_replication_control_view::build_outgoing_requests	Replication control requests
 tu/networkinglibxbox/replication_encoding.cpp	83	predicted_aim_assist_encode	Predicted aim encoding
 tu/networkinglibxbox/replication_entity.cpp	21	simulation_read_quantized_node_space_position	Quantised node positions

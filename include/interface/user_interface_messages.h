@@ -249,22 +249,22 @@ typedef char user_interface_messages_size_c_load_in_progress_screen_message[(siz
     || ((sizeof(c_load_in_progress_screen_message) == 0x48) )) ? 1 : -1];
 
 // Progress screen posted while a saved film loads or copies; it also sets the screen's alternate state.
-class c_saved_film_load_in_progress_screen_message : public c_load_in_progress_screen_message
+class c_load_in_progress_mini_screen_message : public c_load_in_progress_screen_message
 {
 public:
-    c_saved_film_load_in_progress_screen_message(long screen_name, e_controller_index controller, e_window_index window,
+    c_load_in_progress_mini_screen_message(long screen_name, e_controller_index controller, e_window_index window,
         long title, long message, long respond_to_controller_events, long show_progress)
         : c_load_in_progress_screen_message(screen_name, controller, window, title, message, respond_to_controller_events,
             show_progress)
-        , m_alternate_state(false)
+        , m_error_state(false)
     {
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
 
-    bool m_alternate_state;
+    bool m_error_state;
 };
-typedef char user_interface_messages_size_c_saved_film_load_in_progress_screen_message[(sizeof(void *) != 4
-    || ((sizeof(c_saved_film_load_in_progress_screen_message) == 0x4c) )) ? 1 : -1];
+typedef char user_interface_messages_size_c_load_in_progress_mini_screen_message[(sizeof(void *) != 4
+    || ((sizeof(c_load_in_progress_mini_screen_message) == 0x4c) )) ? 1 : -1];
 
 
 // Functions defined in tu/interfacelibxbox/user_interface_messages.cpp that other units call.

@@ -442,13 +442,13 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
         c_object_renderer::render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         structure_renderer_render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
-        rasterizer_set_light_render_targets(state->render_target0, state->render_target1, state->depth_stencil);
+        rasterizer_setup_targets_dynamic_light(state->render_target0, state->render_target1, state->depth_stencil);
         c_view::end();
     } else {
-        rasterizer_set_light_render_targets(state->render_target0, state->render_target1, state->depth_stencil);
+        rasterizer_setup_targets_dynamic_light(state->render_target0, state->render_target1, state->depth_stencil);
     }
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
-    rasterizer_set_light_render_targets(state->render_target0, state->render_target1, state->depth_stencil);
+    rasterizer_setup_targets_dynamic_light(state->render_target0, state->render_target1, state->depth_stencil);
     if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_additive) {
         c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_additive;
         D3DDevice *device = c_rasterizer::get_device();

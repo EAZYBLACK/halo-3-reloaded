@@ -760,8 +760,8 @@ void predict_structure_cluster_resources(class c_tag_resource_collector * _sym_p
         ((c_visitor *)_sym_p0)->leave();
     }
 }
-// @address 0x251f50 main_render_predict_object_list
-extern "C" void main_render_predict_object_list(s_cinematic_scene *list, long view_index, long unused, void *user_data)
+// @address 0x251f50 cinematic_predict_shot
+extern "C" void cinematic_predict_shot(s_cinematic_scene *list, long view_index, long unused, void *user_data)
 {
     c_visitor *visitor = static_cast<c_visitor *>(user_data);
     for (long index = 0; index < list->objects.count; index++) {
@@ -1253,7 +1253,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
             if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1) {
                 s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', objects->scene_tag_index);
                 if (list)
-                    main_render_predict_object_list(list, objects->current_shot, 300, &visitor);
+                    cinematic_predict_shot(list, objects->current_shot, 300, &visitor);
             }
         }
     } else if (demand_type == 6) {
@@ -1261,7 +1261,7 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
             c_demand_collector_visitor visitor(collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
             if (objects->cinematic_tag_index != -1 && objects->scene_tag_index != -1 && tag_get('cisc', objects->scene_tag_index))
-                cinematic_iterate_shots(300, main_render_predict_object_list, &visitor);
+                cinematic_iterate_shots(300, cinematic_predict_shot, &visitor);
         }
     } else {
         c_player_render_camera_iterator iterator;

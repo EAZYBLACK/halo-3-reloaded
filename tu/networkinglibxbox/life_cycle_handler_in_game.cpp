@@ -230,7 +230,7 @@ void c_life_cycle_state_handler_in_game::update()
         if (network_life_cycle_session_get_map(&campaign_id, &map_id) && map_id != _map_id_none) {
             long progress = 0;
             unsigned long player_mask = 0;
-            switch (network_life_cycle_session_get_map_load_status(map_id, &progress, &player_mask, 0)) {
+            switch (network_life_cycle_session_get_global_map_precache_status(map_id, &progress, &player_mask, 0)) {
             case 1:
                 status.error = 12;
                 status.player_error_mask = (short)player_mask;
@@ -361,7 +361,7 @@ void c_life_cycle_state_handler_in_game::exit(c_life_cycle_state_handler *to_han
     c_network_session *session;
     if (life_cycle_in_game_in_squad_session(&session)) {
         session->set_close_session_for_matchmaking(false);
-        network_squad_session_set_privacy_mode(session, -1, -1, -1, 0);
+        network_session_set_privacy_details(session, -1, -1, -1, 0);
     }
     if (life_cycle_in_game_game_in_progress() && life_cycle_in_game_options_get()->game_instance == m_game_instance)
         simulation_abort_immediate(_simulation_abort_reason_exiting_in_game);
@@ -417,7 +417,7 @@ void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_
             if (parameter->get_allowed()) {
                 const e_gui_game_mode *mode = parameter->get();
                 if (mode != 0 && *mode == 3)
-                    network_squad_session_set_privacy_mode(
+                    network_session_set_privacy_details(
                         session, -1, -1, -1, g_network_configuration.maximum_map_editor_player_count);
             }
         }

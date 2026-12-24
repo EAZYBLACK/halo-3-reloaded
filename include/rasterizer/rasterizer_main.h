@@ -43,7 +43,6 @@ extern "C" void rasterizer_main_build_glyph_vertices(void *context, rasterizer_m
 extern "C" void rasterizer_main_build_edge_vertices(void *context, rasterizer_main_line_vertex *vertices);
 extern "C" void rasterizer_main_build_grid_vertices(void *context, rasterizer_main_packed_state *vertices);
 extern "C" float rasterizer_main_evaluate_curve(const real_point2d *points, float x);
-extern "C" void rasterizer_main_dispose_shared_shaders(void);
 extern "C" void rasterizer_initialize_global_shaders(void);
 extern "C" void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long declaration_index, void *owner);
 extern "C" void rasterizer_main_register_sixth_callback(void);

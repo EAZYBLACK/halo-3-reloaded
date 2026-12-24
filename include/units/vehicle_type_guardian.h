@@ -34,14 +34,14 @@ public:
 
     float m_steering;
     float m_hover;
-    s_vehicle_auto_turret_control m_auto_control;
+    c_vehicle_auto_turret m_auto_turret;
 
     void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
     const s_vehicle_guardian_definition *get_type_definition(long vehicle_index);
 };
 
-typedef char vehicle_type_guardian_volume_offset[(offsetof(c_vehicle_type_guardian, m_auto_control.m_volume_index) == 0x28) ? 1 : -1];
+typedef char vehicle_type_guardian_volume_offset[(offsetof(c_vehicle_type_guardian, m_auto_turret.m_volume_index) == 0x28) ? 1 : -1];
 
-typedef char vehicle_type_guardian_auto_control_offset[(offsetof(c_vehicle_type_guardian, m_auto_control) == 0x08) ? 1 : -1];
+typedef char vehicle_type_guardian_auto_turret_offset[(offsetof(c_vehicle_type_guardian, m_auto_turret) == 0x08) ? 1 : -1];
 
 #endif // UNITS_VEHICLE_TYPE_GUARDIAN_H

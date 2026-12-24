@@ -1849,8 +1849,8 @@ extern "C" long object_unattached_impulse_sound_new(long object_index, long soun
         return unattached_impulse_sound_new(sound_index, location, volume);
     return first_person_impulse_sound_new_internal(listener_index, object_index, sound_index, false, &location->position, volume);
 }
-// @address 0x20d748 object_impulse_sound_new_at_marker
-extern "C" long object_impulse_sound_new_at_marker(long object_index, long sound_index, long marker_name, const s_sound_location *location, float volume)
+// @address 0x20d748 object_unattached_impulse_sound_new_internal
+extern "C" long object_unattached_impulse_sound_new_internal(long object_index, long sound_index, long marker_name, const s_sound_location *location, float volume)
 {
     long listener_index = -1;
     if (should_actually_spatialize_for_object_sound(object_index, sound_index, &listener_index))
@@ -1871,7 +1871,7 @@ long c_game_sound_impulse_parameters::submit_unattached_object_sound(long object
     matrix3x3_rotation_to_quaternion((const real_matrix3x3 *)&marker.matrix.forward, &spatial.sound.rotation);
     spatial.sound.velocity = k_real_math_zero_vector3d_storage;
     object_get_location(object_index, &spatial.location);
-    return object_impulse_sound_new_at_marker(object_index, definition_index, _string_id_head, &spatial.sound, scale);
+    return object_unattached_impulse_sound_new_internal(object_index, definition_index, _string_id_head, &spatial.sound, scale);
 }
 
 namespace {

@@ -29,7 +29,7 @@ struct s_game_state_globals_storage
 #endif
     long : 32;                       // no March 2007 code reads these bytes
     long : 32;
-    long guard_page_size;            // game_state_allocate_buffer's out_guard_page_size
+    long guard_page_size;            // game_state_shell_gobble_first_physical_allocation's out_guard_page_size
 
     union
     {

@@ -9,7 +9,7 @@
 #include "cseries/cseries.h"
 // @address 0x101168 ?is_e_braking@c_vehicle_type_component@@QAA_NJ@Z
 // @address 0x1a5908 ?should_override_deactivation@c_vehicle_type_component@@QAA_NJ@Z
-// @address 0x3699a0 vehicle_get_auto_control
+// @address 0x3699a0 ?get_auto_turret@c_vehicle_type_component@@QAAPAVc_vehicle_auto_turret@@J@Z
 // @address 0xb9328 ?vehicle_get_type@@YA?AW4e_vehicle_type@@J@Z
 // @address 0x37c6e8 ?vehicle_compute_throttle1d@@YAMJ@Z
 // @address 0x37c4d8 ?vehicle_scale_gravity_for_friction_point_vehicle@@YAXJPBTreal_vector3d@@PAT1@M@Z
@@ -390,15 +390,15 @@ void c_vehicle_type_component::deplete_function_variables(long object_index)
     default: __assume(0);
     }
 }
-extern "C" s_vehicle_auto_control *vehicle_get_auto_control(void *storage, long object_index)
+c_vehicle_auto_turret *c_vehicle_type_component::get_auto_turret(long vehicle_index)
 {
-    s_vehicle_auto_control *result = 0;
-    switch (vehicle_get_type(object_index)) {
+    c_vehicle_auto_turret *result = 0;
+    switch (vehicle_get_type(vehicle_index)) {
     case 5:
-        result = &((c_vehicle_type_turret *)storage)->m_auto_control;
+        result = &get_type_turret()->m_auto_turret;
         break;
     case 9:
-        result = &((c_vehicle_type_guardian *)storage)->m_auto_control;
+        result = &get_type_guardian()->m_auto_turret;
         break;
     }
     return result;
@@ -583,18 +583,18 @@ void c_vehicle_type_component::reset(long object_index)
     case 5:
     {
         float zero = vehicle_type_component_reset_zero();
-        s_vehicle_auto_control *d = &get_type_turret()->m_auto_control;
-        d->damage_owner_valid = 0;
+        c_vehicle_auto_turret *d = &get_type_turret()->m_auto_turret;
+        d->m_damage_owner_valid = 0;
         const s_damage_owner *owner = damage_owner_unknown();
-        d->damage_owner = *owner;
-        get_type_turret()->m_volume_index = -1;
-        get_type_turret()->m_min_range = zero;
-        get_type_turret()->m_alt_range = zero;
-        get_type_turret()->m_alt_time = zero;
-        d->target_object_index = -1;
-        d->target_time = -1;
-        d->minimum_range_start_time = -1;
-        d->target_lost_time = -1;
+        d->m_damage_owner = *owner;
+        d->m_volume_index = -1;
+        d->m_min_range = zero;
+        d->m_alt_range = zero;
+        d->m_alt_time = zero;
+        d->m_target_index = -1;
+        d->m_target_time = -1;
+        d->m_range_time = -1;
+        d->m_lost_time = -1;
         return;
     }
     case 6:
@@ -605,19 +605,19 @@ void c_vehicle_type_component::reset(long object_index)
     case 9:
     {
         float zero = vehicle_type_component_reset_zero();
-        s_vehicle_auto_turret_control *d = &get_type_guardian()->m_auto_control;
+        c_vehicle_auto_turret *d = &get_type_guardian()->m_auto_turret;
         get_type_guardian()->m_steering = zero;
-        d->damage_owner_valid = 0;
+        d->m_damage_owner_valid = 0;
         const s_damage_owner *owner = damage_owner_unknown();
-        d->damage_owner = *owner;
+        d->m_damage_owner = *owner;
         d->m_volume_index = -1;
         d->m_min_range = zero;
         d->m_alt_range = zero;
         d->m_alt_time = zero;
-        d->target_object_index = -1;
-        d->target_time = -1;
-        d->minimum_range_start_time = -1;
-        d->target_lost_time = -1;
+        d->m_target_index = -1;
+        d->m_target_time = -1;
+        d->m_range_time = -1;
+        d->m_lost_time = -1;
         return;
     }
     case 7:

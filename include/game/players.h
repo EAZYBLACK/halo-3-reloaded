@@ -2,7 +2,7 @@
 #define GAME_PLAYERS_H
 
 // Functions defined in tu/blamlibxbox/players.cpp.
-extern "C" bool players_is_player_local(long player_index);
+extern "C" bool player_is_film_recorder(long player_index);
 
 struct game_options;
 struct game_player_options;
@@ -129,14 +129,14 @@ extern "C" bool players_is_zone_transition_active(void);
 extern "C" void map_editor_process_player_control(long player_index, player_action *input);
 extern "C" void players_force_detach_from_object(long object_index);
 void player_prepare_action(long player_index, struct player_action * action);
-extern "C" bool players_is_object_player_local(long object_index);
+extern "C" bool saved_film_director_unit_is_film_recorder(long object_index);
 extern "C" bool players_is_object_campaign_companion(long object_index);
 void __tls_set_g_player_mapping_globals_allocator(void *address);
 extern "C" void players_reset_mapping_globals(void);
 extern "C" long players_get_next_user_with_player(long user_index);
-extern "C" void players_set_unit_for_player_views(int index, int value);
+extern "C" void player_mapping_set_player_unit(int index, int value);
 extern "C" void players_remove_local_player(long player_index);
-extern "C" void players_set_controller_mapping(int active_index, int value);
+extern "C" void player_mapping_input_user_set_unit(int active_index, int value);
 extern "C" bool player_iterate_output_users(player_iterator *iterator);
 extern "C" void player_mapping_output_user_set_unit(int user_index, int unit_index);
 extern "C" bool players_is_zone_loading_required(const s_scenario_game_state *zone_state, long zone_set_index);
@@ -151,7 +151,7 @@ extern "C" unsigned char player_handle_interaction_press(long player_index, cons
 extern "C" void players_set_input_controller(long player_index, long controller_index);
 extern "C" float player_evaluate_interaction_compute_weight(long p0, long p1);
 extern "C" void player_teleport_internal_postprocess(long player_index, long source_index, bool teleported);
-extern "C" void players_set_input_user(long player_index, long input_user_index);
+extern "C" void player_mapping_set_input_user(long player_index, long input_user_index);
 extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_identifier, game_player_options *local_players);
 extern "C" bool player_teleport_internal(long player_index, long unit_index, const real_point3d *position, bool single_pass, bool teleported);
 extern "C" void players_coop_update_respawn(long player_index);

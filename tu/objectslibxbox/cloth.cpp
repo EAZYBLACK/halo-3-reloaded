@@ -104,8 +104,8 @@ struct s_cloth_data_publisher
 
 enum { k_maximum_cloth_attachments = 6 };
 
-// @address 0x36e3f0 ?cloth_dispose_from_old_map@@YAXXZ
-void cloth_dispose_from_old_map()
+// @address 0x36e3f0 ?devices_dispose_from_old_map@@YAXXZ
+void devices_dispose_from_old_map()
 {
     g_device_groups_data->valid = false;
 }

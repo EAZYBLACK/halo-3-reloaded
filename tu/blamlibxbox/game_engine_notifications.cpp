@@ -724,7 +724,7 @@ void game_engine_player_added(long player_index)
         do
         {
             if (player_index != -1)
-                user_index = ((long)::director_get_perspective(player_index, user_index));
+                user_index = player_mapping_get_next_output_user(player_index, user_index);
             if (user_index != -1)
             {
                 ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[user_index] = 1.0f;

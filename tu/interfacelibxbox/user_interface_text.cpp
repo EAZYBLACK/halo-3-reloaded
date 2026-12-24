@@ -761,7 +761,7 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     // match: 0x4ab340: unreachable hint omits dead branch check
     default: __assume(0);
     }
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     c_static_wchar_string<1024> animated;
     s_controller_look_settings preferences;
 #if !defined(_XBOX) || defined(__clang__)
@@ -820,7 +820,7 @@ void parse_controller_stick_string(long user_index, e_utf32 button, c_static_wch
             output->m_string, 1024))
         return;
 #endif
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     wchar_t label[4];
     memset(label, 0, sizeof(label));
     s_controller_look_settings preferences;
@@ -923,7 +923,7 @@ extern "C" bool parse_xml_lobby_multiplayer_map(long user_index, wchar_t *output
     return true;
 }
 
-// @address 0x3dc0d0 parse_player_gamertag_string
+// @address 0x3dc0d0 network_leaderboard_add_users
 // Start leaderboard tracking for every signed-in live user.
 
 static __forceinline qword user_interface_text_controller_get_player_xuid(const c_controller_interface *controller)
@@ -934,7 +934,7 @@ static __forceinline qword user_interface_text_controller_get_player_xuid(const 
     return xuid;
 }
 
-void parse_player_gamertag_string()
+void network_leaderboard_add_users()
 {
     for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))

@@ -1489,7 +1489,7 @@ void add_http_xbox_upload_info_headers(c_http_post_stream *text_owner, const s_n
     file_crc_string.clear();
     cache_index_string.clear();
     gamertags[0] = 0;
-    transport_security_get_address_strings((c_static_string<16> *)insecure_address_string,
+    get_system_ip_addresses((c_static_string<16> *)insecure_address_string,
         (c_static_string<128> *)secure_address_string);
     text_owner->get_headers().m_string[0] = 0;
     text = &text_owner->get_headers();
@@ -3434,14 +3434,14 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                                 {
                                     const wchar_t *display_name = task->decompress_file.work_item->description.metadata.display_name;
                                     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
-                                    bool exists = catalogue->try_and_get_personal_storage_item(display_name,
-                                        (e_content_item_status)content_type) != -1;
+                                    bool exists = catalogue->find_content_item_index_from_name_and_type(display_name,
+                                        (e_game_content_type)content_type) != -1;
                                     item = task->decompress_file.work_item;
                                     if (!online_files_decompression_keep_name(item->description.overwrite_if_needed != 0, exists))
                                         saved_game_files_uniquify_name(
                                             task->decompress_file.transfer.controler_index, item->description.metadata.file_type,
                                                 item->description.metadata.display_name, 16);
-                                    created = saved_game_files_create_content_item_file(task->decompress_file.transfer.controler_index, content_type,
+                                    created = saved_game_files_create_saved_game_file_reference(task->decompress_file.transfer.controler_index, content_type,
                                         task->decompress_file.work_item->description.metadata.display_name, filename,
                                         task->decompress_file.transfer.destination_file, &task->decompress_file.transfer.content_item_index);
                                 }

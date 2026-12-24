@@ -79,7 +79,8 @@ public:
     void create_default(e_map_id map_id);
     void initialize_for_scenario();
     void recalculate_quota(long quota_index, long notify);
-    long get_object_index(e_object_type object_type, long scenario_index) const;
+    long get_scenario_object_reserved_map_variant_index(e_object_type object_type, long scenario_index) const;
+    bool update_scenario_object_properties(long object_index) const;
     bool get_object_scenario_properties(long object_index, e_object_type *object_type, long *scenario_index);
     bool register_scenario_object(long object_index, bool from_game_options);
     void register_scenario_object(e_object_type type, long scenario_index);

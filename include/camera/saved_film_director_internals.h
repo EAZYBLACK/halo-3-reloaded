@@ -28,7 +28,7 @@ public:
     c_saved_film_director() {}
     __forceinline c_saved_film_director(long user_index) : c_observer_director(user_index)
     {
-        set_camera_mode(_camera_mode_first_person, 0.0f, 0);
+        set_camera_mode(_camera_mode_first_person, 0.0f);
         m_speed_controled_by_trigger = false;
     }
     virtual e_director_mode get_type() const { return _director_mode_saved_film; }

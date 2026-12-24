@@ -869,7 +869,7 @@ void c_player_profile_interface::update_service_tag()
     c_controller_interface *controller = (c_controller_interface *)profile_controller;
     bool in_use;
     in_use = controller->is_signed_in_to_machine() || profile_controller->is_unsigned_in_user();
-    if (in_use && ::online_local_xuid_is_online_enabled() && wcsncmp(customization.desired_service_tag, customization.service_tag, 4) != 0 &&
+    if (in_use && ::online_is_connected_to_live() && wcsncmp(customization.desired_service_tag, customization.service_tag, 4) != 0 &&
         !customization.service_tag_failed_verification) {
         if (!m_verify_task.busy()) {
             // TU2 (12070): only the desired service tag itself is verified (TU0 also verified it joined with the

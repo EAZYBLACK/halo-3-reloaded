@@ -737,7 +737,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
     memset(&status, 0, sizeof(status));
     if (is_matchmaking)
         hopper_identifier = life_cycle_handler_pre_game_get_current_hopper_identifier();
-    if (is_live && !online_local_xuid_is_online_enabled())
+    if (is_live && !online_is_connected_to_live())
         status.error = 49;
 
     if (non_content_creator_mask)
@@ -962,7 +962,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
         {
             long progress = 0;
             unsigned long player_mask = 0;
-            switch (network_life_cycle_session_get_map_load_status(map_id, &progress, &player_mask, 0))
+            switch (network_life_cycle_session_get_global_map_precache_status(map_id, &progress, &player_mask, 0))
             {
             case 1:
                 status.error = 12;

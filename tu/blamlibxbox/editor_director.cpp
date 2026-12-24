@@ -37,7 +37,7 @@ static real_euler_angles2d g_editor_saved_angles;
 // @address 0x2a6588 ??0c_editor_director@@QAA@J@Z
 c_editor_director::c_editor_director(long user_index) : c_director(user_index)
 {
-    set_camera_mode(_camera_mode_flying, 0.0f, 0);
+    set_camera_mode(_camera_mode_flying, 0.0f);
     c_flying_camera *camera = static_cast<c_flying_camera *>(get_camera());
     real_vector3d forward = *global_forward3d;
     long current_user_index = m_user_index;

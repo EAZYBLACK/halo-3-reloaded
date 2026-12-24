@@ -20,8 +20,8 @@
 // @address 0x505b50 ?initialize@c_gui_map_category_datasource@@UIAA_NJ@Z
 // @address 0x505d70 ?get_text_value@c_gui_map_category_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x5061b8 ??4c_gui_map_selected_item@@QAAAAV0@ABV0@@Z
-// @address 0x506648 ?begin_saved_game_files_enumeration@c_gui_map_subitem_selectable_item_datasource@@IAAXJW4e_map_id@@@Z
-// @address 0x5067d8 ?begin_autosave_queue_enumeration@c_gui_map_subitem_selectable_item_datasource@@IAAXJW4e_map_id@@@Z
+// @address 0x506648 ?update_autosave_enumeration@c_gui_map_subitem_selectable_item_datasource@@IAAXJW4e_map_id@@@Z
+// @address 0x5067d8 ?update_content_enumeration@c_gui_map_subitem_selectable_item_datasource@@IAAXJW4e_map_id@@@Z
 // @address 0x505ed0 ??0c_gui_map_subitem_selectable_item_datasource@@QAA@XZ
 // @address 0x4a8fe0 ??0c_gui_simple_selected_item@@QAA@W4e_gui_selected_item_type@@PB_W1W4e_special_item_type@c_gui_selected_item@@W4e_gui_selected_item_location@@JJ@Z
 // @address 0x5062a0 ?begin_enumeration@c_gui_map_subitem_selectable_item_datasource@@IAAXJW4e_map_id@@@Z
@@ -263,9 +263,9 @@ c_gui_map_selected_item &c_gui_map_selected_item::operator=(const c_gui_map_sele
 void c_gui_map_subitem_selectable_item_datasource::begin_enumeration(long controller_index, e_map_id map_id)
 {
     if (m_map_id == -1)
-        begin_saved_game_files_enumeration(controller_index, map_id);
+        update_autosave_enumeration(controller_index, map_id);
     else
-        begin_autosave_queue_enumeration(controller_index, map_id);
+        update_content_enumeration(controller_index, map_id);
 }
 
 // The subitem datasource column set.
@@ -342,7 +342,7 @@ long c_gui_map_subitem_selectable_item_datasource::get_current_item_count_intern
     return m_map_count;
 }
 
-void c_gui_map_subitem_selectable_item_datasource::begin_saved_game_files_enumeration(long controller_index, e_map_id map_id)
+void c_gui_map_subitem_selectable_item_datasource::update_autosave_enumeration(long controller_index, e_map_id map_id)
 {
     if (m_enumeration_complete != 0)
         return;
@@ -434,7 +434,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
 }
 
 // 0x4ecb08
-void c_gui_map_subitem_selectable_item_datasource::begin_autosave_queue_enumeration(long controller_index, e_map_id map_id)
+void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(long controller_index, e_map_id map_id)
 {
     if (!m_enumeration_complete)
     {

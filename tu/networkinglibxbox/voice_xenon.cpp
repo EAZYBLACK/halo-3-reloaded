@@ -1367,7 +1367,7 @@ static __forceinline unsigned __int64 voice_xenon_player_xuid(const s_voice_play
 }
 static __forceinline bool voice_xenon_online_muted(e_controller_index controller_index, unsigned __int64 xuid) {
     bool muted = false;
-    if (::online_local_xuid_is_online_enabled()) {
+    if (::online_is_connected_to_live()) {
         BOOL user_muted = FALSE;
         if (XUserMuteListQuery(controller_index, xuid, &user_muted) == ERROR_SUCCESS)
             muted = user_muted != FALSE;

@@ -9,9 +9,7 @@ union real_argb_color;
 
 const real_argb_color *objects_get_default_argb_white();
 
-struct s_vehicle_auto_control;
-
-extern "C" s_vehicle_auto_control *vehicle_get_auto_control(void *storage, long object_index);
+class c_vehicle_auto_turret;
 
 struct s_havok_vehicle_physics_instance;
 class c_vehicle_type_human_tank;
@@ -50,6 +48,7 @@ public:
     __forceinline c_vehicle_type_chopper *get_type_chopper() { return (c_vehicle_type_chopper *)this; }
     __forceinline c_vehicle_type_vtol *get_type_vtol() { return (c_vehicle_type_vtol *)this; }
     void deplete_function_variables(long object_index);
+    c_vehicle_auto_turret *get_auto_turret(long vehicle_index);
 };
 
 #endif // UNITS_VEHICLE_TYPE_COMPONENT_H

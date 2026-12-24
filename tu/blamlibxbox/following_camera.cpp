@@ -507,7 +507,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         result->flags |= 0x400;
         if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && saved_film_manager_globals.playback_game_speed == 1.0f)
         {
-            if (m_target != -1 && ((1 << object_header_get(m_target)->object_type) & 0x1003) != 0 && !players_is_object_player_local(m_target))
+            if (m_target != -1 && ((1 << object_header_get(m_target)->object_type) & 0x1003) != 0 && !saved_film_director_unit_is_film_recorder(m_target))
             {
                 result->parameter_flags[5] = 1;
                 result->parameter_timers[5] = 0.05f;

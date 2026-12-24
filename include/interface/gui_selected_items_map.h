@@ -101,8 +101,8 @@ public:
 #endif
 protected:
     virtual long get_current_item_count_internal();
-    void begin_saved_game_files_enumeration(long controller_index, e_map_id map_id);
-    void begin_autosave_queue_enumeration(long controller_index, e_map_id map_id);
+    void update_autosave_enumeration(long controller_index, e_map_id map_id);
+    void update_content_enumeration(long controller_index, e_map_id map_id);
     void begin_enumeration(long controller_index, e_map_id map_id);
 public:
     c_gui_map_subitem_selectable_item_datasource();

@@ -750,7 +750,7 @@ void user_interface_initialize(void)
 extern "C" void user_interface_get_number_of_render_windows(long user,long *__restrict horizontal,long *vertical) {
  long count = players_get_active_user_count();
  if(count>1) {
-  long window = player_get_user_from_controller(user_interface_controller_get_rumble_enabled(user));
+  long window = player_get_user_from_controller(controller_index_from_user_index(user));
   if(window<0 || window>=count) window=0;
   const view_config *view=&splitscreen_view_config(rasterizer_get_is_widescreen()->fIsWideScreen!=0,count,window);
   *horizontal = view->right-view->left>0.5f ? 1:2;

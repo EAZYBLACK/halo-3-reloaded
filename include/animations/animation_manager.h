@@ -5,9 +5,9 @@ class c_map_variant;
 struct real_matrix4x3;
 class c_animation_manager;
 
-extern "C" short *animation_manager_find_acceleration_overlay_id(short *out, const c_animation_manager *request, int mode);
+extern "C" short *find_acceleration_axis_animation(short *out, const c_animation_manager *request, int mode);
 extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant);
-extern "C" void animation_manager_apply_vehicle_ik(long object_index, long marker_name, long ik_index, real_matrix4x3 *matrix);
+extern "C" void process_weapon_ik(long object_index, long marker_name, long ik_index, real_matrix4x3 *matrix);
 
 class c_animation_channel;
 class c_animation_manager;

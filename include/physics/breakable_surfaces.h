@@ -17,7 +17,7 @@ union real_point3d;
 struct s_breakable_surfaces_event_material;
 
 extern "C" void breakable_surface_damage_area_of_effect(const s_breakable_surfaces_event_material *material, const real_point3d *position, float radius);
-extern "C" bool breakable_surfaces_is_in_soft_ceiling(long object_index);
+extern "C" bool scenario_soft_ceilings_object_is_on_kill_surface(long object_index);
 extern "C" void breakable_surfaces_update(void);
 
 union real_vector3d;

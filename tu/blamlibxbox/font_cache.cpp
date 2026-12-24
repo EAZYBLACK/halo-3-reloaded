@@ -425,7 +425,7 @@ void character_data_detach(c_font_cache *font_cache, e_character_data_index char
     char *pixel = g_font_cache_globals->character_base_address + (block->page_index << cache->page_size_bits);
     long handle = ((font_cache_character_data *)pixel)->hardware_block_index;
     if (handle != -1 && g_rasterizer_text_glyph_cache.entries[handle].key != 0xffffffff)
-        lruv_block_delete_internal(font_cache, handle);
+        hardware_cache_free_character(font_cache, handle);
     ::hash_table_remove(g_font_cache_globals->hash_table.m_hash_table, (void const *)(pixel));
 }
 

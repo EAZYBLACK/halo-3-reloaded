@@ -214,7 +214,7 @@ extern "C" void player_effect_start(long unit_index, long user_index, long effec
             long player_index = player_effect_unit_player(unit_index);
             long index = -1;
             while (true) {
-                if (player_index != -1) index = ((long)::director_get_perspective(player_index, index));
+                if (player_index != -1) index = player_mapping_get_next_output_user(player_index, index);
                 if (index == -1) break;
                 player_effect_start_response(unit_index, index, response_index, owner, direction, magnitude, duration, flags, extra);
             }

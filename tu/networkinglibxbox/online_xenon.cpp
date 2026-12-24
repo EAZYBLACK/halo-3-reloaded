@@ -1,6 +1,6 @@
 // networkinglibxbox/online_xenon.obj: from the records 0x8a9d8 0x3a72d0
 // @flags /TP /O2 /J
-// @address 0x9a960 ?online_local_xuid_is_online_enabled@@YA_NXZ
+// @address 0x9a960 ?online_is_connected_to_live@@YA_NXZ
 
 #include <xtl.h>
 #include "networking/online/online_nat_types.h"
@@ -77,7 +77,7 @@ extern "C" {
 
 }
 
-bool online_local_xuid_is_online_enabled(void)
+bool online_is_connected_to_live(void)
 {
     bool ethernet_available = XNetGetEthernetLinkStatus() != 0;
     bool online_user_found = false;

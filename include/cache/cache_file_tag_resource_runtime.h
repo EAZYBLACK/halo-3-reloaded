@@ -144,7 +144,7 @@ extern "C" bool cache_file_is_ready(const char *path);
 extern "C" bool tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_table *page_table);
 extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size,
     c_basic_buffer<void> buffer, c_sound_cache_hash_source *source, bool hash_enabled);
-extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
+extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
     c_indirect_cache_file_bulk_read_iterator *iterator, const void *request, unsigned long offset,
     unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes);
 extern "C" void tag_resource_cache_controller_mark_necessary_resources(void *state, void *filter, void *state2, unsigned char *changed);

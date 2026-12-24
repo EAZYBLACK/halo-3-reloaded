@@ -57,7 +57,7 @@ extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *
 
 struct game_state_header;
 
-extern "C" void game_state_allocate_buffer(void);
+extern "C" void game_state_shell_gobble_first_physical_allocation(void);
 extern "C" bool game_state_header_valid_for_saving(const game_state_header *header);
 bool game_state_header_valid(s_game_state_header *header);
 extern "C" void game_state_security_write_signature(unsigned char clear_header, void *address);

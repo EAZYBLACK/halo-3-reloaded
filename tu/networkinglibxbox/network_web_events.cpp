@@ -47,7 +47,7 @@ static __forceinline void network_web_event_build(web_event *event,unsigned long
 extern "C" bool network_web_event_report_local_cheater(const cheating_player *cheating,
     const s_network_web_event_local_player *players, long count) {
  bool success=false;
- if(::online_local_xuid_is_online_enabled()) {
+ if(::online_is_connected_to_live()) {
   cheating_event payload={0};
   payload.machine=transport_secure_address_get_local_machine_id();
   memcpy(&payload.cheating,cheating,sizeof(payload.cheating));
@@ -64,7 +64,7 @@ extern "C" bool network_web_event_report_remote_cheater(unsigned __int64 remote_
     const s_network_web_event_local_player *players, long count)
 {
     bool success = false;
-    if (::online_local_xuid_is_online_enabled())
+    if (::online_is_connected_to_live())
     {
         remote_cheating_event payload = {0};
         payload.machine = transport_secure_address_get_local_machine_id();

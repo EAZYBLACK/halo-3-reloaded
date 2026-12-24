@@ -1144,7 +1144,7 @@ static __forceinline bool gui_screen_game_options_variant_file_exists(c_gui_scre
 {
     c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(controller);
     e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_original_variant.m_game_engine_index);
-    long item = catalogue->try_and_get_personal_storage_item(screen->m_original_variant.get_name(), (e_content_item_status)type);
+    long item = catalogue->find_content_item_index_from_name_and_type(screen->m_original_variant.get_name(), type);
     return item != -1;
 }
 
@@ -1167,8 +1167,8 @@ static bool gui_screen_game_options_saved_game_variant_file_already_exists(c_gui
     {
         c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(message->m_controller);
         e_game_content_type type = game_engine_type_to_game_content_type((e_game_engine_type)screen->m_original_variant.m_game_engine_index);
-        result = catalogue->try_and_get_personal_storage_item(
-                     screen->m_original_variant.get_name(), (e_content_item_status)type) != -1;
+        result = catalogue->find_content_item_index_from_name_and_type(
+                     screen->m_original_variant.get_name(), type) != -1;
     }
     return result;
 }
@@ -1322,7 +1322,7 @@ void c_gui_screen_game_options::propagate_changes_to_variant_without_saving(e_co
             if (!game_engine_variant_is_valid(variant))
                 game_engine_variant_describe_invalidity(variant);
             else if (::network_life_cycle_squad_local_peer_is_leader())
-                user_interface_squad_set_game_variant_with_verify(variant);
+                user_interface_squad_set_game_variant(variant);
         }
         if (session_variant->get_game_engine_index() != 5)
         {
@@ -1386,7 +1386,7 @@ void c_gui_screen_game_options::update(unsigned long current_milliseconds)
     c_gui_group_widget *display_group = m_current_display_group_widgets[1];
     if (display_group != 0)
     {
-        long name = global_preferences_get_last_game_setup(m_original_variant.m_game_engine_index)
+        long name = can_save_settings((e_game_engine_type)m_original_variant.m_game_engine_index)
             ? _game_options_string_button_key_game_options_party_leader
             : _game_options_string_button_key_game_options_non_party_leader;
         if (display_group->m_name != name)
@@ -1566,7 +1566,7 @@ bool c_gui_screen_game_options::handle_controller_input_message(class c_controll
                 handled = back_out_from_current_editing_category(message->get_controller());
             break;
         case 2:
-            if (((unsigned char)::global_preferences_get_last_game_setup(m_original_variant.m_game_engine_index)))
+            if (can_save_settings((e_game_engine_type)m_original_variant.m_game_engine_index))
             {
                 s_gui_game_setup_storage *setup = global_preferences_get_game_setup_storage();
                 bool existing = false;

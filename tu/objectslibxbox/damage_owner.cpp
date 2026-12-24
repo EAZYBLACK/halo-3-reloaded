@@ -17,16 +17,16 @@ const s_damage_owner k_damage_owner_unknown = { -1, -1, -1, 0 };
 // @rdata-end
 
 // match: 0x11f6b0: the inline boundary keeps the false-result copy after the vehicle test and the non-vehicle branch leading directly to the driver check.
-static __forceinline bool try_get_vehicle_auto_control_damage_owner(vehicle_datum *vehicle, long vehicle_index, s_damage_owner *owner)
+static __forceinline bool try_get_auto_turret_damage_owner(vehicle_datum *vehicle, long vehicle_index, s_damage_owner *owner)
 {
     bool result = false;
-    s_vehicle_auto_control *control = vehicle_get_auto_control(vehicle->vehicle.type_state, vehicle_index);
-    if (control)
+    c_vehicle_auto_turret *auto_turret = vehicle->vehicle.type_component.get_auto_turret(vehicle_index);
+    if (auto_turret)
     {
         bool found = false;
-        if (control->damage_owner_valid)
+        if (auto_turret->m_damage_owner_valid)
         {
-            *owner = control->damage_owner;
+            *owner = auto_turret->m_damage_owner;
             found = true;
         }
         result = found;
@@ -48,7 +48,7 @@ void damage_compute_damage_owner_from_object_index(long object_index, s_damage_o
         bool handled = false;
         if ((1 << object->object.type) & 0x1003)
         {
-            if (((1 << object->object.type) & 2) && try_get_vehicle_auto_control_damage_owner((vehicle_datum *)object, object_index, owner))
+            if (((1 << object->object.type) & 2) && try_get_auto_turret_damage_owner((vehicle_datum *)object, object_index, owner))
             {
                 handled = true;
             }

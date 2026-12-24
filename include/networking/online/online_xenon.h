@@ -15,7 +15,7 @@ bool online_local_xuid_is_online_restricted(long controller_index);
 unsigned __int64 online_user_get_player_identifier(long controller_index);
 bool online_xenon_user_can_use_file_share(long controller_index);
 bool online_xenon_user_get_unknown5(long controller_index);
-bool online_local_xuid_is_online_enabled(void);
+bool online_is_connected_to_live(void);
 
 extern "C" bool g_network_online_connected;
 

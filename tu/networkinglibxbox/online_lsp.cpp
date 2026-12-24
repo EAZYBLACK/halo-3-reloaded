@@ -258,7 +258,7 @@ template long c_static_string<200>::length() const;
 static __forceinline bool online_lsp2_translate_server(XTITLE_SERVER_INFO *server, long *ip_address)
 {
     bool result = false;
-    if (online_local_xuid_is_online_enabled()) {
+    if (online_is_connected_to_live()) {
         long translated_address;
         if (XNetServerToInAddr(server->address, 0x4d530064, &translated_address) == 0) {
             result = true;

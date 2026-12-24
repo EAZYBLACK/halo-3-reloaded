@@ -271,7 +271,7 @@ void rasterizer_quad_screenspace_explicit(const point2d (&points)[4], unsigned l
     parameters.explicit_override_index = NONE;
     parameters.framebuffer_blend_function = (short)alpha_blend_mode;
     parameters.point_sampled = false;
-    rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
+    rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
 }
 
 extern "C" {
@@ -807,8 +807,8 @@ extern "C" void screenshot_render_engine_calculate_bloom(rasterizer_dx9_dynamic_
     settings->debug = saved_bloom_flag;
 }
 
-// @address 0x2b6c60 ?rasterizer_psuedo_dynamic_screen_quad_draw@@YAXPBUrasterizer_dynamic_screen_geometry_parameters@@@Z
-void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters)
+// @address 0x2b6c60 ?screenshot_render_engine_render_screenshot@@YAXPBUrasterizer_dynamic_screen_geometry_parameters@@@Z
+void screenshot_render_engine_render_screenshot(const rasterizer_dynamic_screen_geometry_parameters *parameters)
 {
     const rasterizer_dx9_dynamic_geometry_screenshot_parameters *screenshot = (const rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters;
     volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
@@ -1055,13 +1055,13 @@ static __forceinline void rasterizer_dx9_dynamic_geometry_screen_normalize(float
     }
 }
 
-// @address 0x19fee8 rasterizer_draw_dynamic_screen_quad
+// @address 0x19fee8 rasterizer_psuedo_dynamic_screen_quad_draw
 #if !defined(_XBOX) || defined(__clang__)
 // Vector UI shapes use the same shaders, viewport and blend state as a bitmap.
 static void draw_screen_geometry(const rasterizer_dynamic_screen_geometry_parameters *parameters,
     rasterizer_vertex_screen *vertices, long vertex_count)
 #else
-extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_screen_geometry_parameters *parameters, rasterizer_vertex_screen *vertices)
+extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters, rasterizer_vertex_screen *vertices)
 #endif
 {
     s_game_globals *globals = ((s_game_globals *)global_game_globals);
@@ -1167,7 +1167,7 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_screen_geometry_parameters *parameters,
+extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters,
     rasterizer_vertex_screen *vertices)
 {
     draw_screen_geometry(parameters, vertices, 4);
@@ -1335,7 +1335,7 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
                 screenshot_render_engine_init_bloom_accumulate(0xff000000);
             else
                 screenshot_render_engine_calculate_bloom((rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters);
-            rasterizer_psuedo_dynamic_screen_quad_draw((const rasterizer_dynamic_screen_geometry_parameters *)parameters);
+            screenshot_render_engine_render_screenshot((const rasterizer_dynamic_screen_geometry_parameters *)parameters);
             long volatile *fence_destination = g_rasterizer_tiling_globals.fence_destination;
             if (fence_destination)
             {

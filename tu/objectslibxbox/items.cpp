@@ -366,7 +366,7 @@ extern "C" void item_fix_position(long object_index)
                     start_matrix.position.z -= cast_vector.k;
                     long hit_index;
                     real_matrix4x3 hit_matrix;
-                    if (havok_ray_cast(component, 0, 2, &start_matrix, &cast_vector, 3, &hit_index, &hit_matrix) && hit_index > best_index)
+                    if (component->fix_rigid_body_position_along_vector(0, (e_havok_group)2, &start_matrix, &cast_vector, 3, &hit_index, &hit_matrix) && hit_index > best_index)
                     {
                         best_index = hit_index;
                         best_matrix = hit_matrix;

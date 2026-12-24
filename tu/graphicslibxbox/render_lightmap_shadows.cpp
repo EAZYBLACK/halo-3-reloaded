@@ -820,8 +820,8 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
                 real_point3d start, end;
                 real_vector3d axis;
                 (void)&axis;
-                bool end_valid = object_try_and_get_marker_point(object_index, capsule->end_marker_name, capsule->end_marker_index, &end);
-                bool start_valid = object_try_and_get_marker_point(object_index, capsule->start_marker_name, capsule->start_marker_index, &start);
+                bool end_valid = get_marker_position_in_world_space(object_index, capsule->end_marker_name, capsule->end_marker_index, &end);
+                bool start_valid = get_marker_position_in_world_space(object_index, capsule->start_marker_name, capsule->start_marker_index, &start);
                 if ((start_valid & end_valid) && (unsigned long)capsule_count < 20)
                 {
                     vector_from_points3d(&end, &start, &axis);

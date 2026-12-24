@@ -680,7 +680,7 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
             (&g_havok_monitor_globals)->can_modify_state--;
             if (old_structure_bsp_mask != 0)
             {
-                main_game_dispose_from_old_structure_bsp(old_structure_bsp_mask & ~new_structure_bsp_mask);
+                game_dispose_from_old_structure_bsp(old_structure_bsp_mask & ~new_structure_bsp_mask);
                 changed = true;
             }
             ::tag_resources_unlock_game(lock_token);

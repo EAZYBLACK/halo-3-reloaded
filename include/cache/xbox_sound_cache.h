@@ -11,6 +11,6 @@ void sound_cache_flush_all_sound_guaranteed(void);
 extern "C" void sound_cache_sound_finished(s_sound_permutation_chunk *sound_permutation_chunk);
 extern "C" bool sound_cache_is_block_locked(void *client_data, long block_index);
 void sound_cache_delete_block_proc(void *client_data, long block_index, bool purge);
-extern "C" void sound_cache_allocate_and_read_block(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed);
+extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed);
 
 #endif // CACHE_XBOX_SOUND_CACHE_H

@@ -1195,7 +1195,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
 
             if (valid)
             {
-                if (game_state_read_from_file(index))
+                if (cached_map_file_read_header(index))
                 {
                     c_synchronized_long size_done(0);
                     unsigned long async_size;
@@ -1876,8 +1876,8 @@ extern "C" long cache_files_copy_map(const char *path, long level)
     return result;
 }
 
-// @address 0x91dc8 cache_files_windows_process_loading_requests
-extern "C" void cache_files_windows_process_loading_requests(void)
+// @address 0x91dc8 main_loading_idle
+extern "C" void main_loading_idle(void)
 {
     s_next_scenario_path next;
     if (!loading_get_next_scenario_path(&next))

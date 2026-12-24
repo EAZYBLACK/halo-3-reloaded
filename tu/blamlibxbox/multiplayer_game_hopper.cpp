@@ -1522,7 +1522,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
     const c_hopper_configuration *configuration = multiplayer_game_hoppers_get_hopper_configuration(hopper_identifier);
     if (check_hopper && !is_matchmaking)
     {
-        if (!online_local_xuid_is_online_enabled())
+        if (!online_is_connected_to_live())
         {
             bool found_gold = false;
             for (long i = 0; i < 4; i++)

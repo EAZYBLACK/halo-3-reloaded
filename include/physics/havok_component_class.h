@@ -221,6 +221,8 @@ public:
         const real_vector3d *angular_velocity, long *high_result, long *low_result);
     void get_constraint_pivots(long constraint_index, real_point3d *pivot_in_a, real_point3d *pivot_in_b);
     bool calculate_physics_bounding_box(real_rectangle3d *rectangle);
+    bool fix_rigid_body_position_along_vector(long rigid_body_index, e_havok_group collision_group, const real_matrix4x3 *matrix,
+        const real_vector3d *offset, long step_count, long *step_index, real_matrix4x3 *result) const;
     bool calculate_local_space_physics_bounding_box(long rigid_body_index, real_rectangle3d *rectangle);
     bool calculate_physics_bounding_sphere(real_point3d *center, float *radius);
     bool is_connected_to_world() const { return ((m_flags >> 3) & 1) != 0; }

@@ -21,7 +21,7 @@ unsigned long c_arbitration_overlapped_task::start(void *overlapped)
 {
     unsigned long results_buffer_size = sizeof(m_registration_result);
     unsigned long result = E_FAIL;
-    if (online_local_xuid_is_online_enabled())
+    if (online_is_connected_to_live())
     {
         void *session = m_session;
         if (managed_session_is_valid_handle(session))

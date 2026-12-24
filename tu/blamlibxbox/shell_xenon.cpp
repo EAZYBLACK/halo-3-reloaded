@@ -378,7 +378,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
     g_shell_timing_globals.initialized = true;
     initialize_thread_management();
     initialize_synchronization_objects();
-    game_state_allocate_buffer();
+    game_state_shell_gobble_first_physical_allocation();
 #ifdef HALO3_64BIT
     g_runtime_state_globals.buffer = _physical_memory_malloc((memory_stage)1, 0, 0x600000, 3, 0, -1);
 #else

@@ -234,7 +234,7 @@ void network_join_update()
     && (network_join_session_disconnected(target_session) || data->request_leave_group);
   if (join_disabled || get_alpha_is_locked_down() || !network_join_alpha_allowed())
     can_start_join = false;
-  if (can_start_join && online_local_xuid_is_online_enabled()) {
+  if (can_start_join && online_is_connected_to_live()) {
     if (!network_join_online_title_connected())
       can_start_join = false;
   }

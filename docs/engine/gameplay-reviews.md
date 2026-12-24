@@ -266,7 +266,7 @@ The main loop processes zone and scenario changes before the save request. An in
 
 ### Teardown of outgoing world geometry
 
-**Understood** · [`main_game_dispose_from_old_structure_bsp`](../../tu/blamlibxbox/main_game.cpp#L497)
+**Understood** · [`game_dispose_from_old_structure_bsp`](../../tu/blamlibxbox/main_game.cpp#L497)
 
 Geometry removal clears cluster state and dispatches the old structure callbacks in reverse order. The matching initialization runs forward. Callback registration cannot confirm that resources loaded. [Trace](lifecycle.md).
 

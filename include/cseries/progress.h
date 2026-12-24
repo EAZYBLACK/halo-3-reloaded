@@ -33,7 +33,7 @@ typedef char s_progress_globals_last_progress_offset[(sizeof(void *) != 4 || off
 extern "C" s_progress_globals progress_globals;
 
 extern "C" void progress_new(const char *description);
-extern "C" long progress_update_with_description(long current, long total);
+extern "C" long progress_update_with_description(long current, long total, const char *description);
 extern "C" void progress_done(void);
 
 #endif // CSERIES_PROGRESS_H

@@ -41,7 +41,7 @@ union rectangle2d;
 struct s_window_manager_screen_render_data;
 class c_gui_widget;
 
-extern "C" void window_manager_assemble_widget_render_data(
+extern "C" void window_manager_add_widgets_to_render_list_recursive(
     const rectangle2d *viewport_bounds, c_gui_widget *widget,
     s_window_manager_screen_render_data *render_data, long controller_index);
 extern "C" void window_manager_render(

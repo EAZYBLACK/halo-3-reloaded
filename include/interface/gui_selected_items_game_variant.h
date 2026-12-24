@@ -12,7 +12,6 @@ public:
     // A listed variant: the display metadata, where it lives, and the file to load it from (none for a built-in).
     c_gui_game_variant_selected_item(const s_gui_selected_items_block *metadata, e_gui_selected_item_location location,
         long controller, const s_file_reference *file, long builtin, long sort, bool corrupt, bool is_new);
-    static long get_game_engine_item_count(e_game_engine_type game_engine_type);
     virtual bool get_file_path(char *buffer, long size) const;
     __forceinline long get_special_item_type() const { return m_special_item_type; }
     __forceinline long get_sort_order() const { return sort; }
@@ -31,6 +30,7 @@ typedef char gui_game_variant_selected_item_size[(sizeof(void *) != 4 || ((sizeo
 
 // Functions defined in tu/interfacelibxbox/gui_selected_items_game_variant.cpp.
 
+long game_engine_tag_defined_variant_get_default_variant_count(e_game_engine_type game_engine_type);
 int game_variant_category_sort_proc(const void *p0, const void *p1);
 
 extern "C" int game_variant_selected_item_sort_proc(const void *a, const void *b);

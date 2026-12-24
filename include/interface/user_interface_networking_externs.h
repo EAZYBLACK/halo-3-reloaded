@@ -22,7 +22,7 @@ class c_network_session;
 class c_gui_screen_widget;
 class c_message;
 extern "C" {
-void network_squad_session_set_privacy_mode(c_network_session *session, long privacy_mode, long closed_mode, long is_closed_by_user, long maximum_player_count);
+void network_session_set_privacy_details(c_network_session *session, long privacy_mode, long closed_mode, long is_closed_by_user, long maximum_player_count);
 }
 
 #endif // INTERFACE_USER_INTERFACE_NETWORKING_EXTERNS_H

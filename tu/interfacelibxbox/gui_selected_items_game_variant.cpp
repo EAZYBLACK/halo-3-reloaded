@@ -31,7 +31,7 @@
 #include "text/string_list_strings.h"
 #include "cseries/crt_xdk.h"
 #include "interface/gui_selected_items_game_variant_dependencies.h"
-// @address 0x254688 ?get_game_engine_item_count@c_gui_game_variant_selected_item@@SAJW4e_game_engine_type@@@Z
+// @address 0x254688 ?game_engine_tag_defined_variant_get_default_variant_count@@YAJW4e_game_engine_type@@@Z
 // @address 0x506e80 ?get_file_path@c_gui_game_variant_selected_item@@UBA_NPADJ@Z
 // @address 0x507068 ?add_game_engine@c_gui_game_variant_category_datasource@@AAAXPAVc_gui_data@@W4e_game_engine_type@@@Z
 // @address 0x5071f0 ?get_game_engine_sort_order@c_gui_game_variant_category_datasource@@KAJPAVc_gui_data@@J@Z
@@ -42,7 +42,7 @@
 // @address 0x507750 ?update@c_gui_game_variant_subitem_selectable_item_datasource@@UAAXXZ
 // @address 0x5078a0 ?get_integer_value@c_gui_game_variant_subitem_selectable_item_datasource@@UAA_NJJPAJ@Z
 // @address 0x507b08 ?get_string_id_value@c_gui_game_variant_subitem_selectable_item_datasource@@UAA_NJJPAJ@Z
-// @address 0x507c38 ?begin_saved_game_files_enumeration@c_gui_game_variant_subitem_selectable_item_datasource@@QAAXXZ
+// @address 0x507c38 ?update_autosave_enumeration@c_gui_game_variant_subitem_selectable_item_datasource@@QAAXXZ
 // @address 0x507dc0 gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration
 // @address 0x506b70 ??0c_gui_game_variant_selected_item@@QAA@PBUs_gui_selected_items_block@@W4e_gui_selected_item_location@@JPBUs_file_reference@@JJ_N3@Z
 // @address 0x507f68 ?is_busy@c_gui_game_variant_subitem_selectable_item_datasource@@UAA_NXZ
@@ -193,7 +193,7 @@ enum
 // 0x4ed7d0
 
 // 0x243ad8
-long c_gui_game_variant_selected_item::get_game_engine_item_count(e_game_engine_type game_engine_type)
+long game_engine_tag_defined_variant_get_default_variant_count(e_game_engine_type game_engine_type)
 {
     long result = 0;
     const s_game_engine_settings_definition *settings = game_engine_settings_try_and_get();
@@ -309,7 +309,7 @@ void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *gui_dat
     build_default_game_variant(&variant, game_engine_type);
     variant.get_active_variant()->get_game_engine_name(&name);
     variant.get_active_variant()->get_game_engine_description(&description);
-    if (name.length() > 0 && c_gui_game_variant_selected_item::get_game_engine_item_count(game_engine_type) > 0)
+    if (name.length() > 0 && game_engine_tag_defined_variant_get_default_variant_count(game_engine_type) > 0)
     {
         m_game_variants[m_item_count].special_item_type = 2;
         m_game_variants[m_item_count].game_engine_type = game_engine_type;
@@ -423,7 +423,7 @@ void c_gui_game_variant_subitem_selectable_item_datasource::dispose()
 void c_gui_game_variant_subitem_selectable_item_datasource::update()
 {
     if (m_game_engine_type == 0)
-        begin_saved_game_files_enumeration();
+        update_autosave_enumeration();
     else
         gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration(this);
 }
@@ -538,7 +538,7 @@ long c_gui_game_variant_subitem_selectable_item_datasource::get_current_item_cou
 
 // 0x4ede00
 
-void c_gui_game_variant_subitem_selectable_item_datasource::begin_saved_game_files_enumeration()
+void c_gui_game_variant_subitem_selectable_item_datasource::update_autosave_enumeration()
 {
     if (!m_enumeration_complete) {
         s_saved_game_queue_item item;
@@ -746,7 +746,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::initialize(long name
     {
         if (game_engine_settings_try_and_get())
         {
-            long item_count = c_gui_game_variant_selected_item::get_game_engine_item_count(game_engine_type);
+            long item_count = game_engine_tag_defined_variant_get_default_variant_count(game_engine_type);
             for (long item_index = 0; item_index < item_count; item_index++)
             {
                 c_static_wchar_string<48> variant_name;

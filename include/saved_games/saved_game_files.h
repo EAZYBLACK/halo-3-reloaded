@@ -49,7 +49,7 @@ extern "C" void saved_game_item_metadata_encode(const s_saved_game_item_metadata
 extern "C" void saved_game_item_metadata_decode(s_saved_game_item_metadata_packed *metadata, c_bitstream *stream);
 extern "C" long saved_game_files_set_async_result(unsigned char success, long unused, volatile long *result, volatile long *complete);
 bool saved_game_read_metadata_from_open_file_internal(s_file_reference *reference, s_saved_game_item_metadata_packed *metadata);
-extern "C" int saved_game_write_metadata_to_open_file(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
+extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
 extern "C" void saved_game_files_register_text_parsers(const s_saved_game_files_context *context);
 extern "C" void saved_game_files_unregister_text_parsers(void);
 extern "C" bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, long capacity);
@@ -70,7 +70,7 @@ struct c_controller_interface;
 struct s_async_task;
 struct s_controller_update;
 
-extern "C" e_async_completion saved_game_files_delete_content_item_callback(s_async_task *task);
+extern "C" e_async_completion saved_game_files_delete_callback(s_async_task *task);
 extern "C" e_async_completion saved_game_files_update_metadata_callback(s_async_task *task);
 extern "C" e_async_completion saved_game_files_create_callback(s_async_task *task);
 int saved_game_files_update_controller(s_controller_update *update, c_controller_interface *controller, int state);

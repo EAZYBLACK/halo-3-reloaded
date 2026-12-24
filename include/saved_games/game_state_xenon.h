@@ -13,7 +13,7 @@ struct s_cache_file_header;
 
 extern "C" s_xenon_game_state_globals *game_state_xenon_get_globals(void);
 extern "C" bool game_state_xenon_is_file_valid(long file_index);
-extern "C" bool game_state_read_from_file(long file_index);
+extern "C" bool cached_map_file_read_header(long file_index);
 extern "C" bool file_compare_last_modification_dates(const s_cache_file_header *snapshot, unsigned long *mismatch_mask);
 extern "C" long cached_map_files_find_map(const char *path);
 extern "C" void game_state_xenon_initialize_globals(void);

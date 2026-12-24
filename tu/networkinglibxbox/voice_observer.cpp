@@ -1095,7 +1095,7 @@ void c_voice_observer::build_speaker_volume_for_proximity_voice(
     while (true)
     {
         if (player_datum_index != -1)
-            listener_index = (long)director_get_perspective(player_datum_index, listener_index);
+            listener_index = player_mapping_get_next_output_user(player_datum_index, listener_index);
         if (listener_index == -1)
             return;
         const s_sound_listener *listener = &g_sound_manager_globals->listeners[listener_index];

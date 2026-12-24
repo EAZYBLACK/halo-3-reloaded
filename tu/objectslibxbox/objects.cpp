@@ -3255,8 +3255,8 @@ static __forceinline long objects_find_marker_group_with_marker(const render_mod
     }
     return -1;
 }
-// @address 0xacc78 object_try_and_get_marker_point
-bool object_try_and_get_marker_point(long object_index, long marker_name, long marker_index, real_point3d *point)
+// @address 0xacc78 get_marker_position_in_world_space
+bool get_marker_position_in_world_space(long object_index, long marker_name, long marker_index, real_point3d *point)
 {
     bool result = false;
     if (object_index != -1 && marker_index != -1 && point) {
@@ -4640,7 +4640,7 @@ void object_deactivate(long object_index, bool deactivate_children)
 #if !defined(_XBOX) || defined(__clang__)
 void lights_handle_deleted_object(long object_index);
 void ai_handle_deleted_object(long deleted_object_index);
-extern "C" void players_handle_object_deletion(long player_index);
+extern "C" void players_handle_deleted_object(long player_index);
 void first_person_weapons_handle_deleted_object(long object_index);
 void game_engine_handle_deleted_object(long object_index);
 void hs_handle_deleted_object(long object_index);
@@ -4650,7 +4650,7 @@ void (*object_deleted_procs[11])(long) = {
     objects_handle_deleted_object,
     lights_handle_deleted_object,
     ai_handle_deleted_object,
-    players_handle_object_deletion,
+    players_handle_deleted_object,
     first_person_weapons_handle_deleted_object,
     game_engine_handle_deleted_object,
     hs_handle_deleted_object,

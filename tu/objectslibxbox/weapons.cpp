@@ -2717,7 +2717,7 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
     long perspective = -1;
     do {
         if (player_index != -1)
-            perspective = ((long)::director_get_perspective(player_index, perspective));
+            perspective = player_mapping_get_next_output_user(player_index, perspective);
         if (perspective == -1)
             break;
         if (tls_director_globals()->slots[perspective].perspective == 0) {
@@ -4701,7 +4701,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
             while (true)
             {
                 if (player_index != -1)
-                    user_index = (long)::director_get_perspective(player_index, user_index);
+                    user_index = player_mapping_get_next_output_user(player_index, user_index);
                 if (user_index == -1)
                     break;
                 float recoil = barrel_definition->initial_angle_change_per_shot +

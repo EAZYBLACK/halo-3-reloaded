@@ -273,7 +273,7 @@ extern "C" void start_menu_game_editor_post_save_map(c_start_menu_game_editor *p
 {
     c_content_catalogue *catalogue = start_menu_game_editor_catalogue(p1->m_controller);
     const wchar_t *variant_name = start_menu_game_editor_variant_name(start_menu_game_editor_game_variant());
-    if (catalogue->try_and_get_personal_storage_item(variant_name, (e_content_item_status)_game_content_type_map) != -1)
+    if (catalogue->find_content_item_index_from_name_and_type(variant_name, _game_content_type_map) != -1)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory != 0)
@@ -336,15 +336,15 @@ extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start
         if (editor->m_write_variant_task != -1) {
             editor->m_operation = 1;
             editor->m_operation_controller = (e_controller_index)controller_index;
-            start_menu_game_editor_post_progress_message(editor, (e_controller_index)controller_index);
+            start_menu_game_editor_load_progress_ui(editor, (e_controller_index)controller_index);
         }
     } else {
         user_interface_offer_opportunity_to_select_storage_device(controller_index, editor->get_name(), editor->get_screen_index());
     }
 }
 
-// @address 0x4c55c8 start_menu_game_editor_post_progress_message
-extern "C" void start_menu_game_editor_post_progress_message(c_start_menu_game_editor *editor, e_controller_index controller)
+// @address 0x4c55c8 start_menu_game_editor_load_progress_ui
+extern "C" void start_menu_game_editor_load_progress_ui(c_start_menu_game_editor *editor, e_controller_index controller)
 {
     void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
     if (memory != 0)
@@ -1128,7 +1128,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                     if (screen->m_create_variant_task != -1)
                     {
                         game_engine_set_map_info_name(start_menu_game_editor_game_variant(), screen->m_virtual_keyboard_results_buffer);
-                        start_menu_game_editor_post_progress_message(screen, screen->m_operation_controller);
+                        start_menu_game_editor_load_progress_ui(screen, screen->m_operation_controller);
                         complete = false;
                     }
                     else
@@ -1148,7 +1148,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             screen->m_create_variant_task = saved_game_files_create(screen->m_operation_controller, screen->m_virtual_keyboard_results_buffer,
                 10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item);
             if (screen->m_create_variant_task != -1)
-                start_menu_game_editor_post_progress_message(screen, screen->m_operation_controller);
+                start_menu_game_editor_load_progress_ui(screen, screen->m_operation_controller);
             else
             {
                 g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);

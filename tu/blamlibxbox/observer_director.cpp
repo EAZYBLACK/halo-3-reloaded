@@ -149,7 +149,7 @@ extern "C" unsigned char can_switch_to_first_person(int p0)
                 tr31 = 0;
             }
             if ((unsigned int)tr31 != 0 && (unsigned char)game_is_playback() != 0) {
-                return players_is_object_player_local(p0);
+                return saved_film_director_unit_is_film_recorder(p0);
             } else {
                 tr3 = tr31;
             }
@@ -161,7 +161,7 @@ extern "C" unsigned char can_switch_to_first_person(int p0)
 // @address 0x2a4ef8 ??0c_observer_director@@QAA@J@Z
 c_observer_director::c_observer_director(long user_index) : c_director(user_index)
 {
-    set_camera_mode(_camera_mode_first_person, 0.0f, 0);
+    set_camera_mode(_camera_mode_first_person, 0.0f);
     m_current_camera_mode_index = 0;
     m_show_hud_state = 0;
     m_camera_mode = 3;
@@ -204,9 +204,9 @@ extern "C" void observer_director_update_game_changing_cameras(c_observer_direct
         long perspective = ((long)::director_game_desired_perspective(unit_index, (e_seat_state *)seat_state));
         if (director->m_camera_mode == 3 && perspective == 1) {
             if (observer3_unit_desires_third_person(unit_index))
-                director->set_camera_mode(_camera_mode_following, g_camera_globals.game_director_enter_vehicle_transition_time, 0);
+                director->set_camera_mode(_camera_mode_following, g_camera_globals.game_director_enter_vehicle_transition_time);
         } else if (director->m_camera_mode == 3 && perspective == 0 && can_switch_to_first_person(unit_index)) {
-            director->set_camera_mode(_camera_mode_first_person, g_camera_globals.game_director_enter_vehicle_transition_time, 0);
+            director->set_camera_mode(_camera_mode_first_person, g_camera_globals.game_director_enter_vehicle_transition_time);
         }
     }
 }
@@ -255,7 +255,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long
                 }
                 if (!active && tls_game_globals()->options.game_mode != 1)
                 {
-                    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+                    long controller_index = controller_index_from_user_index(user_index);
                     if (controller_index != -1)
                     {
                         s_game_input_state *input = &input_abstraction_globals.input_states[controller_index];
@@ -500,7 +500,7 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
             director->m_current_camera_mode_index = previous;
         }
         if (!failed) {
-            mode_changed = director->set_camera_mode(k_observer_director_camera_modes[director->m_current_camera_mode_index], 0.0f, 0);
+            mode_changed = director->set_camera_mode(k_observer_director_camera_modes[director->m_current_camera_mode_index], 0.0f);
             if (k_observer_director_camera_modes[director->m_current_camera_mode_index] != _camera_mode_following) {
                 camera->set_target(-1);
                 camera->set_position(&focus);
@@ -556,14 +556,14 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
         if (input->buttons[8].down_frames() == 1) {
             if (camera->get_type() == _camera_mode_orbiting) {
                 if (observer3_unit_desires_third_person(target)) {
-                    director->set_camera_mode(_camera_mode_following, 0.5f, 0);
+                    director->set_camera_mode(_camera_mode_following, 0.5f);
                     camera->set_target(target);
                     director->m_camera_mode = 0;
                     return;
                 }
             }
             else if (camera->get_type() == _camera_mode_following) {
-                director->set_camera_mode(_camera_mode_orbiting, 0.5f, 0);
+                director->set_camera_mode(_camera_mode_orbiting, 0.5f);
                 camera->set_target(target);
                 director->m_camera_mode = 1;
                 return;
@@ -571,7 +571,7 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
         }
         else if (input->buttons[9].down_frames() == 1) {
             if (camera->get_type() == _camera_mode_first_person) {
-                director->set_camera_mode(_camera_mode_following, 0.0f, 0);
+                director->set_camera_mode(_camera_mode_following, 0.0f);
                 camera->set_target(target);
                 director->m_camera_mode = 0;
                 return;
@@ -579,7 +579,7 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
             if ((camera->get_type() == _camera_mode_following || camera->get_type() == _camera_mode_orbiting) &&
                 can_switch_to_first_person(target))
             {
-                director->set_camera_mode(_camera_mode_first_person, 0.0f, 0);
+                director->set_camera_mode(_camera_mode_first_person, 0.0f);
                 camera->set_target(target);
                 director->m_camera_mode = 3;
                 return;
@@ -588,7 +588,7 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
         else if (camera->get_type() == _camera_mode_following
             && (input->look.j != 0.0f || input->look.i != 0.0f || input->throttle.i != 0.0f || input->throttle.j != 0.0f
                 || input->buttons[14].down_amount() != 0.0f || input->buttons[15].down_amount() != 0.0f)) {
-            director->set_camera_mode(_camera_mode_orbiting, 0.5f, 0);
+            director->set_camera_mode(_camera_mode_orbiting, 0.5f);
             camera->set_target(target);
             static_cast<c_orbiting_camera *>(camera)->set_distance(director->m_last_observer_command.focus_distance);
             director->m_camera_mode = 1;
@@ -601,10 +601,10 @@ extern "C" void observer_director_update_user_changing_cameras(c_observer_direct
 void c_observer_director::update(float dt)
 {
     long user_index = m_user_index;
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     bool advance_mode = false;
     observer_director_update_game_changing_cameras(this);
-    if (controller_index != -1 && camera_responding_gate((e_controller_index)controller_index) == 0)
+    if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
     {
         s_game_input_state *input = &input_abstraction_globals.input_states[controller_index];
         if (input->buttons[0].access_context() != -1)
@@ -615,7 +615,7 @@ void c_observer_director::update(float dt)
             if (director_player_switch_update(this))
             {
                 m_camera_mode = 0;
-                set_camera_mode(_camera_mode_following, 0.0f, 0);
+                set_camera_mode(_camera_mode_following, 0.0f);
             }
             use_secondary = m_show_hud_state == 0;
         }
@@ -643,7 +643,7 @@ void c_observer_director::update(float dt)
         long target = camera->get_target();
         if (target != -1 &&
             game_director_get_dead_desired_camera_mode(target, m_user_index) == 1 &&
-            set_camera_mode(_camera_mode_orbiting, 0.0f, 0))
+            set_camera_mode(_camera_mode_orbiting, 0.0f))
         {
             camera->set_target(target);
             camera->set_forward(&m_last_observer_command.forward);
@@ -660,7 +660,7 @@ void c_observer_director::update(float dt)
             {
                 if (camera->get_target() != player->unit_index)
                 {
-                    set_camera_mode((e_camera_mode)m_camera_mode, 0.0f, 0);
+                    set_camera_mode((e_camera_mode)m_camera_mode, 0.0f);
                     camera->set_target(player->unit_index);
                 }
             }
@@ -669,7 +669,7 @@ void c_observer_director::update(float dt)
                 long mode = camera->get_type();
                 if (mode == _camera_mode_first_person || mode == _camera_mode_following)
                 {
-                    set_camera_mode(_camera_mode_dead, 0.0f, 0);
+                    set_camera_mode(_camera_mode_dead, 0.0f);
                     camera->set_target(player->dead_unit_index);
                 }
                 else if (mode == _camera_mode_orbiting)
@@ -681,7 +681,7 @@ void c_observer_director::update(float dt)
                         ((unsigned char)(((biped_datum *)observer_director_object_header(dead_unit)->object)->biped.flags >> 4) &
                             1) != 0)
                     {
-                        set_camera_mode(_camera_mode_dead, 0.0f, 0);
+                        set_camera_mode(_camera_mode_dead, 0.0f);
                         camera->set_target(player->dead_unit_index);
                     }
                 }

@@ -16,5 +16,5 @@ extern "C" s_main_block_writer *minidump_writer_update_stream_directory(s_minidu
 extern "C" bool minidump_writer_write_unsigned_long(s_main_block_writer *writer, unsigned long value);
 
 extern "C" void progress_done(void);
-extern "C" long progress_update_with_description(long current, long total);
+extern "C" long progress_update_with_description(long current, long total, const char *description);
 #endif // MAIN_MAIN_CRASH_SUPPORT_H

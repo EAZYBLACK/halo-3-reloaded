@@ -255,7 +255,7 @@ static __forceinline bool life_cycle_arbitration_missing_clear(const unsigned lo
 }
 #define life_cycle_arbitration_machine_id(address, machine_id, result) do { \
     (result) = false; \
-    if (::online_local_xuid_is_online_enabled() && XNetXnAddrToMachineId((const XNADDR *)(address), (machine_id)) == 0) \
+    if (::online_is_connected_to_live() && XNetXnAddrToMachineId((const XNADDR *)(address), (machine_id)) == 0) \
         (result) = true; \
 } while (0)
 

@@ -2255,7 +2255,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8204ec70	0x820660a4	1	1	??_7c_load_screen_message@@6B@	0	interfacelibxbox 360cache_release:user_interface_messages.obj
 0x8204ec90	0x820660b4	1	1	??_7c_load_dialog_screen_message@@6B@	0	interfacelibxbox 360cache_release:user_interface_messages.obj
 0x8204eca0	-	0	0	??_7c_load_in_progress_screen_message@@6B@	0	interfacelibxbox 360cache_release:user_interface_messages.obj
-0x8204ecb0	-	0	0	??_7c_saved_film_load_in_progress_screen_message@@6B@	0	interfacelibxbox 360cache_release:c_gui_widget.obj
+0x8204ecb0	-	0	0	??_7c_load_in_progress_mini_screen_message@@6B@	0	interfacelibxbox 360cache_release:c_gui_widget.obj
 0x8204ecc0	0x82068568	0	0	??_7c_load_object_creation_screen_message@@6B@	0	interfacelibxbox 360cache_release:gui_screen_sandbox_menu.obj
 0x8204ecd0	-	0	0	??_7c_load_campaign_select_difficulty_screen_message@@6B@	0	interfacelibxbox 360cache_release:gui_screen_campaign_options.obj
 0x8204ecd0	-	0	0	??_7c_load_campaign_select_difficulty_screen_message@@6B@	0	interfacelibxbox 360cache_release:gui_screen_main_menu.obj

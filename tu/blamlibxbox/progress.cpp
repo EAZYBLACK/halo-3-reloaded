@@ -51,7 +51,7 @@ extern "C" void progress_new(const char *description)
     }
 }
 
-extern "C" long progress_update_with_description(long current, long total)
+extern "C" long progress_update_with_description(long current, long total, const char *description)
 {
     unsigned long now = GetTickCount();
     __int64 numerator = MIN(MAX(current, 0), total);

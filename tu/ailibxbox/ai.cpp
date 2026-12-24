@@ -903,12 +903,12 @@ extern "C" void ai_handle_equipment_release(long object_index, long owner_index)
                     ::actor_create(object_index, character_index, -1, false);
                     damage_compute_damage_owner_from_object_index(object_index, (s_damage_owner *)&owner);
                     object_set_damage_owner(object_index, (const s_damage_owner *)&owner, true);
-                    s_vehicle_auto_control *control
-                        = vehicle_get_auto_control((char *)ai_unit_get_and_verify_type(object_index, 1) + 0x458, object_index);
-                    if (control != 0) {
-                        s_vehicle_auto_control *auto_control = control;
-                        damage_compute_damage_owner_from_object_index(owner_index, &auto_control->damage_owner);
-                        auto_control->damage_owner_valid = 1;
+                    c_vehicle_auto_turret *auto_turret
+                        = ((vehicle_datum *)ai_unit_get_and_verify_type(object_index, 1))->vehicle.type_component.get_auto_turret(object_index);
+                    if (auto_turret != 0) {
+                        c_vehicle_auto_turret *turret = auto_turret;
+                        damage_compute_damage_owner_from_object_index(owner_index, &turret->m_damage_owner);
+                        turret->m_damage_owner_valid = true;
                     }
                 }
             } else {

@@ -35,14 +35,14 @@ extern "C" float g_debug_camera_speed;
 extern "C" void update_vtables(void);
 extern "C" long director_get_user_unit(int user_index);
 extern "C" void director_initialize_for_new_map(void);
-extern "C" bool director_try_and_get_user_player(long user_index, long *out_player_index);
+extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_player_index);
 
 // Shared declarations used by director.cpp.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 enum e_director_perspective;
 enum e_director_mode;
-e_director_perspective director_get_perspective(long datum_index, long previous_bit);
+long player_mapping_get_next_output_user(long player_index, long previous_output_user);
 void director_set_mode(long user_index, e_director_mode mode);
 void __tls_set_g_director_globals_allocator(void *address);
 void __tls_set_g_director_camera_scripted_allocator(void *allocator);

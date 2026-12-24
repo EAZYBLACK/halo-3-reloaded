@@ -16043,7 +16043,7 @@ void hs_director_set_camera_mode_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_director_globals->directors[arguments[0].long_value].get_director()->set_camera_mode((e_camera_mode)arguments[1].long_value, 0.0f, 0);
+        g_director_globals->directors[arguments[0].long_value].get_director()->set_camera_mode((e_camera_mode)arguments[1].long_value, 0.0f);
         hs_return(thread_index, 0);
     }
 }
@@ -16054,7 +16054,7 @@ void director_set_camera_third_person_evaluate(short function_index, long thread
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         g_director_globals->directors[arguments[0].long_value].get_director()
-            ->set_camera_mode(arguments[1].boolean_value ? _camera_mode_following : _camera_mode_first_person, 0.0f, 0);
+            ->set_camera_mode(arguments[1].boolean_value ? _camera_mode_following : _camera_mode_first_person, 0.0f);
         hs_return(thread_index, 0);
     }
 }
@@ -16079,7 +16079,7 @@ extern "C" void director_setup_flying_camera_at_scenario_point_evaluate(short fu
             real_vector3d forward;
             real_vector3d up;
             vectors3d_from_euler_angles3d(&forward, &up, &camera_point->orientation);
-            director->set_camera_mode(_camera_mode_flying, 0.0f, 0);
+            director->set_camera_mode(_camera_mode_flying, 0.0f);
             director->get_camera()->set_position(&camera_point->position);
             director->get_camera()->set_forward(&forward);
         }

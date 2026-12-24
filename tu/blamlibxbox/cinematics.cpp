@@ -1290,9 +1290,9 @@ extern "C" void cinematic_reset_scene_and_show_chud(void)
     }
 }
 
-// @address 0x250470 main_loading_get_action
+// @address 0x250470 cinematic_can_be_skipped
 
-extern "C" bool main_loading_get_action(void)
+extern "C" bool cinematic_can_be_skipped(void)
 {
     s_cinematic_globals_definition *cinematic = cinematic_globals;
     bool result = cinematic->skip_in_progress;

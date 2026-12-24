@@ -97,7 +97,7 @@ extern "C" c_cache_file_copy_optional_cache_callback g_cache_file_copy_optional_
 struct s_xenon_game_state_globals;
 extern "C" {
 long cache_files_copy_map(const char *, long);
-void cache_files_windows_process_loading_requests(void);
+void main_loading_idle(void);
 }
 
 #endif // CACHE_CACHE_FILES_WINDOWS_H

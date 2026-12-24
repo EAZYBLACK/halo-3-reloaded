@@ -530,7 +530,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
    }
    break;
   case _controller_component_button_y:
-   if (::online_local_xuid_is_online_enabled())
+   if (::online_is_connected_to_live())
     online_guide_show_friends_ui(message->get_controller());
    break;
   }

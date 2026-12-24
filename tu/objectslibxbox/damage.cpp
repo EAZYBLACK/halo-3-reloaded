@@ -1716,8 +1716,8 @@ static __forceinline long damage_unit_get_player_index(long unit_index)
         player_index = unit->unit.player_index;
     return player_index;
 }
-// @address 0x3500c0 damage_compute_amount
-extern "C" float damage_compute_amount(s_damage_data *data, const s_damage_effect_definition *effect, const damage_definition *bounds,
+// @address 0x3500c0 compute_total_damage
+extern "C" float compute_total_damage(s_damage_data *data, const s_damage_effect_definition *effect, const damage_definition *bounds,
     long object_index, bool *difficulty_scaled)
 {
     float minimum = bounds->damage_upper_bound.lower;
@@ -2425,7 +2425,7 @@ void area_of_effect_cause_damage_to_object_targets(s_damage_data *damage_data, f
         if (affected_target_count > 0)
         {
             difficulty_scaled = false;
-            float damage_amount = damage_compute_amount((s_damage_data *)damage_data, (const s_damage_effect_definition *)effect,
+            float damage_amount = compute_total_damage((s_damage_data *)damage_data, (const s_damage_effect_definition *)effect,
                 (const damage_definition *)damage, object_index, &difficulty_scaled);
             if (damage_global_get_material(damage_data->material_type.m_index))
             {
@@ -3834,7 +3834,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
     bool driver_is_enemy = false;
     bool enemy_vehicle = object_is_vehicle_occupied_by_object_or_player(
         object_index, game_is_multiplayer(), false, damage_data->owner_data.player_index, &driver_is_enemy, &enemy_passenger_count);
-    float total_damage = damage_compute_amount((s_damage_data *)damage_data, (const s_damage_effect_definition *)effect,
+    float total_damage = compute_total_damage((s_damage_data *)damage_data, (const s_damage_effect_definition *)effect,
         (const damage_definition *)damage, object_index, &difficulty_scaled);
     float current_damage = total_damage;
     long damaged_object_count = 0;

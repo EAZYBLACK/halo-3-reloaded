@@ -91,9 +91,9 @@ struct s_content_catalogue_enumeration_task
 // @address 0x2943b0 ?content_catalogue_get_saved_game_file_type_from_container_name@@YA?AW4e_game_content_type@@PBD@Z
 // @address 0x294cf8 ?dispose@c_content_catalogue@@QAAXXZ
 // @address 0x2966a8 ?content_enumeration_success@c_content_catalogue@@IAAXPAU_XCONTENT_DATA@@JJ@Z
-// @address 0x2968f8 ?try_and_get_item_by_file_reference@c_content_catalogue@@QBAPAUs_content_item@@PBUs_file_reference@@PAJ@Z
-// @address 0x2951b8 ?try_and_get_item_by_type_and_display_name@c_content_catalogue@@QAAJPB_W@Z
-// @address 0x295638 ?try_and_get_personal_storage_item@c_content_catalogue@@QAAJPB_WW4e_content_item_status@@@Z
+// @address 0x2968f8 ?content_item_try_and_get_by_file_reference@c_content_catalogue@@QBAPAUs_content_item@@PBUs_file_reference@@PAJ@Z
+// @address 0x2951b8 ?content_item_try_and_get_personal_storage_item@c_content_catalogue@@QAAJPB_W@Z
+// @address 0x295638 ?find_content_item_index_from_name_and_type@c_content_catalogue@@QAAJPB_WW4e_game_content_type@@@Z
 // @address 0x296558 content_catalogue_close_all_dlc_packages
 // @address 0x294b70 ??0c_content_catalogue@@QAA@XZ
 // @address 0x293db0 ??1c_content_catalogue@@QAA@XZ
@@ -550,7 +550,7 @@ extern "C" bool content_catalogue_open_dlc(const char *path, bool synchronous)
         c_saved_game_scope_lock lock;
         if (content_catalogue_has_storage_device(catalogue)) {
             long content_item_index;
-            s_content_item *item = catalogue->try_and_get_item_by_file_reference(&directory, &content_item_index);
+            s_content_item *item = catalogue->content_item_try_and_get_by_file_reference(&directory, &content_item_index);
             if (item != 0 && item->game_content_type == 0)
                 success = content_catalogue_content_item_mount(catalogue, content_item_index, synchronous); // TU2: caller's flag, was always true
         }
@@ -679,7 +679,7 @@ static __forceinline bool content_catalogue_file_references_equal(const s_file_r
 }
 
 
-s_content_item *c_content_catalogue::try_and_get_item_by_file_reference(const s_file_reference *file, long *content_item_index) const
+s_content_item *c_content_catalogue::content_item_try_and_get_by_file_reference(const s_file_reference *file, long *content_item_index) const
 {
     s_content_item *result = 0;
     bool compare_paths = (file->flags & 1) == 0;
@@ -724,7 +724,7 @@ extern "C" long content_catalogue_content_item_try_and_get_from_file_reference(c
     long content_item_index;
     {
         c_saved_game_scope_lock lock;
-        catalogue->try_and_get_item_by_file_reference(file, &content_item_index);
+        catalogue->content_item_try_and_get_by_file_reference(file, &content_item_index);
     }
     return content_item_index;
 }
@@ -851,7 +851,7 @@ bool c_content_catalogue::begin_enumeration()
 
 
 
-long c_content_catalogue::try_and_get_item_by_type_and_display_name(const wchar_t *display_name)
+long c_content_catalogue::content_item_try_and_get_personal_storage_item(const wchar_t *display_name)
 {
     long index = content_catalogue_first_content_item_index(this);
     if (index != -1) {
@@ -881,16 +881,16 @@ long c_content_catalogue::try_and_get_item_by_type_and_display_name(const wchar_
     return index;
 }
 
-long c_content_catalogue::try_and_get_personal_storage_item(const wchar_t *name, e_content_item_status content_item_status)
+long c_content_catalogue::find_content_item_index_from_name_and_type(const wchar_t *name, e_game_content_type game_content_type)
 {
     long content_item_index = -1;
     c_saved_game_scope_lock lock;
-    if ((unsigned int)content_item_status <= 14) {
+    if ((unsigned int)game_content_type <= 14) {
         long index = content_catalogue_first_content_item_index(this);
         if (index != -1) {
             do {
                 wchar_t item_name[128];
-                if (content_catalogue_content_item_get_game_content_type(this, index) == content_item_status &&
+                if (content_catalogue_content_item_get_game_content_type(this, index) == game_content_type &&
                     content_catalogue_content_item_get_display_name(this, index, item_name, 128) && _wcsnicmp(name, item_name, 128) == 0)
                 {
                     content_item_index = index;
@@ -1096,7 +1096,7 @@ s_content_catalogues g_content_catalogue_globals;
 static __forceinline bool content_catalogue_personal_available(c_content_catalogue *catalogue, const wchar_t *name, long content_type, bool check_personal)
 {
     bool available_result;
-    if (check_personal && catalogue->try_and_get_personal_storage_item(name, (e_content_item_status)content_type) == -1)
+    if (check_personal && catalogue->find_content_item_index_from_name_and_type(name, (e_game_content_type)content_type) == -1)
         available_result = true;
     else
         available_result = false;
@@ -1131,7 +1131,7 @@ extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *c
         bool found = false;
         e_game_engine_type engine_type = game_content_type_to_game_engine_type((e_game_content_type)content_type);
         if (engine_type != _game_engine_type_none && game_engine_settings_try_and_get() != 0) {
-            long item_count = c_gui_game_variant_selected_item::get_game_engine_item_count(engine_type);
+            long item_count = game_engine_tag_defined_variant_get_default_variant_count(engine_type);
             long index = 0;
             if (item_count > 0) {
                 do {
@@ -1213,7 +1213,7 @@ extern "C" long content_catalogue_content_item_create(c_content_catalogue *catal
         content_catalogue_block_until_finished(catalogue, 0, true, true);
     c_saved_game_scope_lock lock;
     if (content_catalogue_enumeration_is_complete(catalogue)) {
-        item_index = catalogue->try_and_get_personal_storage_item(name, (e_content_item_status)content_type);
+        item_index = catalogue->find_content_item_index_from_name_and_type(name, content_type);
         if (item_index == -1 && content_catalogue_get_free_slots_for_content(catalogue, content_type, 1) > 0) {
             item_index = datum_new(catalogue->m_data);
             if (item_index != -1) {

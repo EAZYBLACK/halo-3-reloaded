@@ -1068,7 +1068,7 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
             }
             break;
         case 3:
-            if ((progress.type == 1 || progress.type == 2) && online_local_xuid_is_online_enabled())
+            if ((progress.type == 1 || progress.type == 2) && online_is_connected_to_live())
                 online_guide_show_friends_ui(message->get_controller());
             break;
         case k_scoreboard_controller_component:

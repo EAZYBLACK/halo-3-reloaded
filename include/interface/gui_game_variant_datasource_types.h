@@ -41,7 +41,7 @@ public:
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual const c_gui_selected_item *get_gui_selected_item(long index) const;
     virtual bool initialize(long name, e_game_engine_type game_engine_type, e_controller_index controller_index);
-    void begin_saved_game_files_enumeration();
+    void update_autosave_enumeration();
 protected:
     virtual long get_current_item_count_internal();
 public:

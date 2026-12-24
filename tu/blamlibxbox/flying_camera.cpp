@@ -147,9 +147,9 @@ static __forceinline void flying_camera_get_player_look_angular_velocity(e_contr
 void c_flying_camera::update(long user_index, float elapsed_time, s_observer_command *result)
 {
     bool use_old_controls = player_control_get_machinima_camera_use_old_controls() != 0;
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
 
-    if (controller_index != -1 && !camera_responding_gate((e_controller_index)controller_index))
+    if (controller_index != -1 && !camera_input_inhibited((e_controller_index)controller_index))
     {
         float movement_scale = k_flying_camera_one;
         s_game_input_state *input_state;

@@ -157,7 +157,7 @@ void player_set_desired_respawn_player(long player_index, long target_index) {
 extern "C" void director_player_switch_gui_update(c_director *director)
 {
     long user_index = director->m_user_index;
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         return;
     c_gui_screen_widget *screen = director_get_scoreboard_screen(
@@ -219,7 +219,7 @@ extern "C" void director_player_switch_gui_update(c_director *director)
 // @address 0x2129c8 director_player_switch_gui_button_pressed
 extern "C" void director_player_switch_gui_button_pressed(c_director *director)
 {
-    long controller_index = user_interface_controller_get_rumble_enabled(director->m_user_index);
+    long controller_index = controller_index_from_user_index(director->m_user_index);
     if (controller_index == -1)
         return;
     e_window_index window_index = (e_window_index)controller_globals().controller_windows[controller_index];
@@ -239,7 +239,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
         return;
     }
     long user_index = director->m_user_index;
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         return;
     int screen_slot = controller_globals().controller_windows[controller_index];
@@ -250,7 +250,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
             list_name = _string_id_observer_camera_list_splitscreen;
         else
             list_name = _string_id_observer_camera_list_screen;
-        long controller = user_interface_controller_get_rumble_enabled(user_index);
+        long controller = controller_index_from_user_index(user_index);
         if (controller != -1) {
 #ifdef HALO3_64BIT
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_object_property_panel_screen_message), (char const *)(0), 0);
@@ -269,7 +269,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
     }
     if (director->scoreboard_animation_started == 0) {
         bool done = false;
-        long controller2 = user_interface_controller_get_rumble_enabled(user_index);
+        long controller2 = controller_index_from_user_index(user_index);
         if (controller2 != -1) {
             int screen2_slot = controller_globals().controller_windows[controller2];
             c_gui_screen_widget *screen2 = director_get_scoreboard_screen((e_window_index)screen2_slot);
@@ -297,7 +297,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
 extern "C" unsigned char director_player_switch_update(c_director *director)
 {
     long user_index = director->m_user_index;
-    long controller = user_interface_controller_get_rumble_enabled(user_index);
+    long controller = controller_index_from_user_index(user_index);
     bool result = false;
     if (controller != -1)
     {
@@ -310,7 +310,7 @@ extern "C" unsigned char director_player_switch_update(c_director *director)
                 player = tls_player_mapping_globals()->input_user_player_mapping[user_index];
             local_player = player;
         }
-        if (!camera_responding_gate((e_controller_index)controller))
+        if (!camera_input_inhibited((e_controller_index)controller))
         {
             bool same_team = true;
             s_game_input_state *input_state = &input_abstraction_globals.input_states[controller];
@@ -423,7 +423,7 @@ void c_game_director::update(float dt)
                     mode = (e_camera_mode)game_director_get_dead_desired_camera_mode(unit_index, user_index);
                 else
                     mode = _camera_mode_orbiting;
-                if (set_camera_mode((e_camera_mode)mode, 0.0f, 0))
+                if (set_camera_mode((e_camera_mode)mode, 0.0f))
                 {
                     if (mode != 1)
                     {
@@ -440,7 +440,7 @@ void c_game_director::update(float dt)
             }
             else
             {
-                set_camera_mode(_camera_mode_dead, 0.0f, 0);
+                set_camera_mode(_camera_mode_dead, 0.0f);
             }
             director_player_switch_update(this);
             director_player_switch_gui_create_or_update(this);
@@ -458,9 +458,9 @@ void c_game_director::update(float dt)
                 changed = true;
             }
             if (perspective == 0)
-                set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.game_director_exit_vehicle_transition_time, 0);
+                set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.game_director_exit_vehicle_transition_time);
             else
-                set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.game_director_enter_vehicle_transition_time, 0);
+                set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.game_director_enter_vehicle_transition_time);
             director_dispose_controller_screen(this);
         }
 

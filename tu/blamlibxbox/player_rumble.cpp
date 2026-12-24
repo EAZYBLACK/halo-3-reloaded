@@ -461,7 +461,7 @@ void rumble_update(float elapsed_seconds)
             for (long effect = 0; effect < 8; ++effect)
                 scales[effect] += elapsed_seconds;
             if (player != -1) {
-                long controller = user_interface_controller_get_rumble_enabled(user);
+                long controller = controller_index_from_user_index(user);
                 if (controller != -1) {
                     player_rumble_set_motors(&input_globals, (short)controller, output.x, output.y);
                     updated[controller] = true;

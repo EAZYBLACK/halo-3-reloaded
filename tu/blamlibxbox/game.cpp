@@ -714,7 +714,7 @@ const s_game_system g_game_systems[92] =
     { campaign_metagame_initialize, campaign_metagame_dispose, campaign_metagame_initialize_for_new_map, campaign_metagame_dispose_from_old_map },
     { autosave_queue_initialize, game_system_empty_proc, autosave_queue_initialize_for_new_map, game_system_empty_proc },
     { saved_game_files_initialize, saved_game_files_dispose, saved_game_files_reset, main_reset_saved_film_state },
-    { c_rasterizer::initialize, rasterizer_main_dispose_shared_shaders, c_rasterizer::initialize_for_new_map, c_rasterizer::dispose_from_old_map,
+    { c_rasterizer::initialize, c_rasterizer::dispose, c_rasterizer::initialize_for_new_map, c_rasterizer::dispose_from_old_map,
         NULL, c_rasterizer::initialize_for_new_structure_bsp, c_rasterizer::dispose_from_old_structure_bsp },
     { render_initialize, render_dispose, render_initialize_for_new_map, render_dispose_from_old_map, NULL, render_initialize_for_new_structure_bsp,
         render_dispose_from_old_structure_bsp },
@@ -1027,8 +1027,8 @@ static __forceinline void game_options_validate_inline(game_options *options)
         map_variant->create_default((e_map_id)map_variant->map_id);
 }
 
-// @address 0x1c7728 game_options_validate_active_variants
-extern "C" void game_options_validate_active_variants(void)
+// @address 0x1c7728 game_options_validate_for_saved_game
+extern "C" void game_options_validate_for_saved_game(void)
 {
     game_options_validate_inline(&game_globals->options);
 }

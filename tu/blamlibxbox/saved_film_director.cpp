@@ -40,8 +40,8 @@
 // @address 0x293258 ?update@c_saved_film_director@@UAAXM@Z
 void c_saved_film_director::update(float elapsed_time)
 {
-    long controller = user_interface_controller_get_rumble_enabled(m_user_index);
-    if (controller != -1 && !camera_responding_gate((e_controller_index)controller))
+    long controller = controller_index_from_user_index(m_user_index);
+    if (controller != -1 && !camera_input_inhibited((e_controller_index)controller))
     {
         s_game_input_state *input = &input_abstraction_globals.input_states[controller];
         bool menu_open = g_window_manager.get_screen_by_name(_console_window, 0x100c2) != 0
@@ -159,8 +159,8 @@ void c_saved_film_director::update(float elapsed_time)
         user->perspective = director_get_effective_perspective(this);
     }
     if (*g_director_camera_scripted)
-        set_camera_mode(_camera_mode_scripted, 0.0f, 0);
+        set_camera_mode(_camera_mode_scripted, 0.0f);
     else if (get_camera()->get_type() == _camera_mode_scripted)
-        set_camera_mode(_camera_mode_first_person, 0.0f, 0);
+        set_camera_mode(_camera_mode_first_person, 0.0f);
 }
 

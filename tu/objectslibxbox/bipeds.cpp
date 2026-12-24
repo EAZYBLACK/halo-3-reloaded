@@ -3238,7 +3238,7 @@ void biped_postprocess_node_matrices(long biped_index, long node_count, real_mat
         }
         else
             weapon_slider->snap_to_target(_slider_target_position_one);
-        animation_manager_apply_vehicle_ik(biped_index, biped->object.parent_object_index, node_count, node_matrices);
+        process_weapon_ik(biped_index, biped->object.parent_object_index, node_count, node_matrices);
         if (biped->unit.current_weapon_index != NONE && bipeds_weapon_is_valid(animation))
         {
             process_mode_ik(biped_index,

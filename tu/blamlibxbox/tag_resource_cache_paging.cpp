@@ -2012,7 +2012,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_controller_pa
         virtual void read_progress(unsigned long bytes_read, bool complete)
         {
             m_completed_bytes += bytes_read;
-            reinterpret_cast<long (*)(long, long, const char *)>(progress_update_with_description)(m_completed_bytes, m_total_bytes, 0);
+            progress_update_with_description(m_completed_bytes, m_total_bytes, 0);
         }
 
         resource_io_array<unsigned __int64, 1500> m_request_priorities;

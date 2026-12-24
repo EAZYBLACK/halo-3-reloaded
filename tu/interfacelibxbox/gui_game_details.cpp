@@ -160,7 +160,7 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
     bool join = false;
     bool invite = false;
     bool profile = false;
-    bool online = ::online_local_xuid_is_online_enabled()
+    bool online = ::online_is_connected_to_live()
         && online_cached_user_is_silver_or_gold(controller) && online_cached_user_is_online_enabled(controller);
     const s_network_squad_status_player *player = &config->details.players[player_index];
     bool local_player = ::user_interface_session_player_get_player_index(&player->identifier) != -1;

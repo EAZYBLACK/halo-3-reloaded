@@ -3343,8 +3343,8 @@ extern "C" void cache_file_tag_resource_runtime_manager_idle(c_cache_file_tag_re
     }
 }
 
-// @address 0x1bf3e0 tag_resource_load_element_data
-extern "C" bool tag_resource_load_element_data(s_cache_file_tag_resource_page_request *request,
+// @address 0x1bf3e0 cache_file_async_decompression_task_initiate_decompression_task
+extern "C" bool cache_file_async_decompression_task_initiate_decompression_task(s_cache_file_tag_resource_page_request *request,
     s_cache_file_tag_resource_page_state *state, s_cache_file_runtime_definition *definition, s_cache_file_tag_resource_element *element,
     const s_indirect_cache_file_read_request *query, c_synchronized_long *bytes_read, c_asynchronous_io_marker *marker)
 {
@@ -3424,7 +3424,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::request_data_async(const
         return result;
     s_cache_file_tag_resource_element *element = cache_file_resource_get_element_by_datum(
         m_window_allocator.m_element_set, (long)query->position);
-    result = tag_resource_load_element_data(&m_page_cursor, state,
+    result = cache_file_async_decompression_task_initiate_decompression_task(&m_page_cursor, state,
         cache_file_tag_resource_get_slot_definition(this, element->shared_file_index),
         element, query,
         bytes_read_counter, bulk_reader_marker);
@@ -3505,7 +3505,7 @@ extern "C" void asynchronous_io_arena_handle_bulk_reads(c_asynchronous_io_arena 
             unsigned long i = 0;
             if (count != 0) {
                 do {
-                    result = indirect_cache_file_read_blocking(p0, p1, p3, &req, (i & 7) << 29, 0x20000000, 0, 0, &total_bytes);
+                    result = cache_file_read_single_request_synchronous(p0, p1, p3, &req, (i & 7) << 29, 0x20000000, 0, 0, &total_bytes);
                     i++;
                 } while (i < count);
             }
@@ -4115,7 +4115,7 @@ static __forceinline s_data_array *cache_file_tag_resource_data_new(const char *
     if (data)
     {
         char *storage = reinterpret_cast<char *>(data + 1);
-        data_initialize_header(data, name, maximum_count, size, 0, allocator, storage + maximum_count * size);
+        data_initialize_disconnected(data, name, maximum_count, size, 0, allocator, storage + maximum_count * size);
         data->data = storage;
         data->data_offset = storage - (char *)data;
         data->flags &= ~2;

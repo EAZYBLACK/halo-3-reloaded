@@ -348,7 +348,7 @@ bool online_lsp_service_available()
     while (user_index < 4 && !result)
     {
         long signin_info[12];
-        if (::online_local_xuid_is_online_enabled())
+        if (::online_is_connected_to_live())
         {
             bool signed_in = false;
             if (overlapped_get_signin_info(user_index, 4, signin_info) == 0)

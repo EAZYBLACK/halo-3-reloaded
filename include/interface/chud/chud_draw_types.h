@@ -196,12 +196,12 @@ struct s_chud_cortana_effect_basis
 
 class c_chud_cortana_effect;
 struct s_chud_persistent_display_state;
-extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *, long);
+extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *, long);
 void cortana_effect_render_cortana_buffer();
 
 class c_chud_cortana_effect
 {
-    friend void chud_cortana_effect_render(c_chud_cortana_effect *, long);
+    friend void chud_cortana_effect_begin_frame(c_chud_cortana_effect *, long);
     friend void chud_persistent_display_state_reset(s_chud_persistent_display_state *);
     friend void chud_dispose_from_old_map();
 public:

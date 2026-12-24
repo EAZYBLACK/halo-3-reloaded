@@ -533,7 +533,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
     wchar_t alternate_text[256];
     while (true) {
         if (player_index != -1)
-            perspective = ((long)::director_get_perspective(player_index, perspective));
+            perspective = player_mapping_get_next_output_user(player_index, perspective);
         if (perspective == -1)
             return;
         long result = players_get_active_user_count();

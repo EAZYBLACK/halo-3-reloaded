@@ -743,7 +743,7 @@ extern "C" float chud_get_scoreboard_fade(long user_index)
         game_active = true;
     if (game_active && globals->options.game_mode != 3)
     {
-        long rumble_index = user_interface_controller_get_rumble_enabled(user_index);
+        long rumble_index = controller_index_from_user_index(user_index);
         if (rumble_index != -1)
         {
             return one - c_gui_screen_scoreboard::get_scoreboard_alpha((e_controller_index)rumble_index);
@@ -968,7 +968,7 @@ extern "C" unsigned char chud_should_draw_screen_saved_film(int user_index)
     {
         s_director_storage *entry = &g_director_globals->directors[user_index];
         if (!entry->get_director()->should_draw_hud_saved_film()
-            || c_gui_screen_scoreboard::is_scoreboard_displayed((e_controller_index)user_interface_controller_get_rumble_enabled(user_index))
+            || c_gui_screen_scoreboard::is_scoreboard_displayed((e_controller_index)controller_index_from_user_index(user_index))
             || c_gui_screen_scoreboard::is_scoreboard_displayed(k_any_controller))
         {
             result = 0;
@@ -990,7 +990,7 @@ extern "C" long chud_get_layout_index(long user_index)
 {
     bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     long player_count = players_get_active_user_count();
-    long player_index = player_get_user_from_controller(user_interface_controller_get_rumble_enabled(user_index));
+    long player_index = player_get_user_from_controller(controller_index_from_user_index(user_index));
     if (!widescreen) {
         if (player_count > 1) {
             if (player_count >= 3 && (player_count != 3 || player_index != 0))
@@ -2247,7 +2247,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
     update_from_update_data(user_index, &update_data);
     update_sounds(user_index, &update_data);
 
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         controller_index = controller_get_first_signed_in_controller();
     if (controller_index != -1)
@@ -3376,8 +3376,8 @@ extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *data, float 
 // match: 0x4b2908: pops the precise block so later code uses default float contraction
 #pragma float_control(pop)
 
-// @address 0x488c28 chud_post_damage_flash
-extern "C" void chud_post_damage_flash(s_noisemaker_zone *flashes, long user_index, long flash_index, c_chud_directional_damage *directional_damage)
+// @address 0x488c28 chud_equipment_effect_manager_noisemaker_zone_make_fake_directional_damage
+extern "C" void chud_equipment_effect_manager_noisemaker_zone_make_fake_directional_damage(s_noisemaker_zone *flashes, long user_index, long flash_index, c_chud_directional_damage *directional_damage)
 {
     s_noisemaker_zone *flash = &flashes[flash_index];
     union { long ticks; s_damage_flash_elapsed_ticks value; } elapsed;
@@ -3883,8 +3883,8 @@ static __forceinline float chud_scaled_fade(long user_index, float base_scale)
 }
 // @address 0x8e69a4 g_chud_text_render_target_dirty
 bool g_chud_text_render_target_dirty;
-// @address 0x176290 chud_draw_text_widgets
-extern "C" void chud_draw_text_widgets(long user_index)
+// @address 0x176290 chud_draw_turbulence
+extern "C" void chud_draw_turbulence(long user_index)
 {
     g_chud_text_render_target_dirty = 0;
     if (!chud_user_should_draw(user_index) || chud_globals == 0 || (unsigned long)user_index > 3)
@@ -4487,8 +4487,8 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
 }
 
 // 0x4722f8
-// @address 0x489270 chud_draw_damage_indicators
-extern "C" bool chud_draw_damage_indicators(long user_index)
+// @address 0x489270 chud_generate_damage_flash_texture
+extern "C" bool chud_generate_damage_flash_texture(long user_index)
 {
     bool result = false;
     if (chud_user_should_draw(user_index) && chud_globals != 0 && (unsigned int)user_index <= 3)
@@ -4566,8 +4566,8 @@ void chud_draw_screen(long user_index)
     }
 }
 
-// @address 0x177d88 chud_cortana_effect_render
-extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *effect, long user_index)
+// @address 0x177d88 chud_cortana_effect_begin_frame
+extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *effect, long user_index)
 {
     int enabled;
     int disabled;
@@ -4849,7 +4849,7 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
     }
     if (draw_cortana_effect)
     {
-        chud_cortana_effect_render(&persistent_user_data->cortana_effect, user_index);
+        chud_cortana_effect_begin_frame(&persistent_user_data->cortana_effect, user_index);
     }
     else
     {
@@ -4887,7 +4887,7 @@ void c_chud_directional_damage::update(long user_index, float dt)
             unit_get_head_position(unit_index, &head_position);
             long flash_index = chud_find_slot_containing_point(g_chud_scripting_globals->equipment_slots, &head_position, true);
             if (flash_index != -1)
-                chud_post_damage_flash((s_noisemaker_zone *)g_chud_scripting_globals, user_index, flash_index, this);
+                chud_equipment_effect_manager_noisemaker_zone_make_fake_directional_damage((s_noisemaker_zone *)g_chud_scripting_globals, user_index, flash_index, this);
         }
     }
     for (long index = 0; index < 4; index++)

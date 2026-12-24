@@ -1079,7 +1079,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
     c_network_session *group = get_group_session();
     c_network_session *squad = get_active_squad_session();
     c_life_cycle_state_handler *handler = get_current_state_handler();
-    if (inl_test_flag(handler->get_handler_flags(), 5) && !online_local_xuid_is_online_enabled())
+    if (inl_test_flag(handler->get_handler_flags(), 5) && !online_is_connected_to_live())
     {
         bool leaving = false;
         request_state_change(_life_cycle_state_leaving, sizeof(leaving), &leaving);

@@ -1204,9 +1204,9 @@ static __forceinline unsigned long render_objects_static_lighting_fade_split_vie
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" int __cdecl port_config_splitscreen_full_quality(void);
 #endif
-// @address 0x169b80 render_object_compute_fade
+// @address 0x169b80 visibility_render_objects_compute_lod_transparency
 // match: 0x169b80: pointer __restrict qualifier prevents alias reload
-extern "C" void render_object_compute_fade(long object_index, float distance, unsigned char *__restrict fade)
+extern "C" void visibility_render_objects_compute_lod_transparency(long object_index, float distance, unsigned char *__restrict fade)
 {
     fade[0] = 0;
     fade[2] = 0;
@@ -1353,7 +1353,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
             distance = distance * render_objects_static_lighting_fade_scale((float)tick *
                 game_time_globals->tick_length);
         }
-        render_object_compute_fade(object_index, distance, &fade[0]);
+        visibility_render_objects_compute_lod_transparency(object_index, distance, &fade[0]);
         if (!cached_alpha)
         {
             fade[2] = 0;

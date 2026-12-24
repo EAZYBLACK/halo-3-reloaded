@@ -11,7 +11,7 @@ class c_interlocked_long;
 
 extern c_interlocked_long g_thread_owning_device;
 
-// TU2 (12070): 10 shared shaders (TU0 8). Slots 8 and 9 are drawn by rasterizer_draw_dynamic_screen_quad for
+// TU2 (12070): 10 shared shaders (TU0 8). Slots 8 and 9 are drawn by rasterizer_psuedo_dynamic_screen_quad_draw for
 // explicit shader index -2 and -3.
 #define k_rasterizer_shared_shader_count 10
 struct rasterizer_main_shader_cache

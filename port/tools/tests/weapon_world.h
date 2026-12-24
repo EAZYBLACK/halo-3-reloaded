@@ -270,7 +270,7 @@ struct c_tag_index { c_tag_index() = default; explicit c_tag_index(long) {} };
 long weapon_get_effect_object_index(long i) { return i; }
 long weapons_unit_get_ultimate_weapon_control_unit_index(...) { return NONE; }
 long object_ultimate_parent_get(...) { return NONE; }
-long director_get_perspective(...) { return NONE; }
+long player_mapping_get_next_output_user(...) { return NONE; }
 float transition_function_evaluate(...) { std::abort(); }
 int weapons_fire_weapon_type(...) { return 0; }
 int weapon_get_deterministic_first_person_animation_duration_ticks(long,long,int event) {

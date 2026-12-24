@@ -1464,8 +1464,8 @@ static __forceinline long breakable_surfaces_structure_design_index(long bsp_ind
     return ((const scenario_structure_bsp_reference *)scenario_definition->structure_bsps.address)[bsp_index].structure_design.index;
 }
 
-// @address 0x100108 breakable_surfaces_is_in_soft_ceiling
-extern "C" bool breakable_surfaces_is_in_soft_ceiling(long object_index)
+// @address 0x100108 scenario_soft_ceilings_object_is_on_kill_surface
+extern "C" bool scenario_soft_ceilings_object_is_on_kill_surface(long object_index)
 {
     bool result = false;
     const object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;

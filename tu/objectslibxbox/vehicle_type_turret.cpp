@@ -33,12 +33,12 @@ static const float k_turret_target_lost_timeout_seconds = 2.0f;
 // @rdata 0x82022550
 static const float k_turret_target_switch_scale = 1.1f;
 
-// @address 0xe78d0 ?update_auto_target@c_vehicle_type_turret@@AAAXJ@Z
-void c_vehicle_type_turret::update_auto_target(long vehicle_index)
+// @address 0xe78d0 ?update_auto_target@c_vehicle_auto_turret@@QAAXJ@Z
+void c_vehicle_auto_turret::update_auto_target(long vehicle_index)
 {
     float rounding_half = 0.5f;
-    if (m_auto_control.target_time != NONE &&
-        game_time_get() - m_auto_control.target_time <=
+    if (m_target_time != NONE &&
+        game_time_get() - m_target_time <=
             (long)((float)tls_game_time_globals()->ticks_per_second + rounding_half))
         return;
 
@@ -52,7 +52,7 @@ void c_vehicle_type_turret::update_auto_target(long vehicle_index)
         do {
             player_datum *player = player_iterator.get_datum();
             if (player->unit_index != NONE) {
-                float weight = vehicle_type_turret_compute_target_weight(this, vehicle_index, player->unit_index);
+                float weight = score_target(vehicle_index, player->unit_index);
                 if (weight > best_weight * switch_scale) {
                     best_weight = weight;
                     best_target_index = player->unit_index;
@@ -61,47 +61,47 @@ void c_vehicle_type_turret::update_auto_target(long vehicle_index)
         } while (player_iterator.next());
     }
 
-    if (m_auto_control.target_object_index != NONE && best_target_index == NONE) {
-        if (m_auto_control.target_lost_time == NONE)
-            m_auto_control.target_lost_time = game_time_get();
-        if (game_time_get() - m_auto_control.target_lost_time <
+    if (m_target_index != NONE && best_target_index == NONE) {
+        if (m_lost_time == NONE)
+            m_lost_time = game_time_get();
+        if (game_time_get() - m_lost_time <
             (long)(k_turret_target_lost_timeout_seconds * (float)tls_game_time_globals()->ticks_per_second + rounding_half)) {
-            object_datum *target = (object_datum *)object_get_and_verify_type(m_auto_control.target_object_index, NONE);
+            object_datum *target = (object_datum *)object_get_and_verify_type(m_target_index, NONE);
             const real_point3d *target_position = &target->bounding_center;
             if (m_volume_index == NONE || ::scenario_trigger_volume_test_point(m_volume_index, target_position))
-                best_target_index = m_auto_control.target_object_index;
+                best_target_index = m_target_index;
         }
     }
 
-    if (m_auto_control.target_object_index != best_target_index) {
-        m_auto_control.target_object_index = best_target_index;
-        m_auto_control.target_time = game_time_get();
-        m_auto_control.minimum_range_start_time = NONE;
-        m_auto_control.target_lost_time = NONE;
+    if (m_target_index != best_target_index) {
+        m_target_index = best_target_index;
+        m_target_time = game_time_get();
+        m_range_time = NONE;
+        m_lost_time = NONE;
     }
 }
 
-// @address 0xe7ab0 vehicle_type_turret_compute_target_weight
-extern "C" float vehicle_type_turret_compute_target_weight(c_vehicle_type_turret *turret, int a, int b)
+// @address 0xe7ab0 ?score_target@c_vehicle_auto_turret@@QAAMJJ@Z
+float c_vehicle_auto_turret::score_target(long vehicle_index, long target_index)
 {
-    long handle = turret->m_volume_index;
+    long handle = m_volume_index;
     float result = 0.0f;
-    object_datum *object_a = (object_datum *)object_get_and_verify_type(a, NONE);
-    object_datum *object_b = (object_datum *)object_get_and_verify_type(b, NONE);
-    const real_point3d *point = &object_b->bounding_center;
+    object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, NONE);
+    object_datum *target = (object_datum *)object_get_and_verify_type(target_index, NONE);
+    const real_point3d *point = &target->bounding_center;
     if (handle == -1) {
         float dz = 0.0f;
-        float dx = object_a->bounding_center.x - point->x;
-        dz = object_a->bounding_center.z - point->z;
-        float dy = object_a->bounding_center.y - point->y;
+        float dx = vehicle->bounding_center.x - point->x;
+        dz = vehicle->bounding_center.z - point->z;
+        float dy = vehicle->bounding_center.y - point->y;
         float distance = dy * dy + (dx * dx + dz * dz);
         if (distance < 100.0f)
             result = 100.0f - distance;
     } else if (::scenario_trigger_volume_test_point((int)handle, point)) {
         float dz = 0.0f;
-        float dx = object_a->bounding_center.x - point->x;
-        dz = object_a->bounding_center.z - point->z;
-        float dy = object_a->bounding_center.y - point->y;
+        float dx = vehicle->bounding_center.x - point->x;
+        dz = vehicle->bounding_center.z - point->z;
+        float dy = vehicle->bounding_center.y - point->y;
         result = dy * dy + (dx * dx + dz * dz);
     }
     return result;
@@ -114,15 +114,15 @@ extern "C" {
 const double k_turret_track_angle = 5.0 * 0.017453292f;
 }
 
-// @address 0xe7ba8 ?track_auto_target@c_vehicle_type_turret@@AAAXJ@Z
-void c_vehicle_type_turret::track_auto_target(long vehicle_index)
+// @address 0xe7ba8 ?track_auto_target@c_vehicle_auto_turret@@QAAXJ@Z
+void c_vehicle_auto_turret::track_auto_target(long vehicle_index)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     bool tracking = false;
     bool lost = false;
 
-    if (m_auto_control.target_object_index != NONE) {
-        object_datum *target = (object_datum *)object_get_and_verify_type(m_auto_control.target_object_index, NONE);
+    if (m_target_index != NONE) {
+        object_datum *target = (object_datum *)object_get_and_verify_type(m_target_index, NONE);
         real_point3d target_position = target->bounding_center;
         real_point3d aim_position;
         unit_get_aim_position(vehicle_index, &aim_position);
@@ -131,14 +131,14 @@ void c_vehicle_type_turret::track_auto_target(long vehicle_index)
         float distance = normalize3d(&aim_vector);
 
         if (distance < m_min_range)
-            m_auto_control.minimum_range_start_time = NONE;
-        else if (m_auto_control.minimum_range_start_time == NONE)
-            m_auto_control.minimum_range_start_time = game_time_get();
+            m_range_time = NONE;
+        else if (m_range_time == NONE)
+            m_range_time = game_time_get();
 
         if (m_alt_range != 0.0f && distance >= m_alt_range) {
             lost = true;
-        } else if (m_alt_time != 0.0f && m_auto_control.minimum_range_start_time != NONE &&
-                   game_time_get() - m_auto_control.minimum_range_start_time >
+        } else if (m_alt_time != 0.0f && m_range_time != NONE &&
+                   game_time_get() - m_range_time >
                        game_seconds_to_ticks_round(m_alt_time)) {
             lost = true;
         } else if (distance > m_min_range) {
@@ -151,7 +151,7 @@ void c_vehicle_type_turret::track_auto_target(long vehicle_index)
             if (weapon_index != NONE) {
                 float time = weapon_estimate_time_to_target(weapon_index, lost != 0, distance);
                 real_vector3d velocity;
-                object_get_velocities(m_auto_control.target_object_index, &velocity, 0);
+                object_get_velocities(m_target_index, &velocity, 0);
                 scale_vector3d(&velocity, time, &velocity);
                 point_from_line3d(&target_position, &velocity, 1.0f, &target_position);
                 vector_from_points3d(&aim_position, &target_position, &aim_vector);
@@ -172,8 +172,8 @@ void c_vehicle_type_turret::track_auto_target(long vehicle_index)
     ::simulation_action_object_update(vehicle_index, 0x4000);
 }
 
-// @address 0xe7798 ?auto_control@c_vehicle_type_turret@@QAA_NJ@Z
-bool c_vehicle_type_turret::auto_control(long vehicle_index)
+// @address 0xe7798 ?control@c_vehicle_auto_turret@@QAA_NJ@Z
+bool c_vehicle_auto_turret::control(long vehicle_index)
 {
     bool result = false;
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);

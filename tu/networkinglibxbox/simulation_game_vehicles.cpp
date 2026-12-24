@@ -280,21 +280,21 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
    bool auto_turret_set = ((object->vehicle.flags >> 7) & 1) != 0;
    if (!auto_turret_set)
    {
-    c_vehicle_type_turret *auto_control = (c_vehicle_type_turret *)vehicle_get_auto_control(&object->vehicle.type_state, object_index);
-    if (auto_control != 0)
+    c_vehicle_auto_turret *auto_turret = object->vehicle.type_component.get_auto_turret(object_index);
+    if (auto_turret != 0)
     {
      vehicle_datum *object2 = (vehicle_datum *)object_get_and_verify_type(object_index, 2);
-     auto_control->m_auto_control.damage_owner_valid = false;
+     auto_turret->m_damage_owner_valid = false;
      const s_damage_owner *owner = damage_owner_unknown();
-     auto_control->m_auto_control.damage_owner = *owner;
-     auto_control->m_auto_control.target_object_index = -1;
-     auto_control->m_auto_control.target_time = -1;
-     auto_control->m_auto_control.minimum_range_start_time = -1;
-     auto_control->m_auto_control.target_lost_time = -1;
-     auto_control->m_volume_index = -1;
-     auto_control->m_min_range = zero;
-     auto_control->m_alt_range = zero;
-     auto_control->m_alt_time = zero;
+     auto_turret->m_damage_owner = *owner;
+     auto_turret->m_target_index = -1;
+     auto_turret->m_target_time = -1;
+     auto_turret->m_range_time = -1;
+     auto_turret->m_lost_time = -1;
+     auto_turret->m_volume_index = -1;
+     auto_turret->m_min_range = zero;
+     auto_turret->m_alt_range = zero;
+     auto_turret->m_alt_time = zero;
      object2->vehicle.auto_aiming_vector = object2->object.forward;
     }
    }

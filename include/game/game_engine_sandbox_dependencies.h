@@ -23,7 +23,6 @@ typedef char sandbox_editor_action_properties_offset[(offsetof(game_engine_sandb
 typedef char sandbox_editor_action_position_offset[(offsetof(game_engine_sandbox_editor_action, position) == 0x18) ? 1 : -1];
 union real_vector3d;
 
-extern "C" int game_engine_sandbox_update_variant_object_properties(c_map_variant *variant, long object_index);
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void object_set_movable(long object_index, unsigned char enable);
 #else

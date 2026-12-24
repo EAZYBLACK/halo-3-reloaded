@@ -240,7 +240,7 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
                 float remain = one - done_fraction;
                 unsigned int done = (unsigned int)cache_files_individual_map_size(path);
                 loading_update_progress((unsigned int)((float)done * remain));
-                cache_files_windows_process_loading_requests();
+                main_loading_idle();
                 state = cache_files_get_file_status(path);
                 if (state == 0)
                     cache_files_copy_map(path,level);

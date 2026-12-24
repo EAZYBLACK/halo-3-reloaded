@@ -81,7 +81,7 @@
 // @address 0x2f6870 ?get_score_to_win_round@c_game_engine@@UBAJXZ
 // @address 0x2f75a8 game_engine_player_killed_player
 // @address 0x2f8898 game_engine_update_respawn_growth
-// @address 0x2f8980 game_engine_grant_kill_achievements
+// @address 0x2f8980 player_killed_player_check_for_achievements
 
 enum e_director_perspective;
 
@@ -608,8 +608,8 @@ extern "C" void game_engine_update_respawn_growth(long killer, long victim, bool
     }
 }
 
-// @address 0x2f8980 game_engine_grant_kill_achievements
-extern "C" void game_engine_grant_kill_achievements(long killer, long object_index, long victim, bool betrayal, long flags, long damage)
+// @address 0x2f8980 player_killed_player_check_for_achievements
+extern "C" void player_killed_player_check_for_achievements(long killer, long object_index, long victim, bool betrayal, long flags, long damage)
 {
     if (killer == victim || betrayal || killer == -1)
         return;
@@ -707,7 +707,7 @@ extern "C" void game_engine_player_killed_player(void *engine, long killer, long
         if (game_is_authoritative()) {
             player_killed_player_perform_respawn_on_kill_check(killer, victim, betrayal, flags, damage);
             game_engine_update_respawn_growth(killer, victim, betrayal, flags, damage);
-            game_engine_grant_kill_achievements(killer, object_index, victim, betrayal, flags, damage);
+            player_killed_player_check_for_achievements(killer, object_index, victim, betrayal, flags, damage);
         }
     }
 }
@@ -838,7 +838,7 @@ void c_game_engine::player_update(long player_index) const
                             long perspective = -1;
                             do {
                                 if (player_index != -1)
-                                    perspective = ((long)::director_get_perspective(player_index, perspective));
+                                    perspective = player_mapping_get_next_output_user(player_index, perspective);
                                 if (perspective != -1) {
                                     chud_picked_up_grenade(perspective, entry->item.index);
                                 }

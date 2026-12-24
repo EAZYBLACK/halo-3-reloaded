@@ -21,7 +21,7 @@ struct s_damage_effect_definition {
     struct { float lower,upper; } ai_stun_bounds;
 } effect;
 void *tag_get(int,long index) { assert(index==0); return &effect; }
-long director_get_perspective(...) { return NONE; }
+long player_mapping_get_next_output_user(...) { return NONE; }
 void unit_died(long i,short,real_vector3d const *,bool,bool) { assert(i==0); ++calls.deaths; }
 void unit_active_camouflage_ding(...) {}
 void unit_make_damage_sound(...) {}

@@ -1031,13 +1031,13 @@ static __forceinline short window_manager_get_render_depth_bias(c_gui_widget *wi
 {
     return (short)widget->get_core_definition()->render_depth_bias;
 }
-// @address 0x499a90 window_manager_assemble_widget_render_data
-extern "C" void window_manager_assemble_widget_render_data(const rectangle2d *viewport_bounds, c_gui_widget *widget,
+// @address 0x499a90 window_manager_add_widgets_to_render_list_recursive
+extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectangle2d *viewport_bounds, c_gui_widget *widget,
     s_window_manager_screen_render_data *render_data, long controller_index)
 {
     for (c_gui_widget *child = widget->get_children(); child; child = child->get_next()) {
         if (child->get_type() != _gui_screen_widget && child->should_render(0))
-            window_manager_assemble_widget_render_data(viewport_bounds, child, render_data, controller_index);
+            window_manager_add_widgets_to_render_list_recursive(viewport_bounds, child, render_data, controller_index);
     }
     bool visible;
     if (widget->should_render(&visible) && visible) {
@@ -2240,7 +2240,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                     render_state->current_count = 0;
                     memcpy(&render_state->built_for_viewport_bounds, &screen_stacks->m_last_known_viewport_bounds[window_index], sizeof(rectangle2d));
                     if (screen->should_render(0))
-                        window_manager_assemble_widget_render_data(&screen_stacks->m_last_known_viewport_bounds[window_index],
+                        window_manager_add_widgets_to_render_list_recursive(&screen_stacks->m_last_known_viewport_bounds[window_index],
                             screen, render_state, controller_index);
                     long render_count = render_state->current_count;
                     if (render_count > 0)

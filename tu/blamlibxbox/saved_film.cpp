@@ -2,8 +2,8 @@
 // @address 0x8e4a18 g_screenshots_uploader
 // @address 0x119f700 g_window_manager
 // @tu0-address 0x39540 k_saved_film_sound_gain
-// @address 0x4bff10 ??_Gc_saved_film_load_in_progress_screen_message@@UAAPAXI@Z
-// @address 0x4bff10 ??_Ec_saved_film_load_in_progress_screen_message@@UAAPAXI@Z
+// @address 0x4bff10 ??_Gc_load_in_progress_mini_screen_message@@UAAPAXI@Z
+// @address 0x4bff10 ??_Ec_load_in_progress_mini_screen_message@@UAAPAXI@Z
 
 // @flags /TP /O1
 
@@ -1160,7 +1160,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
     c_screenshots_uploader *uploader, e_controller_index controller_index, long content_item_index, const s_file_reference *source)
 {
     int result = 0;
-    if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none && online_local_xuid_is_online_enabled())
+    if (uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none && online_is_connected_to_live())
     {
         uploader->m_controller_index = controller_index;
         c_controller_interface *controller = controller_get(controller_index);
@@ -2125,7 +2125,7 @@ extern "C" bool saved_film_snippet_preview_start(void)
     if (saved_film_snippet_globals.camera_file.set_position(0) && saved_film_manager_rewind_and_seek_to_film_tick(saved_film_snippet_globals.recording_start_tick, 0))
     {
         for (long user_index = saved_film_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index))
-            tls_director_globals()->directors[user_index].get_director()->set_camera_mode(_camera_mode_authored, 0.0f, 0);
+            tls_director_globals()->directors[user_index].get_director()->set_camera_mode(_camera_mode_authored, 0.0f);
 
         saved_film_snippet_globals.current_state = _saved_film_snippet_state_previewing_waiting_for_seek;
         result = true;
@@ -2355,11 +2355,11 @@ extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_upload
     }
     else
     {
-        void *storage = user_interface_malloc_tracked(sizeof(c_saved_film_load_in_progress_screen_message), 0, 0);
+        void *storage = user_interface_malloc_tracked(sizeof(c_load_in_progress_mini_screen_message), 0, 0);
         if (storage != 0)
         {
-            c_saved_film_load_in_progress_screen_message *message =
-                new (storage) c_saved_film_load_in_progress_screen_message(0x100b4, uploader->m_controller_index, _console_window, 0x100ed, 0x100ee, 0, 1);
+            c_load_in_progress_mini_screen_message *message =
+                new (storage) c_load_in_progress_mini_screen_message(0x100b4, uploader->m_controller_index, _console_window, 0x100ed, 0x100ee, 0, 1);
             ::user_interface_messaging_post(message);
             unsigned long current_time = g_user_interface_globals.milliseconds.value;
             _ReadWriteBarrier();
@@ -2915,10 +2915,10 @@ extern "C" unsigned char saved_film_snippet_update()
     }
     case _saved_film_snippet_state_commiting_initiate_creation: {
         dispose_progress_spinner_if_active();
-        void *storage = user_interface_malloc_tracked(sizeof(c_saved_film_load_in_progress_screen_message), 0, 0);
+        void *storage = user_interface_malloc_tracked(sizeof(c_load_in_progress_mini_screen_message), 0, 0);
         if (storage) {
-            c_saved_film_load_in_progress_screen_message *message =
-                new (storage) c_saved_film_load_in_progress_screen_message(0x100b4, k_any_controller, _console_window, 0x100f3, 0x100f4, 0, 1);
+            c_load_in_progress_mini_screen_message *message =
+                new (storage) c_load_in_progress_mini_screen_message(0x100b4, k_any_controller, _console_window, 0x100f3, 0x100f4, 0, 1);
             ::user_interface_messaging_post(message);
             saved_film_snippet_globals.progress_spinner_active = 1;
         }
@@ -3102,11 +3102,11 @@ extern "C" void saved_film_manager_update(void)
                 cinematic_game_pause_handler(0);
                 if (saved_film_manager_globals.playback_game_speed != 1.0f)
                 {
-                    sound_stop_all_of_sound_class(38, 20);
+                    stop_impulse_sounds_by_sound_class(38, 20);
                     ((void (__cdecl *)(long, long))stop_looping_sounds_by_sound_class)(38, 20);
-                    sound_stop_all_of_sound_class(49, 20);
+                    stop_impulse_sounds_by_sound_class(49, 20);
                     ((void (__cdecl *)(long, long))stop_looping_sounds_by_sound_class)(49, 20);
-                    sound_stop_all_of_sound_class(48, 20);
+                    stop_impulse_sounds_by_sound_class(48, 20);
                     ((void (__cdecl *)(long, long))stop_looping_sounds_by_sound_class)(48, 20);
                 }
             }

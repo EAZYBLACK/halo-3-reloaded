@@ -9,7 +9,7 @@ void __tls_set_g_widget_data_allocator(void *object);
 void __tls_set_g_dynamic_firing_set_allocator(void *object);
 
 template<long k_target_count> struct s_gpu_target_table;
-int particle_block_element_allocate(int type, int owner);
+int particle_emitter_gpu_row_create(int type, int owner);
 struct particle_block_strip_owner;
 struct s_gpu_constant_table_base;
 

@@ -52,7 +52,7 @@ void chud_apply_widget_animation_definition(float time, s_chud_animation_definit
     s_widget_geometry *geometry, s_chud_aux_animation_data *aux_animation_data);
 
 extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directional_damage *entries, long user_index);
-extern "C" bool chud_draw_damage_indicators(long user_index);
+extern "C" bool chud_generate_damage_flash_texture(long user_index);
 extern "C" void chud_draw_curved_hud(int user_index);
 
 #endif // INTERFACE_CHUD_CHUD_DRAW_H

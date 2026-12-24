@@ -141,7 +141,7 @@ typedef char data_h_size_iterator[(sizeof(void *) != 4 || ((sizeof(c_data_iterat
 // Functions defined in tu/blamlibxbox/data.cpp that other units call.
 
 extern "C" void *data_iterator_next_with_byte_flags(s_data_iterator *iterator, long offset, unsigned char mask, unsigned char match);
-extern "C" void data_initialize_header(s_data_array *data, const char *name, long maximum_count,
+extern "C" void data_initialize_disconnected(s_data_array *data, const char *name, long maximum_count,
     long size, long alignment_bits, c_allocation_base *allocator, char *end);
 
 #endif // INCLUDE_MEMORY_DATA_H
