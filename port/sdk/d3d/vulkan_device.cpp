@@ -9770,7 +9770,7 @@ static bool handoff_color_snapshot(s_target_entry *source, s_texture_entry *entr
 }
 
 // The shadow map's logical target (k_render_surface_group_descriptions, surface 2). No other surface shares it, and
-// every use clears the depth of the area it draws and resolves (render_occlusions_setup_depth_target): what the
+// every use clears the depth of the area it draws and resolves (rasterizer_setup_targets_shadow_generate): what the
 // surface holds after a resolve is never read again.
 constexpr uint32_t k_shadow_map_logical_target = 2;
 
@@ -11330,7 +11330,7 @@ bool memexport_draw(s_draw_geometry draw, s_shader_entry *vs, uint32_t start, ui
 //
 // On the Xbox (tu/graphicslibxbox/render_water.cpp c_water_renderer::render_water_part) a water part takes three
 // passes of one render method:
-//   - entry point water_tessellation (rasterizer_render_water, under BeginExport of the part's factor buffer, an
+//   - entry point water_tessellation (water_renderer_render_tessellation, under BeginExport of the part's factor buffer, an
 //     INDEX32 index buffer): a point list, one vertex per triangle, whose vertex shader (water_tessellation.fx, !pc)
 //     vfetches the triangle's (mesh, water) vertex indices from stream 2 (COLOR0..2) at `index + c131.x`, the three
 //     positions from stream 0, and memexports one level per edge: edge_tess_level(c132 camera position, edge, c134.x
@@ -11601,7 +11601,7 @@ void water_tessellation_factors(s_draw_geometry draw, uint32_t start, uint32_t c
     const float *camera = c + 4 * 132, *forward = c + 4 * 133;
     const float camera_sin = c[4 * 134];
     const int32_t offset = (int32_t)c[4 * 131];
-    // k_is_under_screenshot (b104, rasterizer_render_water: tiling on): every edge at the maximum
+    // k_is_under_screenshot (b104, water_renderer_render_tessellation: tiling on): every edge at the maximum
     const bool maximum = g_shadows.vertex_bool != 0 && (g_shadows.vertex_bool[104 / 32] >> (104 % 32) & 1u) != 0;
     s_water_factor_buffer *buffer = water_factor_buffer(g_export.base, g_export.size);
     if (buffer == 0) {
@@ -14270,7 +14270,7 @@ struct s_xe_readbacks {
 // bytes, which here are in the exports' copies. The lock waits for those bytes and writes them into the level's
 // memory, the texture format's GPUENDIAN swap undone: the host order the CPU reads in (as a
 // resolve's write-back leaves it), which is what the Xbox CPU reads in its own order (the screenshot's
-// D3DXSaveSurfaceToFileInMemory, through gui_custom_bitmap_storage_capture_screenshot's own header over the buffer).
+// D3DXSaveSurfaceToFileInMemory, through saved_film_take_screenshot_start_screenshot's own header over the buffer).
 // A copy read back whole and so is held by the CPU (cpu_current, xe_export_for). Only on a lock of exported memory:
 // draws never pay for it.
 void xe_export_lock(const s_port_d3d_texture_source &source, uint32_t level_index, uint32_t layer)

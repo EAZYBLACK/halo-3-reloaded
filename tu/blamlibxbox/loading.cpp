@@ -261,7 +261,7 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
             result = 0;
     }
     else if (type == 1 && g_geometry_globals.manager != 0) {
-        cache_files_windows_update_load_status((s_cache_files_windows_load_status *)g_geometry_globals.storage,progress,path);
+        cache_file_tag_resource_runtime_manager_start_prefetching_map((s_cache_files_windows_load_status *)g_geometry_globals.storage,progress,path);
     }
     return result;
 }

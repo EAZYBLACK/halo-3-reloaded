@@ -208,8 +208,8 @@ static __forceinline long dialogue_unit_inventory_get_weapon(long index, short s
 // @address 0x539fa0 ?ai_dialogue_event_internal@@YA_NPAUai_dialogue_definitions@@PAVc_dialogue_event@@PAVc_dialogue_option@@FPAF@Z
 
 
-// @address 0x524478 dialogue_compare_player_weighting
-extern "C" bool dialogue_compare_player_weighting(long first_actor_index, long second_actor_index, const void *context)
+// @address 0x524478 play_line_compare
+extern "C" bool play_line_compare(long first_actor_index, long second_actor_index, const void *context)
 {
     actor_datum *first = datum_get<actor_datum>(tls_actor_data(), first_actor_index);
     actor_datum *second = datum_get<actor_datum>(tls_actor_data(), second_actor_index);

@@ -14,7 +14,7 @@
 // @address 0x1534a8 ?set_particle_location@c_particle_state_list@@QAAXPBVc_particle_location@@@Z
 // @address 0x2c9078 particle_state_list_set_particle
 // @address 0x8e6408 g_particle_default_used_states
-// @address 0x2c9340 particle_state_list_get_state_values
+// @address 0x2c9340 particle_set_scales
 // @address 0x1201f8c g_particle_location_data_array
 
 #include "effects/particle_location_runtime_api.h"
@@ -136,8 +136,8 @@ extern "C" void particle_state_list_set_particle(c_particle_state_list *list, co
 
 const unsigned long k_particle_states_available_mask = 0xef803;
 
-// @address 0x2c9340 particle_state_list_get_state_values
-extern "C" void particle_state_list_get_state_values(
+// @address 0x2c9340 particle_set_scales
+extern "C" void particle_set_scales(
     const c_particle *particle, long unused, unsigned char state_a, unsigned char state_b, real *value_a, real *value_b)
 {
   unsigned long mask_a = 1 << state_a;

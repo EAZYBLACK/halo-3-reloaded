@@ -710,8 +710,8 @@ bool online_guide_can_join(void)
     return result;
 }
 
-// @address 0x427b90 service_record_identity_initialize_from_player
-extern "C" void service_record_identity_initialize_from_player(s_service_record_identity *identity, const s_player_configuration *configuration)
+// @address 0x427b90 service_record_identity_from_player_configuration
+extern "C" void service_record_identity_from_player_configuration(s_service_record_identity *identity, const s_player_configuration *configuration)
 {
     memset(identity, 0, sizeof(*identity));
     const wchar_t *source = configuration->client.name;
@@ -746,7 +746,7 @@ extern "C" void online_guide_update_get_service_record(s_online_guide_service_re
         s_player_configuration *player = &context->player;
         unsigned __int64 xuid = player->client.xuid;
         s_service_record_identity identity;
-        service_record_identity_initialize_from_player(&identity, player);
+        service_record_identity_from_player_configuration(&identity, player);
         if (flag)
         {
             c_start_menu_screen_widget::load_start_menu_for_service_record(

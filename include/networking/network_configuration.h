@@ -16,9 +16,9 @@ struct s_network_configuration_downloader;
 struct s_player_profile_summary;
 
 extern "C" long network_configuration_try_and_get_data(s_network_configuration_downloader *downloader, void **out_data, unsigned long *out_data_size);
-extern "C" bool network_configuration_parse_lobby_film_max_players(void *self, wchar_t *buffer, int size);
-extern "C" bool network_configuration_parse_lobby_forge_max_players(void *self, wchar_t *buffer, int size);
-extern "C" bool network_configuration_parse_lobby_coop_max_players(void *self, wchar_t *buffer, int size);
+extern "C" bool parse_xml_lobby_film_max_players(void *self, wchar_t *buffer, int size);
+extern "C" bool parse_xml_lobby_forge_max_players(void *self, wchar_t *buffer, int size);
+extern "C" bool parse_xml_lobby_coop_max_players(void *self, wchar_t *buffer, int size);
 extern "C" int network_configuration_get_player_class(s_player_profile_summary *profile);
 
 extern "C" long g_network_configuration_update_version;

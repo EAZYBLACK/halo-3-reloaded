@@ -125,7 +125,7 @@ struct s_melee_clamp_data;
 struct s_object_acceleration_info;
 
 extern "C" void object_rebuild_havok(long object_index);
-long effects_node_attachment_try_and_get_object(effects_node_attachment *attachment);
+long screen_effect_datum_get_attached_object_index(effects_node_attachment *attachment);
 void screen_effect_new(long owner, long object_index, short node_index, const real_point3d *point);
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);
@@ -133,7 +133,7 @@ extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_d
 extern "C" void damage_acceleration_apply(const s_object_acceleration_info *info);
 extern "C" void objects_flush_tracked_accelerations(void);
 extern "C" void object_attach_to_node_with_type(long parent_index, long child_index, short node_index);
-extern "C" bool object_compute_animation_blend(long object_index, float inner_radius, float outer_radius, float *fade);
+extern "C" bool object_within_visibility_distance_of_any_camera(long object_index, float inner_radius, float outer_radius, float *fade);
 
 struct s_object_function_definition;
 struct s_objects_element_array;
@@ -155,7 +155,7 @@ void object_connect_lights_recursive(long object_index, bool disconnect, bool re
 extern "C" void object_update_ai_flags(long object_index);
 extern "C" bool object_find_initial_location(long object_index, s_location *location);
 extern "C" void objects_unregister_scenario_object(long object_index);
-extern "C" bool objects_is_main_thread_with_lock(void);
+extern "C" bool havok_state_is_accessible(void);
 extern "C" void object_placement_reset_scale_for_physics(object_placement_data *data);
 extern "C" bool object_try_and_get_marker_point(long object_index, long marker_name, long marker_index, real_point3d *point);
 extern "C" long objects_compact_memory_pool(void);

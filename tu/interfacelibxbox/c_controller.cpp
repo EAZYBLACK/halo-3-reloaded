@@ -30,7 +30,7 @@
 // @address 0x4929c0 ?controller_get_first_signed_in_controller@@YA?AW4e_controller_index@@XZ
 // @address 0x492d10 ?set_as_unsigned_in_user@c_controller_interface@@QAAX_N@Z
 // @address 0x492e90 ?sign_in_controller@c_controller_interface@@AAAXPBUs_player_identifier@@_N@Z
-// @address 0x4c0448 controller_get_signed_in_player_identifiers
+// @address 0x4c0448 main_menu_screen_widget_compute_active_players
 // @address 0x4d9d50 controller_get_signed_in_mask1
 // @address 0x4d9de0 controller_get_signed_in_mask
 // @address 0x596d30 ?start@c_marketplace_request_consume_assets_task@@UAAKPAX@Z
@@ -552,7 +552,7 @@ extern "C" bool controller_interface_is_gold_live(c_controller_interface *contro
     return result;
 }
 
-extern "C" void controller_get_signed_in_player_identifiers(void *unused, s_player_identifier *identifiers)
+extern "C" void main_menu_screen_widget_compute_active_players(void *unused, s_player_identifier *identifiers)
 {
     for (long index = 0; index < 4; ++index)
     {
@@ -566,8 +566,8 @@ extern "C" void controller_get_signed_in_player_identifiers(void *unused, s_play
     }
 }
 
-// @address 0x4c8828 controller_is_live_content_available
-extern "C" bool controller_is_live_content_available(e_controller_index controller_index, long *out_fallback)
+// @address 0x4c8828 gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements
+extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements(e_controller_index controller_index, long *out_fallback)
 {
     bool result = false;
     if (g_utility_drive_mounted != 0)

@@ -53,7 +53,7 @@ typedef char pregame_lobby_campaign_size[(sizeof(void *) != 4 || sizeof(c_gui_sc
 
 // Functions defined in tu/interfacelibxbox/gui_screen_pregame_lobby_campaign.cpp.
 
-extern "C" bool parse_xml_lobby_campaign_map_name(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_campaign_level(void *context, wchar_t *output, long capacity);
 extern "C" bool parse_xml_lobby_campaign_difficulty(void *context, wchar_t *output, long capacity);
 extern "C" bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long capacity);
 

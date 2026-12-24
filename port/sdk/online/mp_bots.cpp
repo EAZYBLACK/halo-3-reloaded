@@ -7968,7 +7968,7 @@ extern "C" void port_bot_sim_director_tick(void)
             static int mm_stage = 0;
             char line[128];
             if (mm_stage == 0) {
-                bool ok = gui_pregame_setup_manager_initialize_squad_for_mode(_gui_game_mode_matchmaking);
+                bool ok = user_interface_networking_enter_pregame_location(_gui_game_mode_matchmaking);
                 csnzprintf(line, sizeof(line), "botsim D ev=open_matchmaking ok=%d\n", ok ? 1 : 0);
                 port_write_error(line);
                 mm_open_ms = now_ms;
@@ -7996,7 +7996,7 @@ extern "C" void port_bot_sim_director_tick(void)
         g_sim_lobby_full_since_ms = 0;
         if (last_open_ms == 0 || now_ms - last_open_ms > 8000) {
             last_open_ms = now_ms;
-            bool ok = gui_pregame_setup_manager_initialize_squad_for_mode(_gui_game_mode_multiplayer);
+            bool ok = user_interface_networking_enter_pregame_location(_gui_game_mode_multiplayer);
             port_write_error(ok ? "botsim D ev=open_lobby ok=1\n" : "botsim D ev=open_lobby ok=0\n");
         }
         return;

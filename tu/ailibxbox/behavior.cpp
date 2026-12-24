@@ -8094,8 +8094,8 @@ bool behavior_sleep_activate(long actor_index, c_behavior_state *state)
 
 
 // @address 0x120960 ?object_detach@@YAXJ@Z
-// @address 0x5629c8 behavior_posture_detach_attachment
-extern "C" void behavior_posture_detach_attachment(long actor_index, c_behavior_state *state)
+// @address 0x5629c8 behavior_activity_deactivate
+extern "C" void behavior_activity_deactivate(long actor_index, c_behavior_state *state)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     long unit_index = actor->unit_index;
@@ -11431,8 +11431,8 @@ v.i=b->x-a->x;v.j=b->y-a->y;v.k=b->z-a->z;
 float i2=v.i*v.i;
 return (v.k*v.k+i2)+v.j*v.j;
 }
-// @address 0x562a90 firing_position_test_point
-extern "C" bool firing_position_test_point(long actor_index, const real_point3d *point, float margin)
+// @address 0x562a90 he_is_closer_than_me_within_some_margin
+extern "C" bool he_is_closer_than_me_within_some_margin(long actor_index, const real_point3d *point, float margin)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     short count = 0;
@@ -11511,7 +11511,7 @@ short behavior_perimeter_get_desire(long actor_index, const s_behavior_input *in
                     if (actor->berserk)
                         range *= 3.0f;
                     if (!actor_nearby_firing_positions(actor_index, &state->pathfinding_point, state->pathfinding_sector, range, 0.0f)
-                        && !firing_position_test_point(actor_index, &state->body_position, 2.0f))
+                        && !he_is_closer_than_me_within_some_margin(actor_index, &state->body_position, 2.0f))
                         result = 3;
                 }
             }
@@ -13220,7 +13220,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
                 if (actor->berserk)
                     range *= 3.0f;
                 if (actor_nearby_firing_positions(actor_index, &prop->pathfinding_point, prop->pathfinding_sector, range, 0.0f)
-                    || firing_position_test_point(actor_index, &prop->body_position, 1.0f))
+                    || he_is_closer_than_me_within_some_margin(actor_index, &prop->body_position, 1.0f))
                 {
                     result = -1;
                     break;
@@ -17184,7 +17184,7 @@ child_entry behavior_activity_children[4] = {
 
 // @address 0x7e5d50 ?activity_behavior@@3VMutex_group@@A
 Mutex_group activity_behavior = Mutex_group(188, -1, behavior_activity_get_desire, behavior_activity_next,
-    behavior_activity_activate, behavior_posture_detach_attachment, -1, behavior_activity_decide, 4,
+    behavior_activity_activate, behavior_activity_deactivate, -1, behavior_activity_decide, 4,
     behavior_activity_children);
 
 // @address 0x7e5c60 ?posture_behavior@@3VPrimitive_behavior@@A

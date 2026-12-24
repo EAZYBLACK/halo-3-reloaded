@@ -945,8 +945,8 @@ extern "C" void render_method_submit_build_declaration(long position, long secon
         break;
     }
 }
-// @address 0x4a44c0 gui_widget_animate_rotation_origin
-extern "C" void gui_widget_animate_rotation_origin(s_animation_transform *transform, float time, bool combine,
+// @address 0x4a44c0 apply_texture_coordinate_animation
+extern "C" void apply_texture_coordinate_animation(s_animation_transform *transform, float time, bool combine,
     const s_gui_texture_offset_keyframe *start, const s_gui_texture_offset_keyframe *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)
@@ -960,8 +960,8 @@ extern "C" void gui_widget_animate_rotation_origin(s_animation_transform *transf
     transform->texture_uv.y =
         (end->offset.y - start->offset.y) * progress + start->offset.y + (combine ? transform->texture_uv.y : zero);
 }
-// @address 0x4a45a0 gui_widget_animate_bitmap
-extern "C" void gui_widget_animate_bitmap(s_animation_transform *transform, float time, bool combine,
+// @address 0x4a45a0 apply_sprite_animation
+extern "C" void apply_sprite_animation(s_animation_transform *transform, float time, bool combine,
     const s_gui_bitmap_keyframe *start, const s_gui_bitmap_keyframe *end, const c_function_definition *function)
 {
     if (start->transition_type == 1)

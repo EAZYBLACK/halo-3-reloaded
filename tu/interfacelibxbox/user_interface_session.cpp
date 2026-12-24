@@ -1420,8 +1420,8 @@ static __forceinline void user_interface_session_post_verification_error(long er
   g_gui_error_manager.post_error_with_custom_message(error, 0, 0, static_cast<e_controller_index>(255), false, true);
 }
 
-// @address 0x484f00 user_interface_session_update_string_verification
-extern "C" void user_interface_session_update_string_verification()
+// @address 0x484f00 user_interface_session_string_verify_update
+extern "C" void user_interface_session_string_verify_update()
 {
   e_gui_game_mode mode = ::network_life_cycle_squad_session_get_ui_game_mode();
   const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
@@ -1691,7 +1691,7 @@ extern "C" bool user_interface_squad_set_film(const s_saved_film_description *so
     if (source->category == 6)
       valid = false;
     else if (source->controller_index != -1)
-      valid = saved_film_can_load(source->controller_index, source->film_path);
+      valid = saved_film_manager_film_valid(source->controller_index, source->film_path);
   }
   s_saved_film_description film;
   if (valid)

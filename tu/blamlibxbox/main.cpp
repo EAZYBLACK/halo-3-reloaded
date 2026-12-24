@@ -6,7 +6,7 @@
 // @address 0x8295e0 g_simulation_globals
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 // @address 0x9907c0 g_optional_cache_globals
 // @address 0x1201e80 game_globals
 // @address 0x1201edc x_persistent_user_data
@@ -325,7 +325,7 @@ struct s_main_block_writer
     long context_rva;
     unsigned long section_count;
 
-    unsigned char write_section_memory64_descriptors();
+    unsigned char write_inclusive_memory_descriptors64_internal();
 };
 
 struct s_main_stream_block
@@ -897,8 +897,8 @@ extern "C" {
 
 }
 
-// @address 0x1b9c50 main_render_blank_frame
-extern "C" void main_render_blank_frame(const wchar_t *message)
+// @address 0x1b9c50 main_loop_status_message
+extern "C" void main_loop_status_message(const wchar_t *message)
 {
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1448));
     c_rasterizer::begin_frame();
@@ -1593,8 +1593,8 @@ typedef char main_writer_section_count_offset[(sizeof(void *) != 4 || ((offsetof
 
 
 
-// @address 0x2bce30 main_write_minidump_header
-extern "C" bool main_write_minidump_header(s_main_block_writer *writer)
+// @address 0x2bce30 minidump_writer_write_header
+extern "C" bool minidump_writer_write_header(s_main_block_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -1656,8 +1656,8 @@ static __forceinline void main_swap_last(unsigned int *p)
     }
 }
 
-// @address 0x2bcfb8 main_write_minidump_directory
-extern "C" bool main_write_minidump_directory(s_main_block_writer *writer)
+// @address 0x2bcfb8 minidump_writer_write_stream_directories
+extern "C" bool minidump_writer_write_stream_directories(s_main_block_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->source != NULL)
@@ -1676,8 +1676,8 @@ extern "C" bool main_write_minidump_directory(s_main_block_writer *writer)
     return result;
 }
 
-// @address 0x2be600 main_write_section_memory_descriptors
-extern "C" unsigned char main_write_section_memory_descriptors(s_main_block_writer *writer, long offset)
+// @address 0x2be600 minidump_writer_write_inclusive_memory_descriptors_internal
+extern "C" unsigned char minidump_writer_write_inclusive_memory_descriptors_internal(s_main_block_writer *writer, long offset)
 {
     bool result = false;
     s_main_stream_block block;
@@ -1714,8 +1714,8 @@ extern "C" unsigned char main_write_section_memory_descriptors(s_main_block_writ
 }
 
 
-// @address 0x2be6e0 ?write_section_memory64_descriptors@s_main_block_writer@@QAAEXZ
-unsigned char s_main_block_writer::write_section_memory64_descriptors()
+// @address 0x2be6e0 ?write_inclusive_memory_descriptors64_internal@s_main_block_writer@@QAAEXZ
+unsigned char s_main_block_writer::write_inclusive_memory_descriptors64_internal()
 {
     unsigned int i = 0;
     bool result = false;
@@ -1743,8 +1743,8 @@ unsigned char s_main_block_writer::write_section_memory64_descriptors()
     return result;
 }
 
-// @address 0x2be7b0 main_write_section_data
-extern "C" bool main_write_section_data(s_main_block_writer *writer)
+// @address 0x2be7b0 minidump_writer_write_inclusive_memory_raw_internal
+extern "C" bool minidump_writer_write_inclusive_memory_raw_internal(s_main_block_writer *writer)
 {
     bool success = false;
     if (writer->device->is_valid() && writer->source) {
@@ -1760,33 +1760,33 @@ struct s_minidump_writer;
 
 
 
-// @address 0x2bdd08 main_write_memory_list_stream
-extern "C" int main_write_memory_list_stream(s_main_block_writer *writer)
+// @address 0x2bdd08 minidump_writer_write_memory_inclusive_internal_no_committed
+extern "C" int minidump_writer_write_memory_inclusive_internal_no_committed(s_main_block_writer *writer)
 {
     int result = 0;
     if (writer->device->is_valid() && writer->source != NULL)
     {
         long data_size = (writer->section_count << 4) + 4;
 #if !defined(_XBOX) || defined(__clang__)
-        minidump_writer_add_directory_entry(
+        minidump_writer_update_stream_directory(
             (s_minidump_writer *)writer, writer->device->tell(), data_size, 5);
-        unsigned char ok = main_write_uint32_value(writer, writer->section_count);
+        unsigned char ok = minidump_writer_write_unsigned_long(writer, writer->section_count);
 #else
         // The Xbox directory-entry leaf leaves the writer in r3 for the next call.
-        s_main_block_writer *w2 = minidump_writer_add_directory_entry(
+        s_main_block_writer *w2 = minidump_writer_update_stream_directory(
             (s_minidump_writer *)writer, writer->device->tell(), data_size, 5);
-        unsigned char ok = main_write_uint32_value(w2, writer->section_count);
+        unsigned char ok = minidump_writer_write_unsigned_long(w2, writer->section_count);
 #endif
         long offset = writer->device->tell() + (writer->section_count << 4);
-        unsigned char descriptors_written = (ok != 0) && (main_write_section_memory_descriptors(writer, offset) != 0);
-        unsigned char section_data_written = (descriptors_written != 0) && (main_write_section_data(writer) != 0);
+        unsigned char descriptors_written = (ok != 0) && (minidump_writer_write_inclusive_memory_descriptors_internal(writer, offset) != 0);
+        unsigned char section_data_written = (descriptors_written != 0) && (minidump_writer_write_inclusive_memory_raw_internal(writer) != 0);
         result = section_data_written;
     }
     return result;
 }
 
-// @address 0x2be850 main_write_entry_memory_descriptors
-extern "C" bool main_write_entry_memory_descriptors(s_main_block_writer *writer, long offset)
+// @address 0x2be850 minidump_writer_write_virtual_memory_descriptors_internal
+extern "C" bool minidump_writer_write_virtual_memory_descriptors_internal(s_main_block_writer *writer, long offset)
 {
     bool result = false;
     unsigned long start = 0;
@@ -1800,7 +1800,7 @@ extern "C" bool main_write_entry_memory_descriptors(s_main_block_writer *writer,
                 if (writer->source->get_next_committed_region_info(&start, &length)) {
                     long size = length;
                     unsigned long position = start;
-                    if (!main_test_range_excluded(writer, position, size)) {
+                    if (!minidump_writer_should_ignore_memory_region(writer, position, size)) {
                         long native_order = writer->byte_swap;
                         entry.second = size;
                         entry.third = offset;
@@ -1822,8 +1822,8 @@ extern "C" bool main_write_entry_memory_descriptors(s_main_block_writer *writer,
 }
 
 
-// @address 0x2be998 main_write_entry_memory64_descriptors
-extern "C" bool main_write_entry_memory64_descriptors(s_main_block_writer *writer)
+// @address 0x2be998 minidump_writer_write_virtual_memory_descriptors64_internal
+extern "C" bool minidump_writer_write_virtual_memory_descriptors64_internal(s_main_block_writer *writer)
 {
     unsigned long start = 0;
     unsigned long length = 0;
@@ -1835,7 +1835,7 @@ extern "C" bool main_write_entry_memory64_descriptors(s_main_block_writer *write
             bool ok = true;
             do {
                 if (!writer->source->get_next_committed_region_info(&start, &length)) break;
-                if (!main_test_range_excluded(writer, start, length)) {
+                if (!minidump_writer_should_ignore_memory_region(writer, start, length)) {
                     entry[0] = start;
                     entry[1] = length;
                     if (writer->byte_swap == 0) main_encode_pair_entry(entry);
@@ -1849,8 +1849,8 @@ extern "C" bool main_write_entry_memory64_descriptors(s_main_block_writer *write
     return result;
 }
 
-// @address 0x2bec48 main_write_item_memory_descriptors
-extern "C" bool main_write_item_memory_descriptors(s_main_block_writer *writer, long offset, unsigned long count)
+// @address 0x2bec48 minidump_writer_write_module_memory_descriptors_internal
+extern "C" bool minidump_writer_write_module_memory_descriptors_internal(s_main_block_writer *writer, long offset, unsigned long count)
 {
     bool ok = false;
     s_main_stream_block block;
@@ -1881,8 +1881,8 @@ extern "C" bool main_write_item_memory_descriptors(s_main_block_writer *writer, 
     return ok;
 }
 
-// @address 0x2bed98 main_write_item_memory64_descriptors
-extern "C" unsigned char main_write_item_memory64_descriptors(s_main_block_writer *writer, unsigned long count)
+// @address 0x2bed98 minidump_writer_write_module_memory_descriptors64_internal
+extern "C" unsigned char minidump_writer_write_module_memory_descriptors64_internal(s_main_block_writer *writer, unsigned long count)
 {
     bool result = false;
     unsigned __int64 entry[2] = {0};
@@ -1913,8 +1913,8 @@ extern "C" unsigned char main_write_item_memory64_descriptors(s_main_block_write
     return result;
 }
 
-// @address 0x2bf048 main_compute_section_data_size
-extern "C" long main_compute_section_data_size(s_main_block_writer *writer)
+// @address 0x2bf048 minidump_writer_compute_inclusive_raw_memory
+extern "C" long minidump_writer_compute_inclusive_raw_memory(s_main_block_writer *writer)
 {
     long total = 0;
     if (writer->device->is_valid() && writer->source != NULL)
@@ -1927,8 +1927,8 @@ extern "C" long main_compute_section_data_size(s_main_block_writer *writer)
     return total;
 }
 
-// @address 0x2bf0d8 main_compute_item_data_size
-extern "C" unsigned long main_compute_item_data_size(s_main_block_writer *writer, unsigned long count)
+// @address 0x2bf0d8 minidump_writer_compute_module_sections_raw_memory
+extern "C" unsigned long minidump_writer_compute_module_sections_raw_memory(s_main_block_writer *writer, unsigned long count)
 {
     unsigned long total = 0;
     unsigned long key = 0;
@@ -1948,8 +1948,8 @@ extern "C" unsigned long main_compute_item_data_size(s_main_block_writer *writer
     return total;
 }
 
-// @address 0x2bf1d8 main_write_uint32_value
-extern "C" bool main_write_uint32_value(s_main_block_writer *writer, unsigned long value)
+// @address 0x2bf1d8 minidump_writer_write_unsigned_long
+extern "C" bool minidump_writer_write_unsigned_long(s_main_block_writer *writer, unsigned long value)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -1963,8 +1963,8 @@ extern "C" bool main_write_uint32_value(s_main_block_writer *writer, unsigned lo
     return result;
 }
 
-// @address 0x2bf278 main_write_uint64
-extern "C" bool main_write_uint64(s_main_block_writer *writer, unsigned __int64 value)
+// @address 0x2bf278 minidump_writer_write_unsigned_int64
+extern "C" bool minidump_writer_write_unsigned_int64(s_main_block_writer *writer, unsigned __int64 value)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -1988,8 +1988,8 @@ static __forceinline bool main_in_range(unsigned long value, unsigned long low, 
     return result;
 }
 
-// @address 0x2bf798 main_test_range_excluded
-extern "C" bool main_test_range_excluded(s_main_block_writer *writer, unsigned long start, long length)
+// @address 0x2bf798 minidump_writer_should_ignore_memory_region
+extern "C" bool minidump_writer_should_ignore_memory_region(s_main_block_writer *writer, unsigned long start, long length)
 {
     bool result = true;
     unsigned long end = start + length;
@@ -2015,8 +2015,8 @@ extern "C" bool main_test_range_excluded(s_main_block_writer *writer, unsigned l
     return result;
 }
 
-// @address 0x2bf868 main_compute_entry_count
-extern "C" unsigned __int64 main_compute_entry_count(s_main_block_writer *writer)
+// @address 0x2bf868 minidump_writer_get_valid_committed_region_count
+extern "C" unsigned __int64 minidump_writer_get_valid_committed_region_count(s_main_block_writer *writer)
 {
     unsigned __int64 count = 0;
     unsigned long start = 0;
@@ -2028,7 +2028,7 @@ extern "C" unsigned __int64 main_compute_entry_count(s_main_block_writer *writer
         {
             while (writer->source->get_next_committed_region_info(&start, &length))
             {
-                if (!main_test_range_excluded(writer, start, length))
+                if (!minidump_writer_should_ignore_memory_region(writer, start, length))
                     count++;
             }
             writer->source->end_committed_region_query();
@@ -2302,8 +2302,8 @@ void main_reset_map_private()
     }
 }
 
-// @address 0x1ba220 main_update_scenario_bits
-extern "C" void main_update_scenario_bits(void)
+// @address 0x1ba220 main_modify_zone_activation_private
+extern "C" void main_modify_zone_activation_private(void)
 {
     main_globals.modify_zone_activation = 0;
     if (game_in_progress_inline())
@@ -2373,16 +2373,16 @@ extern "C" void main_reset_saved_film_state(void)
 {
     if (tls_game_globals()->options.game_mode != 3 && main_game_globals.reset_in_progress == 0)
     {
-        saved_film_dispose();
-        saved_film_reset_work_globals();
+        saved_film_manager_close();
+        saved_film_history_initialize_internal();
         XEnableScreenSaver(1);
-        g_saved_film_timer_globals.screen_saver_enabled = true;
+        saved_film_manager_globals.screensaver_enabled = true;
     }
 }
 
 
-// @address 0x2bf4b0 main_encode_block_range
-extern "C" bool main_encode_block_range(s_main_block_writer *writer, const char *memory, long length)
+// @address 0x2bf4b0 minidump_writer_write_memory_region
+extern "C" bool minidump_writer_write_memory_region(s_main_block_writer *writer, const char *memory, long length)
 {
     bool result = false;
     if (writer->source != NULL)
@@ -2433,8 +2433,8 @@ extern "C" bool main_encode_block_range(s_main_block_writer *writer, const char 
     return result;
 }
 
-// @address 0x2bead8 main_encode_stream_entries
-extern "C" bool main_encode_stream_entries(s_main_block_writer *writer, unsigned long count)
+// @address 0x2bead8 minidump_writer_write_virtual_memory_raw_internal
+extern "C" bool minidump_writer_write_virtual_memory_raw_internal(s_main_block_writer *writer, unsigned long count)
 {
     bool result = false;
     unsigned long index = 0;
@@ -2450,8 +2450,8 @@ extern "C" bool main_encode_stream_entries(s_main_block_writer *writer, unsigned
                 if (!writer->source->get_next_committed_region_info(&start, &length)) break;
                 long size = length;
                 unsigned long position = start;
-                if (!main_test_range_excluded(writer, position, size))
-                    success = main_encode_block_range(writer, static_cast<const char *>(pointer_from_address(position)), size);
+                if (!minidump_writer_should_ignore_memory_region(writer, position, size))
+                    success = minidump_writer_write_memory_region(writer, static_cast<const char *>(pointer_from_address(position)), size);
                 ++index;
                 if (writer->progress)
                     writer->progress((float)index * 50.0f / (float)count + 50.0f);
@@ -2479,7 +2479,7 @@ static __forceinline bool main21_write_blocks(s_main_block_writer *writer, unsig
             if (writer->source->start_module_section_memory_query(index))
             {
                 while (success && writer->source->get_next_module_section_memory_info(&start, &length))
-                    success = main_encode_block_range(writer, static_cast<const char *>(pointer_from_address(start)), length);
+                    success = minidump_writer_write_memory_region(writer, static_cast<const char *>(pointer_from_address(start)), length);
                 writer->source->end_module_section_memory_query();
             }
             if (writer->progress)
@@ -2490,14 +2490,14 @@ static __forceinline bool main21_write_blocks(s_main_block_writer *writer, unsig
     }
     return result;
 }
-// @address 0x2beee0 main_encode_indexed_blocks
-extern "C" bool main_encode_indexed_blocks(s_main_block_writer *writer, unsigned long count)
+// @address 0x2beee0 minidump_writer_write_module_memory_raw_internal
+extern "C" bool minidump_writer_write_module_memory_raw_internal(s_main_block_writer *writer, unsigned long count)
 {
     return main21_write_blocks(writer, count);
 }
 
-// @address 0x2bde28 main_write_minidump_memory_list
-extern "C" int main_write_minidump_memory_list(s_main_block_writer *writer)
+// @address 0x2bde28 minidump_writer_write_memory_inclusive_internal_committed
+extern "C" int minidump_writer_write_memory_inclusive_internal_committed(s_main_block_writer *writer)
 {
     int result = 0;
     long total = 0;
@@ -2519,23 +2519,23 @@ extern "C" int main_write_minidump_memory_list(s_main_block_writer *writer)
             writer->headers[writer->entry_count].stream_type = 5;
             writer->entry_count++;
         }
-        unsigned char ok = main_write_uint32_value((s_main_block_writer *)writer, total);
+        unsigned char ok = minidump_writer_write_unsigned_long((s_main_block_writer *)writer, total);
         long offset = writer->device->tell() + total * 16;
-        ok = ok && main_write_section_memory_descriptors((s_main_block_writer *)writer, offset);
-        offset = main_compute_section_data_size((s_main_block_writer *)writer) + offset;
-        ok = ok && main_write_item_memory_descriptors((s_main_block_writer *)writer, offset, count);
-        offset = main_compute_item_data_size((s_main_block_writer *)writer, count) + offset;
-        ok = ok && main_write_entry_memory_descriptors((s_main_block_writer *)writer, offset);
-        ok = ok && main_write_section_data((s_main_block_writer *)writer);
-        ok = ok && main_encode_indexed_blocks((s_main_block_writer *)writer, count);
-        ok = ok && main_encode_stream_entries((s_main_block_writer *)writer, size);
+        ok = ok && minidump_writer_write_inclusive_memory_descriptors_internal((s_main_block_writer *)writer, offset);
+        offset = minidump_writer_compute_inclusive_raw_memory((s_main_block_writer *)writer) + offset;
+        ok = ok && minidump_writer_write_module_memory_descriptors_internal((s_main_block_writer *)writer, offset, count);
+        offset = minidump_writer_compute_module_sections_raw_memory((s_main_block_writer *)writer, count) + offset;
+        ok = ok && minidump_writer_write_virtual_memory_descriptors_internal((s_main_block_writer *)writer, offset);
+        ok = ok && minidump_writer_write_inclusive_memory_raw_internal((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_module_memory_raw_internal((s_main_block_writer *)writer, count);
+        ok = ok && minidump_writer_write_virtual_memory_raw_internal((s_main_block_writer *)writer, size);
         result = ok;
     }
     return result;
 }
 
-// @address 0x2be0d8 main_write_minidump_memory64_list
-extern "C" int main_write_minidump_memory64_list(s_main_block_writer *writer)
+// @address 0x2be0d8 minidump_writer_write_memory_fulldump_internal_committed
+extern "C" int minidump_writer_write_memory_fulldump_internal_committed(s_main_block_writer *writer)
 {
     int result = 0;
     unsigned __int64 total = 0;
@@ -2557,23 +2557,23 @@ extern "C" int main_write_minidump_memory64_list(s_main_block_writer *writer)
             writer->headers[writer->entry_count].stream_type = 9;
             writer->entry_count++;
         }
-        unsigned char ok = main_write_uint64((s_main_block_writer *)writer, total);
+        unsigned char ok = minidump_writer_write_unsigned_int64((s_main_block_writer *)writer, total);
         unsigned __int64 offset = (unsigned long)(writer->device->tell() + total * 16 + 8);
-        ok = ok && main_write_uint64((s_main_block_writer *)writer, offset);
-        ok = ok && writer->write_section_memory64_descriptors();
-        main_compute_section_data_size((s_main_block_writer *)writer);
-        ok = ok && main_write_item_memory64_descriptors((s_main_block_writer *)writer, count);
-        ok = ok && main_write_entry_memory64_descriptors((s_main_block_writer *)writer);
-        ok = ok && main_write_section_data((s_main_block_writer *)writer);
-        ok = ok && main_encode_indexed_blocks((s_main_block_writer *)writer, count);
-        ok = ok && main_encode_stream_entries((s_main_block_writer *)writer, size);
+        ok = ok && minidump_writer_write_unsigned_int64((s_main_block_writer *)writer, offset);
+        ok = ok && writer->write_inclusive_memory_descriptors64_internal();
+        minidump_writer_compute_inclusive_raw_memory((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_module_memory_descriptors64_internal((s_main_block_writer *)writer, count);
+        ok = ok && minidump_writer_write_virtual_memory_descriptors64_internal((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_inclusive_memory_raw_internal((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_module_memory_raw_internal((s_main_block_writer *)writer, count);
+        ok = ok && minidump_writer_write_virtual_memory_raw_internal((s_main_block_writer *)writer, size);
         result = ok;
     }
     return result;
 }
 
-// @address 0x2be3a0 main_write_minidump_memory_list_excluding_sections
-extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_writer *writer)
+// @address 0x2be3a0 minidump_writer_write_memory_exclusive_internal_committed
+extern "C" int minidump_writer_write_memory_exclusive_internal_committed(s_main_block_writer *writer)
 {
     int result = 0;
     unsigned long size = 0;
@@ -2581,7 +2581,7 @@ extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_w
     unsigned long item_size = 0;
     if (writer->device->is_valid() && writer->source) {
         writer->source->get_committed_region_count(&size);
-        unsigned __int64 extra = ((unsigned __int64 (*)(s_main_block_writer *, unsigned long))main_compute_entry_count)((s_main_block_writer *)writer, size);
+        unsigned __int64 extra = ((unsigned __int64 (*)(s_main_block_writer *, unsigned long))minidump_writer_get_valid_committed_region_count)((s_main_block_writer *)writer, size);
         writer->source->get_loaded_module_count(&count);
         unsigned __int64 total = extra;
         for (unsigned long i = 0; i < count; i++) {
@@ -2595,13 +2595,13 @@ extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_w
             writer->headers[writer->entry_count].stream_type = 5;
             writer->entry_count++;
         }
-        unsigned char ok = ((unsigned char (*)(s_main_block_writer *, unsigned __int64))main_write_uint32_value)((s_main_block_writer *)writer, total);
+        unsigned char ok = ((unsigned char (*)(s_main_block_writer *, unsigned __int64))minidump_writer_write_unsigned_long)((s_main_block_writer *)writer, total);
         unsigned long offset = writer->device->tell() + total * 16;
-        ok = ok && main_write_item_memory_descriptors((s_main_block_writer *)writer, offset, count);
-        unsigned long next = main_compute_item_data_size((s_main_block_writer *)writer, count) + offset;
-        ok = ok && main_write_entry_memory_descriptors((s_main_block_writer *)writer, next);
-        ok = ok && main_encode_indexed_blocks((s_main_block_writer *)writer, count);
-        ok = ok && ((unsigned char (*)(s_main_block_writer *, unsigned __int64))main_encode_stream_entries)((s_main_block_writer *)writer, extra);
+        ok = ok && minidump_writer_write_module_memory_descriptors_internal((s_main_block_writer *)writer, offset, count);
+        unsigned long next = minidump_writer_compute_module_sections_raw_memory((s_main_block_writer *)writer, count) + offset;
+        ok = ok && minidump_writer_write_virtual_memory_descriptors_internal((s_main_block_writer *)writer, next);
+        ok = ok && minidump_writer_write_module_memory_raw_internal((s_main_block_writer *)writer, count);
+        ok = ok && ((unsigned char (*)(s_main_block_writer *, unsigned __int64))minidump_writer_write_virtual_memory_raw_internal)((s_main_block_writer *)writer, extra);
         result = ok;
     }
     return result;
@@ -2770,7 +2770,7 @@ extern "C" void main_loop_pregame()
                 network_send();
             }
             if (g_render_thread_enabled.peek() == 0) {
-                main_render_loading_frame();
+                main_loop_pregame_show_progress_screen();
             }
             sound_idle();
             if (bink_globals.active && main_bink_playback_enabled() &&
@@ -2812,7 +2812,7 @@ static __forceinline bool main_save_map_should_write_state()
 void main_save_map_and_exit_private()
 {
     if (!game_is_playback()) {
-        saved_film_dispose();
+        saved_film_manager_close();
         if (g_main_save_map_enabled != 0 && main_save_map_should_write_state()) {
 #if !defined(_XBOX) || defined(__clang__)
             game_state_save_for_exit();
@@ -3048,7 +3048,7 @@ void main_loop_body()
                 update.flags = 0;
                 s_simulation_update_metadata metadata;
                 simulation_build_update(0, &update, &metadata);
-                saved_film_update_recording(&update);
+                saved_film_manager_write_simulation_update(&update);
                 g_tracked_object_globals->active = true;
                 simulation_apply_before_game(&update);
                 objects_flush_tracked_accelerations();
@@ -3231,7 +3231,7 @@ void main_halt_and_display_errors()
     {
         ((int)::_internal_halt_render_thread_and_lock_resources("..\\rasterizer\\xenon\\rasterizer_xenon_main.cpp", 951));
         if (!g_rasterizer_frame_has_ended)
-            main_render_blank_frame(L"");
+            main_loop_status_message(L"");
         D3DDevice_Suspend(g_rasterizer_device);
     }
     e_controller_index controller = controller_get_first_signed_in_controller();
@@ -3273,8 +3273,8 @@ void c_tag_resource_error_receiver::report_hash_failure()
     m_hash_failed = true;
 }
 
-// @address 0x1b9a48 main_render_loading_frame
-extern "C" void main_render_loading_frame()
+// @address 0x1b9a48 main_loop_pregame_show_progress_screen
+extern "C" void main_loop_pregame_show_progress_screen()
 {
     char text[12288];
     unsigned short wide_text[12292];
@@ -3344,7 +3344,7 @@ extern "C" {
 // @address 0x1b89e8 ?main_loop_process_global_state_changes@@YAXXZ
 void main_loop_process_global_state_changes()
 {
-    s_saved_film_snippet_camera film_views[4];
+    s_saved_film_manager_user_director_state film_views[4];
 
     bool finished_seek;
 
@@ -3398,25 +3398,25 @@ void main_loop_process_global_state_changes()
         main_globals.modify_active_cinematic_tag = 0;
     if ((unsigned char)saved_film_manager_has_pending_global_state_change() != 0)
     {
-        saved_film_get_player_views(&film_views);
-        if (g_saved_film_timer_globals.game_state_load_pending)
+        saved_film_manager_get_director_state(&film_views);
+        if (saved_film_manager_globals.pending_gamestate_load)
         {
-            saved_film_handle_game_state_load();
-            g_saved_film_timer_globals.game_state_load_pending = false;
+            saved_film_manager_load_pending_gamestate();
+            saved_film_manager_globals.pending_gamestate_load = false;
         }
         finished_seek = false;
-        if (saved_film_has_pending_seek())
-            saved_film_snippet_finished_seek(&finished_seek);
+        if (saved_film_manager_revert_desired())
+            saved_film_manager_perform_revert(&finished_seek);
         if (!finished_seek)
-            saved_film_snippet_set_cameras_from_states(&film_views);
+            saved_film_manager_set_director_state(&film_views);
     }
     if (main_globals.gamestate_decompression_pending != 0)
     {
-        game_state_load_from_compressed_buffer(&game_state_globals.compressed, 1, 1, 0);
+        game_state_compressor_game_state_decompress_buffer(&game_state_globals.compressed, 1, 1, 0);
         main_globals.gamestate_decompression_pending = 0;
     }
     if (game_state_globals.compressed.lock_pending != 0)
-        game_state_try_and_get_compressed_buffer(&game_state_globals.compressed);
+        game_state_compressor_lock(&game_state_globals.compressed);
     if (main_globals.reset_zone_resources != 0)
         main_globals.reset_zone_resources = 0;
     if (main_globals.prepare_to_switch_zone_set != 0)
@@ -3429,7 +3429,7 @@ void main_loop_process_global_state_changes()
     if (main_globals.switch_zone_set != 0)
         main_switch_zone_set_private();
     if (main_globals.modify_zone_activation != 0)
-        main_update_scenario_bits();
+        main_modify_zone_activation_private();
     if (main_globals.save_map != 0)
     {
         chud_messaging_special_autosave(false);
@@ -3447,7 +3447,7 @@ void main_loop_process_global_state_changes()
     {
         if (game_in_progress_inline())
         {
-            game_state_write_scratch_file((const char *)&main_globals.core_file_name[0]);
+            game_state_save_core((const char *)&main_globals.core_file_name[0]);
             main_globals.save_core = 0;
         }
     }
@@ -3474,7 +3474,7 @@ void main_loop_process_global_state_changes()
         tag_resource_cache_new_gobble_up_memory(manager->get_resource_cache());
         manager->m_active_zone_changed = false;
         manager->get_resource_cache()->m_page_table.m_include_unreferenced = true;
-        tag_resource_update_active_map_file(manager);
+        cache_file_tag_resource_runtime_manager_process_prefetching_requests(manager);
     }
     unlock_resources_and_resume_render_thread(lock);
 }
@@ -3530,8 +3530,8 @@ extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer)
             {
                 main_report_minidump_progress(writer, main_minidump_progress_start);
                 bool success = true;
-                success = success && main_write_minidump_header(writer);
-                success = success && main_write_minidump_directory(writer);
+                success = success && minidump_writer_write_header(writer);
+                success = success && minidump_writer_write_stream_directories(writer);
                 success = success && minidump_writer_write_system_information_stream((s_minidump_writer *)writer);
                 success = success && minidump_writer_write_thread_list_stream((s_minidump_writer *)writer);
                 success = success && main_write_minidump_modules(writer);
@@ -3539,7 +3539,7 @@ extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer)
                 success = success && minidump_writer_write_misc_info_stream((s_minidump_writer *)writer);
                 success = success && (unsigned char)minidump_writer_write_memory_stream((s_minidump_writer *)writer);
                 success = success && writer->device->seek(32);
-                success = success && main_write_minidump_directory(writer);
+                success = success && minidump_writer_write_stream_directories(writer);
                 writer->source->minidump_end();
                 result = success;
                 main_report_minidump_progress(writer, main_minidump_progress_end);
@@ -3553,9 +3553,9 @@ extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer)
     return result;
 }
 
-// @address 0x2bc990 main_write_minidump_file
+// @address 0x2bc990 minidump_writer_write
 // match: 0x2bc990: pointer __restrict qualifier prevents alias reload
-extern "C" bool main_write_minidump_file(s_main_block_writer *writer, const char *path, s_main_writer_context *__restrict context)
+extern "C" bool minidump_writer_write(s_main_block_writer *writer, const char *path, s_main_writer_context *__restrict context)
 {
     bool result = false;
     if (path && writer->source && context->exception_pointers) {
@@ -3683,7 +3683,7 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
     {
         c_retail_minidump_info_provider provider;
         writer.source = &provider;
-        main_write_minidump_file(&writer, path, &context);
+        minidump_writer_write(&writer, path, &context);
         writer.source = NULL;
     }
     if (!QueryPerformanceCounter((_LARGE_INTEGER *)&storage.counter))
@@ -3886,11 +3886,11 @@ extern "C" void main_halt_and_catch_fire(void)
         g_main_halt_recursion_lock = true;
         main_status("system_milliseconds", "time %d", GetTickCount());
         main_status_dump(NULL);
-        font_cache_initialize();
+        font_initialize_emergency();
         transport_initialize();
         input_clear_gamepads_rumble();
         main_progress_set_default_callbacks(NULL);
-        saved_film_dispose();
+        saved_film_manager_close();
         g_online_lsp_manager.go_into_crash_mode();
         network_webstats_force_reset();
         g_online_file_manager.set_upstream_quota(-1);

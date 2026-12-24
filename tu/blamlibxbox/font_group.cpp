@@ -86,8 +86,8 @@ bool get_font_modification_date(struct s_file_last_modification_date * file_last
     return result;
 }
 
-// @address 0x1b0738 font_group_initialize_language
-extern "C" void font_group_initialize_language(void)
+// @address 0x1b0738 fonts_select_language
+extern "C" void fonts_select_language(void)
 {
     e_language language = get_current_language();
     if (language != _language_english)
@@ -147,8 +147,8 @@ extern "C" void font_block_until_load_completes(s_font_cache_file *file)
 }
 
 
-// @address 0x1b0a50 font_cache_file_load
-extern "C" void font_cache_file_load(s_font_cache_file *file, long font_index, const char *name, bool block)
+// @address 0x1b0a50 font_load
+extern "C" void font_load(s_font_cache_file *file, long font_index, const char *name, bool block)
 {
     e_async_priority priority = (block ? _async_priority_blocking_below_sound : _async_priority_blocking_generic);
     strncpy(file->debug_filename, name, sizeof(file->debug_filename));

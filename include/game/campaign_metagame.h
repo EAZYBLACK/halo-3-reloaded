@@ -31,7 +31,7 @@ extern "C" float campaign_metagame_get_time_multiplier(long ticks, float *time);
 extern "C" float campaign_metagame_get_player_count_scale(void);
 extern "C" float campaign_metagame_get_skull_bonus(void);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
-extern "C" void campaign_metagame_update_player_score(long player_index, float points);
+extern "C" void campaign_metagame_add_negative_points(long player_index, float points);
 extern "C" s_campaing_metagame_player *campaign_metagame_try_and_get_owner_slot(s_campaing_metagame_globals *globals, long index,
     unsigned char allocate);
 extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player_slot(s_campaign_metagame_player_globals *globals,

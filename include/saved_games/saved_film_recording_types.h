@@ -7,6 +7,7 @@
 #include "game/game_options.h"
 #include "networking/tools/blf_chunk_author_types.h"
 #include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_film_recording_state.h"
 #include "saved_games/saved_film_runtime.h"
 #include "tag_files/file_reference.h"
 #include "camera/camera_mode_types.h"
@@ -62,7 +63,7 @@ private:
     friend class c_saved_film;
     friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const void *);
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
-    friend bool saved_film_load_game_state(long index);
+    friend bool saved_film_history_revert_internal(long index);
     s_blf_chunk_start_of_file m_start_of_file;
     s_blf_chunk_content_header m_content_header;
 };
@@ -129,7 +130,7 @@ public:
 private:
     friend class c_saved_film;
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
-    friend bool saved_film_load_game_state(long index);
+    friend bool saved_film_history_revert_internal(long index);
     s_blffile_saved_game_file m_start;
     s_blf_chunk_author m_author;
     s_blf_chunk_saved_film_header m_header;
@@ -139,17 +140,17 @@ private:
 
 class c_saved_film;
 
-extern "C" bool saved_film_write_game_state_from_buffer(long zone_set_index, const void *data, long data_size);
+extern "C" bool saved_film_snippet_finished_revert_for_seek(long zone_set_index, const void *data, long data_size);
 
 extern "C" {
-bool saved_film_try_and_get_update_header(long *output);
+bool saved_film_manager_read_update(long *output);
 unsigned char saved_film_read_gamestate(c_saved_film *, long *, void *, long, long *, long *);
 bool saved_film_write_data(c_saved_film *film, const void *data, long size);
-bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
-bool saved_film_initialize_from_name(long controller_index, const char *name);
-bool saved_film_try_and_get_game_state(void);
+bool saved_film_open_for_read(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
+bool saved_film_manager_open_film_for_reading(long controller_index, const char *name);
+bool saved_film_manager_load_pending_gamestate_to_compressor(void);
 void saved_film_manager_memory_initialize(e_map_memory_configuration configuration);
-void saved_film_update_recording(const simulation_update *update);
+void saved_film_manager_write_simulation_update(const simulation_update *update);
 }
 
 class c_saved_film
@@ -171,15 +172,15 @@ public:
     __forceinline void write_game_state();
     bool header_valid(const s_blf_saved_film *film, bool ignore_version);
     bool read_simulation_update(const struct s_saved_film_update *update_header, simulation_update *update);
-    long get_current_tick() const
+    long get_ticks_remaining() const
     {
         long tick = 0;
         if (m_film_state == 0)
             tick = m_film_header.m_header.length_in_ticks - m_current_tick;
         return tick;
     }
-    long get_storage_used() const { return m_current_tick; }
-    c_async_double_buffer *get_async_buffer() { return &m_async_buffer; }
+    long get_current_tick() const { return m_current_tick; }
+    c_async_double_buffer *get_async_double_buffer() { return &m_async_double_buffer; }
     bool contains_gamestate() const { return m_film_header.m_header.contains_gamestate; }
     void set_snippet_start_tick(long start_tick)
     {
@@ -188,22 +189,22 @@ public:
     }
 private:
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
-    friend bool saved_film_load_game_state(long index);
-    friend bool saved_film_try_and_get_update_header(long *output);
+    friend bool saved_film_history_revert_internal(long index);
+    friend bool saved_film_manager_read_update(long *output);
     friend unsigned char saved_film_read_gamestate(c_saved_film *, long *, void *, long, long *, long *);
     friend bool saved_film_write_data(c_saved_film *film, const void *data, long size);
-    friend bool saved_film_initialize_from_file(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
-    friend bool saved_film_initialize_from_name(long controller_index, const char *name);
+    friend bool saved_film_open_for_read(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
+    friend bool saved_film_manager_open_film_for_reading(long controller_index, const char *name);
 #ifdef HALO3_64BIT
     friend bool saved_film_is_recording_to_file(const s_file_reference *file);
 #endif
-    friend bool saved_film_try_and_get_game_state(void);
+    friend bool saved_film_manager_load_pending_gamestate_to_compressor(void);
     friend void saved_film_manager_memory_initialize(e_map_memory_configuration configuration);
-    friend bool saved_film_update_storage(c_saved_film *film, const simulation_update *update);
-    friend void saved_film_update_recording(const simulation_update *update);
+    friend bool saved_film_write_simulation_update(c_saved_film *film, const simulation_update *update);
+    friend void saved_film_manager_write_simulation_update(const simulation_update *update);
     friend void saved_film_manager_memory_dispose(void);
     friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const void *); // TU2
-    friend bool saved_film_write_game_state_from_buffer(long, const void *, long);
+    friend bool saved_film_snippet_finished_revert_for_seek(long, const void *, long);
     bool write_game_state_internal(long zone_set_index, void *buffer, long size);
 #ifdef HALO3_64BIT
     bool restore_variant_vtable();
@@ -215,22 +216,22 @@ private:
     long m_start_of_film_data_offset;
     long m_current_film_offset;
     long m_current_tick;
-    c_async_double_buffer m_async_buffer;
+    c_async_double_buffer m_async_double_buffer;
     s_file_reference m_file_reference;
-    long m_cached_controller_index;
+    long m_content_controller_index;
     bool m_fatal_error_encountered_during_write;
     bool m_finalizing_film;
 };
 
 struct s_saved_film_snippet_player_state
 {
-    long absolute_index;
+    long camera_target_player_absolute_index;
     bool valid;
 };
-struct s_saved_film_snippet_camera
+struct s_saved_film_manager_user_director_state
 {
     union {
-        s_observer_result camera_result;
+        s_observer_result observer_result;
         struct {
             real_point3d position;
             s_location location;
@@ -242,19 +243,19 @@ struct s_saved_film_snippet_camera
             float direction_error, vertical_field_of_view, field_of_view_scale;
         };
     };
-    e_camera_mode mode;
-    long camera_index;
+    e_camera_mode camera_mode;
+    long desired_camera_mode;
     s_saved_film_snippet_player_state player;
 };
 
-struct s_saved_film_recording_globals
+struct s_saved_film_snippet_globals
 {
-    __forceinline s_saved_film_recording_globals() : camera_file(2) {}
-    ~s_saved_film_recording_globals() {}
+    __forceinline s_saved_film_snippet_globals() : camera_file(2) {}
+    ~s_saved_film_snippet_globals() {}
 
     c_async_double_buffer camera_file;
-    c_saved_film film;
-    union { char start_recording_director_state_bytes[0x200]; s_saved_film_snippet_camera start_recording_director_state[4]; };
+    c_saved_film destination_film;
+    union { char start_recording_director_state_bytes[0x200]; s_saved_film_manager_user_director_state start_recording_director_state[4]; };
     long recording_start_tick;
     long recording_stop_tick;
     c_static_wchar_string<16> snippet_name;
@@ -268,12 +269,12 @@ struct s_saved_film_recording_globals
     unsigned char progress_spinner_active;
     long current_state;
 };
-typedef char saved_film_snippet_camera_result_offset[(offsetof(s_saved_film_snippet_camera, camera_result) == 0) ? 1 : -1];
-typedef char saved_film_snippet_camera_mode_offset[(offsetof(s_saved_film_snippet_camera, mode) == 0x70) ? 1 : -1];
-typedef char saved_film_snippet_camera_player_offset[(offsetof(s_saved_film_snippet_camera, player) == 0x78) ? 1 : -1];
-typedef char saved_film_recording_camera_size[(sizeof(s_saved_film_snippet_camera) == 0x80) ? 1 : -1];
-typedef char saved_film_recording_recording_start_tick_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, recording_start_tick) == 0x10438))) ? 1 : -1];
-typedef char saved_film_recording_camera_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, start_recording_director_state) == 0x10238))) ? 1 : -1];
-typedef char saved_film_recording_current_state_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_recording_globals, current_state) == 0x1057c))) ? 1 : -1];
-extern "C" s_saved_film_recording_globals g_saved_film_recording_globals;
+typedef char saved_film_snippet_camera_result_offset[(offsetof(s_saved_film_manager_user_director_state, observer_result) == 0) ? 1 : -1];
+typedef char saved_film_snippet_camera_mode_offset[(offsetof(s_saved_film_manager_user_director_state, camera_mode) == 0x70) ? 1 : -1];
+typedef char saved_film_snippet_camera_player_offset[(offsetof(s_saved_film_manager_user_director_state, player) == 0x78) ? 1 : -1];
+typedef char saved_film_recording_camera_size[(sizeof(s_saved_film_manager_user_director_state) == 0x80) ? 1 : -1];
+typedef char saved_film_recording_recording_start_tick_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_snippet_globals, recording_start_tick) == 0x10438))) ? 1 : -1];
+typedef char saved_film_recording_camera_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_snippet_globals, start_recording_director_state) == 0x10238))) ? 1 : -1];
+typedef char saved_film_recording_current_state_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_snippet_globals, current_state) == 0x1057c))) ? 1 : -1];
+extern "C" s_saved_film_snippet_globals saved_film_snippet_globals;
 #endif

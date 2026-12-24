@@ -968,9 +968,9 @@ void PHYS_CALL recursive_shape_mass_props(const phys_shape* shape, const phys_tr
 
 			{
 				phys_shape_buffer buffer;
-				for (	phys_shape_key key = shape_container->get_first_key();
+				for (	phys_shape_key key = shape_container->getFirstKey();
 						key != PHYS_INVALID_SHAPE_KEY;
-						key = shape_container->get_next_key( key ))
+						key = shape_container->getNextKey( key ))
 				{
 					const phys_shape* bounding_child_shape = shape_container->get_child_shape( key, buffer );
 					if (bounding_child_shape != 0)

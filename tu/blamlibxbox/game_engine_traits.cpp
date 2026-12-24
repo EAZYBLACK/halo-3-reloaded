@@ -295,7 +295,7 @@ void c_game_engine_base_variant::set(const c_game_engine_base_variant *variant)
     unsigned char round_limit;
     unsigned char early_victory_win_count;
     int team_scoring_method;
-    game_engine_variant_set_metadata((s_game_engine_base_variant_metadata_view *)this, (const s_saved_game_item_metadata_packed *)&variant->m_metadata);
+    game_engine_base_variant_set_metadata((s_game_engine_base_variant_metadata_view *)this, (const s_saved_game_item_metadata_packed *)&variant->m_metadata);
     if (!(((unsigned int)(variant->m_flags.m_storage & 1) == 0))) {
         m_flags.m_storage = (m_flags.m_storage | 1);
     } else {

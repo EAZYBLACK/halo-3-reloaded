@@ -215,7 +215,7 @@ extern "C" c_game_variant *build_default_game_variant(c_game_variant *output_var
     storage_flags = base_variant->m_flags.m_storage;
     item_metadata[57] = game_engine_index;
     base_variant->m_flags.m_storage = (storage_flags & -2);
-    game_engine_variant_set_metadata((s_game_engine_base_variant_metadata_view *)base_variant,
+    game_engine_base_variant_set_metadata((s_game_engine_base_variant_metadata_view *)base_variant,
         (const s_saved_game_item_metadata_packed *)item_metadata);
     game_variant_copy_from_unsafe(output_variant, &default_variant);
     return output_variant;
@@ -304,7 +304,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
                 game_engine_variant_set_slayer_preset(reinterpret_cast<c_game_engine_slayer_variant *>(storage),
                     static_cast<const s_game_engine_variant_slayer_preset *>(definition));
 #else
-                game_engine_slayer_variant_set_from_definition((oddball_unit_slayer_variant *)storage, (const oddball_unit_slayer_definition *)definition);
+                game_engine_slayer_variant_set((oddball_unit_slayer_variant *)storage, (const oddball_unit_slayer_definition *)definition);
 #endif
                 result = true;
             }

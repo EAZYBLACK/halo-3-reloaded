@@ -18,8 +18,8 @@ extern "C" unsigned char spartan_program_handler_is_rank_or_milestone_dialog_sho
 extern "C" e_async_completion shell_flush_utility_drive_callback(s_async_task *);
 extern "C" void cache_file_tag_resource_runtime_manager_idle(c_cache_file_tag_resource_runtime_manager *manager);
 extern "C" void game_engine_update_waypoint_timers(chud_scripting_globals_tls *scripting_globals);
-extern "C" unsigned char game_state_try_and_get_compressed_buffer(void *buffer);
-extern "C" void saved_film_get_player_views(void *out);
+extern "C" unsigned char game_state_compressor_lock(void *buffer);
+extern "C" void saved_film_manager_get_director_state(void *out);
 extern "C" void data_compress_encrypted_writer_dispose(s_online_files_encrypted_writer *writer);
 
 #endif // MAIN_MAIN_LOOP_DEPENDENCIES_H

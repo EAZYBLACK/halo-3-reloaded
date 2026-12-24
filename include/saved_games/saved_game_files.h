@@ -26,7 +26,7 @@ extern "C" bool saved_game_write_metadata_to_open_file_internal(s_buffered_file_
 extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata_packed *metadata);
 bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
 extern "C" bool content_catalogue_content_item_get_game_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
-extern "C" bool marketplace_consume_assets(s_player_marketplace_user *user, unsigned __int64 offer_id);
+extern "C" bool player_marketplace_show_purchase_ui(s_player_marketplace_user *user, unsigned __int64 offer_id);
 extern "C" void saved_game_files_uniquify_name(long controller_index, long file_type, wchar_t *name, unsigned long name_size);
 extern "C" void saved_game_files_write_map_autosave(bool);
 extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_packed *metadata);
@@ -34,10 +34,10 @@ extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_pa
 class c_bitstream;
 struct s_saved_game_files_context;
 
-extern "C" bool saved_game_files_find_latest_film_path(char *path);
+extern "C" bool saved_film_manager_get_last_recorded_film(char *path);
 extern "C" void saved_game_files_initialize(void);
 extern "C" void saved_game_files_reset(void);
-extern "C" void saved_game_files_reset_film_state(void);
+extern "C" void saved_film_manager_initialize_for_new_map(void);
 extern "C" void saved_game_files_update(void);
 extern "C" void saved_game_files_remove_corrupt_content_item(long controller_index, long content_item_index);
 extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);

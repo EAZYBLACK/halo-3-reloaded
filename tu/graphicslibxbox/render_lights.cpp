@@ -438,7 +438,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     if (shadows) {
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);
-        render_occlusions_setup_depth_target(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
+        rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
         c_object_renderer::render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         structure_renderer_render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);

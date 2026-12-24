@@ -56,16 +56,16 @@ namespace n5
             return;
         }
         tick t = {};
-        t.applied = metadata.film_storage_used;
-        if (t.applied != g_saved_film_playback_tick.peek()) {
+        t.applied = metadata.saved_film_tick;
+        if (t.applied != g_universal_saved_film_tick.peek()) {
             n5_error("playback tick disagrees with the applied update");
             return;
         }
         t.number = update.update_number;
         t.flags = (unsigned short)update.flags;
-        t.mask = update.player_valid_mask;
+        t.mask = update.valid_player_mask;
         t.verify_time = update.verify_game_time;
-        t.verify_seed = update.verify_random;
+        t.verify_seed = update.verify_random_seed;
         t.before = before;
         t.seed_before = seed;
         t.after = game_time_globals->time;

@@ -82,7 +82,7 @@ static __forceinline const game_options *life_cycle_in_game_options_try_get() {
 // @address 0x8295e0 g_simulation_globals
 // @address 0xf6db48 g_network_life_cycle_globals
 // @address 0x96afd8 main_globals
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 // @address 0x8e64d8 g_network_time_globals
 struct s_networking_join_data;
 struct s_network_configuration;
@@ -154,7 +154,7 @@ void c_life_cycle_state_handler_in_game::update()
                 float elapsed;
                 if ((!coop && life_cycle_in_game_game_finished()) ||
                     (!coop && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->game_finished != 0) ||
-                    (saved_film_try_and_get_timer_elapsed(&elapsed) && elapsed >= 4.0f)) {
+                    (saved_film_manager_film_is_ended(&elapsed) && elapsed >= 4.0f)) {
                     params->m_parameters.session_mode.set(_network_session_mode_end_game);
                     handled = true;
                 }
@@ -572,7 +572,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             if (parameters->saved_film.get_allowed()) {
                 film = life_cycle_in_game_load_film_get(&parameters->saved_film);
                 if (host) {
-                    if (!saved_film_initialize_from_name(film->controller_index, film->film_path)) valid = false;
+                    if (!saved_film_manager_open_film_for_reading(film->controller_index, film->film_path)) valid = false;
                     if (valid) network_group_session_set_disable_host_election(2);
                 }
             } else valid = false;
@@ -591,9 +591,9 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.record_saved_film = false;
                 options.playback_length_in_ticks = saved->length_in_ticks;
                 options.playback_start_in_ticks = saved->start_ticks;
-                if (host && (g_saved_film_timer_globals.film.get_mode() || !game_options_match(&options, g_saved_film_timer_globals.film.get_options()) ||
-                    options.game_instance != g_saved_film_timer_globals.film.get_options()->game_instance
-                    || options.random_seed != g_saved_film_timer_globals.film.get_options()->random_seed))
+                if (host && (saved_film_manager_globals.saved_film.get_mode() || !game_options_match(&options, saved_film_manager_globals.saved_film.get_options()) ||
+                    options.game_instance != saved_film_manager_globals.saved_film.get_options()->game_instance
+                    || options.random_seed != saved_film_manager_globals.saved_film.get_options()->random_seed))
                     valid = false;
             } else valid = false;
         } else {

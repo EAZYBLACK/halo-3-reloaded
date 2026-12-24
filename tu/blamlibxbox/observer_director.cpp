@@ -84,8 +84,8 @@ void c_director::handle_deleted_player(long target)
     get_camera()->handle_deleted_player(target);
 }
 
-// @address 0x211cd0 observer_director_is_free_camera
-bool observer_director_is_free_camera(const c_observer_director *director)
+// @address 0x211cd0 director_in_free_camera_mode
+bool director_in_free_camera_mode(const c_observer_director *director)
 {
     c_camera *camera = director->get_camera();
     bool result = false;
@@ -105,14 +105,14 @@ bool observer_director_is_free_camera(const c_observer_director *director)
 // @address 0x2a5500 ?should_draw_hud@c_observer_director@@UBA_NXZ
 bool c_observer_director::should_draw_hud() const
 {
-    return m_show_hud_state != 2 && !observer_director_is_free_camera(this);
+    return m_show_hud_state != 2 && !director_in_free_camera_mode(this);
 }
 
 // @address 0x2a5548 ?should_draw_hud_saved_film@c_observer_director@@UBA_NXZ
 bool c_observer_director::should_draw_hud_saved_film() const
 {
     bool result = false;
-    if (!saved_film_try_and_get_timer_elapsed(0))
+    if (!saved_film_manager_film_is_ended(0))
         result = m_show_hud_state == 0;
     return result;
 }
@@ -308,7 +308,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
     s_location location;
     scenario_location_from_point(&location, &position);
     bool outside = location.cluster_reference.bsp_index == -1;
-    bool volume_clear = scenario_trigger_volumes_test_point(&position) == 0;
+    bool volume_clear = scenario_position_inside_safe_zone(&position) == 0;
     if (tls_game_globals()->options.game_mode == 1 && !outside)
     {
         s_game_cluster_bit_vectors pvs;
@@ -474,8 +474,8 @@ static __forceinline bool observer_director_valid_slot_count(long count)
 static __forceinline bool observer_director_saved_film_ready()
 {
     bool result = false;
-    if (saved_film_is_recording()) {
-        result = observer_director_valid_slot_count(g_saved_film_recording_globals.current_state);
+    if (saved_film_manager_snippets_available()) {
+        result = observer_director_valid_slot_count(saved_film_snippet_globals.current_state);
     }
     return result;
 }
@@ -610,9 +610,9 @@ void c_observer_director::update(float dt)
         if (input->buttons[0].access_context() != -1)
             input->buttons[0].set_access_context(-1);
         bool use_secondary = false;
-        if (!observer_director_is_free_camera(this))
+        if (!director_in_free_camera_mode(this))
         {
-            if (director_update_watched_player(this))
+            if (director_player_switch_update(this))
             {
                 m_camera_mode = 0;
                 set_camera_mode(_camera_mode_following, 0.0f, 0);
@@ -620,7 +620,7 @@ void c_observer_director::update(float dt)
             use_secondary = m_show_hud_state == 0;
         }
         if (use_secondary)
-            director_update_scoreboard_screen(this);
+            director_player_switch_gui_create_or_update(this);
         else
             director_dispose_controller_screen(this);
         observer_director_update_user_changing_cameras(this, input);
@@ -631,7 +631,7 @@ void c_observer_director::update(float dt)
     {
         // match: 0x2a4f68: the shared accessor reschedules the dispatch load after the camera-base adjustment.
         long mode = ((c_camera *)m_camera_storage)->get_type();
-        if (!observer_director_is_free_camera(this) && mode != _camera_mode_dead)
+        if (!director_in_free_camera_mode(this) && mode != _camera_mode_dead)
             m_show_hud_state = (m_show_hud_state + 1) % 3;
         else
             m_show_hud_state = m_show_hud_state == 0 ? 2 : 0;
@@ -694,9 +694,9 @@ void c_observer_director::update(float dt)
         s_location location;
         object_get_location(camera->get_target(), &location);
         if (location.cluster_reference.bsp_index == -1)
-            find_any_player();
+            select_fallback_target();
     }
-    else if (!observer_director_is_free_camera(this))
+    else if (!director_in_free_camera_mode(this))
     {
         bool check_coop = true;
         long coop_index = watched_player_index;
@@ -713,7 +713,7 @@ void c_observer_director::update(float dt)
             }
         }
         if (check_coop)
-            find_any_player();
+            select_fallback_target();
     }
     if (camera->get_type() == _camera_mode_flying)
     {

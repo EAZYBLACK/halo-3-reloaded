@@ -11,9 +11,9 @@ void cache_files_copy_fonts();
 
 struct s_font_cache_file;
 
-extern "C" void font_group_initialize_language(void);
+extern "C" void fonts_select_language(void);
 extern "C" void font_block_until_load_completes(s_font_cache_file *file);
-extern "C" void font_cache_file_load(s_font_cache_file *file, long font_index, const char *name, bool block);
+extern "C" void font_load(s_font_cache_file *file, long font_index, const char *name, bool block);
 
 struct s_file_last_modification_date;
 

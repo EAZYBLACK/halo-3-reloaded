@@ -1124,7 +1124,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
             {
                 if (!user->consume_pending && user->offer_id != 0)
                 {
-                    marketplace_consume_assets(user, user->offer_id);
+                    player_marketplace_show_purchase_ui(user, user->offer_id);
                     handled = true;
                 }
                 else if (user->catalogue_state == 2)
@@ -1166,7 +1166,7 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     c_gui_data *data = list ? list->get_data() : 0;
     long fallback;
     e_controller_index current_controller = get_any_responding_controller();
-    m_meets_file_share_requirements = controller_is_live_content_available(current_controller, &fallback);
+    m_meets_file_share_requirements = gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements(current_controller, &fallback);
     if (m_meets_file_share_requirements)
     {
         if (dirty_token != m_enumerator.m_active_transfer_token ||

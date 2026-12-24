@@ -1,7 +1,7 @@
 // blamlibxbox/game_state_xenon.obj: from the records 0x1d6308 0x1f3318 0x1f35f8 0x1f3730 0x1f3798 0x1f5428 0x1f5530 0x1f55f0 0x1f56e0 0x1f5bc0 0x707c88
 // @flags /TP /O2 /Oc
 // @address 0x205ac0 game_state_read_from_file
-// @address 0x206150 game_state_xenon_write_file
+// @address 0x206150 cache_map_file_nuke
 #include "saved_games/game_state_xenon_externs.h"
 #include "saved_games/game_state.h"
 #include <ppcintrinsics.h>
@@ -60,8 +60,8 @@ static __forceinline bool game_state_xenon_header_matches(long file_index)
     return result;
 }
 
-// @address 0x203b00 game_state_xenon_open_file
-extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
+// @address 0x203b00 cached_map_file_open_for_running_off_dvd
+extern "C" bool cached_map_file_open_for_running_off_dvd(long file_index, const char *path)
 {
     unsigned long start_time = GetTickCount();
     char clean_path[256];
@@ -98,8 +98,8 @@ extern "C" bool game_state_xenon_open_file(long file_index, const char *path)
     return success;
 }
 
-// @address 0x203c58 game_state_xenon_try_and_get_data
-extern "C" char *game_state_xenon_try_and_get_data(const char *path)
+// @address 0x203c58 cache_file_try_to_get_shared_resource_usage
+extern "C" char *cache_file_try_to_get_shared_resource_usage(const char *path)
 {
     char *result = NULL;
     long file_index = cached_map_files_find_map(path);
@@ -255,7 +255,7 @@ long cached_map_files_find_map(const char *path)
 }
 
 // 0x1f5bc0
-extern "C" long game_state_xenon_write_file(long file_index, long category, long priority, unsigned char *result, void *done)
+extern "C" long cache_map_file_nuke(long file_index, long category, long priority, unsigned char *result, void *done)
 {
     s_async_task task;
     s_cached_map_file *file = &xenon_game_state_globals.files[file_index];

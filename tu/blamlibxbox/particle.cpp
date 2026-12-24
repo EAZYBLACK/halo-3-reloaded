@@ -150,7 +150,7 @@ long light_volume_create(unsigned char type, long location, long definition, uns
         light_volume->m_random_seed_starter = seed;
         for (long i = 0; i < 2; ++i)
             light_volume->m_random_seed[i] = light_volume_real_random(&light_volume->m_random_seed_starter);
-        light_volume->m_light_volume_gpu_index = light_volume_gpu_new(type, index);
+        light_volume->m_light_volume_gpu_index = light_volume_gpu_create(type, index);
         if (light_volume->m_light_volume_gpu_index == -1) {
             light_volume_destroy(index);
             index = -1;

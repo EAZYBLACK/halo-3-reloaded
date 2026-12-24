@@ -176,8 +176,8 @@ t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast
 
 class c_allocation_base;
 
-// @address 0x24e140 screen_effects_initialize
-extern "C" void screen_effects_initialize(void)
+// @address 0x24e140 screen_effect_initialize
+extern "C" void screen_effect_initialize(void)
 {
     g_screen_effect_data = data_new("screen_effect", 64, 44, 0, (c_allocation_base *)&g_screen_effect_data_allocator);
 }
@@ -791,8 +791,8 @@ t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast
     &beam_gpu_set_buffer_address> g_beam_gpu_buffer_allocation;
 }
 
-// @address 0x47b4b8 beam_gpu_initialize
-extern "C" void beam_gpu_initialize(void)
+// @address 0x47b4b8 beam_gpu_initialize_for_game
+extern "C" void beam_gpu_initialize_for_game(void)
 {
     g_beam_gpu_data = data_new("c_beam_gpu", 160, 16, 0, (c_allocation_base *)&g_beam_gpu_allocator);
     g_beam_gpu_data = data_new("c_beam_gpu::s_row", 160, 12, 0, (c_allocation_base *)&g_beam_gpu_row_allocator);

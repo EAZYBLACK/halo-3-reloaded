@@ -142,7 +142,7 @@ extern "C" void player_mapping_output_user_set_unit(int user_index, int unit_ind
 extern "C" bool players_is_zone_loading_required(const s_scenario_game_state *zone_state, long zone_set_index);
 bool players_arm_unit_from_persistent_campaign_data(struct s_persistent_campaign_player const * _sym_p0, long _sym_p1);
 extern "C" bool player_appearance_valid(const s_player_appearance *appearance);
-extern "C" short players_get_nearest_player_distance(const cs_point *scenario_point);
+extern "C" short point_distance(const cs_point *scenario_point);
 extern "C" bool player_action_valid(player_action *action);
 extern "C" bool zone_set_switches_compatible(long transition_index, long source_index, long unused, long previous_index);
 void players_update_activation(void);

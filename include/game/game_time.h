@@ -19,7 +19,7 @@ struct s_flags_iterator;
 
 extern "C" int flags_iterator_next(s_flags_iterator *iterator);
 extern "C" void game_time_update_paused_flags(void);
-extern "C" unsigned char game_time_get_film_ticks_remaining(long *out);
+extern "C" unsigned char saved_film_manager_seeking(long *out);
 
 extern "C" const long k_game_time_controller_pause_reasons[];
 

@@ -15,8 +15,8 @@ public:
     virtual ~c_environment_surface_shape() {}
     virtual void get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const;
     virtual int get_child_shape_count() const;
-    virtual unsigned int get_first_key() const;
-    virtual unsigned int get_next_key(unsigned int old_key) const;
+    virtual unsigned int getFirstKey() const;
+    virtual unsigned int getNextKey(unsigned int old_key) const;
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
     __forceinline bool is_key_alive(unsigned int key) const
     {

@@ -1304,7 +1304,7 @@ extern "C" int animation_manager_render_time_node_orientations_requested(c_anima
             if (channel->valid() && animation_manager_facial_needs_update(channel))
             {
                 result = 1;
-                animation_data_channel_update_flags(channel, argument);
+                facial_animation_channel_get_nodes_moved_by_animation(channel, argument);
             }
         }
     }

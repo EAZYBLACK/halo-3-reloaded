@@ -54,7 +54,7 @@
 // @address 0x261480 ?game_engine_get_game_object_definition_index@@YAJJ@Z
 // @address 0x2615c8 ?game_engine_get_carried_multiplayer_weapon_index@@YAJJJ@Z
 // @address 0x261218 ?game_engine_get_multiplayer_weapon_selection_name@@YAJF@Z
-// @address 0x2894b0 game_engine_get_active_team_mask
+// @address 0x2894b0 game_engine_get_available_teams
 // @address 0x2603d8 ?build_multiplayer_string@@YAXJPB_WPBUs_game_engine_event_data@@JPA_W@Z
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
 // @address 0x2890a8 ?game_engine_award_medal@@YAXHHJJPAH@Z
@@ -359,7 +359,7 @@ static __forceinline c_game_engine *game_engine_util_running_engine(void)
   return 0;
 }
 
-extern "C" unsigned short game_engine_get_active_team_mask(void)
+extern "C" unsigned short game_engine_get_available_teams(void)
 {
   unsigned short result = 0;
   if (game_engine_util_running_engine() && game_engine_has_teams())

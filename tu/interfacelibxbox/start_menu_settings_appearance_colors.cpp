@@ -317,11 +317,11 @@ void c_start_menu_settings_camera::initialize()
 {
     c_gui_screen_widget::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_appearance_focused_item_tag, this, start_menu_settings_appearance_colors_get_focused_item_text));
+        k_appearance_focused_item_tag, this, parse_xml_camera_setting_description));
 }
 
-// @address 0x4d6428 start_menu_settings_appearance_colors_get_focused_item_text
-extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void *context, wchar_t *output, long capacity)
+// @address 0x4d6428 parse_xml_camera_setting_description
+extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *output, long capacity)
 {
     c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
     bool success = false;

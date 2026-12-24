@@ -10,7 +10,7 @@ struct s_hardware_character
     unsigned long key;
     long character_data_index;
     // The cached character pointer, smuggled as a long through
-    // rasterizer_text_try_and_get_glyph's out_value (precache_character
+    // hardware_cache_load_character's out_value (precache_character
     // passes (long *)out_character for that slot).
     union
     {

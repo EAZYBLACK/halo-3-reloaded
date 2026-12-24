@@ -14,7 +14,7 @@ long equipment_remaining_charges(long equipment_index);
 float equipment_active_fraction(long equipment_index);
 void equipment_update(long equipment_index, long unit_index);
 extern "C" unsigned char equipment_activate(long equipment_index, long unit_index, long flags);
-extern "C" void terminal_activate_camera(long object_index);
+extern "C" void terminal_start(long object_index);
 
 struct s_noisemaker_zone
 {

@@ -6,10 +6,10 @@
 
 enum
 {
-    k_saved_film_snippet_marker_count = 16
+    k_saved_film_history_record_count = 16
 };
 
-extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_camera *states);
+extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_director_state *states);
 
 extern "C" c_interlocked_long g_saved_film_snippet_tick;
 

@@ -30,10 +30,10 @@ public:
     c_gui_screen_widget *screen;
 };
 
-extern "C" bool parse_xml_profile_name(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_crouch_lock_description(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_appearance_description(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_flags_description(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_gender(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *output, long capacity);
 
 // The voice and film auto-save settings panes proxy the same 0x1010f list; each answers its own current values.
 class c_settings_voice_sidebar_items_datasource : public c_gui_data_proxy

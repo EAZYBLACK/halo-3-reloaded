@@ -223,7 +223,7 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
                         if (distance == 0.0f)
                             distance = 7.5f;
                         float blend_ratio = 1.0f;
-                        if (object_compute_animation_blend(object_index, distance * 0.9f, distance, &blend_ratio)) {
+                        if (object_within_visibility_distance_of_any_camera(object_index, distance * 0.9f, distance, &blend_ratio)) {
                             real_matrix4x3 *matrices = (real_matrix4x3 *)object_header_block_get(object, &object->node_matrices);
                             long matrix_count = object->node_matrices.size / sizeof(real_matrix4x3);
                             long orientation_count = object->node_orientations.size / sizeof(real_orientation);

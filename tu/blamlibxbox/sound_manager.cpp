@@ -3,7 +3,7 @@
 // @address 0x8c3f24 ?g_active_structure_bsp_mask@@3KA
 #include "sound/game_sound_globals.h"
 // @address 0x76b8d0 g_geometry_globals
-// @address 0x97040c g_saved_film_playback_tick
+// @address 0x97040c g_universal_saved_film_tick
 // @address 0x222ec k_real_constant_pool
 // @address 0x22578 k_real_zero_storage
 // @address 0x3b08c k_real_math_zero_vector_storage
@@ -4230,9 +4230,9 @@ static __forceinline void sound_manager_update_time(s_sound_manager_globals *glo
     }
     else if (game_in_progress_inline() && game_globals->options.game_mode == 2 && game_is_playback())
     {
-        int film_tick = saved_film_get_target_tick();
+        int film_tick = saved_film_manager_get_snippet_start_tick();
         bool behind = false;
-        if (film_tick != -1 && const_cast<const long &>(g_saved_film_playback_tick.value) < film_tick)
+        if (film_tick != -1 && const_cast<const long &>(g_universal_saved_film_tick.value) < film_tick)
             behind = true;
         if (behind)
             globals->game_fade_scale = 0.0f;

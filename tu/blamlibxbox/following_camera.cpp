@@ -48,7 +48,7 @@ float k_following_camera_fov_min = k_degrees_to_radians;
 float k_following_camera_fov_max = 150.0f * k_degrees_to_radians;
 }
 
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 
 
 static __forceinline float following_camera_arcsine(float value)
@@ -505,7 +505,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         } while (object_index != -1);
         object_get_center_of_mass(ultimate, &result->safe_position);
         result->flags |= 0x400;
-        if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && g_saved_film_timer_globals.playback_speed == 1.0f)
+        if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && saved_film_manager_globals.playback_game_speed == 1.0f)
         {
             if (m_target != -1 && ((1 << object_header_get(m_target)->object_type) & 0x1003) != 0 && !players_is_object_player_local(m_target))
             {

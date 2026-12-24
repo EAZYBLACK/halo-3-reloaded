@@ -145,7 +145,7 @@ void c_life_cycle_state_handler_joining::update()
             if (manager->m_target_squad_session->disconnected())
             {
                 network_life_cycle_create_local_squad(active_squad_session->session_class());
-                gui_pregame_setup_manager_initialize_squad_for_mode(m_game_mode);
+                user_interface_networking_enter_pregame_location(m_game_mode);
             }
             else
             {

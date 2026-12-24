@@ -38,7 +38,7 @@
 #include "shell/shell_types.h"
 // @address 0x75e2f4 ?object_type_definitions@@3PAPAUobject_type_definition@@A
 // @address 0x1f9778 ?get_metadata_text@s_saved_game_item_metadata@@QBA_NJPAV?$c_static_wchar_string@$0EAA@@@@Z
-// @address 0x4fd7d8 parse_current_day_of_week
+// @address 0x4fd7d8 parse_day_of_week
 // @address 0x49b018 user_interface_offer_opportunity_to_select_storage_device
 // @address 0x49acc0 user_interface_get_player_appearance_biped
 // @address 0x49b8a0 ?user_interface_get_date_string@@YA_N_JPAV?$c_static_wchar_string@$0EAA@@@@Z
@@ -383,7 +383,7 @@ template const wchar_t *c_static_wchar_string<1024>::print(const wchar_t *format
 
 
 // 0x4e3bc8
-extern "C" bool parse_current_day_of_week(void *context, wchar_t *buffer, long buffer_length)
+extern "C" bool parse_day_of_week(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     __time64_t current_time = _time64(NULL);

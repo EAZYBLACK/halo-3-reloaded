@@ -7,7 +7,7 @@ struct s_network_storage_bitmap_load_task;
 class c_network_storage_manifest;
 
 extern "C" void network_storage_manifest_reset(c_network_storage_manifest *manifest);
-extern "C" int network_storage_cache_handle_bitmap_load_task(s_network_storage_bitmap_load_task *task);
+extern "C" int load_image_from_buffer_callback(s_network_storage_bitmap_load_task *task);
 
 #include <xtl.h>
 #include "cseries/async_types.h"

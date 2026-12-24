@@ -651,8 +651,8 @@ extern "C" void screenshot_render_engine_preshrink_surface(float *width_scale, f
     }
 }
 
-// @address 0x2b6070 screen_postprocess_blit_scaled_surface
-extern "C" void screen_postprocess_blit_scaled_surface(long surface, long surface2, long width, long height, long shader)
+// @address 0x2b6070 screenshot_render_engine_crop_render_to_tile_size
+extern "C" void screenshot_render_engine_crop_render_to_tile_size(long surface, long surface2, long width, long height, long shader)
 {
     if (width == c_rasterizer::render_globals.width && height == c_rasterizer::render_globals.height && surface == surface2)
         return;
@@ -743,12 +743,12 @@ extern "C" bool screen_postprocess_compute_focus_range(const s_depth_of_field *d
     return enabled != 0 || has_source;
 }
 
-// @address 0x2b63a0 screen_postprocess_render_flare
-extern "C" void screen_postprocess_render_flare(const rasterizer_dx9_dynamic_geometry_screenshot_parameters *view, long x, long y)
+// @address 0x2b63a0 screenshot_render_engine_bloom_accumulate_single_tile
+extern "C" void screenshot_render_engine_bloom_accumulate_single_tile(const rasterizer_dx9_dynamic_geometry_screenshot_parameters *view, long x, long y)
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(false);
     c_rasterizer::g_HDR_alpha_blend = false;
-    screen_postprocess_blit_scaled_surface(14, 14, view->dimensions[2], view->dimensions[3], 40);
+    screenshot_render_engine_crop_render_to_tile_size(14, 14, view->dimensions[2], view->dimensions[3], 40);
     c_rasterizer::g_HDR_alpha_blend = false;
     c_screen_postprocess::apply_binary_op_ex(5, (c_rasterizer::e_surface)0, (c_rasterizer::e_surface)14,
         (c_rasterizer::e_surface)21, c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp,

@@ -477,11 +477,11 @@ static __forceinline bool network_banhammer_session_is_online(const c_network_se
     return !session->disconnected() && session->established() && session->session_class() != _network_session_class_offline;
 }
 
-// @address 0x3ea550 network_banhammer_update_banned_sessions
+// @address 0x3ea550 network_banhammer_update_live_ban
 // TU2, guessed name; network_update calls it after network_banhammer_report_on_cheaters. A signed-in, non-guest
 // controller holding ban type 8 may not stay in an online squad or group session: in the pre-game lobby (or with
 // no life cycle state) the squad session is made offline and re-created with us as host, otherwise the squad is left.
-extern "C" void network_banhammer_update_banned_sessions(void)
+extern "C" void network_banhammer_update_live_ban(void)
 {
     for (e_controller_index controller_index = _controller0; controller_index != -1; controller_index = next_controller(controller_index))
     {

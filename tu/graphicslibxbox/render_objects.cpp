@@ -2443,7 +2443,7 @@ void c_player_view::render()
             rasterizer_set_global_shader_parameter(45);
             rasterizer_set_global_shader_parameter(3);
             water_renderer_render_underwater_fog();
-            rasterizer_render_water(render_objects_tiling_enabled());
+            water_renderer_render_tessellation(render_objects_tiling_enabled());
             c_water_renderer::render_shading();
         }
         if (g_effect_render_globals->patchy_fog)

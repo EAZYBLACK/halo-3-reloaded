@@ -56,7 +56,7 @@ typedef char gui_screen_boot_betrayer_size[(sizeof(void *) != 4 || sizeof(c_gui_
 
 bool parse_griefer_name(void *this_ptr, wchar_t *buffer, long buffer_length);
 
-extern "C" bool parse_lobby_privacy(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long capacity);
 
 extern "C" const wchar_t k_boot_betrayer_griefer_tag[];
 #endif // INTERFACE_GUI_SCREENS_BOOT_BETRAYER_GUI_SCREEN_BOOT_BETRAYER_H

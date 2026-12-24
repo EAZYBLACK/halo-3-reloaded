@@ -85,7 +85,7 @@ static c_havok_component component;
 static bool locked;
 static const real_vector3d origin = {};
 static const real_vector3d *global_zero_vector3d = &origin;
-static bool objects_is_main_thread_with_lock() { return locked; }
+static bool havok_state_is_accessible() { return locked; }
 static long inl_object_get_ultimate_parent(long index) { return index; }
 static c_havok_component *objects_havok_component_get(long) { return &component; }
 static c_havok_component *havok_velocity_component_get(long) { return &component; }

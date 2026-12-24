@@ -409,8 +409,8 @@ public:
     __forceinline const phys_shape *get_child_shape_inl(int i) const { return m_child_info[i].m_proxy_shape; }
 
     virtual int get_child_shape_count() const;
-    virtual phys_shape_key get_first_key() const;
-    virtual phys_shape_key get_next_key(phys_shape_key old_key) const;
+    virtual phys_shape_key getFirstKey() const;
+    virtual phys_shape_key getNextKey(phys_shape_key old_key) const;
     virtual unsigned int get_collision_filter_info(phys_shape_key key) const;
     virtual const phys_shape *get_child_shape(phys_shape_key key, phys_shape_buffer &buffer) const;
     virtual void get_aabb_impl(const phys_transform &local_to_world, float tolerance, phys_aabb &out) const;

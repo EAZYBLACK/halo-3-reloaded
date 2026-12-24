@@ -484,7 +484,7 @@ static __forceinline bool gui_screen_scoreboard_coop_message_wanted(void)
 {
     bool result = false;
     if (game_is_playback()) {
-        long limit = saved_film_get_target_tick();
+        long limit = saved_film_manager_get_snippet_start_tick();
         if (limit != -1 && saved_film_scoreboard_playback_tick() < limit)
             result = true;
     }

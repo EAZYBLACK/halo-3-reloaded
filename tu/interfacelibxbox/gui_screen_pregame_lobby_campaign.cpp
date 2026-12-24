@@ -55,7 +55,7 @@ struct s_data_array;
 // @address 0x4dca10 ?get_lobby_header@c_gui_screen_pregame_lobby_campaign@@UAAJXZ
 // @address 0x4dca20 ?get_lobby_title@c_gui_screen_pregame_lobby_campaign@@UAAJXZ
 // @address 0x4dca50 ?initialize@c_gui_screen_pregame_lobby_campaign@@UAAXXZ
-// @address 0x4dd5d8 parse_xml_lobby_campaign_map_name
+// @address 0x4dd5d8 parse_xml_lobby_campaign_level
 // @address 0x4dd680 parse_xml_lobby_campaign_difficulty
 // @address 0x4dd710 parse_xml_lobby_campaign_insertion
 // @address 0x4dcf28 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_campaign@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -94,7 +94,7 @@ void c_gui_screen_pregame_lobby_campaign::initialize()
     set_initial_focus(_pregame_lobby_campaign_string_lobby_list, 4);
 #endif
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, parse_xml_lobby_campaign_map_name));
+            c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, parse_xml_lobby_campaign_level));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-campaign-difficulty", this, parse_xml_lobby_campaign_difficulty));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
@@ -183,7 +183,7 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
 }
 
 extern "C" {
-bool parse_xml_lobby_campaign_map_name(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_campaign_level(void *context, wchar_t *output, long capacity)
 {
     c_static_wchar_string<1024> string;
     e_campaign_id campaign_id;
@@ -359,7 +359,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
             if (player_count >= 1 && player_count <= max_coop_players &&
                 user_interface_squad_get_local_player_count() == player_count)
             {
-                global_preferences_get_mode_setup(&g_pregame_setup_manager, 0);
+                gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 0);
                 controller = user_interface_networking_get_saved_game_controller();
                 if (controller == _controller_index_none) {
                     m_saved_game_controller = _controller_index_none;

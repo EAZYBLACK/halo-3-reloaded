@@ -8,7 +8,7 @@
 // @flags /TP /O2 /Oc
 // @address 0x1201f0c g_director_globals
 // @address 0xb34 k_random_word_normalization
-// @address 0x97040c g_saved_film_playback_tick
+// @address 0x97040c g_universal_saved_film_tick
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
 // @address 0x1202038 g_beam_gpu_row_data
 // @address 0x12020cc g_observer_globals
@@ -488,11 +488,22 @@ typedef char chud_saved_film_recording_offset[(offsetof(chud_saved_film_progress
 // @address 0x140d98 chud_update_progress_timer
 extern "C" void chud_update_progress_timer(chud_saved_film_progress *timer)
 {
-    long state = g_saved_film_recording_globals.current_state;
-    if (state == 3 || state == 4 || state == 5 || state == 6 || state == 7 || state == 8 || state == 9
-        || state == 10 || state == 11 || state == 12 || state == 13 || state == 14 || state == 15) {
+    long state = saved_film_snippet_globals.current_state;
+    if (state == _saved_film_snippet_state_recording ||
+        state == _saved_film_snippet_state_recorded_and_ready ||
+        state == _saved_film_snippet_state_previewing_waiting_for_seek ||
+        state == _saved_film_snippet_state_previewing ||
+        state == _saved_film_snippet_state_commiting_invoking_title_keyboard ||
+        state == _saved_film_snippet_state_commiting_waiting_title_keyboard ||
+        state == _saved_film_snippet_state_commiting_invoking_description_keyboard ||
+        state == _saved_film_snippet_state_commiting_waiting_description_keyboard ||
+        state == _saved_film_snippet_state_commiting_initiate_creation ||
+        state == _saved_film_snippet_state_commiting_wait_for_creation ||
+        state == _saved_film_snippet_state_commiting_initiate_metadata_update ||
+        state == _saved_film_snippet_state_commiting_wait_for_metadata_update ||
+        state == _saved_film_snippet_state_resetting) {
         float duration = timer->duration;
-        float elapsed = game_time_globals->tick_length * (float)g_saved_film_recording_globals.recording_start_tick;
+        float elapsed = game_time_globals->tick_length * (float)saved_film_snippet_globals.recording_start_tick;
         timer->recording = true;
         if (duration < 0.0001f)
             timer->recording_start_theta = 0.0f;
@@ -1315,8 +1326,8 @@ static __forceinline void chud_cycle_color_set(float *color, float r, float g, f
     color[2] = b;
 }
 
-// @address 0x49ecb8 chud_compute_cycle_color
-extern "C" void chud_compute_cycle_color(float frame, float saturation, float *color)
+// @address 0x49ecb8 cortana_build_hsv_constants
+extern "C" void cortana_build_hsv_constants(float frame, float saturation, float *color)
 {
     float seconds = frame * 0.016666668f;
     int sector = (int)(float)floor((double)seconds) % 6;
@@ -1635,12 +1646,12 @@ long c_chud_update_user_data::compute_desired_widget_state(
 // @address 0x140b60 chud_get_saved_film_progress
 extern "C" void chud_get_saved_film_progress(chud_saved_film_progress *progress)
 {
-    long length = g_saved_film_work_globals.playback_length;
+    long length = saved_film_history_globals.estimated_length_in_ticks;
     // match: 0x140b60: plain peek() load swaps two registers at +0x61/+0x6d; the tick is read as a volatile long
-    long tick = const_cast<const volatile long &>(g_saved_film_playback_tick.value);
+    long tick = const_cast<const volatile long &>(g_universal_saved_film_tick.value);
     progress->duration = game_ticks_to_seconds(length);
     progress->marker_position_in_seconds = game_ticks_to_seconds(tick);
-    progress->number_of_chapters_available = saved_film_get_marker_count(g_saved_film_work_globals.entries);
+    progress->number_of_chapters_available = saved_film_history_record_manager_chapter_count(saved_film_history_globals.archive_records);
     progress->buffered_theta = 0.0f;
     for (long i = 0; i < 10; i++)
         progress->chapter_mark_theta[i] = 0.0f;
@@ -1648,13 +1659,13 @@ extern "C" void chud_get_saved_film_progress(chud_saved_film_progress *progress)
     long earliest = length;
     for (long i = 0; i < 16; i++)
     {
-        s_saved_film_work_entry *entry = &g_saved_film_work_globals.entries[i];
-        if (entry->active)
+        s_saved_film_history_archive_record *entry = &saved_film_history_globals.archive_records[i];
+        if (entry->valid)
         {
-            if (entry->flags[0])
-                *marker++ = game_ticks_to_seconds(entry->value) / progress->duration;
-            if (!entry->flags[0] && entry->value < earliest)
-                earliest = entry->value;
+            if (entry->chapter)
+                *marker++ = game_ticks_to_seconds(entry->film_tick) / progress->duration;
+            if (!entry->chapter && entry->film_tick < earliest)
+                earliest = entry->film_tick;
         }
     }
     float fraction = length > 0 ? (float)tick / (float)length : 0.0f;
@@ -3339,8 +3350,8 @@ float c_chud_update_user_data::evaluate_external_input(long input_type, long wea
 
 // match: 0x4b2908: precise blocks the 1.0f/denominator reciprocal and keeps per-component mul-then-div order
 #pragma float_control(precise, on, push)
-// @address 0x4b2908 chud_compute_projection_point
-extern "C" void chud_compute_projection_point(c_curved_hud_test *data, float first, float second, real_point2d *point)
+// @address 0x4b2908 curved_hud_test_transform_simple
+extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *data, float first, float second, real_point2d *point)
 {
     real_vector3d first_direction;
     vectors_interpolate_toward(&data->m_basis[0].xyz, &data->m_basis[1].xyz,
@@ -3503,8 +3514,8 @@ long c_chud_update_user_data::compute_actual_widget_state(
 // 0x488100
 
 
-// @address 0x49f3d0 chud_set_cinematic_shader_constants
-extern "C" void chud_set_cinematic_shader_constants(void)
+// @address 0x49f3d0 cortana_effect_set_constants
+extern "C" void cortana_effect_set_constants(void)
 {
     chud_dispose_state *cinematic = g_chud_cinematic_state;
     s_cortana_effect_definition *definition =
@@ -3573,7 +3584,7 @@ extern "C" void chud_set_cinematic_shader_constants(void)
             {
                 chud_compute_follower_value_2d((s_chud_curve_follower_2d *)reference->channels[2].address, (g_chud_cinematic_state)->ticks,
                     &position, &constants[9].point, &constants[10].point);
-                chud_compute_cycle_color(position.x, position.y, constants[11].vector.n);
+                cortana_build_hsv_constants(position.x, position.y, constants[11].vector.n);
                 enabled = 1;
             }
         }
@@ -3582,8 +3593,8 @@ extern "C" void chud_set_cinematic_shader_constants(void)
     D3DDevice_SetPixelShaderConstantFN(g_rasterizer_device, 57, constants[0].vector.n, 16, ((unsigned __int64)31) << 45);
 }
 
-// @address 0x49f8e8 chud_set_cinematic_textures
-extern "C" void chud_set_cinematic_textures(void)
+// @address 0x49f8e8 set_texture_proc_render_composite
+extern "C" void set_texture_proc_render_composite(void)
 {
     c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)67);
     c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)17);
@@ -3695,7 +3706,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     wave.j = periodic_function_evaluate(10, phase + 84.823006f) - 0.5f;
     real_rectangle2d texture_bounds;
     chud_screen_texture_bounds(&texture_bounds, &wave, &texture_scale);
-    cortana_effect_draw_quad(&bounds, &position, &up, &left, &texture_bounds, chud_set_cinematic_textures, 22);
+    cortana_effect_draw_quad(&bounds, &position, &up, &left, &texture_bounds, set_texture_proc_render_composite, 22);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)1);
 }
 
@@ -4545,7 +4556,7 @@ void chud_draw_screen(long user_index)
     if (g_chud_cinematic_state->index != -1 && chud_globals != 0 && (unsigned int)user_index <= 3
         && chud_draw_begin(user_index, real_constant_pool_one(), 1, 0) != 0 && g_chud_cinematic_state->index != -1)
     {
-        chud_set_cinematic_shader_constants();
+        cortana_effect_set_constants();
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)67, 0, 0, 0, 0);
         c_chud_cortana_effect::begin_frame();
@@ -4791,9 +4802,9 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
     {
         g_chud_draw_globals.global_first_person_theta = persistent_user_data->first_person_theta;
         c_curved_hud_test projection;
-        chud_compute_projection_point(&projection, 0.0f, 1.0f, &g_chud_projection_top_left);
-        chud_compute_projection_point(&projection, 1.0f, 0.0f, &g_chud_projection_bottom_right);
-        chud_compute_projection_point(&projection, 0.5f, 1.0f, &g_chud_projection_top_center);
+        curved_hud_test_transform_simple(&projection, 0.0f, 1.0f, &g_chud_projection_top_left);
+        curved_hud_test_transform_simple(&projection, 1.0f, 0.0f, &g_chud_projection_bottom_right);
+        curved_hud_test_transform_simple(&projection, 0.5f, 1.0f, &g_chud_projection_top_center);
         real width = g_chud_projection_bottom_right.x - g_chud_projection_top_left.x;
         real width_divisor = width < 0.0001f ? 0.0001f : width;
         g_chud_projection_normalized_scale.x = (g_chud_projection_top_center.x - g_chud_projection_top_left.x) / width_divisor;

@@ -537,8 +537,8 @@ extern "C" void rasterizer_scale_screen_vertices(rasterizer_vertex_screen *verti
     }
 }
 
-// @address 0x462a38 rasterizer_render_water
-extern "C" void rasterizer_render_water(bool enabled)
+// @address 0x462a38 water_renderer_render_tessellation
+extern "C" void water_renderer_render_tessellation(bool enabled)
 {
     if (g_water_refraction_enabled)
     {
@@ -746,8 +746,8 @@ extern "C" void rasterizer_draw_screen_facing_lens_flare(
     }
 }
 
-// @address 0x2b6750 rasterizer_setup_postprocess_pass
-extern "C" void rasterizer_setup_postprocess_pass()
+// @address 0x2b6750 screenshot_render_engine_initialize_render_display
+extern "C" void screenshot_render_engine_initialize_render_display()
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     real_vector4d constants;
@@ -769,9 +769,9 @@ extern "C" void rasterizer_setup_postprocess_pass()
 
 class c_camera_fx_values;
 
-// @address 0x2b6688 rasterizer_render_tiled_grid
+// @address 0x2b6688 screenshot_render_engine_calculate_bloom
 // match: 0x2b6688: pointer __restrict qualifier prevents alias reload
-extern "C" void rasterizer_render_tiled_grid(rasterizer_dx9_dynamic_geometry_screenshot_parameters * __restrict parameters)
+extern "C" void screenshot_render_engine_calculate_bloom(rasterizer_dx9_dynamic_geometry_screenshot_parameters * __restrict parameters)
 {
     volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
     bool saved_tiling_flag = tiling->include_ui;
@@ -789,8 +789,8 @@ extern "C" void rasterizer_render_tiled_grid(rasterizer_dx9_dynamic_geometry_scr
                 do
                 {
                     screenshot_render_engine_build_camera_view(parameters, column, row);
-                    rasterizer_resolve_accumulation_targets(parameters);
-                    screen_postprocess_render_flare(parameters, column, row);
+                    screenshot_render_engine_render_single_tile(parameters);
+                    screenshot_render_engine_bloom_accumulate_single_tile(parameters, column, row);
                     column_count = parameters->dimensions[4];
                     column = column + 1;
                 } while (column < column_count);
@@ -815,7 +815,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_
     for (long pass = 0; pass < tiling->pass_count; pass++)
     {
         if (tiling->composite_tiles)
-            rasterizer_setup_postprocess_pass();
+            screenshot_render_engine_initialize_render_display();
         for (long row = 0; row < screenshot->dimensions[5]; row++)
         {
             for (long column = 0; column < screenshot->dimensions[4]; column++)
@@ -828,7 +828,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_
                 }
                 if (tile_ready)
                 {
-                    rasterizer_resolve_accumulation_targets(screenshot);
+                    screenshot_render_engine_render_single_tile(screenshot);
                 }
                 else
                 {
@@ -848,7 +848,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_
                 }
                 screenshot_render_engine_composite_single_tile(screenshot, column, row);
                 if (tiling->composite_tiles)
-                    rasterizer_composite_tile(screenshot, column, row);
+                    screenshot_render_engine_copy_composited_tile_to_display(screenshot, column, row);
                 if (tiling->end_callback != 0)
                     tiling->end_callback(column, row,
                         screenshot->dimensions[2], screenshot->dimensions[3], screenshot->dimensions[0], screenshot->dimensions[1],
@@ -858,8 +858,8 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_
     }
 }
 
-// @address 0x2b6890 rasterizer_composite_tile
-extern "C" void rasterizer_composite_tile(const void *parameters, long column, long row)
+// @address 0x2b6890 screenshot_render_engine_copy_composited_tile_to_display
+extern "C" void screenshot_render_engine_copy_composited_tile_to_display(const void *parameters, long column, long row)
 {
     const rasterizer_dx9_dynamic_geometry_screenshot_parameters *screenshot = (const rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters;
     const rasterizer_dx9_dynamic_geometry_screenshot_parameters *const *screenshot_reference = &screenshot;
@@ -869,7 +869,7 @@ extern "C" void rasterizer_composite_tile(const void *parameters, long column, l
     tint.i = tint.j = tint.k = g_rasterizer_tiling_globals.skip_postprocess ? 0.0f : 1.0f;
     tint.l = g_rasterizer_tiling_alpha;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, tint.n, 1);
-    screen_postprocess_blit_scaled_surface(source, 11, screenshot->dimensions[2], screenshot->dimensions[3], 38);
+    screenshot_render_engine_crop_render_to_tile_size(source, 11, screenshot->dimensions[2], screenshot->dimensions[3], 38);
 
     float width = (float)(*screenshot_reference)->dimensions[2];
     float height = (float)(*screenshot_reference)->dimensions[3];
@@ -950,7 +950,7 @@ extern "C" void rasterizer_export_screenshot_tile(
     constant_one.n[3] = 1.0f;
     constant_one.n[0] = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, constant_one.n, 1);
-    screen_postprocess_blit_scaled_surface(surface, 10, tile_width, tile_height, 38);
+    screenshot_render_engine_crop_render_to_tile_size(surface, 10, tile_width, tile_height, 38);
     float width_scale = (float)tile_width;
     float height_scale = (float)tile_height;
     screenshot_render_engine_preshrink_surface(&width_scale, &height_scale,
@@ -1295,7 +1295,7 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
         && g_rasterizer_tiling_globals.screenshot_active && !g_rasterizer_tiling_globals.disabled)
     {
         parameters->active = false;
-        if (main_screenshot_compute_tile_layout((s_screenshot_options *)parameters))
+        if (screenshot_render_engine_init_tiling_settings((s_screenshot_options *)parameters))
         {
             bool saved_render_flag = g_cinematic_letterbox_enabled;
             g_cinematic_letterbox_enabled = false;
@@ -1334,7 +1334,7 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
             if (!g_rasterizer_tiling_globals.render_bloom && !g_rasterizer_tiling_globals.render_flares)
                 screenshot_render_engine_init_bloom_accumulate(0xff000000);
             else
-                rasterizer_render_tiled_grid((rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters);
+                screenshot_render_engine_calculate_bloom((rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters);
             rasterizer_psuedo_dynamic_screen_quad_draw((const rasterizer_dynamic_screen_geometry_parameters *)parameters);
             long volatile *fence_destination = g_rasterizer_tiling_globals.fence_destination;
             if (fence_destination)

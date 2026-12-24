@@ -4,7 +4,7 @@
 extern "C" {
 bool screenshot_render_engine_build_camera_view(const void *, long, long);
 void screenshot_render_engine_composite_single_tile(const void *, long, long);
-void screen_postprocess_render_flare(const void *, long, long);
+void screenshot_render_engine_bloom_accumulate_single_tile(const void *, long, long);
 }
 
 #endif

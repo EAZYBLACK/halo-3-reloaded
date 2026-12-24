@@ -54,7 +54,7 @@ private:
 typedef char pregame_lobby_theater_size[(sizeof(void *) != 4 || sizeof(c_gui_screen_pregame_lobby_theater) == 0x1a98) ? 1 : -1];
 
 extern "C" bool parse_xml_lobby_theater_film(void *context, wchar_t *output, long capacity);
-extern "C" bool gui_screen_pregame_lobby_theater_get_map_name(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_theater_game(void *context, wchar_t *output, long capacity);
 extern "C" bool parse_xml_lobby_theater_film_length(void *context, wchar_t *output, long capacity);
 
 extern "C" const wchar_t k_theater_film_name_tag[];

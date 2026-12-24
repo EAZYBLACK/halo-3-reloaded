@@ -1,6 +1,6 @@
 // blamlibxbox/havok_shapes.obj: from the records 0x1045f8 0x1048c8 0x1058a0 0x106610 0x1b65a8 0x1c1270 0x25ef50 0x25efa8 0x25f028 0x25f038 0x25f450 0x25f460 0x25f698 0x25f6a0 0x25f6e0 0x25f738 0x25f7f8 0x25f860 0x25f908 0x25fad0 0x25fb08 0x25fce8 0x25fe38 0x25feb0 0x25fec8 0x25ff40 0x25ffd0 0x260138 0x260348 0x4fd610 0x5058f0 0x505910
-// @address 0x270ae0 ?get_first_key@c_collision_geometry_shape@@UBAIXZ
-// @address 0x270b20 ?get_next_key@c_collision_geometry_shape@@UBAII@Z
+// @address 0x270ae0 ?getFirstKey@c_collision_geometry_shape@@UBAIXZ
+// @address 0x270b20 ?getNextKey@c_collision_geometry_shape@@UBAII@Z
 // @address 0x2712f0 ?get_aabb_impl@c_environment_surface_shape@@UBAXABVphys_transform@@MAAVphys_aabb@@@Z
 // @address 0x271308 ?get_child_shape_count@c_environment_surface_shape@@UBAHXZ
 #include "scenario/scenario_tag.h"
@@ -116,7 +116,7 @@ int c_collision_geometry_shape::get_child_shape_count() const
     return get_bsp_surface_count(m_bsp);
 }
 
-unsigned int c_collision_geometry_shape::get_first_key() const
+unsigned int c_collision_geometry_shape::getFirstKey() const
 {
     if (get_child_shape_count() > 0) {
         return 0;
@@ -125,7 +125,7 @@ unsigned int c_collision_geometry_shape::get_first_key() const
     }
 }
 
-unsigned int c_collision_geometry_shape::get_next_key(unsigned int old_key) const
+unsigned int c_collision_geometry_shape::getNextKey(unsigned int old_key) const
 {
     if (old_key != (unsigned int)-1 && old_key < (unsigned int)(get_child_shape_count() - 1)) {
         return old_key + 1;
@@ -210,8 +210,8 @@ static __forceinline collision_bsp *havok_shapes25ffd0_collision_bsp_get(s_struc
     return havok_shapes25ffd0_resources_get(resource)->collision_bsp;
 }
 }
-// @address 0x271410 ?get_first_key@c_environment_surface_shape@@UBAIXZ
-unsigned int c_environment_surface_shape::get_first_key() const
+// @address 0x271410 ?getFirstKey@c_environment_surface_shape@@UBAIXZ
+unsigned int c_environment_surface_shape::getFirstKey() const
 {
     unsigned int result = (unsigned int)-1;
     long bsp_index = m_structure_bsp_index;
@@ -353,7 +353,7 @@ void c_collision_geometry_shape::get_aabb_impl(const phys_transform &transform, 
 int c_environment_surface_shape::get_child_shape_count() const
 {
     int count = 0;
-    for (unsigned int key = get_first_key(); key != (unsigned int)-1; key = get_next_key(key)) {
+    for (unsigned int key = getFirstKey(); key != (unsigned int)-1; key = getNextKey(key)) {
         count++;
     }
     return count;
@@ -740,8 +740,8 @@ phys_bool c_collision_surface_shape::trace_ray_impl(const phys_ray_input &input,
 #pragma optimize("c", off)
 
 
-// @address 0x271578 ?get_next_key@c_environment_surface_shape@@UBAII@Z
-unsigned int c_environment_surface_shape::get_next_key(unsigned int old_key) const
+// @address 0x271578 ?getNextKey@c_environment_surface_shape@@UBAII@Z
+unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
 {
     structure_bsp *structure = global_structure_bsp_get(m_structure_bsp_index);
 

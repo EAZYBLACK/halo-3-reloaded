@@ -6,7 +6,7 @@
 
 // Functions defined in tu/interfacelibxbox/gui_screen_pregame_lobby_multiplayer.cpp.
 
-extern "C" bool parse_xml_pregame_map_name(void *context, wchar_t *buffer, unsigned long size);
+extern "C" bool parse_xml_lobby_multiplayer_game(void *context, wchar_t *buffer, unsigned long size);
 
 class c_gui_screen_pregame_lobby_multiplayer : public c_gui_screen_pregame_lobby
 {

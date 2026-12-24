@@ -137,10 +137,10 @@ extern "C" void cache_file_tag_resource_sort_heap_by_key(s_cache_file_tag_resour
     s_cache_file_tag_resource_relocation *last, s_cache_file_tag_resource_sort_key_predicate predicate);
 extern "C" void cache_file_tag_resource_sort_adjust_heap_by_key(s_cache_file_tag_resource_relocation *first, long hole, long bottom,
     s_cache_file_tag_resource_relocation value, s_cache_file_tag_resource_sort_key_predicate predicate);
-extern "C" void cache_file_tag_resource_update_relocation_window(
+extern "C" void cache_file_resource_rollover_table_handle_resize(
     s_cache_file_tag_resource_relocation_list *list, c_basic_buffer<void> old_buffer, c_basic_buffer<void> buffer);
 extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_resource_page_table *table, long handle);
-extern "C" bool cached_map_file_exists(const char *path);
+extern "C" bool cache_file_is_ready(const char *path);
 extern "C" bool tag_resource_page_table_prefetching_is_idle(c_tag_resource_page_table *page_table);
 extern "C" void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size,
     c_basic_buffer<void> buffer, c_sound_cache_hash_source *source, bool hash_enabled);

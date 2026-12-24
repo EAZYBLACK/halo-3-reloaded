@@ -1431,7 +1431,7 @@ void c_gui_screen_game_options::update_save_operation()
             e_controller_index controller = (e_controller_index)this->m_asynchronous_operation_controller;
             c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(controller);
             long index = gui_screen_game_options_synchronized_read((const c_synchronized_long *)content_item);
-            content_catalogue_close_item(catalogue, index, false);
+            content_catalogue_content_item_unmount(catalogue, index, false);
             __lwsync();
             _InterlockedExchange(content_item, -1);
         }
@@ -1472,7 +1472,7 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
         record.game_engine_index = m_original_variant.m_game_engine_index;
 
         s_gui_selected_items_block metadata;
-        gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)(&record));
+        ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)(&record));
         bool is_new = content_catalogue_content_item_is_new(catalogue, content_item_index);
         bool corrupt = content_catalogue_content_item_is_corrupt(catalogue, content_item_index);
         s_file_reference file;
@@ -1650,7 +1650,7 @@ static __forceinline void gui_screen_game_options_set_variant_author(c_gui_scree
     metadata.author_is_online = ((const c_controller_interface *)controller)->is_signed_in_to_live();
     c_game_engine_base_variant *base = (c_game_engine_base_variant *)screen->m_original_variant.get_active_variant();
     base->set_built_in(false);
-    game_engine_variant_set_metadata((s_game_engine_base_variant_metadata_view *)base, &metadata);
+    game_engine_base_variant_set_metadata((s_game_engine_base_variant_metadata_view *)base, &metadata);
 }
 
 // @address 0x4ed700 ?handle_list_item_chosen@c_gui_screen_game_options@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -1986,9 +1986,9 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_asynchronous_operation_controller);
                 if (content_catalogue_has_storage_device(catalogue)
                     &&((c_start_menu_game_editor *)catalogue)->load_progress_ui((e_controller_index)m_variant_content_item.peek(), &progress_file)
-                    && content_catalogue_item_metadata_matches(catalogue, m_variant_content_item.peek(), &packed_metadata))
+                    && content_catalogue_content_item_get_saved_game_metadata(catalogue, m_variant_content_item.peek(), &packed_metadata))
                 {
-                    gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&content_metadata),
+                    ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&content_metadata),
                         (const s_saved_game_item_metadata_packed *)((const s_saved_game_item_metadata *)&packed_metadata));
                     c_gui_game_variant_selected_item selected_item(&content_metadata, static_cast<e_gui_selected_item_location>(1),
                         m_asynchronous_operation_controller, &progress_file, -1, -1, false, true);
@@ -2024,7 +2024,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
         if (m_variant_content_item.peek() != -1)
         {
             c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_asynchronous_operation_controller);
-            content_catalogue_close_item(catalogue, m_variant_content_item.peek(), false);
+            content_catalogue_content_item_unmount(catalogue, m_variant_content_item.peek(), false);
             __lwsync();
             _InterlockedExchange((long *)&m_variant_content_item, -1);
         }
@@ -2139,7 +2139,7 @@ void c_gui_screen_game_options::update_rename_operation()
         if (m_variant_content_item.peek() != -1)
         {
             c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_asynchronous_operation_controller);
-            content_catalogue_close_item(catalogue, m_variant_content_item.peek(), false);
+            content_catalogue_content_item_unmount(catalogue, m_variant_content_item.peek(), false);
             __lwsync();
             _InterlockedExchange((long *)&m_variant_content_item, -1);
         }

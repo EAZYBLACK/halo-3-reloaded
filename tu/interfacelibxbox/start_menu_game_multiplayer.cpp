@@ -216,7 +216,7 @@ void c_start_menu_game_multiplayer::update(unsigned long current_milliseconds)
         if (network_life_cycle_session_get_map((e_campaign_id *)&a, (e_map_id *)&b) && variant)
         {
             data->clear_disabled_elements();
-            mask = game_engine_get_active_team_mask();
+            mask = game_engine_get_available_teams();
             for (element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))
             {
                 if (data->get_integer_value(element, 266, &b) && ((1 << b) & mask) == 0)
@@ -623,7 +623,7 @@ void c_start_menu_game_multiplayer::initialize()
             c_magic_string_game_tag_parser(k_magic_string_hopper_name, this, parse_game_type));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(k_magic_string_hopper_description, this, parse_game_description));
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
     ustrnzcpy_inline(m_hopper_name, L"", 32);
     ustrnzcpy_inline(m_hopper_description, L"", 256);
     if (((long)::network_life_cycle_squad_session_get_ui_game_mode()) == 1 && hopper != 0xffff)

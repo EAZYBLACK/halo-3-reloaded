@@ -118,7 +118,7 @@ tu/blamlibxbox/c_storage_device.cpp	131	c_storage_device::get_device_data	Storag
 tu/blamlibxbox/cache_file_bulk_reader.cpp	705	cache_file_bulk_reader_update_hash	Bulk cache integrity tracking
 tu/blamlibxbox/cache_file_tag_resource_runtime.cpp	2192	cache_file_tag_resource_runtime_manager_initialize	Runtime resource setup
 tu/blamlibxbox/cache_files.cpp	377	tag_group_get_ancestor_depth	Tag group hierarchy
-tu/blamlibxbox/cache_files_windows.cpp	995	cache_files_windows_initialize	Windows cache initialisation
+tu/blamlibxbox/cache_files_windows.cpp	995	cache_files_initialize	Windows cache initialisation
 tu/blamlibxbox/camera.cpp	24	camera_responding_gate	Camera response gate
 tu/blamlibxbox/camera_scripting.cpp	405	c_scripted_camera::update	Scripted camera movement
 tu/blamlibxbox/campaign_metagame.cpp	148	campaign_metagame_initialize	Campaign scoring setup
@@ -165,7 +165,7 @@ tu/blamlibxbox/draw_string.cpp	239	c_draw_string::compute_utf32_string_bounds	Te
 tu/blamlibxbox/editor_director.cpp	70	c_editor_director::update	Editor camera control
 tu/blamlibxbox/effects.cpp	2353	effects_handle_deleted_object	Effect cleanup on deletion
 tu/blamlibxbox/facial_animation_channel.cpp	400	c_facial_animation_channel::update	Facial animation
-tu/blamlibxbox/files.cpp	129	file_initialize_save_directory	Save directory setup
+tu/blamlibxbox/files.cpp	129	autosave_queue_initialize	Save directory setup
 tu/blamlibxbox/files_windows.cpp	496	file_location_get_full_path	File path resolution
 tu/blamlibxbox/first_person_camera.cpp	214	c_first_person_camera::update	First person camera movement
 tu/blamlibxbox/flying_camera.cpp	123	c_flying_camera::get_type	Flying camera type
@@ -232,7 +232,7 @@ tu/blamlibxbox/game_sound_transmission.cpp	104	compute_structure_obstruction	Sou
 tu/blamlibxbox/game_statborg.cpp	356	c_game_statborg::apply_statborg_update	Applying match statistics
 tu/blamlibxbox/game_state.cpp	974	game_state_update_async_save	Async save progress
 tu/blamlibxbox/game_state_procs.cpp	167	optional_cache_initialize	Spare memory lent to file copying, films, screenshots and checkpoints
-tu/blamlibxbox/game_state_xenon.cpp	102	game_state_xenon_try_and_get_data	Console state data retrieval
+tu/blamlibxbox/game_state_xenon.cpp	102	cache_file_try_to_get_shared_resource_usage	Console state data retrieval
 tu/blamlibxbox/game_time.cpp	336	game_time_update_paused_flags	Pause state
 tu/blamlibxbox/geometry_sampling.cpp	542	geometry_sampler_sample_one_air_probe	Lightmap probe lookup
 tu/blamlibxbox/hashtable.cpp	70	hash_table_find_internal	Hash table search
@@ -298,7 +298,7 @@ tu/blamlibxbox/particle_definitions.cpp	56	particle_emitter_render	Emitter rende
 tu/blamlibxbox/particle_emitter.cpp	688	particle_emitter_frame_advance	Particle simulation
 tu/blamlibxbox/particle_location.cpp	112	particle_location_pulse	Particle location
 tu/blamlibxbox/particle_movement_definitions.cpp	85	animation_fullframe_get_scale	Particle animation scale
-tu/blamlibxbox/particle_states.cpp	140	particle_state_list_get_state_values	Particle state lookup
+tu/blamlibxbox/particle_states.cpp	140	particle_set_scales	Particle state lookup
 tu/blamlibxbox/particle_system.cpp	171	c_particle_system::create	Particle system creation
 tu/blamlibxbox/particle_system_definitions.cpp	73	c_particle_emitter_definition::initialize_particle	Emitter particle initialisation
 tu/blamlibxbox/periodic_functions.cpp	1347	transition_function_evaluate	Transition curves
@@ -332,7 +332,7 @@ tu/blamlibxbox/runtime_state.cpp	49	runtime_state_initialize_for_new_map	Marking
 tu/blamlibxbox/s3tc.cpp	66	HaloS3TC::DecodeBlockRGB__single_pixel	Decoding compressed texture pixels
 tu/blamlibxbox/saved_film.cpp	956	saved_film_manager_has_pending_global_state_change	Pending film updates
 tu/blamlibxbox/saved_film_director.cpp	41	c_saved_film_director::update	Theater camera direction
-tu/blamlibxbox/saved_film_snippet.cpp	42	saved_film_snippet_handle_message	Film clip messages
+tu/blamlibxbox/saved_film_snippet.cpp	42	saved_film_manager_notify_reverted_gamestate_loaded	Film clip messages
 tu/blamlibxbox/saved_game_files.cpp	425	saved_game_files_initialize	Saved game file setup
 tu/blamlibxbox/scenario.cpp	398	scenario_zone_set_get_data	Zone set data
 tu/blamlibxbox/scenario_definitions.cpp	12	scenario_zone_set_structure_bsp_cluster_visible_sky_index_get	Visible sky for a cluster
@@ -454,7 +454,7 @@ tu/graphicslibxbox/render_method_definitions.cpp	35	s_render_method_postprocess_
 tu/graphicslibxbox/render_method_submit.cpp	336	render_method_submit_valid	Render submission validity
 tu/graphicslibxbox/render_objects.cpp	1272	player_view_queue_patchy_fog	Submitting patchy fog
 tu/graphicslibxbox/render_objects_static_lighting.cpp	180	render_object_is_first_person	First person lighting classification
-tu/graphicslibxbox/render_occlusions.cpp	53	render_occlusions_setup_depth_target	Occlusion depth target
+tu/graphicslibxbox/render_occlusions.cpp	53	rasterizer_setup_targets_shadow_generate	Occlusion depth target
 tu/graphicslibxbox/render_patchy_fog.cpp	263	c_patchy_fog::render_patchy_fog	Drawing patchy fog
 tu/graphicslibxbox/render_player_view.cpp	422	camera_fx_values_get_render_exposure	Player view exposure
 tu/graphicslibxbox/render_sprite.cpp	199	build_sprite	Sprite construction
@@ -520,7 +520,7 @@ tu/hkcollide/hkGskfAgent.cpp	146	phys_simplex_agent::process_collision	Simplex c
 tu/hkcollide/hkHeightFieldAgent.cpp	79	phys_heightfield_agent::get_penetrations	Heightfield overlap
 tu/hkcollide/hkIterativeLinearCastAgent.cpp	29	phys_iterative_linear_cast_agent::sweep_cast	Iterative swept collision
 tu/hkcollide/hkListAgent.cpp	114	phys_list_agent::get_penetrations	Shape list overlap
-tu/hkcollide/hkListShape.cpp	37	phys_list_shape::get_next_key	Enumerating child shapes
+tu/hkcollide/hkListShape.cpp	37	phys_list_shape::getNextKey	Enumerating child shapes
 tu/hkcollide/hkMeshWeldingUtility.cpp	35	phys_mesh_edge_weld_util::build_singular_vertices	Mesh welding vertices
 tu/hkcollide/hkMoppAgent.cpp	96	phys_bvh_tree_agent::create_bvh_bvh_agent	Tree pair collision setup
 tu/hkcollide/hkMoppBvTreeShape.cpp	80	fixup_loaded_bvh_tree_shape	Restoring tree shapes
@@ -726,14 +726,14 @@ tu/interfacelibxbox/closed_caption.cpp	30	draw_string_get_line_height	Caption li
 tu/interfacelibxbox/first_person_weapons.cpp	454	first_person_weapon_start_interpolation	First person weapon interpolation
 tu/interfacelibxbox/gui_animation.cpp	60	gui_real_rectangle2d::transform_real_point3d	UI animation transforms
 tu/interfacelibxbox/gui_custom_bitmap_storage.cpp	165	screenshots_handler_acquire	Custom bitmap storage
-tu/interfacelibxbox/gui_custom_bitmap_storage_xenon.cpp	203	gui_custom_bitmap_storage_decode_image	Decoding a custom image
+tu/interfacelibxbox/gui_custom_bitmap_storage_xenon.cpp	203	gui_custom_bitmap_storage_item_load_from_file_or_buffer	Decoding a custom image
 tu/interfacelibxbox/gui_custom_bitmap_widget.cpp	334	c_gui_custom_bitmap_widget::update	Custom bitmap updates
 tu/interfacelibxbox/gui_game_browser.cpp	782	c_gui_game_browser::initialize	Game browser setup
 tu/interfacelibxbox/gui_game_browser_search_criteria.cpp	20	c_gui_model_widget::get_camera_settings_block	Browser model selection
 tu/interfacelibxbox/gui_game_details.cpp	513	c_gui_game_details::initialize	Game details screen
 tu/interfacelibxbox/gui_location_manager.cpp	161	c_gui_location_manager::update	Menu location updates
 tu/interfacelibxbox/gui_player_select_screen_widget.cpp	2187	c_gui_player_select_screen_widget::update	Player selection
-tu/interfacelibxbox/gui_pregame_setup_manager.cpp	776	gui_pregame_setup_manager_get_film_map_title	Film map title
+tu/interfacelibxbox/gui_pregame_setup_manager.cpp	776	parse_xml_lobby_theater_map	Film map title
 tu/interfacelibxbox/gui_roster_data.cpp	306	c_gui_roster_data::get_text_value	Roster text
 tu/interfacelibxbox/gui_roster_list_widget.cpp	65	c_gui_roster_list_widget::update	Roster list updates
 tu/interfacelibxbox/gui_screen_alert.cpp	31	c_gui_alert_screen_widget::update	Alert screen
@@ -930,7 +930,7 @@ tu/networkinglibxbox/replication_entity_manager_view.cpp	320	c_replication_entit
 tu/networkinglibxbox/replication_event_manager.cpp	30	c_replication_event_manager::send_event	Sending replication events
 tu/networkinglibxbox/replication_event_manager_view.cpp	114	c_replication_event_manager_view::build_outgoing_requests	Outgoing event requests
 tu/networkinglibxbox/replication_scheduler.cpp	334	replication_scheduler_sort_requests	Prioritising replication requests
-tu/networkinglibxbox/simulation.cpp	881	simulation_film_read_updates	Reading film updates
+tu/networkinglibxbox/simulation.cpp	881	simulation_film_retrieve_updates	Reading film updates
 tu/networkinglibxbox/simulation_actors.cpp	26	c_simulation_actor::generate_control	Generating actor control
 tu/networkinglibxbox/simulation_encoding.cpp	656	simulation_encoding_get_world_bounds	Simulation world bounds
 tu/networkinglibxbox/simulation_entity_database.cpp	130	c_simulation_entity_database::entity_create	Entity creation

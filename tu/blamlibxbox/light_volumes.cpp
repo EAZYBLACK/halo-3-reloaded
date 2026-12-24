@@ -118,8 +118,8 @@ void c_beam_system::initialize_for_map()
     data_make_valid((s_data_array *)g_beam_gpu_row_data);
 }
 
-// @address 0x2cc550 beam_system_new
-extern "C" long beam_system_new(unsigned char type, long effect_index, long handle, unsigned char pad8, long pad_a, long unused, unsigned char pad_1a)
+// @address 0x2cc550 beam_system_create
+extern "C" long beam_system_create(unsigned char type, long effect_index, long handle, unsigned char pad8, long pad_a, long unused, unsigned char pad_1a)
 {
     long index = -1;
     if (((s_data_array *)g_beam_system_data)->actual_count + 1 <= g_effect_budget_limits->table->blocks[5].limits[type].budget)
@@ -306,8 +306,8 @@ void c_beam_system::frame_advance(float dt)
     set_ever_frame_advanced(true);
 }
 
-// @address 0x2cc8c0 beam_system_render
-extern "C" void beam_system_render(c_beam_system *system, long user_index, long pass)
+// @address 0x2cc8c0 beam_system_submit
+extern "C" void beam_system_submit(c_beam_system *system, long user_index, long pass)
 {
     bool visible = true;
     long mode = system->m_camera_mode;

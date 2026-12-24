@@ -216,7 +216,7 @@ void player_control_initialize_for_new_map()
     player_control_globals->input_released_flags = 0;
     g_player_control_globals_deterministic->action_test_flags = 0;
     for (long input_user_index = 0; input_user_index < 4; input_user_index++) {
-        player_control_set_user_unit(input_user_index, -1);
+        player_control_input_set_unit_index(input_user_index, -1);
         if (input_user_index != -1) {
             s_player_control_globals *globals = player_control_globals;
             s_player_control_state *state = &globals->states[input_user_index];
@@ -477,8 +477,8 @@ template<> void t_restricted_allocation_manager<3,
 
 // @address 0xb1750 ?player_action_clear@@YAXPAUplayer_action@@@Z
 
-// @address 0x225d78 player_control_set_user_unit
-extern "C" void player_control_set_user_unit(long input_user_index, long unit_index)
+// @address 0x225d78 player_control_input_set_unit_index
+extern "C" void player_control_input_set_unit_index(long input_user_index, long unit_index)
 {
     if (input_user_index != -1) {
         s_player_control_globals *globals = player_control_globals;
@@ -768,8 +768,8 @@ extern "C" void player_control_copy_state_from_unit(long unit_index, control *ac
     action->zoom = unit->unit.desired_zoom_level;
 }
 
-// @address 0x227800 player_control_update_state_actions
-extern "C" void player_control_update_state_actions(long user_index)
+// @address 0x227800 player_control_propagate_output
+extern "C" void player_control_propagate_output(long user_index)
 {
     s_player_control_user_state *user = &player_control_globals->users[user_index];
     if (user->unit_index != -1) {
@@ -1693,7 +1693,7 @@ void player_control_update(float world_seconds_elapsed, float game_seconds_elaps
             if (campaign_bot_user(user_index))
                 campaign_bot_action(user_index, player_index, action);
 #endif
-            player_control_update_state_actions(user_index);
+            player_control_propagate_output(user_index);
             user_mask |= 1 << user_index;
         }
     }

@@ -26,7 +26,7 @@ extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widg
 
 extern "C" {
 extern const wchar_t k_focused_item_tag_text[];
-bool gui_screen_widget_get_focused_item_text(void *context, wchar_t *buffer, long buffer_length);
+bool parse_xml_display_setting_description(void *context, wchar_t *buffer, long buffer_length);
 int global_preferences_get_subtitle_setting(c_player_profile_interface *profile);
 int global_preferences_get_brightness_setting(void);
 }

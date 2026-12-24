@@ -10,7 +10,7 @@
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x9907c0 g_optional_cache_globals
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 // @address 0x76b844 g_runtime_state_allocation
 // @address 0x96afd8 main_globals
 // @address 0x8c3f05 g_utility_drive_mounted
@@ -531,8 +531,8 @@ s_game_state_pending_request g_game_state_pending_request;
 
 
 
-// @address 0x1ab8e0 game_state_write_scratch_file
-extern "C" void game_state_write_scratch_file(const char *name)
+// @address 0x1ab8e0 game_state_save_core
+extern "C" void game_state_save_core(const char *name)
 {
     long mode = 0;
     long authoritative = true;
@@ -844,8 +844,8 @@ extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_ga
 }
 
 
-// @address 0x1ac540 game_state_load_from_compressed_buffer
-extern "C" unsigned char game_state_load_from_compressed_buffer(s_game_state_compressed_buffer *state, int p1, int p2, int p3)
+// @address 0x1ac540 game_state_compressor_game_state_decompress_buffer
+extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_game_state_compressed_buffer *state, int p1, int p2, int p3)
 {
     bool loaded = false;
     s_game_state_header *header = (s_game_state_header *)state->compressed_buffer->header_copy;
@@ -879,12 +879,12 @@ extern "C" unsigned char game_state_load_from_compressed_buffer(s_game_state_com
         if (game && game->in_progress && !game->initializing && game->map_active)
             in_progress = true;
         if (in_progress && game_is_playback() && game->options.game_mode == 2)
-            saved_film_update_state_checkpoint();
+            saved_film_history_notify_initial_gamestate_loaded();
         tls_game_globals()->options.game_playback = (short)saved_state;
         tls_game_globals()->options.record_saved_film = false;
         restricted_region_handle_gamestate_load();
         game_state_call_after_load_procs(0);
-        game_state_handle_coop_load();
+        saved_film_manager_notify_gamestate_decompression_after_load_procs();
           }
           else
             state->status = 8;
@@ -1412,8 +1412,8 @@ static __forceinline bool game_state_user_is_active(long user)
         result = player_mapping_globals->output_user_player_mapping[user] + 1 != 0;
     return result;
 }
-// @address 0x1f2340 game_state_handle_coop_load
-extern "C" void game_state_handle_coop_load(void)
+// @address 0x1f2340 saved_film_manager_notify_gamestate_decompression_after_load_procs
+extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_procs(void)
 {
     game_globals_storage *game_globals = tls_game_globals();
     if (game_in_progress_inline() && game_is_playback()) {
@@ -1423,7 +1423,7 @@ extern "C" void game_state_handle_coop_load(void)
         if (game_is_playback())
             players_rebuild_user_mapping(1);
         ::tag_resources_unlock_game(lock);
-        memset(&g_saved_film_timer_globals.authored_camera_users, 0, sizeof(g_saved_film_timer_globals.authored_camera_users));
+        memset(&saved_film_manager_globals.authored_cam_set_for_user, 0, sizeof(saved_film_manager_globals.authored_cam_set_for_user));
         for (long user = 0; user < 4; user++) {
             if (!game_state_user_is_active(user))
                 continue;
@@ -1736,8 +1736,8 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 #endif
         if (loaded)
         {
-            if (g_saved_film_timer_globals.film.get_mode() == 1)
-                saved_film_notify_game_state_load();
+            if (saved_film_manager_globals.saved_film.get_mode() == 1)
+                saved_film_manager_notify_gamestate_load();
             game_state_save();
             game_state_globals.loaded_from_persistent_storage = true;
         }

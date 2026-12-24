@@ -11,8 +11,8 @@ class phys_shape_container {
 public:
     virtual __forceinline ~phys_shape_container() {}
     virtual int get_child_shape_count() const;
-    virtual phys_shape_key get_first_key() const = 0;
-    virtual phys_shape_key get_next_key(phys_shape_key old_key) const = 0;
+    virtual phys_shape_key getFirstKey() const = 0;
+    virtual phys_shape_key getNextKey(phys_shape_key old_key) const = 0;
     virtual unsigned int get_collision_filter_info(phys_shape_key key) const;
     virtual const phys_shape *get_child_shape(phys_shape_key key, phys_shape_buffer &buffer) const = 0;
     // March 0x827e9c78; collections can disable welding in their override.
@@ -31,8 +31,8 @@ public:
     __forceinline phys_single_shape_container(phys_fixup_tag) {}
     virtual ~phys_single_shape_container();
     virtual int get_child_shape_count() const { return 1; }
-    virtual phys_shape_key get_first_key() const { return 0; }
-    virtual phys_shape_key get_next_key(phys_shape_key) const { return PHYS_INVALID_SHAPE_KEY; }
+    virtual phys_shape_key getFirstKey() const { return 0; }
+    virtual phys_shape_key getNextKey(phys_shape_key) const { return PHYS_INVALID_SHAPE_KEY; }
     virtual const phys_shape *get_child_shape(phys_shape_key key, phys_shape_buffer &buffer) const;
 
     __forceinline const phys_shape *get_single_child() const { return m_single_child_shape; }

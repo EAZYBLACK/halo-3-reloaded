@@ -14,8 +14,8 @@ struct particle_block_strip_owner;
 struct s_gpu_constant_table_base;
 
 
-extern "C" void particle_emitter_gpu_destroy_row(long block_index, bool delete_following);
-extern "C" long light_volume_gpu_new(unsigned char type, long instance_index);
+extern "C" void particle_emitter_gpu_row_destroy(long block_index, bool delete_following);
+extern "C" long light_volume_gpu_create(unsigned char type, long instance_index);
 extern "C" void contrail_gpu_row_destroy(long block_index, bool delete_following);
 void __tls_set_g_light_volume_row_gpu_allocator(void *address);
 extern "C" void light_volume_gpu_initialize_shaders(void);

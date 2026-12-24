@@ -480,8 +480,8 @@ static __forceinline bool pregame_setup_controller_in_use(const c_controller_int
 // XDK C++03 unions cannot contain game_options or c_game_variant constructors.
 // These overlapping buffers are filled by the storage and setup APIs.
 
-// @address 0x4ba4e8 gui_pregame_setup_manager_apply_pending_setup
-extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup)
+// @address 0x4ba4e8 gui_pregame_setup_manager_restore_game_setup_internal
+extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup)
 {
     unsigned char *item_locked = manager->m_selected_from_recent_list;
     s_pregame_setup_work work_data;
@@ -772,8 +772,8 @@ extern "C" void gui_pregame_setup_manager_apply_pending_setup(c_gui_pregame_setu
         user_interface_controller_update_network_properties((e_controller_index)controller);
 }
 
-// @address 0x4df538 gui_pregame_setup_manager_get_film_map_title
-extern "C" bool gui_pregame_setup_manager_get_film_map_title(void *context, wchar_t *output, long capacity)
+// @address 0x4df538 parse_xml_lobby_theater_map
+extern "C" bool parse_xml_lobby_theater_map(void *context, wchar_t *output, long capacity)
 {
     bool result = false;
     s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
@@ -799,8 +799,8 @@ extern "C" bool gui_pregame_setup_manager_get_film_map_title(void *context, wcha
 // @address 0x49a850 user_interface_global_string_get
 // @address 0x490570 ?user_interface_networking_get_session_advertisement@@YA?AW4e_gui_network_session_advertisement_mode@@XZ
 
-// @address 0x490040 gui_pregame_setup_manager_initialize_squad_for_mode
-bool gui_pregame_setup_manager_initialize_squad_for_mode(long game_mode)
+// @address 0x490040 user_interface_networking_enter_pregame_location
+bool user_interface_networking_enter_pregame_location(long game_mode)
 {
     bool success = true;
     bool is_new_session = false;
@@ -815,7 +815,7 @@ bool gui_pregame_setup_manager_initialize_squad_for_mode(long game_mode)
         success = false;
         if (network_squad_session_set_ui_game_mode((e_gui_game_mode)game_mode))
         {
-            global_preferences_get_mode_setup(&g_pregame_setup_manager, game_mode);
+            gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, game_mode);
             if (user_interface_squad_exists())
             {
                 c_gui_pregame_setup_manager::set_default_privacy((e_gui_game_mode)game_mode, is_new_session);
@@ -1168,7 +1168,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             wchar_t *description = setup.theater().description;
             ustrnzcpy_inline(description, calls->get_description(), 128);
             m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
-            if (saved_film_can_load(controller_index, setup.theater().name))
+            if (saved_film_manager_film_valid(controller_index, setup.theater().name))
             {
                 user_interface_squad_set_film(&setup.theater().film_category, network_squad_session_get_session_class() == 2);
                 network_squad_session_set_saved_film_game_options(setup.theater().game_engine_index, setup.theater().game_variant_index, &setup.theater().options);

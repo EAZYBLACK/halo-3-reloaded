@@ -80,8 +80,8 @@ struct s_start_menu_game_campaign_marketplace_binding
 // @address 0x3c6f38 ?network_squad_session_get_maximum_player_count@@YAJXZ
 // @address 0x3c8520 ?user_interface_networking_get_closed@@YA_NXZ
 
-// @address 0x49bcc8 parse_lobby_privacy
-bool parse_lobby_privacy(void *context, wchar_t *output, long capacity)
+// @address 0x49bcc8 parse_xml_ui_screen_party_privacy
+bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long capacity)
 {
     bool copied;
     int max_players;
@@ -149,7 +149,7 @@ void c_start_menu_game_campaign::initialize()
         c_magic_string_game_tag_parser(L"<primary-objectives", this, parse_xml_primary_mission_objectives));
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy)
         c_magic_string_game_tag_parser(L"<secondary-objectives", this, parse_xml_secondary_mission_objectives));
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
 }
 
 // @address 0x4c18d0 ?post_initialize@c_start_menu_game_campaign@@UAAXXZ
@@ -377,13 +377,13 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
                 if (user->pending)
                 {
                     if (!user->consume_pending)
-                        marketplace_consume_assets(user, user->offer_id);
+                        player_marketplace_show_purchase_ui(user, user->offer_id);
                     else
 #if defined(__clang__)
-                        marketplace_consume_assets(user, 0);
+                        player_marketplace_show_purchase_ui(user, 0);
 #else
                         // match: 0x4c6538: identity rotate emits the else-path mr r3,r11 copy; without it the copy is missing
-                        marketplace_consume_assets((s_player_marketplace_user *)_rotl((unsigned long)user, 32), 0);
+                        player_marketplace_show_purchase_ui((s_player_marketplace_user *)_rotl((unsigned long)user, 32), 0);
 #endif
                 }
                 break;

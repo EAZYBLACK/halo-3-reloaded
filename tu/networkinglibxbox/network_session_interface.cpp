@@ -961,7 +961,7 @@ static __forceinline bool network_squad_session_request_game_options(
 {
   bool result = false;
   if (parameter->set_allowed())
-    result = network_session_game_options_set(parameter, a, b, game_options);
+    result = network_session_parameter_saved_film_game_options_request_change(parameter, a, b, game_options);
   else if (parameter->change_request_allowed()) {
     parameter->m_requested_data.length_in_ticks = a;
     parameter->m_requested_data.start_ticks = b;
@@ -2571,7 +2571,7 @@ extern "C" void network_session_update_local_specific_parameters(c_network_sessi
 extern "C" float network_session_interface_calculate_map_progress(long scenario_type, short map_index, const char *path)
 {
   long load_status = main_load_map_status_with_insertion_point(map_index, path);
-  float progress = cache_file_get_load_progress(scenario_type, map_index, path);
+  float progress = main_load_map_loading_progress(scenario_type, map_index, path);
   s_network_session_interface_map_load *map_load = &g_network_session_interface_globals.map_load;
   float result;
   if (map_load->scenario_type == scenario_type

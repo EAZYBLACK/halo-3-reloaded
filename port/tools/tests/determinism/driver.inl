@@ -44,14 +44,14 @@ static void n5_options(game_options *options)
         n5_error("expected isolated offline profile");
         return;
     }
-    if (!saved_film_initialize_from_name(0, "cache1:\\n5.film")) {
+    if (!saved_film_manager_open_film_for_reading(0, "cache1:\\n5.film")) {
         n5_error("film open failed");
         return;
     }
-    const auto &film = g_saved_film_timer_globals.film;
-    duration = film.get_current_tick() + film.get_storage_used();
+    const auto &film = saved_film_manager_globals.saved_film;
+    duration = film.get_ticks_remaining() + film.get_current_tick();
     const auto &recorded = *film.get_options();
-    if (film.get_mode() != 0 || film.get_storage_used() || duration != N5_TICKS ||
+    if (film.get_mode() != 0 || film.get_current_tick() || duration != N5_TICKS ||
         recorded.game_mode != 2 || recorded.map_id != 360 || recorded.determinism_version != 4 ||
         recorded.game_tick_rate != 30 || recorded.random_seed != N5_SEED) {
         n5_error("unexpected film header");

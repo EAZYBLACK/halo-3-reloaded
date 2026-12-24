@@ -480,7 +480,7 @@ void player_control_set_facing(long player_index, const real_vector3d *facing)
     euler_angles2d_from_vector3d(&user->action.look, facing);
     if (user->action.look.yaw < 0.0f)
         user->action.look.yaw += 6.2831855f;
-    player_control_update_state_actions(player_index);
+    player_control_propagate_output(player_index);
 }
 
 // @address 0xb3610 players_test_targeting_bounds
@@ -1664,10 +1664,10 @@ void players_set_controller_mapping(int active_index, int value)
     if (value != -1) {
         players_set_controller_mapping(active_index, -1);
         player_mapping_globals->input_user_unit_mapping[active_index] = value;
-        player_control_set_user_unit(active_index, value);
+        player_control_input_set_unit_index(active_index, value);
         return;
     }
-    player_control_set_user_unit(active_index, -1);
+    player_control_input_set_unit_index(active_index, -1);
     player_mapping_globals->input_user_unit_mapping[active_index] = -1;
 }
 
@@ -2125,8 +2125,8 @@ static __forceinline float point_distance3d(const real_point3d *a, const real_po
 }
 
 // The distance from a scenario point to the nearest living player unit, in quarter units (0x7fff when none).
-// @address 0x524960 players_get_nearest_player_distance
-short players_get_nearest_player_distance(const cs_point *scenario_point)
+// @address 0x524960 point_distance
+short point_distance(const cs_point *scenario_point)
 {
     short closest_distance = 0x7fff;
     real_point3d position;
@@ -2298,7 +2298,7 @@ void players_rebuild_user_mapping(int value)
             }
         }
     }
-    if (g_saved_film_timer_globals.reproduction_mode_enabled != 0) {
+    if (saved_film_manager_globals.reproduction_mode_enabled != 0) {
         long map[4];
         memset(map, -1, sizeof(map));
         c_player_with_unit_iterator it;
@@ -3242,7 +3242,7 @@ extern "C" void players_set_input_user(long player_index, long input_user_index)
     if (previous_input_user_index != input_user_index) {
         if (input_user_index == NONE) {
             if (mapping->input_user_unit_mapping[previous_input_user_index] != NONE) {
-                player_control_set_user_unit(previous_input_user_index, NONE);
+                player_control_input_set_unit_index(previous_input_user_index, NONE);
                 mapping = player_mapping_globals;
                 mapping->input_user_unit_mapping[previous_input_user_index] = NONE;
             }
@@ -3458,7 +3458,7 @@ void players_set_local_machine(const s_machine_identifier *machine_identifier)
                     mapping->player_input_user_mapping, user_offset - offsetof(s_player_mapping_globals, player_input_user_mapping));
                 if (input_user != NONE) {
                     if (mapping->input_user_unit_mapping[input_user] != NONE) {
-                        player_control_set_user_unit(input_user, NONE);
+                        player_control_input_set_unit_index(input_user, NONE);
                         mapping = player_mapping_globals;
                         mapping->input_user_unit_mapping[input_user] = NONE;
                     }
@@ -3560,7 +3560,7 @@ static __forceinline void players_remap_detach_player(long player_index)
     {
         if (mapping->input_user_unit_mapping[input_user] != NONE)
         {
-            player_control_set_user_unit(input_user, NONE);
+            player_control_input_set_unit_index(input_user, NONE);
             mapping = player_mapping_globals;
             mapping->input_user_unit_mapping[input_user] = NONE;
         }
@@ -3662,7 +3662,7 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
                 {
                     if (mapping->input_user_unit_mapping[input_user] != NONE)
                     {
-                        player_control_set_user_unit(input_user, NONE);
+                        player_control_input_set_unit_index(input_user, NONE);
                         mapping = player_mapping_globals;
                         mapping->input_user_unit_mapping[input_user] = NONE;
                     }
@@ -4991,8 +4991,8 @@ void players_update_before_game(const simulation_update *update)
                 player_index = player_mapping_globals->output_user_player_mapping[user_index];
             if (player_index != NONE) {
                 short absolute_index = (short)player_index;
-                if ((1 << absolute_index) & update->player_valid_mask)
-                    player_control_set_external_action(user_index, &update->actions[absolute_index]);
+                if ((1 << absolute_index) & update->valid_player_mask)
+                    player_control_set_external_action(user_index, &update->player_actions[absolute_index]);
             }
         }
     }
@@ -5090,8 +5090,8 @@ void players_update_before_game(const simulation_update *update)
         player_datum *player = player_iterator.get_datum();
         player_action *action = 0;
         unsigned short absolute_index = (unsigned short)player_index;
-        if (((1 << absolute_index) & update->player_valid_mask) && player_action_valid((player_action *)&update->actions[absolute_index]))
-            action = (player_action *)&update->actions[absolute_index];
+        if (((1 << absolute_index) & update->valid_player_mask) && player_action_valid((player_action *)&update->player_actions[absolute_index]))
+            action = (player_action *)&update->player_actions[absolute_index];
         if (action != 0 && player->unit_index != NONE) {
             unit_datum *unit = ((unit_datum *)object_get(player->unit_index));
             if (TEST_BIT(unit->unit.unit_flags, 0)) {

@@ -17,7 +17,7 @@ struct s_dynamic_render_target {
 class c_dynamic_render_targets {
     static c_static_array<long, 6> m_used_targets;
     static s_data_array *m_targets;
-    friend void dynamic_render_targets_set_accumulation_texture();
+    friend void set_texture_proc_render_cortana();
     static __forceinline s_dynamic_render_target *get_target(long target_index) {
         return datum_get<s_dynamic_render_target>(m_targets, target_index);
     }

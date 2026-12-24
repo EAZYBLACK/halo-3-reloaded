@@ -5,7 +5,7 @@
 struct s_medal;
 
 extern "C" bool medal_compare(s_medal a, s_medal b, void *context);
-extern "C" bool dialogue_compare_player_weighting(long first_actor_index, long second_actor_index, const void *context);
+extern "C" bool play_line_compare(long first_actor_index, long second_actor_index, const void *context);
 extern "C" void online_guide_update_get_service_record(void *widget, e_controller_index controller, unsigned char flag);
 
 class c_gui_widget;

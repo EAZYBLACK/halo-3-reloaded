@@ -142,8 +142,8 @@ static __forceinline long teleporter_seconds_to_ticks_round(float seconds)
     return (long)(seconds * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
 }
 
-// @address 0x280610 teleporter_update_players
-extern "C" unsigned short teleporter_update_players(unsigned short player_mask)
+// @address 0x280610 sandbox_engine_reassign_cameras_to_players
+extern "C" unsigned short sandbox_engine_reassign_cameras_to_players(unsigned short player_mask)
 {
     unsigned short result = 0;
     c_player_with_unit_iterator it;
@@ -159,7 +159,7 @@ extern "C" unsigned short teleporter_update_players(unsigned short player_mask)
             if (success) result |= bit;
             else result &= ~bit;
         } else if (!desired && player_in_edit_mode(index)) {
-            bool success = game_engine_sandbox_exit_edit_mode(index);
+            bool success = attach_biped_to_player(index);
             if (success) result |= bit;
             else result &= ~bit;
         }
@@ -209,8 +209,8 @@ static __forceinline s_game_engine_globals *teleporter_sandbox_globals()
     return (s_game_engine_globals *)tls_game_engine_globals();
 }
 
-// @address 0x280720 ?teleporter_update@@YAXPAVc_teleporter_area@@JJ@Z
-void teleporter_update(class c_teleporter_area * _sym_p0, long player_index, long mode)
+// @address 0x280720 ?sandbox_engine_set_player_mode@@YAXPAVc_teleporter_area@@JJ@Z
+void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long player_index, long mode)
 {
     long absolute_index = datum_index_to_absolute_index(player_index);
     unsigned short flags = teleporter_sandbox_globals()->sandbox.active_player_flags;
@@ -220,7 +220,7 @@ void teleporter_update(class c_teleporter_area * _sym_p0, long player_index, lon
             flags |= (1 << absolute_index);
         else
             flags &= ~(1 << absolute_index);
-        if (teleporter_update_players(flags) & (1 << absolute_index))
+        if (sandbox_engine_reassign_cameras_to_players(flags) & (1 << absolute_index))
         {
             teleporter_sandbox_globals()->sandbox.active_player_flags = flags;
             simulation_action_game_engine_globals_update(0x40);
@@ -270,8 +270,8 @@ static __forceinline s_multiplayer_object_properties *teleporter_try_multiplayer
     return result;
 }
 }
-// @address 0x2843a8 game_engine_sandbox_exit_edit_mode
-extern "C" bool game_engine_sandbox_exit_edit_mode(long player_index)
+// @address 0x2843a8 attach_biped_to_player
+extern "C" bool attach_biped_to_player(long player_index)
 {
     player_datum *player = teleporter_get_player_datum(player_index);
     long sender_object = game_engine_sandbox_get_player_chief_biped_unit_index(player_index);
@@ -993,8 +993,8 @@ void c_area_set<t_area, k_area_count>::update_areas()
 
 template void c_area_set<c_teleporter_area, 32>::update_areas();
 
-// @address 0x2adbe0 teleporter_are_points_linked
-extern "C" bool teleporter_are_points_linked(const real_point3d *sender_point, const real_point3d *receiver_point)
+// @address 0x2adbe0 game_engine_teleporters_check_teleport_feasibility
+extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *sender_point, const real_point3d *receiver_point)
 {
     float rz = 0.0f;
     bool result = false;
@@ -1035,8 +1035,8 @@ extern "C" bool teleporter_are_points_linked(const real_point3d *sender_point, c
     return result;
 }
 
-// @address 0x2adda8 teleporter_is_channel_linked
-extern "C" float teleporter_is_channel_linked(long object_index)
+// @address 0x2adda8 game_engine_teleporter_active
+extern "C" float game_engine_teleporter_active(long object_index)
 {
     c_teleporter_area *area = teleporter_try_and_get_from_object_index(object_index);
     bool channel_linked = false;

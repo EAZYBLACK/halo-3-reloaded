@@ -969,8 +969,8 @@ void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned cha
     c_rasterizer::set_scissor_rect(bounds);
 }
 
-// @address 0x2b5818 rasterizer_resolve_accumulation_targets
-extern "C" void rasterizer_resolve_accumulation_targets(const s_rasterizer_screenshot_context *context)
+// @address 0x2b5818 screenshot_render_engine_render_single_tile
+extern "C" void screenshot_render_engine_render_single_tile(const s_rasterizer_screenshot_context *context)
 {
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);

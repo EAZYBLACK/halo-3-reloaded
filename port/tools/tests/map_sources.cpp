@@ -75,7 +75,7 @@ bool cached_map_file_open(s_cached_map_file *, const char *)
     std::exit(1);
 }
 bool async_allocate_file_space(const char *, void *, unsigned long, __int64 *) { std::exit(1); }
-void game_state_xenon_write_file(long, int, int, unsigned char *, c_synchronized_long *) { std::exit(1); }
+void cache_map_file_nuke(long, int, int, unsigned char *, c_synchronized_long *) { std::exit(1); }
 s_file_handle cache_files_windows_handle_from_slot(void *slot) { return {slot}; }
 void cache_files_windows_header_construct(s_cache_file_header *) {}
 bool cache_files_windows_read_header(const char *, s_cache_file_header *) { std::exit(1); }
@@ -95,7 +95,7 @@ void cached_map_files_delete(e_map_file_index, e_map_file_index);
 void cache_files_delete_if_language_has_changed() { cached_map_files_delete(_map_file_index_mainmenu, k_number_of_map_files); }
 void cache_files_delete_if_build_number_has_changed() {}
 bool game_state_read_from_file(long);
-bool game_state_xenon_open_file(long i, const char *path)
+bool cached_map_file_open_for_running_off_dvd(long i, const char *path)
 {
     CHECK(i >= 0 && i < 15);
     ++opens;
@@ -114,7 +114,7 @@ int main()
         CACHE_FILES_OVERRIDE = false;
         g_cache_files_windows_stopping = true;
         opens = deletes = checks = 0;
-        cache_files_windows_initialize();
+        cache_files_initialize();
         CHECK(!g_cache_files_windows_stopping && deletes == 0);
         CHECK(opens == 3 && checks == 3);
         auto &state = xenon_game_state_globals;
@@ -125,7 +125,7 @@ int main()
         state.active_file_index = 3;
         state.pending_file_index = 4;
         s_cache_file_header header;
-        CHECK(cache_files_windows_set_active_map("maps/test.map", &header));
+        CHECK(cache_file_open("maps/test.map", &header));
         CHECK(state.active_file_index == 5 && !std::strcmp(header.source_path, "maps/test.map"));
         CHECK(opens == 4 && checks == 4);
 

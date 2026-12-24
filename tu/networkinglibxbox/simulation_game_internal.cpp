@@ -627,7 +627,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
                 result = _simulation_game_position_update_result_adjust_velocity;
             break;
         case _position_update_context_correction:
-            if (large_update || (position && teleporter_are_points_linked(&current_position, position)))
+            if (large_update || (position && game_engine_teleporters_check_teleport_feasibility(&current_position, position)))
                 result = vehicle ? _simulation_game_position_update_result_warp : _simulation_game_position_update_result_warp_position;
             else
                 result = _simulation_game_position_update_result_none;

@@ -971,7 +971,7 @@ void grenade_throw_release(long unit_index, bool release, const real_point3d *po
                 projectile_attach(thrown_index, unit->object.parent_object_index, markers[0].node_index, &markers[0].matrix.position, 0, 0);
                 ::unit_cause_player_melee_attack(unit_index, 34, 0, 1.0f);
             }
-            prop_perceive_target_for_trackers(unit_index, thrown_index);
+            ai_handle_grenade_release(unit_index, thrown_index);
         }
         if (unit->unit.player_index != -1 && grenade_type != -1)
         {

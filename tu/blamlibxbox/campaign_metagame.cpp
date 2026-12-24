@@ -462,7 +462,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
                 scored_player_index = metagame_iterator.m_iterator.index;
                 kill_player_slot = campaign_metagame_try_and_get_player_slot(
                     &g_campaign_metagame_player_globals, scored_player_index, 1);
-                campaign_metagame_update_player_score(scored_player_index,
+                campaign_metagame_add_negative_points(scored_player_index,
                     campaign_metagame_scenario_subtotal_multiplier_get() * (float)(double)(int)kill_config->suicide_points);
                 kill_player_slot->deaths++;
             }
@@ -484,7 +484,7 @@ extern "C" void campaign_metagame_notify_reverting_finished(void)
             iterator.m_iterator.data = tls_player_data();
             iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
             while (iterator.m_datum) {
-                campaign_metagame_update_player_score(iterator.m_iterator.index, 0.0f);
+                campaign_metagame_add_negative_points(iterator.m_iterator.index, 0.0f);
                 iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
             }
         }
@@ -632,8 +632,8 @@ void campaign_metagame_set_disabled_flag(unsigned int flags)
   g_campaing_metagame_globals->flags |= 0x10;
 }
 
-// @address 0x229da0 campaign_metagame_update_player_score
-extern "C" void campaign_metagame_update_player_score(long player_index, float points)
+// @address 0x229da0 campaign_metagame_add_negative_points
+extern "C" void campaign_metagame_add_negative_points(long player_index, float points)
 {
     s_campaing_metagame_player *owner_slot = campaign_metagame_try_and_get_owner_slot(g_campaing_metagame_globals, player_index, 0);
     s_campaign_metagame_player_slot *player_slot = campaign_metagame_try_and_get_player_slot(
@@ -807,8 +807,8 @@ void campaign_metagame_award_secondary_skull_evaluate(short function_index, long
 
 
 // The elapsed campaign time as minutes:seconds.
-// @address 0x4f1200 parse_xml_campaign_time
-extern "C" bool parse_xml_campaign_time(long unused, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f1200 parse_xml_time_completed
+extern "C" bool parse_xml_time_completed(long unused, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
@@ -828,8 +828,8 @@ extern "C" bool parse_xml_campaign_time(long unused, wchar_t *buffer, unsigned l
 }
 
 // The number of primary skulls the campaign options turn on.
-// @address 0x4f1308 parse_xml_campaign_skull_count
-extern "C" bool parse_xml_campaign_skull_count(long unused, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f1308 parse_xml_skulls
+extern "C" bool parse_xml_skulls(long unused, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
@@ -849,8 +849,8 @@ extern "C" bool parse_xml_campaign_skull_count(long unused, wchar_t *buffer, uns
 
 // @address 0x49bfd0 ?print@?$c_static_wchar_string@$0EAA@@@QAAPB_WPB_WZZ
 
-// @address 0x4f13b0 campaign_metagame_set_multiplier_string
-extern "C" void campaign_metagame_set_multiplier_string(
+// @address 0x4f13b0 parse_multiplier_helper
+extern "C" void parse_multiplier_helper(
     c_gui_widget *source, float multiplier, wchar_t *buffer, unsigned long buffer_length)
 {
     c_static_wchar_string<1024> string;
@@ -871,39 +871,39 @@ extern "C" void campaign_metagame_set_multiplier_string(
 }
 
 // 0x4d90b8: the player-count score multiplier, formatted.
-// @address 0x4f14b8 parse_xml_campaign_player_scale
-extern "C" bool parse_xml_campaign_player_scale(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f14b8 parse_xml_difficulty_multiplier
+extern "C" bool parse_xml_difficulty_multiplier(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
         float multiplier = campaign_metagame_get_player_count_scale();
-        campaign_metagame_set_multiplier_string(source, multiplier, buffer, buffer_length);
+        parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
-// @address 0x4f1518 parse_xml_campaign_skull_bonus
+// @address 0x4f1518 parse_xml_skulls_multiplier
 // 0x4d9118: the skull bonus score multiplier, formatted.
-extern "C" bool parse_xml_campaign_skull_bonus(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
+extern "C" bool parse_xml_skulls_multiplier(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
         float multiplier = campaign_metagame_get_skull_bonus();
-        campaign_metagame_set_multiplier_string(source, multiplier, buffer, buffer_length);
+        parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
-// @address 0x4f1588 campaign_metagame_get_difficulty_scale
+// @address 0x4f1588 calculate_subtotal
 
 static __forceinline short campaign_metagame_difficulty_level_get(void)
 {
     return (tls_game_globals()->options.game_mode == 1) ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
 }
 
-extern "C" float campaign_metagame_get_difficulty_scale(void)
+extern "C" float calculate_subtotal(void)
 {
     float result = 0.0f;
     float bonus = campaign_metagame_get_skull_bonus();
@@ -931,21 +931,21 @@ extern "C" float campaign_metagame_get_difficulty_scale(void)
 }
 
 // 0x4d9270: the campaign difficulty's score multiplier, formatted.
-// @address 0x4f1670 parse_xml_campaign_difficulty_scale
-extern "C" bool parse_xml_campaign_difficulty_scale(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f1670 parse_xml_subtotal
+extern "C" bool parse_xml_subtotal(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
-        float multiplier = campaign_metagame_get_difficulty_scale();
-        campaign_metagame_set_multiplier_string(source, multiplier, buffer, buffer_length);
+        float multiplier = calculate_subtotal();
+        parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
 // 0x4d92c8: the current metagame multiplier, formatted.
-// @address 0x4f16c8 parse_xml_campaign_time_multiplier
-extern "C" bool parse_xml_campaign_time_multiplier(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f16c8 parse_xml_time_bonus
+extern "C" bool parse_xml_time_bonus(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
@@ -953,32 +953,32 @@ extern "C" bool parse_xml_campaign_time_multiplier(c_gui_widget *source, wchar_t
         s_campaing_metagame_globals *metagame = g_campaing_metagame_globals;
         if (metagame && (metagame->flags & 2))
             globals = metagame;
-        campaign_metagame_set_multiplier_string(source, globals->time_multiplier, buffer, buffer_length);
+        parse_multiplier_helper(source, globals->time_multiplier, buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
 // 0x4d9350: the campaign difficulty's score multiplier times the metagame's, formatted.
-// @address 0x4f1750 parse_xml_campaign_total_multiplier
-extern "C" bool parse_xml_campaign_total_multiplier(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f1750 parse_xml_total_multipliers
+extern "C" bool parse_xml_total_multipliers(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
-        float multiplier = campaign_metagame_get_difficulty_scale();
+        float multiplier = calculate_subtotal();
         s_campaing_metagame_globals *globals = 0;
         s_campaing_metagame_globals *metagame = g_campaing_metagame_globals;
         if (metagame && (metagame->flags & 2))
             globals = metagame;
-        campaign_metagame_set_multiplier_string(source, globals->time_multiplier * multiplier, buffer, buffer_length);
+        parse_multiplier_helper(source, globals->time_multiplier * multiplier, buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
 // The metagame's score scale, as a whole number.
-// @address 0x4f17d8 parse_xml_campaign_total_score
-extern "C" bool parse_xml_campaign_total_score(long unused, wchar_t *buffer, unsigned long buffer_length)
+// @address 0x4f17d8 parse_xml_total_score
+extern "C" bool parse_xml_total_score(long unused, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
     if (tls_game_globals()->options.game_mode == 1) {
@@ -1275,7 +1275,7 @@ extern "C" void campaign_metagame_process_kill(
                     {
                         float points = (float)config->betrayal_points * scale;
                         campaign_metagame_set_points(owner, points);
-                        campaign_metagame_update_player_score(player_index, points);
+                        campaign_metagame_add_negative_points(player_index, points);
                         killer_slot->betrayals++;
                     }
                 }
@@ -1291,7 +1291,7 @@ extern "C" void campaign_metagame_process_kill(
                         long points = (long)((float)abs(definition->score) + 0.5f);
                         float award = scale * (float)points;
                         campaign_metagame_set_points(owner, award);
-                        campaign_metagame_update_player_score(player_index, award);
+                        campaign_metagame_add_negative_points(player_index, award);
                     }
                 }
             }
@@ -1343,7 +1343,7 @@ extern "C" void campaign_metagame_process_kill(
             float scale = campaign_metagame_scenario_subtotal_multiplier_get() * multiplier;
             float points = scale * (float)config->suicide_points;
             campaign_metagame_set_points(owner, points);
-            campaign_metagame_update_player_score(victim->unit.player_index, points);
+            campaign_metagame_add_negative_points(victim->unit.player_index, points);
             victim_slot->deaths++;
         }
     }

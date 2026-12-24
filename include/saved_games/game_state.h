@@ -51,7 +51,7 @@ bool game_state_header_matches(const s_game_state_header *current_header, s_game
 void game_state_shell_dispose(void);
 void game_state_revert(unsigned long flags);
 void game_state_shell_initialize(void);
-extern "C" void game_state_write_scratch_file(const char *name);
+extern "C" void game_state_save_core(const char *name);
 extern "C" bool game_state_security_verify_signature_internal(s_game_state_header *external_header, bool allow_sentinel);
 extern "C" void game_state_call_before_load_procs(int arg);
 extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *header, bool keep_session, bool change_game, bool *game_changed);
@@ -70,7 +70,7 @@ extern "C" void game_state_update_async_save(void *);
 extern "C" void game_state_wait_for_async_save(void *buffer);
 extern "C" void game_state_save_async(int p0);
 extern "C" bool game_state_load_from_slot(long index, unsigned long flags);
-extern "C" void game_state_handle_coop_load(void);
+extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_procs(void);
 
 struct game_options;
 

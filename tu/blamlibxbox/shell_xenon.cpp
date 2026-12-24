@@ -282,7 +282,7 @@ static void shell_dispose_font_cache()
             font_cache_reset_channels();
         }
     }
-    font_cache_close_file();
+    fonts_close();
     font_cache_delete();
 }
 #endif
@@ -306,7 +306,7 @@ extern "C" void shell_dispose(void)
 
 #if defined(_XBOX) && !defined(__clang__)
     if (g_font_globals.initialized) {
-        font_cache_close_file();
+        fonts_close();
         font_cache_delete();
         c_shell_font_cache_scope_lock lock;
         if (g_font_cache_channels.active.peek() != 0) {
@@ -410,13 +410,13 @@ extern "C" unsigned char shell_initialize(long parameter) {
     }
     memset(&g_font_globals, 0, sizeof(g_font_globals));
     g_font_globals.language = -1;
-    font_group_initialize_language();
+    fonts_select_language();
     cache_files_copy_fonts();
-    font_cache_open_file(false);
+    fonts_begin_loading(false);
     font_cache_initialize_channels();
     font_cache_new();
     g_font_globals.initialized = 1;
-    cache_files_windows_initialize();
+    cache_files_initialize();
     {
         s_shell_memory_buffer buffer;
 #ifdef HALO3_64BIT

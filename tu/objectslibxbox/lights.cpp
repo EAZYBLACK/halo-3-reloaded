@@ -425,8 +425,8 @@ void light_build_intermediate_geometry(const real_point3d *position, const real_
 }
 
 
-// @address 0x2ce7a8 lights_delete_cinematic_light_entry
-void lights_delete_cinematic_light_entry(s_lights_reference_table *table, long index)
+// @address 0x2ce7a8 cinematic_light_globals_dynamic_light_destroy
+void cinematic_light_globals_dynamic_light_destroy(s_lights_reference_table *table, long index)
 {
     s_lights_reference_entry *entry = &table->entries[index];
     if (entry->light_index != -1)
@@ -479,8 +479,8 @@ long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, lo
 }
 
 
-// @address 0x2cee00 lights_reset_cinematic_lighting
-void lights_reset_cinematic_lighting(void)
+// @address 0x2cee00 cinematic_lights_destroy
+void cinematic_lights_destroy(void)
 {
     int light_index_count = 0;
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
@@ -544,7 +544,7 @@ void cinematic_light_object_off(long object_index)
         s_cinematic_light_owners *owners = (s_cinematic_light_owners *)cinematic;
         for (long light_entry_index = 0; light_entry_index < owners->light_entry_count; light_entry_index++) {
             if (owners->light_entries[light_entry_index].object_index == object_index)
-                lights_delete_cinematic_light_entry((s_lights_reference_table *)owners, light_entry_index);
+                cinematic_light_globals_dynamic_light_destroy((s_lights_reference_table *)owners, light_entry_index);
         }
     }
 }
@@ -574,8 +574,8 @@ static __forceinline float lights_negate_and_power(real_vector3d *direction, con
     return (float)pow(2.0, (double)exponent) - 1.0f;
 }
 
-// @address 0x2ce970 lights_update_cinematic_sh_lighting
-void lights_update_cinematic_sh_lighting(s_light_sh_data *light, long definition_index, const real_matrix4x3 *matrix)
+// @address 0x2ce970 apply_cinematic_sh_lighting
+void apply_cinematic_sh_lighting(s_light_sh_data *light, long definition_index, const real_matrix4x3 *matrix)
 {
     s_cinematic_lighting_definition *definition = (s_cinematic_lighting_definition *)tag_get(0, definition_index);
     light->definition_index = definition_index;
@@ -1473,7 +1473,7 @@ void cinematic_light_object(long object_index, long marker_name, long lighting_i
     if (definition->sh_light_count > 0 || definition->scale != 1.0f) {
         long entry_index = lights_find_cinematic_object_entry(cinematic, object_index, true);
         if (entry_index != -1)
-            lights_update_cinematic_sh_lighting((s_light_sh_data *)&cinematic->object_entries[entry_index], lighting_index, matrix);
+            apply_cinematic_sh_lighting((s_light_sh_data *)&cinematic->object_entries[entry_index], lighting_index, matrix);
     }
     real_point3d origin;
     object_marker marker;

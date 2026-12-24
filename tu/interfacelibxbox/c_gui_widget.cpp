@@ -2202,11 +2202,11 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     (const s_gui_rotation_keyframe *)keyframes[0], (const s_gui_rotation_keyframe *)keyframes[1], function);
                 break;
             case 4:
-                gui_widget_animate_rotation_origin(transform, progress, combine_states, (const s_gui_texture_offset_keyframe *)keyframes[0],
+                apply_texture_coordinate_animation(transform, progress, combine_states, (const s_gui_texture_offset_keyframe *)keyframes[0],
                     (const s_gui_texture_offset_keyframe *)keyframes[1], function);
                 break;
             case 5:
-                gui_widget_animate_bitmap(transform, progress, combine_states, (const s_gui_bitmap_keyframe *)keyframes[0],
+                apply_sprite_animation(transform, progress, combine_states, (const s_gui_bitmap_keyframe *)keyframes[0],
                     (const s_gui_bitmap_keyframe *)keyframes[1], function);
                 break;
             case 6:

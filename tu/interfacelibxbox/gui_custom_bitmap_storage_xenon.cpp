@@ -11,7 +11,7 @@
 // @address 0x509e00 ?unload_rendered_bitmap@c_gui_custom_bitmap_storage_item@@QAAXXZ
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 // @address 0x17b810 D3DTexture_LockRect
-// @address 0x5097d0 gui_custom_bitmap_storage_decode_image
+// @address 0x5097d0 gui_custom_bitmap_storage_item_load_from_file_or_buffer
 #include <string.h>
 #include "multithreading/synchronization.h"
 #include "interface/user_interface_memory.h"
@@ -76,8 +76,8 @@ struct ID3DXBuffer
 
 #include "rasterizer/xenon/xg_texture.h"
 
-// @address 0x4f9090 gui_custom_bitmap_storage_capture_screenshot
-extern "C" void gui_custom_bitmap_storage_capture_screenshot(void)
+// @address 0x4f9090 saved_film_take_screenshot_start_screenshot
+extern "C" void saved_film_take_screenshot_start_screenshot(void)
 {
     s_gui_custom_bitmap_storage_xenon storage;
 
@@ -200,7 +200,7 @@ extern "C" void gui_custom_bitmap_storage_set_buffer(
     internal_critical_section_leave(k_gui_custom_bitmap_storage_xenon_critical_section);
 }
 
-extern "C" bool gui_custom_bitmap_storage_decode_image(s_gui_custom_bitmap_storage_xenon *storage, long unused, const void *image_data,
+extern "C" bool gui_custom_bitmap_storage_item_load_from_file_or_buffer(s_gui_custom_bitmap_storage_xenon *storage, long unused, const void *image_data,
     unsigned long image_size, void *base, long limit, long aspect_index)
 {
     bool success = false;

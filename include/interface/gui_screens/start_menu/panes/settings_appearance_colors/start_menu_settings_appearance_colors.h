@@ -42,7 +42,7 @@ extern "C" bool start_menu_settings_appearance_colors_get_emblem_primary(void *c
 extern "C" bool start_menu_settings_appearance_colors_get_emblem_secondary(void *context, wchar_t *buffer, long count);
 extern "C" bool start_menu_settings_appearance_colors_get_emblem_background(void *context, wchar_t *buffer, long count);
 extern "C" bool parse_xml_color(void *context, wchar_t *buffer, long count, int widget_name);
-extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *output, long capacity);
 
 // Game tag registered by the focused-item text parser.
 extern "C" {

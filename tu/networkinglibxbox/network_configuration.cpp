@@ -5,9 +5,9 @@
 // @tu0-address 0x2114b0 network_configuration_get_player_class
 // @address 0x3bcec8 ?network_configuration_initialize_observer_constants@@YAXXZ
 // @address 0x3bd600 network_configuration_try_and_get_data
-// @address 0x50d180 network_configuration_parse_lobby_film_max_players
-// @address 0x50d228 network_configuration_parse_lobby_forge_max_players
-// @address 0x50d268 network_configuration_parse_lobby_coop_max_players
+// @address 0x50d180 parse_xml_lobby_film_max_players
+// @address 0x50d228 parse_xml_lobby_forge_max_players
+// @address 0x50d268 parse_xml_lobby_coop_max_players
 // @address 0x3bc630 ?network_configuration_initialize_simulation_event_constants@@YAXXZ
 // @tu0-address 0x3a6498 ?network_configuration_initialize_simulation_entity_creation_constants@@YAXXZ
 // @address 0x3bccf8 ?network_configuration_initialize_simulation_constants@@YAXXZ
@@ -715,21 +715,21 @@ extern "C" long network_configuration_try_and_get_data(s_network_configuration_d
 }
 
 // 0x4f32b8
-extern "C" bool network_configuration_parse_lobby_film_max_players(void *, wchar_t *buffer, int size)
+extern "C" bool parse_xml_lobby_film_max_players(void *, wchar_t *buffer, int size)
 {
     usnzprintf(buffer, size, network_configuration_player_count_format(), g_network_configuration.maximum_theater_player_count);
     return true;
 }
 
 // 0x4f3360
-extern "C" bool network_configuration_parse_lobby_forge_max_players(void *, wchar_t *buffer, int size)
+extern "C" bool parse_xml_lobby_forge_max_players(void *, wchar_t *buffer, int size)
 {
     usnzprintf(buffer, size, network_configuration_player_count_format(), g_network_configuration.maximum_map_editor_player_count);
     return true;
 }
 
 // 0x4f33a0
-extern "C" bool network_configuration_parse_lobby_coop_max_players(void *, wchar_t *buffer, int size)
+extern "C" bool parse_xml_lobby_coop_max_players(void *, wchar_t *buffer, int size)
 {
     usnzprintf(buffer, size, network_configuration_player_count_format(), g_network_configuration.maximum_player_count);
     return true;

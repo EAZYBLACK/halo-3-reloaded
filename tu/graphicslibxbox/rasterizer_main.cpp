@@ -403,7 +403,7 @@ extern "C" bool render_thread_loop()
         const long render_thread_state = g_render_thread_enabled.peek();
         unsigned long timeout = 66;
         if (render_thread_state == 1) {
-            font_cache_update();
+            font_idle();
             if (region.has_available_mirror()) {
                 g_rasterizer_device_reset_flag.set(1);
                 const bool rendered = rasterizer_main_try_render_frame(region, should_exit);
@@ -414,7 +414,7 @@ extern "C" bool render_thread_loop()
             }
         }
         else if (render_thread_state == 2) {
-            font_cache_update();
+            font_idle();
             timeout = 16;
         }
 
@@ -427,7 +427,7 @@ void c_rasterizer::dispose()
 {
     main_loop_body();
     if (!g_main_gamestate_timing_data->publishing_flags_empty()) {
-        font_cache_update();
+        font_idle();
         main_time_mark_publishing_start_time();
         c_restricted_memory *region = &g_restricted_regions[3];
         if (region->mirror_contents()) {

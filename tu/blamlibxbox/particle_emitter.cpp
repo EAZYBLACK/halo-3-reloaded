@@ -127,7 +127,7 @@ extern "C" unsigned short particle_emitter_release_particles(c_particle_emitter 
     s_particle_emitter_gpu_block *gpu =
         &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
     unsigned short result = gpu->particle_count;
-    particle_emitter_gpu_destroy_row(gpu->row_head, true);
+    particle_emitter_gpu_row_destroy(gpu->row_head, true);
     gpu->row_head = -1;
     gpu->particle_count = 0;
     return result;
@@ -578,8 +578,8 @@ static __forceinline bool particle_emitter_pulse_should_pulse(const c_particle_s
     return result;
 }
 
-// @address 0x1537f0 particle_emitter_spawn_particles
-extern "C" long particle_emitter_spawn_particles(c_particle_emitter *emitter, float delta, c_particle_state_list *state_list)
+// @address 0x1537f0 particle_emitter_pulse
+extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta, c_particle_state_list *state_list)
 {
     long result = 0;
     const c_particle_location *location = particle_emitter_pulse_get_location(

@@ -37,6 +37,6 @@ static __forceinline int game_engine_players_nearby_and_looking_at_sphere(const 
     typedef int (*t_legacy_sphere_query)(const real_point3d *, float, float);
     return reinterpret_cast<t_legacy_sphere_query>(game_engine_any_player_nearby_and_looking_at_sphere)(point, nearby_radius, look_radius);
 }
-extern "C" void game_engine_candy_monitor_attach_variant_object(long object_index, long unused);
+extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_index, long unused);
 
 #endif // GAME_GAME_ENGINE_CANDY_MONITOR_H

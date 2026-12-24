@@ -4,7 +4,7 @@
 // @address 0x1beca0 ?file_reference_set_name@@YAPAUs_file_reference@@PAU1@PBD@Z
 // @address 0x1bed00 ?file_reference_get_name@@YAPADPBUs_file_reference@@KPADJ@Z
 // @address 0x1bee40 ?file_create_parent_directories_if_not_present@@YA_NPBUs_file_reference@@@Z
-// @address 0x238df8 file_initialize_save_directory
+// @address 0x238df8 autosave_queue_initialize
 #include <string.h>
 #include "tag_files/files.h"
 #include "tag_files/files_windows.h"
@@ -126,7 +126,7 @@ bool file_create_parent_directories_if_not_present(const s_file_reference *refer
 }
 
 // 0x228248
-void file_initialize_save_directory(void)
+void autosave_queue_initialize(void)
 {
     s_file_reference reference;
 

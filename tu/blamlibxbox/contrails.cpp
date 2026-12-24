@@ -245,7 +245,7 @@ extern "C" void contrail_system_initialize_for_game()
     g_contrail_data_array = data_new("contrail", 160, sizeof(c_contrail), 0, (c_allocation_base *)&g_contrail_allocator);
     g_contrail_profile_data = data_new("contrail_profile", 1, sizeof(c_contrail_profile), 0,
         (c_allocation_base *)&g_contrail_profile_allocator);
-    contrail_gpu_initialize();
+    contrail_gpu_initialize_for_game();
 }
 
 
@@ -809,8 +809,8 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 // @address 0x7df3c0 g_contrail_gpu_row_allocator
 // @address 0x7df3cc g_contrail_gpu_emitter_allocator
 
-// @address 0x478028 contrail_gpu_initialize
-extern "C" void contrail_gpu_initialize(void)
+// @address 0x478028 contrail_gpu_initialize_for_game
+extern "C" void contrail_gpu_initialize_for_game(void)
 {
     g_contrail_gpu_data = (s_data_array *)data_new((char *)"c_contrail_gpu", 160, 16, 0, (c_allocation_base *)&g_contrail_gpu_allocator);
     g_contrail_gpu_data = (s_data_array *)data_new((char *)"c_contrail_gpu::s_row", 160, 20, 0, (c_allocation_base *)&g_contrail_gpu_row_allocator);

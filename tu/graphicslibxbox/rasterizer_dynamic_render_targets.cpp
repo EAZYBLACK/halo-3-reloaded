@@ -283,8 +283,8 @@ void c_dynamic_render_targets::allocate_global_temporary_buffers() {
         384, 384, (D3DFORMAT)0x1a200187, (D3DMULTISAMPLE_TYPE)2, 0, FALSE, &g_rasterizer_normal_surface, &parameters);
 }
 #endif
-// @address 0x49f680 dynamic_render_targets_set_accumulation_texture
-extern "C" void dynamic_render_targets_set_accumulation_texture()
+// @address 0x49f680 set_texture_proc_render_cortana
+extern "C" void set_texture_proc_render_cortana()
 {
     long target_index = c_dynamic_render_targets::m_used_targets[1];
     if (target_index != -1) {

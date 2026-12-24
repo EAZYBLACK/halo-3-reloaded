@@ -2308,9 +2308,9 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1f0990	24	pairing	-	0x8218b440	24	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	t_restricted_allocation_manager<...>::allocate	blamlibxbox 360cache_release	players.obj	
 0x1f09a8	28	exact	-	0x8218b458	28	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z	blamlibxbox 360cache_release	players.obj	
 0x1f0d38	304	caller	-	0x822437c8	252	?saved_film_manager_memory_dispose@@YAXXZ	saved_film_manager_memory_dispose	blamlibxbox 360cache_release	saved_film.obj	
-0x1f12f0	212	manual	-	0x82243ab8	192	?saved_film_notify_game_state_load@@YAXXZ	saved_film_notify_game_state_load	blamlibxbox 360cache_release	saved_film.obj	
-0x1f1430	56	haiku	-	0x822437a0	40	?saved_film_get_current_tick@@YAJXZ	?saved_film_get_current_tick@@YAJXZ	blamlibxbox 360cache_release	saved_film.obj	
-0x1f2a98	640	caller	-	0x822c4378	492	?saved_film_snippet_finished_seek@@YAXPAXJ@Z	saved_film_snippet_finished_seek	blamlibxbox 360cache_release	saved_film_snippet.obj	
+0x1f12f0	212	manual	-	0x82243ab8	192	?saved_film_manager_notify_gamestate_load@@YAXXZ	saved_film_manager_notify_gamestate_load	blamlibxbox 360cache_release	saved_film.obj	
+0x1f1430	56	haiku	-	0x822437a0	40	?saved_film_manager_get_ticks_remaining@@YAJXZ	?saved_film_manager_get_ticks_remaining@@YAJXZ	blamlibxbox 360cache_release	saved_film.obj	
+0x1f2a98	640	caller	-	0x822c4378	492	?saved_film_manager_perform_revert@@YAXPAX@Z	saved_film_manager_perform_revert	blamlibxbox 360cache_release	saved_film_snippet.obj	
 0x1f3268	104	exact	-	0x82244b30	104	?print@?$c_static_string@$0IA@@@QAAPBDPBDZZ	?print@?$c_static_string@$0IA@@@QAAPBDPBDZZ	blamlibxbox 360cache_release	saved_film.obj	
 0x1f32d0	432	refs	2/2	0x82175458	348	?main_game_reset_map@@YAX_N@Z	main_game_reset_map	blamlibxbox 360cache_release	main_game.obj	
 0x1f3528	776	caller	5/9	0x82175750	444	?main_game_change_immediate@@YA_NPBUgame_options@@@Z	main_game_change_immediate	blamlibxbox 360cache_release	main_game.obj	
@@ -3299,8 +3299,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2704f8	1048	caller	-	0x82227d50	968	?trace_ray_impl@c_collision_surface_shape@@UBA?AVphys_bool@@ABUphys_ray_input@@AAUphys_ray_output@@@Z	c_collision_surface_shape::castRayImpl	blamlibxbox 360cache_release	havok_shapes.obj	
 0x270920	0	manual	-	-	0	??0c_collision_geometry_shape@@QAA@JPBUcollision_bsp@@JJJMJPBVphys_vec4@@1@Z	c_collision_geometry_shape::c_collision_geometry_shape	CIL library: CIL module	blamlibxbox/havok_shapes.obj	
 0x270ad8	8	caller	-	0x822282b0	8	?get_child_shape_count@c_collision_geometry_shape@@UBAHXZ	c_collision_geometry_shape::getNumChildShapes	blamlibxbox 360cache_release	havok_shapes.obj	
-0x270ae0	60	exact	-	0x822282b8	60	?get_first_key@c_collision_geometry_shape@@UBAIXZ	c_collision_geometry_shape::getFirstKey	blamlibxbox 360cache_release	havok_shapes.obj	
-0x270b20	84	exact	-	0x822282f8	84	?get_next_key@c_collision_geometry_shape@@UBAII@Z	c_collision_geometry_shape::getNextKey	blamlibxbox 360cache_release	havok_shapes.obj	
+0x270ae0	60	exact	-	0x822282b8	60	?getFirstKey@c_collision_geometry_shape@@UBAIXZ	c_collision_geometry_shape::getFirstKey	blamlibxbox 360cache_release	havok_shapes.obj	
+0x270b20	84	exact	-	0x822282f8	84	?getNextKey@c_collision_geometry_shape@@UBAII@Z	c_collision_geometry_shape::getNextKey	blamlibxbox 360cache_release	havok_shapes.obj	
 0x270b78	188	order	1/1	0x82228350	116	?get_child_shape@c_collision_geometry_shape@@UBAPBVphys_shape@@IAAY0CAA@D@Z	c_collision_geometry_shape::getChildShape	blamlibxbox 360cache_release	havok_shapes.obj	
 0x270c38	100	caller	-	0x822283c8	100	??_Gc_environment_mopp_bv_tree_shape@@UAAPAXI@Z	??_Gc_environment_mopp_bv_tree_shape@@UAAPAXI@Z	blamlibxbox 360cache_release	havok_shapes.obj	??_Ec_environment_mopp_bv_tree_shape@@UAAPAXI@Z
 0x270ca0	164	exact	-	0x82228430	164	??1c_environment_mopp_bv_tree_shape@@UAA@XZ	??1c_environment_mopp_bv_tree_shape@@UAA@XZ	blamlibxbox 360cache_release	havok_shapes.obj	
@@ -3312,8 +3312,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2712f0	24	exact	-	0x82228298	24	?get_aabb_impl@c_environment_surface_shape@@UBAXABVphys_transform@@MAAVphys_aabb@@@Z	c_environment_surface_shape::getAabbImpl	blamlibxbox 360cache_release	havok_shapes.obj	?get_aabb_impl@c_collision_geometry_shape@@UBAXABVphys_transform@@MAAVphys_aabb@@@Z
 0x271308	116	gap+shape	-	0x822294b8	116	?get_child_shape_count@c_environment_surface_shape@@UBAHXZ	c_environment_surface_shape::getNumChildShapes	blamlibxbox 360cache_release	havok_shapes.obj	
 0x271380	140	exact	-	0x82229530	140	?surface_has_sink@@YA_NPAUcollision_bsp@@J@Z	surface_has_sink	CIL library: CIL module		
-0x271410	356	caller	-	0x822295c0	440	?get_first_key@c_environment_surface_shape@@UBAIXZ	c_environment_surface_shape::getFirstKey	blamlibxbox 360cache_release	havok_shapes.obj	
-0x271578	516	caller	-	0x82229a28	804	?get_next_key@c_environment_surface_shape@@UBAII@Z	c_environment_surface_shape::getNextKey	blamlibxbox 360cache_release	havok_shapes.obj	
+0x271410	356	caller	-	0x822295c0	440	?getFirstKey@c_environment_surface_shape@@UBAIXZ	c_environment_surface_shape::getFirstKey	blamlibxbox 360cache_release	havok_shapes.obj	
+0x271578	516	caller	-	0x82229a28	804	?getNextKey@c_environment_surface_shape@@UBAII@Z	c_environment_surface_shape::getNextKey	blamlibxbox 360cache_release	havok_shapes.obj	
 0x271788	124	exact	-	0x8222a5a0	124	??_Ephys_compound_shape@@UAAPAXI@Z	??_EhkShapeCollection@@UAAPAXI@Z	blamlibxbox 360cache_debug	havok_shapes.obj	??_Gc_collision_geometry_shape@@UAAPAXI@Z ??_Gphys_compound_shape@@UAAPAXI@Z ??_Ec_collision_geometry_shape@@UAAPAXI@Z
 0x271808	8	caller	-	0x8222a620	8	??_Ephys_compound_shape@@WBA@AAPAXI@Z	??_EhkShapeCollection@@WBA@AAPAXI@Z	blamlibxbox 360cache_release	havok_shapes.obj	??_Ec_collision_geometry_shape@@WBA@AAPAXI@Z
 0x271808	8	caller	-	0x8222a598	8	??_Ec_environment_surface_shape@@WBA@AAPAXI@Z	??_Ec_environment_surface_shape@@WBA@AAPAXI@Z	blamlibxbox 360cache_release	havok_shapes.obj	
@@ -3437,8 +3437,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2800b0	540	caller	-	0x821f5ad0	296	?player_lock_object_for_edit@c_sandbox_engine@@QBAXJJ@Z	c_sandbox_engine::player_lock_object_for_edit	blamlibxbox 360cache_release	game_engine_sandbox.obj	
 0x2802d0	336	manual	1/1	0x821f5bf8	348	?player_delete_object@c_sandbox_engine@@SAXJJ@Z	c_sandbox_engine::player_delete_object	blamlibxbox 360cache_release	game_engine_sandbox.obj	
 0x280420	496	caller	1/2	0x821f5d58	652	?toggle_player_mode@c_sandbox_engine@@QBAXJ@Z	c_sandbox_engine::toggle_player_mode	blamlibxbox 360cache_release	game_engine_sandbox.obj	
-0x280610	272	caller	-	0x821fc1e8	340	?teleporter_update_players@@YAXPAVc_teleporter_area@@@Z	teleporter_update_players	CIL library: CIL module		
-0x280720	316	manual	-	0x821fc040	424	?teleporter_update@@YAXPAVc_teleporter_area@@JJ@Z	teleporter_update	CIL library: CIL module		
+0x280610	272	caller	-	0x821fc1e8	340	?sandbox_engine_reassign_cameras_to_players@@YAXPAVc_teleporter_area@@@Z	sandbox_engine_reassign_cameras_to_players	CIL library: CIL module		
+0x280720	316	manual	-	0x821fc040	424	?sandbox_engine_set_player_mode@@YAXPAVc_teleporter_area@@JJ@Z	sandbox_engine_set_player_mode	CIL library: CIL module		
 0x280860	232	haiku	-	0x821f6188	184	?handle_deleted_object@c_sandbox_engine@@UBAXJ@Z	?handle_deleted_object@c_sandbox_engine@@UBAXJ@Z	blamlibxbox 360cache_release	game_engine_sandbox.obj	
 0x280d80	532	pairs-file	-	0x821f6658	392	?initialize_for_new_map@c_sandbox_engine@@UBA_NXZ	c_sandbox_engine::initialize_for_new_map	blamlibxbox 360cache_release	game_engine_sandbox.obj	
 0x281268	628	manual	-	0x821f6958	728	?shoot_probe_for_player@c_sandbox_engine@@SA_NJPAJ@Z	c_sandbox_engine::shoot_probe_for_player	blamlibxbox 360cache_release	game_engine_sandbox.obj	
@@ -3491,7 +3491,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x289368	120	caller	-	0x8221acd8	124	?game_engine_is_team_active@@YA_NW4e_game_team@@@Z	game_engine_is_team_active	blamlibxbox 360cache_release	game_engine_team.obj	
 0x2893e0	100	loose	-	0x8221ad58	100	?game_engine_is_team_ever_active@@YA_NW4e_game_team@@@Z	game_engine_is_team_ever_active	blamlibxbox 360cache_release	game_engine_team.obj	
 0x289448	104	callee	-	0x8221adc0	104	?game_engine_team_is_enemy@@YA_NW4e_game_team@@0@Z	game_engine_team_is_enemy	blamlibxbox 360cache_release	game_engine_team.obj	
-0x2894b0	136	gap+sim	-	0x82259058	232	?player_get_composite_score@@YAJJ@Z	player_get_composite_score	blamlibxbox 360cache_release	game_engine_util.obj	
+0x2894b0	136	gap+sim	-	0x82259058	232	?game_engine_get_available_teams@@YAJJ@Z	game_engine_get_available_teams	blamlibxbox 360cache_release	game_engine_util.obj	
 0x289538	136	callee	-	0x8221ae28	140	?game_engine_team_index_to_team_designator@@YA?AW4e_multiplayer_team_designator@@W4e_game_team@@@Z	game_engine_team_index_to_team_designator	blamlibxbox 360cache_release	game_engine_team.obj	
 0x2895c0	452	callee	-	0x8221aeb8	452	?game_engine_build_valid_team_mapping@@YAXXZ	game_engine_build_valid_team_mapping	blamlibxbox 360cache_release	game_engine_team.obj	
 0x289788	172	caller	-	0x8221b080	180	?game_engine_build_teams@@YAXXZ	game_engine_build_teams	blamlibxbox 360cache_release	game_engine_team.obj	
@@ -3557,7 +3557,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x290260	736	caller	-	0x82244538	464	?write_finish@c_saved_film@@AAA_NXZ	c_saved_film::write_finish	blamlibxbox 360cache_release	saved_film.obj	
 0x290540	92	calls+sim	-	0x82244708	84	?read_data@c_saved_film@@AAA_NPAXJ@Z	c_saved_film::read_data	blamlibxbox 360cache_release	saved_film.obj	
 0x2905a0	332	calls+sim	-	0x822449d8	248	?saved_film_header_valid@@YA_NPBUs_blf_saved_film@@@Z	saved_film_header_valid	CIL library: CIL module		
-0x292668	716	caller	0/2	0x8240b328	1244	?simulation_film_retrieve_updates@@YA_NJPAJ@Z	simulation_film_retrieve_updates	networkinglibxbox 360cache_release	simulation.obj	
+0x292668	716	caller	0/2	0x8240b328	1244	?saved_film_snippet_update_after_simulation_update@@YA_NPBUsimulation_update@@PAUs_simulation_update_metadata@@@Z	saved_film_snippet_update_after_simulation_update	networkinglibxbox 360cache_release	simulation.obj	
 0x293258	1324	caller	0/3	0x8225da60	1192	?update@c_saved_film_director@@UAAXM@Z	c_saved_film_director::update	blamlibxbox 360cache_release	saved_film_director.obj	
 0x294128	304	caller	-	0x822c2740	240	?content_catalogue_display_device_selection_guide_interface@@YAXW4e_controller_index@@@Z	content_catalogue_display_device_selection_guide_interface	blamlibxbox 360cache_release	content_catalogue.obj	
 0x294258	344	calls+sim	14/15	0x822c2830	376	?content_catalogue_build_new_saved_game_file_type_container_name@@YAPBDW4e_game_content_type@@PADJ@Z	content_catalogue_build_new_saved_game_file_type_container_name	blamlibxbox 360cache_release	content_catalogue.obj	
@@ -3568,7 +3568,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x2951b8	396	caller	-	0x822c3308	320	?try_and_get_item_by_type_and_display_name@c_content_catalogue@@QBAPAUs_content_item@@W4e_game_content_type@@PB_WPAW4e_content_item_status@@@Z	c_content_catalogue::try_and_get_item_by_type_and_display_name	blamlibxbox 360cache_release	content_catalogue.obj	
 0x295638	232	caller	-	0x822c3638	312	?try_and_get_personal_storage_item@c_content_catalogue@@QBAPAUs_content_item@@PB_WPAW4e_content_item_status@@@Z	c_content_catalogue::try_and_get_personal_storage_item	blamlibxbox 360cache_release	content_catalogue.obj	
 0x295a70	156	manual	-	0x822c5068	212	?make_ready_for_access@s_content_item@@QAA_NJ_N@Z	s_content_item::make_ready_for_access	blamlibxbox 360cache_release	content_item.obj	
-0x295c10	152	manual	-	0x822c4db8	180	content_catalogue_close_item	content_catalogue_close_item	blamlibxbox 360cache_release	content_item.obj	
+0x295c10	152	manual	-	0x822c4db8	180	content_catalogue_content_item_unmount	content_catalogue_content_item_unmount	blamlibxbox 360cache_release	content_item.obj	
 0x295ca8	136	manual	-	0x822c5140	120	?content_catalogue_content_item_get_game_content_type@@YA?AW4e_game_content_type@@PAVc_content_catalogue@@J@Z	content_catalogue_content_item_get_game_content_type	blamlibxbox 360cache_release	content_item.obj	
 0x2961c0	148	manual	-	0x823dfda8	124	?load_progress_ui@c_start_menu_game_editor@@IAA_NW4e_controller_index@@PAUs_file_reference@@@Z	c_start_menu_game_editor::load_progress_ui	interfacelibxbox 360cache_release	start_menu_game_editor.obj	?load_progress_ui@c_gui_screen_game_options@@IAAXW4e_controller_index@@@Z
 0x296438	288	refs	1/1	0x822c3bd0	288	?begin_enumeration@c_content_catalogue@@QAA_NXZ	c_content_catalogue::begin_enumeration	blamlibxbox 360cache_release	content_catalogue.obj	
@@ -12464,11 +12464,11 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x635eb8	12	order+shape	-	0x82554380	12	?get_box_shape_vtable@@YAPBXXZ	getVtablehkBoxShape	hkcollide	hkBoxShape.obj	
 0x635ec8	120	exact	-	0x82554390	120	??0phys_box_shape@@QAA@ABVphys_vec4@@M@Z	??0hkBoxShape@@QAA@ABVhkVector4@@M@Z	hkcollide	hkBoxShape.obj	
 0x635f40	20	havok451	-	-	0	?destroy_loaded_list_shape@@YAXPAX@Z	cleanupLoadedObjecthkListShape	hkcollide	hkListShape.obj	
-0x635f58	8	gap+shape	-	0x825513e0	8	?get_first_key@phys_list_shape@@UBAIXZ	hkListShape::getFirstKey	hkcollide	hkListShape.obj	
+0x635f58	8	gap+shape	-	0x825513e0	8	?getFirstKey@phys_list_shape@@UBAIXZ	phys_list_shape::getFirstKey	hkcollide	hkListShape.obj	
 0x635f60	380	order	-	0x825513e8	428	?trace_ray_impl@phys_list_shape@@UBA?AVphys_bool@@ABUphys_ray_input@@AAUphys_ray_output@@@Z	hkListShape::castRayImpl	hkcollide	hkListShape.obj	
 0x6360e0	320	order	2/2	0x82551598	324	?recompute_bounds_extents@phys_list_shape@@QAAXXZ	hkListShape::recalcAabbExtents	hkcollide	hkListShape.obj	
 0x636220	8	gap+shape	-	0x825516e0	8	?get_child_shape_count@phys_list_shape@@UBAHXZ	hkListShape::getNumChildShapes	hkcollide	hkListShape.obj	
-0x636228	28	exact	-	0x825516e8	28	?get_next_key@phys_list_shape@@UBAII@Z	hkListShape::getNextKey	hkcollide	hkListShape.obj	
+0x636228	28	exact	-	0x825516e8	28	?getNextKey@phys_list_shape@@UBAII@Z	phys_list_shape::getNextKey	hkcollide	hkListShape.obj	
 0x636248	16	exact	-	0x82551708	16	?get_child_shape@phys_list_shape@@UBAPBVphys_shape@@IAAY0CAA@D@Z	hkListShape::getChildShape	hkcollide	hkListShape.obj	
 0x636258	20	exact	-	0x82551718	20	?get_collision_filter_info@phys_list_shape@@UBAII@Z	hkListShape::getCollisionFilterInfo	hkcollide	hkListShape.obj	
 0x636270	20	exact	-	0x82551730	20	?set_collision_filter_info@phys_list_shape@@QAAXII@Z	hkListShape::setCollisionFilterInfo	hkcollide	hkListShape.obj	
@@ -15620,8 +15620,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x71ba28	4	order+shape	-	0x8262ad60	4	?shape_query_sphere@phys_bvh_embedded_shape@@UBAXABVphys_sphere@@AAV?$phys_array@I@@@Z	hkMoppEmbeddedShape::querySphere	hkcollide	hkMoppEmbeddedShape.obj	
 0x71ba30	4	order+shape	-	0x8262ad68	4	?query_obb@phys_bvh_embedded_shape@@UBAXABVphys_transform@@ABVphys_vec4@@MAAV?$phys_array@I@@@Z	hkMoppEmbeddedShape::queryObb	hkcollide	hkMoppEmbeddedShape.obj	
 0x71ba38	72	exact	-	0x8262ad70	72	?get_child_shape_count@phys_bvh_embedded_shape@@UBAHXZ	hkMoppEmbeddedShape::getNumChildShapes	hkcollide	hkMoppEmbeddedShape.obj	
-0x71ba80	100	exact	-	0x8262adb8	100	?get_first_key@phys_bvh_embedded_shape@@UBAIXZ	hkMoppEmbeddedShape::getFirstKey	hkcollide	hkMoppEmbeddedShape.obj	
-0x71bae8	124	exact	-	0x8262ae20	124	?get_next_key@phys_bvh_embedded_shape@@UBAII@Z	hkMoppEmbeddedShape::getNextKey	hkcollide	hkMoppEmbeddedShape.obj	
+0x71ba80	100	exact	-	0x8262adb8	100	?getFirstKey@phys_bvh_embedded_shape@@UBAIXZ	phys_bvh_embedded_shape::getFirstKey	hkcollide	hkMoppEmbeddedShape.obj	
+0x71bae8	124	exact	-	0x8262ae20	124	?getNextKey@phys_bvh_embedded_shape@@UBAII@Z	phys_bvh_embedded_shape::getNextKey	hkcollide	hkMoppEmbeddedShape.obj	
 0x71bb68	204	caller	-	0x8262aea0	220	?compute_edge_weld_info@phys_bvh_embedded_shape@@QAAXW4edge_weld_kind@phys_edge_weld_util@@@Z	hkMoppEmbeddedShape::computeWeldingInfo	hkcollide	hkMoppEmbeddedShape.obj	
 0x71bc38	76	exact	-	0x8262af80	76	?get_original_key@phys_bvh_embedded_shape@@QBAII@Z	hkMoppEmbeddedShape::getOriginalKey	hkcollide	hkMoppEmbeddedShape.obj	
 0x71bc88	44	order	-	0x8262afd0	44	?initialize@phys_bvh_embedded_shape@@QAAXABUbytecode_info@phys_bvh_bytecode@@PBEI@Z	hkMoppEmbeddedShape::initialize	hkcollide	hkMoppEmbeddedShape.obj	

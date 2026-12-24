@@ -609,7 +609,7 @@ bool c_network_storage_cache::initialize(long maximum_size)
 
 
 struct s_nsc_bitmap_item;
-// @address 0x5097d0 gui_custom_bitmap_storage_decode_image
+// @address 0x5097d0 gui_custom_bitmap_storage_item_load_from_file_or_buffer
 // @address 0x4bddc8 gui_custom_bitmap_storage_manager_load_bitmap_from_buffer
 extern "C" bool gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
     s_gui_custom_bitmap_storage_globals *context, long index, const void *image_data, unsigned long image_size, long aspect_index)
@@ -632,7 +632,7 @@ extern "C" bool gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
     {
         long limit = context->m_d3dx_scratch_buffer_length;
         void *base = context->m_d3dx_scratch_buffer;
-        result = gui_custom_bitmap_storage_decode_image((s_nsc_bitmap_item *)&slot->item, 0, image_data, image_size, base, limit, aspect_index);
+        result = gui_custom_bitmap_storage_item_load_from_file_or_buffer((s_nsc_bitmap_item *)&slot->item, 0, image_data, image_size, base, limit, aspect_index);
         internal_critical_section_enter(20);
         slot->state = result ? 2 : 0;
         internal_critical_section_leave(20);
@@ -642,8 +642,8 @@ extern "C" bool gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
 
 struct s_data_array;
 
-// @address 0x4a9e88 network_storage_cache_handle_bitmap_load_task
-extern "C" int network_storage_cache_handle_bitmap_load_task(s_network_storage_bitmap_load_task *task)
+// @address 0x4a9e88 load_image_from_buffer_callback
+extern "C" int load_image_from_buffer_callback(s_network_storage_bitmap_load_task *task)
 {
     if (gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
             &g_gui_custom_bitmap_storage_manager, task->bitmap_index, task->image_data, task->image_size,

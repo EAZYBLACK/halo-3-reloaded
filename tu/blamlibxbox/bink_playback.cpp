@@ -27,7 +27,7 @@
 // @address 0x2207a0 ?bink_query_analog_controller_buttons@@YA_NXZ
 // @address 0x220970 play_bink_movie_from_tag
 // @address 0x220a48 predict_bink_movie_fullpath
-// @address 0x220b40 bink_get_plane_allocation_description
+// @address 0x220b40 bink_needs_get_plane_description
 // @address 0x220d50 ?bink_thread_get_prediction_message@@YA_NPAUs_bink_runtime@@PAUs_bink_prediction_message@@@Z
 // @address 0x220dd8 bink_playback_start_internal
 
@@ -297,7 +297,7 @@ extern "C" void bink_playback_render_first_frame(void)
         return;
     if (bink_globals.runtime.frames_decoded != 0)
         return;
-    bink_playback_render_centered_frame();
+    bink_draw_frame();
 }
 
 
@@ -517,7 +517,7 @@ extern "C" bool predict_bink_movie_fullpath(const char *path, long index, unsign
 }
 
 
-extern "C" s_allocation_description bink_get_plane_allocation_description(void *texture, BINKPLANE *plane, bool force_allocate)
+extern "C" s_allocation_description bink_needs_get_plane_description(void *texture, BINKPLANE *plane, bool force_allocate)
 {
     unsigned long size = 0;
     if (plane->Allocate || force_allocate) {
@@ -846,8 +846,8 @@ static __forceinline unsigned long bink_playback_sequenced_remainder(unsigned lo
     unsigned long result = divisor ? number % divisor : 0UL;
     return result;
 }
-// @address 0x3bf058 bink_playback_format_timestamp
-extern "C" void bink_playback_format_timestamp(void)
+// @address 0x3bf058 build_sessionid_time_segment
+extern "C" void build_sessionid_time_segment(void)
 {
     s_stamp stamp;
     stamp.now = _time64(0);
@@ -976,7 +976,7 @@ static __forceinline unsigned long static_string_length(const char *string)
 // @address 0x3bf560 bink_playback_build_log_filename
 extern "C" void bink_playback_build_log_filename(const char *)
 {
-    bink_playback_format_timestamp();
+    build_sessionid_time_segment();
     unsigned long length = static_string_length(g_netdebug_globals.session_id);
     strncpy(g_netdebug_globals.session_id + length, "@", 128 - length);
     g_netdebug_globals.session_id[127] = '\0';
@@ -995,7 +995,7 @@ static __forceinline void bink_playback_initialize_plane_description(
     s_allocation_description *description, void *texture, BINKPLANE *plane, bool force_allocate)
 {
     typedef void (*get_description)(s_allocation_description *, void *, BINKPLANE *, bool);
-    ((get_description)bink_get_plane_allocation_description)(description, texture, plane, force_allocate);
+    ((get_description)bink_needs_get_plane_description)(description, texture, plane, force_allocate);
 }
 
 static __forceinline void bink_playback_texture_header(s_bink_texture *texture, unsigned long width, unsigned long height)
@@ -1388,8 +1388,8 @@ extern "C" void bink_playback_render_rect(const rectangle2d *rect)
     }
 }
 
-// @address 0x2205b8 bink_playback_render_centered_frame
-extern "C" void bink_playback_render_centered_frame(void)
+// @address 0x2205b8 bink_draw_frame
+extern "C" void bink_draw_frame(void)
 {
     unsigned long control_flags = bink_globals.control_flags;
     bool skip = false;

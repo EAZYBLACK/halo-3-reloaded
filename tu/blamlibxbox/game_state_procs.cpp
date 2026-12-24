@@ -52,8 +52,8 @@ void restricted_region_handle_gamestate_load()
 // @address 0x77de84 ?g_fallback_optional_cache@@3Uc_fallback_optional_cache_backend@@A
 c_fallback_optional_cache_backend g_fallback_optional_cache = c_fallback_optional_cache_backend((memory_stage)4);
 
-// @address 0x1ac2f8 game_state_try_and_get_compressed_buffer
-extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_compressed_buffer *buffer)
+// @address 0x1ac2f8 game_state_compressor_lock
+extern "C" unsigned char game_state_compressor_lock(s_game_state_compressed_buffer *buffer)
 {
     bool result = false;
     if (buffer->locked == 0) {
@@ -71,8 +71,8 @@ extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_c
     return result;
 }
 
-// @address 0x1ac388 game_state_dispose_compressed_buffer
-extern "C" void game_state_dispose_compressed_buffer(s_game_state_compressed_buffer *buffer)
+// @address 0x1ac388 game_state_compressor_unlock
+extern "C" void game_state_compressor_unlock(s_game_state_compressed_buffer *buffer)
 {
     if (buffer->locked != 0) {
         ::_optional_cache_free(_optional_cache_user_game_state_compressor, buffer->compressed_buffer);
@@ -88,7 +88,7 @@ extern "C" void game_state_dispose_compressed_buffer(s_game_state_compressed_buf
 void c_game_state_compressor_callback::terminate(const void *)
 {
     if (game_state_globals.compressed.locked != 0) {
-        game_state_dispose_compressed_buffer(&game_state_globals.compressed);
+        game_state_compressor_unlock(&game_state_globals.compressed);
     }
 }
 
@@ -256,8 +256,8 @@ extern "C" {
 // @address 0x77de98 g_cache_file_copy_optional_cache_callback
 }
 
-// @address 0x204b88 cache_files_windows_update_copy_buffer
-extern "C" void cache_files_windows_update_copy_buffer(long arg)
+// @address 0x204b88 cache_file_copy_allocate_buffer
+extern "C" void cache_file_copy_allocate_buffer(long arg)
 {
     if (g_cache_files_windows_pending_load.buffer_size != arg) {
         cache_file_copy_release_buffer();

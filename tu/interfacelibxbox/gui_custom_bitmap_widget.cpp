@@ -215,7 +215,7 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
             task.load.success = &widget->m_async_task_success;
             widget->m_async_task_success.set(0);
             widget->m_async_task_id = async_task_add_ex(_async_priority_blocking_generic, &task.storage, static_cast<e_async_category>(9),
-                reinterpret_cast<e_async_completion (*)(s_async_task *)>(network_storage_cache_handle_bitmap_load_task), &widget->m_async_task_signal, true);
+                reinterpret_cast<e_async_completion (*)(s_async_task *)>(load_image_from_buffer_callback), &widget->m_async_task_signal, true);
             success = widget->m_async_task_id != -1;
         }
     }

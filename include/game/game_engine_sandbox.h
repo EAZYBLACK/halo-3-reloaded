@@ -40,7 +40,7 @@ void sandbox_update_object_position(bool update, long object_index, union real_p
 extern "C" void start_tracking_object(int p0);
 extern "C" void game_engine_sandbox_recalculate_budget_for_newly_placed_object(int quota_index, int delta);
 extern "C" void game_engine_sandbox_variant_properties_change_enqueue(long player_index, long variant_object_index, const int *properties);
-extern "C" void game_engine_sandbox_update_variant_objects_for_engine(c_map_variant *map_variant);
+extern "C" void map_variant_reset_objects(c_map_variant *map_variant);
 extern "C" void player_drop_object(long object_index, float time);
 extern "C" bool remove_object_from_tracking_queue(long object_index, long tracked_index);
 extern "C" void stop_tracking_object(long object_index, long tracked_index, bool immediate);
@@ -51,7 +51,7 @@ extern "C" c_game_engine_sandbox_variant *g_sandbox_editor_variant;
 extern "C" float g_sandbox_default_edit_distance;
 extern "C" long g_sandbox_edit_effect_index;
 
-extern "C" void game_engine_sandbox_update_variant_objects(c_map_variant *variant);
+extern "C" void map_variant_update(c_map_variant *variant);
 extern "C" bool can_place_object_at(long definition_index, real_point3d *point, long ignore_object_index);
 extern "C" void update_tracked_objects(void);
 

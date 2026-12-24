@@ -847,7 +847,7 @@ float calculate_bounding_sphere_recursive(const phys_shape *shape, float radius,
     } else if (hu_is_shape_collection(shape)) {
         const phys_shape_container *container = (const phys_compound_shape *)shape;
         const phys_compound_shape *collection = (const phys_compound_shape *)shape;
-        for (long key = collection->get_first_key(); key != -1; key = collection->get_next_key(key)) {
+        for (long key = collection->getFirstKey(); key != -1; key = collection->getNextKey(key)) {
             const phys_shape *child = collection->get_child_shape(key, buffer);
             float child_radius = calculate_bounding_sphere_recursive(child, radius, shape_transform, minimum_size, maximum_size, shape_count, empty_count);
             radius = child_radius > radius ? child_radius : radius;
@@ -1681,7 +1681,7 @@ bool calculate_havok_shape_properties_recursive(const phys_shape *shape, const p
     {
         const phys_compound_shape *collection = (const phys_compound_shape *)shape;
         __declspec(align(16)) char buffer[512];
-        for (long child_key = collection->get_first_key(); !result && child_key != -1; child_key = collection->get_next_key(child_key))
+        for (long child_key = collection->getFirstKey(); !result && child_key != -1; child_key = collection->getNextKey(child_key))
         {
             const phys_shape *child = collection->get_child_shape(child_key, buffer);
             result = calculate_havok_shape_properties_recursive(child, rigid_body, point, (unsigned int)child_key, friction, restitution, material);

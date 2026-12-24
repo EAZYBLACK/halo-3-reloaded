@@ -259,7 +259,7 @@ struct s_chud_loading_vertex
 // @address 0x1a56f0 ?get_managed_navpoint_text_color@c_chud_navpoint_manager@@CAKPAUs_managed_navpoint@1@@Z
 // @address 0x1a1b50 ?chud_draw_set_shaders@@YAXJ@Z
 // @address 0x4890a0 ?chud_user_should_draw@@YA_NJ@Z
-// @address 0x4b29c8 chud_draw_is_coop_vehicle_visible
+// @address 0x4b29c8 game_playback_should_display_crosshair
 // @address 0x4b3cd0 ?chud_apply_widget_animation_definition@@YAXMPAUs_chud_animation_definition@@PAUreal_matrix4x3@@PAUs_widget_geometry@@PAUs_chud_aux_animation_data@@@Z
 // @address 0x4b41c0 ?chud_apply_render_data@@YA_NPAUs_chud_render_data@@_N@Z
 // @address 0x15d188 ?set_vertex_shader@c_rasterizer@@SA_NPBVc_rasterizer_vertex_shader@@W4e_vertex_type@@W4e_transfer_vector_vertex_types@@W4e_entry_point@@@Z
@@ -684,7 +684,7 @@ static __forceinline long chud_draw_unit_weapon_object(const unit_datum *unit, s
     return result;
 }
 
-extern "C" long chud_draw_is_coop_vehicle_visible(long user_index)
+extern "C" long game_playback_should_display_crosshair(long user_index)
 {
     c_director *entry = g_director_globals->directors[user_index].get_director();
     long result = 1;
@@ -1200,7 +1200,7 @@ void c_chud_cortana_effect::begin_frame()
         set_real_rectangle2d(&texture_rect, -0.39999998f, 1.4f, -0.39999998f, 1.4f);
         real_rectangle2d rect;
         set_real_rectangle2d(&rect, -radius, radius, -radius, radius);
-        cortana_effect_draw_quad(&rect, &position, &up, &left, &texture_rect, dynamic_render_targets_set_accumulation_texture, 13);
+        cortana_effect_draw_quad(&rect, &position, &up, &left, &texture_rect, set_texture_proc_render_cortana, 13);
     }
 }
 
@@ -1889,7 +1889,7 @@ static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *
             c_font_cache cache;
             long index;
             utf32 code = { character };
-            if (!rasterizer_text_try_and_get_glyph(&cache, (e_font_id)font, code, true, 0, &index)) {
+            if (!hardware_cache_load_character(&cache, (e_font_id)font, code, true, 0, &index)) {
                 quads[i] = {};
                 continue;
             }
@@ -3293,7 +3293,7 @@ extern "C" void chud_draw_widget(long user_index, s_chud_runtime_widget_datum *w
     draw.widget_base = chud_draw_get_widget_by_index(group, widget->definition_index, text_widget);
     long can_draw = 1;
     if (game_is_playback() && group->scripting_class == 2)
-        can_draw = chud_draw_is_coop_vehicle_visible(user_index);
+        can_draw = game_playback_should_display_crosshair(user_index);
     if ((unsigned char)can_draw)
     {
         if (!text_widget)

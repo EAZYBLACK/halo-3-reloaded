@@ -25,7 +25,7 @@
 // @address 0x5091f8 ??4c_gui_saved_film_selected_item@@QAAAAV0@ABV0@@Z
 // @address 0x509020 ?get_gui_selected_item@c_gui_saved_film_subitem_datasource@@UBAPBVc_gui_selected_item@@J@Z
 // @address 0x508e78 ?get_text_value@c_gui_saved_film_subitem_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-// @address 0x295f80 content_catalogue_item_metadata_matches
+// @address 0x295f80 content_catalogue_content_item_get_saved_game_metadata
 // @address 0x508b80 ?get_integer_value@c_gui_saved_film_subitem_datasource@@UAA_NJJPAJ@Z
 #include <ppcintrinsics.h>
 #include <math.h>
@@ -181,7 +181,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
                         result = true;
                 }
             }
-            content_catalogue_close_item(catalogue, content_item, 1);
+            content_catalogue_content_item_unmount(catalogue, content_item, 1);
         }
     }
     return result;
@@ -558,7 +558,7 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
         while (index != -1) {
             if (screen->saved_film_count >= 151)
                 break;
-            if (content_catalogue_item_metadata_matches(catalogue, index, &entry)) {
+            if (content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &entry)) {
                 if (entry.file_type == 11 || entry.file_type == 12) {
                     if (gui_saved_film_subitem_datasource_film_matches_category(screen, &entry) &&
                         c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue, (e_controller_index)index,

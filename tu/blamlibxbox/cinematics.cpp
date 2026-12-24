@@ -675,7 +675,7 @@ void cinematic_object_destroy_internal(long index)
 // 0x240fe8
 void cinematic_destroy()
 {
-    lights_reset_cinematic_lighting();
+    cinematic_lights_destroy();
     for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         ::cinematic_object_destroy_internal(index);
     }

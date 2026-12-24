@@ -337,7 +337,7 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
         }
         default: {
                 const s_saved_film_description *film = (const s_saved_film_description *)parameters->saved_film.get();
-                if (!saved_film_can_load(film->controller_index, film->film_path)) {
+                if (!saved_film_manager_film_valid(film->controller_index, film->film_path)) {
                     s_saved_film_description film_desc;
                     memset(&film_desc, 0, sizeof(film_desc));
                     film_desc.category = 6;

@@ -86,23 +86,23 @@ static __forceinline void network_messages_simulation_synchronous_clear_words(vo
 bool c_network_message_synchronous_update::compare(long, void *p1, void *p2)
 {
     bool result = simulation_update_compare((const simulation_update *)p1, (simulation_update *)p2);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p1)->bookkeeping);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p2)->bookkeeping);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p1)->simulation);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p2)->simulation);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p1)->bookkeeping_simulation_queue);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p2)->bookkeeping_simulation_queue);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p1)->game_simulation_queue);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p2)->game_simulation_queue);
     return result;
 }
 
 // @address 0x40c390 ?dispose@c_network_message_synchronous_update@@SAXJPAX@Z
 void c_network_message_synchronous_update::dispose(long, void *p1)
 {
-    c_simulation_queue *queue = &((simulation_update *)p1)->bookkeeping;
+    c_simulation_queue *queue = &((simulation_update *)p1)->bookkeeping_simulation_queue;
     if (queue->initialized != 0)
     {
         queue->clear();
         queue->initialized = 0;
     }
-    c_simulation_queue *second_queue = &((simulation_update *)p1)->simulation;
+    c_simulation_queue *second_queue = &((simulation_update *)p1)->game_simulation_queue;
     if (second_queue->initialized != 0)
     {
         second_queue->clear();

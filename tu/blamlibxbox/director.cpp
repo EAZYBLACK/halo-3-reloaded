@@ -11,7 +11,7 @@
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 // @flags /TP /O2
 #include "game/player_control_globals.h"
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 #include "first_person/first_person_weapon_visibility.h"
 #include "text/font_id_types.h"
 #include "text/font_cache_lock.h"
@@ -658,7 +658,7 @@ void saved_film_manager_update_snippet_authored_cameras(void)
     int user_index;
     unsigned char active;
     int camera_mode;
-    if (g_saved_film_timer_globals.snippet_start_tick == -1)
+    if (saved_film_manager_globals.snippet_start_tick == -1)
         return;
     float zero = k_real_zero_storage;
     user_index = 0;
@@ -671,11 +671,11 @@ void saved_film_manager_update_snippet_authored_cameras(void)
             camera_mode = directors[user_index].get_director()->get_type();
             if (camera_mode == 1) {
                 bit = 1 << (user_index & 31);
-                if ((g_saved_film_timer_globals.authored_camera_users.m_storage[user_index >> 5] & bit) == 0) {
+                if ((saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5] & bit) == 0) {
                     directors = g_director_globals->directors;
                     directors[user_index].get_director()->set_camera_mode(_camera_mode_authored, zero, 0);
-                    g_saved_film_timer_globals.authored_camera_users.m_storage[user_index >> 5]
-                        = g_saved_film_timer_globals.authored_camera_users.m_storage[user_index >> 5] | bit;
+                    saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5]
+                        = saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5] | bit;
                 }
             }
         }
@@ -959,8 +959,8 @@ void director_setup_flying_camera_at_scenario_point(const char *name, long flag_
     }
 }
 
-// @address 0x2a55a8 ?find_any_player@c_observer_director@@UAAXXZ
-void c_observer_director::find_any_player()
+// @address 0x2a55a8 ?select_fallback_target@c_observer_director@@UAAXXZ
+void c_observer_director::select_fallback_target()
 {
     long unit_index = -1;
     long player_index = c_director::player_get_next_player_with_a_unit(-1, -1, -1, 1, false, true, false, &unit_index);
@@ -972,8 +972,8 @@ void c_observer_director::find_any_player()
 }
 
 
-// @address 0x293788 ?find_any_player@c_saved_film_director@@UAAXXZ
-void c_saved_film_director::find_any_player()
+// @address 0x293788 ?select_fallback_target@c_saved_film_director@@UAAXXZ
+void c_saved_film_director::select_fallback_target()
 {
     long player_index = watched_player_index;
     director_try_and_get_user_player(m_user_index, &player_index);
@@ -989,7 +989,7 @@ void c_saved_film_director::find_any_player()
         get_camera()->set_target(unit_index);
     }
     if (m_ever_had_target && get_camera()->get_target() == -1)
-        c_observer_director::find_any_player();
+        c_observer_director::select_fallback_target();
 }
 
 // 0x282500: resolve the player index for a user, preferring the user's mapped
@@ -1076,7 +1076,7 @@ extern "C" bool director_try_and_get_user_player(long user_index, long *out_play
 
 static __forceinline float director_update_cooperative_scale()
 {
-    return g_saved_film_timer_globals.playback_speed;
+    return saved_film_manager_globals.playback_game_speed;
 }
 static __forceinline real_vector3d *director_update_scale_vector3d(const real_vector3d *vector, float scale, real_vector3d *result)
 {

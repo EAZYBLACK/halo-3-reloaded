@@ -38,7 +38,7 @@ struct {
 struct { game_options options; } game;
 struct { bool m_game_revert_occurred; } watcher;
 struct { decltype(::watcher) *watcher; } simulation = {&watcher};
-struct { struct { int get_mode() { return 0; } } film; } g_saved_film_timer_globals;
+struct { struct { int get_mode() { return 0; } } saved_film; } saved_film_manager_globals;
 bool g_checkpoint_protected, g_resume_menu_pending;
 bool g_game_state_checkpoint_autosave_armed, g_game_state_autosave_rollback_pending;
 int g_main_save_map_enabled = 1, g_game_state_loading_optional_cache_callback;
@@ -59,8 +59,8 @@ void game_finish() { ++finishes; }
 void main_menu_launch() { ++menus; main_game_globals.map_change_pending = true; }
 void main_game_change_immediate(game_options *);
 void guide_toast_post(int, const char *, const char *, const char *, const char *) { ++notices; }
-void saved_film_dispose() {}
-void saved_film_notify_game_state_load() {}
+void saved_film_manager_close() {}
+void saved_film_manager_notify_gamestate_load() {}
 void players_update_for_checkpoint() {}
 void game_state_wait_for_async_save(void *) {}
 void saved_game_files_wait_for_async_autosave(int) {}

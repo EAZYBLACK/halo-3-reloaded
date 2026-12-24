@@ -162,11 +162,11 @@ struct s_chud_cortana_suck_definition
 
 
 class c_curved_hud_test;
-extern "C" void chud_compute_projection_point(c_curved_hud_test *, float, float, real_point2d *);
+extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *, float, float, real_point2d *);
 
 class c_curved_hud_test
 {
-    friend void chud_compute_projection_point(c_curved_hud_test *, float, float, real_point2d *);
+    friend void curved_hud_test_transform_simple(c_curved_hud_test *, float, float, real_point2d *);
 public:
     // Projects the HUD onto the curved surface described by g_chud_draw_globals (curvature, pixel bounds).
     c_curved_hud_test();

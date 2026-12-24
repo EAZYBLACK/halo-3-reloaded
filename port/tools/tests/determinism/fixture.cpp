@@ -17,13 +17,13 @@ static auto game_globals = &game;
 static struct { bool exit_game; } main_globals;
 static struct {
     int get_mode() const { return 0; }
-    int get_storage_used() const { return 0; }
-    int get_current_tick() const { return N5_TICKS; }
+    int get_current_tick() const { return 0; }
+    int get_ticks_remaining() const { return N5_TICKS; }
     game_options original;
     const auto *get_options() const { return &original; }
 } film;
-static struct { decltype(film) &film; } g_saved_film_timer_globals{film};
-static bool saved_film_initialize_from_name(int, const char *s) { return !strcmp(s, "cache1:\\n5.film"); }
+static struct { decltype(film) &saved_film; } saved_film_manager_globals{film};
+static bool saved_film_manager_open_film_for_reading(int, const char *s) { return !strcmp(s, "cache1:\\n5.film"); }
 static unsigned long now;
 static unsigned long GetTickCount() { return now; }
 static int launches;
@@ -61,13 +61,13 @@ static struct { int time; } clock_data;
 static auto game_time_globals = &clock_data;
 static unsigned random_value;
 static unsigned *tls_random_seed() { return &random_value; }
-static struct { int current; int peek() { return current; } } g_saved_film_playback_tick;
-struct s_simulation_update_metadata { int film_storage_used; };
+static struct { int current; int peek() { return current; } } g_universal_saved_film_tick;
+struct s_simulation_update_metadata { int saved_film_tick; };
 struct simulation_update {
     int update_number;
-    unsigned flags, player_valid_mask;
+    unsigned flags, valid_player_mask;
     int verify_game_time;
-    unsigned verify_random;
+    unsigned verify_random_seed;
 };
 
 #include "driver.inl"
@@ -89,7 +89,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < N5_TICKS; ++i) {
         unsigned before = random_value++;
         clock_data.time = i + 1;
-        g_saved_film_playback_tick.current = i;
+        g_universal_saved_film_tick.current = i;
         for (int p = 0; p < 2; ++p) {
             players[p].unit_index = i == 2 && p == 0 ? -1 : p;
             players[p].count = -1;

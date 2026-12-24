@@ -12,9 +12,9 @@ struct real_orientation;
 
 extern "C" const s_channel_limits *mixing_board_get_blend_screen_bounds(const c_aiming_channel *channel);
 #ifdef HALO3_64BIT
-extern "C" void animation_data_channel_update_flags(c_facial_animation_channel *channel, void *argument);
+extern "C" void facial_animation_channel_get_nodes_moved_by_animation(c_facial_animation_channel *channel, void *argument);
 #else
-extern "C" void animation_data_channel_update_flags(c_facial_animation_channel *channel, int argument);
+extern "C" void facial_animation_channel_get_nodes_moved_by_animation(c_facial_animation_channel *channel, int argument);
 #endif
 extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_animation_id animation_id, long node_count, float yaw,
     float pitch, const animation_aiming_screen_bounds *bounds, float weight, const flags256 *node_flags, real_orientation *orientations);

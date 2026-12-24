@@ -33,7 +33,7 @@ extern "C" void light_volume_frame_advance(c_light_volume *light_volume, float u
 extern "C" void contrail_system_destroy(long index);
 void __tls_set_g_contrail_allocator(void *object);
 void __tls_set_g_tracking_data_allocator(void *object);
-extern "C" void contrail_gpu_initialize(void);
+extern "C" void contrail_gpu_initialize_for_game(void);
 extern "C" void light_volume_system_frame_advance(c_light_volume_system *system, float delta_time);
 
 #endif // EFFECTS_CONTRAILS_H

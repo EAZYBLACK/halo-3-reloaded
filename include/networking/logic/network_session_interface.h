@@ -96,6 +96,6 @@ class c_network_session;
 void network_session_update_properties(c_network_session *session);
 
 class c_network_session_parameter_saved_film_game_options;
-extern "C" bool network_session_game_options_set(c_network_session_parameter_saved_film_game_options *parameter, long a, long b, const void *game_options);
+extern "C" bool network_session_parameter_saved_film_game_options_request_change(c_network_session_parameter_saved_film_game_options *parameter, long a, long b, const void *game_options);
 
 #endif // NETWORKING_LOGIC_NETWORK_SESSION_INTERFACE_H

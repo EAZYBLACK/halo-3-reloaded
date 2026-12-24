@@ -206,14 +206,14 @@ void user_interface_update(float elapsed_seconds)
         gui_error_manager_update(&g_gui_error_manager, milliseconds);
         if (g_pregame_setup_manager.get_pending_setup()->mode != -1 && game_in_progress() && tls_game_globals()->options.game_mode == 3)
         {
-            gui_pregame_setup_manager_apply_pending_setup(&g_pregame_setup_manager, g_pregame_setup_manager.get_pending_setup());
+            gui_pregame_setup_manager_restore_game_setup_internal(&g_pregame_setup_manager, g_pregame_setup_manager.get_pending_setup());
             g_pregame_setup_manager.get_pending_setup()->mode = -1;
         }
         user_interface_networking_start_game_when_ready_update();
         user_interface_network_dialogs_update();
         user_interface_networking_join_update();
         window_manager_add_widgets_to_render_list_recursive();
-        user_interface_session_update_string_verification();
+        user_interface_session_string_verify_update();
         if (user_interface_online_dialog_active())
         {
             long now = clock->milliseconds.peek();
@@ -461,7 +461,7 @@ extern "C" void user_interface_dispose_from_old_map(void)
       lock.active = 1;
       g_font_cache_globals = &g_internal_font_cache_globals;
     }
-    user_interface_dispose_custom_bitmaps(&g_gui_custom_bitmap_storage_manager);
+    gui_custom_bitmap_storage_manager_dispose_from_old_map(&g_gui_custom_bitmap_storage_manager);
     for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
       while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
         g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
@@ -696,7 +696,7 @@ void user_interface_initialize_for_new_map(void)
     if (tls_game_globals()->options.game_mode == 2)
         network_banhammer_test_map_signature(cache_files_get_header()->signature);
     g_user_interface_networking_globals.start_pending = 0;
-    content_catalogue_close_items_for_scenario();
+    content_catalogue_initialize_for_new_map();
 }
 
 // @address 0x4855f8 ?user_interface_initialize@@YAXXZ
@@ -763,8 +763,8 @@ extern "C" void user_interface_get_number_of_render_windows(long user,long *__re
 
 struct s_synchronization_globals;
 // match: intrinsic pragma selects hardware instruction form
-// @address 0x4bdc10 user_interface_dispose_custom_bitmaps
-extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storage_globals *storage)
+// @address 0x4bdc10 gui_custom_bitmap_storage_manager_dispose_from_old_map
+extern "C" void gui_custom_bitmap_storage_manager_dispose_from_old_map(s_gui_custom_bitmap_storage_globals *storage)
 {
   c_data_iterator<gui_custom_bitmap_storage_slot> iterator;
   bool freed;

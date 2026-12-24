@@ -505,8 +505,8 @@ static __forceinline void online_files_initialize_header(s_minidump_file_output_
     header->flags |= 2;
     header->file_count = object->m_count + 1;
 }
-// @address 0x314d58 online_files_write_archive_header
-extern "C" unsigned char online_files_write_archive_header(c_minidump_file_output_secure *object, long value)
+// @address 0x314d58 minidump_file_output_secure_write_header_and_directory_entries
+extern "C" unsigned char minidump_file_output_secure_write_header_and_directory_entries(c_minidump_file_output_secure *object, long value)
 {
     bool success;
     unsigned char crypto_buffer[268];
@@ -566,8 +566,8 @@ extern "C" unsigned char online_files_write_archive_header(c_minidump_file_outpu
     }
     return success;
 }
-// @address 0x3150f0 online_files_writer_begin_file
-extern "C" unsigned char online_files_writer_begin_file(c_minidump_file_output_secure *object)
+// @address 0x3150f0 minidump_file_output_secure_begin_current_stream
+extern "C" unsigned char minidump_file_output_secure_begin_current_stream(c_minidump_file_output_secure *object)
 {
     bool success = false;
     long index = object->m_count;
@@ -582,8 +582,8 @@ extern "C" unsigned char online_files_writer_begin_file(c_minidump_file_output_s
     }
     return success;
 }
-// @address 0x315180 online_files_writer_end_file
-extern "C" unsigned char online_files_writer_end_file(c_minidump_file_output_secure *object)
+// @address 0x315180 minidump_file_output_secure_end_current_stream
+extern "C" unsigned char minidump_file_output_secure_end_current_stream(c_minidump_file_output_secure *object)
 {
     s_online_files_encrypted_writer *writer = &object->encrypted_writer;
     s_online_files_writer_statistics *statistics = &g_online_files_writer_statistics[object->m_count];
@@ -601,10 +601,10 @@ bool c_minidump_file_output_secure::seek(long value)
 {
     bool success = false;
     m_value = value;
-    if (online_files_writer_end_file(this))
+    if (minidump_file_output_secure_end_current_stream(this))
     {
         m_count++;
-        if (online_files_writer_begin_file(this))
+        if (minidump_file_output_secure_begin_current_stream(this))
             success = 1;
     }
     if (!success)
@@ -617,7 +617,7 @@ static __forceinline bool online_files_file_is_open(const c_minidump_file_output
 }
 static __forceinline bool flush_and_write_header(c_minidump_file_output_secure *object)
 {
-    return aligned_buffered_file_writer_flush(&object->buffered_writer) && online_files_write_archive_header(object, false);
+    return aligned_buffered_file_writer_flush(&object->buffered_writer) && minidump_file_output_secure_write_header_and_directory_entries(object, false);
 }
 // @address 0x314b88 ?close@c_minidump_file_output_secure@@UAA_NXZ
 bool c_minidump_file_output_secure::close()
@@ -625,7 +625,7 @@ bool c_minidump_file_output_secure::close()
     bool success = true;
     if (online_files_file_is_open(this))
     {
-        if (online_files_writer_end_file(this))
+        if (minidump_file_output_secure_end_current_stream(this))
             success = flush_and_write_header(this);
         data_compress_encrypted_writer_dispose(&encrypted_writer);
         file_close(&file);
@@ -951,13 +951,13 @@ void c_minidump_file_output_secure::open(const char *path)
     if (file_create(&file) && file_open(&file, 3, &error))
     {
         online_files_initialize_buffered_writer(&buffered_writer, &file);
-        if (online_files_write_archive_header(this, 1))
+        if (minidump_file_output_secure_write_header_and_directory_entries(this, 1))
         {
             s_online_files_encrypted_writer *writer = &encrypted_writer;
             XeCryptRandom(writer, 16);
             writer->writer = &buffered_writer;
             m_count = 0;
-            if (online_files_writer_begin_file(this))
+            if (minidump_file_output_secure_begin_current_stream(this))
                 success = 1;
         }
     }
@@ -1464,8 +1464,8 @@ bool write_queued_file(s_file_reference *reference, const s_queued_work_item *it
 
 extern "C" {
 
-// @address 0x3bea30 netdebug_build_upload_text
-void netdebug_build_upload_text(c_http_post_stream *text_owner, const s_netdebug_upload_task *settings)
+// @address 0x3bea30 add_http_xbox_upload_info_headers
+void add_http_xbox_upload_info_headers(c_http_post_stream *text_owner, const s_netdebug_upload_task *settings)
 {
     c_static_string<1024> *text;
     unsigned short ch;
@@ -1649,7 +1649,7 @@ extern "C" void clean_up_task(s_work_item_transfer_task *task)
     }
     if (task->content_item_index != -1)
     {
-        content_catalogue_close_item(&content_catalogues().catalogues[task->controler_index], task->content_item_index, false);
+        content_catalogue_content_item_unmount(&content_catalogues().catalogues[task->controler_index], task->content_item_index, false);
         task->content_item_index = -1;
     }
 }
@@ -3085,7 +3085,7 @@ extern "C" int netdebug_upload_file(s_netdebug_upload_task *task)
         c_static_string<256> path;
         path.print("%s%s%s", g_netdebug_globals.session_id,
             "#", filename);
-        netdebug_build_upload_text(&g_netdebug_globals.post_stream, task);
+        add_http_xbox_upload_info_headers(&g_netdebug_globals.post_stream, task);
         source.set_source_as_file(reference);
         source.set_filename(path.get_string());
         source.set_content_type("application/x-halo2upload");

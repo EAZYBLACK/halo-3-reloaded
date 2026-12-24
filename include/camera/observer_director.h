@@ -7,7 +7,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long
 
 class c_observer_director;
 
-extern "C" bool observer_director_is_free_camera(const c_observer_director *director);
+extern "C" bool director_in_free_camera_mode(const c_observer_director *director);
 
 union real_point3d;
 union real_vector3d;

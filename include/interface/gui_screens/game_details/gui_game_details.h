@@ -66,7 +66,7 @@ typedef char game_details_screen_size[(sizeof(void *) != 4 || sizeof(c_gui_game_
 
 // Functions defined in tu/interfacelibxbox/gui_game_details.cpp.
 
-extern "C" bool parse_lobby_delaying_player(void *self, wchar_t *buffer, long size);
+extern "C" bool parse_xml_lobby_delaying_player(void *self, wchar_t *buffer, long size);
 
 class c_gui_screen_widget;
 

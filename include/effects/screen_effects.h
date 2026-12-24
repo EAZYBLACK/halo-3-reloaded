@@ -2,7 +2,7 @@
 #define EFFECTS_SCREEN_EFFECTS_H
 
 // Functions defined in tu/graphicslibxbox/light_volume_gpu.cpp: the screen effect datum pool's life cycle.
-extern "C" void screen_effects_initialize(void);
+extern "C" void screen_effect_initialize(void);
 extern "C" void screen_effects_reset(void);
 extern "C" void screen_effects_make_invalid(void);
 extern "C" void screen_effect_dispose(void);

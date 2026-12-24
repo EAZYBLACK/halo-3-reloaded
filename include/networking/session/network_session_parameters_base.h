@@ -93,7 +93,7 @@ struct s_network_session_parameter_update
 
 class c_network_session_parameter_saved_film_game_options;
 // Existing C bridge used by the session interface.
-extern "C" bool network_session_game_options_set(
+extern "C" bool network_session_parameter_saved_film_game_options_request_change(
     c_network_session_parameter_saved_film_game_options *parameter,
     long length_in_ticks, long start_ticks, const void *options);
 
@@ -105,7 +105,7 @@ extern "C" bool network_session_parameter_matchmaking_messaging_set(
 
 class c_network_session_parameter_base
 {
-    friend bool network_session_game_options_set(
+    friend bool network_session_parameter_saved_film_game_options_request_change(
         c_network_session_parameter_saved_film_game_options *parameter,
         long length_in_ticks, long start_ticks, const void *options);
     friend bool network_session_parameter_matchmaking_messaging_set(

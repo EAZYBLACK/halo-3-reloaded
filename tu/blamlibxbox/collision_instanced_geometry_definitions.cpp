@@ -37,8 +37,8 @@ class c_cluster_collision_instanced_geometry_shape : public phys_compound_shape 
 public:
     virtual __forceinline ~c_cluster_collision_instanced_geometry_shape();
     virtual int get_child_shape_count() const;
-    virtual unsigned int get_first_key() const;
-    virtual unsigned int get_next_key(unsigned int) const;
+    virtual unsigned int getFirstKey() const;
+    virtual unsigned int getNextKey(unsigned int) const;
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
     __forceinline c_cluster_collision_instanced_geometry_shape(phys_fixup_tag flag);
     s_tag_block m_instances;
@@ -179,16 +179,16 @@ float c_instanced_geometry_shape::get_max_projection(const phys_vec4 &) const
     __assume(0);
 }
 
-// @address 0x26fa68 ?get_first_key@c_cluster_collision_instanced_geometry_shape@@UBAIXZ
-unsigned int c_cluster_collision_instanced_geometry_shape::get_first_key() const
+// @address 0x26fa68 ?getFirstKey@c_cluster_collision_instanced_geometry_shape@@UBAIXZ
+unsigned int c_cluster_collision_instanced_geometry_shape::getFirstKey() const
 {
     __debugbreak();
     // match: 0x26fa68: unreachable hint keeps the body a single trap word
     __assume(0);
 }
 
-// @address 0x26fa68 ?get_next_key@c_cluster_collision_instanced_geometry_shape@@UBAII@Z
-unsigned int c_cluster_collision_instanced_geometry_shape::get_next_key(unsigned int) const
+// @address 0x26fa68 ?getNextKey@c_cluster_collision_instanced_geometry_shape@@UBAII@Z
+unsigned int c_cluster_collision_instanced_geometry_shape::getNextKey(unsigned int) const
 {
     __debugbreak();
     // match: 0x26fa68: unreachable hint keeps the body a single trap word

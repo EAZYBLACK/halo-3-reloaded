@@ -612,7 +612,7 @@ bool terminal_update(long terminal_index)
     case 0:
         if (static_cast<unsigned short>(terminal->flags) & 1)
         {
-            terminal_activate_camera(terminal_index);
+            terminal_start(terminal_index);
             new_state = 1;
         }
         break;

@@ -1,5 +1,5 @@
 // interfacelibxbox/gui_screen_start_menu.obj: from the records 0x4974c0 0x4975f8 0x4976c8 0x497708 0x4977d0 0x4978a8 0x497a20 0x497aa8 0x497b58 0x497c28 0x497da8 0x498038 0x4982b8 0x4984b0 0x498590 0x498698 0x4987e0 0x498880 0x4989e8 0x498b10 0x498c20 0x498da0 0x498ef0 0x499030
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 // @address 0xf84c08 g_network_session_interface_local_users
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -531,8 +531,8 @@ void c_start_menu_screen_widget::initialize()
     }
     if (game_is_playback())
     {
-        state->m_old_film_playback_speed = g_saved_film_timer_globals.playback_speed;
-        saved_film_set_playback_game_speed(0.0f);
+        state->m_old_film_playback_speed = saved_film_manager_globals.playback_game_speed;
+        saved_film_manager_set_playback_game_speed(0.0f);
     }
     if (tls_game_globals()->options.game_mode == 1)
         state->m_pause_game = !(game_is_cooperative() && user_interface_squad_get_machine_count() > 1);
@@ -567,7 +567,7 @@ void c_start_menu_screen_widget::dispose()
 {
     c_gui_screen_widget::dispose();
     if (game_is_playback())
-        saved_film_set_playback_game_speed(m_old_film_playback_speed);
+        saved_film_manager_set_playback_game_speed(m_old_film_playback_speed);
     unsigned char paused;
     if (tls_game_time_globals()->initialized)
         paused = (tls_game_time_globals()->flags >> 2) & 1;
@@ -648,7 +648,7 @@ bool c_start_menu_screen_widget::handle_global_start_button_press(const c_contro
 static __forceinline bool gui_screen_start_menu_can_pause_game()
 {
     bool result;
-    if (game_campaign_has_multiple_players() && (!game_simulation::game_is_server()
+    if (game_is_or_was_cooperative() && (!game_simulation::game_is_server()
         || user_interface_squad_get_machine_count() > 1))
         result = false;
     else

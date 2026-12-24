@@ -35,7 +35,7 @@ extern "C" unsigned long bink_xmp_query_drive_empty(int *empty);
 extern "C" unsigned long bink_xmp_send_message(unsigned long message, void *parameter0, void *parameter1);
 extern "C" void bink_playback_build_log_filename(const char *);
 bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink_prediction_message *message);
-extern "C" void bink_playback_render_centered_frame(void);
+extern "C" void bink_draw_frame(void);
 extern "C" void bink_playback_update_internal(long unused);
 extern "C" void bink_playback_bind_frame_textures(long index);
 extern "C" void bink_playback_abort_movie(void);

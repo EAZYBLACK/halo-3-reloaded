@@ -577,7 +577,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                 }
                 water_rigid_body->water_density_type = (unsigned char)definition->water_density;
                 if (water_rigid_body->water_density_type == 0)
-                    water_rigid_body->water_density_type = object_get_water_properties_index(object_index) != 1 ? 2 : 5;
+                    water_rigid_body->water_density_type = water_physics_object_material_physics_drag_class_get(object_index) != 1 ? 2 : 5;
                 result = true;
             }
         }
@@ -740,7 +740,7 @@ bool water_physics_update(long object_index)
                                         index != -1 && index >= 0 && index < globals->materials.count() ? &globals->materials[index] : 0;
                                     if (material)
                                     {
-                                        long property_index = object_get_water_properties_index(object_index);
+                                        long property_index = water_physics_object_material_physics_drag_class_get(object_index);
                                         property_index = MIN(property_index, material->drag_block.count() - 1);
                                         const water_physics_material_properties *properties = property_index >= 0 &&
                                                 property_index < material->drag_block.count()

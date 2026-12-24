@@ -30,5 +30,5 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
 
 struct s_lookup { int key; int value; int bit; };
 extern "C" s_lookup g_game_engine_medal_events[];
-extern "C" unsigned short game_engine_get_active_team_mask(void);
+extern "C" unsigned short game_engine_get_available_teams(void);
 #endif // GAME_GAME_ENGINE_UTIL_H

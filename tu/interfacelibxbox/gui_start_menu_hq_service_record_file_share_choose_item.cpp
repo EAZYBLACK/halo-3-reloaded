@@ -59,7 +59,7 @@ class c_message;
 // @address 0x49b620 ?user_interface_get_bytes_size_string@@YA_NJPAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x9a3c0 ?ustrnzcpy@@YAPA_WPA_WPB_WJ@Z
 // @address 0x4cbe98 ?set_wchar@?$c_static_string@$0BAA@@@QAAXPB_W@Z
-// @address 0x295f80 content_catalogue_item_metadata_matches
+// @address 0x295f80 content_catalogue_content_item_get_saved_game_metadata
 // @address 0x4cbe18 ?gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_text@@YA_NPBVc_gui_start_menu_hq_service_record_file_share_choose_category@@PA_WK@Z
 // @address 0x4cb518 ?handle_dialog_result@c_gui_start_menu_hq_service_record_file_share_choose_item@@UAA_NPBVc_dialog_result_message@@@Z
 // @address 0x5000a8 ??0c_gui_bitmap_widget@@QAA@XZ
@@ -456,7 +456,7 @@ void c_gui_content_item_datasource::update_enumeration()
     {
         s_saved_game_item_metadata_packed metadata;
         if (content_catalogue_content_item_is_corrupt(catalogue, item_index)
-            || !content_catalogue_item_metadata_matches(catalogue, item_index, &metadata)
+            || !content_catalogue_content_item_get_saved_game_metadata(catalogue, item_index, &metadata)
             || !saved_game_metadata_is_valid(&metadata))
             continue;
         long file_type = s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata.file_type);

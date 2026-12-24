@@ -710,8 +710,8 @@ unsigned char g_contrail_row_alloc_success[4];
 }
 // 0x461308: allocates a row for limit type `allocation` while the thread's row array is under that type's limit,
 // links it to the datum `owner` names and returns its index; else -1. Records the outcome per type in g_contrail_row_alloc_success.
-// @address 0x478120 contrail_gpu_new_row
-extern "C" long contrail_gpu_new_row(unsigned long allocation_context, long owner)
+// @address 0x478120 contrail_gpu_row_create
+extern "C" long contrail_gpu_row_create(unsigned long allocation_context, long owner)
 {
     long result = -1;
     if (((s_data_array *)g_contrail_gpu_row_data)->actual_count + 1
@@ -741,7 +741,7 @@ extern "C" void light_volume_gpu_destroy(unsigned long handle)
 {
     if (handle != 0xffffffff) {
         c_light_volume_gpu *gpu = &((c_light_volume_gpu *)g_light_volume_gpu_data->data)[(unsigned short)handle];
-        light_volume_gpu_destroy_rows(gpu->m_row_head, 1);
+        light_volume_gpu_row_destroy(gpu->m_row_head, 1);
         gpu->m_row_head = 0xffffffff;
         gpu->m_flags = 0;
         ::datum_delete(g_light_volume_gpu_data, handle);
@@ -750,8 +750,8 @@ extern "C" void light_volume_gpu_destroy(unsigned long handle)
 
 // (free-list unlink: take the datum out of its neighbours' links, then free the chain behind it)
 
-// @address 0x47a850 light_volume_gpu_destroy_rows
-extern "C" void light_volume_gpu_destroy_rows(unsigned long handle, int unused)
+// @address 0x47a850 light_volume_gpu_row_destroy
+extern "C" void light_volume_gpu_row_destroy(unsigned long handle, int unused)
 {
     if (handle != 0xffffffff) {
         c_light_volume_gpu::s_row *links = (c_light_volume_gpu::s_row *)g_light_volume_gpu_row_data->data;
@@ -760,7 +760,7 @@ extern "C" void light_volume_gpu_destroy_rows(unsigned long handle, int unused)
             links[(unsigned short)datum->m_prev].m_next = datum->m_next;
         if (datum->m_next != 0xffffffff)
             ((c_light_volume_gpu::s_row *)g_light_volume_gpu_row_data->data)[(unsigned short)datum->m_next].m_prev = datum->m_prev;
-        light_volume_gpu_destroy_rows(datum->m_next, 1);
+        light_volume_gpu_row_destroy(datum->m_next, 1);
         ::datum_delete(g_light_volume_gpu_row_data, handle);
     }
 }
@@ -1218,7 +1218,7 @@ unsigned long c_contrail_gpu::allocate_profile(unsigned long allocation, const c
         row = contrail_gpu_row_get(row_head);
     if (!get_prev_profile_temporary()) {
         if (!row || row->used_count >= 16) {
-            long index = contrail_gpu_new_row(allocation, row_head);
+            long index = contrail_gpu_row_create(allocation, row_head);
             if (index != -1) {
                 row_head = index;
                 row = contrail_gpu_row_get(row_head);

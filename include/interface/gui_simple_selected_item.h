@@ -44,7 +44,7 @@ public:
         m_enabled = true;
         m_is_new = is_new;
         memset(&m_metadata, 0, sizeof(m_metadata));
-        gui_selected_items_unpack_metadata(&m_metadata, metadata);
+        ui_saved_game_item_metadata_set(&m_metadata, metadata);
     }
 
     c_gui_simple_selected_item(e_gui_selected_item_type type, const wchar_t *name, const wchar_t *description,

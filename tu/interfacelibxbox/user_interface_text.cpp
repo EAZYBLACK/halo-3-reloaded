@@ -897,8 +897,8 @@ void parse_animating_thumbstick(long, e_utf32 character, c_static_wchar_string<1
     string->set(text);
 }
 
-// @address 0x4dec50 user_interface_text_get_map_name
-extern "C" bool user_interface_text_get_map_name(long user_index, wchar_t *output, unsigned long capacity)
+// @address 0x4dec50 parse_xml_lobby_multiplayer_map
+extern "C" bool parse_xml_lobby_multiplayer_map(long user_index, wchar_t *output, unsigned long capacity)
 {
     c_static_wchar_string<1024> text;
     const c_map_variant *map_variant =

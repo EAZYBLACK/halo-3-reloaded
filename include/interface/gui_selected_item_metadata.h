@@ -34,6 +34,6 @@ typedef char gui_selected_items_author_offset[(offsetof(s_gui_selected_items_blo
 typedef char gui_selected_items_date_offset[(offsetof(s_gui_selected_items_block, date) == 0x150) ? 1 : -1];
 typedef char gui_selected_items_game_id_offset[(offsetof(s_gui_selected_items_block, game_id) == 0x170) ? 1 : -1];
 
-extern "C" void gui_selected_items_unpack_metadata(s_gui_selected_items_block *metadata, const s_saved_game_item_metadata_packed *packed);
+extern "C" void ui_saved_game_item_metadata_set(s_gui_selected_items_block *metadata, const s_saved_game_item_metadata_packed *packed);
 
 #endif // INTERFACE_GUI_SELECTED_ITEM_METADATA_H

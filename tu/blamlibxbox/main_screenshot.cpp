@@ -87,8 +87,8 @@ extern "C" {
 bool g_render_water_flag;
 }
 
-// @address 0x2b5248 main_screenshot_compute_tile_layout
-extern "C" bool main_screenshot_compute_tile_layout(s_screenshot_options *options)
+// @address 0x2b5248 screenshot_render_engine_init_tiling_settings
+extern "C" bool screenshot_render_engine_init_tiling_settings(s_screenshot_options *options)
 {
     bool result = false;
     volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();

@@ -511,7 +511,7 @@ long physics_model_compute_best_material_rigid_body(long model_index, long body_
         const phys_shape_container *container = (phys_compound_shape *)shape;
         __declspec(align(16)) char buffer[512];
         primitive = physics_model_definitions_primitive((phys_shape *)((phys_compound_shape *)shape)->get_child_shape(
-            ((phys_compound_shape *)shape)->get_first_key(), buffer));
+            ((phys_compound_shape *)shape)->getFirstKey(), buffer));
     } else {
         primitive = physics_model_definitions_primitive(shape);
     }

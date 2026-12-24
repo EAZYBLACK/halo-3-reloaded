@@ -15,7 +15,7 @@ public:
     virtual bool should_draw_hud_saved_film() const;
     virtual bool inhibits_facing() const { return true; }
     virtual bool inhibits_input() const { return true; }
-    virtual void find_any_player();
+    virtual void select_fallback_target();
     long m_camera_mode;
     long m_show_hud_state;
     unsigned char m_current_camera_mode_index;
@@ -33,7 +33,7 @@ public:
     }
     virtual e_director_mode get_type() const { return _director_mode_saved_film; }
     virtual void update(float elapsed_time);
-    virtual void find_any_player();
+    virtual void select_fallback_target();
     bool m_speed_controled_by_trigger;
 };
 

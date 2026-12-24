@@ -209,7 +209,7 @@ void record_runtime()
         PD_EVENT(PD_SYNC, r.saturated, r.backoff, r.throttles, r.warps);
     }
     PD_EVENT(PD_TICK, r.worst_ms, r.frames, r.over50, r.elapsed_ms);
-    PD_EVENT(PD_CLOCK, game_time_get(), world->next_update_number, w.mode, w.map);
+    PD_EVENT(PD_CLOCK, game_time_get(), world->m_next_update_number, w.mode, w.map);
     if (epoch) hit_evidence::record(11, game_time_get(), -1, -1, r);
     w.start = now;
     r = {};
@@ -674,11 +674,11 @@ void simulation_netstats_update()
         char clock[16], text[192];
         clock_text(clock, sizeof(clock));
         csnzprintf(text, sizeof(text), "net tick gap %s: %s, no progress for %ld ms, next update %ld",
-            clock, g_netstats.authority ? "host" : "client", g_netstats.gap.duration, world->next_update_number);
+            clock, g_netstats.authority ? "host" : "client", g_netstats.gap.duration, world->m_next_update_number);
         if (!g_netstats.predicted && !g_netstats.authority)
-            csnzappendf(text, sizeof(text), ", queued updates %d", world->update_queue_length);
+            csnzappendf(text, sizeof(text), ", queued updates %d", world->m_update_queue_length);
         if (!g_netstats.predicted && g_netstats.authority)
-            csnzappendf(text, sizeof(text), ", handoff state %ld, maximum updates %ld", world->m_update_queue_state, world->m_maximum_updates);
+            csnzappendf(text, sizeof(text), ", handoff state %ld, maximum updates %ld", world->m_update_queue_state, world->m_maximum_queued_updates);
         port_net_note(text);
     }
     g_netstats.timing.reset(now);

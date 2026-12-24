@@ -1183,7 +1183,7 @@ void c_start_menu_settings_display::initialize()
     void *memory = user_interface_malloc_tracked(sizeof(c_magic_string_game_tag_parser), 0, 0);
     if (memory != 0) {
         result_parser = new (memory) c_magic_string_game_tag_parser(
-            k_focused_item_tag_text, this, gui_screen_widget_get_focused_item_text);
+            k_focused_item_tag_text, this, parse_xml_display_setting_description);
     } else {
         result_parser = 0;
     }
@@ -1193,8 +1193,8 @@ void c_start_menu_settings_display::initialize()
 
 
 
-// @address 0x4d6ea0 gui_screen_widget_get_focused_item_text
-extern "C" bool gui_screen_widget_get_focused_item_text(void *context, wchar_t *buffer, long buffer_length)
+// @address 0x4d6ea0 parse_xml_display_setting_description
+extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_screen_widget *self = (c_gui_screen_widget *)context;
     long value;
@@ -1302,7 +1302,7 @@ void c_start_menu_settings_display::initialize_datasource()
 void c_start_menu_settings_display::dispose()
 {
     c_gui_screen_widget::dispose();
-    update_pending_value();
+    reset_brightness();
 }
 
 static __forceinline void c_gui_screen_widget_offset_real_rectangle2d(real_rectangle2d *rectangle, float dx, float dy)

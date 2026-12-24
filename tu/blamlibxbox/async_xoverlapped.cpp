@@ -283,7 +283,7 @@ void overlapped_update()
 #if !defined(_XBOX) || defined(__clang__)
             // PC port fix: release CS 24 (xoverlapped) before invoking task completion/update callbacks.
             // Callbacks like c_storage_device::success -> c_content_catalogue::begin_enumeration acquire
-            // CS 21 (saved_game), while async_main holds CS 21 in content_catalogue_handle_enumeration_step
+            // CS 21 (saved_game), while async_main holds CS 21 in content_catalogue_retrieve_content_item_metadata_callback
             // and calls overlapped_task_start_internal (CS 24), causing an AB-BA deadlock at boot.
             async_xoverlapped_critical_section_enter(24);
             s_task_slot *slot = &g_overlapped_globals.slots[slot_index];

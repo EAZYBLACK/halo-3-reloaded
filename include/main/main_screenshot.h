@@ -23,7 +23,7 @@ struct s_screenshot_options
     long tile_count_x, tile_count_y;
     bool depth_of_field;
 };
-extern "C" bool main_screenshot_compute_tile_layout(s_screenshot_options *parameters);
+extern "C" bool screenshot_render_engine_init_tiling_settings(s_screenshot_options *parameters);
 
 extern "C" float g_tiled_render_x_scale, g_tiled_render_y_scale;
 extern "C" float g_tiled_render_x_offset, g_tiled_render_y_offset;

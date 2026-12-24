@@ -923,10 +923,10 @@ extern "C" bool parse_teams(c_gui_screen_widget *screen, wchar_t *destination, l
   return success;
 }
 
-// @address 0x50d118 parse_lobby_delaying_player
+// @address 0x50d118 parse_xml_lobby_delaying_player
 
 
-extern "C" bool parse_lobby_delaying_player(void *, wchar_t *buffer, long size)
+extern "C" bool parse_xml_lobby_delaying_player(void *, wchar_t *buffer, long size)
 {
   bool success = false;
   if (::user_interface_squad_exists()) {

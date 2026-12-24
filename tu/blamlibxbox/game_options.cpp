@@ -465,7 +465,7 @@ bool c_game_engine_sandbox_variant::can_be_cast_to(e_game_engine_type engine_typ
 }
 
 // 0x1c27c0: the variant's identifier, the first 8 bytes of a hash of its storage; a built-in variant is hashed as a
-// copy whose metadata date is zeroed and normalized (game_engine_variant_set_metadata)
+// copy whose metadata date is zeroed and normalized (game_engine_base_variant_set_metadata)
 
 // @address 0x1d26a8 ?encode@c_game_variant@@QBAXPAVc_bitstream@@@Z
 void c_game_variant::encode(c_bitstream *packet) const
@@ -9912,8 +9912,8 @@ void c_game_variant::copy_from_and_validate(const c_game_variant *source)
 // saved_game_files.cpp map_variant_set_metadata)
 // match: 0x276cc8: out-of-line memset; the aligned dests would otherwise inline where the image calls
 #pragma function(memset)
-// @address 0x276cc8 game_engine_variant_set_metadata
-extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_game_item_metadata_packed *metadata)
+// @address 0x276cc8 game_engine_base_variant_set_metadata
+extern "C" void game_engine_base_variant_set_metadata(void *variant, const s_saved_game_item_metadata_packed *metadata)
 {
     // Adapt the opaque C entry point to canonical storage; the packed
     // on-disk metadata shares its layout with the in-memory struct.
@@ -9955,7 +9955,7 @@ extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *var
         s_saved_game_item_metadata_packed metadata;
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
-        game_engine_variant_set_metadata(copy.variant_storage, &metadata);
+        game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
         game_variant_encode_blf(&payload, &copy);
     }
     else
@@ -9975,7 +9975,7 @@ extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *var
         game_variant_copy_from_unsafe(&copy, variant);
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
-        game_engine_variant_set_metadata(copy.variant_storage, &metadata);
+        game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
         data = copy.variant_storage + 4;
     }
     else

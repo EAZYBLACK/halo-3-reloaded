@@ -8,7 +8,7 @@
 // @address 0x255768 ?game_results_statistic_increment@@YAXJW4e_game_team@@W4e_game_results_statistic@@J@Z
 // @address 0x276278 ?encode@c_game_engine_base_variant@@UBAXPAVc_bitstream@@@Z
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
-// @address 0x2790b0 game_engine_slayer_variant_set_from_definition
+// @address 0x2790b0 game_engine_slayer_variant_set
 #include "game/game_results_types.h"
 #include "game/game_results.h"
 
@@ -170,7 +170,7 @@ void c_game_engine_oddball_variant::validate()
     set(&validated);
 }
 
-void game_engine_slayer_variant_set_from_definition(
+void game_engine_slayer_variant_set(
     oddball_unit_slayer_variant *variant,
     const oddball_unit_slayer_definition *definition)
 {

@@ -139,8 +139,8 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
     }
 }
 
-// @address 0x1bcb38 thread_copy_exception_record
-extern "C" void thread_copy_exception_record(_EXCEPTION_POINTERS *exception_pointers, s_thread_exception_record *record)
+// @address 0x1bcb38 build_exception_information
+extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_pointers, s_thread_exception_record *record)
 {
     if (record != NULL) {
         memset(record, 0, sizeof(s_thread_exception_record));
@@ -170,7 +170,7 @@ extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_point
         long state = g_main_crash_data.state.peek();
         if (state == 0)
         {
-            thread_copy_exception_record(exception_pointers, &g_main_crash_data);
+            build_exception_information(exception_pointers, &g_main_crash_data);
             g_main_crash_data.state.set(1);
             g_first_exception_tick_count = GetTickCount();
         }

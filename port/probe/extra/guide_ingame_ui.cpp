@@ -1818,8 +1818,8 @@ static void draw_toast(s_frame *frame, const guide_toast *toast, const float *ca
 
 // Tag-resource render access on the presenting thread: get_default_texture_rasterizer_texture_ref and the UI's shaders
 // resolve bitmap/geometry handles through g_geometry_globals.manager->m_resource_cache.m_render_access for the current
-// thread (tag_resource_available). During boot splashes, map loading and crash frames (main_render_loading_frame,
-// main_render_blank_frame, crash_uploading_render_pregame_safe), end_frame runs on the main thread without
+// thread (tag_resource_available). During boot splashes, map loading and crash frames (main_loop_pregame_show_progress_screen,
+// main_loop_status_message, crash_uploading_render_pregame_safe), end_frame runs on the main thread without
 // tag_resources_lock_render (or before a map's resource gestalt is loaded), leaving the thread's access cache
 // NULL; attempting to draw the in-game guide there crashes in tag_resource_available at NULL + 0x14.
 static bool tag_resources_render_ready()

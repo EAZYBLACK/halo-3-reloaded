@@ -580,8 +580,8 @@ extern "C" void animation_data_get_pill_offset_for_frame(const c_animation_data 
 }
 }
 
-// @address 0x3142e8 animation_data_channel_update_flags
-extern "C" void animation_data_channel_update_flags(const c_facial_animation_channel *channel, unsigned char *destination)
+// @address 0x3142e8 facial_animation_channel_get_nodes_moved_by_animation
+extern "C" void facial_animation_channel_get_nodes_moved_by_animation(const c_facial_animation_channel *channel, unsigned char *destination)
 {
     if (channel->valid())
     {

@@ -48,7 +48,7 @@ static float distance_squared3d(const real_point3d *a, const real_point3d *b)
 {
     return (a->x - b->x) * (a->x - b->x); // All fixture inputs lie on the x axis.
 }
-static bool teleporter_are_points_linked(const real_point3d *, const real_point3d *) { return linked; }
+static bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *, const real_point3d *) { return linked; }
 static long datum_index_to_absolute_index(long) { return 0; }
 static const phys_capsule_shape *simulation_game_internal_character_physics_get_shape(const biped_definition *, int)
 {

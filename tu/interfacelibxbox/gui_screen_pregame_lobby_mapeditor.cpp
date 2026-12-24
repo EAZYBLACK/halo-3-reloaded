@@ -55,7 +55,7 @@ void c_gui_screen_pregame_lobby_mapeditor::initialize()
 {
     c_gui_screen_pregame_lobby::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-mapeditor-map", this, (bool (*)(void *, wchar_t *, long))user_interface_text_get_map_name));
+            c_magic_string_game_tag_parser(L"<lobby-mapeditor-map", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_map));
     set_initial_focus(_pregame_lobby_string_lobby_list, 3);
 }
 
@@ -74,8 +74,8 @@ void c_gui_screen_pregame_lobby_mapeditor::post_initialize()
     memcpy(&copy.multiplayer_settings.map_variant.variant, &copy.map_editor_settings.map_variant,
         sizeof(c_map_variant) + 0x110);
     global_preferences_set_last_game_setup(&copy);
-    global_preferences_get_mode_setup(&g_pregame_setup_manager, 2);
-    global_preferences_get_mode_setup(&g_pregame_setup_manager, 3);
+    gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 2);
+    gui_pregame_setup_manager_restore_from_last(&g_pregame_setup_manager, 3);
 }
 
 // @address 0x4dea80 ?update@c_gui_screen_pregame_lobby_mapeditor@@UAAXK@Z

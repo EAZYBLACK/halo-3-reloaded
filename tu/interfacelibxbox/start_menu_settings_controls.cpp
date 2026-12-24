@@ -331,9 +331,9 @@ static bool parse_xml_joystick_layout(void *widget, wchar_t *buffer, long buffer
 void c_start_menu_settings_appearance::initialize()
 {
     c_gui_screen_widget::initialize();
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<service-tag", this, parse_xml_profile_name));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<service-tag", this, parse_xml_service_tag));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        L"<gender", this, (t_magic_string_callback)parse_xml_crouch_lock_description));
+        L"<gender", this, (t_magic_string_callback)parse_xml_gender));
 }
 
 // 0x4ba8b0
@@ -370,8 +370,8 @@ bool c_start_menu_settings_appearance::handle_dialog_result(const c_dialog_resul
     return handled;
 }
 
-// @address 0x4d2718 parse_xml_profile_name
-extern "C" bool parse_xml_profile_name(void *context, wchar_t *output, long capacity)
+// @address 0x4d2718 parse_xml_service_tag
+extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capacity)
 {
     bool result = false;
     wchar_t text[256];
@@ -393,8 +393,8 @@ extern "C" bool parse_xml_profile_name(void *context, wchar_t *output, long capa
 }
 
 // 0x4ba9f0
-// @address 0x4d2798 parse_xml_crouch_lock_description
-extern "C" bool parse_xml_crouch_lock_description(void *context, wchar_t *output, long capacity)
+// @address 0x4d2798 parse_xml_gender
+extern "C" bool parse_xml_gender(void *context, wchar_t *output, long capacity)
 {
     bool result = false;
     s_start_menu_settings_text text;
@@ -527,7 +527,7 @@ void c_start_menu_settings_voice::initialize()
 {
     c_gui_screen_widget::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<voice_setting_description", this, parse_xml_appearance_description));
+            c_magic_string_game_tag_parser(L"<voice_setting_description", this, parse_xml_voice_setting_description));
 }
 
 // @address 0x533f0 ??_7c_settings_voice_sidebar_items_datasource@@6B@
@@ -652,8 +652,8 @@ void c_start_menu_settings_voice::update(unsigned long current_milliseconds)
 }
 
 // 0x4bed18
-// @address 0x4d6ad0 ?update_pending_value@c_start_menu_settings_display@@AAAXXZ
-void c_start_menu_settings_display::update_pending_value()
+// @address 0x4d6ad0 ?reset_brightness@c_start_menu_settings_display@@AAAXXZ
+void c_start_menu_settings_display::reset_brightness()
 {
     if (m_pending_value != -1)
     {
@@ -699,7 +699,7 @@ void c_start_menu_settings_display::update(unsigned long current_milliseconds)
             }
         }
     }
-    update_pending_value();
+    reset_brightness();
 }
 
 // 0x4bf048
@@ -808,7 +808,7 @@ void c_start_menu_settings_film_autosave::initialize()
 {
     c_gui_screen_widget::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<film_autosave_setting_description", this, parse_xml_flags_description));
+            c_magic_string_game_tag_parser(L"<film_autosave_setting_description", this, parse_xml_film_autosave_setting_description));
 }
 
 // 0x4bf560
@@ -960,8 +960,8 @@ static __forceinline bool start_menu_settings_controls_selected(c_gui_list_widge
     return list && list->within_focus_chain();
 }
 
-// @address 0x4d5b38 parse_xml_appearance_description
-extern "C" bool parse_xml_appearance_description(void *context, wchar_t *output, long capacity)
+// @address 0x4d5b38 parse_xml_voice_setting_description
+extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *output, long capacity)
 {
     bool success = false;
     do
@@ -1024,8 +1024,8 @@ extern "C" bool parse_xml_appearance_description(void *context, wchar_t *output,
     } while (false);
     return success;
 }
-// @address 0x4d76d8 parse_xml_flags_description
-extern "C" bool parse_xml_flags_description(void *context, wchar_t *output, long capacity)
+// @address 0x4d76d8 parse_xml_film_autosave_setting_description
+extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *output, long capacity)
 {
     bool success = false;
     do

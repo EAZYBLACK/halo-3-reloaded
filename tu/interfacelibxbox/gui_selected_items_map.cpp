@@ -38,7 +38,7 @@
 // @address 0x506518 ?get_string_id_value@c_gui_map_subitem_selectable_item_datasource@@UAA_NJJPAJ@Z
 // @address 0x1bea30 ?file_location_get_full_path@@YAXFPBDPADJ@Z
 // @address 0x5a4760 memset
-// @address 0x295f80 content_catalogue_item_metadata_matches
+// @address 0x295f80 content_catalogue_content_item_get_saved_game_metadata
 #include <ppcintrinsics.h>
 #include "interface/gui_selected_items_game_variant.h"
 #include "interface/gui_selected_items_hopper.h"
@@ -353,7 +353,7 @@ void c_gui_map_subitem_selectable_item_datasource::begin_saved_game_files_enumer
         if (m_map_count >= 151)
             continue;
         s_gui_selected_items_block metadata;
-        gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), &item.metadata);
+        ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), &item.metadata);
         long index = m_map_count++;
         m_entries[index] = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(2),
             m_controller_index, &item.file, 0, -1, item.state == 2, 0);
@@ -408,7 +408,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
                         result = true;
                 }
             }
-            content_catalogue_close_item(catalogue, content_item_index, true);
+            content_catalogue_content_item_unmount(catalogue, content_item_index, true);
         }
         break;
     }
@@ -447,11 +447,11 @@ void c_gui_map_subitem_selectable_item_datasource::begin_autosave_queue_enumerat
                 s_saved_game_item_metadata_packed metadata;
                 s_file_reference file;
                 wchar_t name[192];
-                if (content_catalogue_item_metadata_matches((const c_content_catalogue *)session, handle, &metadata) &&
+                if (content_catalogue_content_item_get_saved_game_metadata((const c_content_catalogue *)session, handle, &metadata) &&
                     metadata.file_type == 10 && metadata.map_id == m_map_id &&
                     ((c_start_menu_game_editor *)(const c_content_catalogue *)session)->load_progress_ui((e_controller_index)handle, (s_file_reference *)&file))
                 {
-                    gui_selected_items_unpack_metadata((s_gui_selected_items_block *)name, &metadata);
+                    ui_saved_game_item_metadata_set((s_gui_selected_items_block *)name, &metadata);
                     int index = m_map_count++;
                     int special_type = content_catalogue_content_item_is_new(session, handle);
                     m_entries[index] = c_gui_map_selected_item((const s_gui_selected_items_block *)name,
@@ -533,7 +533,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
                 controller_index, 10, level.name, (const wchar_t *)L"", 0, 0);
             record.map_id = map_id;
             s_gui_selected_items_block metadata;
-            gui_selected_items_unpack_metadata((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)((const char *)&record));
+            ui_saved_game_item_metadata_set((s_gui_selected_items_block *)(&metadata), (const s_saved_game_item_metadata_packed *)((const char *)&record));
             gui_selected_items_map_wstring_copy(metadata.description, level.description, 128);
             c_gui_map_selected_item *entry = &m_entries[m_map_count];
             *entry = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(0),

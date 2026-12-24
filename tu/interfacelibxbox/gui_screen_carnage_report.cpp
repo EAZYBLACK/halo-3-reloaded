@@ -213,26 +213,26 @@ void c_gui_screen_carnage_report::initialize()
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<mvp", this, parse_xml_most_valuable_player));
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<save-film-reminder", this, parse_xml_save_film_reminder));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, levels_get_campaign_map_display_name));
+            c_magic_string_game_tag_parser(L"<lobby-campaign-level", this, parse_xml_level));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-campaign-difficulty", this, parse_xml_difficulty));
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<time-completed", this, parse_xml_campaign_time));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<time-completed", this, parse_xml_time_completed));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<difficulty-complete", this, parse_xml_difficulty));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<number-of-skulls", this, parse_xml_campaign_skull_count));
+            c_magic_string_game_tag_parser(L"<number-of-skulls", this, parse_xml_skulls));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<difficulty-multiplier-value", this, parse_xml_campaign_player_scale));
+            c_magic_string_game_tag_parser(L"<difficulty-multiplier-value", this, parse_xml_difficulty_multiplier));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<skulls-multiplier-value", this, parse_xml_campaign_skull_bonus));
+            c_magic_string_game_tag_parser(L"<skulls-multiplier-value", this, parse_xml_skulls_multiplier));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<subtotal-value", this, parse_xml_campaign_difficulty_scale));
+            c_magic_string_game_tag_parser(L"<subtotal-value", this, parse_xml_subtotal));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<time-bonus-value", this, parse_xml_campaign_time_multiplier));
+            c_magic_string_game_tag_parser(L"<time-bonus-value", this, parse_xml_time_bonus));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<total-multipliers-value", this, parse_xml_campaign_total_multiplier));
+            c_magic_string_game_tag_parser(L"<total-multipliers-value", this, parse_xml_total_multipliers));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<total-score-value", this, parse_xml_campaign_total_score));
+            c_magic_string_game_tag_parser(L"<total-score-value", this, parse_xml_total_score));
 }
 
 extern "C" {
@@ -1518,8 +1518,8 @@ static __forceinline long gui_screen_carnage_report_find_sorted_player(c_gui_gam
     return found;
 }
 
-// @address 0x50e848 gui_game_results_data_find_first_player_for_team
-extern "C" short gui_game_results_data_find_first_player_for_team(c_gui_game_results_data *data, long team)
+// @address 0x50e848 gui_game_results_data_get_mvp_index
+extern "C" short gui_game_results_data_get_mvp_index(c_gui_game_results_data *data, long team)
 {
     long result = -1;
     long player_count = data->player_count;
@@ -1579,7 +1579,7 @@ extern "C" short ai_play_line_on_point_set(long object, long point_ref, short co
                 for (short i = 0; i < set->points.count; i++) {
                     cs_point *source = &((cs_point *)set->points.address)[i];
                     entries[i].index = i;
-                    entries[i].priority = players_get_nearest_player_distance(source);
+                    entries[i].priority = point_distance(source);
                 }
                 if ((unsigned long)set->points.count >= 2)
                     templated_sort<long>::qsort((long *)entries, set->points.count, (templated_sort<long>::t_compare)ai_script_duration_compare, 0);
@@ -1656,7 +1656,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                     if (data->get_integer_value(list_item->get_element_handle(), _scoreboard_column_team, &team)) {
                         c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
                         if (results_data)
-                            result_player = gui_game_results_data_find_first_player_for_team(results_data, team);
+                            result_player = gui_game_results_data_get_mvp_index(results_data, team);
                     }
                 }
                 if (result_player != -1)
@@ -1757,7 +1757,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
 
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
             long current_player_index = player_index;
-            long target_player_index = results_data != 0 ? gui_game_results_data_find_first_player_for_team(results_data, -1) : -1;
+            long target_player_index = results_data != 0 ? gui_game_results_data_get_mvp_index(results_data, -1) : -1;
             if (model_widget != 0 && results != 0 && target_player_index != -1 && target_player_index != current_player_index &&
                 results->players[target_player_index].player_exists)
             {

@@ -24,7 +24,7 @@
 #include "interface/gui_screens/start_menu/panes/game_multiplayer/start_menu_game_multiplayer.h"
 #include "interface/gui_screens/start_menu/panes/game_saved_film/start_menu_game_saved_film_externs.h"
 #include "saved_games/saved_film_globals.h"
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 #include "saved_games/saved_film.h"
 #include "game/game.h"
 #include "interface/gui_screens/saved_film/gui_screen_saved_film_control_pad.h"
@@ -40,7 +40,7 @@
 void c_start_menu_game_saved_film::initialize()
 {
     c_gui_screen_widget::initialize();
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
 }
 
 void c_start_menu_game_saved_film::initialize_datasource()
@@ -83,7 +83,7 @@ void c_start_menu_game_saved_film::update(unsigned long current_milliseconds)
     else
         game_paused = 0;
     bool show_widget;
-    if (!game_paused && g_saved_film_timer_globals.playback_speed != 0.0f)
+    if (!game_paused && saved_film_manager_globals.playback_game_speed != 0.0f)
         show_widget = false;
     else
         show_widget = true;

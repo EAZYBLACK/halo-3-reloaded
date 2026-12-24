@@ -348,7 +348,7 @@ bool c_user_interface_draw_string::predict_character(c_font_cache *font_cache, e
 
 bool c_user_interface_draw_string::precache_character(c_font_cache *font_cache, e_font_id font, utf32 character, const s_font_character **out_character)
 {
-    return rasterizer_text_try_and_get_glyph(font_cache, font, character, false, (long *)out_character, 0);
+    return hardware_cache_load_character(font_cache, font, character, false, (long *)out_character, 0);
 }
 
 // @address 0x1a1b90 ?precache_character@c_simple_font_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
@@ -468,8 +468,8 @@ int rasterizer_text_find_entry(c_font_cache *font_cache, unsigned long key)
 
 class c_interlocked_long;
 
-// @address 0x46bd38 rasterizer_text_try_and_get_glyph
-extern "C" bool rasterizer_text_try_and_get_glyph(c_font_cache *font_cache, e_font_id font, utf32 character, bool precache, long *out_value, long *out_index)
+// @address 0x46bd38 hardware_cache_load_character
+extern "C" bool hardware_cache_load_character(c_font_cache *font_cache, e_font_id font, utf32 character, bool precache, long *out_value, long *out_index)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // Measuring native text never decodes or uploads a fallback bitmap.
@@ -514,7 +514,7 @@ extern "C" bool rasterizer_text_try_and_get_glyph(c_font_cache *font_cache, e_fo
                     long thread_index = g_registered_thread_index;
                     // match: 0x46bd38: the volatile member read preserves memory access order
                     if (g_thread_owning_device.peek() == thread_index)
-                        index = rasterizer_text_allocate_and_upload_glyph(font_cache, font, character, found_key,
+                        index = hardware_cache_add_character(font_cache, font, character, found_key,
                             found_data_index, out_font_character.as_character);
                     else if (!out_index)
                     {
@@ -570,13 +570,13 @@ void c_chud_draw_string::draw_character(c_font_cache *font_cache, e_font_id font
     long index;
 #if !defined(_XBOX) || defined(__clang__)
     const bool native = native_character(font, character.character) != NULL;
-    if (native || rasterizer_text_try_and_get_glyph(font_cache, font, character, true, 0, &index))
+    if (native || hardware_cache_load_character(font_cache, font, character, true, 0, &index))
     {
         real_rectangle2d texture;
         texture.x0 = native ? tx : (float)g_rasterizer_text_glyph_cache.entries[index].x0 + tx;
         texture.y0 = native ? ty : (float)g_rasterizer_text_glyph_cache.entries[index].y0 + ty;
 #else
-    if (rasterizer_text_try_and_get_glyph(font_cache, font, character, true, 0, &index))
+    if (hardware_cache_load_character(font_cache, font, character, true, 0, &index))
     {
         const s_hardware_character *hardware = &g_rasterizer_text_glyph_cache.entries[index];
         real_rectangle2d texture;
@@ -1347,8 +1347,8 @@ D3DTexture *port_hd_place_glyph(long font, unsigned long character, float pixels
 }
 #endif
 
-// @address 0x46bee8 rasterizer_text_allocate_and_upload_glyph
-extern "C" long rasterizer_text_allocate_and_upload_glyph(
+// @address 0x46bee8 hardware_cache_add_character
+extern "C" long hardware_cache_add_character(
     c_font_cache *font_cache, e_font_id font, utf32 character, unsigned long key, long data_index, const s_font_character *font_character)
 {
     bool flushed = false;
@@ -1541,7 +1541,7 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache 
             utf32 character;
             character.character = m_glyph_group_render_data.glyphs[i].character;
 #if defined(_XBOX) && !defined(__clang__)
-            if (!rasterizer_text_try_and_get_glyph(font_cache, (e_font_id)texture_index, character, true, 0, &hardware_index))
+            if (!hardware_cache_load_character(font_cache, (e_font_id)texture_index, character, true, 0, &hardware_index))
             {
                 success = false;
                 break;
@@ -1589,7 +1589,7 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache 
             }
             if (!hd_texture)
             {
-                if (!rasterizer_text_try_and_get_glyph(font_cache, (e_font_id)texture_index, character, true, 0, &hardware_index))
+                if (!hardware_cache_load_character(font_cache, (e_font_id)texture_index, character, true, 0, &hardware_index))
                 {
                     success = false;
                     break;

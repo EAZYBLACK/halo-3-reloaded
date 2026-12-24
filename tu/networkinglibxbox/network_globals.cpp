@@ -551,7 +551,7 @@ extern "C" void network_update(void)
         network_banhammer_update_controllers();
         network_banhammer_find_cheaters_in_current_session();
         network_banhammer_report_on_cheaters();
-        network_banhammer_update_banned_sessions();
+        network_banhammer_update_live_ban();
         for (unsigned long session_index = 0; session_index < 8; ++session_index)
         {
             unsigned long flags = online_session_manager_globals.sessions[session_index].flags;

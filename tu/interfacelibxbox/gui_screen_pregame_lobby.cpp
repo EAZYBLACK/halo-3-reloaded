@@ -217,21 +217,21 @@ void c_gui_screen_pregame_lobby::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<lobby-countdown-remaining", this, parse_xml_lobby_countdown_remaining));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-privacy" /* L"<lobby-privacy" */, this, parse_lobby_privacy));
+            c_magic_string_game_tag_parser(L"<lobby-privacy" /* L"<lobby-privacy" */, this, parse_xml_ui_screen_party_privacy));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        L"<lobby-delaying-player", this, parse_lobby_delaying_player));
+        L"<lobby-delaying-player", this, parse_xml_lobby_delaying_player));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-film-max-players", this,
-                network_configuration_parse_lobby_film_max_players));
+                parse_xml_lobby_film_max_players));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<lobby-film-party-leader-requirement", this,
         parse_xml_lobby_film_party_leader_requirement));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-forge-max-players", this,
-                network_configuration_parse_lobby_forge_max_players));
+                parse_xml_lobby_forge_max_players));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-coop-max-players", this,
-                network_configuration_parse_lobby_coop_max_players));
+                parse_xml_lobby_coop_max_players));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<lobby-percent-loaded", this, parse_xml_lobby_percent_loaded));
 }

@@ -142,8 +142,8 @@ bool scenario_trigger_volume_test_players_all(long trigger_volume_index)
     return result && found_player;
 }
 
-// @address 0x1aa050 scenario_trigger_volumes_test_point
-extern "C" unsigned char scenario_trigger_volumes_test_point(const real_point3d *point)
+// @address 0x1aa050 scenario_position_inside_safe_zone
+extern "C" unsigned char scenario_position_inside_safe_zone(const real_point3d *point)
 {
     bool result = false;
     scenario *data = global_scenario;

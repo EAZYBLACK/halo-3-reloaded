@@ -289,7 +289,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x130d60 ?object_start_interpolation@@YA_NJM@Z
 // @address 0x1ca6c0 ?get_object_postion_controlling_rigid_body_index@c_havok_component@@QBA?BFXZ
 // @address 0x1222b0 ?objects_untrack_object@@YAXJ@Z
-// @address 0x24e2a8 ?effects_node_attachment_try_and_get_object@@YAJPAUeffects_node_attachment@@@Z
+// @address 0x24e2a8 ?screen_effect_datum_get_attached_object_index@@YAJPAUeffects_node_attachment@@@Z
 // @address 0x24e2f8 ?screen_effect_new@@YAXJJFPBTreal_point3d@@@Z
 // @address 0xf2f78 ?object_header_block_allocate@@YA_NJFFF@Z
 // @address 0x336628 objects_compact_memory_pool
@@ -339,7 +339,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x10c700 ?object_update_collision_culling@@YAXJ@Z
 // @address 0x10cdf8 ?internal_object_get_markers_by_string_id@@YAFJJPAUobject_marker@@F_N@Z
 // @address 0x117688 ?object_force_inside_bsp@@YA_NJPBTreal_point3d@@J@Z
-// @address 0x1ca3e8 object_get_water_properties_index
+// @address 0x1ca3e8 water_physics_object_material_physics_drag_class_get
 // @address 0x336520 ?adopt_old_object_render_message_queue@@YAXPAX@Z
 // @address 0x3543e0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x336188 ?object_reverse_compute_node_orientations_from_matrices@@YAXJPAKPBUrender_model_definition@@JPAUreal_orientation@@@Z
@@ -552,7 +552,7 @@ void object_get_velocities(long object_index, real_vector3d *linear_velocity, re
             *angular_velocity = *global_zero_vector3d;
         found = true;
     }
-    if (!found && objects_is_main_thread_with_lock() && object->havok_component_index != -1) {
+    if (!found && havok_state_is_accessible() && object->havok_component_index != -1) {
         c_havok_component *component = objects_havok_component_get(object->havok_component_index);
         long rigid_body_index = objects_havok_controlling_body(component);
         if (rigid_body_index != -1) {
@@ -603,7 +603,7 @@ real_point3d *object_get_center_of_mass(long object_index, real_point3d *center)
     long ultimate_parent_index = objects_center_get_ultimate_parent(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(ultimate_parent_index, -1));
     bool found = false;
-    if (object->havok_component_index != -1 && objects_is_main_thread_with_lock()) {
+    if (object->havok_component_index != -1 && havok_state_is_accessible()) {
         c_havok_component *component = objects_read_component_reference(&object->havok_component_index);
         short rigid_body_index = objects_havok_controlling_body(component);
         if (rigid_body_index != -1) {
@@ -1369,7 +1369,7 @@ long cluster_partition_get_next_datum_and_payload(long *iterator, const void **p
 // 0x1ba488
 
 
-extern "C" bool object_get_water_properties_index(long object_index)
+extern "C" bool water_physics_object_material_physics_drag_class_get(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
@@ -1529,7 +1529,7 @@ static __forceinline s_data_array *objects_effect_node_attachments_get()
     return g_screen_effect_data;
 }
 
-long effects_node_attachment_try_and_get_object(effects_node_attachment *attachment)
+long screen_effect_datum_get_attached_object_index(effects_node_attachment *attachment)
 {
     long result = -1;
     if (attachment->type == 1) {
@@ -1551,7 +1551,7 @@ void screen_effect_new(long owner, long object_index, short node_index, const re
             attachment->node_index = node_index;
             attachment->type = 1;
             attachment->local_point = *point;
-            effect_attachment_update_position(attachment);
+            screen_effect_datum_update_position(attachment);
         } else {
             attachment->type = 0;
             attachment->world_point = *point;
@@ -2785,8 +2785,8 @@ void objects_unregister_scenario_object(long object_index)
 }
 
 // 0x320948
-// @address 0x336770 objects_is_main_thread_with_lock
-bool objects_is_main_thread_with_lock(void)
+// @address 0x336770 havok_state_is_accessible
+bool havok_state_is_accessible(void)
 {
     return get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
 }
@@ -4109,7 +4109,7 @@ bool object_compute_function_value(long object_index, long function_name, long a
         function_value = game_engine_compute_object_function(object_index, function_name);
         break;
     case _string_id_teleporter_active:
-        function_value = ((1 << object->identifier_type) & 1088) != 0 ? teleporter_is_channel_linked(object_index) : 0.0f;
+        function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_active(object_index) : 0.0f;
         break;
     case _string_id_teleporter_blocked:
         function_value = 0.0f;
@@ -5685,8 +5685,8 @@ static __forceinline float objects_lw_dot_components(
 {
     return ak * bk + (ai * bi + aj * bj);
 }
-// @address 0x353588 object_clamp_acceleration
-extern "C" void object_clamp_acceleration(long object_index, real_vector3d *vector)
+// @address 0x353588 object_limit_acceleration
+extern "C" void object_limit_acceleration(long object_index, real_vector3d *vector)
 {
     real_vector3d direction = *vector;
     float length = normalize3d(&direction);
@@ -5720,7 +5720,7 @@ extern "C" void damage_acceleration_apply(const s_object_acceleration_info *info
     bool set_biped_flag = (bool)((flags >> 2) & 1);
     s_object_header *header = object_header_get(object_index);
     unsigned long object_type = header->object_type;
-    object_clamp_acceleration(object_index, &acceleration);
+    object_limit_acceleration(object_index, &acceleration);
     switch (object_type) {
     case _object_type_vehicle:
     case _object_type_machine:
@@ -6760,8 +6760,8 @@ static __forceinline float objects_observer_distance_squared(const object_datum 
     return magnitude_squared3d(&delta) * observer->camera_result.field_of_view_scale;
 }
 
-// @address 0x460368 object_compute_animation_blend
-extern "C" bool object_compute_animation_blend(long object_index, float inner_radius, float outer_radius, float *fade)
+// @address 0x460368 object_within_visibility_distance_of_any_camera
+extern "C" bool object_within_visibility_distance_of_any_camera(long object_index, float inner_radius, float outer_radius, float *fade)
 {
     object_datum *object = object_get(object_index);
     float inner_distance = object->bounding_radius + inner_radius;

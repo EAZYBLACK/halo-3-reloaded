@@ -2902,7 +2902,7 @@ long weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon)
         weapon->item.inventory_flags = weapon->item.inventory_flags & 251;
     if (!(scenario_weapon->flags & 1))
         weapon->item.object.relative_position.z = weapon->item.object.relative_position.z + 0.05f;
-    object_placement_update_multiplayer_item_flags(weapon_index);
+    item_multiplayer_at_rest_state_initialize(weapon_index);
     return weapon_index;
 }
 
@@ -4463,7 +4463,7 @@ static __forceinline s_weapon_magazine *weapons_fire_magazine_get(weapon_datum *
 static __forceinline void weapons_player_control_permanent_impulse(long user_index, const real_euler_angles2d *impulse)
 {
     player_control_modify_desired_angles(user_index, impulse->yaw, impulse->pitch, 0.0f, 0.0f);
-    player_control_update_state_actions(user_index);
+    player_control_propagate_output(user_index);
 }
 
 // @address 0x3632e8 ?weapon_barrel_fire@@YAXJF_N@Z

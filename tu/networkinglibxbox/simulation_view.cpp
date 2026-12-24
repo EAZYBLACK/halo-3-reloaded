@@ -208,7 +208,7 @@ static __forceinline bool simulation_view_active(const c_simulation_view *view)
 }
 static __forceinline long simulation_view_get_next_update_number(const c_simulation_world *world)
 {
-    return world->next_update_number;
+    return world->m_next_update_number;
 }
 static __forceinline long simulation_view_get_establishment_identifier(const c_simulation_view *view)
 {
@@ -366,7 +366,7 @@ extern "C" void simulation_view_send_establishment_message(c_simulation_view *vi
     {
         long size = 0;
         const void *data = 0;
-        if (cache_file_try_and_get_map_digest((unsigned long *)&size, &data))
+        if (cache_file_get_content_signature((unsigned long *)&size, &data))
         {
             message.signature_size_bytes = size;
             if (size > 0)
@@ -530,7 +530,7 @@ extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simu
     unsigned long session_size = 0;
     const void *session_data = 0;
     bool matched = false;
-    if (cache_file_try_and_get_map_digest(&session_size, &session_data) != 0)
+    if (cache_file_get_content_signature(&session_size, &session_data) != 0)
     {
         game_globals_storage *globals = tls_game_globals();
         unsigned int full;
@@ -604,7 +604,7 @@ bool c_simulation_view::handle_synchronous_actions(
     long world_type = world->m_world_type;
     bool unusable = world_type == 2 || world_type == 5 || world_type == 6;
     if (!unusable && action_number >= m_synchronous_action_number && update_number >= m_synchronous_update_number &&
-        update_number < world->next_update_number)
+        update_number < world->m_next_update_number)
     {
         if (world->m_world_state == 4)
         {
@@ -775,7 +775,7 @@ void c_simulation_view::kill_view(e_simulation_view_reason simulation_view_reaso
             csnzprintf(text, sizeof(text),
                 "port: campaign: simulation view lost reason=%d world=%ld channel=%ld establishment=%d map=%d update=%ld network_ms=%lu\n",
                 (int)simulation_view_reason, m_world->m_world_type, m_observer_channel_index, (int)m_establishment_mode,
-                (int)game->options.map_id, m_world->next_update_number, network_time_get());
+                (int)game->options.map_id, m_world->m_next_update_number, network_time_get());
             port_write_error(text);
         }
 #endif
@@ -798,7 +798,7 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
     if (game_state_globals.catchup_state == 3)
         return true;
     if (game_is_playback())
-        return saved_film_try_and_get_game_state();
+        return saved_film_manager_load_pending_gamestate_to_compressor();
     void *buffer = 0;
     unsigned long buffer_size;
     c_simulation_world *world = view->m_world;
@@ -888,7 +888,7 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
         long time;
         m_synchronous_catchup_buffer_offset = 0;
         m_synchronous_catchup_stage = 1;
-        m_catchup_start = world->next_update_number;
+        m_catchup_start = world->m_next_update_number;
         if (g_network_time_globals.time_locked)
             time = g_network_time_globals.time_locked_timestamp;
         else
@@ -1075,8 +1075,8 @@ void c_game_results_replicator::update()
     }
 }
 
-// @address 0x4d8778 simulation_view_set_download_bitmap
-extern "C" unsigned char simulation_view_set_download_bitmap(c_gui_widget *widget, const s_simulation_view_bitmap_header *header, unsigned long size)
+// @address 0x4d8778 screenshots_file_share_previewer_screen_widget_load_image
+extern "C" unsigned char screenshots_file_share_previewer_screen_widget_load_image(c_gui_widget *widget, const s_simulation_view_bitmap_header *header, unsigned long size)
 {
     unsigned char result = false;
     if (header && size >= 16)
@@ -1116,7 +1116,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 const s_simulation_view_bitmap_header *bitmap = (const s_simulation_view_bitmap_header *)network_blf_buffer_reader_find_chunk(
                     data, size, 'scnd', 1, _blf_file_authentication_none, &chunk_size);
                 if (bitmap)
-                    success = simulation_view_set_download_bitmap(screen, bitmap, chunk_size);
+                    success = screenshots_file_share_previewer_screen_widget_load_image(screen, bitmap, chunk_size);
                 else
                 {
                     const void *payload = network_blf_buffer_reader_find_chunk(data, size, '_cmp', 1, _blf_file_authentication_none, &chunk_size);
@@ -1133,7 +1133,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                             if (((c_game_state_compressor *)decoded_size)
                                     ->game_state_decompress_buffer_and_load(compressed_size, (void *)(destination),
                                         (unsigned long *)(&screen->m_uncompress_buffer_length), 0x4d800, sizeof(scratch), (void *)(scratch)))
-                                success = simulation_view_set_download_bitmap(screen,
+                                success = screenshots_file_share_previewer_screen_widget_load_image(screen,
                                     (const s_simulation_view_bitmap_header *)destination, *decoded_size);
                         }
                     }

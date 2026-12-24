@@ -600,7 +600,7 @@ bool c_player_select_medals_datasource::get_string_id_value(long index, long pro
 static __forceinline void sort_datums(int *d, unsigned int n)
 {
     if (n >= 2)
-        templated_sort<long>::qsort((long *)d, n, (templated_sort<long>::t_compare)dialogue_compare_player_weighting, 0);
+        templated_sort<long>::qsort((long *)d, n, (templated_sort<long>::t_compare)play_line_compare, 0);
 }
 
 // @address 0x524508 ?ai_play_line@@YAFJJ@Z
@@ -705,8 +705,8 @@ extern "C" const s_player_configuration *player_configuration_get(const s_player
 }
 
 
-// @address 0x4dac50 player_select_set_focused_list_state
-extern "C" void player_select_set_focused_list_state(c_gui_screen_widget *screen, long state, short player_index)
+// @address 0x4dac50 gui_screen_campaign_settings_set_focus
+extern "C" void gui_screen_campaign_settings_set_focus(c_gui_screen_widget *screen, long state, short player_index)
 {
     c_gui_widget *select_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_campaign_settings);
     c_gui_widget *team_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_primary_skulls);
@@ -1675,7 +1675,7 @@ void c_gui_player_select_screen_widget::initialize_datasource()
 void c_gui_screen_campaign_settings::initialize()
 {
     c_gui_screen_widget::initialize();
-    player_select_set_focused_list_state(this, 1, 0);
+    gui_screen_campaign_settings_set_focus(this, 1, 0);
     c_gui_list_widget *list =
         static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_scoring_option));
     c_gui_data *data = list ? list->get_data() : 0;
@@ -1852,7 +1852,7 @@ bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_con
             default:
                 continue;
             }
-            player_select_set_focused_list_state(this, state, target);
+            gui_screen_campaign_settings_set_focus(this, state, target);
         } while (false);
     }
     if (!handled && !suppress)

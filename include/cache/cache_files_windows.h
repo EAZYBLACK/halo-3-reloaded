@@ -19,16 +19,16 @@ extern "C" void cache_files_copy_do_work(void);
 struct s_cache_file_header;
 struct s_cache_files_windows_load_status;
 
-extern "C" void cache_files_windows_update_load_status(s_cache_files_windows_load_status *status, short progress, const char *path);
-extern "C" bool cached_map_file_exists(const char *path);
+extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(s_cache_files_windows_load_status *status, short progress, const char *path);
+extern "C" bool cache_file_is_ready(const char *path);
 extern "C" long cache_files_get_current_load_action(const char *path);
 extern "C" long cache_files_get_pending_load_action(const char *path);
 extern "C" void cache_file_copy_release_buffer();
 extern "C" bool cache_files_windows_get_active_copy_progress(float *progress_out);
 extern "C" float cache_files_individual_map_progress(const char *path);
 extern "C" void cached_map_file_close(long index);
-extern "C" void cache_files_windows_initialize(void);
-extern "C" bool cache_files_windows_set_active_map(const char *path, s_cache_file_header *header);
+extern "C" void cache_files_initialize(void);
+extern "C" bool cache_file_open(const char *path, s_cache_file_header *header);
 
 struct s_cache_files_windows_stream_state;
 

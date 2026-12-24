@@ -136,7 +136,7 @@ void c_main_menu_screen_widget::post_initialize()
             mode = 0;
     }
     this->mode = mode;
-    controller_get_signed_in_player_identifiers(this, this->block);
+    main_menu_screen_widget_compute_active_players(this, this->block);
     if (found) {
         long id = 0;
         bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == 3;
@@ -326,7 +326,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     if (old_flag != flag)
         dirty = true;
 
-    controller_get_signed_in_player_identifiers(this, identifiers);
+    main_menu_screen_widget_compute_active_players(this, identifiers);
     if (memcmp(identifiers, this->block, sizeof(identifiers)) != 0) {
         memcpy(this->block, identifiers, sizeof(identifiers));
         dirty = true;
@@ -603,7 +603,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     setup.campaign_settings.map_id = options.map_id;
                                     global_preferences_set_last_game_setup(&setup);
                                     gui_screen_main_menu_set_campaign_controller(save_controller);
-                                    if (gui_pregame_setup_manager_initialize_squad_for_mode(0)) {
+                                    if (user_interface_networking_enter_pregame_location(0)) {
                                         g_user_interface_networking_globals.start_pending = true;
                                         g_user_interface_networking_globals.start_controller = start_controller;
                                         g_user_interface_networking_globals.start_state = 1;
@@ -630,7 +630,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
             }
             if (game_mode != _gui_game_mode_none) {
                 global_preferences_set_last_main_menu_item(value);
-                gui_pregame_setup_manager_initialize_squad_for_mode(game_mode);
+                user_interface_networking_enter_pregame_location(game_mode);
                 handled = true;
             }
         }

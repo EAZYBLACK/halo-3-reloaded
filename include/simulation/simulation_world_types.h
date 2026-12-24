@@ -26,7 +26,7 @@ struct unit_control_data;
 struct simulation_update;
 struct s_simulation_update_metadata;
 struct s_simulation_queue_element;
-struct s_server_update_queue_element;
+struct s_simulation_queued_update;
 enum e_simulation_queue_element_type;
 enum e_game_simulation_type;
 class c_simulation_world;
@@ -103,7 +103,7 @@ public:
     }
     e_simulation_world_type get_world_type() const { return (e_simulation_world_type)m_world_type; }
     bool is_distributed() const { return m_world_type == 7 || m_world_type == 8; }
-    long get_next_update_number() const { return next_update_number; }
+    long get_next_update_number() const { return m_next_update_number; }
     // March 824a9a48 calls game_time_get(); its shared inline helper is not available yet.
     long get_time() const;
     e_simulation_world_state get_state() const { return (e_simulation_world_state)m_world_state; }
@@ -207,24 +207,24 @@ public:
     }
     void set_machine_identifier(const s_machine_identifier *identifier)
     {
-        m_machine_identifier = *identifier;
-        m_machine_identifier_valid = true;
+        m_local_machine_identifier = *identifier;
+        m_local_machine_identifier_valid = true;
     }
-    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_machine_identifier; }
+    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_local_machine_identifier; }
     void set_machine_index(long index) { m_local_machine_index = index; }
 
     c_simulation_watcher *m_watcher;
     c_simulation_distributed_world *m_distributed_world;
     long m_world_type;
-    bool m_machine_identifier_valid;
-    s_machine_identifier m_machine_identifier;
+    bool m_local_machine_identifier_valid;
+    s_machine_identifier m_local_machine_identifier;
     long m_local_machine_index;
     long m_world_state;
     unsigned long m_join_start_time;
     unsigned long m_join_flags;
     bool m_time_running;
-    bool m_immediate_update;
-    long next_update_number;
+    bool m_time_immediate_update;
+    long m_next_update_number;
     long m_acknowledged_update_number;
     bool m_out_of_sync;
     bool m_out_of_sync_determinism_failure;
@@ -236,26 +236,26 @@ public:
     bool m_attached_to_map;
     bool m_gamestate_flush_client_skip;
     long m_unsuccessful_join_attempts;
-    unsigned long m_last_active_time;
-    long m_next_establishment_identifier;
+    unsigned long m_last_active_timestamp;
+    long m_next_view_establishment_identifier;
     long m_joining_total_wait_msec;
-    long m_maximum_updates;
+    long m_maximum_queued_updates;
     long m_update_queue_state;
     unsigned long m_update_queue_state_time;
-    long view_count;
-    c_simulation_view *views[15];
+    long m_view_count;
+    c_simulation_view *m_views[15];
     c_simulation_player m_players[16];
     c_simulation_actor m_actors[16];
     long m_synchronous_catchup_initiation_failure_timestamp;
     int m_update_queue_next_update_number_to_dequeue;
     int m_update_queue_latest_entry_received_type;
     int m_update_queue_latest_entry_received_update_number;
-    int update_queue_length;
+    int m_update_queue_length;
     int m_update_queue_number_of_updates;
-    s_server_update_queue_element *update_queue_head;
-    s_server_update_queue_element *update_queue_tail;
-    c_simulation_queue bookkeeping;
-    c_simulation_queue simulation;
+    s_simulation_queued_update *m_update_queue_head;
+    s_simulation_queued_update *m_update_queue_tail;
+    c_simulation_queue m_bookkeeping_simulation_queue;
+    c_simulation_queue m_game_simulation_queue;
 
 private:
     friend class c_simulation_view;
@@ -274,7 +274,7 @@ private:
     void distributed_authority_dispatch_player_actions(unsigned long, const player_action *);
     void delete_all_actors();
     bool update_queue_handle_server_update(const simulation_update *, const s_simulation_update_metadata *);
-    friend unsigned char simulation_film_read_updates(long, long *);
+    friend unsigned char simulation_film_retrieve_updates(long, long *);
     friend void simulation_world_update_authority_active(c_simulation_world *);
     friend bool simulation_world_handle_synchronous_update(c_simulation_world *, const simulation_update *, const s_simulation_update_metadata *);
     // match: 0xa7f10: removing the accepted distribution helper grows its caller by 8B (SW3 checks 2..4).
@@ -287,17 +287,17 @@ typedef char simulation_world_handoff_time_offset[(sizeof(void *) != 4 || offset
 typedef char simulation_world_type_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_world_type) == 8) )) ? 1 : -1];
 typedef char simulation_world_state_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_world_state) == 0x18) )) ? 1 : -1];
 typedef char simulation_world_local_machine_index_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, m_local_machine_index) == 0x14) ? 1 : -1];
-typedef char simulation_world_next_update_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, next_update_number) == 0x28) ? 1 : -1];
+typedef char simulation_world_next_update_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, m_next_update_number) == 0x28) ? 1 : -1];
 typedef char simulation_world_time_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_time_running) == 0x24) )) ? 1 : -1];
-typedef char simulation_world_views_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, views) == 0x58) )) ? 1 : -1];
+typedef char simulation_world_views_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_views) == 0x58) )) ? 1 : -1];
 typedef char simulation_world_update_queue_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_update_queue_next_update_number_to_dequeue) == 0x1398) )) ? 1 : -1];
 
 typedef char simulation_world_size[(sizeof(void *) != 4 || ((sizeof(c_simulation_world) == 0x13ec) )) ? 1 : -1];
-typedef char simulation_world_machine_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_machine_identifier) == 0x0d) )) ? 1 : -1];
+typedef char simulation_world_machine_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_local_machine_identifier) == 0x0d) )) ? 1 : -1];
 typedef char simulation_world_players_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_players) == 0x94) )) ? 1 : -1];
 typedef char simulation_world_actors_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_actors) == 0xa94) )) ? 1 : -1];
-typedef char simulation_world_bookkeeping_queue_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, bookkeeping) == 0x13b4) )) ? 1 : -1];
-typedef char simulation_world_simulation_queue_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, simulation) == 0x13d0) )) ? 1 : -1];
+typedef char simulation_world_bookkeeping_queue_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_bookkeeping_simulation_queue) == 0x13b4) )) ? 1 : -1];
+typedef char simulation_world_simulation_queue_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_game_simulation_queue) == 0x13d0) )) ? 1 : -1];
 
 // March 82507280; defined here where both classes are complete.
 inline bool c_simulation_world::view_has_acknowledged_active_players(const c_simulation_view *view) const

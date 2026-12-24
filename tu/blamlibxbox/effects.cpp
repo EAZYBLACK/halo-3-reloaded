@@ -1148,7 +1148,7 @@ void effect_start_event(long effect_index, long event_index)
             event->duration = effect_real_random_range("effect_start_event 1", true, effect,
                 event_definition->duration_bounds.lower, event_definition->duration_bounds.upper);
         if (event->flags.test(_event_running_already)) {
-            event_refresh_particles(effect_index, event_index);
+            effect_send_event_restart_message(effect_index, event_index);
         } else {
             event->event_counter++;
             event_create_particle_systems(effect_index, event_index);
@@ -1203,8 +1203,8 @@ void effect_delete_locations(long effect_index)
 }
 
 
-// @address 0x248f08 ?effect_add_render_location@@YAXPBUs_effect_message@@@Z
-void effect_add_render_location(const s_effect_message *message)
+// @address 0x248f08 ?process_xsynced_effect@@YAXPBUs_effect_message@@@Z
+void process_xsynced_effect(const s_effect_message *message)
 {
     const s_effect_message *location_message = message;
     const s_effect_render_location_data *location_data = &location_message->render_location;
@@ -1715,7 +1715,7 @@ bool effect_update_object(long effect_index)
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
     if (effect->flags.test(_effect_marked_for_deletion_bit) && effect->flags.test(_effect_pinged_bit)) {
-        effect_refresh_particles(effect_index);
+        effect_send_restart_message(effect_index);
         if (effect->lightprobe_slot_index != -1 && !definition->flags.test(_effect_definition_force_use_own_lightprobe_bit))
             effect_send_sample_lightmap_message(effect_index);
         effect->flags.set(_effect_marked_for_deletion_bit, false);
@@ -2149,8 +2149,8 @@ void event_request_light_volume_system_location(
     }
 }
 
-// @address 0x24e208 ?effect_attachment_update_position@@YA_NPAUeffects_node_attachment@@@Z
-bool effect_attachment_update_position(effects_node_attachment *attachment)
+// @address 0x24e208 ?screen_effect_datum_update_position@@YA_NPAUeffects_node_attachment@@@Z
+bool screen_effect_datum_update_position(effects_node_attachment *attachment)
 {
     bool result = true;
     if (attachment->type == 1) {
@@ -2189,8 +2189,8 @@ void adopt_old_effect_render_message_queue(void *allocation)
     effects_prepend_message_queue((t_message_queue<s_effect_message, 512> *)g_effect_message_queue, (t_message_queue<s_effect_message, 512> *)allocation);
 }
 
-// @address 0x249028 effect_refresh_particles
-extern "C" void effect_refresh_particles(long effect_index)
+// @address 0x249028 effect_send_restart_message
+extern "C" void effect_send_restart_message(long effect_index)
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, effect->definition_index);
@@ -2200,8 +2200,8 @@ extern "C" void effect_refresh_particles(long effect_index)
     effect_generate_lens_flares(effect_index, true);
 }
 
-// @address 0x249130 event_refresh_particles
-extern "C" void event_refresh_particles(long effect_index, long event_index)
+// @address 0x249130 effect_send_event_restart_message
+extern "C" void effect_send_event_restart_message(long effect_index, long event_index)
 {
     const effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const event_datum *event = datum_get<event_datum>(g_event_data, event_index);
@@ -2546,8 +2546,8 @@ extern "C" void effect_get_part_to_world(
     }
 }
 
-// @address 0x156130 light_volume_system_new
-extern "C" long light_volume_system_new(unsigned char limit_type, c_tag_index effect_index, long definition_index,
+// @address 0x156130 light_volume_system_create
+extern "C" long light_volume_system_create(unsigned char limit_type, c_tag_index effect_index, long definition_index,
     unsigned char event_block_index, long event_counter, long unused, unsigned char render_type)
 {
     long profile_index = -1;
@@ -2641,7 +2641,7 @@ extern "C" void effect_update_attachments(float delta_time)
                 keep = true;
         }
         if (keep)
-            keep = effect_attachment_update_position(attachment);
+            keep = screen_effect_datum_update_position(attachment);
         if (!keep)
             ::datum_delete(g_screen_effect_data, attachment_index);
     }
@@ -3013,7 +3013,7 @@ extern "C" void event_create_light_volume_system(const s_effect_message *message
     const effect_part_definition *part = &((const effect_part_definition *)event_definition->parts.address)[parameters->particle_system_block_index];
     long effect_index = message->effect_index;
     if (!effect_get_valid(effect_index)) effect_index = -1;
-    long system_index = light_volume_system_new(part->priority, part->reference.index, effect_index,
+    long system_index = light_volume_system_create(part->priority, part->reference.index, effect_index,
         (unsigned char)event_block_index, message->event_counter, source->effect_definition_index, part->camera_mode);
     if (system_index != -1) {
         g_effect_last_light_volume_system_index = system_index;
@@ -3037,7 +3037,7 @@ void event_create_beam_system(const s_effect_message *message)
     const effect_part_definition *part = &((const effect_part_definition *)event_definition->parts.address)[parameters->particle_system_block_index];
     long effect_index = message->effect_index;
     if (!effect_get_valid(effect_index)) effect_index = -1;
-    long system_index = beam_system_new(part->priority, part->reference.index, effect_index, (unsigned char)event_block_index,
+    long system_index = beam_system_create(part->priority, part->reference.index, effect_index, (unsigned char)event_block_index,
         message->event_counter, source->effect_definition_index, part->camera_mode);
     if (system_index != -1) {
         g_effect_last_beam_system_index = system_index;
@@ -3808,7 +3808,7 @@ extern "C" void effects_render(int user_index, int render_pass)
     if (beam_system != 0) {
         do {
             if ((unsigned int)effects_system_test_render_flag(beam_system->m_flags) != 0)
-                beam_system_render(beam_system, effective_user, render_pass);
+                beam_system_submit(beam_system, effective_user, render_pass);
             beam_system = (c_beam_system *)data_iterator_next(&beam_iterator.m_iterator);
             beam_iterator.m_datum = beam_system;
         } while (beam_system != 0);
@@ -4173,7 +4173,7 @@ extern "C" void effects_initialize()
     g_beam_location_data = data_new("beam", 160, 48, 0,
         (c_allocation_base *)&g_beam_location_allocator);
     g_beam_data = data_new("beam", 160, 52, 0, (c_allocation_base *)&g_beam_allocator);
-    beam_gpu_initialize();
+    beam_gpu_initialize_for_game();
 }
 
 // @address 0x156860 light_volume_system_query_effect
@@ -4751,7 +4751,7 @@ extern "C" void effect_update_parent_particle(effect_datum *__restrict effect)
                     }
                 }
             }
-            particle_state_list_get_state_values((const c_particle *)particle, 0xef803, effect->particle_scale_a_state,
+            particle_set_scales((const c_particle *)particle, 0xef803, effect->particle_scale_a_state,
                 effect->particle_scale_b_state, &effect->scale_a, &effect->scale_b);
         }
     }
@@ -5101,7 +5101,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 if (reuse_mode != 0) {
                     effect_ping(effect_index, creation_data->definition_index, creation_data->scale_a, creation_data->scale_b, reuse_mode == 2);
                     if (reuse_mode == 2)
-                        effect_refresh_particles(effect_index);
+                        effect_send_restart_message(effect_index);
                 } else {
                     effect_start(effect_index);
                     float time_step =
@@ -5447,7 +5447,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
     case _effect_message_global_xsynced_bit:
         break;
     case _effect_message_add_render_location:
-        effect_add_render_location(message);
+        process_xsynced_effect(message);
         break;
     case _effect_message_refresh_particles:
         {

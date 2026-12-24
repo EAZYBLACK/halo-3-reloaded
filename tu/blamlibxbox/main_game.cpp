@@ -532,8 +532,8 @@ extern "C" void main_game_dispose_from_old_structure_bsp(int flags)
     tls_game_globals()->active_structure_bsp_mask = 0;
 }
 
-// @address 0x1a8d70 main_game_reset_scenario_globals
-extern "C" void main_game_reset_scenario_globals(void)
+// @address 0x1a8d70 scenario_unload
+extern "C" void scenario_unload(void)
 {
     cache_file_tag_resource_reset_active_state();
     scenario_tags_unload();
@@ -562,8 +562,8 @@ extern "C" void main_game_change(const game_options *options)
     }
 }
 
-// @address 0x1a9588 main_game_reset_zone_state_for_unload
-extern "C" void main_game_reset_zone_state_for_unload(void)
+// @address 0x1a9588 scenario_switch_to_null_zone_set
+extern "C" void scenario_switch_to_null_zone_set(void)
 {
     c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
     manager->m_locked = true;
@@ -655,7 +655,7 @@ void main_game_unload_and_prepare_for_next_game(const game_options *options)
         ::data_mine_insert_single_player_game_options("game finish");
         game_engine_game_ending();
         simulation_stop();
-        main_game_reset_zone_state_for_unload();
+        scenario_switch_to_null_zone_set();
         ::game_dispose_from_old_map();
     }
     switch (main_game_globals.status)
@@ -667,7 +667,7 @@ void main_game_unload_and_prepare_for_next_game(const game_options *options)
         main_game_internal_close_caches();
         main_game_globals.status = 4;
         csstrnzcpy(main_game_globals.scenario_path, "", sizeof(main_game_globals.scenario_path));
-        main_game_reset_scenario_globals();
+        scenario_unload();
         physical_memory_stage_pop(5);
         main_game_globals.status = 0;
         break;
@@ -698,7 +698,7 @@ static __forceinline void main_game_create_ai(e_game_create_mode mode)
     int lock = ::tag_resources_lock_game();
     long game_mode = tls_game_globals()->options.game_mode;
     if (!main_game_is_playback() && (game_mode == 1 || game_mode == 2))
-        ai_create_initial_squads();
+        squads_create_for_new_map();
     ::tag_resources_unlock_game((*(long *)(&lock)));
 }
 
@@ -935,7 +935,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
                     // A failed initial zone can still unwind the entire map.
                     advance = scenario_try_commit_zone_resources(true);
 #else
-                    advance = scenario_commit_zone_resources(1);
+                    advance = scenario_load_resources_blocking(1);
 #endif
                 }
                 if (advance != 0)
@@ -949,7 +949,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         if (!result) {
             if (main_game_globals.status == 3) {
                 main_game_internal_close_caches();
-                main_game_reset_scenario_globals();
+                scenario_unload();
             }
             physical_memory_stage_pop(5);
             main_game_globals.status = 0;

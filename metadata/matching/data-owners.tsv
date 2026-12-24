@@ -4217,7 +4217,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827a33d4	-	0	0	k_aim_assist_seated_min_angle	0	blamlibxbox 360cache_release:aim_assist.obj
 0x827a33f0	-	0	0	?g_saved_film_memory_allocator@@3Vc_physical_memory_allocation@@A	0	blamlibxbox 360cache_release:saved_film.obj
 0x827a3410	-	0	0	?g_saved_film_allocator@@3Vc_physical_memory_allocation@@A	0	blamlibxbox 360cache_release:saved_film.obj
-0x827a3418	-	0	0	g_saved_film_recording_globals	0	blamlibxbox 360cache_release:saved_film.obj
+0x827a3418	-	0	0	saved_film_snippet_globals	0	blamlibxbox 360cache_release:saved_film.obj
 0x827b39a4	-	1	1	?g_overlapped_allocation@@3Vc_overlapped_allocation@@A	0	blamlibxbox 360cache_release:async_xoverlapped_memory.obj
 0x827b39b4	-	1	1	?k_game_sound_spatialization_golden_ratio@@3MA	0	blamlibxbox 360cache_release:game_sound_spatialization.obj
 0x827b39c4	-	1	1	?g_camera_script_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z@@A	0	blamlibxbox 360cache_release:camera_scripting.obj
@@ -5658,8 +5658,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x8296f800	0x828e8264	1	1	?g_restricted_regions@@3PAVc_restricted_memory@@A	12956	blamlibxbox 360cache_release:restricted_memory_regions.obj
 0x829703fc	0x828e8e60	1	1	?g_restricted_regions@@3PAVc_restricted_memory@@A	16024	blamlibxbox 360cache_release:restricted_memory_regions.obj
 0x82970408	0x828e8e6c	1	1	?g_restricted_regions@@3PAVc_restricted_memory@@A	16036	blamlibxbox 360cache_release:restricted_memory_regions.obj
-0x8297040c	-	0	0	g_saved_film_playback_tick	0	blamlibxbox 360cache_release:saved_film.obj
-0x82970410	-	0	0	g_saved_film_timer_globals	0	blamlibxbox 360cache_release:saved_film.obj
+0x8297040c	-	0	0	g_universal_saved_film_tick	0	blamlibxbox 360cache_release:saved_film.obj
+0x82970410	-	0	0	saved_film_manager_globals	0	blamlibxbox 360cache_release:saved_film.obj
 0x82980668	-	1	1	main_game_globals	0	blamlibxbox 360cache_release:main_game.obj
 0x8298ff90	-	1	1	?g_main_crash_upload_progress@@3Us_main_crash_report_progress@@A	0	blamlibxbox 360cache_release:progress.obj
 0x8298ffa8	-	0	0	g_game_state_pending_request	0	blamlibxbox 360cache_release:game_state.obj
@@ -5793,8 +5793,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82ed8b60	0x82927760	5	5	?g_havok_memory@@3Vc_havok_memory@@A	0	blamlibxbox 360cache_release:havok_memory.obj
 0x82f0b5a0	-	0	0	g_havok_runtime_pool_cache	0	blamlibxbox 360cache_release:havok.obj
 0x82f24db0	0x8298bc58	4	4	?g_havok_simulation_island_cleanup_globals@@3Us_havok_simulation_island_cleanup_globals@@A	0	blamlibxbox 360cache_release:havok_memory_cleanup.obj
-0x82f24dc4	-	0	0	g_saved_film_slots	0	blamlibxbox 360cache_release:saved_film.obj
-0x82f24f00	-	0	0	g_saved_film_work_globals	0	blamlibxbox 360cache_release:saved_film.obj
+0x82f24dc4	-	0	0	g_saved_film_scratch_memory	0	blamlibxbox 360cache_release:saved_film.obj
+0x82f24f00	-	0	0	saved_film_history_globals	0	blamlibxbox 360cache_release:saved_film.obj
 0x82f25090	-	1	1	?g_content_catalogue_globals@@3Us_content_catalogues@@A	0	blamlibxbox 360cache_release:content_catalogue.obj
 0x82f25bb8	-	1	1	?g_game_sound_spatialization_golden_ratio@@3MA	0	blamlibxbox 360cache_release:game_sound_spatialization.obj
 0x82f25bbc	-	0	0	?k_collision_test_none@@3Us_collision_test_flags@@A	0	blamlibxbox 360cache_release:collisions.obj

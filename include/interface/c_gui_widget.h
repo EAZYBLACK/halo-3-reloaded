@@ -35,9 +35,9 @@ extern "C" void gui_widget_calculate_animation_transform(
     real_vector2d *aspect_ratio_scale, bool initialize, bool combine_states, bool *finished);
 
 
-extern "C" void gui_widget_animate_rotation_origin(s_animation_transform *transform, float time, bool combine,
+extern "C" void apply_texture_coordinate_animation(s_animation_transform *transform, float time, bool combine,
     const s_gui_texture_offset_keyframe *start, const s_gui_texture_offset_keyframe *end, const c_function_definition *function);
-extern "C" void gui_widget_animate_bitmap(s_animation_transform *transform, float time, bool combine,
+extern "C" void apply_sprite_animation(s_animation_transform *transform, float time, bool combine,
     const s_gui_bitmap_keyframe *start, const s_gui_bitmap_keyframe *end, const c_function_definition *function);
 
 template<typename t_type> class c_robust_pointer;

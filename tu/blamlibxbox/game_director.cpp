@@ -153,8 +153,8 @@ void player_set_desired_respawn_player(long player_index, long target_index) {
  }
 }
 
-// @address 0x2125a8 director_update_scoreboard_focus
-extern "C" void director_update_scoreboard_focus(c_director *director)
+// @address 0x2125a8 director_player_switch_gui_update
+extern "C" void director_player_switch_gui_update(c_director *director)
 {
     long user_index = director->m_user_index;
     long controller_index = user_interface_controller_get_rumble_enabled(user_index);
@@ -216,8 +216,8 @@ extern "C" void director_update_scoreboard_focus(c_director *director)
     }
 }
 
-// @address 0x2129c8 director_show_scoreboard_screen
-extern "C" void director_show_scoreboard_screen(c_director *director)
+// @address 0x2129c8 director_player_switch_gui_button_pressed
+extern "C" void director_player_switch_gui_button_pressed(c_director *director)
 {
     long controller_index = user_interface_controller_get_rumble_enabled(director->m_user_index);
     if (controller_index == -1)
@@ -231,8 +231,8 @@ extern "C" void director_show_scoreboard_screen(c_director *director)
 }
 
 // 0x2020d8
-// @address 0x212820 director_update_scoreboard_screen
-extern "C" void director_update_scoreboard_screen(c_director *director)
+// @address 0x212820 director_player_switch_gui_create_or_update
+extern "C" void director_player_switch_gui_create_or_update(c_director *director)
 {
     if (tls_game_globals()->options.game_mode != 2 && tls_game_globals()->game_lost_state != 0) {
         director_dispose_controller_screen(director);
@@ -288,13 +288,13 @@ extern "C" void director_update_scoreboard_screen(c_director *director)
         }
         director->scoreboard_animation_started = done;
     } else {
-        director_update_scoreboard_focus(director);
+        director_player_switch_gui_update(director);
     }
 }
 
 
-// @address 0x2123a8 director_update_watched_player
-extern "C" unsigned char director_update_watched_player(c_director *director)
+// @address 0x2123a8 director_player_switch_update
+extern "C" unsigned char director_player_switch_update(c_director *director)
 {
     long user_index = director->m_user_index;
     long controller = user_interface_controller_get_rumble_enabled(user_index);
@@ -320,13 +320,13 @@ extern "C" unsigned char director_update_watched_player(c_director *director)
             {
                 selected_player = c_director::player_get_next_player_with_a_unit(-1,
                     selected_player, local_player, -1, same_team, false, true, 0);
-                director_show_scoreboard_screen(director);
+                director_player_switch_gui_button_pressed(director);
             }
             else if (input_state->buttons[3].down_frames() == 1)
             {
                 selected_player = c_director::player_get_next_player_with_a_unit(-1,
                     selected_player, local_player, 1, same_team, false, true, 0);
-                director_show_scoreboard_screen(director);
+                director_player_switch_gui_button_pressed(director);
             }
         }
         if (selected_player != -1 && selected_player != director->watched_player_index)
@@ -442,8 +442,8 @@ void c_game_director::update(float dt)
             {
                 set_camera_mode(_camera_mode_dead, 0.0f, 0);
             }
-            director_update_watched_player(this);
-            director_update_scoreboard_screen(this);
+            director_player_switch_update(this);
+            director_player_switch_gui_create_or_update(this);
         }
         else
         {

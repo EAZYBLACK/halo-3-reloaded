@@ -362,7 +362,7 @@ bool c_candy_spawner::spawn_object(bool)
                     object_set_at_rest(object_index, false);
                     s_object_header *header = object_header_get(object_index);
                     if (((1 << header->object_type) & 4) != 0)
-                        object_placement_update_multiplayer_item_flags(object_index);
+                        item_multiplayer_at_rest_state_initialize(object_index);
                     s_multiplayer_object_properties *multiplayer =
                         (s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
                     if (object_type == _object_type_weapon && scenario_index != -1)
@@ -1072,7 +1072,7 @@ void c_candy_monitor::update()
     }
 }
 
-// @address 0x283df8 game_engine_candy_monitor_attach_variant_object
+// @address 0x283df8 game_engine_sandbox_process_early_mover_attachment
 
 #pragma pack(push, 4)
 
@@ -1087,7 +1087,7 @@ static __forceinline long object_get_attach(object_datum *object)
         result = object->local_physics_object_index;
     return result;
 }
-extern "C" void game_engine_candy_monitor_attach_variant_object(long object_index, long unused)
+extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_index, long unused)
 {
     object_datum *object = object_get(object_index);
     if ((unsigned short)object->map_variant_index == 0xffff)

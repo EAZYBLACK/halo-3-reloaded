@@ -3516,7 +3516,7 @@ extern "C" void game_engine_interface_update(float param)
                             if ((flags & 0x1000) == 0 && !game_engine_player_is_out_of_lives(player_index) && now > limit && (flags & 1) != 0) {
                                 unsigned char ok = game_is_playback()
                                     && g_director_globals->directors[user].get_director()->get_type() == 1
-                                    && observer_director_is_free_camera((c_observer_director *)&g_director_globals->directors[user]);
+                                    && director_in_free_camera_mode((c_observer_director *)&g_director_globals->directors[user]);
                                 if (!ok)
                                     show = true;
                             }
@@ -3819,7 +3819,7 @@ void game_engine_update_global_fade_timers(float delta)
                 }
             }
             float elapsed_seconds;
-            if (game_in_progress() && game_is_playback() && saved_film_try_and_get_timer_elapsed(&elapsed_seconds))
+            if (game_in_progress() && game_is_playback() && saved_film_manager_film_is_ended(&elapsed_seconds))
             {
                 float film_fade = MIN(MAX(elapsed_seconds * 0.33333334f, 0.0f), 1.0f);
                 if (!(film_fade > game_engine_globals->fade_to_black_amount[user_index]))

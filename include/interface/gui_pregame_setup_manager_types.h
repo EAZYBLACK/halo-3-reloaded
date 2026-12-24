@@ -10,13 +10,13 @@ class c_dialog_result_message;
 #include "interface/gui_network_session_advertisement_types.h"
 #include "networking/session/network_session_class.h"
 class c_gui_selected_item;
-extern "C" void gui_pregame_setup_manager_apply_pending_setup(
+extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(
     c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup);
 
 class c_gui_pregame_setup_manager {
-    friend void gui_pregame_setup_manager_apply_pending_setup(
+    friend void gui_pregame_setup_manager_restore_game_setup_internal(
         c_gui_pregame_setup_manager *manager, s_pregame_setup_params *setup);
-    friend bool gui_pregame_setup_manager_initialize_squad_for_mode(long game_mode);
+    friend bool user_interface_networking_enter_pregame_location(long game_mode);
 public:
     c_gui_pregame_setup_manager()
     {

@@ -712,8 +712,8 @@ static void camera_owner_clear_flag(short *flags)
 {
     *flags &= ~1;
 }
-// @address 0x37a7c0 terminal_activate_camera
-extern "C" void terminal_activate_camera(long object_index)
+// @address 0x37a7c0 terminal_start
+extern "C" void terminal_start(long object_index)
 {
     // match: 0x37a7c0: dead locals pin the fmuls fr0/fr12 sequencing in the offset multiplies below.
     float pad_a = 0.0f, pad_b = 0.0f, pad_c = 0.0f, pad_d = 0.0f;

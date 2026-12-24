@@ -1310,7 +1310,7 @@ extern "C" void PORT_MS_ABI port_cache_swap_header(void *header_0x3000) {
     /*
      * The tag resource file header that follows trailing_fields (s_cache_file_tag_resource_file_header,
      * tu/blamlibxbox/cache_file_tag_resource_runtime.cpp; the page table occupies trailing_fields + 0x28..0x2328): a
-     * map reads it from the header of each shared map it streams from (game_state_xenon_try_and_get_data). Fixed
+     * map reads it from the header of each shared map it streams from (cache_file_try_to_get_shared_resource_usage). Fixed
      * size, so the conversion stays an involution; zone_count is a byte.
      */
     swap16_n(h + 0x4ac, 2);   /* resource_count, page_count */

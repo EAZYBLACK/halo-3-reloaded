@@ -126,7 +126,7 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
             c_particle_emitter *emitter =
                 &((c_particle_emitter *)((s_data_array *)g_particle_emitter_data)->data)[(unsigned short)emitter_index];
             if (update_emitters)
-                count += particle_emitter_spawn_particles(emitter, delta, state_list);
+                count += particle_emitter_pulse(emitter, delta, state_list);
             else if (remove_emitters)
                 count -= particle_emitter_release_particles((c_particle_emitter *)emitter);
             emitter_index = emitter->m_next_sibling_index;
@@ -178,7 +178,7 @@ extern "C" void particle_location_destroy(unsigned long location_index)
         {
             s_particle_emitter_gpu_block *gpu =
                 &((s_particle_emitter_gpu_block *)particle_location_gpu_data_get()->data)[datum_index_to_absolute_index(gpu_index)];
-            particle_emitter_gpu_destroy_row(gpu->row_head, true);
+            particle_emitter_gpu_row_destroy(gpu->row_head, true);
             gpu->row_head = -1;
             gpu->particle_count = 0;
             ::datum_delete((s_data_array *)particle_location_gpu_data_get(), gpu_index);

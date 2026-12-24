@@ -52,7 +52,7 @@ extern "C" void user_interface_render(long user_index, long controller_index, lo
     const rectangle2d *window_bounds, long render_target, bool is_screenshot);
 extern "C" bool attract_mode_should_start(void);
 struct s_gui_custom_bitmap_storage_globals;
-extern "C" void user_interface_dispose_custom_bitmaps(s_gui_custom_bitmap_storage_globals *storage);
+extern "C" void gui_custom_bitmap_storage_manager_dispose_from_old_map(s_gui_custom_bitmap_storage_globals *storage);
 extern "C" void user_interface_get_number_of_render_windows(long user, long *horizontal, long *vertical);
 
 void user_interface_initialize(void);

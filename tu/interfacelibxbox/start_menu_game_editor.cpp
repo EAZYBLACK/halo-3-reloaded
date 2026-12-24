@@ -430,7 +430,7 @@ c_start_menu_game_editor::c_start_menu_game_editor(long name) :
 void c_start_menu_game_editor::initialize()
 {
     c_gui_screen_widget::initialize();
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
 }
 
 // @address 0x4c4f28 ?submenu_invoked@c_start_menu_game_editor@@UAAXPAVc_gui_list_widget@@@Z
@@ -573,7 +573,7 @@ void c_start_menu_game_editor::update(unsigned long current_milliseconds)
         e_map_id map_id;
         if (network_life_cycle_session_get_map(&campaign_id, &map_id) && game_variant) {
             data->clear_disabled_elements();
-            unsigned short map_mask = game_engine_get_active_team_mask();
+            unsigned short map_mask = game_engine_get_available_teams();
             for (long element_handle = data->get_first_element_handle(); element_handle != -1; element_handle = data->get_next_element_handle(element_handle)) {
                 long element_map_id;
                 if (data->get_integer_value(element_handle, _start_menu_string_team, &element_map_id) && ((1 << element_map_id) & map_mask) == 0) {
@@ -1085,7 +1085,7 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
         if (screen->m_content_item.peek() != -1)
         {
             c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_operation_controller);
-            content_catalogue_close_item(catalogue, screen->m_content_item.peek(), false);
+            content_catalogue_content_item_unmount(catalogue, screen->m_content_item.peek(), false);
             __lwsync();
             _InterlockedExchange(&screen->m_content_item.value, -1);
         }
@@ -1242,7 +1242,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
         if (screen->m_content_item.peek() != -1)
         {
             c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_operation_controller);
-            content_catalogue_close_item(catalogue, screen->m_content_item.peek(), false);
+            content_catalogue_content_item_unmount(catalogue, screen->m_content_item.peek(), false);
             __lwsync();
             _InterlockedExchange(&screen->m_content_item.value, -1);
         }

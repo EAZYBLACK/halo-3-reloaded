@@ -576,14 +576,14 @@ bool simulation_machine_update_decode(c_bitstream *packet, simulation_machine_up
 
 extern "C" void simulation_camera_update_encode(c_bitstream *stream, const s_simulation_camera_update *update)
 {
-    stream->write_integer("type", update->type, 2);
-    if (update->type != 0)
+    stream->write_integer("type", update->camera_type, 2);
+    if (update->camera_type != 0)
     {
         stream->write_integer("target-absolute-player-index", update->target_absolute_player_index + 1, 5);
-        if (update->type == 2)
+        if (update->camera_type == 2)
         {
             simulation_write_quantized_position(stream, &update->position, 16, true, 0);
-            stream->write_raw_data("identifier", update->identifier, 96);
+            stream->write_raw_data("identifier", &update->forward, 96);
             stream->write_bool("zoomed", update->zoomed);
         }
     }
@@ -593,19 +593,19 @@ extern "C" void simulation_camera_update_encode(c_bitstream *stream, const s_sim
 bool simulation_camera_update_decode(c_bitstream *stream, s_simulation_camera_update *update)
 {
     bool success = true;
-    update->type = stream->read_integer("type", 2);
-    if (update->type != 0) {
+    update->camera_type = stream->read_integer("type", 2);
+    if (update->camera_type != 0) {
         update->target_absolute_player_index = stream->read_integer("target-absolute-player-index", 5) - 1;
-        if (update->type == 2) {
+        if (update->camera_type == 2) {
             ::simulation_read_quantized_position(
                 stream, &update->position, 16, 0);
-            stream->read_raw_data("data", (void *)(update->identifier), 96);
+            stream->read_raw_data("data", &update->forward, 96);
             update->zoomed = stream->read_bool("zoomed");
         }
         success = success && (update->target_absolute_player_index == NONE || VALID_INDEX(update->target_absolute_player_index, 16));
     }
     success = success && !error_occurred(stream);
-    success = success && VALID_INDEX(update->type, 3);
+    success = success && VALID_INDEX(update->camera_type, 3);
     return success;
 }
 
@@ -707,23 +707,23 @@ extern "C" bool determinism_debug_manager_decode_game_state_checksum(c_bitstream
 bool simulation_update_compare(const simulation_update *update1, simulation_update *update2)
 {
     bool result = true;
-    if (update1->player_valid_mask == update2->player_valid_mask)
+    if (update1->valid_player_mask == update2->valid_player_mask)
     {
         for (long index = 0; index < 16; index++)
         {
-            if ((update1->player_valid_mask & (1 << index)) && result)
+            if ((update1->valid_player_mask & (1 << index)) && result)
             {
-                result = player_action_compare(&update1->actions[index], &update2->actions[index]);
+                result = player_action_compare(&update1->player_actions[index], &update2->player_actions[index]);
 
             }
         }
-        if (update1->prediction_mask == update2->prediction_mask)
+        if (update1->valid_player_prediction_mask == update2->valid_player_prediction_mask)
         {
             for (long index = 0; index < 16; index++)
             {
-                if ((update1->prediction_mask & (1 << index)) && result)
+                if ((update1->valid_player_prediction_mask & (1 << index)) && result)
                 {
-                    result = player_prediction_compare_identical(&update1->predictions[index], &update2->predictions[index]);
+                    result = player_prediction_compare_identical(&update1->player_prediction[index], &update2->player_prediction[index]);
 
                 }
             }
@@ -735,12 +735,12 @@ bool simulation_update_compare(const simulation_update *update1, simulation_upda
         result = false;
     if (result)
     {
-        result = update1->bookkeeping.compare(&update2->bookkeeping);
+        result = update1->bookkeeping_simulation_queue.compare(&update2->bookkeeping_simulation_queue);
 
     }
     if (result)
     {
-        result = update1->simulation.compare(&update2->simulation);
+        result = update1->game_simulation_queue.compare(&update2->game_simulation_queue);
 
     }
     return result;
@@ -767,39 +767,39 @@ void simulation_update_encode(c_bitstream *packet, const simulation_update *upda
 {
     packet->write_integer("update-number", update->update_number, 32);
     packet->write_integer("flags", update->flags, 4);
-    packet->write_integer("player-flags", update->player_valid_mask, 16);
+    packet->write_integer("player-flags", update->valid_player_mask, 16);
     packet->write_integer("action-test-flags", update->action_test_flags, 27);
     for (long index = 0; index < 16; ++index)
     {
-        if (update->player_valid_mask & (1 << index))
-            player_action_encode(packet, &update->actions[index]);
+        if (update->valid_player_mask & (1 << index))
+            player_action_encode(packet, &update->player_actions[index]);
     }
-    packet->write_integer("valid-actor-mask", update->actor_valid_mask, 16);
+    packet->write_integer("valid-actor-mask", update->valid_actor_mask, 16);
     for (long index = 0; index < 16; ++index)
     {
-        if (update->actor_valid_mask & (1 << index))
+        if (update->valid_actor_mask & (1 << index))
         {
             packet->write_integer("actor-unit-index", update->actor_unit_indices[index], 32);
-            unit_control_encode(packet, &update->actor_controls[index]);
+            unit_control_encode(packet, &update->actor_control[index]);
         }
     }
     packet->write_bool("machine-update-exists", update->machine_update_valid);
     if (update->machine_update_valid)
         simulation_encoding_machine_update_encode(packet, &update->machine_update);
-    packet->write_integer("valid-player-prediction-mask", update->prediction_mask, 16);
+    packet->write_integer("valid-player-prediction-mask", update->valid_player_prediction_mask, 16);
     for (long index = 0; index < 16; ++index)
     {
-        if (update->prediction_mask & (1 << index))
-            player_prediction_encode(packet, &update->predictions[index], false);
+        if (update->valid_player_prediction_mask & (1 << index))
+            player_prediction_encode(packet, &update->player_prediction[index], false);
     }
-    packet->write_integer("valid-camera-mask", update->camera_valid_mask, 1);
-    if ((long)update->camera_valid_mask & 1)
-        simulation_camera_update_encode(packet, &update->camera);
+    packet->write_integer("valid-camera-mask", update->valid_camera_update_mask, 1);
+    if ((long)update->valid_camera_update_mask & 1)
+        simulation_camera_update_encode(packet, &update->camera_updates);
     packet->write_integer("verify-game-time", update->verify_game_time, 32);
-    packet->write_integer("verify-random", update->verify_random, 32);
+    packet->write_integer("verify-random", update->verify_random_seed, 32);
     packet->write_bool("checksums-exist", false);
-    simulation_queue_encode(&update->bookkeeping, packet);
-    simulation_queue_encode(&update->simulation, packet);
+    simulation_queue_encode(&update->bookkeeping_simulation_queue, packet);
+    simulation_queue_encode(&update->game_simulation_queue, packet);
 }
 
 static __forceinline bool simulation_encoding_version_valid(short version)
@@ -822,40 +822,40 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update)
     long checksums[34];
     update->update_number = packet->read_integer("update-number", 32);
     update->flags = (short)packet->read_integer("flags", 4);
-    update->player_valid_mask = packet->read_integer("player-flags", 16);
+    update->valid_player_mask = packet->read_integer("player-flags", 16);
     update->action_test_flags = packet->read_integer("action-test-flags", 27);
     for (long index = 0; index < 16; ++index)
     {
-        if (update->player_valid_mask & (1 << index))
-            success = (success && player_action_decode(packet, &update->actions[index])) ? 1 : 0;
+        if (update->valid_player_mask & (1 << index))
+            success = (success && player_action_decode(packet, &update->player_actions[index])) ? 1 : 0;
     }
-    update->actor_valid_mask = packet->read_integer("valid-actor-mask", 16);
+    update->valid_actor_mask = packet->read_integer("valid-actor-mask", 16);
     for (long index = 0; index < 16; ++index)
     {
-        if (update->actor_valid_mask & (1 << index))
+        if (update->valid_actor_mask & (1 << index))
         {
             update->actor_unit_indices[index] = packet->read_integer("actor-unit-index", 32);
-            success = (success && unit_control_decode(packet, &update->actor_controls[index])) ? 1 : 0;
+            success = (success && unit_control_decode(packet, &update->actor_control[index])) ? 1 : 0;
         }
     }
     update->machine_update_valid = packet->read_bool("machine-update-exists");
     if (update->machine_update_valid)
         success = (success && simulation_machine_update_decode(packet, &update->machine_update)) ? 1 : 0;
-    update->prediction_mask = packet->read_integer("valid-player-prediction-mask", 16);
+    update->valid_player_prediction_mask = packet->read_integer("valid-player-prediction-mask", 16);
     for (long index = 0; index < 16; ++index)
     {
-        if (update->prediction_mask & (1 << index))
-            success = (success && player_prediction_decode(packet, &update->predictions[index], false)) ? 1 : 0;
+        if (update->valid_player_prediction_mask & (1 << index))
+            success = (success && player_prediction_decode(packet, &update->player_prediction[index], false)) ? 1 : 0;
     }
-    update->camera_valid_mask = packet->read_integer("valid-camera-mask", 1);
-    if ((long)update->camera_valid_mask & 1)
-        success = (success && simulation_camera_update_decode(packet, &update->camera)) ? 1 : 0;
+    update->valid_camera_update_mask = packet->read_integer("valid-camera-mask", 1);
+    if ((long)update->valid_camera_update_mask & 1)
+        success = (success && simulation_camera_update_decode(packet, &update->camera_updates)) ? 1 : 0;
     update->verify_game_time = packet->read_integer("verify-game-time", 32);
-    update->verify_random = packet->read_integer("verify-random", 32);
+    update->verify_random_seed = packet->read_integer("verify-random", 32);
     if (packet->read_bool("checksums-exist"))
         success = (success && determinism_debug_manager_decode_game_state_checksum(packet, checksums)) ? 1 : 0;
-    bool bookkeeping_success = success && update->bookkeeping.decode(packet);
-    bool simulation_success = bookkeeping_success && update->simulation.decode(packet);
+    bool bookkeeping_success = success && update->bookkeeping_simulation_queue.decode(packet);
+    bool simulation_success = bookkeeping_success && update->game_simulation_queue.decode(packet);
     bool stream_success = simulation_success && !error_occurred(packet);
     bool bounds_success = stream_success && !packet->overflowed();
     bool time_success = bounds_success && update->verify_game_time >= 0;
@@ -863,8 +863,8 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update)
     bool result = (number_success && simulation_encoding_version_valid(update->flags)) ? 1 : 0;
     if (!result)
     {
-        simulation_encoding_queue_dispose(&update->bookkeeping);
-        simulation_encoding_queue_dispose(&update->simulation);
+        simulation_encoding_queue_dispose(&update->bookkeeping_simulation_queue);
+        simulation_encoding_queue_dispose(&update->game_simulation_queue);
     }
     return result;
 }

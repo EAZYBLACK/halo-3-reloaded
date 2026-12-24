@@ -269,8 +269,8 @@ int particle_emitter_gpu_allocate_particle(s_particle_emitter_gpu_block *referen
     return result;
 }
 
-// @address 0x15ab10 particle_emitter_gpu_destroy_row
-extern "C" void particle_emitter_gpu_destroy_row(long block_index, bool delete_following)
+// @address 0x15ab10 particle_emitter_gpu_row_destroy
+extern "C" void particle_emitter_gpu_row_destroy(long block_index, bool delete_following)
 {
     if (block_index != -1)
     {
@@ -280,7 +280,7 @@ extern "C" void particle_emitter_gpu_destroy_row(long block_index, bool delete_f
         if (block->next_index != -1)
             particle_block_get(block->next_index)->prev = block->prev;
         if (delete_following)
-            particle_emitter_gpu_destroy_row(block->next_index, true);
+            particle_emitter_gpu_row_destroy(block->next_index, true);
         ::datum_delete((s_data_array *)g_particle_emitter_gpu_data, block_index);
     }
 }
@@ -417,14 +417,14 @@ static __forceinline void light_volume_gpu_delete(long index)
     if (index != -1)
     {
         c_light_volume_gpu *element = light_volume_gpu_get(index);
-        light_volume_gpu_destroy_rows(element->m_row_head, 1);
+        light_volume_gpu_row_destroy(element->m_row_head, 1);
         element->m_row_head = -1;
         element->m_flags = 0;
         ::datum_delete(g_light_volume_gpu_data, index);
     }
 }
-// @address 0x156640 light_volume_gpu_new
-extern "C" long light_volume_gpu_new(unsigned char type, long light_volume_index)
+// @address 0x156640 light_volume_gpu_create
+extern "C" long light_volume_gpu_create(unsigned char type, long light_volume_index)
 {
     long gpu_index = datum_new(g_light_volume_gpu_data);
     c_light_volume_gpu *gpu = light_volume_gpu_get(gpu_index);
@@ -916,7 +916,7 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
             if (element_index == object->row_head)
                 object->row_head = element->next_index;
             long next_index = element->next_index;
-            particle_emitter_gpu_destroy_row(element_index, false);
+            particle_emitter_gpu_row_destroy(element_index, false);
             element_index = next_index;
         } else {
             element->lifespan = lifetime - dt;

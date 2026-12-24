@@ -22,7 +22,7 @@
 // @address 0x1af378 ??1c_thread_globals_lock@@QAA@XZ
 // @address 0x1af8a8 global_preferences_update_last_game_setup
 // @address 0x1afce8 global_preferences_create_default
-// @address 0x4ba1a8 global_preferences_get_mode_setup
+// @address 0x4ba1a8 gui_pregame_setup_manager_restore_from_last
 
 #include <ppcintrinsics.h>
 #include <string.h>
@@ -86,7 +86,7 @@ void global_preferences_update(void)
 {
     c_thread_globals_lock lock(_inline_thread_globals_lock);
     if (global_preferences_thread_storage()->dirty)
-        global_preferences_save();
+        global_preferences_write();
     s_global_preferences *preferences = global_preferences_thread_storage();
     if (preferences->async_write_pending)
     {
@@ -369,8 +369,8 @@ void global_preferences_set_xbox_live_private_privacy_setting(e_gui_network_sess
     }
 }
 
-// @address 0x1afb40 global_preferences_save
-extern "C" void global_preferences_save(void)
+// @address 0x1afb40 global_preferences_write
+extern "C" void global_preferences_write(void)
 {
     if (!global_preferences_thread_storage()->dirty)
         return;
@@ -428,7 +428,7 @@ extern "C" void *global_preferences_create_default(void)
 }
 
 // 0x4a2c08
-extern "C" void global_preferences_get_mode_setup(c_gui_pregame_setup_manager *manager, int type)
+extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_manager *manager, int type)
 {
     const s_game_preferences_mode_settings &source = global_preferences_get_game_setup_storage()->serialized_settings;
     s_game_preferences_snapshot snapshot;

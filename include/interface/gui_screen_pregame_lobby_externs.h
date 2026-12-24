@@ -8,9 +8,9 @@
 class c_network_session;
 class c_gui_widget;
 
-extern "C" bool network_configuration_parse_lobby_film_max_players(void *context, wchar_t *output, long capacity);
-extern "C" bool network_configuration_parse_lobby_forge_max_players(void *context, wchar_t *output, long capacity);
-extern "C" bool network_configuration_parse_lobby_coop_max_players(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_film_max_players(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_forge_max_players(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_coop_max_players(void *context, wchar_t *output, long capacity);
 extern "C" void user_interface_leave_squad(unsigned char leave_reason);
 extern "C" bool user_interface_squad_try_and_get_session(c_network_session **session);
 extern "C" bool user_interface_networking_should_allow_team_switching(void);

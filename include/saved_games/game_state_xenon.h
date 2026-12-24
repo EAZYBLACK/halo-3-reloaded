@@ -4,8 +4,8 @@
 // Functions defined in tu/blamlibxbox/game_state_xenon.cpp.
 
 void game_state_create_or_open_file(void);
-extern "C" bool game_state_xenon_open_file(long file_index, const char *path);
-extern "C" char *game_state_xenon_try_and_get_data(const char *path);
+extern "C" bool cached_map_file_open_for_running_off_dvd(long file_index, const char *path);
+extern "C" char *cache_file_try_to_get_shared_resource_usage(const char *path);
 extern "C" long cache_files_individual_map_size(const char *path);
 
 struct s_xenon_game_state_globals;

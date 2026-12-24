@@ -9,7 +9,7 @@
 #include "memory/static_arrays.h"
 #include "interface/user_interface_messages.h"
 #include <new>
-// @address 0x4de858 parse_xml_pregame_map_name
+// @address 0x4de858 parse_xml_lobby_multiplayer_game
 #include <ppcintrinsics.h>
 #include <math.h>
 #include <stdlib.h>
@@ -97,7 +97,7 @@ bool c_gui_screen_pregame_lobby_multiplayer::handle_list_item_chosen(const c_con
 }
 
 // 0x4c6788
-extern "C" bool parse_xml_pregame_map_name(void *context, wchar_t *buffer, unsigned long size)
+extern "C" bool parse_xml_lobby_multiplayer_game(void *context, wchar_t *buffer, unsigned long size)
 {
  c_static_wchar_string<1024> string;
  const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
@@ -152,9 +152,9 @@ void c_gui_screen_pregame_lobby_multiplayer::initialize(void)
     c_gui_screen_pregame_lobby::initialize();
     set_initial_focus(_pregame_lobby_string_lobby_list, 4);
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-multiplayer-game", this, (bool (*)(void *, wchar_t *, long))parse_xml_pregame_map_name));
+            c_magic_string_game_tag_parser(L"<lobby-multiplayer-game", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_game));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-multiplayer-map", this, (bool (*)(void *, wchar_t *, long))user_interface_text_get_map_name));
+            c_magic_string_game_tag_parser(L"<lobby-multiplayer-map", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_map));
 }
 
 // @address 0x4dd108 ?handle_controller_input_message@c_gui_screen_pregame_lobby_campaign@@UAA_NPBVc_controller_input_message@@@Z

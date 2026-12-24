@@ -290,8 +290,8 @@ extern "C" inline s_cache_file_security_globals *cache_file_get_security_globals
         return (s_cache_file_security_globals *)section_address;
     return 0;
 }
-// @address 0x1b1880 cache_file_try_and_get_map_digest
-extern "C" unsigned char cache_file_try_and_get_map_digest(unsigned long *digest_size, const void **digest_data)
+// @address 0x1b1880 cache_file_get_content_signature
+extern "C" unsigned char cache_file_get_content_signature(unsigned long *digest_size, const void **digest_data)
 {
     s_cache_file_security_globals *security_globals = cache_file_get_security_globals();
     bool has_map_digest = false;
@@ -473,8 +473,8 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
 
 class c_tag_resource_page_table;
 // @address 0x8c3f07 g_cache_files_globals
-// @address 0x2009a0 cache_file_get_load_progress
-extern "C" float cache_file_get_load_progress(int scenario_type, short map_index, const char *path)
+// @address 0x2009a0 main_load_map_loading_progress
+extern "C" float main_load_map_loading_progress(int scenario_type, short map_index, const char *path)
 {
     float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, path, _cache_file_progress_completed);
     float result = 0.0f;
@@ -885,7 +885,7 @@ bool scenario_tags_load(const char *scenario_path)
     bool success = false;
     bool file_opened = false;
     cache_file_reset_security_globals();
-    if (cache_files_windows_set_active_map(scenario_path, cache_file_globals_get_header()))
+    if (cache_file_open(scenario_path, cache_file_globals_get_header()))
     {
         file_opened = true;
         if (cache_file_header_verify_and_version(cache_file_globals_get_header(), scenario_path, false))

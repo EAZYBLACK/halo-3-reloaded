@@ -117,7 +117,7 @@ __declspec(thread) s_data_array *tracking_data;
 // @address 0x56df90 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x56e030 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracking_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x25ff40 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_deterministic_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0x5767a0 prop_avoidance_add_object_repulsion
+// @address 0x5767a0 accumulate_danger_from_object
 // @address 0x56ce48 prop_get_battle_vector
 // @address 0xd7df0 ?prop_unacknowledge@@YAXJJ@Z
 
@@ -913,7 +913,7 @@ static __forceinline real_vector3d *props_battle_direction(const real_point3d *f
     direction->k = to->z - from->z;
     return direction;
 }
-extern "C" void prop_avoidance_add_object_repulsion(
+extern "C" void accumulate_danger_from_object(
     unsigned char inner_only, unsigned long object_index, float radius, const real_point3d *position, real_vector3d *vector,
     // match: 0x5767a0: pointer __restrict qualifier prevents alias reload
     float *__restrict aggregate)
@@ -1255,8 +1255,8 @@ static __forceinline prop_datum *props_prop_iterator_next(clump_actor_cursor *it
     iterator->index = iterator->iterator.index;
     return result;
 }
-// @address 0x535e20 prop_perceive_target_for_trackers
-extern "C" void prop_perceive_target_for_trackers(long object_index, long target_object_index)
+// @address 0x535e20 ai_handle_grenade_release
+extern "C" void ai_handle_grenade_release(long object_index, long target_object_index)
 {
     if (tls_actor_globals()->ai_initialized_for_map) {
         clump_actor_cursor iterator;
@@ -1551,7 +1551,7 @@ extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *f
    do {
     if (iterator.get_datum()->unit_index != -1) {
      float range = distance;
-     prop_avoidance_add_object_repulsion(actor->perched, iterator.get_datum()->unit_index, range, position, vector, &aggregate);
+     accumulate_danger_from_object(actor->perched, iterator.get_datum()->unit_index, range, position, vector, &aggregate);
     }
    } while (iterator.next());
   }
@@ -1564,7 +1564,7 @@ extern "C" void accumulate_danger_vector(flock_datum *group, s_flock_instance *f
    do {
     if (current->unit_index != -1) {
      float range = distance;
-     prop_avoidance_add_object_repulsion(actor->perched, current->unit_index, range, position, vector, &aggregate);
+     accumulate_danger_from_object(actor->perched, current->unit_index, range, position, vector, &aggregate);
     }
     current = actor_iterator_next(&iterator);
    } while (current);

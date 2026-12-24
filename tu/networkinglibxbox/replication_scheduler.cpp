@@ -109,9 +109,9 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
     if (g_network_configuration.replication_request_limit != 0 && simulation_is_initialized())
     {
         c_simulation_world *world = simulation_get_world();
-        if (world != 0 && world->m_world_type != 0 && world->view_count > 0)
+        if (world != 0 && world->m_world_type != 0 && world->m_view_count > 0)
         {
-            long limit = g_network_configuration.replication_request_limit / world->view_count;
+            long limit = g_network_configuration.replication_request_limit / world->m_view_count;
             if (request_count > limit)
                 request_count = limit;
         }

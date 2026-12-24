@@ -49,8 +49,8 @@
 __declspec(thread) game_time_globals_definition *game_time_globals;
 // @address 0x119cb88 g_controller_globals
 // @address 0x8295e0 g_simulation_globals
-// @address 0x970410 g_saved_film_timer_globals
-// @address 0x97040c g_saved_film_playback_tick
+// @address 0x970410 saved_film_manager_globals
+// @address 0x97040c g_universal_saved_film_tick
 
 
 
@@ -286,7 +286,7 @@ static __forceinline void game_time_pause_flag_set(long bit, bool set)
 
 static __forceinline long game_time_pausing_allowed(game_globals_storage *game_globals)
 {
-    if (game_globals->options.game_mode == 1 && game_campaign_has_multiple_players()) {
+    if (game_globals->options.game_mode == 1 && game_is_or_was_cooperative()) {
         bool local_simulation = true;
         if (game_globals->options.game_simulation == 2 || game_globals->options.game_simulation == 4)
             local_simulation = false;
@@ -408,14 +408,14 @@ static __forceinline bool game_time_saved_film_in_progress()
 }
 
 // 0x1e1d88
-// @address 0x1f1d00 game_time_get_film_ticks_remaining
-extern "C" unsigned char game_time_get_film_ticks_remaining(long *out)
+// @address 0x1f1d00 saved_film_manager_seeking
+extern "C" unsigned char saved_film_manager_seeking(long *out)
 {
     bool result = false;
-    s_saved_film_manager_globals *timers = &g_saved_film_timer_globals;
-    if (game_time_saved_film_in_progress() && game_is_playback() && timers->film.get_mode() == 0) {
+    s_saved_film_manager_globals *timers = &saved_film_manager_globals;
+    if (game_time_saved_film_in_progress() && game_is_playback() && timers->saved_film.get_mode() == 0) {
         long limit = timers->seek_film_tick;
-        long now = g_saved_film_playback_tick.peek();
+        long now = g_universal_saved_film_tick.peek();
         if (timers->seek_film_tick != -1 && limit >= now) {
             *out = limit - now;
             result = 1;
@@ -483,7 +483,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
 
     game_time_update_paused_flags();
     if (game_is_playback())
-        game_time_globals->speed = g_saved_film_timer_globals.playback_speed;
+        game_time_globals->speed = saved_film_manager_globals.playback_game_speed;
 
     // match: 0xa8190: preserve the original volatile TLS snapshot read in game_time_update.
     const game_globals_storage *game = static_cast<game_globals_storage *volatile &>(game_globals);
@@ -515,7 +515,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
         {
             game_ticks_limit = game_time_simulation_time_get_maximum_available(&match_remote_time);
             long film_ticks = 0;
-            if (game_time_get_film_ticks_remaining(&film_ticks))
+            if (saved_film_manager_seeking(&film_ticks))
                 game_ticks_limit = game_ticks_limit <= film_ticks ? game_ticks_limit : film_ticks;
         }
         else

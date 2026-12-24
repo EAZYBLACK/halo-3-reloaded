@@ -6,11 +6,11 @@
 enum e_entry_point;
 struct s_render_geometry;
 struct geometry_material;
-void rasterizer_render_water(bool enabled);
+void water_renderer_render_tessellation(bool enabled);
 
 class c_water_renderer
 {
-    friend void ::rasterizer_render_water(bool enabled);
+    friend void ::water_renderer_render_tessellation(bool enabled);
 
 public:
     static bool update_water_part_list();

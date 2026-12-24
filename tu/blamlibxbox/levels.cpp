@@ -551,8 +551,8 @@ extern "C" unsigned char levels_is_index_in_range(const s_cache_file_resource_el
 
 
 
-// @address 0x4f10a8 levels_get_campaign_map_display_name
-extern "C" bool levels_get_campaign_map_display_name(long unused, wchar_t *name, long name_size)
+// @address 0x4f10a8 parse_xml_level
+extern "C" bool parse_xml_level(long unused, wchar_t *name, long name_size)
 {
     bool result = false;
     game_globals_storage *globals = tls_game_globals();

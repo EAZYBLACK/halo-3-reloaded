@@ -522,7 +522,7 @@ void transform_into_flag_space(struct real_matrix4x3 * matrix, long cutscene_fla
 extern "C" void cinematic_lights_initialize_for_shot(long item_index)
 {
     real_matrix4x3 block;
-    lights_reset_cinematic_lighting();
+    cinematic_lights_destroy();
     long handle = cinematic_new_globals->scene_tag_index;
     if (handle != -1) {
         s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', handle);

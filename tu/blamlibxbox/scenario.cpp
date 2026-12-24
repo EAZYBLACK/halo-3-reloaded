@@ -482,8 +482,8 @@ bool scenario_try_commit_zone_resources(bool synchronous)
 }
 #endif
 
-// @address 0x1a8f48 scenario_commit_zone_resources
-extern "C" bool scenario_commit_zone_resources(int reserved)
+// @address 0x1a8f48 scenario_load_resources_blocking
+extern "C" bool scenario_load_resources_blocking(int reserved)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (scenario_try_commit_zone_resources((unsigned char)reserved != 0))
@@ -703,7 +703,7 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
         scenario_get_bsp_state(&out_state);
         long zone_set_data = scenario_zone_set_get_data();
         cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_set_data, &out_state);
-        if (!scenario_commit_zone_resources(0))
+        if (!scenario_load_resources_blocking(0))
         {
             result = false;
             global_zone_set_index = NONE;

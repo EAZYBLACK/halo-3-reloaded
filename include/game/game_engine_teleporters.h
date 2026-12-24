@@ -6,15 +6,15 @@
 class c_teleporter_area;
 union real_point3d;
 
-void teleporter_update(class c_teleporter_area * _sym_p0, long player_index, long mode);
+void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long player_index, long mode);
 void game_engine_teleporters_update();
 extern "C" void display_teleporter_blocked_message(unsigned int blocked_player_index);
 long get_teleporter_recharge_time_ticks(void);
 c_teleporter_area *teleporter_try_and_get_from_object_index(long object_index);
-extern "C" bool teleporter_are_points_linked(const real_point3d *sender_point, const real_point3d *receiver_point);
-extern "C" float teleporter_is_channel_linked(long object_index);
+extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *sender_point, const real_point3d *receiver_point);
+extern "C" float game_engine_teleporter_active(long object_index);
 extern "C" unsigned char teleporter_has_object_inside_boundary_area(c_teleporter_area *area, long unused);
-extern "C" bool game_engine_sandbox_exit_edit_mode(long player_index);
+extern "C" bool attach_biped_to_player(long player_index);
 extern "C" void teleporter_area_update_players(c_teleporter_area *area);
 void teleporter_update_projectiles(c_teleporter_area *area);
 void teleporter_update_vehicles(c_teleporter_area *area);

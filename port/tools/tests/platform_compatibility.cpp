@@ -36,7 +36,7 @@ void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine
     memset(variant_storage, 0x53, sizeof(void *));
 }
 
-extern "C" void game_engine_variant_set_metadata(void *v, const s_saved_game_item_metadata_packed *metadata)
+extern "C" void game_engine_base_variant_set_metadata(void *v, const s_saved_game_item_metadata_packed *metadata)
 {
     memcpy(&((c_game_engine_base_variant *)v)->m_metadata, metadata, sizeof(*metadata));
 }
@@ -216,20 +216,20 @@ static bool check_film()
 
 static bool check_checkpoints()
 {
-    s_saved_film_work_entry entries[16] = {};
+    s_saved_film_history_archive_record entries[16] = {};
     for (int i = 0; i < 16; ++i) {
-        auto *entry = saved_film_new_work_entry(entries, true);
+        auto *entry = saved_film_history_record_manager_get_new_working_record(entries, true);
         CHECK(entry == entries + i && entry->buffer_offset == i * 0x7f0000);
         entry->value = i * 300;
         entry->active = 1;
         entry->flags[2] = 0;
     }
-    CHECK(saved_film_new_work_entry(entries, false) == 0);
-    CHECK(saved_film_new_work_entry(entries, true) == 0);
+    CHECK(saved_film_history_record_manager_get_new_working_record(entries, false) == 0);
+    CHECK(saved_film_history_record_manager_get_new_working_record(entries, true) == 0);
     for (int i = 0; i < 16; ++i)
         CHECK(entries[i].active && entries[i].flags[0] && entries[i].value == i * 300);
     entries[3].flags[0] = entries[10].flags[0] = 0;
-    CHECK(saved_film_new_work_entry(entries, false) == &entries[3]);
+    CHECK(saved_film_history_record_manager_get_new_working_record(entries, false) == &entries[3]);
     CHECK(!entries[3].active && entries[3].flags[2] && entries[10].active);
     return true;
 }

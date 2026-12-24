@@ -25,7 +25,7 @@ extern s_data_array *g_dynamic_render_targets;
 #endif
 }
 
-extern "C" void dynamic_render_targets_set_accumulation_texture();
+extern "C" void set_texture_proc_render_cortana();
 
 extern "C" {
 extern const double k_dynamic_render_target_tile_width, k_dynamic_render_target_tile_height;

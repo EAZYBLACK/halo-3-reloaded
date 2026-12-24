@@ -78,7 +78,7 @@ def run(build, tmp):
         *definitions("shell_xenon.cpp", "shell_dispose_font_cache"),
         *definitions("sound_manager.cpp", "sound_dispose"),
         *definitions("main.cpp", "main_loop_exit"),
-        *definitions("scenario.cpp", "scenario_try_commit_zone_resources scenario_commit_zone_resources"),
+        *definitions("scenario.cpp", "scenario_try_commit_zone_resources scenario_load_resources_blocking"),
     ]
     (tmp / "cleanup.inl").write_text("\n".join(cleanup), encoding="utf-8")
     lifetime = tmp / "lifetime.exe"

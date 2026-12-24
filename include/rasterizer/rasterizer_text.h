@@ -33,7 +33,7 @@ extern "C" void simple_font_render_text(simple_font::s_font_data *font, long x, 
 
 struct s_font_character;
 
-extern "C" long rasterizer_text_allocate_and_upload_glyph( c_font_cache *font_cache, e_font_id font, utf32 character,
+extern "C" long hardware_cache_add_character( c_font_cache *font_cache, e_font_id font, utf32 character,
     unsigned long key, long data_index, const s_font_character *font_character);
 
 class c_rasterizer_texture_ref;

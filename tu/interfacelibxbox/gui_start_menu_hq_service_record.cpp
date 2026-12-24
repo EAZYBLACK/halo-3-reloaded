@@ -390,7 +390,7 @@ void c_gui_start_menu_hq_service_record_pane::initialize()
         s_player_configuration player_configuration;
         s_service_record_identity identity;
         user_interface_controller_get_player_configuration(get_any_responding_controller(), 0, &player_configuration);
-        service_record_identity_initialize_from_player(&identity, &player_configuration);
+        service_record_identity_from_player_configuration(&identity, &player_configuration);
         set_service_record_identity(&identity);
     }
 

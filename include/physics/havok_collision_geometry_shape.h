@@ -18,8 +18,8 @@ public:
     }
     c_collision_geometry_shape(long, const collision_bsp *, long, long, long, float, long, const phys_vec4 *, const phys_vec4 *);
     virtual int get_child_shape_count() const;
-    virtual unsigned int get_first_key() const;
-    virtual unsigned int get_next_key(unsigned int old_key) const;
+    virtual unsigned int getFirstKey() const;
+    virtual unsigned int getNextKey(unsigned int old_key) const;
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
 #if !defined(_XBOX) || defined(__clang__)
     // GAME-CHANGES F120: the Xbox hkShape vtable 0x820405e4 slot 6 (getAabbImpl) is 0x25feb0, the box AABB from

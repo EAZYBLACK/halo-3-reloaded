@@ -2059,8 +2059,8 @@ static __forceinline squad_datum *u_ai7_squad_iterator_next(clump_actor_cursor *
     return result;
 }
 
-// @address 0x564480 ai_create_initial_squads
-extern "C" void ai_create_initial_squads()
+// @address 0x564480 squads_create_for_new_map
+extern "C" void squads_create_for_new_map()
 {
     clump_actor_cursor iterator;
     u_ai7_squad_iterator_new(&iterator);

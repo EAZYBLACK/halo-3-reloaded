@@ -45,7 +45,7 @@ extern "C" unsigned __int64 user_interface_session_player_get_usable_player_xuid
 extern "C" unsigned __int64 user_interface_session_get_usable_player_xuid(long player_index);
 extern "C" bool user_interface_interactive_session_is_squad(void);
 extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *identifier);
-extern "C" void user_interface_session_update_string_verification();
+extern "C" void user_interface_session_string_verify_update();
 extern "C" bool user_interface_group_exists(void);
 extern "C" long user_interface_group_get_player_index(const s_player_identifier *identifier);
 extern "C" bool user_interface_session_can_new_user_join(long user_index);

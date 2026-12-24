@@ -6,8 +6,8 @@
 
 class c_teleporter_area : public c_area
 {
-    friend float teleporter_is_channel_linked(long object_index);
-    friend bool teleporter_are_points_linked(const real_point3d *sender_point, const real_point3d *receiver_point);
+    friend float game_engine_teleporter_active(long object_index);
+    friend bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *sender_point, const real_point3d *receiver_point);
     friend void teleporter_get_teleport_destination_position(c_teleporter_area *sender, c_teleporter_area *receiver, long object_index, real_point3d *destination);
     friend unsigned char teleporter_teleport_object(c_teleporter_area *area, c_teleporter_area *receiver, long object_index);
     friend unsigned char teleporter_has_object_inside_boundary_area(c_teleporter_area *area, long unused);

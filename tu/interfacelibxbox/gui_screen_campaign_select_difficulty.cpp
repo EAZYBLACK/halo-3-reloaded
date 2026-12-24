@@ -134,7 +134,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                 campaign_settings.map_id = (e_map_id)(3005);
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
-                if (gui_pregame_setup_manager_initialize_squad_for_mode(0))
+                if (user_interface_networking_enter_pregame_location(0))
                     GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
                 break;
             case 1:
@@ -144,7 +144,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                 campaign_settings.map_id = (e_map_id)(m_map);
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
-                if (gui_pregame_setup_manager_initialize_squad_for_mode(0))
+                if (user_interface_networking_enter_pregame_location(0))
                     GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
                 break;
             case 2:

@@ -2733,8 +2733,8 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
         {
             long input_user_index;
             simulation_game_units_input_user_from_unit(object_index, &input_user_index);
-            player_control_set_user_unit(input_user_index, -1);
-            player_control_set_user_unit(input_user_index, object_index);
+            player_control_input_set_unit_index(input_user_index, -1);
+            player_control_input_set_unit_index(input_user_index, object_index);
         }
     }
     if (TEST_BIT(update_mask, 14))

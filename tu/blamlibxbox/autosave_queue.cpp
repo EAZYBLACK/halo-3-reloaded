@@ -448,7 +448,7 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
         }
         else
         {
-            content_catalogue_close_item(catalogue, task->content_item_index, true);
+            content_catalogue_content_item_unmount(catalogue, task->content_item_index, true);
         }
         break;
     }
@@ -465,7 +465,7 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
         else
         {
             find_files_end(task->enumeration_data);
-            content_catalogue_close_item((c_content_catalogue *)&content_catalogues().catalogues[task->controller_index],
+            content_catalogue_content_item_unmount((c_content_catalogue *)&content_catalogues().catalogues[task->controller_index],
                 task->content_item_index, true);
             task->stage = 1;
         }
@@ -590,7 +590,7 @@ extern "C" void screenshots_handler_end_screenshot_load(c_screenshots_handler *q
     queue->m_screenshots_handler_task = _screenshots_handler_task_none;
     __lwsync();
     _InterlockedExchange(&queue->m_task_success.value, 0);
-    content_catalogue_close_item(catalogue, queue->m_screenshot_load_content_item_index, true);
+    content_catalogue_content_item_unmount(catalogue, queue->m_screenshot_load_content_item_index, true);
     queue->m_screenshot_load_content_item_index = -1;
 }
 
@@ -986,7 +986,7 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
     game_variant_copy_from_unsafe((c_game_variant *)&file_data.game_variant.game_variant, (const c_game_variant *)variant);
 #endif
     file_data.end_of_file.total_file_size = 0x3a8;
-    saved_game_files_get_autosave_path(game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), &path);
+    autosave_queue_generate_new_filename(game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), &path);
 
     c_file_reference file(path.text.get_string(), 2);
     s_autosave_queue_buffered_file_writer writer(&file);
@@ -1081,7 +1081,7 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_
                         s_saved_game_item_metadata_packed metadata;
                         if (::c_start_menu_game_editor::load_progress_ui_for_catalogue((c_start_menu_game_editor *)catalogue,
                                 static_cast<e_controller_index>(index), &reference) &&
-                            content_catalogue_item_metadata_matches(catalogue, index, &metadata))
+                            content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
                         {
                             long item_index = queue->m_saved_screenshot_count++;
                             queue->m_saved_screenshots[item_index] = c_gui_saved_screenshot_selected_item(&metadata, metadata.author,
@@ -1139,7 +1139,7 @@ extern "C" void delete_incomplete_files()
     }
     find_files_end(&find_file_data);
 
-    if (!((unsigned char)game_is_playback() != 0 && (unsigned char)saved_film_is_recording() == 0))
+    if (!((unsigned char)game_is_playback() != 0 && (unsigned char)saved_film_manager_snippets_available() == 0))
     {
         free_up_autosave_space(2);
     }

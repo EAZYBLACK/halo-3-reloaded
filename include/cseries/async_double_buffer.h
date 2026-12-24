@@ -11,7 +11,7 @@ class c_saved_film;
 struct game_options;
 typedef game_options s_game_options;
 class c_interlocked_long;
-extern "C" bool saved_film_load_game_state(long index);
+extern "C" bool saved_film_history_revert_internal(long index);
 class c_allocation_base;
 namespace {
 struct s_async_buffer
@@ -57,7 +57,7 @@ private:
     friend void async_double_buffer_flush(c_async_double_buffer *buffer);
     friend class c_saved_film;
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
-    friend bool saved_film_load_game_state(long index);
+    friend bool saved_film_history_revert_internal(long index);
     void initialize_internal();
     void complete_pending_async_buffer_activity();
     void prime_buffers_for_reading();

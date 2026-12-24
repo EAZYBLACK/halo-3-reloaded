@@ -87,6 +87,6 @@ struct oddball_unit_slayer_variant
 
 extern "C" void saved_game_item_metadata_encode(const s_saved_game_item_metadata *metadata, c_bitstream *packet);
 extern "C" void game_engine_base_variant_set(oddball_unit_slayer_variant *variant, const oddball_unit_slayer_definition *definition, long engine_index);
-extern "C" void game_engine_slayer_variant_set_from_definition(oddball_unit_slayer_variant *variant, const oddball_unit_slayer_definition *definition);
+extern "C" void game_engine_slayer_variant_set(oddball_unit_slayer_variant *variant, const oddball_unit_slayer_definition *definition);
 
 #endif // GAME_GAME_ENGINE_ODDBALL_TRAITS_INTERNALS_H

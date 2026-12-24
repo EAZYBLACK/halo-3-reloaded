@@ -549,8 +549,8 @@ static __forceinline s_variant_object_datum *object_placement_variant_placement_
     return result;
 }
 
-// @address 0x3729f0 object_placement_update_multiplayer_item_flags
-extern "C" void object_placement_update_multiplayer_item_flags(long object_index)
+// @address 0x3729f0 item_multiplayer_at_rest_state_initialize
+extern "C" void item_multiplayer_at_rest_state_initialize(long object_index)
 {
     if (game_globals->options.game_mode == 2)
     {

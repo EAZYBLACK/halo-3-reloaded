@@ -814,7 +814,7 @@ s_window g_window;
 // D3D::ClearSurface 0x821695c8; the resolve source and destination, D3DDevice_Resolve 0x82177e7c) only while every
 // bound surface is the bracket's own in its slot, or none. With any other surface bound it sends window offset 0 and
 // the surface's own scissor, unpredicated, so every tile renders, clears and resolves that surface whole. Halo 3
-// renders its lightmap shadow maps that way inside the UI shell's bracket (render_occlusions_setup_depth_target binds
+// renders its lightmap shadow maps that way inside the UI shell's bracket (rasterizer_setup_targets_shadow_generate binds
 // the 512x512 shadow depth, surface 2) and the shadow_apply pass of each tile reads the whole map; moved into the
 // window, each tile drew and resolved only its own 160 rows of the map, and shadow_apply read the other rows from
 // whatever was resolved there before (another object's map, an earlier tile's): square shadow cut-outs on the lobby

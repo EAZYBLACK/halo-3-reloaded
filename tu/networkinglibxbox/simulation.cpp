@@ -170,8 +170,8 @@ bool simulation_in_progress(void)
 }
 
 
-// @address 0x970410 g_saved_film_timer_globals
-// @address 0x97040c g_saved_film_playback_tick
+// @address 0x970410 saved_film_manager_globals
+// @address 0x97040c g_universal_saved_film_tick
 
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -185,10 +185,10 @@ extern "C" void port_bot_record_tick(const void *actions, unsigned long valid_ma
 // @address 0xb5020 simulation_world_build_player_actions
 extern "C" void simulation_world_build_player_actions(c_simulation_world *world, simulation_update *update)
 {
-    update->player_valid_mask = 0;
+    update->valid_player_mask = 0;
     update->action_test_flags = 0;
-    update->actor_valid_mask = 0;
-    update->prediction_mask = 0;
+    update->valid_actor_mask = 0;
+    update->valid_player_prediction_mask = 0;
     for (long player_index = 0; player_index < 16; player_index++)
     {
         if (world->m_players[player_index].exists())
@@ -202,56 +202,56 @@ extern "C" void simulation_world_build_player_actions(c_simulation_world *world,
             bool sim_driven = !bot_driven && world->is_authority() && port_bot_sim_enabled();
             if (bot_driven || sim_driven)
             {
-                if (port_bot_ai_generate_action(player_index, &update->actions[player_index]))
-                    update->player_valid_mask |= 1 << player_index;
-                else if (sim_driven && world->m_players[player_index].generate_action(&update->actions[player_index], &action_flags))
+                if (port_bot_ai_generate_action(player_index, &update->player_actions[player_index]))
+                    update->valid_player_mask |= 1 << player_index;
+                else if (sim_driven && world->m_players[player_index].generate_action(&update->player_actions[player_index], &action_flags))
                 {
-                    update->player_valid_mask |= 1 << player_index;
+                    update->valid_player_mask |= 1 << player_index;
                     update->action_test_flags |= action_flags;
                 }
             }
             else
 #endif
-            if (world->m_players[player_index].generate_action(&update->actions[player_index], &action_flags))
+            if (world->m_players[player_index].generate_action(&update->player_actions[player_index], &action_flags))
             {
-                update->player_valid_mask |= 1 << player_index;
+                update->valid_player_mask |= 1 << player_index;
                 update->action_test_flags |= action_flags;
             }
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
     // The trainer's play recorder (port/sdk/online/mp_bots.cpp) reads the inputs of this tick.
-    port_bot_record_tick(update->actions, update->player_valid_mask, world->is_authority());
+    port_bot_record_tick(update->player_actions, update->valid_player_mask, world->is_authority());
 #endif
     for (long player_index = 0; player_index < 16; player_index++)
     {
         c_simulation_player *player = &world->m_players[player_index];
         if (player->exists() && player->is_predictive())
         {
-            s_player_prediction *prediction = &update->predictions[player_index];
+            s_player_prediction *prediction = &update->player_prediction[player_index];
             if (player->generate_prediction(prediction))
             {
                 prediction->predicted_gamestate_index = simulation_entity_get_gamestate_index(prediction->entity);
-                update->prediction_mask |= 1 << player_index;
+                update->valid_player_prediction_mask |= 1 << player_index;
             }
         }
     }
     for (long actor_index = 0; actor_index < 16; actor_index++)
     {
         if (world->m_actors[actor_index].exists() &&
-            world->m_actors[actor_index].generate_control(&update->actor_unit_indices[actor_index], &update->actor_controls[actor_index]))
-            update->actor_valid_mask |= 1 << actor_index;
+            world->m_actors[actor_index].generate_control(&update->actor_unit_indices[actor_index], &update->actor_control[actor_index]))
+            update->valid_actor_mask |= 1 << actor_index;
     }
 }
 // @address 0x12a990 ?simulation_destroy_update@@YAXPAUsimulation_update@@@Z
 void simulation_destroy_update(simulation_update *update)
 {
-  c_simulation_queue *queue = &update->bookkeeping;
+  c_simulation_queue *queue = &update->bookkeeping_simulation_queue;
   if (queue->initialized) {
     queue->clear();
     queue->initialized = false;
   }
-  queue = &update->simulation;
+  queue = &update->game_simulation_queue;
   if (queue->initialized) {
     queue->clear();
     queue->initialized = false;
@@ -415,7 +415,7 @@ void simulation_dispose_from_old_map()
         if (!simulation_dispose_main_game_reset_in_progress())
             g_simulation_gamestate_entity_data->valid = false;
         if (g_simulation_globals.recording_film != 0) {
-            saved_film_dispose();
+            saved_film_manager_close();
             g_simulation_globals.recording_film = 0;
         }
         g_simulation_globals.reset_in_progress = false;
@@ -629,8 +629,8 @@ static __forceinline void simulation_remove_view_detach_from_world(c_simulation_
     if (view->m_view_type == 2 || view->m_view_type == 1)
         simulation_remove_view_terminate_catchup(view);
     c_simulation_world *world = view->m_world;
-    world->views[view->m_view_index] = 0;
-    world->view_count--;
+    world->m_views[view->m_view_index] = 0;
+    world->m_view_count--;
     view->m_view_index = -1;
     view->m_world = 0;
 }
@@ -714,12 +714,12 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
             view->m_action_number = 0;
         }
         c_simulation_world *world = g_simulation_globals.world;
-        c_simulation_view **view_slot = world->views;
+        c_simulation_view **view_slot = world->m_views;
         long view_index = 0;
         do {
             if (*view_slot == 0) {
-                world->views[view_index] = view;
-                ++world->view_count;
+                world->m_views[view_index] = view;
+                ++world->m_view_count;
                 break;
             }
             ++view_index;
@@ -877,8 +877,8 @@ void simulation_initialize_for_saved_game(long flags)
 }
 
 
-// @address 0x3b5fa8 simulation_film_read_updates
-extern "C" unsigned char simulation_film_read_updates(long maximum_updates, long *updates_read)
+// @address 0x3b5fa8 simulation_film_retrieve_updates
+extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, long *updates_read)
 {
   bool success = true;
   long update_count = 0;
@@ -896,17 +896,17 @@ extern "C" unsigned char simulation_film_read_updates(long maximum_updates, long
     simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
     if (queued_updates >= update_limit)
       break;
-    long size = g_saved_film_timer_globals.film.get_async_buffer()->get_position();
+    long size = saved_film_manager_globals.saved_film.get_async_double_buffer()->get_position();
     s_saved_film_update film_update;
-    if (saved_film_try_and_get_update_header(&film_update.type) && film_update.type == 0) {
+    if (saved_film_manager_read_update(&film_update.update_type) && film_update.update_type == 0) {
       simulation_update update;
       s_simulation_update_metadata metadata;
       memset(&update, 0, sizeof(update));
       memset(&metadata, 0, sizeof(metadata));
       metadata.saved_film_position = size;
       metadata.flags |= 4;
-      metadata.saved_film_tick = g_saved_film_timer_globals.film.get_storage_used();
-      c_saved_film *film = &g_saved_film_timer_globals.film;
+      metadata.saved_film_tick = saved_film_manager_globals.saved_film.get_current_tick();
+      c_saved_film *film = &saved_film_manager_globals.saved_film;
       if (film->read_simulation_update(&film_update, &update)) {
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
         bool handled = false;
@@ -959,7 +959,7 @@ void simulation_abort_immediate(e_simulation_abort_reason reason)
             csnzprintf(text, sizeof(text),
                 "port: campaign: simulation abort reason=%d world=%ld state=%d map=%d update=%ld network_ms=%lu\n",
                 (int)reason, world->m_world_type, (int)world->m_world_state, (int)game->options.map_id,
-                world->next_update_number, g_simulation_globals.simulation_aborted_timestamp);
+                world->m_next_update_number, g_simulation_globals.simulation_aborted_timestamp);
             port_write_error(text);
         }
 #endif
@@ -984,20 +984,20 @@ static __forceinline void simulation_get_game_description(c_static_string<260> *
 static __forceinline bool simulation_saved_film_write_open(const char *description, const game_options *options)
 {
     bool success = false;
-    if (g_saved_film_timer_globals.film.get_mode() == -1)
+    if (saved_film_manager_globals.saved_film.get_mode() == -1)
     {
         c_static_string<128> file_path;
         file_path.print("%s\\%s_%s.temp", k_saved_game_autosave_directory, "asq", description);
         success = saved_film_open_for_write(
-            &g_saved_film_timer_globals.film, file_path.get_string(), options, controller_get_first_signed_in_non_guest());
+            &saved_film_manager_globals.saved_film, file_path.get_string(), options, controller_get_first_signed_in_non_guest());
         if (success)
         {
-            strncpy(g_saved_film_timer_globals.saved_film_name, description, sizeof(g_saved_film_timer_globals.saved_film_name));
-            g_saved_film_timer_globals.saved_film_name[sizeof(g_saved_film_timer_globals.saved_film_name) - 1] = 0;
+            strncpy(saved_film_manager_globals.saved_film_name, description, sizeof(saved_film_manager_globals.saved_film_name));
+            saved_film_manager_globals.saved_film_name[sizeof(saved_film_manager_globals.saved_film_name) - 1] = 0;
         }
         else
         {
-            g_saved_film_timer_globals.saved_film_name[0] = 0;
+            saved_film_manager_globals.saved_film_name[0] = 0;
         }
     }
     return success;
@@ -1009,7 +1009,7 @@ bool simulation_film_start_recording()
     bool success = false;
     if (g_simulation_globals.recording_film)
     {
-        saved_film_dispose();
+        saved_film_manager_close();
         g_simulation_globals.recording_film = false;
     }
     if (options->record_saved_film)
@@ -1021,7 +1021,7 @@ bool simulation_film_start_recording()
         if (recording)
             success = true;
         else
-            saved_film_dispose();
+            saved_film_manager_close();
     }
     return success;
 }
@@ -1059,7 +1059,7 @@ void simulation_update_out_of_sync(void)
       update = true;
   }
   if (update) {
-    saved_film_dispose();
+    saved_film_manager_close();
     simulation_abort_immediate(_simulation_abort_reason_out_of_sync);
   }
 }
@@ -1152,8 +1152,8 @@ bool simulation_format_player_netdebug_data(long index, const s_simulation_conne
     return valid;
 }
 
-// @address 0xb5ef8 simulation_record_snippet_marker
-extern "C" void simulation_record_snippet_marker(long *p0, long *p1)
+// @address 0xb5ef8 saved_film_history_update_after_simulation_update
+extern "C" void saved_film_history_update_after_simulation_update(const simulation_update *update, const s_simulation_update_metadata *metadata)
 {
   game_globals_storage *game_globals = tls_game_globals();
   bool valid = false;
@@ -1166,18 +1166,18 @@ extern "C" void simulation_record_snippet_marker(long *p0, long *p1)
     return;
   if (!game_is_playback())
     return;
-  if (saved_film_snippet_find_last_recorded_marker(g_saved_film_work_globals.markers) != -1) {
+  if (saved_film_history_record_manager_get_current_working_record_index(saved_film_history_globals.archive_records) != -1) {
     _ReadWriteBarrier();
-    long index = saved_film_snippet_find_last_recorded_marker(g_saved_film_work_globals.markers);
-    s_saved_film_snippet_marker *marker = &g_saved_film_work_globals.markers[index];
-    marker->identifier = p1[1];
-    marker->tick = p1[2];
-    marker->reserved1 = *p0;
-    index = saved_film_snippet_find_last_recorded_marker(g_saved_film_work_globals.markers);
-    g_saved_film_work_globals.markers[index].recorded = false;
-    g_saved_film_work_globals.markers[index].valid = true;
+    long index = saved_film_history_record_manager_get_current_working_record_index(saved_film_history_globals.archive_records);
+    s_saved_film_history_archive_record *marker = &saved_film_history_globals.archive_records[index];
+    marker->film_file_position = metadata->saved_film_position;
+    marker->film_tick = metadata->saved_film_tick;
+    marker->update_number = update->update_number;
+    index = saved_film_history_record_manager_get_current_working_record_index(saved_film_history_globals.archive_records);
+    saved_film_history_globals.archive_records[index].working = false;
+    saved_film_history_globals.archive_records[index].valid = true;
   }
-  g_saved_film_work_globals.recording_pending = false;
+  saved_film_history_globals.reverted_last_tick = false;
 }
 
 
@@ -1195,8 +1195,8 @@ static __forceinline bool simulation_async_usable()
     return result;
 }
 
-// @address 0xb4100 simulation_write_snippet_snapshot
-extern "C" void simulation_write_snippet_snapshot(bool force)
+// @address 0xb4100 saved_film_history_update_before_simulation_update
+extern "C" void saved_film_history_update_before_simulation_update(bool force)
 {
   bool success = false;
   game_globals_storage *game_globals = tls_game_globals();
@@ -1206,75 +1206,75 @@ extern "C" void simulation_write_snippet_snapshot(bool force)
     valid = true;
   if (!valid || game_globals->options.game_mode != 2)
     return;
-  bool due = g_simulation_globals.world->next_update_number % 300 == 0 && !g_saved_film_work_globals.recording_pending;
+  bool due = g_simulation_globals.world->m_next_update_number % 300 == 0 && !saved_film_history_globals.reverted_last_tick;
   if (!due)
     return;
   bool exists = false;
-  long tick = g_saved_film_playback_tick.value;
+  long tick = g_universal_saved_film_tick.value;
   if (tick > 0)
     tick++;
   bool cooperative = game_is_playback();
   if (cooperative) {
     long found = -1;
     for (long index = 0; index < 16; index++) {
-      if (g_saved_film_work_globals.markers[index].valid && g_saved_film_work_globals.markers[index].tick == tick)
+      if (saved_film_history_globals.archive_records[index].valid && saved_film_history_globals.archive_records[index].film_tick == tick)
         found = index;
     }
     if (found != -1)
       exists = true;
   }
   if (!exists && !force && cooperative) {
-    if (!g_saved_film_work_globals.buffer)
-      g_saved_film_work_globals.buffer = saved_film_get_async_buffer();
+    if (!saved_film_history_globals.history_buffer)
+      saved_film_history_globals.history_buffer = saved_film_history_buffer_acquire();
 #if !defined(_XBOX) || defined(__clang__)
-    if (!g_saved_film_work_globals.buffer || !game_state_globals.game_state_buffer)
+    if (!saved_film_history_globals.history_buffer || !game_state_globals.game_state_buffer)
       return;
 #endif
-    if (g_saved_film_work_globals.buffer->ready_to_write()) {
+    if (saved_film_history_globals.history_buffer->ready_to_write()) {
       bool seekable = false;
 #if !defined(_XBOX) || defined(__clang__)
-      long previous = saved_film_snippet_find_best_marker_for_tick(g_saved_film_work_globals.markers, tick, true);
+      long previous = saved_film_history_record_manager_get_closest_record_less_than_tick(saved_film_history_globals.archive_records, tick, true);
       seekable = (unsigned long)previous >= 16 ||
-        tick - g_saved_film_work_globals.markers[previous].tick >= g_saved_film_work_globals.playback_length / 9;
+        tick - saved_film_history_globals.archive_records[previous].film_tick >= saved_film_history_globals.estimated_length_in_ticks / 9;
 #else
-      if (saved_film_get_marker_count(g_saved_film_work_globals.markers) == 0 ||
-        tick - g_saved_film_work_globals.markers[saved_film_snippet_find_best_marker_for_tick(g_saved_film_work_globals.markers, tick, true)].tick >=
-          g_saved_film_work_globals.playback_length / 9)
+      if (saved_film_history_record_manager_chapter_count(saved_film_history_globals.markers) == 0 ||
+        tick - saved_film_history_globals.markers[saved_film_history_record_manager_get_closest_record_less_than_tick(saved_film_history_globals.markers, tick, true)].tick >=
+          saved_film_history_globals.playback_length / 9)
         seekable = true;
 #endif
-      s_saved_film_snippet_marker *entry = saved_film_new_work_entry(g_saved_film_work_globals.markers, seekable);
+      s_saved_film_history_archive_record *entry = saved_film_history_record_manager_get_new_working_record(saved_film_history_globals.archive_records, seekable);
 #if !defined(_XBOX) || defined(__clang__)
       if (!entry)
         return;
-      if (!g_saved_film_work_globals.buffer->set_position(entry->buffer_offset)) {
-        entry->recorded = false;
+      if (!saved_film_history_globals.history_buffer->set_position(entry->history_file_position)) {
+        entry->working = false;
         return;
       }
 #else
-      g_saved_film_work_globals.buffer->set_position(entry->buffer_offset);
+      saved_film_history_globals.buffer->set_position(entry->buffer_offset);
 #endif
       game_state_call_before_save_procs(0x100);
       long bytes_written = 0;
       char *buffer = game_state_globals.game_state_buffer;
-      entry->checksum = fast_checksum_buffer(
+      entry->game_state_checksum = fast_checksum_buffer(
           fast_checksum_buffer(fast_checksum_buffer(fast_checksum_buffer(-1, buffer, 4), buffer + 0x1f8000, 4), buffer + 0x3f0000, 4),
           buffer + 0x7dfffc, 4);
       simulation_async_usable();
-      g_saved_film_work_globals.buffer->write(buffer, 0x10000, &bytes_written);
+      saved_film_history_globals.history_buffer->write(buffer, 0x10000, &bytes_written);
       if (bytes_written == 0x10000) {
-        g_saved_film_work_globals.buffer->write(buffer, 0x7e0000, &bytes_written);
-        if (bytes_written == 0x7e0000 && g_saved_film_work_globals.buffer->flush())
+        saved_film_history_globals.history_buffer->write(buffer, 0x7e0000, &bytes_written);
+        if (bytes_written == 0x7e0000 && saved_film_history_globals.history_buffer->flush())
           success = true;
       }
       game_state_call_after_save_procs(0x100);
 #if !defined(_XBOX) || defined(__clang__)
       if (!success)
-        entry->recorded = false;
+        entry->working = false;
 #endif
     }
-    if (!success && !g_saved_film_timer_globals.playback_aborted) {
-      g_saved_film_timer_globals.playback_aborted = true;
-      g_saved_film_timer_globals.playback_abort_reason = 10;
+    if (!success && !saved_film_manager_globals.playback_aborted) {
+      saved_film_manager_globals.playback_aborted = true;
+      saved_film_manager_globals.playback_abort_reason = _saved_film_playback_history_failed_to_write;
     }
   } else {
     game_state_call_before_save_procs(0x100);
@@ -1313,7 +1313,7 @@ void simulation_update(void)
       simulation_abort_immediate(_simulation_abort_reason_connection_lost);
     if (!g_simulation_globals.aborted) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
-      if (simulation_world_type_is_networked(world_type) && g_saved_film_timer_globals.playback_aborted)
+      if (simulation_world_type_is_networked(world_type) && saved_film_manager_globals.playback_aborted)
         simulation_abort_immediate(_simulation_abort_reason_film_playback_error);
     }
     if (!g_simulation_globals.aborted && !g_simulation_globals.simulation_deferred)
@@ -1340,11 +1340,11 @@ void simulation_update(void)
         bool update_failed = false;
         if (playback_type == 1 || playback_type == 2) {
           long film_ticks_remaining = 0;
-          if (g_saved_film_timer_globals.film.get_mode() == 0) {
-            film_ticks_remaining = g_saved_film_timer_globals.film.get_current_tick();
+          if (saved_film_manager_globals.saved_film.get_mode() == 0) {
+            film_ticks_remaining = saved_film_manager_globals.saved_film.get_ticks_remaining();
             if (film_ticks_remaining > 0) {
               long updates_read = 0;
-              if (!simulation_film_read_updates(film_ticks_remaining, &updates_read) && updates_read != film_ticks_remaining)
+              if (!simulation_film_retrieve_updates(film_ticks_remaining, &updates_read) && updates_read != film_ticks_remaining)
                 update_failed = true;
             }
           }
@@ -1360,9 +1360,9 @@ void simulation_update(void)
           update_failed = true;
         }
         if (update_failed) {
-          if (!g_saved_film_timer_globals.playback_aborted) {
-            g_saved_film_timer_globals.playback_aborted = true;
-            g_saved_film_timer_globals.playback_abort_reason = 1;
+          if (!saved_film_manager_globals.playback_aborted) {
+            saved_film_manager_globals.playback_aborted = true;
+            saved_film_manager_globals.playback_abort_reason = _saved_film_playback_abort_simulation_failed_to_read;
           }
           if (!network_life_cycle_globals_get()->initialized || network_life_cycle_globals_get()->manager.get_current_state() == _life_cycle_state_none)
             main_menu_launch();
@@ -1373,16 +1373,16 @@ void simulation_update(void)
       simulation_describe_status(g_simulation_globals.status_buffer, 256);
   }
   if (g_simulation_globals.initialized && g_simulation_globals.aborted && g_simulation_globals.recording_film) {
-    saved_film_dispose();
+    saved_film_manager_close();
     g_simulation_globals.recording_film = false;
   }
   if (g_simulation_globals.initialized && g_simulation_globals.aborted) {
     long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
-    if (world_type != 0 && simulation_world_type_is_networked(world_type) && g_saved_film_timer_globals.film.get_mode() == 0)
-      saved_film_dispose();
+    if (world_type != 0 && simulation_world_type_is_networked(world_type) && saved_film_manager_globals.saved_film.get_mode() == 0)
+      saved_film_manager_close();
   }
   if (g_simulation_globals.initialized && g_simulation_globals.must_close_saved_film) {
-    saved_film_dispose();
+    saved_film_manager_close();
     g_simulation_globals.must_close_saved_film = false;
   }
   g_simulation_globals.in_online_networked_session = g_simulation_globals.initialized
@@ -1398,15 +1398,15 @@ void simulation_apply_before_game(const struct simulation_update *update)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (port_diag_enabled() && ((update->update_number % 30) == 0 || update->machine_update_valid))
-        PD_EVENT(PD_PREDICTION, update->update_number, update->player_valid_mask, update->prediction_mask, update->simulation.count);
+        PD_EVENT(PD_PREDICTION, update->update_number, update->valid_player_mask, update->valid_player_prediction_mask, update->game_simulation_queue.count);
 #endif
     const long *unit_indices = update->actor_unit_indices;
     long actor_index = 0;
     for (; actor_index < 16; actor_index++) {
-        if (update->actor_valid_mask & (1 << actor_index)) {
+        if (update->valid_actor_mask & (1 << actor_index)) {
             long unit_index = unit_indices[actor_index];
             if (object_try_and_get_and_verify_type(unit_index, 0x1003))
-                unit_control(unit_index, &update->actor_controls[actor_index]);
+                unit_control(unit_index, &update->actor_control[actor_index]);
         }
     }
     if (update->machine_update_valid)
@@ -1415,11 +1415,11 @@ void simulation_apply_before_game(const struct simulation_update *update)
     player_iterator.begin(player_data);
     while (player_iterator.next()) {
         long player_index = player_iterator.get_index();
-        if (update->prediction_mask & (1 << (unsigned short)player_index))
-            simulation_game_process_player_prediction(player_index, &update->predictions[(unsigned short)player_index]);
+        if (update->valid_player_prediction_mask & (1 << (unsigned short)player_index))
+            simulation_game_process_player_prediction(player_index, &update->player_prediction[(unsigned short)player_index]);
     }
-    c_simulation_world::apply_simulation_queue(&update->bookkeeping);
-    const c_simulation_queue *simulation = &update->simulation;
+    c_simulation_world::apply_simulation_queue(&update->bookkeeping_simulation_queue);
+    const c_simulation_queue *simulation = &update->game_simulation_queue;
     long lock_token = 0;
     if (simulation->initialized && simulation->count > 0) {
         if ((((unsigned short)update->flags) & 1) == 0) {
@@ -1453,22 +1453,22 @@ static __forceinline bool simulation_apply_game_in_progress()
         valid = true;
     return valid;
 }
-// @address 0xb5db8 simulation_apply_update_to_film
-extern "C" void simulation_apply_update_to_film(struct simulation_update *update, s_simulation_update_metadata *metadata)
+// @address 0xb5db8 saved_film_manager_update_after_simulation_update
+extern "C" void saved_film_manager_update_after_simulation_update(struct simulation_update *update, s_simulation_update_metadata *metadata)
 {
-    simulation_record_snippet_marker(reinterpret_cast<long *>(update), reinterpret_cast<long *>(metadata));
+    saved_film_history_update_after_simulation_update(update, metadata);
     if (simulation_apply_game_in_progress() && game_is_playback())
     {
-        _InterlockedExchange(&g_saved_film_playback_tick.value, metadata->saved_film_tick);
-        saved_film_set_replay_metadata(update->camera_valid_mask, &update->film_replay_metadata);
+        _InterlockedExchange(&g_universal_saved_film_tick.value, metadata->saved_film_tick);
+        saved_film_manager_handle_camera_update(update->valid_camera_update_mask, &update->camera_updates);
         if (game_is_film_playback_active())
-            saved_film_update_playback_speed(metadata->saved_film_tick);
-        if (saved_film_is_recording() &&
-            !simulation_film_retrieve_updates(update, metadata) &&
-            !g_saved_film_timer_globals.playback_aborted)
+            saved_film_manager_update_seeking(metadata->saved_film_tick);
+        if (saved_film_manager_snippets_available() &&
+            !saved_film_snippet_update_after_simulation_update(update, metadata) &&
+            !saved_film_manager_globals.playback_aborted)
         {
-            g_saved_film_timer_globals.playback_aborted = true;
-            g_saved_film_timer_globals.playback_abort_reason = 3;
+            saved_film_manager_globals.playback_aborted = true;
+            saved_film_manager_globals.playback_abort_reason = _saved_film_playback_abort_snippet_failed_to_update_after_simulation;
         }
     }
 }
@@ -1534,70 +1534,70 @@ bool simulation_update_player_netdebug_data(long player_index, s_simulation_play
 }
 
 
-// @address 0x292668 ?simulation_film_retrieve_updates@@YA_NPBUsimulation_update@@PAUs_simulation_update_metadata@@@Z
-bool simulation_film_retrieve_updates(const struct simulation_update *update, s_simulation_update_metadata *)
+// @address 0x292668 ?saved_film_snippet_update_after_simulation_update@@YA_NPBUsimulation_update@@PAUs_simulation_update_metadata@@@Z
+bool saved_film_snippet_update_after_simulation_update(const struct simulation_update *update, s_simulation_update_metadata *)
 {
     bool success = false;
-    long tick = g_saved_film_playback_tick.value;
-    switch (g_saved_film_recording_globals.current_state) {
-    case 0:
+    long tick = g_universal_saved_film_tick.value;
+    switch (saved_film_snippet_globals.current_state) {
+    case _saved_film_snippet_state_none:
         success = true;
         break;
-    case 1:
-    case 5:
+    case _saved_film_snippet_state_recording_waiting_for_seek:
+    case _saved_film_snippet_state_previewing_waiting_for_seek:
         break;
-    case 4:
-        if (g_saved_film_timer_globals.playback_speed == 0.0f)
+    case _saved_film_snippet_state_recorded_and_ready:
+        if (saved_film_manager_globals.playback_game_speed == 0.0f)
             success = true;
         break;
-    case 2:
-        if (tick == g_saved_film_recording_globals.recording_start_tick) {
-            saved_film_snippet_set_cameras_from_states(g_saved_film_recording_globals.start_recording_director_state);
-            g_saved_film_recording_globals.current_state = 3;
+    case _saved_film_snippet_state_recording_waiting_for_start:
+        if (tick == saved_film_snippet_globals.recording_start_tick) {
+            saved_film_manager_set_director_state(saved_film_snippet_globals.start_recording_director_state);
+            saved_film_snippet_globals.current_state = _saved_film_snippet_state_recording;
         }
-    case 3: {
+    case _saved_film_snippet_state_recording: {
         unsigned long bytes_written = 0;
-        union { s_film_replay_metadata film_metadata; s_simulation_camera_update camera_update; } film_camera = {};
-        saved_film_get_replay_metadata(&film_camera.film_metadata);
+        s_simulation_camera_update camera_update = {};
+        saved_film_snippet_get_camera_for_simulation_update(&camera_update);
         unsigned char buffer[256];
         c_bitstream stream;
         bitstream_initialize(&stream, buffer, sizeof(buffer));
         stream.begin_writing(1, 0, false);
-        simulation_camera_update_encode(&stream, &film_camera.camera_update);
+        simulation_camera_update_encode(&stream, &camera_update);
         stream.finish_writing(0);
         stream.reset(3);
-        simulation_camera_update_decode(&stream, &film_camera.camera_update);
-        g_saved_film_recording_globals.camera_file.write(&film_camera.film_metadata, sizeof(film_camera), reinterpret_cast<long *>(&bytes_written));
-        if (bytes_written == sizeof(film_camera)) {
+        simulation_camera_update_decode(&stream, &camera_update);
+        saved_film_snippet_globals.camera_file.write(&camera_update, sizeof(camera_update), reinterpret_cast<long *>(&bytes_written));
+        if (bytes_written == sizeof(camera_update)) {
             struct simulation_update update_copy = *update;
-            update_copy.camera_valid_mask |= 1;
-            update_copy.film_replay_metadata = film_camera.film_metadata;
-            if (saved_film_update_storage(&g_saved_film_recording_globals.film, &update_copy))
+            update_copy.valid_camera_update_mask |= 1;
+            update_copy.camera_updates = camera_update;
+            if (saved_film_write_simulation_update(&saved_film_snippet_globals.destination_film, &update_copy))
                 success = true;
         }
         break;
     }
-    case 6:
-        if (tick >= 0 && tick <= g_saved_film_recording_globals.recording_stop_tick) {
-            if (tick == g_saved_film_recording_globals.recording_stop_tick) {
-                saved_film_set_playback_rate(0.0f, 1);
-                g_saved_film_recording_globals.current_state = 4;
+    case _saved_film_snippet_state_previewing:
+        if (tick >= 0 && tick <= saved_film_snippet_globals.recording_stop_tick) {
+            if (tick == saved_film_snippet_globals.recording_stop_tick) {
+                saved_film_manager_playback_lock_set(0.0f, 1);
+                saved_film_snippet_globals.current_state = _saved_film_snippet_state_recorded_and_ready;
                 success = true;
             } else {
                 unsigned long bytes_read = 0;
-                s_film_replay_metadata metadata = {};
-                g_saved_film_recording_globals.camera_file.read(&metadata, sizeof(metadata), reinterpret_cast<long *>(&bytes_read));
-                if (bytes_read == sizeof(metadata)) {
-                    saved_film_set_replay_metadata(1, &metadata);
+                s_simulation_camera_update camera_update = {};
+                saved_film_snippet_globals.camera_file.read(&camera_update, sizeof(camera_update), reinterpret_cast<long *>(&bytes_read));
+                if (bytes_read == sizeof(camera_update)) {
+                    saved_film_manager_handle_camera_update(1, &camera_update);
                     success = true;
                 }
             }
         }
         break;
-    case _saved_film_recording_waiting_for_playback:
-        if (tick == g_saved_film_recording_globals.recording_start_tick) {
-            saved_film_snippet_set_cameras_from_states(g_saved_film_recording_globals.start_recording_director_state);
-            saved_film_reset_recording_state();
+    case _saved_film_snippet_state_resetting:
+        if (tick == saved_film_snippet_globals.recording_start_tick) {
+            saved_film_manager_set_director_state(saved_film_snippet_globals.start_recording_director_state);
+            saved_film_snippet_initialize_state();
         }
         success = true;
         break;
@@ -1634,9 +1634,9 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
     memset(update, 0, sizeof(struct simulation_update));
     memset(metadata, 0, sizeof(s_simulation_update_metadata));
     bool recording = false;
-    if (saved_film_is_recording() && saved_film_get_save_state() != 0)
+    if (saved_film_manager_snippets_available() && saved_film_manager_get_snippet_state() != _saved_film_snippet_state_none)
         recording = true;
-    simulation_write_snippet_snapshot(recording);
+    saved_film_history_update_before_simulation_update(recording);
     simulation_build_update_get_world()->build_update(in_progress, update, metadata);
     long world_type = simulation_build_update_get_world()->m_world_type;
     if ((!simulation_world_type_is_client(world_type) || simulation_world_type_is_networked(world_type))
@@ -1647,7 +1647,7 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
         if (simulation_update_flags_test(((unsigned short)update->flags), 2)) {
             simulation_build_update_get_world()->gamestate_flush();
         }
-        if (update->update_number != simulation_build_update_get_world()->next_update_number) {
+        if (update->update_number != simulation_build_update_get_world()->m_next_update_number) {
             determinism_failure = true;
         } else {
             const game_time_globals_definition *const time_state = (const game_time_globals_definition *)game_time_globals;
@@ -1657,7 +1657,7 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
             } else {
                 const unsigned long *const random_state = (const unsigned long *)tls_random_seed();
                 const long world_seed = (long)*random_state;
-                if (update->verify_random != (unsigned long)world_seed)
+                if (update->verify_random_seed != (unsigned long)world_seed)
                     determinism_failure = true;
             }
         }
@@ -1666,15 +1666,15 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
             char text[256];
             csnzprintf(text, sizeof(text),
                 "port: campaign: verification failed world=%ld received_update=%ld local_update=%ld received_time=%ld local_time=%ld received_seed=%08lx local_seed=%08lx\n",
-                world_type, (long)update->update_number, simulation_build_update_get_world()->next_update_number,
+                world_type, (long)update->update_number, simulation_build_update_get_world()->m_next_update_number,
                 (long)update->verify_game_time, (long)((const game_time_globals_definition *)game_time_globals)->time,
-                (unsigned long)update->verify_random, *(const unsigned long *)tls_random_seed());
+                (unsigned long)update->verify_random_seed, *(const unsigned long *)tls_random_seed());
             port_write_error(text);
         }
         if (port_diag_enabled() && (determinism_failure || update->update_number % 60 == 0)) {
             const unsigned long verify[] = { (unsigned long)update->update_number,
-                (unsigned long)update->verify_game_time, (unsigned long)update->verify_random };
-            const unsigned long local[] = { (unsigned long)simulation_build_update_get_world()->next_update_number,
+                (unsigned long)update->verify_game_time, (unsigned long)update->verify_random_seed };
+            const unsigned long local[] = { (unsigned long)simulation_build_update_get_world()->m_next_update_number,
                 (unsigned long)((const game_time_globals_definition *)game_time_globals)->time,
                 *(const unsigned long *)tls_random_seed() };
             const int mismatch = (verify[0] != local[0] ? 1 : 0) | (verify[1] != local[1] ? 2 : 0) |
@@ -1705,5 +1705,5 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
         if (determinism_failure)
             simulation_world_go_out_of_sync(simulation_build_update_get_world(), true);
     }
-    simulation_apply_update_to_film(update, metadata);
+    saved_film_manager_update_after_simulation_update(update, metadata);
 }

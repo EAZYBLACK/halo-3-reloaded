@@ -30,9 +30,9 @@ def run(build, tmp):
     (tmp / "variant.inl").write_text("\n".join([includes, *types, *methods, codec, *metadata, *bits, write]), encoding="utf-8")
     film = (ENGINE / "saved_film.cpp").read_text(encoding="utf-8")
     markers = [
-        film[film.index("static __forceinline int saved_film_work_entry_find_free("):
-             film.index('extern "C" s_saved_film_work_entry *saved_film_new_work_entry(')],
-        *definitions("saved_film.cpp", "saved_film_find_evictable_work_entry saved_film_new_work_entry"),
+        film[film.index("static __forceinline int saved_film_history_record_manager_find_free_record("):
+             film.index('extern "C" s_saved_film_history_archive_record *saved_film_history_record_manager_get_new_working_record(')],
+        *definitions("saved_film.cpp", "saved_film_history_record_manager_evict_oldest_local_record saved_film_history_record_manager_get_new_working_record"),
     ]
     (tmp / "markers.inl").write_text("\n".join(markers), encoding="utf-8")
     rsp = tmp / "game.rsp"

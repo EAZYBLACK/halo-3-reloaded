@@ -101,7 +101,7 @@ static struct { bool initialized; } g_font_globals;
 static struct { c_synchronized_long active; } g_font_cache_channels = {c_synchronized_long(1)};
 static int stage;
 static void font_cache_reset_channels() { assert(!g_font_cache_channels.active.peek() && ++stage == 1); }
-static void font_cache_close_file() { assert(++stage == 2); }
+static void fonts_close() { assert(++stage == 2); }
 static void font_cache_delete() { assert(++stage == 3); }
 static int g_sound_initialization_count = 2, g_sound_manager_globals, g_sound_channels;
 static struct { bool valid; } *g_sound_data;
@@ -199,8 +199,8 @@ void check_teardown()
     succeed_at = 3;
     assert(scenario_try_commit_zone_resources(true) && attempts == 3 && !halts);
     attempts = succeed_at = 0;
-    assert(!scenario_commit_zone_resources(0) && attempts == 3 && halts == 1);
+    assert(!scenario_load_resources_blocking(0) && attempts == 3 && halts == 1);
     attempts = 0;
-    assert(!scenario_commit_zone_resources(1) && attempts == 3 && halts == 2);
+    assert(!scenario_load_resources_blocking(1) && attempts == 3 && halts == 2);
     puts("Tag and zone rollback, repeated unload, nested close and shutdown order passed");
 }

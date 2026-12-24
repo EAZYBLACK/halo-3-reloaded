@@ -49,8 +49,8 @@ extern "C" {
 
 
 
-// @address 0x18eb70 render_occlusions_setup_depth_target
-void render_occlusions_setup_depth_target(long unused, long x1, long y1)
+// @address 0x18eb70 rasterizer_setup_targets_shadow_generate
+void rasterizer_setup_targets_shadow_generate(long unused, long x1, long y1)
 {
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)2);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
@@ -155,7 +155,7 @@ void c_occlusion_view::render(const real_point3d *point)
     render_occlusions_push_object_marker();
     render_submit_visibility();
     c_view::begin(this);
-    render_occlusions_setup_depth_target(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
+    rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
     render_occlusions();
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
     c_view::end();

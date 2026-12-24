@@ -26,7 +26,7 @@ protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }
 
 private:
-    void update_pending_value();
+    void reset_brightness();
 
     long m_pending_value;
 };

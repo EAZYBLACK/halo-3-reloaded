@@ -24,7 +24,7 @@ extern "C" bool network_banhammer_test_map_signature(const unsigned char *signat
 extern "C" unsigned short network_life_cycle_session_get_campaign_insertion_point(void);
 extern "C" void online_service_record_manager_update(c_online_service_record_manager *download);
 extern "C" void network_banhammer_update_map_manifest();
-extern "C" void network_banhammer_update_banned_sessions(void); // TU2 0x3ea550
+extern "C" void network_banhammer_update_live_ban(void); // TU2 0x3ea550
 
 // Data defined in tu/networkinglibxbox/network_banhammer.cpp that other units use.
 struct s_network_banhammer_globals;

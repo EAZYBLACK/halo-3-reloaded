@@ -48,7 +48,7 @@ extern "C" void prop_view_new(prop_view *view);
 extern "C" bool prop_get_battle_vector(long prop_ref_index, real_vector3d *battle_vector, bool *unused);
 extern "C" bool tracking_data_cleanup(long actor_index, float distance);
 extern "C" void actor_prop_update_new_position(long actor_index, long prop_ref_index, bool update_salience);
-extern "C" void prop_perceive_target_for_trackers(long object_index, long target_object_index);
+extern "C" void ai_handle_grenade_release(long object_index, long target_object_index);
 void __tls_set_g_hs_thread_deterministic_data_allocator(void *object);
 void __tls_set_g_prop_ref_data_allocator(void *object);
 

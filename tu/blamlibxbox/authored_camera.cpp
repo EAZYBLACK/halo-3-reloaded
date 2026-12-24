@@ -23,7 +23,7 @@
 #include "camera/camera_types.h"
 #include "saved_games/saved_film_timer_globals.h"
 // @address 0x96ce0 ?get_target@c_camera@@UBAJXZ
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 #if !defined(_XBOX) || defined(__clang__)
@@ -70,13 +70,13 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
 {
     bool sub_camera_active = false;
     bool sub_camera_following = false;
-    if (TEST_BIT(g_saved_film_timer_globals.valid_camera_mask, 0))
+    if (TEST_BIT(saved_film_manager_globals.valid_camera_mask, 0))
     {
-        s_film_replay_metadata metadata = g_saved_film_timer_globals.camera_updates;
+        s_simulation_camera_update metadata = saved_film_manager_globals.camera_updates;
         long unit_index = -1;
-        if (g_saved_film_timer_globals.camera_updates.camera_type != 0)
+        if (saved_film_manager_globals.camera_updates.camera_type != 0)
         {
-            long absolute_player_index = g_saved_film_timer_globals.camera_updates.target_absolute_player_index;
+            long absolute_player_index = saved_film_manager_globals.camera_updates.target_absolute_player_index;
             player_datum *player = authored_camera_player_try_and_get_absolute(absolute_player_index);
             if (player && !TEST_BIT(player->flags, 1))
             {

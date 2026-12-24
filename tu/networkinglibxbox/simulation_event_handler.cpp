@@ -149,7 +149,7 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
     }
     if ((unsigned int)has_requirements != 0) {
         result = requirements.minimum_required_bits;
-        *priority_out = simulation_event_compute_relevance(definition, event, telemetry);
+        *priority_out = simulation_calculate_event_priority(definition, event, telemetry);
     } else {
         *priority_out = 0.0f;
     }
@@ -220,8 +220,8 @@ static __forceinline const s_simulation_event_relevance_entry *simulation_event_
     return &g_network_configuration.event_relevance[type];
 }
 
-// @address 0x45d120 ?simulation_event_compute_relevance@@YAMPAVc_simulation_event_definition@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-float simulation_event_compute_relevance(c_simulation_event_definition *definition, const c_replication_outgoing_event *event,
+// @address 0x45d120 ?simulation_calculate_event_priority@@YAMPAVc_simulation_event_definition@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+float simulation_calculate_event_priority(c_simulation_event_definition *definition, const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry)
 {
     const s_simulation_event_relevance_entry *entry = simulation_event_relevance_entry(event->get_type());

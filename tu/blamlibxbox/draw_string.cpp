@@ -828,13 +828,13 @@ bool c_draw_string::draw(c_font_cache *font_cache, const wchar_t *string)
 // @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
 bool c_chud_draw_string::precache_character(c_font_cache *font_cache, e_font_id font, utf32 character, const s_font_character **out_character)
 {
-    return rasterizer_text_try_and_get_glyph(font_cache, font, character, false, (long *)out_character, 0);
+    return hardware_cache_load_character(font_cache, font, character, false, (long *)out_character, 0);
 }
 
 // @address 0x19acc8 ?precache_character@c_rasterizer_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
 bool c_rasterizer_draw_string::precache_character(c_font_cache *font_cache, e_font_id font, utf32 character, const s_font_character **out_character)
 {
-    return rasterizer_text_try_and_get_glyph(font_cache, font, character, false, (long *)out_character, 0);
+    return hardware_cache_load_character(font_cache, font, character, false, (long *)out_character, 0);
 }
 
 static __forceinline bool draw_string_utf32_isprint(long character)

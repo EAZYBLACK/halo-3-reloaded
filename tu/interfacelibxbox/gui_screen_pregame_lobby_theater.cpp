@@ -35,7 +35,7 @@
 // @address 0x4ded58 ?initialize@c_gui_screen_pregame_lobby_theater@@UAAXXZ
 // @address 0x4df2d0 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_theater@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 // @address 0x4df410 parse_xml_lobby_theater_film
-// @address 0x4df498 gui_screen_pregame_lobby_theater_get_map_name
+// @address 0x4df498 parse_xml_lobby_theater_game
 // @address 0x1cfd40 ?set@?$c_static_wchar_string@$0EAA@@@QAAXPB_W@Z
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
@@ -102,10 +102,10 @@ void c_gui_screen_pregame_lobby_theater::initialize()
         parse_xml_lobby_theater_film));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_map_name_tag, this,
-        gui_screen_pregame_lobby_theater_get_map_name));
+        parse_xml_lobby_theater_game));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_film_map_title_tag, this,
-        gui_pregame_setup_manager_get_film_map_title));
+        parse_xml_lobby_theater_map));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         k_theater_film_duration_tag, this,
         parse_xml_lobby_theater_film_length));
@@ -163,7 +163,7 @@ bool parse_xml_lobby_theater_film(void *context, wchar_t *output, long capacity)
     return true;
 }
 
-bool gui_screen_pregame_lobby_theater_get_map_name(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_theater_game(void *context, wchar_t *output, long capacity)
 {
     (void)context;
     bool result = false;

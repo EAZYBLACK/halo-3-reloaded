@@ -170,8 +170,8 @@ while(async_category_in_queue(categories[i])) SwitchToThread();
 }
 
 
-// @address 0x1c3770 cache_files_windows_update_load_status
-extern "C" void cache_files_windows_update_load_status(s_cache_files_windows_load_status *status, short progress, const char *path)
+// @address 0x1c3770 cache_file_tag_resource_runtime_manager_start_prefetching_map
+extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(s_cache_files_windows_load_status *status, short progress, const char *path)
 {
     if (status->file_index != -1) {
         c_static_string<256> name;
@@ -235,8 +235,8 @@ static __forceinline bool cache_files_windows_valid_index(long index)
     return index >= 0 && index < 15;
 }
 
-// @address 0x203c00 cached_map_file_exists
-extern "C" bool cached_map_file_exists(const char *path)
+// @address 0x203c00 cache_file_is_ready
+extern "C" bool cache_file_is_ready(const char *path)
 {
     bool result = false;
     long index = cached_map_files_find_map(path);
@@ -991,8 +991,8 @@ bool s_cache_files_windows_stream_state::read(c_basic_buffer<void> source, c_bas
 }
 
 // 0x1f33e8
-// @address 0x2038b8 cache_files_windows_initialize
-extern "C" void cache_files_windows_initialize(void)
+// @address 0x2038b8 cache_files_initialize
+extern "C" void cache_files_initialize(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // The disc is already on disk. Use the engine's direct, read-only handles
@@ -1018,8 +1018,8 @@ extern "C" void cache_files_windows_initialize(void)
 }
 
 
-// @address 0x2039d0 cache_files_windows_set_active_map
-extern "C" bool cache_files_windows_set_active_map(const char *path, s_cache_file_header *header)
+// @address 0x2039d0 cache_file_open
+extern "C" bool cache_file_open(const char *path, s_cache_file_header *header)
 {
     bool result = false;
     // TU2: an external (storage device) map is always reopened, so a stale handle from an earlier mount
@@ -1052,7 +1052,7 @@ extern "C" bool cache_files_windows_set_active_map(const char *path, s_cache_fil
             }
             cached_map_file_close(file_index);
 #endif
-            if (!game_state_xenon_open_file(file_index, path))
+            if (!cached_map_file_open_for_running_off_dvd(file_index, path))
                 file_index = -1;
         }
     }
@@ -1176,7 +1176,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
                         if (free_space != (__int64)size)
                         {
                             bool complete;
-                            game_state_xenon_write_file(index, 0, 9, (unsigned char *)&complete, &read_done);
+                            cache_map_file_nuke(index, 0, 9, (unsigned char *)&complete, &read_done);
                             internal_async_yield_until_done(&read_done, simple_yield_function, 0, 0, 0, 0);
                             if (complete)
                             {
@@ -1291,7 +1291,7 @@ extern "C" void cached_map_files_open_all(bool *success_out)
         };
         const long level_count = NUMBEROF(levels);
         for (long index = 0; index < level_count; index++)
-            level_loaded[index] = game_state_xenon_open_file(levels[index].level, levels[index].path);
+            level_loaded[index] = cached_map_file_open_for_running_off_dvd(levels[index].level, levels[index].path);
     }
 
     *success_out = !result;
@@ -1547,7 +1547,7 @@ extern "C" bool cache_file_copy_do_action()
             {
                 g_cache_files_windows_pending_load.copying_to_map_file_index = free_map;
                 g_cache_files_windows_pending_load.nuke_cache_file_success = 0;
-                g_cache_files_windows_pending_load.task_id = game_state_xenon_write_file(free_map, 1, priority,
+                g_cache_files_windows_pending_load.task_id = cache_map_file_nuke(free_map, 1, priority,
                     &g_cache_files_windows_pending_load.nuke_cache_file_success, &g_cache_files_windows_pending_load.task_done);
                 next_state = _cache_file_copy_destination_created;
             }
@@ -1577,7 +1577,7 @@ extern "C" bool cache_file_copy_do_action()
     case _cache_file_copy_stream:
         {
             long buffer_size = k_cache_copy_buffer_sizes[g_cache_files_windows_pending_load.m_cached_maps[0].level];
-            cache_files_windows_update_copy_buffer(buffer_size);
+            cache_file_copy_allocate_buffer(buffer_size);
         }
         if (g_cache_files_windows_pending_load.buffer != 0)
         {
@@ -1634,7 +1634,7 @@ extern "C" bool cache_file_copy_do_action()
     case _cache_file_copy_copy_chunk:
         {
             long buffer_size = k_cache_copy_buffer_sizes[g_cache_files_windows_pending_load.m_cached_maps[0].level];
-            cache_files_windows_update_copy_buffer(buffer_size);
+            cache_file_copy_allocate_buffer(buffer_size);
         }
         if (g_cache_files_windows_pending_load.buffer != 0)
         {
@@ -1967,7 +1967,7 @@ extern "C" void cache_files_copy_do_work(void)
         }
 
         long index = cached_map_files_find_free_map(0, 1);
-        if (game_state_xenon_open_file(index, request->name.m_string))
+        if (cached_map_file_open_for_running_off_dvd(index, request->name.m_string))
         {
             xenon_game_state_globals.cached_map_file_index = index;
             xenon_game_state_globals.cached_map_level = level;

@@ -19,7 +19,7 @@ extern bool g_particle_emitter_type_created[4];
 extern "C" long particle_emitter_new(unsigned char type, long location_index, long unit_index);
 extern "C" void particle_emitter_register_allocator_init(void);
 extern "C" void particle_emitter_install_allocator(void);
-extern "C" long particle_emitter_spawn_particles(c_particle_emitter *emitter, float delta, c_particle_state_list *state_list);
+extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta, c_particle_state_list *state_list);
 
 class c_particle_emitter
 {
@@ -73,7 +73,7 @@ public:
     real_matrix4x3 m_matrix;
 
 private:
-    friend long particle_emitter_spawn_particles(c_particle_emitter *emitter, float delta, c_particle_state_list *state_list);
+    friend long particle_emitter_pulse(c_particle_emitter *emitter, float delta, c_particle_state_list *state_list);
     void spawn_particle(c_particle_state_list *state_list, c_particle_system *system,
         const c_particle_emitter_definition *definition, const real_point3d &point, float t, float scale, float velocity_scale);
     void set_matrix_initialized(bool initialized)

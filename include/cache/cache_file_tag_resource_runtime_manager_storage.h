@@ -25,7 +25,7 @@ struct s_cache_file_tag_resource_external_access_flush_view;
 struct s_cache_file_tag_resource_graph_visitor;
 struct s_cache_file_tag_resource_graph_interface
 {
-    virtual bool visit_tag_resources(long tag_index, void *context, s_cache_file_tag_resource_graph_visitor *visitor) = 0;
+    virtual bool collect_tag_resources(long tag_index, void *context, s_cache_file_tag_resource_graph_visitor *visitor) = 0;
 };
 
 
@@ -167,7 +167,7 @@ public:
     void resize_no_fail(c_basic_buffer<void> old_buffer, c_basic_buffer<void> new_buffer) override;
     void dispose_resize_buffer(c_basic_buffer<void>) override {}
 
-    bool visit_tag_resources(long tag_index, void *context, s_cache_file_tag_resource_graph_visitor *visitor) override;
+    bool collect_tag_resources(long tag_index, void *context, s_cache_file_tag_resource_graph_visitor *visitor) override;
 
     void *try_to_steal_memory(unsigned long size) override;
     void *allocate(unsigned long size) override;

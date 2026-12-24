@@ -17,9 +17,9 @@ struct s_queued_work_item;
 struct s_queued_work_item_status;
 class c_minidump_file_output_secure;
 
-extern "C" unsigned char online_files_write_archive_header(c_minidump_file_output_secure *object, long value);
-extern "C" unsigned char online_files_writer_begin_file(c_minidump_file_output_secure *object);
-extern "C" unsigned char online_files_writer_end_file(c_minidump_file_output_secure *object);
+extern "C" unsigned char minidump_file_output_secure_write_header_and_directory_entries(c_minidump_file_output_secure *object, long value);
+extern "C" unsigned char minidump_file_output_secure_begin_current_stream(c_minidump_file_output_secure *object);
+extern "C" unsigned char minidump_file_output_secure_end_current_stream(c_minidump_file_output_secure *object);
 bool read_queued_file(s_file_reference *reference, s_queued_work_item *item);
 bool write_queued_file(s_file_reference *reference, const s_queued_work_item *item);
 bool get_work_item_status_from_queued_file(s_file_reference *reference, s_queued_work_item_status *status, char *const filename, bool *found);

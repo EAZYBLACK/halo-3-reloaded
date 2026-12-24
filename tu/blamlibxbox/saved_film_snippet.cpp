@@ -2,11 +2,11 @@
 // @flags /TP /O2 /Oc
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 // @address 0x3d2d28 ?print@?$c_static_string@$0DA@@@QAAPBDPBDZZ
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 // @address 0x8295e0 g_simulation_globals
 // @address 0x1201f0c g_director_globals
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
-// @address 0x97040c g_saved_film_playback_tick
+// @address 0x97040c g_universal_saved_film_tick
 #include "saved_games/saved_film_work_types.h"
 #include "memory/tls_globals.h"
 #include "camera/camera_globals.h"
@@ -38,41 +38,41 @@
 #include "game/game_state_accessors.h"
 #include "game/player_absolute_index.h"
 
-// @address 0x1f1c10 saved_film_snippet_handle_message
-extern "C" void saved_film_snippet_handle_message(long message_a, long message_b, const void *message_c, long message_d)
+// @address 0x1f1c10 saved_film_manager_notify_reverted_gamestate_loaded
+extern "C" void saved_film_manager_notify_reverted_gamestate_loaded(long message_a, long message_b, const void *message_c, long message_d)
 {
-    if (g_saved_film_timer_globals.seek_film_tick != -1 && g_saved_film_recording_globals.current_state != 0)
-        saved_film_write_game_state_from_buffer(message_b, message_c, message_d);
+    if (saved_film_manager_globals.seek_film_tick != -1 && saved_film_snippet_globals.current_state != _saved_film_snippet_state_none)
+        saved_film_snippet_finished_revert_for_seek(message_b, message_c, message_d);
     if (game_in_progress_inline())
         simulation_world_notify_playback_control(g_simulation_globals.world, 0, message_a, message_b);
 }
 
-// @address 0x291570 saved_film_snippet_find_last_recorded_marker
-extern "C" long saved_film_snippet_find_last_recorded_marker(s_saved_film_snippet_marker *markers)
+// @address 0x291570 saved_film_history_record_manager_get_current_working_record_index
+extern "C" long saved_film_history_record_manager_get_current_working_record_index(s_saved_film_history_archive_record *markers)
 {
     long last_recorded_index = -1;
-    for (long marker_index = 0; marker_index < k_saved_film_snippet_marker_count; marker_index++)
+    for (long marker_index = 0; marker_index < k_saved_film_history_record_count; marker_index++)
     {
-        if (markers[marker_index].recorded)
+        if (markers[marker_index].working)
             last_recorded_index = marker_index;
     }
     return last_recorded_index;
 }
 
-// @address 0x2915d8 saved_film_snippet_find_best_marker_for_tick
-extern "C" long saved_film_snippet_find_best_marker_for_tick(s_saved_film_snippet_marker *markers, long tick, bool seekable_only)
+// @address 0x2915d8 saved_film_history_record_manager_get_closest_record_less_than_tick
+extern "C" long saved_film_history_record_manager_get_closest_record_less_than_tick(s_saved_film_history_archive_record *markers, long tick, bool seekable_only)
 {
     long best_index = -1;
     long best_tick = 0;
-    for (long marker_index = 0; marker_index < k_saved_film_snippet_marker_count; marker_index++)
+    for (long marker_index = 0; marker_index < k_saved_film_history_record_count; marker_index++)
     {
-        s_saved_film_snippet_marker *marker = &markers[marker_index];
-        if (marker->valid && marker->tick <= tick &&
-            (best_index == -1 || tick - marker->tick < tick - best_tick) &&
-            (!seekable_only || marker->seekable))
+        s_saved_film_history_archive_record *marker = &markers[marker_index];
+        if (marker->valid && marker->film_tick <= tick &&
+            (best_index == -1 || tick - marker->film_tick < tick - best_tick) &&
+            (!seekable_only || marker->chapter))
         {
             best_index = marker_index;
-            best_tick = marker->tick;
+            best_tick = marker->film_tick;
         }
     }
     return best_index;
@@ -104,8 +104,8 @@ static __forceinline c_saved_film_director *saved_film_snippet_get_director(long
     return static_cast<c_saved_film_director *>(storage->get_director());
 }
 
-// @address 0x1f2068 saved_film_snippet_set_cameras_from_states
-extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_camera *states)
+// @address 0x1f2068 saved_film_manager_set_director_state
+extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_director_state *states)
 {
     int lock = ::tag_resources_lock_game();
     for (long user_index = 0; user_index < 4; ++user_index)
@@ -115,15 +115,15 @@ extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_
             saved_film_snippet_get_director(user_index)->get_type() == 1 && saved_player->valid)
         {
             c_saved_film_director *director = saved_film_snippet_get_director(user_index);
-            s_saved_film_snippet_camera *state = &states[user_index];
+            s_saved_film_manager_user_director_state *state = &states[user_index];
             observer_clear((s_observer *)(&g_observer_globals->observers[user_index]));
-            director->set_camera_mode(state->mode, 0.0f, 1);
-            long camera_index = state->camera_index;
+            director->set_camera_mode(state->camera_mode, 0.0f, 1);
+            long camera_index = state->desired_camera_mode;
             director->watched_player_index = -1;
             director->m_camera_mode = camera_index;
             director->get_camera()->set_target(-1);
             c_camera *camera = director->get_camera();
-            long absolute_index = saved_player->absolute_index;
+            long absolute_index = saved_player->camera_target_player_absolute_index;
             long player_index;
             player_datum *player = 0;
             if (absolute_index != -1)
@@ -135,7 +135,7 @@ extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_
                 if (!(player->flags & 2))
                 {
                     director_set_watched_player(director, player_index);
-                    if (!observer_director_is_free_camera(director))
+                    if (!director_in_free_camera_mode(director))
                     {
                         long unit_index = player->unit_index;
                         if (unit_index == -1)
@@ -151,64 +151,64 @@ extern "C" void saved_film_snippet_set_cameras_from_states(s_saved_film_snippet_
     ::tag_resources_unlock_game((*(long *)(&lock)));
 }
 
-// @address 0x1f2a98 ?saved_film_snippet_finished_seek@@YAXPAX@Z
-void saved_film_snippet_finished_seek(void *finished_flag)
+// @address 0x1f2a98 ?saved_film_manager_perform_revert@@YAXPAX@Z
+void saved_film_manager_perform_revert(void *finished_flag)
 {
-    long tick = g_saved_film_playback_tick;
-    if (g_saved_film_timer_globals.seek_film_tick != -1 && g_saved_film_timer_globals.seek_film_tick <= tick)
+    long tick = g_universal_saved_film_tick;
+    if (saved_film_manager_globals.seek_film_tick != -1 && saved_film_manager_globals.seek_film_tick <= tick)
     {
-        long marker_index = saved_film_snippet_find_best_marker_for_tick(g_saved_film_work_globals.markers, g_saved_film_timer_globals.seek_film_tick, false);
+        long marker_index = saved_film_history_record_manager_get_closest_record_less_than_tick(saved_film_history_globals.archive_records, saved_film_manager_globals.seek_film_tick, false);
         if (marker_index != -1)
-            saved_film_load_game_state(marker_index);
+            saved_film_history_revert_internal(marker_index);
 
-        if (saved_film_is_recording())
+        if (saved_film_manager_snippets_available())
         {
-            if (g_saved_film_recording_globals.current_state == 5)
+            if (saved_film_snippet_globals.current_state == _saved_film_snippet_state_previewing_waiting_for_seek)
             {
-                g_saved_film_recording_globals.current_state = 6;
-                saved_film_update_playback_speed(g_saved_film_playback_tick);
+                saved_film_snippet_globals.current_state = _saved_film_snippet_state_previewing;
+                saved_film_manager_update_seeking(g_universal_saved_film_tick);
             }
             else
             {
-                if (g_saved_film_recording_globals.current_state == 15 &&
-                    g_saved_film_playback_tick == g_saved_film_recording_globals.recording_start_tick)
+                if (saved_film_snippet_globals.current_state == _saved_film_snippet_state_resetting &&
+                    g_universal_saved_film_tick == saved_film_snippet_globals.recording_start_tick)
                 {
-                    saved_film_snippet_set_cameras_from_states(g_saved_film_recording_globals.start_recording_director_state);
-                    saved_film_reset_recording_state();
+                    saved_film_manager_set_director_state(saved_film_snippet_globals.start_recording_director_state);
+                    saved_film_snippet_initialize_state();
                     *(unsigned char *)finished_flag = 1;
                 }
-                saved_film_update_playback_speed(g_saved_film_playback_tick);
+                saved_film_manager_update_seeking(g_universal_saved_film_tick);
             }
         }
         else
         {
-            saved_film_update_playback_speed(g_saved_film_playback_tick);
+            saved_film_manager_update_seeking(g_universal_saved_film_tick);
         }
     }
     else
     {
-        if (g_saved_film_timer_globals.desired_revert_type != 0)
+        if (saved_film_manager_globals.desired_revert_type != _saved_film_revert_none)
         {
-            long pending_index = saved_film_find_seek_entry(g_saved_film_timer_globals.desired_revert_type);
+            long pending_index = saved_film_history_get_target_record_index_by_revert_type(saved_film_manager_globals.desired_revert_type);
             if (pending_index != -1)
-                saved_film_load_game_state(pending_index);
+                saved_film_history_revert_internal(pending_index);
         }
-        else if (g_saved_film_timer_globals.desired_revert_index != -1)
+        else if (saved_film_manager_globals.desired_revert_index != -1)
         {
-            long other_index = g_saved_film_timer_globals.desired_revert_index;
+            long other_index = saved_film_manager_globals.desired_revert_index;
             if (other_index == 0)
             {
-                g_saved_film_timer_globals.authored_camera_users.clear();
-                other_index = g_saved_film_timer_globals.desired_revert_index;
+                saved_film_manager_globals.authored_cam_set_for_user.clear();
+                other_index = saved_film_manager_globals.desired_revert_index;
             }
 
             bool active = false;
-            if (g_saved_film_work_globals.markers[other_index].valid)
-                active = saved_film_load_game_state(other_index);
-            if (!active && !g_saved_film_timer_globals.playback_aborted)
+            if (saved_film_history_globals.archive_records[other_index].valid)
+                active = saved_film_history_revert_internal(other_index);
+            if (!active && !saved_film_manager_globals.playback_aborted)
             {
-                g_saved_film_timer_globals.playback_aborted = true;
-                g_saved_film_timer_globals.playback_abort_reason = 13;
+                saved_film_manager_globals.playback_aborted = true;
+                saved_film_manager_globals.playback_abort_reason = _saved_film_playback_history_failed_to_revert_by_index;
             }
         }
     }
@@ -225,6 +225,6 @@ void saved_film_snippet_finished_seek(void *finished_flag)
             globals->transition_remaining = value;
         }
     }
-    g_saved_film_timer_globals.desired_revert_type = 0;
-    g_saved_film_timer_globals.desired_revert_index = -1;
+    saved_film_manager_globals.desired_revert_type = _saved_film_revert_none;
+    saved_film_manager_globals.desired_revert_index = -1;
 }

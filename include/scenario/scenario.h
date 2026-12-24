@@ -45,7 +45,7 @@ extern "C" long scenario_zone_set_get_data(void);
 // Only a caller that can roll back the entire map may handle failure.
 bool scenario_try_commit_zone_resources(bool synchronous);
 #endif
-extern "C" bool scenario_commit_zone_resources(int reserved);
+extern "C" bool scenario_load_resources_blocking(int reserved);
 extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *out);
 extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, long scene_index, long shot_index, long entry_index);
 extern "C" bool flock_create_from_key(long key);

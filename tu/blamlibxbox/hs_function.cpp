@@ -11798,7 +11798,7 @@ extern "C" void cinematic_lights_initialize_for_shot_evaluate(short function_ind
 // @address 0x2eb7f8 cinematic_lights_destroy_evaluate
 extern "C" void cinematic_lights_destroy_evaluate(short function_index, long thread_index)
 {
-    lights_reset_cinematic_lighting();
+    cinematic_lights_destroy();
     hs_return(thread_index, 0);
 }
 
@@ -14498,7 +14498,7 @@ extern "C" void cortana_tag_reference_get_scene_evaluate(short function_index, l
 // @address 0x2f3768 font_initialize_emergency_evaluate
 extern "C" void font_initialize_emergency_evaluate(short function_index, long thread_index, bool initialize)
 {
-    font_cache_initialize();
+    font_initialize_emergency();
     hs_return(thread_index, 0);
 }
 
@@ -14897,7 +14897,7 @@ void saved_film_set_playback_game_speed_evaluate(short function_index, long thre
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        saved_film_set_playback_game_speed(arguments[0].real_value);
+        saved_film_manager_set_playback_game_speed(arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -16423,7 +16423,7 @@ extern "C" void cinematic_lighting_rebuild_all_evaluate(short function_index, lo
         memset(entry->sh0, 0, sizeof(entry->sh0));
         memset(entry->sh1, 0, sizeof(entry->sh1));
         memset(entry->sh2, 0, sizeof(entry->sh2));
-        lights_update_cinematic_sh_lighting(entry, entry->definition_index, &entry->matrix);
+        apply_cinematic_sh_lighting(entry, entry->definition_index, &entry->matrix);
     }
     hs_return(thread_index, 0);
 }

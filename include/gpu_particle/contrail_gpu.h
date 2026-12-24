@@ -9,8 +9,8 @@ struct s_entry_table;
 
 template<long k_target_count> struct s_gpu_target_table;
 extern "C" void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, void *owner);
-extern "C" long contrail_gpu_new_row(unsigned long allocation_context, long owner);
-extern "C" void light_volume_gpu_destroy_rows(unsigned long handle, int unused);
+extern "C" long contrail_gpu_row_create(unsigned long allocation_context, long owner);
+extern "C" void light_volume_gpu_row_destroy(unsigned long handle, int unused);
 extern "C" s_entry_table *light_volume_gpu_get_render_constant_table(void);
 extern "C" void light_volume_gpu_initialize_targets(void);
 

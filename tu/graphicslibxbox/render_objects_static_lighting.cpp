@@ -1493,7 +1493,7 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
                 unsigned long flags = effect->response.flags;
                 if ((flags & 4) != 0 || (flags & 8) != 0)
                 {
-                    long object_index = effects_node_attachment_try_and_get_object(attachment);
+                    long object_index = screen_effect_datum_get_attached_object_index(attachment);
                     if (object_index != -1)
                     {
                         bool first_person = render_object_is_first_person(player_index, object_index);
@@ -2037,7 +2037,7 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
                 fraction = PIN(fraction, 0.0f, 1.0f);
                 float rate = fraction * k_render_objects_static_lighting_refresh_rate;
                 rate *= (game_in_progress() ? game_time_globals->speed : 1.0f)
-                    * (game_is_playback() ? g_saved_film_timer_globals.playback_speed : 1.0f);
+                    * (game_is_playback() ? saved_film_manager_globals.playback_game_speed : 1.0f);
                 rate = MAX(rate, 0.08f);
                 state->reach_desired_lighting = interpoloate_lighting_sample(&lighting->sample,
                     &target->sample, MAX(0.0f, MIN(rate, 1.0f)), 0);

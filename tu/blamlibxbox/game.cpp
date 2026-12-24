@@ -7,7 +7,7 @@
 // blamlibxbox/game.obj: from the records 0x807a0 0x8b4f8 0x8bfe0 0x905c8 0x98818 0xa3918 0xa39f0 0xa7860 0xa7940 0xaaca8 0xc1510 0xd5b10 0x1194d8 0x119b98 0x1b7088 0x1b7098 0x1b7160 0x1b7258 0x1b7318 0x1b7440 0x1b7538 0x1b76a8 0x1b77c8 0x1b7828 0x1b7880 0x1b7e40 0x1b8100 0x1b84f8 0x1b8578 0x1b8600 0x1b8708 0x1b8750 0x1b8a00 0x1b8b08 0x1b8c30 0x1b8ca0 0x1b8cf8 0x1b8d38 0x1b9010 0x1b9100 0x1b9180 0x1b9248 0x1b9358 0x1b9548 0x1b98b8 0x1b99d8 0x1b9b38 0x1b9be8 0x1b9c70 0x1b9d88 0x1b9e28 0x1b9e40 0x1e1b58 0x1e2300 0x31d7f8
 // @address 0x8c3f24 ?g_active_structure_bsp_mask@@3KA
 // @address 0x120205c g_director_camera_scripted
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 #include "cache/restricted_memory.h"
 #include "rasterizer/rasterizer_hue_saturation.h"
 #include "networking/simulation_netstats.h"
@@ -712,7 +712,7 @@ const s_game_system g_game_systems[92] =
     { scenario_soft_ceilings_initialize, scenario_soft_ceilings_dispose, scenario_soft_ceilings_initialize_for_new_map,
         scenario_soft_ceilings_dispose_from_old_map },
     { campaign_metagame_initialize, campaign_metagame_dispose, campaign_metagame_initialize_for_new_map, campaign_metagame_dispose_from_old_map },
-    { file_initialize_save_directory, game_system_empty_proc, delete_incomplete_files, game_system_empty_proc },
+    { autosave_queue_initialize, game_system_empty_proc, delete_incomplete_files, game_system_empty_proc },
     { saved_game_files_initialize, saved_game_files_dispose, saved_game_files_reset, main_reset_saved_film_state },
     { c_rasterizer::initialize, rasterizer_main_dispose_shared_shaders, c_rasterizer::initialize_for_new_map, c_rasterizer::dispose_from_old_map,
         NULL, c_rasterizer::initialize_for_new_structure_bsp, c_rasterizer::dispose_from_old_structure_bsp },
@@ -741,7 +741,7 @@ const s_game_system g_game_systems[92] =
     { c_atmosphere_fog_interface::initialize, c_atmosphere_fog_interface::dispose, render_objects_reset_cached_indices,
         c_atmosphere_fog_interface::dispose_from_old_map, NULL, c_atmosphere_fog_interface::initialize_for_new_structure_bsp,
         c_atmosphere_fog_interface::dispose_from_old_structure_bsp, c_atmosphere_fog_interface::change_pvs },
-    { screen_effects_initialize, screen_effect_dispose, screen_effects_reset, screen_effects_make_invalid },
+    { screen_effect_initialize, screen_effect_dispose, screen_effects_reset, screen_effects_make_invalid },
     { sound_classes_initialize, sound_classes_dispose, sound_classes_initialize_for_new_map, sound_classes_dispose_from_old_map },
     { sound_initialize, sound_dispose, sound_initialize_for_new_map, sound_dispose_from_old_map, NULL, sound_initialize_for_new_structure_bsp,
         sound_dispose_from_old_structure_bsp },
@@ -910,7 +910,7 @@ void game_initialize_for_new_map(const game_options *options)
         unsigned long digest_size = 0;
         const void *digest = 0;
         const long header_size = (long)sizeof(s_network_http_request_hash);
-        if (cache_file_try_and_get_map_digest(&digest_size, &digest) && (long)digest_size > header_size)
+        if (cache_file_get_content_signature(&digest_size, &digest) && (long)digest_size > header_size)
             PD_EVENT(PD_COOP, 4, fast_checksum_buffer(-1, digest, header_size),
                      fast_checksum_buffer(-1, (const char *)digest + header_size, (long)digest_size - header_size),
                      options->map_id);
@@ -1373,8 +1373,8 @@ static __forceinline long game_options_valid_player_count(const game_options *op
     return player_count;
 }
 
-// @address 0x1c8a68 game_campaign_has_multiple_players
-extern "C" bool game_campaign_has_multiple_players(void)
+// @address 0x1c8a68 game_is_or_was_cooperative
+extern "C" bool game_is_or_was_cooperative(void)
 {
     bool result = false;
     if (game_options_get_inline()->game_mode == 1)
@@ -1743,9 +1743,9 @@ void game_tick_pulse_random_seed_deterministic(struct simulation_update const * 
     {
         for (unsigned long player_index = 0; player_index < 16; player_index++)
         {
-            if (update->player_valid_mask & (1UL << player_index))
+            if (update->valid_player_mask & (1UL << player_index))
             {
-                const player_action *action = &update->actions[player_index];
+                const player_action *action = &update->player_actions[player_index];
                 long pulses = 0;
                 if (action->desired_facing_angles.pitch > 0.0f)
                     pulses |= 1;
@@ -1993,7 +1993,7 @@ extern "C" void saved_film_manager_request_end_film(void)
     if (globals && globals->in_progress && !globals->initializing && globals->map_active)
         saved_film_in_progress = true;
     if (saved_film_in_progress && game_is_playback() && game_is_film_playback_active())
-        saved_film_initialize_timer();
+        saved_film_manager_end_film_internal();
 }
 
 static __forceinline bool game_saved_film_in_progress_inline()
@@ -2005,13 +2005,13 @@ static __forceinline bool game_saved_film_in_progress_inline()
     return result;
 }
 
-// @address 0x1f2278 game_saved_film_reset_playback_speed
-extern "C" void game_saved_film_reset_playback_speed(void)
+// @address 0x1f2278 saved_film_manager_replay_film
+extern "C" void saved_film_manager_replay_film(void)
 {
-    if (game_saved_film_in_progress_inline() && game_is_playback() && game_is_film_playback_active() && saved_film_test_slot_available())
+    if (game_saved_film_in_progress_inline() && game_is_playback() && game_is_film_playback_active() && saved_film_history_ready_for_revert_or_reset())
     {
-        g_saved_film_timer_globals.desired_revert_index = 0;
-        saved_film_set_playback_rate(1.0f, 0);
+        saved_film_manager_globals.desired_revert_index = 0;
+        saved_film_manager_playback_lock_set(1.0f, 0);
     }
 }
 // (resubmitted unchanged in code: the earlier refusal was a link placement flake in another unit, see NOTES.md)
@@ -2229,13 +2229,13 @@ static inline long game_tick_user_unit(long user)
 }
 static __forceinline void game_tick_destroy_update(simulation_update *update)
 {
-    c_simulation_queue *queue = &update->bookkeeping;
+    c_simulation_queue *queue = &update->bookkeeping_simulation_queue;
     if (queue->initialized)
     {
         queue->clear();
         queue->initialized = false;
     }
-    queue = &update->simulation;
+    queue = &update->game_simulation_queue;
     if (queue->initialized)
         queue->clear();
 }
@@ -2253,7 +2253,7 @@ void game_tick()
         if (g_shell_floating_point_exceptions_enabled)
             _controlfp(0x100001f, 0xfffff);
         simulation_build_update(1, &update, &metadata);
-        saved_film_update_recording(&update);
+        saved_film_manager_write_simulation_update(&update);
         g_water_interaction_event_count = 0;
         ((s_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
         for (unsigned long index = 0; index < 128; ++index)

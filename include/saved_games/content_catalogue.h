@@ -17,7 +17,7 @@ class c_content_catalogue;
 struct s_file_reference;
 struct s_saved_game_item_metadata_packed;
 
-extern "C" void content_catalogue_close_items_for_scenario();
+extern "C" void content_catalogue_initialize_for_new_map();
 extern "C" void content_catalogue_storage_devices_changed();
 extern "C" int content_catalogue_next_content_item_index(c_content_catalogue *catalogue, int index);
 extern "C" void content_catalogue_close_all_dlc(bool active);
@@ -27,7 +27,7 @@ extern "C" void content_catalogue_content_item_delete(c_content_catalogue *catal
 extern "C" bool content_catalogue_content_item_get_display_name(const c_content_catalogue *catalogue, long content_item_index, wchar_t *display_name, long size);
 extern "C" bool content_catalogue_content_item_is_corrupt(const c_content_catalogue *catalogue, long content_item_index);
 extern "C" bool content_catalogue_content_item_is_new(const c_content_catalogue *catalogue, long content_item_index);
-extern "C" bool content_catalogue_item_metadata_matches(const c_content_catalogue *catalogue, long content_item_index,
+extern "C" bool content_catalogue_content_item_get_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index,
     s_saved_game_item_metadata_packed *metadata);
 extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_metadata_internal(c_content_catalogue *catalogue, int content_item_index);
 

@@ -2,6 +2,6 @@
 #define SAVED_GAMES_SAVED_FILM_TIMER_STORAGE_H
 
 struct s_saved_film_manager_globals;
-extern "C" s_saved_film_manager_globals g_saved_film_timer_globals;
+extern "C" s_saved_film_manager_globals saved_film_manager_globals;
 
 #endif // SAVED_GAMES_SAVED_FILM_TIMER_STORAGE_H

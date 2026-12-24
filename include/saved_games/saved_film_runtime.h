@@ -9,24 +9,24 @@ struct game_options;
 #ifdef HALO3_64BIT
 struct s_file_reference;
 #endif
-struct s_film_replay_metadata;
+struct s_simulation_camera_update;
 struct simulation_update;
 
 // Recording and playback operations shared with the simulation runtime.
 extern "C" {
-void saved_film_dispose(void);
-int saved_film_get_save_state(void);
-void saved_film_set_replay_metadata(int flags, const s_film_replay_metadata *metadata);
-void saved_film_update_playback_speed(long tick);
-void saved_film_set_playback_rate(float value, unsigned char flag);
-bool saved_film_is_recording(void);
+void saved_film_manager_close(void);
+int saved_film_manager_get_snippet_state(void);
+void saved_film_manager_handle_camera_update(int flags, const s_simulation_camera_update *metadata);
+void saved_film_manager_update_seeking(long tick);
+void saved_film_manager_playback_lock_set(float value, unsigned char flag);
+bool saved_film_manager_snippets_available(void);
 #ifdef HALO3_64BIT
 bool saved_film_is_recording_to_file(const s_file_reference *file);
 #endif
-c_async_double_buffer *saved_film_get_async_buffer(void);
-void saved_film_reset_recording_state(void);
-void saved_film_get_replay_metadata(s_film_replay_metadata *metadata);
-bool saved_film_update_storage(c_saved_film *film, const simulation_update *update);
+c_async_double_buffer *saved_film_history_buffer_acquire(void);
+void saved_film_snippet_initialize_state(void);
+void saved_film_snippet_get_camera_for_simulation_update(s_simulation_camera_update *metadata);
+bool saved_film_write_simulation_update(c_saved_film *film, const simulation_update *update);
 bool saved_film_open_for_write(c_saved_film *film, const char *file_path, const game_options *options, e_controller_index controller_index);
 }
 

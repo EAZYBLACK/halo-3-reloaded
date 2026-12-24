@@ -410,7 +410,7 @@ void c_simulation_watcher::handle_player_leave_game(long player_index)
                 csnzprintf(text, sizeof(text),
                     "port: campaign: simulation player removed player=%ld session_player=%ld channel=%ld map=%d update=%ld network_ms=%lu\n",
                     player_index, session_player_index, observer_channel_index, (int)watcher_game_options_get()->map_id,
-                    m_world->next_update_number, network_time_get());
+                    m_world->m_next_update_number, network_time_get());
                 port_write_error(text);
 #endif
                 ::network_squad_session_get_matchmaking_tip(3, observer_channel_index);
@@ -426,7 +426,7 @@ static __forceinline bool watcher_update_queue_empty(const c_simulation_queue *q
 }
 static __forceinline bool watcher_update_queues_empty(const c_simulation_world *world)
 {
-    return watcher_update_queue_empty(&world->bookkeeping) && watcher_update_queue_empty(&world->simulation);
+    return watcher_update_queue_empty(&world->m_bookkeeping_simulation_queue) && watcher_update_queue_empty(&world->m_game_simulation_queue);
 }
 bool c_simulation_watcher::need_to_generate_updates(void) const
 {

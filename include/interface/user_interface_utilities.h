@@ -40,7 +40,7 @@ extern "C" bool user_interface_get_year_number(void *context, wchar_t *output, l
 extern "C" void user_interface_build_local_machine_and_players(s_machine_identifier *local_machine_identifier, long *local_player_count,
     game_player_options *local_players);
 
-extern "C" bool parse_current_day_of_week(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_day_of_week(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_day(void *context, wchar_t *buffer, long buffer_length);
 
 #include "interface/experience_rank_types.h"

@@ -136,7 +136,7 @@ scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scena
 void object_placement_deactivate_on_zone_set_switch(long object_index, long zone_set_index);
 void object_placement_create_global_objects(long game_mode, bool only_unplaced);
 void object_placement_create_active_zone_set_objects(long mode);
-extern "C" void object_placement_update_multiplayer_item_flags(long object_index);
+extern "C" void item_multiplayer_at_rest_state_initialize(long object_index);
 extern "C" void object_activation_regions_update();
 extern "C" void object_activation_regions_add_region(int object_index, unsigned char allocate_region);
 

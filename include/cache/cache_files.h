@@ -12,9 +12,9 @@ bool cache_file_blocking_read(long file, long offset, long size, void *destinati
 bool cache_file_header_verify(const s_cache_file_header *game_state_header, const char *file_name, bool p2);
 bool scenario_tags_load(const char *scenario_path);
 extern "C" int cache_file_compare_digests(const unsigned char *a, unsigned int size, const unsigned char *b, unsigned char full);
-extern "C" unsigned char cache_file_try_and_get_map_digest(unsigned long *digest_size, const void **digest_data);
+extern "C" unsigned char cache_file_get_content_signature(unsigned long *digest_size, const void **digest_data);
 extern "C" void scenario_tags_unload(void);
-extern "C" float cache_file_get_load_progress(int scenario_type, short map_index, const char *path);
+extern "C" float main_load_map_loading_progress(int scenario_type, short map_index, const char *path);
 extern "C" int tag_group_get_ancestor_depth(int initial_group_tag, unsigned int ancestor_group_tag);
 
 struct tag_iterator;

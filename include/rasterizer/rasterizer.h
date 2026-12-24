@@ -37,7 +37,7 @@ extern "C" void render_initialize_loading_screen(void);
 extern "C" void lens_flares_submit_occlusions(long user_index, int query_type);
 extern "C" void rasterizer_set_light_render_targets(D3DSurface *, D3DSurface *, D3DSurface *);
 extern "C" void rasterizer_set_back_buffer_render_target(long index, long target);
-void rasterizer_render_water(bool enabled);
+void water_renderer_render_tessellation(bool enabled);
 extern "C" void render_method_submit_reset_cached_state();
 extern "C" bool render_method_submit_volatile_per_node(long, const c_render_method *, long, bool, bool);
 extern "C" void render_method_submit_externs(const c_render_method *, long, long, unsigned char);
@@ -293,7 +293,7 @@ private:
     friend void lens_flares_submit_occlusions(long, int);
     friend void lens_flares_reset_rasterizer_parameters(void);
     friend void lens_flares_render(long);
-    friend void rasterizer_render_water(bool enabled);
+    friend void water_renderer_render_tessellation(bool enabled);
     friend void rasterizer_set_light_render_targets(D3DSurface *, D3DSurface *, D3DSurface *);
     friend void rasterizer_set_back_buffer_render_target(long index, long target);
     friend void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters);

@@ -939,7 +939,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     render_submit_visibility();
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
     c_view::begin(this);
-    render_occlusions_setup_depth_target(1, resolve_size, resolve_size);
+    rasterizer_setup_targets_shadow_generate(1, resolve_size, resolve_size);
     c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate);
     rectangle2d bounds;
     bounds.x0 = bounds.y0 = 0;
