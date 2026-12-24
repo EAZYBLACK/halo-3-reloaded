@@ -6,8 +6,8 @@
 #include "main/main_crash_report.h"
 #include "tag_files/file_reference.h"
 
-// @address 0x22b000 xbox_minidump_get_file_reference
-extern "C" bool xbox_minidump_get_file_reference(long unused, s_file_reference *reference)
+// @address 0x22b000 upload_minidump_start
+extern "C" bool upload_minidump_start(long unused, s_file_reference *reference)
 {
     c_main_crash_report_path crash_report_path;
 

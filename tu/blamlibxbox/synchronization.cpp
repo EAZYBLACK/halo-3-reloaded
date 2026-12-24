@@ -267,8 +267,8 @@ static __forceinline void synchronization_release_thread_critical_sections()
             internal_critical_section_leave(thread_index, critical_section_id);
     }
 }
-// @address 0x1d1d70 synchronization_release_thread_locks
-extern "C" void synchronization_release_thread_locks()
+// @address 0x1d1d70 release_all_locks_owned_by_thread
+extern "C" void release_all_locks_owned_by_thread()
 {
     if (synchronization_globals().initialized) {
         synchronization_release_thread_semaphores();
@@ -277,8 +277,8 @@ extern "C" void synchronization_release_thread_locks()
     }
 }
 
-// @address 0x1d1ee8 ?synchronization_leave_registered_sections@@YAXXZ
-void synchronization_leave_registered_sections()
+// @address 0x1d1ee8 ?release_locks_safe_for_crash_release@@YAXXZ
+void release_locks_safe_for_crash_release()
 {
     if (synchronization_globals().initialized) {
         long thread_index = get_current_thread_index();

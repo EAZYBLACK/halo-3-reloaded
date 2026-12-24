@@ -16,8 +16,8 @@ template<long k_maximum_count> class c_static_wchar_string;
 void chud_get_string(long user_index, long string_index, c_static_wchar_string<256> *string);
 
 extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const wchar_t *text, long value, long unused, long index);
-extern "C" void chud_messaging_special_save(bool p0);
-extern "C" void chud_messaging_special_progress(bool p0);
+extern "C" void chud_messaging_special_autosave(bool p0);
+extern "C" void chud_messaging_special_saving(bool p0);
 extern "C" void chud_messaging_post_medal_for_user(long user_index, long medal_value);
 extern "C" bool chud_messaging_is_text_equal(const wchar_t *text, const wchar_t *other_text);
 extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long index, long *result);

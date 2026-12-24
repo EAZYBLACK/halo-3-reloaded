@@ -798,7 +798,7 @@ class c_window_manager;
 extern "C" bool player_control_is_ui_blocking_input(e_controller_index controller_index, s_player_control_input *input)
 {
     c_gui_screen_scoreboard *scoreboard = c_gui_screen_scoreboard::get_scoreboard_screen(controller_index);
-    bool suppress = scoreboard && gui_screen_scoreboard_is_interactive(scoreboard);
+    bool suppress = scoreboard && gui_screen_scoreboard_get_is_interactive(scoreboard);
     if (suppress && input)
     {
         input->primary_trigger = 0.0f;
@@ -1280,7 +1280,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             real_vector3d aiming_vector;
             s_player_control_aim_assist_angles aim_angles;
             player_build_aiming_vector_from_facing(player_index, &state->action.look, &aiming_vector);
-            aim_assist_compute_control(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
+            player_aim_assist(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
                 (real_euler_angles2d *)&aim_angles, &input->aim_assist);
             if ((::game_globals->options.game_mode == 2) && input->aim_assist.object_index == -1)
             {
@@ -1288,7 +1288,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 s_aim_assist_targeting_result secondary;
                 s_player_control_aim_assist_angles secondary_angles;
                 aim_assist_flags.set(_aim_assist_compute_only_for_target_lead_vector_bit, true);
-                aim_assist_compute_control(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
+                player_aim_assist(input_user_index, aim_assist_flags, &aiming_vector, state->action.zoom,
                     (real_euler_angles2d *)&secondary_angles, &secondary);
                 if (secondary.object_index != -1)
                 {

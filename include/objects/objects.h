@@ -138,7 +138,7 @@ extern "C" bool object_compute_animation_blend(long object_index, float inner_ra
 struct s_object_function_definition;
 struct s_objects_element_array;
 
-extern "C" long object_get_player_index(long object_index);
+extern "C" long game_engine_object_get_emblem_player(long object_index);
 extern "C" void object_set_damage_owner(long object_index, const s_damage_owner *damage_owner, bool skip_validation);
 extern "C" unsigned char object_get_damage_reporting_type(long object_index);
 extern "C" void object_initialize_node_orientations(s_objects_element_array *array, long count, char (*destination)[32]);

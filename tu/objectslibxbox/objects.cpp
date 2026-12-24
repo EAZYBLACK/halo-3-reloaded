@@ -326,7 +326,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x336eb0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_collideable_cluster_reference_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x336df0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_collideable_data_reference_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x336d10 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_collideable_first_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-// @address 0xfa0e8 object_get_player_index
+// @address 0xfa0e8 game_engine_object_get_emblem_player
 // @address 0x117c20 object_initialize_node_orientations
 // @address 0x120a30 ?objects_handle_deleted_object@@YAXJ@Z
 // @address 0x21e870 objects_hierarchy_list_add_cluster
@@ -821,7 +821,7 @@ static __forceinline long objects_player_index_from_unit_index(long unit_index)
 }
 
 
-long object_get_player_index(long object_index)
+long game_engine_object_get_emblem_player(long object_index)
 {
     long player_index = objects_player_index_from_unit_index(object_index);
     if (player_index == -1) {
@@ -3673,7 +3673,7 @@ void object_set_at_rest(long object_index, bool at_rest)
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (((1 << object_type) & 0x1cdf) && (bool)((object->physics_flags >> 7) & 1) && object->havok_component_index != -1) {
         if (!at_rest) {
-            havok_component_activate_rigid_bodies(objects_havok_component_get(object->havok_component_index), 0);
+            havok_component_force_activate(objects_havok_component_get(object->havok_component_index), 0);
             objects_physics_flags_set(&object->physics_flags, 9, false);
         }
     } else {
@@ -4206,7 +4206,7 @@ bool unit_compute_function_value(long unit_index, long function_name, long argum
         *value = function_value;
         *active = function_value > 0.0f;
     } else {
-        long player_index = object_get_player_index(unit_index);
+        long player_index = game_engine_object_get_emblem_player(unit_index);
         if (player_index != -1)
             result = player_function_get_function_value(player_index, function_name, value, active);
         else if (game_globals->options.game_mode == 3) {
@@ -7222,7 +7222,7 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         minimum_distance = MIN(MAX(minimum_distance, distance), maximum_distance);
         objects_soft_ceiling_results contacts;
         unsigned long hit_mask;
-        scenario_soft_ceilings_query_triangles_in_sphere(
+        scenario_soft_ceilings_update_object(
             &contacts, &hit_mask, type, vehicle_flag, definition->bounding_radius, &origin, &center, grounded, minimum_distance);
         if (contacts.contact_point_count > 0) {
             objects_soft_ceiling_indices push_indices;

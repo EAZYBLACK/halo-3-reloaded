@@ -30,7 +30,7 @@ enum
 // @address 0x4d87f8 ?update@c_gui_alert_screen_widget@@UAAXK@Z
 void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
 {
-    c_gui_queued_error *queued_error = gui_error_manager_find_alert_screen_error(this);
+    c_gui_queued_error *queued_error = gui_alert_screen_widget_get_queued_error(this);
     if (queued_error)
     {
         long delay = get_constants_datasource_integer(0x10069);
@@ -124,7 +124,7 @@ bool c_gui_alert_screen_widget::handle_controller_input_message(const c_controll
         case k_alert_secondary_action:
         case _controller_component_button_start:
         {
-            c_gui_queued_error *queued_error = gui_error_manager_find_alert_screen_error(this);
+            c_gui_queued_error *queued_error = gui_alert_screen_widget_get_queued_error(this);
             if (queued_error)
             {
                 bool resolved = !queued_error->requires_resolution;

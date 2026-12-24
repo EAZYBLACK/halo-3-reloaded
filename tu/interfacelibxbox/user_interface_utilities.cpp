@@ -58,7 +58,7 @@
 // @address 0x49b570 ?tint_widget_to_change_color@@YAXPAVc_gui_widget@@J_N@Z
 // @address 0x49bfd0 ?print@?$c_static_wchar_string@$0EAA@@@QAAPB_WPB_WZZ
 // @address 0x4f7eb8 user_interface_parse_date_string
-// @address 0x49ab70 user_interface_precache_font_charset
+// @address 0x49ab70 user_interface_precache_common_characters
 // @address 0x1992c0 ??0c_draw_string@@QAA@XZ
 // @address 0x199788 ??0c_font_cache@@QAA@XZ
 
@@ -689,7 +689,7 @@ static __forceinline bool uiu_precache_charset(const wchar_t *charset, long font
     return draw.precache_wchar_string_for_font(&cache, charset, (e_font_id)font);
 }
 
-extern "C" int user_interface_precache_font_charset(long font)
+extern "C" int user_interface_precache_common_characters(long font)
 {
     bool punctuation = uiu_precache_charset(L"`-=[]\\;',./~!@#$%^&*()_+{}||:\"<>?", font);
     bool digits = uiu_precache_charset(L"0123456789", font);

@@ -247,9 +247,9 @@ void global_preferences_flush(void)
     bool handle_valid = handle != 0 && handle != (void *)-1;
     if (handle_valid)
     {
-        async_block_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
         global_preferences_update();
-        async_block_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
         s_async_task task;
         void *file_handle = global_preferences_thread_storage()->file_handle;
         c_synchronized_long done(0);
@@ -257,14 +257,14 @@ void global_preferences_flush(void)
         task.flush_file.handle = file_handle;
         async_task_add_ex(_async_priority_blocking_below_sound, &task,
             _async_category_saved_games, async_flush_file_callback, &done, true);
-        async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         g_global_preferences_close_state.requested = true;
         global_preferences_thread_storage()->async_write_pending = false;
     }
 }
 
-// @address 0x1af548 global_preferences_set_font_language
-void global_preferences_set_font_language(long value)
+// @address 0x1af548 global_preferences_set_last_font_language
+void global_preferences_set_last_font_language(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_thread_globals_lock lock;
@@ -274,8 +274,8 @@ void global_preferences_set_font_language(long value)
     }
 }
 
-// @address 0x1af5d0 global_preferences_get_font_language
-int global_preferences_get_font_language(void)
+// @address 0x1af5d0 global_preferences_get_last_font_language
+int global_preferences_get_last_font_language(void)
 {
     int result = -1;
     if (!global_preferences_should_use_defaults()) {
@@ -494,7 +494,7 @@ void global_preferences_init(void)
     create_task.create_directories = false;
     async_task_add_ex(_async_priority_blocking_below_sound, (s_async_task *)&create_task,
             _async_category_saved_games, async_create_file_callback, sync, true);
-    async_block_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+    internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
 
     bool handle_valid = global_preferences_thread_storage()->file_handle != 0
         && global_preferences_thread_storage()->file_handle != (void *)-1;
@@ -505,7 +505,7 @@ void global_preferences_init(void)
         async_read_position(global_preferences_thread_storage()->file_handle,
             (void *)&buffer, sizeof(s_game_preferences_file_image), 0, 8, 9, &bytes_read,
             &global_preferences_thread_storage()->io_completion);
-        async_block_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
         bool hash_ok = security_calculate_hash((const char *)&buffer.data.version, sizeof(s_global_preferences_data), true, &hash);
         valid = (buffer.data.version == 34);
         if (valid)

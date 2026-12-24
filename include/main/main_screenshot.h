@@ -10,7 +10,7 @@ struct s_screenshot_options
     long flags;
     c_player_view *view;
     // Same object as rasterizer_dx9_dynamic_geometry_screenshot_parameters: the camera fx slot
-    // rasterizer_render_screenshot fills, then the first screen-effect channel (channels 1..7
+    // screenshot_render_engine_capture_screenshot_if_requested fills, then the first screen-effect channel (channels 1..7
     // follow as hue/saturation/brightness/exposure, then filter/offset).
     c_camera_fx_values *camera_fx;
     float first_screen_effect_channel;

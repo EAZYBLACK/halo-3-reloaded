@@ -311,8 +311,8 @@ extern "C" void async_block_until_content_finished(void)
 }
 
 
-// @address 0x1aef30 async_block_until_done
-extern "C" bool async_block_until_done(
+// @address 0x1aef30 internal_async_yield_until_done
+extern "C" bool internal_async_yield_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line)
 {
     bool finished = yield_function(done);

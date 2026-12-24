@@ -56,8 +56,8 @@ extern "C" void cache_file_tag_resource_runtime_manager_set_active_zone_set(
 extern "C" void cache_file_tag_resource_compute_scenario_flags(
     c_cache_file_tag_resource_runtime_manager_storage *runtime, unsigned long mask0, unsigned long mask1,
     unsigned long mask2, unsigned long mask3, void *buffer2);
-extern "C" void tag_resources_lock_render_access(void);
-extern "C" void cache_file_tag_resource_runtime_initialize(c_cache_file_tag_resource_runtime_manager_storage *storage, c_allocation_base *allocator);
+extern "C" void tag_resources_lock_render(void);
+extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_tag_resource_runtime_manager_storage *storage, c_allocation_base *allocator);
 struct s_geometry_globals;
 extern "C" int cache_file_tag_resource_runtime_dispose(s_geometry_globals *globals);
 extern "C" long cache_file_resource_get_first_handle_datum(const s_cache_file_resource_element_set *set, long index);
@@ -149,7 +149,7 @@ extern "C" long indirect_cache_file_read_blocking(c_asynchronous_io_arena *arena
     unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes);
 extern "C" void tag_resource_cache_controller_mark_necessary_resources(void *state, void *filter, void *state2, unsigned char *changed);
 extern "C" void main_loop_pregame(void);
-extern "C" void tag_resource_cache_external_access_track_resource(c_tag_resource_cache_new *cache, long resource, long unknown);
+extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resource_cache_new *cache, long resource, long unknown);
 extern "C" bool tag_resource_page_table_read_pages(c_tag_resource_page_table *table, s_cache_file_tag_resource_page_reader *reader,
     c_tag_resource_controller_page_table_io_listener *listener);
 extern "C" { extern const s_tag_resource_interop_type *k_tag_resource_interop_types[]; }

@@ -29,7 +29,7 @@ bool unit_animation_allows_gunner_control(long unit_index);
 void unit_animation_update_mixing_board(long unit_index);
 extern "C" bool unit_animation_allows_weapon_ik(long unit_index);
 extern "C" unsigned char unit_animation_is_running_damage_overlay(unsigned int unit_index);
-extern "C" void unit_animation_snap_mixing_sliders(long unit_index);
+extern "C" void biped_reset_interpolators(long unit_index);
 void unit_animation_reset_interpolators(long unit_index);
 
 class c_animation_manager;

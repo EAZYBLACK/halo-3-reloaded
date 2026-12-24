@@ -371,7 +371,7 @@ void ai_dialogue_queue_update(void)
                         }
                     } else {
                         if (retry && tls_actor_globals()->ai_initialized_for_map)
-                            ai_dialogue_notify_vocalization(record->speaker_unit_index, -1, -1, (char *)&record->ai_packet);
+                            ai_dialogue_notify(record->speaker_unit_index, -1, -1, (char *)&record->ai_packet);
                         multi_deletion_mark(team, index);
                     }
                 }
@@ -397,7 +397,7 @@ void ai_dialogue_queue_vocalization_interrupted(long unit_index, long vocalizati
         if (record->ai_packet.information_data.information_type != 0)
             retry = 1;
         if (retry != 0 && tls_actor_globals()->ai_initialized_for_map)
-            ai_dialogue_notify_vocalization(record->speaker_unit_index, -1, -1, (char *)&record->ai_packet);
+            ai_dialogue_notify(record->speaker_unit_index, -1, -1, (char *)&record->ai_packet);
         multi_deletion_mark(team, vocalization_index);
         multi_deletion_remove_marked(team);
         return;

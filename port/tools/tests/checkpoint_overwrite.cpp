@@ -107,7 +107,7 @@ void async_read_position(int, void *out, long size, int, int, int, c_synchronize
     memcpy(out, &cache, size);
     bytes->value = size - (fault == short_read);
 }
-void async_block_until_done(c_synchronized_long *, int, int, int, int, int) {}
+void internal_async_yield_until_done(c_synchronized_long *, int, int, int, int, int) {}
 int simple_yield_function;
 void main_set_idle_recursion(int) { assert(false); }
 bool saved_game_files_try_write_checkpoint(const game_state_header *header, const void *buffer, long) {

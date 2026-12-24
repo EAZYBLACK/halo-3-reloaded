@@ -17,7 +17,7 @@ void multiplayer_game_hopper_build_calculated_stats(const s_queried_player_globa
 long multiplayer_game_hopper_compute_skill_match_delta(long index);
 long multiplayer_game_hopper_compute_quality_adjusted_skill_update_weight(long skill_update_weight, long game_quality);
 const utf8 *multiplayer_game_hopper_get_description(unsigned short hopper_identifier);
-extern "C" long multiplayer_game_hopper_get_load_status(void);
+extern "C" long multiplayer_game_hopper_catalog_load_status(void);
 extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(unsigned short hopper_identifier, bool choose_fallback, const void *membership);
 extern "C" long multiplayer_game_hopper_compute_experience_to_rank_up(long experience, long experience_penalty, long highest_skill);
 extern "C" void multiplayer_game_hopper_client_compute_repeated_play_adjustment_weight(long controller_index, unsigned short hopper_identifier,
@@ -45,7 +45,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
 
 enum e_session_game_start_error;
 
-extern "C" e_session_game_start_error multiplayer_game_hopper_compute_start_error(bool check_hopper, bool hopper_valid);
+extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_files(bool check_hopper, bool hopper_valid);
 extern "C" long g_hopper_last_manifest_version;
 
 struct s_multiplayer_game_hopper_global_storage;

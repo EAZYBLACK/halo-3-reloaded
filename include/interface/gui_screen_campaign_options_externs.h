@@ -3,7 +3,7 @@
 
 struct s_autosave_queue;
 enum e_controller_index;
-long autosave_queue_save_current_game_variant_to_queue(s_autosave_queue *, e_controller_index);
+long screenshots_handler_begin_screenshot_load(s_autosave_queue *, e_controller_index);
 
 
 

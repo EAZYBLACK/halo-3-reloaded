@@ -29,7 +29,7 @@ void obstacles_disc_tangents(const obstacles *obs, short disc_index, const real_
 
 struct path_state;
 struct path_step;
-extern "C" bool obstacles_find_avoidance_path(long actor_index, const path_state *state, short point_count, const path_step *points,
+extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, short point_count, const path_step *points,
     bool allow_partial, short *output_count, path_step *output_points, bool *final_point, long *ignorable_object_index,
     short *ignorable_flags, bool *blocked);
 

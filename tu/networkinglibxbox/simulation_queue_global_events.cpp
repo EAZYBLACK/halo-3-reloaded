@@ -548,7 +548,7 @@ static __forceinline void simulation_queue_sandbox_event_execute(const game_engi
                 switch (action->type)
                 {
                 case 0:
-                    game_engine_sandbox_spawn_object_for_player(action->object_definition_index, player_index, &action->position);
+                    game_engine_sandbox_set_object_definition_index(action->object_definition_index, player_index, &action->position);
                     break;
                 case 1:
                     if (game_engine_sandbox_is_active())

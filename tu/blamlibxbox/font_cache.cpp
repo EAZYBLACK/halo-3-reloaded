@@ -11,7 +11,7 @@
 // @address 0x19e650 font_cache_unlock
 // @address 0x1b0160 font_cache_initialize
 // @address 0x2014a0 ?font_cache_delete@@YAXXZ
-// @address 0x201390 font_cache_initialize_pixels
+// @address 0x201390 font_cache_new
 // @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache@@UAAJW4e_character_data_index@@@Z
 // @address 0x201890 ?character_data_set_hardware_block_index@c_font_cache@@UAAXW4e_character_data_index@@J@Z
 // @address 0x201a90 ?tracking_data_initialize@@YAXXZ
@@ -186,7 +186,7 @@ __forceinline s_font_cache_globals::~s_font_cache_globals()
 
 // @address 0x76b844 g_runtime_state_allocation
 
-extern "C" void font_cache_initialize_pixels(void)
+extern "C" void font_cache_new(void)
 {
     c_font_cache_scope_lock lock;
 
@@ -215,7 +215,7 @@ void font_cache_delete()
 
 // @address 0x19ace0 ?character_data_touch@c_font_cache@@UAAXW4e_character_data_index@@@Z
 // @address 0x2018f8 ?get_pixels@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@PBUs_font_character@@PAG@Z
-// @address 0x201970 ?get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
+// @address 0x201970 ?character_data_get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
 
 
 c_font_cache::c_font_cache()
@@ -241,7 +241,7 @@ extern "C" void font_cache_initialize(void)
     if (g_font_globals.initialized == 0) {
         memset(&g_font_globals, 0, sizeof(g_font_globals));
         g_font_globals.language = -1;
-        font_cache_initialize_pixels();
+        font_cache_new();
         font_cache_initialize_channels();
         g_font_globals.initialized = 1;
     }
@@ -273,8 +273,8 @@ extern "C" void font_cache_close_file(void)
 extern "C" void font_cache_reset(void)
 {
     c_font_cache cache;
-    if (global_preferences_get_font_language() != -1) {
-        global_preferences_set_font_language(-1);
+    if (global_preferences_get_last_font_language() != -1) {
+        global_preferences_set_last_font_language(-1);
         global_preferences_flush();
     }
     font_cache_flush();
@@ -293,8 +293,8 @@ extern "C" void font_cache_handle_failure(void)
         failed = true;
     if (failed) {
         if (g_font_globals.cached_to_hard_drive) {
-            if (global_preferences_get_font_language() != -1) {
-                global_preferences_set_font_language(-1);
+            if (global_preferences_get_last_font_language() != -1) {
+                global_preferences_set_last_font_language(-1);
                 global_preferences_flush();
             }
             g_font_globals.cached_to_hard_drive = false;
@@ -505,7 +505,7 @@ extern "C" void font_cache_flush(void)
             block_index = block_iterator.index;
         }
         font_cache_reset_channels();
-        rasterizer_text_flush_all_glyphs();
+        rasterizer_text_cache_flush();
     }
 }
 
@@ -577,7 +577,7 @@ extern "C" void font_cache_update_channel(unsigned char flag, s_font_cache_chann
         }
         if (flag && channel->async_task != -1) {
             async_task_change_priority(channel->async_task, _async_priority_blocking_below_sound);
-            async_block_until_done(done, simple_yield_function, 0, 0, 0, 4);
+            internal_async_yield_until_done(done, simple_yield_function, 0, 0, 0, 4);
             finished = true;
         }
         if (channel->async_task != -1 && finished) {
@@ -913,8 +913,8 @@ bool c_font_cache::font_character_predict(enum e_font_id font_id, struct utf32 c
     return result != 1;
 }
 
-// @address 0x201970 ?get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
-bool c_font_cache::get_character(
+// @address 0x201970 ?character_data_get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
+bool c_font_cache::character_data_get_character(
     e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character)
 {
     c_flags<long, unsigned long, 2> flags;

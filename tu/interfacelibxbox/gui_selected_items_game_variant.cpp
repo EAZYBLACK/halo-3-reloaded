@@ -410,7 +410,7 @@ bool c_gui_game_variant_category_datasource::get_string_id_value(long context, l
 static __forceinline void gui_selected_items_game_variant_internal_async_yield_until_done(
     c_synchronized_long *done, bool with_spinner, bool with_idle, long file, long line)
 {
-    async_block_until_done(done, simple_yield_function, with_spinner, with_idle, file, line);
+    internal_async_yield_until_done(done, simple_yield_function, with_spinner, with_idle, file, line);
 }
 
 // @address 0x507700 ?dispose@c_gui_game_variant_subitem_selectable_item_datasource@@UAAXXZ

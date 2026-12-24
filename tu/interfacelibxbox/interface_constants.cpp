@@ -82,12 +82,12 @@ e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
     // (k_authored_ui_dimensions[0], this enum's first value) at every render size: the 360 always renders 1152x640 there,
     // and a custom resolution scales that layout (calculate_authoring_to_target_dimensions_scaling). A 640x480 custom
     // size is not the 360's 4:3 SD frame, whose layouts (k_authored_ui_dimensions[1]) the test below would pick.
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         return result;
 #endif
     short width;
     short height;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
         width = (short)c_rasterizer::render_globals.width;
         height = (short)c_rasterizer::render_globals.height;
@@ -104,7 +104,7 @@ e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
 
 static __forceinline int interface_constants_get_current_display_settings(point2d *dimensions)
 {
-    int mode = rasterizer_main_get_video_mode()->fIsWideScreen;
+    int mode = rasterizer_get_is_widescreen()->fIsWideScreen;
     if (mode != 0)
     {
         dimensions->x = (short)c_rasterizer::render_globals.width;
@@ -126,7 +126,7 @@ static __forceinline bool interface_constants_display_mode_is_widescreen(int mod
 // 0x488b10
 void calculate_aspect_ratio_scaling(void)
 {
-    if (!interface_constants_display_mode_is_widescreen(rasterizer_main_get_video_mode()->fIsWideScreen))
+    if (!interface_constants_display_mode_is_widescreen(rasterizer_get_is_widescreen()->fIsWideScreen))
     {
         point2d render;
         point2d display;
@@ -164,7 +164,7 @@ void calculate_authoring_to_target_dimensions_scaling(void)
     // target is another size: the layout is scaled by the same uniform fit the 4:3 path below makes (the smaller of the
     // two ratios), about the window's centre, so 16:9 sizes fill the frame and 21:9 ones keep the 16:9 menus centred
     // with the 3D background full width. draw_string scales its glyphs by it too (its display glyph scale).
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
         const short width = (short)c_rasterizer::render_globals.width;
         const short height = (short)c_rasterizer::render_globals.height;
@@ -186,11 +186,11 @@ void calculate_authoring_to_target_dimensions_scaling(void)
         return;
     }
 #endif
-    if (rasterizer_main_get_video_mode()->fIsWideScreen == 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen == 0)
     {
         short tr10;
         short tr9;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
             tr10 = (short)c_rasterizer::render_globals.width;
             tr9 = (short)c_rasterizer::render_globals.height;

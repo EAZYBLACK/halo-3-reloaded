@@ -5,8 +5,8 @@
 
 #include "networking/session/network_session_parameters_chunked_types.h"
 
-// @address 0x45b450 network_session_encode_chunked
-extern "C" void network_session_encode_chunked(c_bitstream *packet, const s_network_session_parameter_chunked_change_request *request)
+// @address 0x45b450 network_session_parameters_chunked_update_encode
+extern "C" void network_session_parameters_chunked_update_encode(c_bitstream *packet, const s_network_session_parameter_chunked_change_request *request)
 {
     packet->write_integer("chunk-index", request->index, 9);
     packet->write_raw_data("chunk-data", request->payload, 1024);
@@ -18,8 +18,8 @@ extern "C" void network_session_encode_chunked(c_bitstream *packet, const s_netw
     }
 }
 
-// @address 0x45b300 network_session_decode_chunked
-extern "C" bool network_session_decode_chunked(c_bitstream *packet, s_network_session_parameter_chunked_change_request *request)
+// @address 0x45b300 network_session_parameters_chunked_update_decode
+extern "C" bool network_session_parameters_chunked_update_decode(c_bitstream *packet, s_network_session_parameter_chunked_change_request *request)
 {
     request->index = packet->read_integer("chunk-index", 9);
     packet->read_raw_data("chunk-data", request->payload, 1024);

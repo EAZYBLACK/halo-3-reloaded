@@ -511,7 +511,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
                     wchar_string_to_utf8_string(description.m_string, m_description.metadata.description, 128, 0);
                     memcpy(&m_description.metadata, metadata, sizeof(*metadata));
                     m_file_name.set_wchar(filename.m_string);
-                    string_verify_task_set_strings(&m_task, get_current_language(), strings, 2);
+                    string_verify_task_initialize(&m_task, get_current_language(), strings, 2);
                     overlapped_task_start_internal(&m_task,
                         "..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
                         "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 412);

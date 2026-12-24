@@ -358,7 +358,7 @@ c_decal::c_vertex_allocator *c_decal::get_vertex_allocator() const
 
 // @address 0x23dfa0 ?get_index_allocator@c_decal@@ABAPAVc_index_allocator@1@XZ
 #if defined(_XBOX) && !defined(__clang__)
-// match: 0x242d70: inline keeps both allocator lookups expanded in decals_build_decal_mesh (39 words differ without it)
+// match: 0x242d70: inline keeps both allocator lookups expanded in decal_build_mesh (39 words differ without it)
 inline
 #endif
 c_decal::c_index_allocator *c_decal::get_index_allocator() const
@@ -657,8 +657,8 @@ typedef c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_
 typedef c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> t_decal_index_allocator;
 
 
-// @address 0x23f770 decal_system_destroy_all
-extern "C" void decal_system_destroy_all(void)
+// @address 0x23f770 decal_system_initialize_after_load_saved_game
+extern "C" void decal_system_initialize_after_load_saved_game(void)
 {
     c_data_iterator<void> cursor;
     int empty_pvs[128];
@@ -2335,8 +2335,8 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
     return result;
 }
 
-// @address 0x242d70 decals_build_decal_mesh
-extern "C" bool decals_build_decal_mesh(
+// @address 0x242d70 decal_build_mesh
+extern "C" bool decal_build_mesh(
     c_decal *decal, unsigned char type, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *collisions)
 {
     bool result = true;
@@ -2604,7 +2604,7 @@ extern "C" long decal_system_create_at_index(unsigned char type, long system_ind
             for (long decal_index = system->m_first_child_index; decal_index != NONE; )
             {
                 c_decal *decal = &((c_decal *)g_decal_array->data)[(unsigned short)decal_index];
-                built &= decals_build_decal_mesh((c_decal *)decal, (unsigned char)type, &collisions);
+                built &= decal_build_mesh((c_decal *)decal, (unsigned char)type, &collisions);
                 decal_index = decal->m_next_decal_index;
             }
             if (built)

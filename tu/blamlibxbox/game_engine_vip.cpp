@@ -1055,7 +1055,7 @@ static __forceinline void game_engine_vip_adjust_player_results_statistic(
 void c_vip_engine::player_killed_player(long killer_player_index, long object_index, long victim_player_index, bool betrayal,
     c_flags<e_game_engine_kill_flags, long, 24> kill_flags, long damage) const
 {
-    game_engine_handle_player_killed((void *)this, killer_player_index, object_index, victim_player_index, betrayal, kill_flags, damage);
+    game_engine_player_killed_player((void *)this, killer_player_index, object_index, victim_player_index, betrayal, kill_flags, damage);
     if (vip_game_is_authoritative())
     {
         bool end_round = false;

@@ -765,7 +765,7 @@ extern "C" void havok_activate_region(unsigned long filter_info, const real_rect
         if (rigid_body && filter->allows_collision(rigid_body->get_collider()->get_collision_filter_info(), filter_info)) {
             long component_index = ::havok_entity_get_havok_component_index(rigid_body);
             if (component_index != -1)
-                havok_component_activate_rigid_bodies(havok_component_get(component_index), 1);
+                havok_component_force_activate(havok_component_get(component_index), 1);
         }
     }
     havok_memory_garbage_collect_locked();

@@ -44,7 +44,7 @@ public:
     virtual void character_data_touch(e_character_data_index character_data_index);
     virtual bool get_pixels(e_font_id font, utf32 character, const s_font_character *font_character, unsigned short *pixels);
     virtual bool font_character_predict(e_font_id font, utf32 character);
-    virtual bool get_character(
+    virtual bool character_data_get_character(
         e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character);
 private:
     c_font_cache_scope_lock m_lock;

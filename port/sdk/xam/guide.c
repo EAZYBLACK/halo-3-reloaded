@@ -528,7 +528,7 @@ static int repeat_step(guide_repeat *repeat, long x, long y, unsigned long now, 
 
 // One step of event_manager_update's directions at `now`: the left stick (`stick_x`, `stick_y` as the UI reads it:
 // guide_stick_axis) when it is past GUIDE_STICK_THRESHOLD, else the D-pad: a direction that went down at this step,
-// or has been down for hold_delay (user_interface_controller_test_button_hold), and only one. Returns the key it gives,
+// or has been down for hold_delay (dpad_button_tabbed), and only one. Returns the key it gives,
 // -1 none.
 static int direction_step(guide_repeat *repeat, guide_dpad *dpad, long stick_x, long stick_y, unsigned long now)
 {

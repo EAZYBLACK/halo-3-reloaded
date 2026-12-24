@@ -35,7 +35,7 @@ extern "C" void game_engine_set_map_info_name(s_game_engine_map_info *info, cons
 extern "C" c_game_variant *game_engine_get_current_variant(void);
 extern "C" void game_engine_update_waypoint_timers(s_player_waypoint_timers *waypoints);
 extern "C" unsigned char game_is_scoreboard_blocked(int *out_reason);
-extern "C" void simulation_action_object_latch_update(long object_index, long x);
+extern "C" void simulation_action_object_force_update(long object_index, long x);
 extern "C" void game_engine_apply_map_variant_quotas(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant);
 
 struct s_game_engine_globals;

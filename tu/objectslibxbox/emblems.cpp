@@ -109,7 +109,7 @@ extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d
     float height = (float)desc.Height;
     float screen_width;
     float screen_height;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen)
     {
         screen_width = 1280.0f;
         screen_height = 720.0f;

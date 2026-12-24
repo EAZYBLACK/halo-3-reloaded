@@ -13,7 +13,7 @@ struct s_gpu_memexport_stream_constant
     unsigned long size;
 };
 
-// Shared tiling layout: rasterizer_tiling_initialize and rasterizer_render_screenshot.
+// Shared tiling layout: rasterizer_tiling_initialize and screenshot_render_engine_capture_screenshot_if_requested.
 // Both globals of this type are 16-byte aligned, which rounds its size up to 0x80.
 struct __declspec(align(16)) s_rasterizer_tiling_state : s_rasterizer_tiling_state_header
 {
@@ -27,7 +27,7 @@ struct __declspec(align(16)) s_rasterizer_tiling_state : s_rasterizer_tiling_sta
     bool use_half_size_tiles;
     void (*end_callback)(long, long, long, long, long, long, long, long);
     bool pad_to_tile_grid;
-    // TU2 (12070): main_screenshot_start_capture's camera_data. When set, rasterizer_render_screenshot copies the
+    // TU2 (12070): main_screenshot_start_capture's camera_data. When set, screenshot_render_engine_capture_screenshot_if_requested copies the
     // screenshot's render_camera into it, followed by its frustum bounds and projection (s_rasterizer_screenshot_camera_data).
     void *camera_data;
     D3DBaseTexture texture;

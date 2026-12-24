@@ -21,7 +21,7 @@ long saved_game_files_read(long catalogue_index, long content_item_index, void *
     c_synchronized_long *done);
 void saved_game_item_metadata_initialize(s_saved_game_item_metadata_packed *metadata, long index, int file_type, const wchar_t *name,
     const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);
-bool async_block_until_done(
+bool internal_async_yield_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);
 }
 #endif

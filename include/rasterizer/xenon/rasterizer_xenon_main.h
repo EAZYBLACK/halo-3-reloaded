@@ -4,7 +4,7 @@
 // Functions defined in tu/graphicslibxbox/rasterizer_xenon_main.cpp.
 
 void rasterizer_vblank_callback(const void *callback_data);
-extern "C" bool rasterizer_save_screenshot(const char *path, bool supersample);
+extern "C" bool rasterizer_dump_display_to_dds(const char *path, bool supersample);
 
 class c_rasterizer_xenon_memory;
 

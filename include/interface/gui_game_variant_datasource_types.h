@@ -19,7 +19,7 @@ struct s_gv_enumeration_queue : s_saved_game_queue
     void cancel_and_wait()
     {
         request_cancel();
-        async_block_until_done(&done, simple_yield_function, true, false, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, true, false, 0, 0);
     }
 };
 typedef char gv_queue_write_count_offset[(sizeof(void *) != 4 || ((offsetof(s_gv_enumeration_queue, write_count) == 0x3678))) ? 1 : -1];

@@ -18,7 +18,7 @@ struct s_file_reference;
 struct s_saved_game_item_metadata_packed;
 
 extern "C" void content_catalogue_close_items_for_scenario();
-extern "C" void content_catalogue_dispose_all_on_content_change();
+extern "C" void content_catalogue_storage_devices_changed();
 extern "C" int content_catalogue_get_next_item_index(c_content_catalogue *catalogue, int index);
 extern "C" void content_catalogue_close_all_dlc(bool active);
 extern "C" void content_catalogue_trim_whitespace(unsigned short *string);
@@ -34,7 +34,7 @@ extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_meta
 extern "C" void content_catalogue_dispose(void);
 extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *catalogue, const wchar_t *name, long content_type);
 extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue *catalogue, long game_content_type, long unused);
-extern "C" void content_catalogue_reset_controller_state(c_content_catalogue *catalogue, long controller_index);
+extern "C" void content_catalogue_initialize(c_content_catalogue *catalogue, long controller_index);
 extern "C" void content_catalogue_close_all_dlc_packages(c_content_catalogue *catalogue, int *left, int *right, long count);
 #include "saved_games/content_catalogue_device_selection.h"
 extern "C" bool content_catalogue_verify_name_or_show_error(c_content_catalogue *catalogue, e_controller_index controller_index,

@@ -115,7 +115,7 @@ extern "C" bool render_method_submit_set_shader_state(const c_render_method *ren
         if (mode != c_rasterizer::g_current_alpha_blend_mode)
         {
             c_rasterizer::g_current_alpha_blend_mode = static_cast<c_rasterizer::e_alpha_blend_mode>(mode);
-            rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, mode);
+            rasterizer_set_alpha_blend_mode(g_rasterizer_device, mode);
         }
     }
     render_method_submit_apply_bindings(postprocess, shader_template, entry_point, c_rasterizer::x_last_sampler_textures);

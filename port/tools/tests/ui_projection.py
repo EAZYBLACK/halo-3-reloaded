@@ -31,7 +31,7 @@ void user_interface_get_projection_plane_distances(float *, float *near, float *
 struct point2d { short x, y; };
 point2d k_authored_ui_dimensions[] = {{1152,640}, {640,480}};
 struct { int fIsWideScreen; } mode = {1};
-auto rasterizer_main_get_video_mode() { return &mode; }
+auto rasterizer_get_is_widescreen() { return &mode; }
 int interface_get_closest_authored_ui_aspect_ratio() { return !mode.fIsWideScreen; }
 namespace c_rasterizer { struct { int width, height; } render_globals; }
 int g_interface_authoring_target_width, g_interface_authoring_target_height;

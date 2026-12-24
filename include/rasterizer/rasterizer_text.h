@@ -22,8 +22,8 @@ extern "C" int rasterizer_text_cache_initialize(void);
 class c_font_cache;
 struct s_rasterizer_text_bitmap_slot;
 
-extern "C" void rasterizer_text_flush_all_glyphs(void);
-extern "C" void rasterizer_text_dispose(void);
+extern "C" void rasterizer_text_cache_flush(void);
+extern "C" void rasterizer_text_cache_dispose(void);
 extern "C" void rasterizer_text_reset_cache(void);
 extern "C" int rasterizer_text_find_entry(c_font_cache *font_cache, unsigned long key);
 extern "C" void rasterizer_text_initialize_bitmap_slot(struct s_rasterizer_text_bitmap_slot *slot);

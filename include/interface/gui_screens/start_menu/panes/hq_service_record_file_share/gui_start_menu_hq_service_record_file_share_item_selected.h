@@ -16,7 +16,7 @@
 #include <string.h>
 
 class c_gui_start_menu_hq_service_record_file_share_item_selected;
-extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 
 #include "networking/online/file_share_slot_types.h"
 #include "networking/online/online_files_deleter.h"
@@ -42,7 +42,7 @@ public:
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
 private:
     bool set_string_with_substitute(long string_id, e_saved_game_file_type file_type, const wchar_t *argument, c_static_wchar_string<256> *text);
-    friend void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
+    friend void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 public:
     unsigned __int64 m_owner_xuid;
     unsigned __int64 m_share_xuid;

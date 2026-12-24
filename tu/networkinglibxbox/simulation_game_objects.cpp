@@ -732,7 +732,7 @@ static __forceinline void simulation_game_objects_object_set_shield_vitality(
         object->damage_flags |= FLAG(11);
     else
         object->damage_flags &= ~FLAG(11);
-    object_set_shield_depleted(object_index, depleted, damage_owner_unknown());
+    object_deplete_shield(object_index, depleted, damage_owner_unknown());
 }
 static __forceinline void simulation_game_objects_object_set_region_state(long object_index, long region_count, const unsigned char *region_states)
 {

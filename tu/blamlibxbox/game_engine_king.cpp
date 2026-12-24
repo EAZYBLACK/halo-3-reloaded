@@ -727,7 +727,7 @@ void c_king_engine::player_killed_player(
     long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const
 {
     short kill_points = g_king_variant->m_kill_points;
-    game_engine_handle_player_killed((void *)this, killer, assistant, victim, betrayal, flags, damage);
+    game_engine_player_killed_player((void *)this, killer, assistant, victim, betrayal, flags, damage);
     if (killer != -1) {
         if (king_engine_player_get_rfret(victim).v->ticks_in_hill > 0 && !betrayal && killer != victim)
             king_engine_adjust_statistic(killer, 28);

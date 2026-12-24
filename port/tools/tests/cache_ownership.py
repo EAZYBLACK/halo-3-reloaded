@@ -49,7 +49,7 @@ def run(build, tmp):
         cache_file_tag_resource_requests_try_and_load
     """)
     (tmp / "cache_slots.inl").write_text("\n".join([views, release, *methods]), encoding="utf-8")
-    font = definitions("font_cache.cpp", "font_cache_initialize_pixels font_cache_pixels_delete")
+    font = definitions("font_cache.cpp", "font_cache_new font_cache_pixels_delete")
     (tmp / "font_pixels.inl").write_text("\n".join(font), encoding="utf-8")
     ai = definitions("../ailibxbox/ai.cpp", "hash_table_set_functions ai_initialize_for_saved_game ai_dispose")
     (tmp / "ai_ownership.inl").write_text("\n".join(ai), encoding="utf-8")

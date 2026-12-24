@@ -76,8 +76,8 @@ static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io
     _InterlockedExchange(&marker->io_status, status);
 }
 
-// @address 0x94d28 ?update_bulk_reader@c_cache_file_tag_resource_runtime_manager_storage@@QAAXXZ
-void c_cache_file_tag_resource_runtime_manager_storage::update_bulk_reader()
+// @address 0x94d28 ?pump_io@c_cache_file_tag_resource_runtime_manager_storage@@QAAXXZ
+void c_cache_file_tag_resource_runtime_manager_storage::pump_io()
 {
     g_asynchronous_io_arena.update_with_quantum_entanglement(false);
     s_cache_file_tag_resource_page_request *request = &m_page_cursor;
@@ -269,8 +269,8 @@ static __forceinline long cache_file_bulk_reader_first_slot(unsigned long mask)
     return 31 - _CountLeadingZeros(mask & -mask);
 }
 
-// @address 0x1c34f0 ?submit_resource_read@c_cache_file_tag_resource_runtime_manager_storage@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
-unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource_read(
+// @address 0x1c34f0 ?resource_stream_async@c_cache_file_tag_resource_runtime_manager_storage@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
+unsigned char c_cache_file_tag_resource_runtime_manager_storage::resource_stream_async(
     long index, unsigned char high_priority, long offset, long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker)
 {
     bool success = false;

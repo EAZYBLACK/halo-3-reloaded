@@ -30,7 +30,7 @@ void team_board() {
     assert(row(d,0).score==-1 && row(d,0).place==1 && row(d,4).place==1);
     assert(game_engine_choose_winner_index()==blue);
     assert(game_engine_get_player_place(handle(3))==2); // individual rank differs from label
-    assert(game_engine_find_team_place(7)==NONE);
+    assert(game_engine_get_team_place(7)==NONE);
     tracker.stats_reset_for_round_switch();
     game_engine_adjust_player_score(handle(4),4);
     d=rows_for(1);
@@ -43,7 +43,7 @@ void team_board() {
     d=rows_for();
     assert(d.rows[0].team_index==blue && d.rows[0].score==5 && d.rows[0].round_score==0);
     assert(row(d,1).place==0 && row(d,4).place==1);
-    assert(game_engine_find_team_place(red)==1 && game_engine_choose_winner_index()==red);
+    assert(game_engine_get_team_place(red)==1 && game_engine_choose_winner_index()==red);
 }
 void tie_breaks() {
     board_start(false,3);

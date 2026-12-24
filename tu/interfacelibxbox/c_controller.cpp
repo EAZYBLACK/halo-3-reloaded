@@ -417,7 +417,7 @@ __forceinline void c_content_catalogue::initialize(long controller_index)
     {
         bool bit2 = m_flags.test(2);
         bool bit3 = m_flags.test(3);
-        content_catalogue_reset_controller_state(this, controller_index);
+        content_catalogue_initialize(this, controller_index);
         m_data = (s_data_array *)data_initialize_disconnected("content items", 151, sizeof(s_content_item), 0, &g_overlapped_allocation);
         m_flags.set(2, bit2);
         m_flags.set(3, bit3);

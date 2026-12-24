@@ -117,7 +117,7 @@ private:
     friend void render_player_view_sort_transparents_recursive(void *buffer, unsigned short first, unsigned short last,
         unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
     friend void render_player_view_sort_transparents();
-    friend void ::player_view_render_pass(unsigned int p0, unsigned int p1);
+    friend void ::object_renderer_submit_and_render_sky(unsigned int p0, unsigned int p1);
     friend void ::render_objects_render_transparent_pass(c_player_view *view);
     friend void ::texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index);
     friend void render_dispose_from_old_map();

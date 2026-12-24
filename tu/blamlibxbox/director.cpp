@@ -900,8 +900,8 @@ void director_reset(void)
 
 
 
-// @address 0x211820 director_set_saved_film_modes
-extern "C" void director_set_saved_film_modes(void)
+// @address 0x211820 director_initialize_for_saved_game
+extern "C" void director_initialize_for_saved_game(void)
 {
     if (game_is_playback()) {
         director_script_camera(false);
@@ -1188,7 +1188,7 @@ extern "C" void director_draw_fade_and_camera_debug(void)
     if (game_is_playback()) {
         short width;
         short height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
             width = (short)c_rasterizer::render_globals.width;
             height = (short)c_rasterizer::render_globals.height;
         } else {
@@ -1240,9 +1240,9 @@ extern "C" void director_draw_fade_and_camera_debug(void)
             angles.yaw * director_camera_debug_degrees_per_radian, angles.pitch * director_camera_debug_degrees_per_radian,
             g_debug_camera_speed, mode_label);
         rectangle2d bounds;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
             c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&bounds);
-        } else if (rasterizer_main_get_video_mode()->fIsHiDef != 0) {
+        } else if (rasterizer_get_is_widescreen()->fIsHiDef != 0) {
             director_camera_debug_set_rectangle(&bounds, 32, 24, 608, 456);
         } else {
             director_camera_debug_set_rectangle(&bounds, 48, 36, 592, 444);

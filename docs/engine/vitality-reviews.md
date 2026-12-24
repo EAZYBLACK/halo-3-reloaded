@@ -146,7 +146,7 @@ The [`unit_scripting_set_maximum_vitality_evaluate`](../../tu/blamlibxbox/hs_fun
 
 Taking a positive body to zero through the script called [`object_deplete_body_internal`](../../tu/objectslibxbox/unit_scripting.cpp#L593) directly. The test saw the depleted bit and no statistics request from that call. The list evaluators skipped the dead target and continued to the other player.
 
-The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluated arguments and a two-unit iterator. It maps the nested unit fields onto the same object as the damage code. It forwards the script's three-argument [`object_set_shield_depleted`](../../tu/objectslibxbox/unit_scripting.cpp#L586) call to the two-argument [`object_set_shield_depleted`](../../tu/objectslibxbox/damage.cpp#L1111) body and uses the damage response record for the kill call. The check covers the decisions in these functions, leaving the script VM, cross-module calling convention and actual mission data untested.
+The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluated arguments and a two-unit iterator. It maps the nested unit fields onto the same object as the damage code. It forwards the script's three-argument [`object_deplete_shield`](../../tu/objectslibxbox/unit_scripting.cpp#L586) call to the two-argument [`object_deplete_shield`](../../tu/objectslibxbox/damage.cpp#L1111) body and uses the damage response record for the kill call. The check covers the decisions in these functions, leaving the script VM, cross-module calling convention and actual mission data untested.
 
 ## Recovery and damage history
 

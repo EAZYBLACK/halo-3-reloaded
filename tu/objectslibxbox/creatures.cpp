@@ -216,7 +216,7 @@ void creature_damage_aftermath_compute(long creature_index, long damage_flags, c
         swarm_handle_creature_death(creature_index, damage_owner, damage_type);
         break;
       case 1:
-        flock_handle_boid_death(creature_index);
+        flock_handle_creature_death(creature_index);
         break;
       }
     }

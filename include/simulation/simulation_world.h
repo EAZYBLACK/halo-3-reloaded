@@ -7,7 +7,7 @@ class c_simulation_world;
 class c_simulation_player;
 struct s_machine_identifier;
 
-extern "C" c_simulation_player *simulation_world_find_player(c_simulation_world *world, const s_machine_identifier *identifier, long user_index);
+extern "C" c_simulation_player *simulation_world_find_player_by_machine(c_simulation_world *world, const s_machine_identifier *identifier, long user_index);
 
 extern "C" void simulation_world_update_views_with_message(c_simulation_world *world, long message_a, long message_b, long message_c);
 extern "C" void simulation_world_go_out_of_sync(c_simulation_world *world, bool determinism_failure);
@@ -19,10 +19,10 @@ class c_simulation_view;
 struct s_simulation_update_metadata;
 struct simulation_update;
 
-extern "C" void simulation_world_update_synchronous_views(c_simulation_world *world, const simulation_update *update,
+extern "C" void simulation_world_synchronous_authority_dispatch_update(c_simulation_world *world, const simulation_update *update,
     const s_simulation_update_metadata *metadata);
 extern "C" void simulation_world_update_authority_join_initiate(c_simulation_world *world);
-extern "C" void simulation_world_update_view_establishment(c_simulation_world *world, c_simulation_view *view);
+extern "C" void simulation_world_update_establishing_view(c_simulation_world *world, c_simulation_view *view);
 extern "C" void simulation_world_update_all_view_establishments(c_simulation_world *world);
 extern "C" void simulation_world_update_authority_active(c_simulation_world *world);
 extern "C" bool simulation_world_handle_synchronous_update(c_simulation_world *world, const simulation_update *update,

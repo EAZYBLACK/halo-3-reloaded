@@ -79,7 +79,7 @@
 // @address 0x2f82f0 ?build_global_baseline@c_game_engine@@UBAXPAUs_game_engine_state_data@@@Z
 // @address 0x282870 ?get_player_state_index@c_game_engine@@UBAJJPA_N@Z
 // @address 0x2f6870 ?get_score_to_win_round@c_game_engine@@UBAJXZ
-// @address 0x2f75a8 game_engine_handle_player_killed
+// @address 0x2f75a8 game_engine_player_killed_player
 // @address 0x2f8898 game_engine_update_respawn_growth
 // @address 0x2f8980 game_engine_grant_kill_achievements
 
@@ -699,8 +699,8 @@ extern "C" void game_engine_grant_kill_achievements(long killer, long object_ind
         game_grant_achievement_to_player(killer, 46);
 }
 
-// @address 0x2f75a8 game_engine_handle_player_killed
-extern "C" void game_engine_handle_player_killed(void *engine, long killer, long object_index, long victim, bool betrayal,
+// @address 0x2f75a8 game_engine_player_killed_player
+extern "C" void game_engine_player_killed_player(void *engine, long killer, long object_index, long victim, bool betrayal,
     c_flags<e_game_engine_kill_flags, long, 24> flags, long damage)
 {
     if (killer != -1 && victim != -1 && killer != victim) {

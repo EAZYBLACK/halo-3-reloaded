@@ -81,8 +81,8 @@
 // @address 0x494ae0 ?set_desired_service_tag@c_player_profile_interface@@QAAXPB_W_N@Z
 // @address 0x494bd0 ?set_service_tag_validated@c_player_profile_interface@@QAAXPB_W_N@Z
 // @address 0x494cc0 ?set_service_tag_failed_verification@c_player_profile_interface@@QAAX_N0@Z
-// @address 0x494d28 ?set_voice_mute_setting@c_player_profile_interface@@QAAXW4e_voice_output_setting@@_N@Z
-// @address 0x494d90 ?set_voice_output_setting@c_player_profile_interface@@QAAXW4e_voice_mask@@_N@Z
+// @address 0x494d28 ?set_voice_mute_setting@c_player_profile_interface@@QAAXW4e_voice_mute_setting@@_N@Z
+// @address 0x494d90 ?set_voice_output_setting@c_player_profile_interface@@QAAXW4e_voice_output_setting@@_N@Z
 // @address 0x494df8 ?set_voice_matchmaking_setting@c_player_profile_interface@@QAAXH_N@Z
 // @address 0x494e60 player_profile_set_global_value
 // @address 0x494ef8 ?set_training_data@c_player_profile_interface@@QAAXPBUs_player_training_profile_data@@_N@Z
@@ -892,7 +892,7 @@ void c_player_profile_interface::update_service_tag()
                         language = ::get_e_language_from_xbox_language(XTLGetLanguage());
                         g_current_language = (e_language)language;
                     }
-                    string_verify_task_set_strings(&m_verify_task, language, strings_to_verify, 1);
+                    string_verify_task_initialize(&m_verify_task, language, strings_to_verify, 1);
                     overlapped_task_start_internal(&m_verify_task, "..\\interface\\c_player_profile.cpp", 209);
                 } else {
                     set_service_tag_failed_verification(true, true);
@@ -905,7 +905,7 @@ void c_player_profile_interface::update_service_tag()
                     language = ::get_e_language_from_xbox_language(XTLGetLanguage());
                     g_current_language = (e_language)language;
                 }
-                string_verify_task_set_strings(&m_verify_task, language, strings_to_verify, 1);
+                string_verify_task_initialize(&m_verify_task, language, strings_to_verify, 1);
                 overlapped_task_start_internal(&m_verify_task, "..\\interface\\c_player_profile.cpp", 225);
             }
         }

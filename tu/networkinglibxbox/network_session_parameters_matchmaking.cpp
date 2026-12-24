@@ -275,8 +275,8 @@ bool matchmaking_search_preference_decode_function(c_bitstream *stream, void *da
 }
 
 // 0x414520
-// @address 0x42b020 matchmaking_progress_decode_basic_criteria
-bool matchmaking_progress_decode_basic_criteria(c_bitstream *stream, s_matchmaking_criteria_basic *criteria)
+// @address 0x42b020 matchmaking_progress_decode_searching_for_match
+bool matchmaking_progress_decode_searching_for_match(c_bitstream *stream, s_matchmaking_criteria_basic *criteria)
 {
     criteria->search_stage = stream->read_integer("search_stage", 2);
     criteria->searching_skill_min = stream->read_integer("searching_skill_min", 6);
@@ -293,8 +293,8 @@ bool matchmaking_progress_decode_basic_criteria(c_bitstream *stream, s_matchmaki
 }
 
 // 0x414670
-// @address 0x42b170 matchmaking_progress_decode_ranked_criteria
-bool matchmaking_progress_decode_ranked_criteria(c_bitstream *stream, s_matchmaking_criteria_ranked *criteria)
+// @address 0x42b170 matchmaking_progress_decode_configuring_match
+bool matchmaking_progress_decode_configuring_match(c_bitstream *stream, s_matchmaking_criteria_ranked *criteria)
 {
     criteria->state = stream->read_integer("state", 3);
     criteria->map_load_progress_percentage = stream->read_integer("map_load_progress_percentage", 7);
@@ -310,8 +310,8 @@ bool matchmaking_progress_decode_ranked_criteria(c_bitstream *stream, s_matchmak
 }
 
 // 0x414788
-// @address 0x42b288 matchmaking_progress_encode
-void matchmaking_progress_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42b288 matchmaking_progress_encode_function
+void matchmaking_progress_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const s_matchmaking_search_variant *criteria = (const s_matchmaking_search_variant *)data;
     stream->write_integer("progress-type", criteria->progress_type, 3);
@@ -365,7 +365,7 @@ bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long 
         do {
             switch (criteria_result) {
             case 0:
-                criteria_result = (unsigned char)matchmaking_progress_decode_basic_criteria(stream, &progress->basic);
+                criteria_result = (unsigned char)matchmaking_progress_decode_searching_for_match(stream, &progress->basic);
                 break;
             case 1:
                 progress->mixed.give_up_timer_seconds = stream->read_integer("give_up_timer_seconds", 10);
@@ -374,7 +374,7 @@ bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long 
                 criteria_result = !network_session_parameters_matchmaking_progress_overflowed(stream);
                 break;
             case 3:
-                criteria_result = (unsigned char)matchmaking_progress_decode_ranked_criteria(stream, &progress->ranked);
+                criteria_result = (unsigned char)matchmaking_progress_decode_configuring_match(stream, &progress->ranked);
                 break;
             case 4:
                 progress->flagged.countdown_running = stream->read_bool("countdown_running");

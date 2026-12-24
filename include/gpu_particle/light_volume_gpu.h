@@ -28,7 +28,7 @@ struct beam_gpu_shader_overall {
 class c_light_volume_states;
 class c_light_volume;
 
-extern "C" void light_volume_gpu_initialize(void);
+extern "C" void light_volume_gpu_initialize_for_game(void);
 extern "C" void beam_gpu_initialize(void);
 extern "C" void light_volume_render_callback(c_light_volume *light_volume);
 

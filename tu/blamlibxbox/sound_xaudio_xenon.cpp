@@ -957,8 +957,8 @@ extern "C" void sound_xaudio_xenon_initialize_voice_routing(c_xenon_audio_output
     }
 }
 
-// @address 0x20b368 sound_xaudio_xenon_initialize
-extern "C" bool sound_xaudio_xenon_initialize(const s_sound_preferences *preferences)
+// @address 0x20b368 platform_sound_initialize
+extern "C" bool platform_sound_initialize(const s_sound_preferences *preferences)
 {
     {
         s_system_memory_information memory_before;

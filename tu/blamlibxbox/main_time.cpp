@@ -152,7 +152,7 @@ void main_time_restore(long saved_time)
 // @address 0x1b81f8 ?main_time_get_vblank_rate@@YAHXZ
 int main_time_get_vblank_rate()
 {
-    int rate = (int)(rasterizer_main_get_video_mode()->RefreshRate + 0.5f);
+    int rate = (int)(rasterizer_get_is_widescreen()->RefreshRate + 0.5f);
     if (rate <= 0)
         rate = 60;
     return rate;

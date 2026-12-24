@@ -36,8 +36,8 @@ extern long damage_type_string_id_list[];
 union real_vector3d;
 extern "C" void animation_definitions_compute_blend_and_playback(const c_model_animation_graph *graph, c_animation_id first_id, c_animation_id second_id,
     const real_vector3d *velocity, bool limited, float *blend, float *playback);
-extern "C" bool animation_definitions_animation_has_variation_chain(const c_model_animation_graph *definition, c_animation_id reference);
-extern "C" c_animation_id *animation_definitions_find_random_variation(c_animation_id *out, const c_model_animation_graph *definition,
+extern "C" bool model_animation_graph_animation_is_part_of_a_variation_chain(const c_model_animation_graph *definition, c_animation_id reference);
+extern "C" c_animation_id *model_animation_graph_choose_random_permutation(c_animation_id *out, const c_model_animation_graph *definition,
     c_animation_id reference, bool deterministic);
 extern "C" void animation_definitions_compute_movement_totals(
     const c_model_animation_graph *graph, c_animation_id reference, short component, float *at_key, float *total);

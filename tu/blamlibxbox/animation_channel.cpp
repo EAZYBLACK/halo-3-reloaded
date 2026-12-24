@@ -974,7 +974,7 @@ bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d 
                 __int64 ticks = (__int64)game_tick_rate();
                 scale_vector3d(&animation->movement_heading, (float)(double)ticks * animation->average_translation_magnitude *
                     weight, &velocity);
-                result = animation_channel_update_blend_from_velocity(this, &velocity, blend_ratio, limited);
+                result = animation_channel_update_analog_blend_from_velocity(this, &velocity, blend_ratio, limited);
             } else if (!animation_channel_analog_blending_weights_locked(this)) {
                 float rate = 0.25f;
                 float playback = weight * 0.2f + 0.8f;
@@ -993,8 +993,8 @@ bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d 
         this->m_weights[0] = 0;
     return result;
 }
-// @address 0xf9420 animation_channel_update_blend_from_velocity
-extern "C" bool animation_channel_update_blend_from_velocity(c_animation_channel *channel, const real_vector3d *velocity, float
+// @address 0xf9420 animation_channel_update_analog_blend_from_velocity
+extern "C" bool animation_channel_update_analog_blend_from_velocity(c_animation_channel *channel, const real_vector3d *velocity, float
     blend_ratio, bool limited)
 {
     bool result = false;

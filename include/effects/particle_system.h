@@ -22,7 +22,7 @@ namespace particle_system_lod { float compute_distance_fade(const c_particle_sys
 extern "C" float particle_location_compute_fade(const s_particle_location_datum *location, long user_index);
 extern "C" int particle_location_update_emitters(s_particle_location_datum *location, c_particle_state_list *state_list, float delta);
 extern "C" void particle_system_render(c_particle_system *system, long user_index, bool first_person, long pass);
-extern "C" void particle_emitter_gpu_initialize_storage(void);
+extern "C" void particle_emitter_gpu_initialize_for_game(void);
 
 class c_particle_system
 {

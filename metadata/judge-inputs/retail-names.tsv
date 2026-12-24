@@ -1988,7 +1988,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1b8348	80	loose	-	0x82171918	80	?main_thread_combine_timing_data@@YAXPAX@Z	main_thread_combine_timing_data	blamlibxbox 360cache_release	main.obj	
 0x1b8398	152	calls+sim	-	0x82171968	168	?main_thread_process_pending_messages@@YAXXZ	main_thread_process_pending_messages	blamlibxbox 360cache_release	main.obj	
 0x1b8430	128	caller	-	0x82171cf0	104	?process_published_game_state@@YAX_N@Z	process_published_game_state	CIL library: CIL module		
-0x1b84b0	604	manual	-	-	0	FUN_821a8500	FUN_821a8500	graphicslibxbox 360cache_release	rasterizer_main.obj	
+0x1b84b0	604	manual	-	-	0	render_thread_loop	render_thread_loop	graphicslibxbox 360cache_release	rasterizer_main.obj	
 0x1b87e8	512	caller	3/5	0x82172078	248	?main_loop_enter@@YAXXZ	main_loop_enter	CIL library: CIL module		
 0x1b89e8	1228	caller	4/5	0x82172170	808	?main_loop_process_global_state_changes@@YAXXZ	main_loop_process_global_state_changes	CIL library: CIL module		
 0x1b8eb8	1660	caller	-	0x82172498	1472	?main_loop_body@@YAXXZ	main_loop_body	CIL library: CIL module		
@@ -2771,7 +2771,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x231fc8	224	callee	-	0x8228e028	172	?write_integer@c_bitstream@@QAAXPBDKJ@Z	c_bitstream::write_integer	blamlibxbox 360cache_release	bitstream.obj	
 0x232190	284	callee	-	0x824248c8	208	?player_configuration_client_global_stats_decode@@YA_NPAVc_bitstream@@PAUs_queried_player_global_statistics@@W4e_player_configuration_encoding_type@@@Z	player_configuration_client_global_stats_decode	networkinglibxbox 360cache_release	network_game_definitions.obj	
 0x2322b0	284	callee	-	0x8228eb60	148	?read_quantized_real@c_bitstream@@QAAMPBDMMJ_N@Z	c_bitstream::read_quantized_real	blamlibxbox 360cache_release	bitstream.obj	
-0x232e80	512	manual	-	0x822c5238	760	?autosave_queue_save_current_game_variant_to_queue@@YAJPAUs_autosave_queue@@W4e_controller_index@@@Z	autosave_queue_save_current_game_variant_to_queue	blamlibxbox 360cache_release	autosave_queue.obj	
+0x232e80	512	manual	-	0x822c5238	760	?screenshots_handler_begin_screenshot_load@@YAJPAUs_autosave_queue@@W4e_controller_index@@@Z	screenshots_handler_begin_screenshot_load	blamlibxbox 360cache_release	autosave_queue.obj	
 0x233960	92	loose	-	0x82191fa0	92	?visibility_collection_initialize@@YAXXZ	visibility_collection_initialize	blamlibxbox 360cache_release	visibility_collection.obj	
 0x2339c0	92	loose	-	0x821922b0	92	?compare_region_cluster_indices@@YA_NJJPBUs_visibility_region@@@Z	compare_region_cluster_indices	CIL library: CIL module		
 0x233a20	252	calls+sim	-	0x82192310	248	?setup_sphere_region@c_visibility_collection@@IAAXXZ	c_visibility_collection::setup_sphere_region	blamlibxbox 360cache_release	visibility_collection.obj	
@@ -3603,7 +3603,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x298608	208	loose	-	0x82257d48	208	?hash_table_remove@@YA_NPAUs_hash_table@@PBX@Z	hash_table_remove	blamlibxbox 360cache_release	hashtable.obj	
 0x2986d8	104	exact	-	0x82266890	104	?tag_d3d_vertex_buffer_fixup@@YA_NPAUs_tag_interop@@PAVc_tag_interop_verifier@@@Z	tag_d3d_vertex_buffer_fixup	blamlibxbox 360cache_release	tag_vertex_buffers.obj	
 0x298740	104	exact	-	0x822668f8	104	?tag_d3d_index_buffer_fixup@@YA_NPAUs_tag_interop@@PAVc_tag_interop_verifier@@@Z	tag_d3d_index_buffer_fixup	blamlibxbox 360cache_release	tag_vertex_buffers.obj	
-0x2987a8	452	callee	-	0x822c1e18	452	?initialize_xenon_texture_header_internal@@YAXPBUs_render_texture_format@@PAUD3DBaseTexture@@_N@Z	initialize_xenon_texture_header_internal	CIL library: CIL module		
+0x2987a8	452	callee	-	0x822c1e18	452	?bitmap_xenon_texture_build_header@@YAXPBUs_render_texture_format@@PAUD3DBaseTexture@@_N@Z	bitmap_xenon_texture_build_header	CIL library: CIL module		
 0x298970	136	exact	-	0x822c1fe0	136	?tag_d3d_texture_fixup@@YA_NPAUs_tag_interop@@PAVc_tag_interop_verifier@@@Z	tag_d3d_texture_fixup	blamlibxbox 360cache_release	bitmap_group_xenon_interop.obj	
 0x2989f8	692	exact	-	0x822c2068	692	?initialize_xenon_texture_interleaved_header_internal@@YAXPBUs_render_texture_format@@PAUD3DBaseTexture@@_N012PAUs_xenon_texture_interleaved_layout@@@Z	initialize_xenon_texture_interleaved_header_internal	CIL library: CIL module		
 0x298cb0	144	exact	-	0x822c2320	144	?tag_d3d_texture_interleaved_fixup@@YA_NPAUs_tag_interop@@PAVc_tag_interop_verifier@@@Z	tag_d3d_texture_interleaved_fixup	blamlibxbox 360cache_release	bitmap_group_xenon_interop.obj	
@@ -8171,7 +8171,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x45dad0	136	callee	-	0x824a61d8	180	?write_component_header@c_entity_update_encode_helper@@QAA_NJPBD@Z	c_entity_update_encode_helper::write_component_header	networkinglibxbox 360cache_release	simulation_entity_definition.obj	
 0x45db58	300	callee	-	0x824a6290	252	?finish_component@c_entity_update_encode_helper@@QAAXXZ	c_entity_update_encode_helper::finish_component	networkinglibxbox 360cache_release	simulation_entity_definition.obj	
 0x45dc98	16	exact	-	0x8218f800	16	?__tls_set_g_hue_saturation_control_allocator@@YAXPAX@Z	__tls_set_g_hue_saturation_control_allocator	blamlibxbox 360cache_release	director.obj	
-0x45dca8	112	callee	-	0x820a0fb0	188	?find_current_display_mode@c_rasterizer@@SA?AW4e_rasterizer_display_mode@@XZ	c_rasterizer::find_current_display_mode	graphicslibxbox 360cache_release	rasterizer_main.obj	
+0x45dca8	112	callee	-	0x820a0fb0	188	?rasterizer_get_is_widescreen@@YAPAUXVIDEO_MODE@@XZ	rasterizer_get_is_widescreen	graphicslibxbox 360cache_release	rasterizer_main.obj	
 0x45dd18	492	manual	-	0x820a0d98	440	?cleanup_before_device_reset@c_rasterizer@@SA_NXZ	c_rasterizer::cleanup_before_device_reset	graphicslibxbox 360cache_release	rasterizer_main.obj	
 0x45df08	448	caller	-	0x820a0938	320	?initialize_after_device_creation_or_reset@c_rasterizer@@SA_NXZ	c_rasterizer::initialize_after_device_creation_or_reset	graphicslibxbox 360cache_release	rasterizer_main.obj	
 0x45e0c8	0	manual	-	-	0	?shell_initialize@c_rasterizer@@SAX_N0@Z	c_rasterizer::shell_initialize	CIL library: CIL module		

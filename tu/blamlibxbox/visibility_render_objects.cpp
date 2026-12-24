@@ -245,7 +245,7 @@ bool visibility_render_objects_find_geometry(int target_object_index, unsigned i
         cached_permutations, *object_lod, 1, region_mask, geometry_changed);
     cached_lod_byte = *object_lod;
     if (3 >= render_view_index) {
-        *render_visibility_get_cached_lod(target_object_index) = (char)cached_lod_byte;
+        *render_object_get_render_state_last_level_of_detail(target_object_index) = (char)cached_lod_byte;
     }
     return 0 < geometry_model_definition->render_geometry.meshes.count;
 }

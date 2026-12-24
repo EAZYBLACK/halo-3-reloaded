@@ -196,7 +196,7 @@ int shell_start_main_thread(void)
 
 static __forceinline long shell_xenon_exception_filter(unsigned long exception_code, _EXCEPTION_POINTERS *exception_pointers)
 {
-    thread_record_first_exception(exception_pointers);
+    cache_exception_information(exception_pointers);
     return exceptions_update();
 }
 
@@ -234,7 +234,7 @@ int main(void)
     {
         main_halt_and_catch_fire();
     }
-    physical_memory_pop_stage(1);
+    physical_memory_stage_pop(1);
     memset(&g_physical_memory_globals, 0, sizeof(g_physical_memory_globals));
 #if !defined(_XBOX) || defined(__clang__)
     XPhysicalFree(physical_memory_map_physical_address(0x05470000));
@@ -414,7 +414,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
     cache_files_copy_fonts();
     font_cache_open_file(false);
     font_cache_initialize_channels();
-    font_cache_initialize_pixels();
+    font_cache_new();
     g_font_globals.initialized = 1;
     cache_files_windows_initialize();
     {
@@ -436,7 +436,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
         c_cache_file_tag_resource_runtime_manager_storage *manager = aligned_address
             ? new (aligned_address) c_cache_file_tag_resource_runtime_manager_storage : NULL;
         g_geometry_globals.storage = manager;
-        cache_file_tag_resource_runtime_initialize(manager,
+        cache_file_tag_resource_runtime_manager_initialize(manager,
             &g_runtime_state_allocation);
     }
     game_state_shell_initialize();

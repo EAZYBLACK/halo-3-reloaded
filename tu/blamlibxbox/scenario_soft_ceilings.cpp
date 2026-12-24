@@ -599,9 +599,9 @@ static __forceinline long scenario_soft_ceilings_query_next_bsp(long index)
   return 31 - _CountLeadingZeros(-mask & mask);
 }
 
-// @address 0x2385c8 scenario_soft_ceilings_query_triangles_in_sphere
+// @address 0x2385c8 scenario_soft_ceilings_update_object
 // match: 0x2385c8: pointer __restrict qualifier prevents alias reload
-extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_query_results *results, unsigned long *__restrict hit_mask,
+extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_results *results, unsigned long *__restrict hit_mask,
     long flags, bool flag_a, float threshold, const real_point3d *origin, const real_point3d *point, bool flag_b, float max_distance)
 {
   phys_vec4 point_quad;

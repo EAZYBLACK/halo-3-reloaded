@@ -778,7 +778,7 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
 void c_territories_engine::player_killed_player(
     long killer, long victim, long dead_unit, bool suicide, c_flags<e_game_engine_kill_flags, long, 24> kill_flags, long damage) const
 {
-    game_engine_handle_player_killed((void *)this, killer, victim, dead_unit, suicide, kill_flags, damage);
+    game_engine_player_killed_player((void *)this, killer, victim, dead_unit, suicide, kill_flags, damage);
     if (killer != -1 && !suicide)
     {
         long team = game_engine_team_index_to_team_designator((e_game_team)territories_player_datum_get(killer)->configuration.host.team_index);

@@ -570,7 +570,7 @@ extern "C" void window_manager_render_fade(c_window_manager *window_manager)
         int color = alpha << 24;
         short width;
         short height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
             width = (short)c_rasterizer::render_globals.width;
             height = (short)c_rasterizer::render_globals.height;
         } else {
@@ -624,7 +624,7 @@ void user_interface_controller_initialize()
     window_manager_critical_section_enter(21);
     for (e_controller_index catalogue_index = _controller0; catalogue_index != _controller_index_none;
          catalogue_index = window_manager_controller_next(catalogue_index)) {
-        content_catalogue_reset_controller_state(&content_catalogues().catalogues[catalogue_index], catalogue_index);
+        content_catalogue_initialize(&content_catalogues().catalogues[catalogue_index], catalogue_index);
         content_catalogues().storage_devices[catalogue_index].set_controller_index(catalogue_index);
     }
     content_catalogues().initialized = true;
@@ -851,8 +851,8 @@ c_gui_screen_widget *c_window_manager::get_screen_by_screen_index(long screen_in
     return result;
 }
 
-// @address 0x4993d0 window_manager_close_screen_animated
-extern "C" void window_manager_close_screen_animated(c_window_manager *window_manager, c_gui_screen_widget *screen, int animation_mode)
+// @address 0x4993d0 window_manager_begin_transition_out
+extern "C" void window_manager_begin_transition_out(c_window_manager *window_manager, c_gui_screen_widget *screen, int animation_mode)
 {
     if (!screen->transitioning_out()) {
         if (animation_mode != 0) {
@@ -1139,7 +1139,7 @@ extern "C" void window_manager_render(
                     const s_gui_widget_render_data *render_data =
                         buffer.get_as_type_from_offset<const s_gui_widget_render_data>(entry->render_data_offset);
                     if (render_data)
-                        gui_widget_render_data(user_index, render_data, window_bounds, is_screenshot);
+                        gui_widget_render(user_index, render_data, window_bounds, is_screenshot);
                 }
             }
         }
@@ -1971,7 +1971,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
                     if (parent_handle)
                         gui_widget_add_child_widget(parent_handle->screen, screen);
                 }
-                gui_screen_widget_reload_and_update_datasources(screen);
+                gui_screen_widget_pre_update(screen);
                 long current_milliseconds = g_user_interface_globals.milliseconds.peek();
                 screen->update(current_milliseconds);
                 screen->swap_display_group_block();
@@ -2183,7 +2183,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
             {
                 if (!screen_stacks->m_channels[window_index][screen_index]->transitioning_out())
                 {
-                    gui_screen_widget_reload_and_update_datasources(screen_stacks->m_channels[window_index][screen_index]);
+                    gui_screen_widget_pre_update(screen_stacks->m_channels[window_index][screen_index]);
                     screen_stacks->m_channels[window_index][screen_index]->update(current_milliseconds);
                     screen_stacks->m_channels[window_index][screen_index]->swap_display_group_block();
                 }

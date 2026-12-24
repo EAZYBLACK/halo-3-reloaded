@@ -167,6 +167,6 @@ extern "C" bool gui_queued_error_match(const c_gui_queued_error *error, e_contro
 
 extern "C" bool g_utility_drive_was_formatted;
 class c_gui_alert_screen_widget;
-extern "C" c_gui_queued_error *gui_error_manager_find_alert_screen_error(c_gui_alert_screen_widget *alert_screen);
+extern "C" c_gui_queued_error *gui_alert_screen_widget_get_queued_error(c_gui_alert_screen_widget *alert_screen);
 
 #endif // INTERFACE_USER_INTERFACE_ERROR_MANAGER_H

@@ -2967,7 +2967,7 @@ static __forceinline short unit_get_custom_animation_scripting_ticks_remaining(l
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->animation.offset);
         if ((bool)((animation->m_flags >> 6) & 1) && animation->m_current_goal.state == 182) {
             float frame_count;
-            float frame = motor_animation_base_channel_time(unit_index, &frame_count);
+            float frame = motor_animation_get_animation_time(unit_index, &frame_count);
             seconds_remaining = frame_count - frame;
         }
     }
@@ -12743,7 +12743,7 @@ extern "C" void chud_deactivate_team_nav_point_with_flag_evaluate(short function
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        chud_navpoints_delete_navpoint((short)arguments[0].short_value, (short)arguments[1].short_value);
+        chud_deactivate_team_nav_point_with_flag((short)arguments[0].short_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15064,7 +15064,7 @@ void ai_scripting_biped_morph_evaluate(short function_index, long thread_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = action_submit_initial_animation(arguments[0].long_value);
+        result.boolean_value = ai_scripting_biped_morph(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }

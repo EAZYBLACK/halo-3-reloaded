@@ -97,7 +97,7 @@ void game_engine_render_ui(long user_index)
             real_argb_color color;
         } locals;
         short width, height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen) {
             width = (short)c_rasterizer::render_globals.width;
             height = (short)c_rasterizer::render_globals.height;
         } else {
@@ -115,8 +115,8 @@ void game_engine_render_ui(long user_index)
     }
 }
 
-// @address 0x2abce8 game_engine_get_time_string
-extern "C" void game_engine_get_time_string(wchar_t *buffer)
+// @address 0x2abce8 game_engine_parse_utf_character
+extern "C" void game_engine_parse_utf_character(wchar_t *buffer)
 {
     int seconds;
     int minutes;

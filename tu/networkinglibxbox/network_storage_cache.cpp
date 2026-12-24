@@ -380,7 +380,7 @@ void c_network_storage_cache::cancel_io_internal(long task_index)
 {
     if (m_storage.entries[task_index].async_task_id != -1)
     {
-        async_block_until_done(&m_storage.entries[task_index].async_done, simple_yield_function, true, false, 0, 0);
+        internal_async_yield_until_done(&m_storage.entries[task_index].async_done, simple_yield_function, true, false, 0, 0);
         m_storage.entries[task_index].async_task_id = -1;
         if (m_storage.entries[task_index].state == 2)
         {
@@ -610,8 +610,8 @@ bool c_network_storage_cache::initialize(long maximum_size)
 
 struct s_nsc_bitmap_item;
 // @address 0x5097d0 gui_custom_bitmap_storage_decode_image
-// @address 0x4bddc8 network_storage_cache_load_bitmap_slot
-extern "C" bool network_storage_cache_load_bitmap_slot(
+// @address 0x4bddc8 gui_custom_bitmap_storage_manager_load_bitmap_from_buffer
+extern "C" bool gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
     s_gui_custom_bitmap_storage_globals *context, long index, const void *image_data, unsigned long image_size, long aspect_index)
 {
     bool result = false;
@@ -645,7 +645,7 @@ struct s_data_array;
 // @address 0x4a9e88 network_storage_cache_handle_bitmap_load_task
 extern "C" int network_storage_cache_handle_bitmap_load_task(s_network_storage_bitmap_load_task *task)
 {
-    if (network_storage_cache_load_bitmap_slot(
+    if (gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
             &g_gui_custom_bitmap_storage_data, task->bitmap_index, task->image_data, task->image_size,
         task->aspect_index))
         network_storage_cache_synchronized_set(task->success, 1);
@@ -769,7 +769,7 @@ extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_ope
                 int check = port_custom_map_image_check_raw_image(
                     operation->buffer, operation->file_size, &width, &height);
                 if (check > 0) {
-                    decoded = network_storage_cache_load_bitmap_slot(
+                    decoded = gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
                         &g_gui_custom_bitmap_storage_data, operation->destination,
                         operation->buffer, operation->file_size, operation->context);
                     if (!decoded) {
@@ -793,7 +793,7 @@ extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_ope
                 const long chunk_data_size = chunk ? (long)byte_swap_long((unsigned long)chunk->size) : 0;
                 if (chunk && (long)chunk_size > 8 && chunk_data_size == (long)chunk_size - 8 &&
                     chunk_version >= 0 && chunk_version < 2) {
-                    decoded = network_storage_cache_load_bitmap_slot(
+                    decoded = gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(
                         &g_gui_custom_bitmap_storage_data, operation->destination,
                         chunk->data, chunk_data_size, operation->context);
                 }
@@ -809,7 +809,7 @@ extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_ope
                 operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
             if (chunk && (long)chunk_size > 8 && chunk->size == (long)chunk_size - 8 &&
                 chunk->version >= 0 && chunk->version < 2 &&
-                network_storage_cache_load_bitmap_slot(&g_gui_custom_bitmap_storage_data, operation->destination,
+                gui_custom_bitmap_storage_manager_load_bitmap_from_buffer(&g_gui_custom_bitmap_storage_data, operation->destination,
                     chunk->data, chunk->size, operation->context))
             {
                 progress = true;

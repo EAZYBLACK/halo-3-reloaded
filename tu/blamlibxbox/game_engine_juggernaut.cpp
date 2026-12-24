@@ -742,7 +742,7 @@ void player_became_juggernaut(long player_index)
 void c_juggernaut_engine::player_killed_player(
     long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const
 {
-    game_engine_handle_player_killed(this, killer, assistant, victim, betrayal, flags, damage);
+    game_engine_player_killed_player(this, killer, assistant, victim, betrayal, flags, damage);
     if (juggernaut_game_is_authoritative())
     {
         long killer_absolute_index = killer & 0xffff;

@@ -964,5 +964,5 @@ extern "C" void lobby_friends_render(long user_index, const rectangle2d *window_
         memcpy(entries, g_entries, sizeof(entries[0]) * count);
     }
     for (long i = 0; i < count; i++)
-        gui_widget_render_data(user_index, &entries[i].base, window_bounds, is_screenshot);
+        gui_widget_render(user_index, &entries[i].base, window_bounds, is_screenshot);
 }

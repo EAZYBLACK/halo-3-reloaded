@@ -176,7 +176,7 @@ static void lruv_delete(s_lruv_cache *p)
 bool test_font_pixels()
 {
     heap_frees = lru_deletes = 0;
-    font_cache_initialize_pixels();
+    font_cache_new();
     if (cache.character_base_address != arena + 16 || cache.character_cache != &lru)
         return false;
     font_cache_pixels_delete();

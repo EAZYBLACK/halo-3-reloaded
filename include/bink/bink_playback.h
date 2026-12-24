@@ -16,7 +16,7 @@ extern "C" bool predict_bink_movie_fullpath(const char *path, long index, unsign
 extern "C" void bink_prediction_update(void);
 extern "C" bool bink_is_idle_and_drive_empty(void);
 extern "C" void bink_playback_start_movie(unsigned int flags);
-extern "C" void bink_playback_play_idle_movie(void);
+extern "C" void attract_mode_start(void);
 extern "C" void bink_playback_render_rect(const rectangle2d *rect);
 extern "C" void bink_playback_update(void);
 

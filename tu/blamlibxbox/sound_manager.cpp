@@ -3103,7 +3103,7 @@ void sound_idle(void)
                     void *wait_handle = g_synch_globals.events[6].handle;
                     if (wait_handle)
                         WaitForSingleObjectEx(wait_handle, (unsigned long)-1, 0);
-                    get_geometry_runtime_manager()->update_bulk_reader();
+                    get_geometry_runtime_manager()->pump_io();
                     sound_xaudio_xenon_process_events();
                     g_xaudio_source_manager.begin_scene();
                     sound_update_time();
@@ -3192,7 +3192,7 @@ void sound_render(void)
             process_looping_sounds(sound_manager_globals_view_get()->sound_completed_frame);
             refresh_channels();
             refresh_sounds();
-            get_geometry_runtime_manager()->update_bulk_reader();
+            get_geometry_runtime_manager()->pump_io();
             prioritize_sounds();
 
             c_static_array<const s_sound_environment_parameters *, 196> voice_map;
@@ -3221,7 +3221,7 @@ void sound_render(void)
                             source.listener_index = user_index;
                             source.location = listener->location;
                             source.position = listener->matrix.position;
-                            game_sound_transmission_update_sources(&audibility, &source, &obstruction_parameters);
+                            game_sound_calculate_obstruction(&audibility, &source, &obstruction_parameters);
                         }
                         user_index = players_next_active_user(user_index);
                     }
@@ -4049,7 +4049,7 @@ void sound_initialize()
                 sound_manager_looping_sound_initialize() &&
                 sound_manager_sound_effect_manager_initialize() &&
                 sound_manager_sound_voice_manager_initialize(preferences) &&
-                sound_xaudio_xenon_initialize(preferences)) {
+                platform_sound_initialize(preferences)) {
                 main_status("sound", "init other crap");
 
                 short channel_index = 0;

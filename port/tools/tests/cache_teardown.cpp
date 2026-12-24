@@ -37,7 +37,7 @@ static void cache_files_windows_async_close_file(void *h, int, int, c_synchroniz
     ++closed[static_cast<int *>(h) - handles];
     done->set(1);
 }
-static void async_block_until_done(c_synchronized_long *done, int, int, int, int, int)
+static void internal_async_yield_until_done(c_synchronized_long *done, int, int, int, int, int)
 {
     assert(done->peek());
     if (reenter) {

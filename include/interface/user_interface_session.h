@@ -38,11 +38,11 @@ bool user_interface_squad_in_or_after_countdown(void);
 long user_interface_session_player_get_player_index(const s_player_identifier *player_identifier);
 bool user_interface_interactive_session_is_group(void);
 bool user_interface_remote_squad_contains_local_peer(const s_network_squad_status_data *squad);
-extern "C" bool user_interface_session_is_local_peer_player(long player_index);
+extern "C" bool user_interface_session_is_local_player(long player_index);
 extern "C" __int64 user_interface_session_is_silver_or_gold_live(long player_index);
 extern "C" const s_player_identifier *user_interface_session_get_player_identifier(long player_index);
 extern "C" unsigned __int64 user_interface_session_player_get_usable_player_xuid(long player_index);
-extern "C" unsigned __int64 user_interface_session_get_player_xuid_if_usable(long player_index);
+extern "C" unsigned __int64 user_interface_session_get_usable_player_xuid(long player_index);
 extern "C" bool user_interface_interactive_session_is_squad(void);
 extern "C" unsigned __int64 user_interface_session_find_player_xuid(const s_player_identifier *identifier);
 extern "C" void user_interface_session_update_string_verification();
@@ -57,7 +57,7 @@ extern "C" bool user_interface_session_set_name(const wchar_t *name, const wchar
 extern "C" bool user_interface_group_try_and_get_session(s_network_session **session);
 extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *source, bool enabled);
 extern "C" unsigned char user_interface_squad_set_map_variant(const c_map_variant *source, bool enabled);
-extern "C" char *user_interface_game_settings_try_and_get_map_variant(void);
+extern "C" char *user_interface_game_settings_get_map_variant(void);
 extern "C" long user_interface_squad_get_join_mode(void);
 
 class c_network_session;

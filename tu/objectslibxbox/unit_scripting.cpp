@@ -583,7 +583,7 @@ void unit_scripting_set_current_vitality(long unit_index, float body_vitality, f
             else
                 body_fraction = body_vitality / unit->object.maximum_body_vitality;
 
-            object_set_shield_depleted(unit_index, shield_fraction <= zero, owner);
+            object_deplete_shield(unit_index, shield_fraction <= zero, owner);
             float old_body_vitality = unit->object.body_vitality;
             unit->object.shield_vitality = shield_fraction;
             if (old_body_vitality > zero && !(body_fraction > zero))

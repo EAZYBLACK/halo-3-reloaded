@@ -277,7 +277,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
     switch (type) {
     case _gui_selected_item_map: {
         const c_map_variant *map_variant =
-            (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
+            (const c_map_variant *)user_interface_game_settings_get_map_variant();
         if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
             string.set(map_variant->m_metadata.display_name);
         else if (network_life_cycle_session_get_map(&campaign_id, &map_id)
@@ -793,7 +793,7 @@ extern "C" bool gui_pregame_setup_manager_get_film_map_title(void *context, wcha
 // @address 0x4ac720 ?network_squad_session_get_hopper@@YAGXZ
 // @address 0x484620 ?user_interface_game_settings_get_campaign_difficulty@@YA?AW4e_campaign_difficulty_level@@XZ
 // @address 0x3cb590 ?user_interface_game_settings_get_game_variant@@YAPBVc_game_variant@@XZ
-// @address 0x3cb710 user_interface_game_settings_try_and_get_map_variant
+// @address 0x3cb710 user_interface_game_settings_get_map_variant
 // @address 0x1f7700 levels_try_and_get_by_map_id
 // @address 0x1cfd40 ?set@?$c_static_wchar_string@$0EAA@@@QAAXPB_W@Z
 // @address 0x49a850 user_interface_global_string_get
@@ -845,7 +845,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
     {
         s_custom_setup_data *custom = &storage->data.custom();
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
-        const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
+        const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
         custom->selection_valid = 0;
         if (game_variant != 0)
         {
@@ -877,7 +877,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
     case _gui_game_mode_mapeditor:
     {
         s_mapeditor_setup_data *editor = &storage->data.mapeditor;
-        const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
+        const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
         editor->selection_valid = 0;
         if (map_variant != 0)
         {

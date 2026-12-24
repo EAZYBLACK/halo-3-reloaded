@@ -516,8 +516,8 @@ static __forceinline bool motor_animation_channel_view_valid(const c_animation_c
     return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
 }
 
-// @address 0x36aeb0 ?motor_animation_base_channel_time@@YAMJPAM@Z
-float motor_animation_base_channel_time(long object_index, float *authored_duration)
+// @address 0x36aeb0 ?motor_animation_get_animation_time@@YAMJPAM@Z
+float motor_animation_get_animation_time(long object_index, float *authored_duration)
 {
     unit_datum *object = (unit_datum *)object_get(object_index);
     c_animation_channel *channel = (c_animation_channel *)motor_animation_manager_get(object);
@@ -1988,9 +1988,9 @@ static __forceinline bool motor_animation_analog_update_desired_velocity(
     s_motor_animation_analog_channels *channels = (s_motor_animation_analog_channels *)manager;
     bool result = false;
     if (motor_animation_channel_valid(&channels->transition))
-        result = animation_channel_update_blend_from_velocity(&channels->transition, velocity, 0.0f, force_walking);
+        result = animation_channel_update_analog_blend_from_velocity(&channels->transition, velocity, 0.0f, force_walking);
     else
-        result = animation_channel_update_blend_from_velocity(&channels->state, velocity, 0.0f, force_walking);
+        result = animation_channel_update_analog_blend_from_velocity(&channels->state, velocity, 0.0f, force_walking);
     return result;
 }
 static __forceinline float motor_animation_analog_property_scale(const character_movement_properties *properties)

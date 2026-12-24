@@ -466,7 +466,7 @@ void c_rasterizer::draw_textured_transparent_quad(const rasterizer_vertex_transp
                 if (g_current_alpha_blend_mode != _alpha_blend_alpha_blend)
         {
             g_current_alpha_blend_mode = _alpha_blend_alpha_blend;
-            rasterizer_set_device_alpha_blend_mode(g_device, _alpha_blend_alpha_blend);
+            rasterizer_set_alpha_blend_mode(g_device, _alpha_blend_alpha_blend);
         }
         c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read_only);
         D3DDevice_SetRenderState_CullMode(g_device, 0);
@@ -704,8 +704,8 @@ const rasterizer_vertex_screen k_screen_bitmap_quad_vertices[4] = {
 }
 // @rdata-end
 
-// @address 0x19f0d0 rasterizer_draw_screen_bitmap
-extern "C" void rasterizer_draw_screen_bitmap(
+// @address 0x19f0d0 rasterizer_draw_screen_facing_lens_flare
+extern "C" void rasterizer_draw_screen_facing_lens_flare(
     const rasterizer_vertex_screen *vertices, long bitmap_group_index, long bitmap_index, float amount, float progress, float offset)
 {
     vertices = k_screen_bitmap_quad_vertices;
@@ -776,7 +776,7 @@ extern "C" void rasterizer_render_tiled_grid(rasterizer_dx9_dynamic_geometry_scr
     volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
     bool saved_tiling_flag = tiling->include_ui;
     tiling->include_ui = 0;
-    rasterizer_clear_postprocess_target(0);
+    screenshot_render_engine_init_bloom_accumulate(0);
     long row = 0;
     if (parameters->dimensions[5] > 0)
     {
@@ -788,7 +788,7 @@ extern "C" void rasterizer_render_tiled_grid(rasterizer_dx9_dynamic_geometry_scr
             {
                 do
                 {
-                    main_screenshot_setup_tile_camera(parameters, column, row);
+                    screenshot_render_engine_build_camera_view(parameters, column, row);
                     rasterizer_resolve_accumulation_targets(parameters);
                     screen_postprocess_render_flare(parameters, column, row);
                     column_count = parameters->dimensions[4];
@@ -824,7 +824,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_
                 if (!tiling->disabled)
                 {
                     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-                    tile_ready = main_screenshot_setup_tile_camera(screenshot, column, row);
+                    tile_ready = screenshot_render_engine_build_camera_view(screenshot, column, row);
                 }
                 if (tile_ready)
                 {
@@ -846,7 +846,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_
                     c_rasterizer::g_HDR_alpha_blend = 0;
                     c_rasterizer::resolve_surface((c_rasterizer::e_surface)14, 1, 0, 0, 0);
                 }
-                main_screenshot_render_tile(screenshot, column, row);
+                screenshot_render_engine_composite_single_tile(screenshot, column, row);
                 if (tiling->composite_tiles)
                     rasterizer_composite_tile(screenshot, column, row);
                 if (tiling->end_callback != 0)
@@ -913,7 +913,7 @@ extern "C" void rasterizer_composite_tile(const void *parameters, long column, l
     if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
     {
         c_rasterizer::set_current_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), 0);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), 0);
     }
 }
 
@@ -1131,7 +1131,7 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
             if (alpha_blend_mode != c_rasterizer::get_current_alpha_blend_mode())
             {
                 c_rasterizer::set_current_alpha_blend_mode(static_cast<c_rasterizer::e_alpha_blend_mode>(alpha_blend_mode));
-                rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
+                rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
             }
             rectangle2d bounds;
             if (c_player_view::get_current())
@@ -1273,8 +1273,8 @@ static __declspec(align(4)) s_rasterizer_shader_gpr_globals g_rasterizer_shader_
 
 }
 
-// @address 0x1a1e88 rasterizer_render_screenshot
-extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geometry_screenshot_parameters *parameters,
+// @address 0x1a1e88 screenshot_render_engine_capture_screenshot_if_requested
+extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requested(rasterizer_dx9_dynamic_geometry_screenshot_parameters *parameters,
     c_player_view *player_views, c_camera_fx_values *camera_fx, long flags)
 {
     parameters->camera_fx = camera_fx;
@@ -1332,7 +1332,7 @@ extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geo
                     0.0f);
             }
             if (!g_rasterizer_tiling_globals.render_bloom && !g_rasterizer_tiling_globals.render_flares)
-                rasterizer_clear_postprocess_target(0xff000000);
+                screenshot_render_engine_init_bloom_accumulate(0xff000000);
             else
                 rasterizer_render_tiled_grid((rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters);
             rasterizer_psuedo_dynamic_screen_quad_draw((const rasterizer_dynamic_screen_geometry_parameters *)parameters);

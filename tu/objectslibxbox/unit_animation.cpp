@@ -305,8 +305,8 @@ void unit_set_emotional_state(long unit_index, long emotion, float value, float 
 }
 
 // 0x3483b0
-// @address 0x35e288 unit_animation_snap_mixing_sliders
-void unit_animation_snap_mixing_sliders(long unit_index)
+// @address 0x35e288 biped_reset_interpolators
+void biped_reset_interpolators(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);

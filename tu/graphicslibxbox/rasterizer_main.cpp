@@ -184,7 +184,7 @@ bool c_render_surfaces_interface::m_initialized;
 // @flags /TP /O2 /Oc
 // @address 0x5b9f90 D3DDevice_BlockUntilIdle
 // @address 0x5bd7b8 D3DResource_Release
-// @address 0x45dca8 ?rasterizer_main_get_video_mode@@YAPAUXVIDEO_MODE@@XZ
+// @address 0x45dca8 ?rasterizer_get_is_widescreen@@YAPAUXVIDEO_MODE@@XZ
 // @address 0x45e638 ?dispose_from_old_structure_bsp@c_rasterizer@@SAXK@Z
 // @address 0x45e640 ?cleanup_d3d_states@c_rasterizer@@SAX_N@Z
 // @address 0x47f270 ?create_pixel_shader@c_d3d_resource_allocator@@SAJPBKPAPAUD3DPixelShader@@@Z
@@ -199,7 +199,7 @@ bool g_rasterizer_video_mode_needs_init = true;
 XVIDEO_MODE g_rasterizer_video_mode;
 }
 
-XVIDEO_MODE *rasterizer_main_get_video_mode(void)
+XVIDEO_MODE *rasterizer_get_is_widescreen(void)
 {
     if (g_rasterizer_video_mode_needs_init) {
         XMemSet(&g_rasterizer_video_mode, 0, sizeof(XVIDEO_MODE));
@@ -361,7 +361,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                 rasterizer_main_signal_mirror_claimed();
 #endif
                 g_rasterizer_device_reset_flag.set(0);
-                tag_resources_lock_render_access();
+                tag_resources_lock_render();
                 c_rasterizer::rasterizer_device_acquire_thread();
                 process_published_game_state(true);
                 c_rasterizer::cleanup_d3d_states(false);
@@ -390,8 +390,8 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
     return rendered;
 }
 
-// @address 0x1b84b0 rasterizer_main_render_thread
-extern "C" bool rasterizer_main_render_thread()
+// @address 0x1b84b0 render_thread_loop
+extern "C" bool render_thread_loop()
 {
     const c_interlocked_long &should_exit = g_thread_should_exit[get_current_thread_index()];
     c_restricted_memory &region = g_restricted_regions[3];
@@ -436,7 +436,7 @@ void c_rasterizer::dispose()
             void *mirror = region->lock_mirror();
             g_restricted_address[3] = (char *)mirror;
             if (mirror != 0) {
-                tag_resources_lock_render_access();
+                tag_resources_lock_render();
                 process_published_game_state(true);
                 cleanup_d3d_states(false);
                 s_resource_access_cookie *cookie = tag_resources_unlock_render_access();
@@ -467,7 +467,7 @@ void c_rasterizer::get_display_pixel_bounds(union rectangle2d * bounds)
 {
     bounds->y0 = 0;
     bounds->x0 = 0;
-    XVIDEO_MODE *mode = rasterizer_main_get_video_mode();
+    XVIDEO_MODE *mode = rasterizer_get_is_widescreen();
     bounds->x1 = (short)mode->dwDisplayWidth;
     bounds->y1 = (short)mode->dwDisplayHeight;
     bounds->x1 = bounds->x1 > 8 ? bounds->x1 : 8;
@@ -480,7 +480,7 @@ void c_rasterizer::get_display_pixel_bounds(union rectangle2d * bounds)
 // (1280x720: the same value, k_widescreen_aspect_ratio).
 static float rasterizer_main_get_display_aspect_ratio(void)
 {
-    const XVIDEO_MODE *mode = rasterizer_main_get_video_mode();
+    const XVIDEO_MODE *mode = rasterizer_get_is_widescreen();
     if (mode->dwDisplayWidth == 0 || mode->dwDisplayHeight == 0)
         return k_widescreen_aspect_ratio;
     const float aspect_ratio = (float)mode->dwDisplayWidth / (float)mode->dwDisplayHeight;
@@ -499,7 +499,7 @@ void c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(union rectangle
 void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_width_split)
 {
     float fraction = 0.05f;
-    if (rasterizer_main_get_video_mode()->fIsHiDef == 0) fraction = k_real_three_fortieths_storage;
+    if (rasterizer_get_is_widescreen()->fIsHiDef == 0) fraction = k_real_three_fortieths_storage;
     float complement = 1.0f - fraction;
     float width = (float)(short)c_rasterizer::render_globals.width;
     float height = (float)(short)c_rasterizer::render_globals.height;
@@ -514,7 +514,7 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
     const float display_aspect_ratio = rasterizer_main_get_display_aspect_ratio();
     float x_offset = 0.0f;
     float y_offset = 0.0f;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0 && display_aspect_ratio != k_widescreen_aspect_ratio)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0 && display_aspect_ratio != k_widescreen_aspect_ratio)
     {
         if (display_aspect_ratio > k_widescreen_aspect_ratio && !full_width_split)
         {
@@ -544,7 +544,7 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
 // @address 0x1593e0 rasterizer_get_aspect_ratio
 float rasterizer_get_aspect_ratio(void)
 {
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
 #if !defined(_XBOX) || defined(__clang__)
         // PC: the display's (render_camera_build_view_parameters fits each view's aspect to it: at a custom
         // resolution the display is the render size, so the views keep their own aspect, Hor+ on 21:9)
@@ -642,7 +642,7 @@ void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, 
     if (title_safe_bounds)
         ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(title_safe_bounds);
     if (render_bounds) {
-        int wide = rasterizer_main_get_video_mode()->fIsWideScreen;
+        int wide = rasterizer_get_is_widescreen()->fIsWideScreen;
         render_bounds->y0 = 0;
         if (wide) {
             render_bounds->x0 = 0;
@@ -655,11 +655,11 @@ void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, 
         }
     }
     if (render_title_safe_bounds) {
-        if (rasterizer_main_get_video_mode()->fIsWideScreen) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen) {
             ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(render_title_safe_bounds);
         } else {
             short x0, y0, x1, y1;
-            if (rasterizer_main_get_video_mode()->fIsHiDef) {
+            if (rasterizer_get_is_widescreen()->fIsHiDef) {
                 x0 = 32;
                 y0 = 24;
                 x1 = 608;
@@ -2427,7 +2427,7 @@ unsigned long k_rasterizer_pixel_shader_9[102] = {
 
 void rasterizer_main_dispose_shared_shaders(void)
 {
-    rasterizer_text_dispose();
+    rasterizer_text_cache_dispose();
     for (int i = 0; i < k_rasterizer_shared_shader_count; i++) {
         if (g_rasterizer_shared_shader_cache.pixel_shaders[i]) {
             D3DResource_Release(g_rasterizer_shared_shader_cache.pixel_shaders[i]);
@@ -2443,8 +2443,8 @@ void rasterizer_main_dispose_shared_shaders(void)
     c_rasterizer::cleanup_d3d_states(true);
 }
 
-// @address 0x46fd60 rasterizer_main_initialize_shared_shaders
-void rasterizer_main_initialize_shared_shaders(void)
+// @address 0x46fd60 rasterizer_initialize_global_shaders
+void rasterizer_initialize_global_shaders(void)
 {
     rasterizer_main_shader_cache *shader_cache = &g_rasterizer_shared_shader_cache;
     // TU2 (12070) adds shared shaders 8 and 9: explicit shader index -2/-3 in rasterizer_draw_dynamic_screen_quad, which
@@ -2621,7 +2621,7 @@ void c_rasterizer::initialize()
     rasterizer_main_initialize_loading_camera_curves((real_point2d **)&g_main_render_loading_globals.camera_curves);
     g_main_render_loading_globals.initialized = 0;
     g_main_render_loading_globals.owner_thread = -1;
-    rasterizer_main_initialize_shared_shaders();
+    rasterizer_initialize_global_shaders();
 }
 
 // @address 0x161e08 ?begin@c_rasterizer@@SAXTrectangle2d@@0@Z

@@ -21,7 +21,7 @@ struct s_unit_player_melee_damage_target {
 };
 
 // Preserve the units.cpp caller's existing five-argument C-linkage view.
-extern "C" void simulation_action_unit_melee_damage(
+extern "C" void simulation_request_unit_melee_damage(
     long unit_index, long effect_index, long clang_effect_index, const s_unit_player_melee_damage_target *target, bool predicted);
 
 #endif // UNITS_UNIT_PLAYER_MELEE_H

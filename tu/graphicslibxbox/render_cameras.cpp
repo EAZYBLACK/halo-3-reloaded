@@ -3,7 +3,7 @@
 #include "render/render_camera_types.h"
 #include "render/render_camera_projection.h"
 // @address 0x1589c0 ?render_camera_build_viewport_frustum_bounds@@YA_NPBUrender_camera@@PATreal_rectangle2d@@@Z
-// @address 0x45dca8 ?rasterizer_main_get_video_mode@@YAPAUXVIDEO_MODE@@XZ
+// @address 0x45dca8 ?rasterizer_get_is_widescreen@@YAPAUXVIDEO_MODE@@XZ
 
 #include "math/real_math.h"
 #include "math/matrix_math.h"
@@ -156,7 +156,7 @@ float render_projection_sphere_diameter_in_pixels(const render_projection *proje
     float scale = projection->world_to_screen_size.j;
     int enabled = 0;
     if (cinematic_globals != 0) enabled = cinematic_globals->in_progress;
-    if ((unsigned int)(enabled & 255) != 0 && rasterizer_main_get_video_mode()->fIsWideScreen == 0) scale = scale * 1.333f;
+    if ((unsigned int)(enabled & 255) != 0 && rasterizer_get_is_widescreen()->fIsWideScreen == 0) scale = scale * 1.333f;
     return scale / distance * radius * 2.0f;
 }
 
@@ -195,7 +195,7 @@ void render_view_compute_window_bounds(long screen, long arrangement, rectangle2
 {
     rectangle2d fullscreen_bounds;
     get_fullscreen_render_pixel_bounds(&fullscreen_bounds);
-    bool widescreen = rasterizer_main_get_video_mode()->fIsWideScreen != 0;
+    bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     const view_config *view = &splitscreen_view_config(widescreen, arrangement, screen);
     long width = fullscreen_bounds.x1 - fullscreen_bounds.x0;
     long height = fullscreen_bounds.y1 - fullscreen_bounds.y0;
@@ -420,7 +420,7 @@ extern "C" void render_camera_build_view_parameters(
     bool cinematic = render_cameras_cinematic_active();
     if (cinematic != 0)
     {
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
             if (g_render_camera_cinematic_widescreen_scale_enabled != 0)
             {

@@ -269,8 +269,8 @@ static __forceinline float game_sound_transmission_door_occlusion(long bsp_index
     return dequantize_real(((unsigned short *)g_game_sound_globals)[occlusion_index + 28], 0.0f, 1.0f, 16, false);
 }
 
-// @address 0x20bb20 game_sound_transmission_update_sources
-extern "C" void game_sound_transmission_update_sources(
+// @address 0x20bb20 game_sound_calculate_obstruction
+extern "C" void game_sound_calculate_obstruction(
     const c_game_audibility *map, const s_game_sound_transmission_listener *listener, s_game_sound_obstruction_parameters *parameters)
 {
     if (map->valid && game_sound_transmission_location_valid(&listener->location))

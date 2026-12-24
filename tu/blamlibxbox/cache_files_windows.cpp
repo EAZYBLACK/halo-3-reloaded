@@ -803,14 +803,14 @@ extern "C" void cached_map_file_close(long index)
         c_synchronized_long done(0);
         cache_files_windows_async_close_file(handle, _async_category_none,
             _async_priority_blocking_below_sound, &done);
-        async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
     }
     if (cache_files_windows_file_handle_valid(overlapped) && overlapped != handle)
     {
         c_synchronized_long done(0);
         cache_files_windows_async_close_file(overlapped, _async_category_none,
             _async_priority_blocking_below_sound, &done);
-        async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
     }
 #else
     if (cache_files_windows_file_handle_valid((void *)file->handle))
@@ -818,12 +818,12 @@ extern "C" void cached_map_file_close(long index)
         c_synchronized_long done(0);
         cache_files_windows_async_close_file(file->handle, _async_category_none,
             _async_priority_blocking_below_sound, &done);
-        async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         file->handle = (void *)-1;
         g_asynchronous_io_arena.close_file(file->bulk_read_handle);
         cache_files_windows_async_close_file(file->overlapped_handle, _async_category_none,
             _async_priority_blocking_below_sound, &done);
-        async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         file->overlapped_handle = (void *)-1;
     }
     memset(&file->header, 0, sizeof(file->header));
@@ -1177,7 +1177,7 @@ extern "C" void cache_files_windows_scan_cached_maps(bool *success_out)
                         {
                             bool complete;
                             game_state_xenon_write_file(index, 0, 9, (unsigned char *)&complete, &read_done);
-                            async_block_until_done(&read_done, simple_yield_function, 0, 0, 0, 0);
+                            internal_async_yield_until_done(&read_done, simple_yield_function, 0, 0, 0, 0);
                             if (complete)
                             {
                                 valid = false;
@@ -1202,7 +1202,7 @@ extern "C" void cache_files_windows_scan_cached_maps(bool *success_out)
                     async_get_file_size(cache_files_windows_handle_from_slot((void *)file->handle), &async_size,
                                         _async_category_none,
             _async_priority_blocking_below_sound, &size_done);
-                    async_block_until_done(&size_done, simple_yield_function, 0, 0, 0, 0);
+                    internal_async_yield_until_done(&size_done, simple_yield_function, 0, 0, 0, 0);
                     if (async_size != cached_map_file_get_size((e_map_file_index)index))
                         valid = false;
                 }
@@ -1797,7 +1797,7 @@ void cache_files_windows_stop_copying()
         if (!load.task_done.peek())
         {
             async_task_change_priority(load.task_id, _async_priority_blocking_below_sound);
-            async_block_until_done(&load.task_done, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&load.task_done, simple_yield_function, 0, 0, 0, 0);
         }
         load.finish_reason = _cache_file_copy_cancelled;
         cache_file_copy_do_action();

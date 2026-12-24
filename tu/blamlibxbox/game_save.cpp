@@ -285,7 +285,7 @@ void game_save_update(void)
             }
         }
         main_save_map();
-        chud_messaging_special_save(true);
+        chud_messaging_special_autosave(true);
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_record_checkpoint();
 #endif

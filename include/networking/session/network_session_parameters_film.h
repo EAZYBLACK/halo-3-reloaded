@@ -6,7 +6,7 @@
 class c_bitstream;
 struct s_session_parameters_film_record;
 
-extern "C" bool saved_film_decode(c_bitstream *packet, s_session_parameters_film_record *record);
+extern "C" bool saved_film_decode_function(c_bitstream *packet, s_session_parameters_film_record *record);
 extern "C" void saved_film_encode(c_bitstream *packet, const s_session_parameters_film_record *record);
 
 #endif // NETWORKING_SESSION_NETWORK_SESSION_PARAMETERS_FILM_H

@@ -32,7 +32,7 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update);
 struct s_simulation_camera_update;
 bool simulation_camera_update_decode(c_bitstream *stream, s_simulation_camera_update *update);
 
-extern "C" void simulation_machine_update_entry_encode(c_bitstream *stream, const s_simulation_camera_update *update);
+extern "C" void simulation_camera_update_encode(c_bitstream *stream, const s_simulation_camera_update *update);
 bool simulation_encoding_point_within_world(const real_point3d *point);
 
 struct real_bounds;

@@ -306,7 +306,7 @@ extern "C" void gui_custom_bitmap_storage_release_manager(void)
         s_autosave_queue *manager = g_gui_custom_bitmap_storage_manager;
         if (manager->task_id != NONE)
         {
-            async_block_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
+            internal_async_yield_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
             manager->task_id = NONE;
         }
         if (manager->buffer)
@@ -324,7 +324,7 @@ extern "C" void gui_custom_bitmap_storage_release_manager(void)
 extern "C" void gui_custom_bitmap_storage_reset(void)
 {
     s_autosave_queue *manager = g_gui_custom_bitmap_storage_manager;
-    async_block_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&manager->task_done, simple_yield_function, 1, 0, 0, 0);
     autosave_queue_finish_task(manager);
     manager->selected_index = manager->loading_item_index;
     manager->selection_valid = false;

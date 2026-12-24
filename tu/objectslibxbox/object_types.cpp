@@ -708,7 +708,7 @@ extern "C" void object_type_preprocess_node_orientations(const c_interpolator_co
    for (short node_index = 0; node_index < node_count; node_index++, orientation++, result_orientations++)
    {
     if (!flags || flags->test(node_index))
-     orientation_interpolate(orientation, result_orientations, ratio, result_orientations);
+     orientations_interpolate(orientation, result_orientations, ratio, result_orientations);
    }
   }
  }

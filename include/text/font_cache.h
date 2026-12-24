@@ -9,7 +9,7 @@ void font_cache_delete();
 struct s_font_cache_thread_state;
 
 extern "C" s_font_cache_thread_state *font_cache_lock(s_font_cache_thread_state *state);
-extern "C" void font_cache_initialize_pixels(void);
+extern "C" void font_cache_new(void);
 extern "C" void font_cache_initialize(void);
 extern "C" bool font_cache_open_file(bool block);
 extern "C" void font_cache_close_file(void);

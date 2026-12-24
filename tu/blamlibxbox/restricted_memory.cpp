@@ -132,9 +132,9 @@ bool c_restricted_memory::mirror_contents()
                 if (copy_size < m_reserved_size || copy_size > m_subsection_size)
                     copy_size = m_subsection_size;
             }
-            restricted_memory_copy(m_mirrors[mirror_index].section->m_address, m_primary_section->m_address, copy_size);
+            restricted_memory_copy_data_between_sections(m_mirrors[mirror_index].section->m_address, m_primary_section->m_address, copy_size);
 #else
-            restricted_memory_copy(m_mirrors[mirror_index].section->m_address, m_primary_section->m_address, m_subsection_size);
+            restricted_memory_copy_data_between_sections(m_mirrors[mirror_index].section->m_address, m_primary_section->m_address, m_subsection_size);
 #endif
             writable = (unsigned char *)m_mirrors[mirror_index].section->m_address;
             for (unsigned long member_index = 0; member_index < m_registered_member_count; member_index++) {
@@ -243,8 +243,8 @@ void restricted_region_unlock_primary(long index)
     region->clear_user_addresses_internal();
     region->m_primary_section->unlock();
 }
-// @address 0x1523a8 restricted_memory_copy
-extern "C" void *restricted_memory_copy(void *destination, const void *source, unsigned int size)
+// @address 0x1523a8 restricted_memory_copy_data_between_sections
+extern "C" void *restricted_memory_copy_data_between_sections(void *destination, const void *source, unsigned int size)
 {
     unsigned int offset = (0 - address_from_pointer(destination)) & 127;
     char *dest = (char *)destination;

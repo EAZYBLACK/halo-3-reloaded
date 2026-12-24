@@ -1,7 +1,7 @@
 // blamlibxbox/tag_resource_cache_external_access_x.obj: from the records 0x21d1c8
 // @compiler xdk5632
 // @flags /TP /O2 /Oc /noGL
-// @address 0x22dd10 tag_resource_cache_external_access_track_resource
+// @address 0x22dd10 tag_resource_cache_new_setup_bulk_tracked_resources
 #include <stddef.h>
 #include <stdlib.h>
 #include "cache/tag_resource_cache_address_cache.h"
@@ -40,7 +40,7 @@ static __forceinline void tag_resource_cache_external_access_add_page_reference(
     cache->m_inverse_page_table.m_resource_handle_storage[slot->m_first_resource_handle_index + slot->m_used_resource_handle_count] = handle;
     ++slot->m_used_resource_handle_count;
 }
-extern "C" void tag_resource_cache_external_access_track_resource(c_tag_resource_cache_new *cache, long resource)
+extern "C" void tag_resource_cache_new_setup_bulk_tracked_resources(c_tag_resource_cache_new *cache, long resource)
 {
     c_tag_resource_cache_controller *controller = &cache->m_controller;
     long handle = tag_resource_cache_external_access_make_internal_handle(resource, false);

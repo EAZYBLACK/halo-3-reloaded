@@ -496,8 +496,8 @@ static __forceinline short giants_game_difficulty_level_get(void)
 }
 
 // 0x35f948: the giant's variant scale: by difficulty while its state is 2, or its mixing board slider's move while it is 3
-// @address 0x375828 giant_update_variant_scale
-extern "C" void giant_update_variant_scale(long object_index)
+// @address 0x375828 giant_set_buckle_desire
+extern "C" void giant_set_buckle_desire(long object_index)
 {
     s_giant_datum *giant = OBJECT_GET(object_index, s_giant_datum, 0x2000);
     bool active = (unsigned char)giant_waiting_to_buckle_or_buckling(object_index) && giant->buckling_type == 0;

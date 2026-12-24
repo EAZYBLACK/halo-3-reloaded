@@ -245,7 +245,7 @@ void c_bitstream::write_axes(const char *name, const real_vector3d *forward, con
         unsigned long quantization = quantize_unit_vector3d(up);
         write_bool("up-is-global-up3d", false);
         write_integer("up-quantization", quantization, 19);
-        bitstream_decode_unit_vector(quantization, &quantized_up);
+        bitstream_read_unit_vector(quantization, &quantized_up);
     }
     long encoded = quantize_real(axes_to_angle_internal(forward, &quantized_up), -k_bitstream_pi, k_bitstream_pi, 8, true, false);
     write_integer("forward-angle", encoded, 8);
@@ -347,7 +347,7 @@ void c_bitstream::read_axes(const char *name, real_vector3d *forward, real_vecto
     else
     {
         unsigned long quantized_up = read_value_internal(19);
-        bitstream_decode_unit_vector(quantized_up, up);
+        bitstream_read_unit_vector(quantized_up, up);
     }
     float angle = dequantize_real(read_integer("forward-angle", 8), -k_bitstream_pi, k_bitstream_pi, 8, true);
     angle_to_axes_internal(up, angle, forward);
@@ -707,7 +707,7 @@ extern "C" bool bitstream_has_data(c_bitstream *stream)
     return stream->m_data_size_bytes != -1;
 }
 
-// 0x2afb18: the encoding bitstream_decode_unit_vector decodes: the face of the cube the vector points through, then its two other
+// 0x2afb18: the encoding bitstream_read_unit_vector decodes: the face of the cube the vector points through, then its two other
 // components on that face, 8 bits each
 // @address 0x2c53f0 quantize_unit_vector3d
 long quantize_unit_vector3d(const real_vector3d *vector)
@@ -761,8 +761,8 @@ long quantize_unit_vector3d(const real_vector3d *vector)
 }
 
 static __forceinline void bitstream_copy_vector3d(real_vector3d *dst, const real_vector3d *src) { *dst = *src; }
-// @address 0x2c54f0 ?bitstream_decode_unit_vector@@YAXJPATreal_vector3d@@@Z
-void bitstream_decode_unit_vector(long quantization, real_vector3d *vector)
+// @address 0x2c54f0 ?bitstream_read_unit_vector@@YAXJPATreal_vector3d@@@Z
+void bitstream_read_unit_vector(long quantization, real_vector3d *vector)
 {
   float a = dequantize_real((quantization >> 3) & 255, -1.0f, 1.0f, 8, true);
   float b = dequantize_real((quantization >> 11) & 255, -1.0f, 1.0f, 8, true);

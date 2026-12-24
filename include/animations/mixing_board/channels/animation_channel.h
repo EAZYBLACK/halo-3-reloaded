@@ -7,7 +7,7 @@ union real_vector3d;
 
 extern "C" bool animation_channel_get_blended_animation_data(const c_animation_channel *channel, long index, c_animation_data *out_data);
 extern "C" void animation_channel_compute_base_weight(short *output, const c_animation_channel *input);
-extern "C" bool animation_channel_update_blend_from_velocity(
+extern "C" bool animation_channel_update_analog_blend_from_velocity(
     c_animation_channel *channel,
     const real_vector3d *velocity,
     float blend_ratio,

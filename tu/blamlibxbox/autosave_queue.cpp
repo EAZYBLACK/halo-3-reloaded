@@ -538,8 +538,8 @@ extern "C" long autosave_queue_clear_entries(s_autosave_queue *queue)
 }
 
 // 0x222338
-// @address 0x232e80 ?autosave_queue_save_current_game_variant_to_queue@@YAJPAUs_autosave_queue@@W4e_controller_index@@@Z
-long autosave_queue_save_current_game_variant_to_queue(struct s_autosave_queue * queue, enum e_controller_index item_index)
+// @address 0x232e80 ?screenshots_handler_begin_screenshot_load@@YAJPAUs_autosave_queue@@W4e_controller_index@@@Z
+long screenshots_handler_begin_screenshot_load(struct s_autosave_queue * queue, enum e_controller_index item_index)
 {
     long result = 0;
     if (!queue->busy) {
@@ -906,7 +906,7 @@ extern "C" bool saved_game_files_filename_match(long category, const s_file_refe
 // @address 0x238fa0 autosave_queue_enumerator_start
 extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long category)
 {
-    async_block_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
     if (network_session_interface_has_gamestate_bonus())
     {
         s_autosave_queue_async_task task;
@@ -926,7 +926,7 @@ extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long 
 s_async_state::~s_async_state()
 {
     queue.cancel.set(1);
-    async_block_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
 }
 
 // @address 0x508970 ?initialize@c_gui_saved_film_subitem_datasource@@UAA_NJ@Z
@@ -943,7 +943,7 @@ void c_gui_saved_film_subitem_datasource::dispose()
 {
     s_saved_game_queue *queue = &async.queue;
     queue->cancel.set(1);
-    async_block_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
 }
 
 static __forceinline bool autosave_queue_find_saved_game_variants(s_saved_game_queue_item *items, long maximum_count, long *out_count)
@@ -954,8 +954,8 @@ static __forceinline bool autosave_queue_find_saved_game_variants(s_saved_game_q
     return result;
 }
 
-// @address 0x239870 saved_game_save_current_variant
-extern "C" void saved_game_save_current_variant(void)
+// @address 0x239870 autosave_queue_save_current_game_variant_to_queue
+extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
 {
     long count;
     game_options *options = &tls_game_globals()->options;
@@ -1148,7 +1148,7 @@ extern "C" void delete_incomplete_files()
     if (game->options.game_mode == 2 && (unsigned char)game_engine_sandbox_is_active() == 0)
     {
         saved_game_purge_old_files(0);
-        saved_game_save_current_variant();
+        autosave_queue_save_current_game_variant_to_queue();
         saved_game_files_write_map_autosave(saved_game_purge_old_files(1));
     }
 }
@@ -1210,6 +1210,6 @@ extern "C" bool enumerate_synchronously(
     }
 
     queue.cancel.set(1);
-    async_block_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
     return true;
 }

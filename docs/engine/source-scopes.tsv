@@ -50,7 +50,7 @@ tu/ailibxbox/ai_sector_structures.cpp	19	c_sector_ref::valid	Sector reference va
 tu/ailibxbox/ai_vehicles.cpp	344	actor_handle_vehicle_detach	Detaching actors from vehicles
 tu/ailibxbox/behavior.cpp	2391	behavior_kamikaze_deactivate	Kamikaze behaviour exit
 tu/ailibxbox/behavior_misc.cpp	277	behavior_blind_panic_activate	Panic behaviour
-tu/ailibxbox/character_definitions.cpp	402	actor_update_emotion	Actor emotion update
+tu/ailibxbox/character_definitions.cpp	402	actor_emotion_update	Actor emotion update
 tu/ailibxbox/cl_engine.cpp	841	cs_actor_execute_command_script	Running actor command scripts
 tu/ailibxbox/clump.cpp	698	clump_update_player_distance	Group distance to player
 tu/ailibxbox/combat_range.cpp	74	combat_range_get_actor_weapon_bounds	Weapon engagement range
@@ -105,7 +105,7 @@ tu/blamlibxbox/autosave_queue.cpp	753	autosave_queue_update	Autosave queue
 tu/blamlibxbox/auxilary_channel.cpp	32	c_auxilary_channel::get_playback_ratio	Auxiliary animation playback
 tu/blamlibxbox/bink_playback.cpp	612	bink_playback_get_movie_path	Movie path selection
 tu/blamlibxbox/bitmap_group.cpp	234	bitmap_group_get_bitmap_from_sequence	Bitmap sequence lookup
-tu/blamlibxbox/bitmap_group_xenon_interop.cpp	50	initialize_xenon_texture_header_internal	Console texture header setup
+tu/blamlibxbox/bitmap_group_xenon_interop.cpp	50	bitmap_xenon_texture_build_header	Console texture header setup
 tu/blamlibxbox/bitmap_xenon.cpp	36	bitmap_group_2d_get_real_pixel	Reading texture pixels
 tu/blamlibxbox/bitmap_xenon_cache_builder.cpp	120	bitmap_2d_xenon_get_real_pixel	Reading tiled bitmap pixels
 tu/blamlibxbox/bitmaps.cpp	96	bitmap_2d_initialize	2D bitmap setup
@@ -116,7 +116,7 @@ tu/blamlibxbox/bsp3d.cpp	21	bsp3d_test_point	3D partition point tests
 tu/blamlibxbox/byte_swapping.cpp	18	byte_swap_element	Byte order conversion
 tu/blamlibxbox/c_storage_device.cpp	131	c_storage_device::get_device_data	Storage device data
 tu/blamlibxbox/cache_file_bulk_reader.cpp	705	cache_file_bulk_reader_update_hash	Bulk cache integrity tracking
-tu/blamlibxbox/cache_file_tag_resource_runtime.cpp	2192	cache_file_tag_resource_runtime_initialize	Runtime resource setup
+tu/blamlibxbox/cache_file_tag_resource_runtime.cpp	2192	cache_file_tag_resource_runtime_manager_initialize	Runtime resource setup
 tu/blamlibxbox/cache_files.cpp	377	tag_group_get_ancestor_depth	Tag group hierarchy
 tu/blamlibxbox/cache_files_windows.cpp	995	cache_files_windows_initialize	Windows cache initialisation
 tu/blamlibxbox/camera.cpp	24	camera_responding_gate	Camera response gate
@@ -170,7 +170,7 @@ tu/blamlibxbox/files_windows.cpp	496	file_location_get_full_path	File path resol
 tu/blamlibxbox/first_person_camera.cpp	214	c_first_person_camera::update	First person camera movement
 tu/blamlibxbox/flying_camera.cpp	123	c_flying_camera::get_type	Flying camera type
 tu/blamlibxbox/following_camera.cpp	352	c_following_camera::update	Follow camera update
-tu/blamlibxbox/font_cache.cpp	189	font_cache_initialize_pixels	Font pixel cache
+tu/blamlibxbox/font_cache.cpp	189	font_cache_new	Font pixel cache
 tu/blamlibxbox/font_group.cpp	112	font_group_get_package_name	Font package selection
 tu/blamlibxbox/function_definitions.cpp	411	c_linear_key_function::evaluate	Linear key evaluation
 tu/blamlibxbox/game.cpp	898	game_initialize_for_new_map	Map initialisation
@@ -295,8 +295,8 @@ tu/blamlibxbox/observer_director.cpp	601	c_observer_director::update	Spectator v
 tu/blamlibxbox/orbiting_camera.cpp	83	c_orbiting_camera::update	Orbit camera
 tu/blamlibxbox/particle.cpp	353	particle_spawn_material_effect	Particle impacts
 tu/blamlibxbox/particle_definitions.cpp	56	particle_emitter_render	Emitter rendering
-tu/blamlibxbox/particle_emitter.cpp	688	particle_emitter_update_particles	Particle simulation
-tu/blamlibxbox/particle_location.cpp	112	particle_location_update	Particle location
+tu/blamlibxbox/particle_emitter.cpp	688	particle_emitter_frame_advance	Particle simulation
+tu/blamlibxbox/particle_location.cpp	112	particle_location_pulse	Particle location
 tu/blamlibxbox/particle_movement_definitions.cpp	85	animation_fullframe_get_scale	Particle animation scale
 tu/blamlibxbox/particle_states.cpp	140	particle_state_list_get_state_values	Particle state lookup
 tu/blamlibxbox/particle_system.cpp	171	c_particle_system::create	Particle system creation
@@ -317,7 +317,7 @@ tu/blamlibxbox/profiler_stopwatch.cpp	38	c_stop_watch::get_current_delta	Stopwat
 tu/blamlibxbox/progress.cpp	54	progress_update_with_description	Progress text
 tu/blamlibxbox/random_math.cpp	1105	random_math_initialize_internal	Random state setup
 tu/blamlibxbox/read_write_lock.cpp	28	c_read_write_lock::write_lock	Writer lock
-tu/blamlibxbox/real_math.cpp	1709	particle_emitter_compute_matrix	Emitter matrix
+tu/blamlibxbox/real_math.cpp	1709	particle_emitter_calc_matrix	Emitter matrix
 tu/blamlibxbox/recorded_animation_initialize.cpp	46	recorded_animation_initialize_unit_control	Recorded unit control
 tu/blamlibxbox/recorded_animation_playback.cpp	55	apply_secondary_weapon_index	Secondary weapon playback
 tu/blamlibxbox/recorded_animation_playback_v1.cpp	38	apply_secondary_weapon_index	Earlier secondary weapon playback
@@ -358,7 +358,7 @@ tu/blamlibxbox/sound_manager_platform_playback.cpp	28	game_sound_get_platform_pl
 tu/blamlibxbox/sound_math.cpp	57	calculate_simple_distance_attenuation	Distance attenuation
 tu/blamlibxbox/sound_playback_controller.cpp	222	sound_playback_controllers_initialize	Audio playback controllers
 tu/blamlibxbox/sound_scenery.cpp	17	sound_scenery_place	Sound scenery placement
-tu/blamlibxbox/sound_xaudio_xenon.cpp	961	sound_xaudio_xenon_initialize	Console audio initialisation
+tu/blamlibxbox/sound_xaudio_xenon.cpp	961	platform_sound_initialize	Console audio initialisation
 tu/blamlibxbox/sound_xaudio_xenon_3d_voice.cpp	176	c_xaudio_voice_speaker_datum::get_platform_output	Speaker routing
 tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp	120	c_sound_xaudio_xenon_mix_master::source_update_properties	Master mix properties
 tu/blamlibxbox/sound_xaudio_xenon_packet_controller_default.cpp	12	c_platform_source_packet_controller_default::acquire_packet	Audio source packets
@@ -378,7 +378,7 @@ tu/blamlibxbox/tag_resource_cache_access_cache.cpp	25	get_unaligned_size	Allocat
 tu/blamlibxbox/tag_resource_cache_address_cache.cpp	77	c_tag_resource_address_cache::initialize_resource_address	Resource address setup
 tu/blamlibxbox/tag_resource_cache_control.cpp	616	c_tag_resource_cache_controller::all_pages_loaded	Resource page readiness
 tu/blamlibxbox/tag_resource_cache_external_access.cpp	954	s_tag_resource_cache_external_access_handle::add_value	External cache access
-tu/blamlibxbox/tag_resource_cache_external_access_x.cpp	43	tag_resource_cache_external_access_track_resource	Tracking external resources
+tu/blamlibxbox/tag_resource_cache_external_access_x.cpp	43	tag_resource_cache_new_setup_bulk_tracked_resources	Tracking external resources
 tu/blamlibxbox/tag_resource_cache_paging.cpp	1472	tag_resource_cache_paging_decoder_get_byte	Reading compressed page bytes
 tu/blamlibxbox/tag_resource_cache_thread_lock.cpp	159	c_tag_resource_cache_thread_lock_lock_freeish::initialize_for_new_map	Cache lock setup
 tu/blamlibxbox/tag_resource_internals.cpp	50	tag_resource_fixup_cache_data_references	Resource reference fixups
@@ -404,10 +404,10 @@ tu/blamlibxbox/water_physics.cpp	107	water_physics_get_depth_at_point	Water dept
 tu/blamlibxbox/wind.cpp	19	wind_interpolate_vector	Wind interpolation
 tu/blamlibxbox/wind_definitions.cpp	22	s_wind_definition::update	Wind updates
 tu/blamlibxbox/xaudio_output_ring_buffer.cpp	20	c_xaudio_output_ring_buffer::initialize	Output audio buffering
-tu/blamlibxbox/xbox_minidump.cpp	10	xbox_minidump_get_file_reference	Crash file reference
+tu/blamlibxbox/xbox_minidump.cpp	10	upload_minidump_start	Crash file reference
 tu/blamlibxbox/xbox_sound_cache.cpp	85	_sound_cache_sound_request	Sound cache requests
 tu/blamlibxbox/xenon_minidump.cpp	35	xenon_minidump_get_geometry_data	Console crash geometry
-tu/blamlibxbox/xenon_minidump_endian.cpp	84	xenon_minidump_endian_swap_thread	Crash thread byte order
+tu/blamlibxbox/xenon_minidump_endian.cpp	84	change_thread_struct_endianness	Crash thread byte order
 tu/blamlibxbox/xml_parser.cpp	17	xml_get_string_attribute	XML string attributes
 tu/d3d9/initialize.cpp	9	d3d9_set_device_flag	Graphics device flags
 tu/d3d9/query.cpp	7	d3d_device_issue_occlusion_query	Occlusion query submission
@@ -421,7 +421,7 @@ tu/graphicslibxbox/common_gpu.cpp	11	common_gpu_vertex_buffer_set_address	Vertex
 tu/graphicslibxbox/contrail_gpu.cpp	401	contrail_gpu_initialize_targets	Contrail targets
 tu/graphicslibxbox/cubemap_sample.cpp	127	c_dynamic_cubemap_sample::get_cluster_cubemap_index	Cluster reflection maps
 tu/graphicslibxbox/depth_of_field.cpp	88	s_depth_of_field::initialize	Depth of field setup
-tu/graphicslibxbox/light_volume_gpu.cpp	241	light_volume_gpu_initialize	Light volume buffers
+tu/graphicslibxbox/light_volume_gpu.cpp	241	light_volume_gpu_initialize_for_game	Light volume buffers
 tu/graphicslibxbox/lighting_interface.cpp	246	lighting_interface_get_default_sky_lightprobe	Visible sky lighting
 tu/graphicslibxbox/particle_block.cpp	1032	particle_block_update_entry_bounds	Particle bounds
 tu/graphicslibxbox/rasterizer_LUT_control.cpp	65	c_rasterizer_LUT_control::compute_LUT	Colour lookup table
@@ -433,7 +433,7 @@ tu/graphicslibxbox/rasterizer_geometry.cpp	91	render_geometry_get_index_buffer	M
 tu/graphicslibxbox/rasterizer_globals.cpp	38	rasterizer_globals_initialize	Renderer globals
 tu/graphicslibxbox/rasterizer_hue_saturation.cpp	76	build_hue_matrix	Hue adjustment
 tu/graphicslibxbox/rasterizer_implicit_geometry.cpp	316	initialize_circle_strip	Circle strip construction
-tu/graphicslibxbox/rasterizer_main.cpp	394	rasterizer_main_render_thread	Render thread entry
+tu/graphicslibxbox/rasterizer_main.cpp	394	render_thread_loop	Render thread entry
 tu/graphicslibxbox/rasterizer_occlusion_queries.cpp	178	rasterizer_occlusion_initialize	Occlusion query setup
 tu/graphicslibxbox/rasterizer_render_targets.cpp	810	c_render_surface_group::create	Render surface creation
 tu/graphicslibxbox/rasterizer_resource_definitions.cpp	341	rasterizer_get_declaration_size	Vertex declaration size
@@ -463,7 +463,7 @@ tu/graphicslibxbox/render_texture_camera_view.cpp	333	c_texture_camera_view::ren
 tu/graphicslibxbox/render_transparents.cpp	33	render_transparents_test_sort_order	Transparency sorting
 tu/graphicslibxbox/render_view.cpp	289	render_view_reset_camera_fx	Resetting camera effects
 tu/graphicslibxbox/render_visibility.cpp	28	render_visibility_build_projection	Visibility projection
-tu/graphicslibxbox/render_visibility_collection.cpp	292	render_visibility_update_object	Object visibility updates
+tu/graphicslibxbox/render_visibility_collection.cpp	292	visibility_render_objects_get_model_info	Object visibility updates
 tu/graphicslibxbox/render_water.cpp	1351	c_water_renderer::render_water_part	Water surface drawing
 tu/graphicslibxbox/screen_postprocess_xenon.cpp	139	calculate_taps_from_kernel	Postprocessing filter taps
 tu/hkbase/hkArray.cpp	23	phys_array_util::grow_array_storage	Growing physics arrays
@@ -722,7 +722,7 @@ tu/interfacelibxbox/chud_globals_definitions.cpp	15	chud_globals_definition_get_
 tu/interfacelibxbox/chud_messaging.cpp	321	chud_messaging_special_load	HUD messages
 tu/interfacelibxbox/chud_motion_sensor.cpp	545	c_chud_motion_sensor::build_new_history	Motion sensor history
 tu/interfacelibxbox/chud_navpoints.cpp	224	chud_build_text_geometry	Navigation marker text
-tu/interfacelibxbox/closed_caption.cpp	30	closed_caption_get_line_height	Caption line height
+tu/interfacelibxbox/closed_caption.cpp	30	draw_string_get_line_height	Caption line height
 tu/interfacelibxbox/first_person_weapons.cpp	454	first_person_weapon_start_interpolation	First person weapon interpolation
 tu/interfacelibxbox/gui_animation.cpp	60	gui_real_rectangle2d::transform_real_point3d	UI animation transforms
 tu/interfacelibxbox/gui_custom_bitmap_storage.cpp	165	gui_custom_bitmap_storage_get_manager	Custom bitmap storage
@@ -844,7 +844,7 @@ tu/networkinglibxbox/logic_managed_user.cpp	87	managed_user_set_property	Managed
 tu/networkinglibxbox/logic_matchmaking_composition.cpp	663	network_session_build_matchmaking_composition	Matchmaking party composition
 tu/networkinglibxbox/logic_matchmaking_desirability.cpp	44	network_matchmaking_build_allowed_skill_range	Allowed skill range
 tu/networkinglibxbox/logic_matchmaking_seeker.cpp	761	c_matchmaking_seeker::update	Match search progress
-tu/networkinglibxbox/logic_qos_reply_manager.cpp	168	qos_reply_encode_status	Encoding connection quality status
+tu/networkinglibxbox/logic_qos_reply_manager.cpp	168	session_qos_reply_manager_get_qos_reply_block	Encoding connection quality status
 tu/networkinglibxbox/logic_recruiting_seeker.cpp	81	c_recruiting_seeker::update_session_search	Recruiting search updates
 tu/networkinglibxbox/logic_session_tracker.cpp	233	c_session_tracker::update	Tracking sessions
 tu/networkinglibxbox/network_arbitration.cpp	32	network_arbitration_initiate	Starting arbitration
@@ -891,8 +891,8 @@ tu/networkinglibxbox/network_session_message.cpp	459	c_network_session::handle_e
 tu/networkinglibxbox/network_session_parameter_types.cpp	146	network_session_parameter_types_register	Parameter type registration
 tu/networkinglibxbox/network_session_parameters.cpp	1000	c_network_session_parameters::update	Session parameter updates
 tu/networkinglibxbox/network_session_parameters_base.cpp	29	c_network_session_parameter_base::change_request_allowed	Change request permissions
-tu/networkinglibxbox/network_session_parameters_chunked.cpp	9	network_session_encode_chunked	Chunked session parameters
-tu/networkinglibxbox/network_session_parameters_film.cpp	24	saved_film_decode	Film parameter decoding
+tu/networkinglibxbox/network_session_parameters_chunked.cpp	9	network_session_parameters_chunked_update_encode	Chunked session parameters
+tu/networkinglibxbox/network_session_parameters_film.cpp	24	saved_film_decode_function	Film parameter decoding
 tu/networkinglibxbox/network_session_parameters_game.cpp	381	privacy_mode_encode_function	Privacy settings
 tu/networkinglibxbox/network_session_parameters_map_variant.cpp	55	c_network_session_parameter_map_variant::encode_update	Map variant updates
 tu/networkinglibxbox/network_session_parameters_matchmaking.cpp	552	matchmaking_messaging_encode_function	Matchmaking messages

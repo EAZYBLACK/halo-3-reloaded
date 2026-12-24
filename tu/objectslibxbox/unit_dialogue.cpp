@@ -243,7 +243,7 @@ bool unit_scream(long unit_index, short scream_type, short vocalization, short s
 
 static inline void unit_dialogue_ai_notify_internal(long unit_index, unit_dialogue_speech_item item, unit_dialogue_information_packet *information)
 {
-    ai_dialogue_notify_vocalization(unit_index, item.vocalization, item.vocalization_record_index, (char *)information);
+    ai_dialogue_notify(unit_index, item.vocalization, item.vocalization_record_index, (char *)information);
 }
 
 // match: 0xe9488: without this second by-value inline level every object fetch swaps its base and index registers.

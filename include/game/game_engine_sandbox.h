@@ -16,7 +16,7 @@ extern "C" void game_engine_sandbox_toggle_player_mode(unsigned long player_inde
 extern "C" bool game_engine_sandbox_is_active(void);
 extern "C" bool game_engine_sandbox_spawn_monitor_for_player(long player_index);
 extern "C" int game_engine_sandbox_get_player_chief_biped_unit_index(int p0);
-extern "C" void game_engine_sandbox_spawn_object_for_player(long definition_index, long player_index, const real_point3d *point);
+extern "C" void game_engine_sandbox_set_object_definition_index(long definition_index, long player_index, const real_point3d *point);
 
 class c_game_engine;
 class c_game_engine_sandbox_variant;
@@ -38,7 +38,7 @@ extern "C" float game_engine_sandbox_get_object_radius(unsigned long object_inde
 void sandbox_update_object_position(bool update, long object_index, union real_point3d const * origin,
 	union real_vector3d const * forward, union real_vector3d const * up);
 extern "C" void start_tracking_object(int p0);
-extern "C" void game_engine_sandbox_adjust_quota_counts(int quota_index, int delta);
+extern "C" void game_engine_sandbox_recalculate_budget_for_newly_placed_object(int quota_index, int delta);
 extern "C" void game_engine_sandbox_variant_properties_change_enqueue(long player_index, long variant_object_index, const int *properties);
 extern "C" void game_engine_sandbox_update_variant_objects_for_engine(c_map_variant *map_variant);
 extern "C" void game_engine_sandbox_request_object_move(long object_index, float time);

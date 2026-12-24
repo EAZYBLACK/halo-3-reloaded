@@ -314,7 +314,7 @@ void main_game_configure_map_memory(const game_options *options)
                 if (k_main_game_map_memory_callbacks[index].dispose)
                     k_main_game_map_memory_callbacks[index].dispose();
             }
-            physical_memory_pop_stage(4);
+            physical_memory_stage_pop(4);
             main_game_globals.map_memory_configuration = 0;
         }
         if (stage > 0)
@@ -668,12 +668,12 @@ void main_game_unload_and_prepare_for_next_game(const game_options *options)
         main_game_globals.status = 4;
         csstrnzcpy(main_game_globals.scenario_path, "", sizeof(main_game_globals.scenario_path));
         main_game_reset_scenario_globals();
-        physical_memory_pop_stage(5);
+        physical_memory_stage_pop(5);
         main_game_globals.status = 0;
         break;
     case 6:
-        physical_memory_pop_stage(5);
-        physical_memory_pop_stage(4);
+        physical_memory_stage_pop(5);
+        physical_memory_stage_pop(4);
         main_game_globals.status = 0;
         break;
     default:
@@ -905,7 +905,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
     else {
         phase = main_load_map_with_insertion_point(-1, path, 2);
         if (load_status == 0 || load_status == 1) {
-            physical_memory_pop_stage(5);
+            physical_memory_stage_pop(5);
             main_game_globals.status = 0;
             main_game_unload_and_prepare_for_next_game(options);
         }
@@ -951,7 +951,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
                 main_game_internal_close_caches();
                 main_game_reset_scenario_globals();
             }
-            physical_memory_pop_stage(5);
+            physical_memory_stage_pop(5);
             main_game_globals.status = 0;
         }
     }

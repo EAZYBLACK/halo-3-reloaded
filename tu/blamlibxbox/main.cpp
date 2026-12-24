@@ -44,7 +44,7 @@
 #include "shell/shell.h"
 #include "game/game_types.h"
 #include "game/game_globals_storage.h"
-// @address 0x1f4b78 main_crash_set_user_input
+// @address 0x1f4b78 crash_user_input_upload_now
 // @address 0x90278 ?publish_waiting_gamestate@@YAXXZ
 // @address 0x1a2178 ?unlock_resources_and_resume_render_thread@@YAXK@Z
 // @address 0x1b8348 ?main_thread_combine_timing_data@@YAXPAX@Z
@@ -606,7 +606,7 @@ extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, 
         if (globals->m_incremental_publishing) {
             c_wrapped_flags flags;
             flags.set_bits(collector.m_demanded_resources, 0xffff);
-            main_render_process_demanded_resources((s_tag_resource_paging_controller *)controller, &flags, control_interface,
+            tag_resource_cache_controller_demand_resource_list((s_tag_resource_paging_controller *)controller, &flags, control_interface,
                 &globals->m_page_io_listener_owner, &active);
         }
         index++;
@@ -902,7 +902,7 @@ extern "C" void main_render_blank_frame(const wchar_t *message)
 {
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1448));
     c_rasterizer::begin_frame();
-    rasterizer_set_default_render_targets();
+    rasterizer_setup_targets_simple();
     main_render_status_message(L"");
     main_time_throttle(0);
     c_rasterizer::end_frame();
@@ -1165,7 +1165,7 @@ unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture
     {
         *(unsigned char *)movie_path = 0;
         ((c_static_string<256> *)movie_path)->print("d:\\bink\\%s_%d.bik", "intro", 60);
-        bink_playback_play_movie((char *)movie_path, -1, ((((unsigned char)use_alpha_texture != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
+        bink_playback_start((char *)movie_path, -1, ((((unsigned char)use_alpha_texture != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
         result = true;
         main_globals.startup_sequence = 0;
     }
@@ -1550,7 +1550,7 @@ extern "C" int write_crash_text_buffer_to_disk()
     return success;
 }
 
-extern "C" void main_crash_set_user_input(const char *source, long size)
+extern "C" void crash_user_input_upload_now(const char *source, long size)
 {
     char *destination = g_main_crash_report_globals.buffer;
     strncpy(destination, source, size);
@@ -2635,10 +2635,10 @@ static __forceinline void main_render_purge_pending_messages_inline()
 
 static __forceinline void main_physical_memory_resize_region_dispose()
 {
-    physical_memory_pop_stage(3);
+    physical_memory_stage_pop(3);
     if (g_physical_memory_globals.listener)
         g_physical_memory_globals.listener->dispose_resize_buffer(physical_memory_current_stage_buffer());
-    physical_memory_pop_stage(2);
+    physical_memory_stage_pop(2);
 }
 
 static __forceinline void main_game_dispose()
@@ -2732,7 +2732,7 @@ void main_loop_enter()
     // TU2 (12070): draws one frame of the user interface over black before the render threads start.
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1192);
     c_rasterizer::begin_frame();
-    rasterizer_set_default_render_targets();
+    rasterizer_setup_targets_simple();
     main_render_first_frame();
     main_time_throttle(0);
     c_rasterizer::end_frame();
@@ -2952,7 +2952,7 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_resources);
 #endif
-    tag_resource_update(g_geometry_globals.manager);
+    cache_file_tag_resource_runtime_manager_idle(g_geometry_globals.manager);
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_other);
 #endif
@@ -3292,7 +3292,7 @@ extern "C" void main_render_loading_frame()
     }
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1387);
     c_rasterizer::begin_frame();
-    rasterizer_set_default_render_targets();
+    rasterizer_setup_targets_simple();
     if (mode == 8) {
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
@@ -3432,7 +3432,7 @@ void main_loop_process_global_state_changes()
         main_update_scenario_bits();
     if (main_globals.save_map != 0)
     {
-        chud_messaging_special_save(false);
+        chud_messaging_special_autosave(false);
         if (game_in_progress_inline())
         {
             game_state_set_checkpoint_autosave_armed(main_globals.save_map_and_exit == 0);
@@ -3460,7 +3460,7 @@ void main_loop_process_global_state_changes()
     {
         main_globals.ui_saving_files = false;
         if (game_in_progress_inline())
-            chud_messaging_special_progress(false);
+            chud_messaging_special_saving(false);
     }
     if (main_globals.reload_active_zone_set != 0)
         main_globals.reload_active_zone_set = 0;
@@ -3490,7 +3490,7 @@ static __forceinline bool main_write_minidump_modules(s_main_block_writer *write
     bool result = false;
     if (writer->device->is_valid() && writer->source != NULL)
     {
-        result = minidump_writer_write_module_list((s_minidump_writer *)writer);
+        result = minidump_writer_write_module_list_loaded((s_minidump_writer *)writer);
         result = result && minidump_writer_write_module_list_names((s_minidump_writer *)writer);
     }
     return result;
@@ -3517,8 +3517,8 @@ static __forceinline void main_report_minidump_progress(s_main_block_writer *wri
         writer->progress(percent);
 }
 
-// @address 0x2bcac8 main_write_minidump_streams
-extern "C" bool main_write_minidump_streams(s_main_block_writer *writer)
+// @address 0x2bcac8 minidump_writer_write_internal
+extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->source != NULL)
@@ -3536,8 +3536,8 @@ extern "C" bool main_write_minidump_streams(s_main_block_writer *writer)
                 success = success && minidump_writer_write_thread_list_stream((s_minidump_writer *)writer);
                 success = success && main_write_minidump_modules(writer);
                 success = success && minidump_writer_write_exception_stream((s_minidump_writer *)writer);
-                success = success && minidump_writer_write_version_block((s_minidump_writer *)writer);
-                success = success && (unsigned char)minidump_writer_write_memory_list((s_minidump_writer *)writer);
+                success = success && minidump_writer_write_misc_info_stream((s_minidump_writer *)writer);
+                success = success && (unsigned char)minidump_writer_write_memory_stream((s_minidump_writer *)writer);
                 success = success && writer->device->seek(32);
                 success = success && main_write_minidump_directory(writer);
                 writer->source->minidump_end();
@@ -3576,7 +3576,7 @@ extern "C" bool main_write_minidump_file(s_main_block_writer *writer, const char
         writer->device->open(path);
         if (writer->device->is_valid()) {
             writer->context = *context;
-            bool opened = main_write_minidump_streams(writer);
+            bool opened = minidump_writer_write_internal(writer);
             bool finished = writer->device->close();
             result = opened && finished;
         }
@@ -3877,7 +3877,7 @@ extern "C" void main_halt_and_catch_fire(void)
         c_static_string<256> user_description;
 
         main_set_idle_recursion(true);
-        synchronization_leave_registered_sections();
+        release_locks_safe_for_crash_release();
         crash_report_folder_create_if_not_present();
         GetTickCount();
         upload_complete = false;
@@ -3935,7 +3935,7 @@ extern "C" void main_halt_and_catch_fire(void)
                 {
                     c_static_string<256> crash_fast("crash fast");
                     keyboard_active = false;
-                    main_crash_set_user_input(crash_fast.get_string(), crash_fast.length() + 1);
+                    crash_user_input_upload_now(crash_fast.get_string(), crash_fast.length() + 1);
                 }
                 else if (overlapped.InternalLow != 997)
                 {
@@ -3946,7 +3946,7 @@ extern "C" void main_halt_and_catch_fire(void)
                         char ascii_result[256];
                         wchar_string_to_ascii_string(keyboard_result, ascii_result, sizeof(ascii_result), &length);
                         if (length > 1)
-                            main_crash_set_user_input(ascii_result, length);
+                            crash_user_input_upload_now(ascii_result, length);
                     }
                 }
             }
@@ -3978,7 +3978,7 @@ extern "C" void main_halt_and_catch_fire(void)
             Sleep(0);
             unlock_resources_and_resume_render_thread(lock);
         }
-        main_crash_set_user_input(user_description.get_string(), user_description.length() + 1);
+        crash_user_input_upload_now(user_description.get_string(), user_description.length() + 1);
     }
 
     if (!g_main_halt_exit_spin_disabled)
@@ -4045,9 +4045,9 @@ static __forceinline void main_exception_screenshot(bool release_sections)
 {
     c_main_crash_report_path crash_report_path;
     if (release_sections)
-        synchronization_leave_registered_sections();
+        release_locks_safe_for_crash_release();
     main_exception_build_screenshot_path(&crash_report_path);
-    rasterizer_save_screenshot(crash_report_path.m_path.m_string, true);
+    rasterizer_dump_display_to_dds(crash_report_path.m_path.m_string, true);
 }
 
 // @address 0x151f10 exceptions_update
@@ -4067,7 +4067,7 @@ extern "C" long exceptions_update(void)
                 const char *thread_name = main_exception_thread_name(g_main_crash_data.thread_id);
                 unsigned long thread_id = g_main_crash_data.thread_id;
                 _clearfp();
-                synchronization_leave_registered_sections();
+                release_locks_safe_for_crash_release();
                 crash_report_folder_create_if_not_present();
                 void *exception_address = g_main_crash_data.exception_address;
                 text.print("version:\r\n%s\r\n", "halo3 cache release xenon 12070.08.09.05.2031.halo3_ship  Sep  5 2008 20:34:25");

@@ -30,7 +30,7 @@ namespace game_simulation {
     bool game_is_authoritative() { return !game_is_predicted(); }
 }
 bool game_is_authoritative() { return game_simulation::game_is_authoritative(); }
-void game_engine_handle_player_killed(const c_slayer_engine *e,long k,long object,long v,bool b,KillFlags f,long streak) {
+void game_engine_player_killed_player(const c_slayer_engine *e,long k,long object,long v,bool b,KillFlags f,long streak) {
     ++logbook.base;
     e->c_game_engine::player_killed_player(k,object,v,b,f,streak);
 }

@@ -46,8 +46,8 @@ struct s_tag_d3d_texture_interleaved
     D3DBaseTexture textures[2];
 };
 
-// @address 0x2987a8 ?initialize_xenon_texture_header_internal@@YAXPBUs_render_texture_format@@PAUD3DBaseTexture@@_N@Z
-void initialize_xenon_texture_header_internal(const s_render_texture_format *texture,D3DBaseTexture *header,bool packed) {
+// @address 0x2987a8 ?bitmap_xenon_texture_build_header@@YAXPBUs_render_texture_format@@PAUD3DBaseTexture@@_N@Z
+void bitmap_xenon_texture_build_header(const s_render_texture_format *texture,D3DBaseTexture *header,bool packed) {
  D3DFORMAT format=(D3DFORMAT)texture->format;
  unsigned char packed_mips=texture->packed;
  long mip_offset=packed_mips ? 0 : -1;
@@ -121,12 +121,12 @@ void initialize_xenon_texture_interleaved_header_internal(const s_render_texture
 
 namespace
 {
-    static __forceinline void bitmap_xenon_texture_build_header(
+    static __forceinline void bitmap_xenon_texture_build_header_inline(
         c_typed_tag_interop<s_render_texture_descriptor, s_tag_d3d_texture> *interop,
         D3DBaseTexture *header)
     {
         s_render_texture_descriptor *descriptor = interop->get_descriptor();
-        initialize_xenon_texture_header_internal(&descriptor->format, header, descriptor->high_res_pixel_data.address != 0);
+        bitmap_xenon_texture_build_header(&descriptor->format, header, descriptor->high_res_pixel_data.address != 0);
         if (descriptor->format.packed != 0)
         {
             if (descriptor->high_res_pixel_data.address != 0)
@@ -148,7 +148,7 @@ bool tag_d3d_texture_fixup(s_tag_interop *tag_interop, c_tag_interop_verifier *v
         (c_typed_tag_interop<s_render_texture_descriptor, s_tag_d3d_texture> *)tag_interop;
     s_render_texture_descriptor *descriptor = interop->get_descriptor();
     s_tag_d3d_texture *texture = interop->get();
-    bitmap_xenon_texture_build_header(interop, texture);
+    bitmap_xenon_texture_build_header_inline(interop, texture);
     return true;
 }
 

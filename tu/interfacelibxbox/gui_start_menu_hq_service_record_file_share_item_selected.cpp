@@ -364,7 +364,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
             bool allowed = online_cached_user_can_use_file_share(controller);
             switch (selected) {
             case _file_share_action_recommend:
-                file_share_item_selected_show_recommendation(this);
+                gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(this);
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 break;
             case _file_share_action_recommend_to_friend: {
@@ -531,8 +531,8 @@ extern "C" bool file_share_item_selected_get_category_text(
 
 // @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_compose_text@@@Z
 
-// @address 0x4ccdf8 file_share_item_selected_show_recommendation
-extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
+// @address 0x4ccdf8 gui_start_menu_hq_service_record_file_share_item_selected_recommend_file
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
 {
     c_gui_screen_widget *source =
         (c_gui_screen_widget *)screen;

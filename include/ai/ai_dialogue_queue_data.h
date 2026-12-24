@@ -12,6 +12,6 @@ struct s_priority_definition
 };
 typedef char dialogue_priority_definition_size[(sizeof(s_priority_definition) == 24) ? 1 : -1];
 extern const s_priority_definition global_dialogue_priorities[16];
-extern "C" void ai_dialogue_notify_vocalization(long unit_index, short vocalization_index, long record_index, char *information);
+extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, long record_index, char *information);
 
 #endif // AI_AI_DIALOGUE_QUEUE_DATA_H

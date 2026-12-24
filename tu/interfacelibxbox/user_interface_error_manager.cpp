@@ -314,8 +314,8 @@ extern "C" c_gui_queued_error *gui_error_manager_get_current_for_window(c_gui_er
 }
 
 // 0x4c0e18: the queued error the alert screen shows, as the error manager still has it (null when it is gone)
-// @address 0x4d8cc8 gui_error_manager_find_alert_screen_error
-extern "C" c_gui_queued_error *gui_error_manager_find_alert_screen_error(c_gui_alert_screen_widget *alert_screen)
+// @address 0x4d8cc8 gui_alert_screen_widget_get_queued_error
+extern "C" c_gui_queued_error *gui_alert_screen_widget_get_queued_error(c_gui_alert_screen_widget *alert_screen)
 {
     c_gui_queued_error *result = 0;
     if (alert_screen->m_error.is_valid())
@@ -373,7 +373,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
         if (error && current_screen)
         {
             int category = error->get_error_category();
-            c_gui_queued_error *current_error = gui_error_manager_find_alert_screen_error(current_screen);
+            c_gui_queued_error *current_error = gui_alert_screen_widget_get_queued_error(current_screen);
             int current_category = current_error ? current_error->get_error_category() : 0;
             higher_priority_pending = category > current_category ? 1 : 0;
         }

@@ -34,7 +34,7 @@ typedef char light_volume_system_part_offset[(offsetof(c_light_volume_system, m_
 typedef char light_volume_system_definition_offset[(offsetof(c_light_volume_system, m_definition_index) == 0x10) ? 1 : -1];
 typedef char light_volume_system_lod_offset[(offsetof(c_light_volume_system, m_lod) == 0x28) ? 1 : -1];
 
-// Allocated by light_volume_location_new, which copies position and forward direction from the spawn matrix.
+// Allocated by light_volume_location_create, which copies position and forward direction from the spawn matrix.
 class c_light_volume_location
 {
 public:

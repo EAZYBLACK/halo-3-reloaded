@@ -15,7 +15,7 @@ struct s_saved_game_item_metadata;
 
 extern "C" unsigned char blf_saved_film_copy_to_and_validate(const s_blf_saved_film *, void *, void *, void *, bool *);
 
-extern "C" bool async_block_until_done(gui_selected_items_saved_film_synchronized_long *done,
+extern "C" bool internal_async_yield_until_done(gui_selected_items_saved_film_synchronized_long *done,
     bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);
 extern "C" bool ui_saved_game_item_metadata_get_metadata_text(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
 

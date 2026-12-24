@@ -198,8 +198,8 @@ extern "C" void multiplayer_game_hopper_initialize_game_set_request(s_hopper_req
   hopper_request_descriptor->fourth = 0;
 }
 
-// @address 0x2b81d8 multiplayer_game_hopper_get_load_status
-extern "C" long multiplayer_game_hopper_get_load_status(void)
+// @address 0x2b81d8 multiplayer_game_hopper_catalog_load_status
+extern "C" long multiplayer_game_hopper_catalog_load_status(void)
 {
   long result = 0;
   if (hopper_update_globals().configuration_failed)
@@ -1564,7 +1564,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
         }
     }
     if (error == 0 && check_hopper)
-        error = multiplayer_game_hopper_compute_start_error(check_hopper, (0xffff - hopper_identifier) != 0);
+        error = multiplayer_game_hopper_check_required_files(check_hopper, (0xffff - hopper_identifier) != 0);
     if (error == 0 && check_hopper && (hopper_identifier == 0xffff || configuration == NULL))
         error = _session_game_start_error_invalid_hopper;
     if (error == 0 && is_matchmaking)
@@ -2128,8 +2128,8 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_load
     return (e_hopper_load_status)status;
 }
 
-// @address 0x2b9a90 multiplayer_game_hopper_compute_start_error
-extern "C" e_session_game_start_error multiplayer_game_hopper_compute_start_error(bool check_hopper, bool hopper_valid)
+// @address 0x2b9a90 multiplayer_game_hopper_check_required_files
+extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_files(bool check_hopper, bool hopper_valid)
 {
     long error = _session_game_start_error_none;
     long failure = _session_game_start_error_none;
@@ -2187,7 +2187,7 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_compute_start_erro
 
     if (check_hopper)
     {
-        long hopper_status = multiplayer_game_hopper_get_load_status();
+        long hopper_status = multiplayer_game_hopper_catalog_load_status();
         if (!error && hopper_status == 1)
             error = _session_game_start_error_master_hopper_file_pending;
         else if (!failure && hopper_status == 3)

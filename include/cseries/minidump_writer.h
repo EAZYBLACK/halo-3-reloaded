@@ -48,14 +48,14 @@ struct _MINIDUMP_MISC_INFO
 
 extern "C" {
 bool minidump_test_memory_readable(const void *memory, unsigned long size);
-bool minidump_writer_write_thread_contexts(s_minidump_writer *writer, const s_thread_information *threads, long thread_count);
-bool minidump_writer_write_thread_entries(s_minidump_writer *writer, s_thread_information *threads, long thread_count);
+bool minidump_writer_write_thread_context(s_minidump_writer *writer, const s_thread_information *threads, long thread_count);
+bool minidump_writer_write_thread_information(s_minidump_writer *writer, s_thread_information *threads, long thread_count);
 bool minidump_writer_write_module_list_names(s_minidump_writer *writer);
 bool main_write_uint32_value(s_minidump_writer *writer, long value); // main.cpp
 bool minidump_writer_write_string(s_minidump_writer *writer, const char *name);
 void minidump_writer_initialize_exception_stream(s_minidump_writer *writer, MINIDUMP_EXCEPTION_STREAM *stream);
 void minidump_writer_add_directory_entry(s_minidump_writer *writer, long rva, long data_size, long stream_type);
-void xenon_minidump_endian_swap_module(_MINIDUMP_MODULE *module); // xenon_minidump_endian.cpp
+void change_module_struct_endianness(_MINIDUMP_MODULE *module); // xenon_minidump_endian.cpp
 }
 
 // The compiler intrinsic that reads a general register (the XDK headers do not declare it).

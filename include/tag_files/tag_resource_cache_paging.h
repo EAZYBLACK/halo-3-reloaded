@@ -53,13 +53,13 @@ class c_tag_resource_cache_controller;
 extern "C" void tag_resource_paging_controller_reset(c_tag_resource_cache_controller *controller,
     c_tag_resource_page_table_control_interface *control_interface);
 extern "C" unsigned char tag_resource_cache_is_loaded(c_tag_resource_page_table *page_table);
-extern "C" void tag_resource_page_table_dispose_minimum_size(c_tag_resource_page_table *table, unsigned int minimum_size);
-extern "C" void tag_resource_page_table_compact_pages(c_tag_resource_page_table *table);
+extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int minimum_size);
+extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_table *table);
 extern "C" void tag_resource_page_table_get_necessary_resource_space(c_tag_resource_page_table *table,
     unsigned long *out_necessary_size,
     unsigned long *out_reading_size);
 extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_table *table, c_tag_resource_paging_page_filter *filter);
-extern "C" void tag_resource_page_table_dispose_reserved_pages(c_tag_resource_page_table *table);
+extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page_table *table);
 extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_controller_page_table_io_listener *listener);
 
 class c_tag_resource_page_datum;
@@ -70,11 +70,11 @@ struct tag_resource_cache_paging_decoder_state;
 extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle, bool release);
 extern "C" unsigned char tag_resource_page_datum_is_unavailable(const c_tag_resource_page_datum *page);
 extern "C" int tag_resource_page_compute_hash(const char *data, unsigned long size, bool salted, s_tag_resource_page_hash_pair *pair);
-extern "C" void tag_resource_page_table_dispose_page(c_tag_resource_page_table *table, unsigned int handle);
+extern "C" void tag_resource_page_table_flush_page_data(c_tag_resource_page_table *table, unsigned int handle);
 extern "C" void tag_resource_page_handle_lruv_move(void *context, long handle, unsigned long old_page_index, unsigned long new_page_index);
 extern "C" void tag_resource_paging_fiber_dispose(s_tag_resource_paging_fiber *context);
 extern "C" int tag_resource_cache_paging_decoder_get_byte(tag_resource_cache_paging_decoder_state *state);
-extern "C" bool tag_resource_page_table_allocate_page(c_tag_resource_page_table *table,
+extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_table *table,
     long handle,
     c_tag_resource_controller_page_table_io_listener *listener);
 extern "C" void tag_resource_cache_paging_decoder_decode_huffman_window(tag_resource_cache_paging_decoder_state *state);

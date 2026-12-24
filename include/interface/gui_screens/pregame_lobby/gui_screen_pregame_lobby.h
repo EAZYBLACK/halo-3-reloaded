@@ -199,7 +199,7 @@ class c_gui_screen_widget;
 class c_gui_widget;
 
 extern "C" void gui_screen_pregame_lobby_update_precaching(c_gui_widget *widget, long milliseconds);
-extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char alternate);
+extern "C" unsigned int gui_screen_pregame_lobby_get_start_status_text(unsigned char alternate);
 extern "C" const c_game_variant *gui_pregame_lobby_get_current_variant();
 extern "C" bool parse_xml_lobby_header(void *context, wchar_t *output, long capacity);
 extern "C" bool parse_xml_lobby_title(void *context, wchar_t *output, long capacity);

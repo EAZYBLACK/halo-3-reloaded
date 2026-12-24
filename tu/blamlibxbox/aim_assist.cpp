@@ -1261,8 +1261,8 @@ static const float aim_assist_one = 1.0f;
 static const float aim_assist_maximum_lead_distance = 15.0f;
 // @rdata 0x8202683c 4
 static const float aim_assist_lead_distance_scale = 0.9f;
-// @address 0xa95d8 aim_assist_compute_control
-extern "C" void aim_assist_compute_control(long input_user_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
+// @address 0xa95d8 player_aim_assist
+extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
     // match: 0xa95d8: pointer __restrict qualifier prevents alias reload
     const real_vector3d *aiming_vector, short zoom_level, s_aim_assist_control_result *__restrict out_aim_assist_control,
     s_aim_assist_targeting_result *out_aim_assist_targeting)

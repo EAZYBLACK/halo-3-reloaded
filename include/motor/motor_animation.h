@@ -15,7 +15,7 @@ extern bool g_force_unit_walking;
 bool motor_animation_test_mode(long object_index, long mode, long weapon_class, long weapon_type);
 bool motor_animation_test_mode(long object_index, long mode_name);
 bool motor_animation_running(long object_index, long impulse_name);
-float motor_animation_base_channel_time(long object_index, float *authored_duration);
+float motor_animation_get_animation_time(long object_index, float *authored_duration);
 bool motor_animation_get_range(long object_index, long impulse, long weapon_type, short component,
     bool allow_default_mode, float *total_frames, short *total_ticks, float *key_frame, short *key_ticks);
 bool motor_animation_test_mode_and_impulse(long object_index, long mode_name, long weapon_class_name, long weapon_type_name, long impulse_name);

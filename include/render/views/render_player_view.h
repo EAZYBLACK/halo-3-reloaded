@@ -20,7 +20,7 @@ extern "C" void player_view_render_opaque_objects(long p1);
 extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long atmosphere_index);
 extern "C" void player_view_render_frame(c_player_view *frame, long p1);
 extern "C" void player_view_setup_lighting(long view_index, long user_index);
-extern "C" void player_view_render_pass(unsigned int p0, unsigned int p1);
+extern "C" void object_renderer_submit_and_render_sky(unsigned int p0, unsigned int p1);
 extern "C" void player_view_submit_distortions(c_player_view *player_view);
 extern "C" void player_view_render_first_person_effects(c_player_view *view, unsigned char render_effects);
 extern "C" void render_texture_camera_attach_to_object(long object_index, long marker_index);
@@ -29,7 +29,7 @@ class c_camera_fx_values;
 
 extern "C" float render_player_view_compute_pixel_scale(void);
 extern "C" void render_player_view_setup_albedo_targets(bool unused);
-extern "C" void render_player_view_set_exposure_constants(float exposure, float multiplier, float stops, bool disable);
+extern "C" void rasterizer_setup_render_target_globals_with_exposure(float exposure, float multiplier, float stops, bool disable);
 extern "C" float camera_fx_values_get_render_exposure(c_camera_fx_values *camera_fx_values);
 extern "C" float render_player_view_compute_exposure_multiplier(c_camera_fx_values *camera_fx_values);
 void __tls_set_g_render_texture_camera_globals_allocator(void *allocator);

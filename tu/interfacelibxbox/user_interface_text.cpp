@@ -386,7 +386,7 @@ void parse_game_engine_string(long, e_utf32 character, c_static_wchar_string<102
     {
         wchar_t buffer[24];
         if (character == _ui_character_ge_round_time_left)
-            game_engine_get_time_string(buffer);
+            game_engine_parse_utf_character(buffer);
         string->set(buffer);
     }
 }
@@ -902,7 +902,7 @@ extern "C" bool user_interface_text_get_map_name(long user_index, wchar_t *outpu
 {
     c_static_wchar_string<1024> text;
     const c_map_variant *map_variant =
-        (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
+        (const c_map_variant *)user_interface_game_settings_get_map_variant();
     if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
     {
         text.set(map_variant->m_metadata.display_name);

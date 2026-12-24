@@ -745,8 +745,8 @@ static __forceinline void real_rgb_lightprobe_from_half(const s_lightmap_half_rg
     for (long i = 0; i < 27; i++)
         result->single_sh_lightprobe[i] = half_to_real(source->coefficients[i]);
 }
-// @address 0x16f198 geometry_sampling_compute_triangle_sample
-extern "C" void geometry_sampling_compute_triangle_sample(const real_point3d *point, const s_uncompressed_triangle *triangle, float u, float v,
+// @address 0x16f198 geometry_sampler_geometry_test_triangle
+extern "C" void geometry_sampler_geometry_test_triangle(const real_point3d *point, const s_uncompressed_triangle *triangle, float u, float v,
     long triangle_index,
     const void *lightmap_texcoords, const void *vertex_lightprobes, long, unsigned long vertex_lightprobe_stride, long lightprobe_index,
     const real_matrix4x3 *, s_geometry_test_result &result, long, const s_scenario_lightmap_bsp_data *lightmap_bsp)
@@ -1229,7 +1229,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                         const s_sampling_surface_reference);
                                     s_uncompressed_triangle triangle;
                                     get_instance_triangle(vertices, compression, reference->triangle, indices, vertex_buffer->get_vertex_count(), &triangle);
-                                    geometry_sampling_compute_triangle_sample(&instance_point, &triangle, best_u, best_v,
+                                    geometry_sampler_geometry_test_triangle(&instance_point, &triangle, best_u, best_v,
                                         (reference->triangle - 2) / 3, lightmap_texcoords, vertex_lightprobes,
                                         lightprobe_vertex_count, lightprobe_vertex_stride, lightprobe_index, &instance->transform, result,
                                             structure_bsp_index, lightmap_bsp);
@@ -1324,7 +1324,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                         result.cluster_index = reference->cluster;
                         s_uncompressed_triangle triangle;
                         get_structure_triangle(vertices, reference->triangle, indices, vertex_buffer->get_vertex_count(), &triangle);
-                        geometry_sampling_compute_triangle_sample(point, &triangle, best_u, best_v, (reference->triangle - 2) / 3, lightmap_texcoords, 0,
+                        geometry_sampler_geometry_test_triangle(point, &triangle, best_u, best_v, (reference->triangle - 2) / 3, lightmap_texcoords, 0,
                             0, 0, -1, 0, result, structure_bsp_index, lightmap_bsp);
                         success = true;
                         c_rasterizer_index_buffer_factory_interface::unlock(index_buffer);

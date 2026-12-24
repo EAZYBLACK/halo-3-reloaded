@@ -24,7 +24,7 @@ enum e_network_message_type;
 extern "C" void simulation_view_send_establishment_message(c_simulation_view *view);
 extern "C" void simulation_view_failed_to_join(c_simulation_view *view);
 extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view *view);
-extern "C" unsigned char simulation_view_is_join_in_progress(c_simulation_view *self);
+extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulation_view *self);
 extern "C" void gui_screen_download_widget_update(c_gui_screen_download_widget *screen);
 extern "C" bool simulation_view_is_session_valid(c_simulation_view *view, unsigned long identifier, const void *data);
 extern "C" void set_joining_view_establishment(c_simulation_view *, e_simulation_view_establishment_mode, long);
@@ -123,7 +123,7 @@ private:
     friend class c_simulation_watcher;
     friend class c_simulation_world;
     friend void set_joining_view_establishment(c_simulation_view *, e_simulation_view_establishment_mode, long);
-    friend void simulation_world_update_view_establishment(c_simulation_world *, c_simulation_view *);
+    friend void simulation_world_update_establishing_view(c_simulation_world *, c_simulation_view *);
     friend void simulation_world_update_all_view_establishments(c_simulation_world *);
     friend void simulation_view_failed_to_join(c_simulation_view *view);
     friend void simulation_view_synchronous_catchup_send_data(c_simulation_view *view);

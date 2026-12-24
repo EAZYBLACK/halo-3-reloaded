@@ -8,7 +8,7 @@
 #include "ai/team_dialogue_state.h"
 #include "sound/game_sound_deterministic_permutation.h"
 
-extern "C" void ai_dialogue_notify_vocalization(
+extern "C" void ai_dialogue_notify(
     long unit_index, short vocalization_index, long record_index, char *information);
 
 struct s_vocalization_entry

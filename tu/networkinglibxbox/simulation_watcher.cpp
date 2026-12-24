@@ -489,8 +489,8 @@ long c_simulation_watcher::get_machine_index_by_identifier(const s_machine_ident
   return result;
 }
 
-// @address 0x3ee668 simulation_watcher_handle_machine_boot
-extern "C" void simulation_watcher_handle_machine_boot(c_simulation_watcher *watcher, unsigned long mask,
+// @address 0x3ee668 simulation_watcher_boot_machine
+extern "C" void simulation_watcher_boot_machine(c_simulation_watcher *watcher, unsigned long mask,
     e_network_session_boot_reason reason)
 {
     long machine_index = 0;

@@ -859,7 +859,7 @@ void c_map_variant::adjust_active_object_count(long quota_index, long notify)
     return;
 
   if ((unsigned char)notify != 0) {
-    game_engine_sandbox_adjust_quota_counts(quota_index, active_object_count - quota->placed_on_map);
+    game_engine_sandbox_recalculate_budget_for_newly_placed_object(quota_index, active_object_count - quota->placed_on_map);
     return;
   }
 
@@ -1357,7 +1357,7 @@ void c_map_variant::save_to(c_map_variant *destination) const
 // a little-endian host converts each such block to host order after reading it and writes a converted copy. Each field
 // is swapped as an integer (a swapped float can be a NaN pattern a float register would not keep); the swap is its own
 // inverse. Without it a served quota's object definition 0xed680bf2 reads as 0xf20b68ed and
-// game_engine_spawn_variant_objects faults on tag_get's result when a matchmaking game starts.
+// map_variant_create_additional_objects faults on tag_get's result when a matchmaking game starts.
 static __forceinline void scenario_map_variant_swap_long(void *field)
 {
   unsigned long value;
@@ -2202,9 +2202,9 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
     }
   }
 
-  game_engine_spawn_variant_objects(&tls_game_globals()->options.map_variant);
+  map_variant_create_additional_objects(&tls_game_globals()->options.map_variant);
   if (game_engine_sandbox_is_active())
-    game_engine_spawn_variant_objects(map_variant);
+    map_variant_create_additional_objects(map_variant);
 
   for (long quota_index = 0; quota_index < 256; quota_index++)
     map_variant->quotas[quota_index].placed_on_map = 0;

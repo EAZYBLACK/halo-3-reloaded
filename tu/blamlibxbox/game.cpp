@@ -990,7 +990,7 @@ extern "C" void game_options_new(game_options *options)
     options->playtest_mode = g_default_playtest_mode;
     options->game_network_type = 0;
 
-    int rate = (int)(rasterizer_main_get_video_mode()->RefreshRate + 0.5f);
+    int rate = (int)(rasterizer_get_is_widescreen()->RefreshRate + 0.5f);
     if (rate <= 0)
         rate = 60;
     options->game_tick_rate = (short)(rate / 2);
@@ -2100,7 +2100,7 @@ extern "C" void game_award_level_complete_achievements(void)
     {
         game_main_requests().ui_saving_files = true;
         if (game_in_progress())
-            chud_messaging_special_progress(true);
+            chud_messaging_special_saving(true);
     }
 }
 

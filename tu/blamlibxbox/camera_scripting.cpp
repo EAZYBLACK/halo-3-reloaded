@@ -725,7 +725,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
                         t = (frame - last_frame) * 0.5f;
                     }
                     t = CAMERA_PIN(t, 0.0f, 1.0f);
-                    orientation_interpolate(&last_orientation, &first_orientation, t, &orientation);
+                    orientations_interpolate(&last_orientation, &first_orientation, t, &orientation);
                 }
                 matrix4x3_from_point_and_quaternion(&root_matrix, &orientation.translation, &orientation.rotation);
             }

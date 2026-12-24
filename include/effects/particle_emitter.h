@@ -90,10 +90,10 @@ typedef char particle_emitter_size[(sizeof(c_particle_emitter) == 0x90) ? 1 : -1
 
 
 extern "C" c_particle g_particle_emitter_gpu_scratch_particle;
-extern "C" float particle_emitter_compute_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *definition,
+extern "C" float particle_emitter_calc_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *definition,
     const c_particle_system *system, const c_particle_state_list *states);
 
-extern "C" int particle_emitter_update_particles(c_particle_emitter *emitter, c_particle_state_list *state_list, float delta);
+extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_particle_state_list *state_list, float delta);
 
 extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass);
 

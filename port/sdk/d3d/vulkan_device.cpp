@@ -14329,7 +14329,7 @@ void xe_export_lock(const s_port_d3d_texture_source &source, uint32_t level_inde
 // undone (`endian`: the host order the CPU reads in). A writing lock leaves the memory to the CPU (cpu_current): the
 // copy no longer holds it, so fetches read the memory (xe_export_holding) and the next export of it starts from the
 // memory (xe_export_for). The water writes its interaction events into the event buffer its previous frame's ripple
-// export wrote (water_renderer_handle_interaction_events), which the export after the lock reads; without this the copy
+// export wrote (water_renderer_ripple_add), which the export after the lock reads; without this the copy
 // kept the first events ever written. Only on a lock of exported memory: draws never pay for it. True when an export
 // was read back: the memory's bytes are now the export's, which a read-only lock must still count as a change.
 bool xe_buffer_lock(const void *base, uint32_t size, bool read_only)

@@ -10,7 +10,7 @@
 template<typename t_type, long k_count> class c_static_sized_dynamic_array;
 struct s_shader_extern_info;
 struct s_decal_collision_result;
-extern "C" bool decals_build_decal_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
+extern "C" bool decal_build_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
 
 struct rasterizer_vertex_world
 {
@@ -46,7 +46,7 @@ private:
     c_vertex_allocator *get_vertex_allocator() const;
     c_index_allocator *get_index_allocator() const;
     friend void ::decal_destroy(long);
-    friend bool ::decals_build_decal_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
+    friend bool ::decal_build_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
     float get_fade() const;
     long get_vertex_start() const;
     long get_index_start() const;

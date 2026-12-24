@@ -559,7 +559,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
         requested_hopper_identifier = (unsigned short)*life_cycle_handler_pre_game_requested_hopper_get(&parameters->matchmaking_requested_hopper);
 
     unsigned short current_hopper_identifier = life_cycle_handler_pre_game_get_current_hopper_identifier();
-    long load_status = multiplayer_game_hopper_get_load_status();
+    long load_status = multiplayer_game_hopper_catalog_load_status();
 
     if ((current_hopper_identifier == 0xFFFF || (requested_hopper_identifier != 0xFFFF
         && requested_hopper_identifier != current_hopper_identifier)) &&
@@ -842,7 +842,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                 {
                     if (guest_mask)
                     {
-                        const c_map_variant *ui_map_variant = (const c_map_variant *)user_interface_game_settings_try_and_get_map_variant();
+                        const c_map_variant *ui_map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
                         if (ui_map_variant != NULL && !ui_map_variant->m_built_in)
                         {
                             status.error = 57;

@@ -241,8 +241,8 @@ static __forceinline s_particle_block_element *particle_block_get(long block_ind
 
 // match: 0x155ae0: the full integer argument passes without byte narrowing.
 
-// @address 0x155ae0 ?particle_block_allocate_element_slot@@YAHPAUs_particle_emitter_gpu_block@@HM@Z
-int particle_block_allocate_element_slot(s_particle_emitter_gpu_block *reference, int type, float value)
+// @address 0x155ae0 ?particle_emitter_gpu_allocate_particle@@YAHPAUs_particle_emitter_gpu_block@@HM@Z
+int particle_emitter_gpu_allocate_particle(s_particle_emitter_gpu_block *reference, int type, float value)
 {
     int result;
     long element_index = reference->row_head;
@@ -269,8 +269,8 @@ int particle_block_allocate_element_slot(s_particle_emitter_gpu_block *reference
     return result;
 }
 
-// @address 0x15ab10 particle_block_delete_element
-extern "C" void particle_block_delete_element(long block_index, bool delete_following)
+// @address 0x15ab10 particle_emitter_gpu_destroy_row
+extern "C" void particle_emitter_gpu_destroy_row(long block_index, bool delete_following)
 {
     if (block_index != -1)
     {
@@ -280,7 +280,7 @@ extern "C" void particle_block_delete_element(long block_index, bool delete_foll
         if (block->next_index != -1)
             particle_block_get(block->next_index)->prev = block->prev;
         if (delete_following)
-            particle_block_delete_element(block->next_index, true);
+            particle_emitter_gpu_destroy_row(block->next_index, true);
         ::datum_delete((s_data_array *)g_particle_emitter_gpu_data, block_index);
     }
 }
@@ -916,7 +916,7 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
             if (element_index == object->row_head)
                 object->row_head = element->next_index;
             long next_index = element->next_index;
-            particle_block_delete_element(element_index, false);
+            particle_emitter_gpu_destroy_row(element_index, false);
             element_index = next_index;
         } else {
             element->lifespan = lifetime - dt;
@@ -1732,7 +1732,7 @@ extern "C" unsigned long particle_block_queue_gpu_particle(
         return -1;
     }
     unsigned long particle_address = particle->m_gpu_address == -1 ?
-        particle_block_allocate_element_slot(reference, type, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
+        particle_emitter_gpu_allocate_particle(reference, type, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
     if (particle_address == -1) {
         g_particle_queue_alloc_success[allocation] = false;
         return -1;

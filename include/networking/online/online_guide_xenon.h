@@ -8,7 +8,7 @@
 void online_guide_update_gamercard_dynamic_actions();
 void online_guide_handle_custom_gamercard(bool closing);
 void online_guide_update_get_game_details(void);
-extern "C" void online_guide_handle_dynamic_action(void);
+extern "C" void online_guide_handle_custom_action_pressed(void);
 extern "C" void online_guide_update_service_record(void);
 
 struct s_network_squad_status_data;
@@ -16,7 +16,7 @@ struct s_network_squad_status_data;
 
 class c_string_verify_task;
 
-extern "C" void string_verify_task_set_strings(c_string_verify_task *task, long language, const wchar_t **strings, long count);
+extern "C" void string_verify_task_initialize(c_string_verify_task *task, long language, const wchar_t **strings, long count);
 void online_guide_set_dynamic_actions(bool show_details, bool allow_join);
 extern "C" bool online_guide_can_join(void);
 

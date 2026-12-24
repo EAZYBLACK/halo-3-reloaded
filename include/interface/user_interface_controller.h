@@ -14,7 +14,7 @@ enum e_controller_index;
 struct s_player_identifier;
 struct s_player_configuration;
 
-extern "C" bool user_interface_controller_test_button_hold(e_controller_index controller_index, unsigned char button_action, unsigned short duration);
+extern "C" bool dpad_button_tabbed(e_controller_index controller_index, unsigned char button_action, unsigned short duration);
 void user_interface_controller_update_network_properties(e_controller_index controller_index);
 const wchar_t *user_interface_controller_get_player_profile_name(e_controller_index controller_index);
 bool user_interface_controller_voice_allowed(e_controller_index controller_index);

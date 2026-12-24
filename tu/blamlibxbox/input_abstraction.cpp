@@ -55,7 +55,7 @@ c_gui_screen_widget *input_abstraction_keyboard_screen(e_window_index *window)
         ? g_window_manager.get_responding_screen(_controller0, window)
         : g_window_manager.get_responding_screen_in_window(_controller0, _console_window);
     if (screen && keyboard_scoreboard(screen) &&
-        !gui_screen_scoreboard_is_interactive(reinterpret_cast<c_gui_screen_scoreboard *>(screen)))
+        !gui_screen_scoreboard_get_is_interactive(reinterpret_cast<c_gui_screen_scoreboard *>(screen)))
         return 0;
     return screen;
 }

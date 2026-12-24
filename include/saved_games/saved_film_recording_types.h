@@ -61,7 +61,7 @@ public:
 private:
     friend class c_saved_film;
     friend void saved_film_encode_screenshot_header(char *, long, e_controller_index, long, const wchar_t *, const wchar_t *, __int64, long, const void *);
-    friend bool saved_film_new_recording(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_load_game_state(long index);
     s_blf_chunk_start_of_file m_start_of_file;
     s_blf_chunk_content_header m_content_header;
@@ -128,7 +128,7 @@ public:
     s_blf_saved_film();
 private:
     friend class c_saved_film;
-    friend bool saved_film_new_recording(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_load_game_state(long index);
     s_blffile_saved_game_file m_start;
     s_blf_chunk_author m_author;
@@ -187,7 +187,7 @@ public:
         m_film_header.m_header.snippet_start_tick = start_tick;
     }
 private:
-    friend bool saved_film_new_recording(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_load_game_state(long index);
     friend bool saved_film_try_and_get_update_header(long *output);
     friend unsigned char saved_film_try_and_get_verified_game_state(c_saved_film *, long *, void *, long, long *, long *);

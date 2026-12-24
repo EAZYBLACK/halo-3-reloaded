@@ -89,7 +89,7 @@ extern "C" char *getenv(const char *name);
 extern "C" void port_write_error(const char *text);
 // tu/blamlibxbox/model_skinning.cpp: evaluates deferred render_only (model->node_mask), facial, and eye-tracking bones
 // into object->node_matrices and sets object->flags bit 14.
-extern "C" const real_matrix4x3 *render_model_get_animated_node_matrices(
+extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
     long object_index, long render_model_index, const unsigned char *region_mesh_indices, const real_matrix4x3 *object_node_matrices);
 
 #if defined(HALO3_64BIT) && defined(__ELF__)
@@ -182,7 +182,7 @@ struct s_object_record {
     real_point3d position, bounding_center, bounding_sphere_center, dynamic_light_sphere_center;
     real_matrix4x3 root;                       // the placement of its attachment tree (object_root_transform)
     bool root_valid;
-    bool render_animated;                      // render_model_get_animated_node_matrices evaluated deferred/facial/eye bones
+    bool render_animated;                      // object_compute_render_time_node_matrices evaluated deferred/facial/eye bones
 };
 
 struct s_light_record {
@@ -609,7 +609,7 @@ void record_objects(s_tick_record *record)
         entry->render_animated = false;
         if (node_count > 0) {
             const real_matrix4x3 *nodes = (const real_matrix4x3 *)((const char *)object + object->node_matrices.offset);
-            render_model_get_animated_node_matrices(iterator.get_index(), -1, 0, nodes);
+            object_compute_render_time_node_matrices(iterator.get_index(), -1, 0, nodes);
             entry->render_animated = (object->flags & (1ul << 14)) != 0;
             memcpy(&record->nodes[record->node_count], nodes, node_count * sizeof(real_matrix4x3));
             record->node_count += node_count;

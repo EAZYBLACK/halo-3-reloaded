@@ -18,7 +18,7 @@ bool game_in_progress(void);
 bool simulation_aborted();
 bool simulation_in_progress(void);
 void simulation_destroy_update(simulation_update *update);
-void simulation_reset_world_for_authority(void);
+void simulation_reset(void);
 void simulation_player_joined_game(long player_index);
 void simulation_stop(void);
 c_simulation_view *simulation_get_remote_view_by_channel(c_network_channel *channel);

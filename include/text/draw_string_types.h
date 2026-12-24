@@ -28,7 +28,7 @@ class c_draw_string {
     friend void subtitle_render();
     friend void cinematic_render(bool unused, bool render_titles);
     friend void closed_caption_render();
-    friend short closed_caption_get_line_height(c_draw_string *draw);
+    friend short draw_string_get_line_height(c_draw_string *draw);
 public:
     enum e_text_flags
     {

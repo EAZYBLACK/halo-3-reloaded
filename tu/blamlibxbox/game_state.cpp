@@ -1173,7 +1173,7 @@ extern "C" void game_state_save_async(int p0)
     async_write_position_ex(file.value, g_game_state_async_file_state.primary_buffer_address,
         g_game_state_async_file_state.save_buffer_size, 0,
         flags, 8, 6, true, &bytes_written, &done);
-    async_block_until_done(&done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&done, simple_yield_function, 1, 0, 0, 0);
     g_game_state_async_file_state.slot_valid[p0] = (bytes_written.peek() == g_game_state_async_file_state.save_buffer_size);
     if (g_game_state_async_file_state.slot_valid[p0] && autosave)
     {
@@ -1242,7 +1242,7 @@ extern "C" bool game_state_load_from_slot(long index, unsigned long flags)
             buffer != 0 ? buffer : g_game_state_async_file_state.primary_buffer_address,
                 g_game_state_async_file_state.save_buffer_size, 0, 8, 9,
             &bytes_read, &done);
-        async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         success = bytes_read.peek() == g_game_state_async_file_state.save_buffer_size;
         if (buffer != 0)
         {
@@ -1293,7 +1293,7 @@ extern "C" void game_state_close_save_files(void)
         {
             async_close_file(game_state_make_file_handle(g_game_state_async_file_state.file_handles[i]),
                 _async_category_saved_games, _async_priority_blocking_below_sound, &done);
-            async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         }
         if (g_utility_drive_mounted != 0)
             XFlushUtilityDrive();

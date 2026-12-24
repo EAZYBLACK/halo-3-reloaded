@@ -77,8 +77,8 @@ void game_grief_record_betrayal(long player_index)
     }
 }
 
-// @address 0x233c40 game_grief_can_boot_betrayer
-extern "C" bool game_grief_can_boot_betrayer(long)
+// @address 0x233c40 game_grief_can_eject
+extern "C" bool game_grief_can_eject(long)
 {
     bool result = false;
     if (!game_is_playback()) {

@@ -11,7 +11,7 @@ bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_millise
 
 struct _EXCEPTION_POINTERS;
 
-extern "C" void thread_record_first_exception(_EXCEPTION_POINTERS *exception_pointers);
+extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_pointers);
 
 struct s_field_layout;
 

@@ -56,7 +56,7 @@ public:
 private:
     friend void async_double_buffer_flush(c_async_double_buffer *buffer);
     friend class c_saved_film;
-    friend bool saved_film_new_recording(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_load_game_state(long index);
     void initialize_internal();
     void complete_pending_async_buffer_activity();

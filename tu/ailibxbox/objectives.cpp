@@ -238,7 +238,7 @@ void objectives_update(void)
 
 // 0xa9d08
 
-// match: 0xb9ae8: shared game_team_is_enemy stays out of line and resizes task_get_movement.
+// match: 0xb9ae8: shared game_team_is_enemy stays out of line and resizes objective_task_get_movement.
 static __forceinline bool objectives_game_team_is_enemy(long team_a, long team_b)
 {
     bool result = true;
@@ -254,8 +254,8 @@ static __forceinline bool objectives_game_team_is_enemy(long team_a, long team_b
     return result;
 }
 
-// @address 0xb9ae8 task_get_movement
-extern "C" long task_get_movement(short team, s_task *task)
+// @address 0xb9ae8 objective_task_get_movement
+extern "C" long objective_task_get_movement(short team, s_task *task)
 {
     long movement = task->movement;
     if (movement == 0)

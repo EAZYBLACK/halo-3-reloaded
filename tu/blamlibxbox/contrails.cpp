@@ -236,8 +236,8 @@ void light_volume_frame_advance(c_light_volume *light_volume, float unused, c_li
         (long *)&light_volume->m_profile_length, states);
 }
 
-// @address 0x2c9e88 contrails_initialize
-extern "C" void contrails_initialize()
+// @address 0x2c9e88 contrail_system_initialize_for_game
+extern "C" void contrail_system_initialize_for_game()
 {
     g_contrail_system_data = data_new("contrail_system", 160, sizeof(c_contrail_system), 0, (c_allocation_base *)&g_contrail_system_allocator);
     g_contrail_location_data = data_new("contrail", 160, sizeof(c_contrail_location), 0,

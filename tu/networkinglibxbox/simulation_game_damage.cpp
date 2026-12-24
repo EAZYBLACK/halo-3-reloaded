@@ -500,7 +500,7 @@ static __forceinline void simulation_game_damage_copy_vector(real_vector3d *out,
 static __forceinline void simulation_game_damage_read_unit_vector(c_bitstream *packet, const char *name, real_vector3d *vector)
 {
     long quantized = packet->read_integer(name, 19);
-    bitstream_decode_unit_vector(quantized, vector);
+    bitstream_read_unit_vector(quantized, vector);
 }
 static __forceinline float simulation_game_damage_read_quantized_real(
     c_bitstream *packet, const char *name, float minimum, float maximum, long bits, bool midpoint)
@@ -801,7 +801,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             float zero = 0.0f;
             result_data.area_of_effect_distance = zero;
             if (TEST_BIT((long)result_data.flags, 1))
-                object_set_shield_depleted(object_index, true, damage_owner_unknown());
+                object_deplete_shield(object_index, true, damage_owner_unknown());
             if (((1 << object_get_type(object_index)) & 0x1003) != 0 && (shield_damage > zero || body_damage > zero))
                 ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.last_damaged_tick = tls_game_time_globals()->time;
             object_apply_damage_aftermath(object_index, &result_data);

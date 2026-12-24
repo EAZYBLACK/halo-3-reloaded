@@ -992,8 +992,8 @@ void c_gui_widget::assemble_render_data(s_gui_widget_render_data *render_data, c
 
 
 
-// @address 0x4a2720 gui_widget_render_data
-extern "C" void gui_widget_render_data(long user_index, const s_gui_widget_render_data *render_data, const rectangle2d *window_bounds, bool is_screenshot)
+// @address 0x4a2720 gui_widget_render
+extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_data *render_data, const rectangle2d *window_bounds, bool is_screenshot)
 {
     bool render = true;
     bool render_in_screenshot = ((render_data->flags >> 5) & 1) != 0;
@@ -1476,7 +1476,7 @@ void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widge
 #if !defined(_XBOX) || defined(__clang__)
     // PC HD layouts scale about the viewport centre. The retail offsets below
     // pin edges to unscaled authored pixels, which only coincide at 1152x640.
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
         *rectangle = scaled_rectangle;
         return;
@@ -1985,8 +1985,8 @@ c_gui_model_widget::c_gui_model_widget() : c_gui_widget(_gui_model_widget)
     memset(m_definition.elements, 0, sizeof(m_definition.elements));
 }
 
-// @address 0x49d1b8 gui_screen_widget_reload_and_update_datasources
-extern "C" void gui_screen_widget_reload_and_update_datasources(c_gui_screen_widget *p0)
+// @address 0x49d1b8 gui_screen_widget_pre_update
+extern "C" void gui_screen_widget_pre_update(c_gui_screen_widget *p0)
 {
     int i = 0;
     if (p0->m_reload_next_frame)

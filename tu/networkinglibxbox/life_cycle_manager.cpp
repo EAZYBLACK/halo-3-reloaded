@@ -1204,7 +1204,7 @@ void c_life_cycle_state_handler::matchmaking_update_required_files_for_hopper()
         hopper_identifier = parameters->m_parameters.matchmaking_hopper.get()->hopper_identifier;
     if (hopper_identifier != 0xffff && hopper_identifier != current_hopper_identifier)
         multiplayer_game_hopper_set_active_hopper_and_request_game_set(hopper_identifier, false, 0);
-    e_session_game_start_error error = multiplayer_game_hopper_compute_start_error(true, hopper_identifier != 0xffff);
+    e_session_game_start_error error = multiplayer_game_hopper_check_required_files(true, hopper_identifier != 0xffff);
     life_cycle_manager_set_ready_hopper_identifier(hopper_identifier, error);
 }
 // @address 0xa3520 life_cycle_state_manager_update_messaging

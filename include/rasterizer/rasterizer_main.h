@@ -19,7 +19,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 extern "C" bool g_rasterizer_video_mode_needs_init;
 extern "C" XVIDEO_MODE g_rasterizer_video_mode;
 
-XVIDEO_MODE *rasterizer_main_get_video_mode(void);
+XVIDEO_MODE *rasterizer_get_is_widescreen(void);
 void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target, bool hdr_alpha_blend);
 
 struct rasterizer_main_line_vertex {
@@ -44,7 +44,7 @@ extern "C" void rasterizer_main_build_edge_vertices(void *context, rasterizer_ma
 extern "C" void rasterizer_main_build_grid_vertices(void *context, rasterizer_main_packed_state *vertices);
 extern "C" float rasterizer_main_evaluate_curve(const real_point2d *points, float x);
 extern "C" void rasterizer_main_dispose_shared_shaders(void);
-extern "C" void rasterizer_main_initialize_shared_shaders(void);
+extern "C" void rasterizer_initialize_global_shaders(void);
 extern "C" void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long declaration_index, void *owner);
 extern "C" void rasterizer_main_register_sixth_callback(void);
 extern "C" void rasterizer_main_register_seventh_callback(void);

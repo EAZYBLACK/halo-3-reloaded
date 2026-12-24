@@ -164,8 +164,8 @@ void c_group_session_qos_reply_manager::notify_qos_reply_block_set()
     network_life_cycle_notify_qos_reply_block_set_for_group();
 }
 
-// @address 0x405958 qos_reply_encode_status
-extern "C" long qos_reply_encode_status(const s_network_squad_status_data *status_data, long buffer_size, unsigned char *buffer)
+// @address 0x405958 session_qos_reply_manager_get_qos_reply_block
+extern "C" long session_qos_reply_manager_get_qos_reply_block(const s_network_squad_status_data *status_data, long buffer_size, unsigned char *buffer)
 {
     long result = 0;
     c_bitstream packet;
@@ -203,7 +203,7 @@ void c_session_qos_reply_manager::update()
                 memset(&status, 0, sizeof(status));
                 if (self->get_qos_status(&status)) {
                     if (memcmp(&status, &self->status, sizeof(status))) {
-                        long size = qos_reply_encode_status(&status, sizeof(reply), reply);
+                        long size = session_qos_reply_manager_get_qos_reply_block(&status, sizeof(reply), reply);
                         if (size > 0) {
                             if (transport_qos_globals.initialized)
                                 XNetQosListen(&identifier, reply, size, 0, 5);

@@ -604,7 +604,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
 #endif
         short display_width = (short)c_rasterizer::render_globals.width;
         short display_height = (short)c_rasterizer::render_globals.height;
-        rasterizer_main_get_video_mode();
+        rasterizer_get_is_widescreen();
         float screen_width = (float)display_width;
         float screen_height = (float)display_height;
         c_rasterizer_texture_ref texture;

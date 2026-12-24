@@ -8,7 +8,7 @@ union real_point3d;
 
 void teleporter_update(class c_teleporter_area * _sym_p0, long player_index, long mode);
 void game_engine_teleporters_update();
-extern "C" void teleporter_send_blocked_event(unsigned int blocked_player_index);
+extern "C" void display_teleporter_blocked_message(unsigned int blocked_player_index);
 long get_teleporter_recharge_time_ticks(void);
 c_teleporter_area *teleporter_try_and_get_from_object_index(long object_index);
 extern "C" bool teleporter_are_points_linked(const real_point3d *sender_point, const real_point3d *receiver_point);

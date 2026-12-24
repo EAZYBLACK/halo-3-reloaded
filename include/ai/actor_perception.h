@@ -52,7 +52,7 @@ extern "C" void actor_perception_initialize_audibility_table(audibility_table *t
 extern "C" short actor_perception_aiming_vector_test_blockage(const real_point3d *origin, const real_vector3d *aiming,
 	const real_point3d *target, long object_index, real_vector3d *out_vector, float *out_distance);
 bool squad_ancestor_of_squad_group(unsigned int squad_index, int group_index);
-extern "C" void actor_perception_update_best_target(long actor_index);
+extern "C" void actor_situation_update(long actor_index);
 void actor_visibility_test_frustum(long actor_index, real_vector3d *direction, real_vector3d *right, real_vector3d *up,
 	real_vector3d *target, float distance, float scale, float *peripheral_out, float *central_out);
 bool actor_perception_assess_suicide_danger(long actor_index, long prop_ref_index);

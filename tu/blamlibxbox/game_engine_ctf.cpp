@@ -1616,7 +1616,7 @@ void c_ctf_engine::player_killed_player(long killer_player_index, long object_in
 {
     bool is_betrayal = betrayal;
     long victim_index = victim_player_index;
-    game_engine_handle_player_killed(this, killer_player_index, object_index, victim_index, is_betrayal, kill_flags, damage);
+    game_engine_player_killed_player(this, killer_player_index, object_index, victim_index, is_betrayal, kill_flags, damage);
     if (killer_player_index != -1 && victim_index != -1 && !is_betrayal) {
         if (game_engine_get_carried_multiplayer_weapon_index(victim_index, 1) != -1) {
             long killer_absolute_index = datum_index_to_absolute_index(killer_player_index);

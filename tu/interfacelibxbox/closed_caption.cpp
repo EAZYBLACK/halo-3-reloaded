@@ -26,8 +26,8 @@ static __forceinline void closed_caption_reset() {
     memset(g_closed_caption_globals.captions, 0, sizeof(g_closed_caption_globals.captions));
 }
 }
-// @address 0x1a1468 ?closed_caption_get_line_height@@YAFPAVc_draw_string@@@Z
-short closed_caption_get_line_height(c_draw_string *draw) {
+// @address 0x1a1468 ?draw_string_get_line_height@@YAFPAVc_draw_string@@@Z
+short draw_string_get_line_height(c_draw_string *draw) {
     const s_font_header *header = font_get_header(draw->m_font_id);
     int line_height = 10;
     if (header != 0)
@@ -76,12 +76,12 @@ const wchar_t k_closed_caption_format[] = {
 // @rdata-end
 
 static __forceinline void closed_caption_get_bounds(rectangle2d *bounds) {
-    XVIDEO_MODE *mode = rasterizer_main_get_video_mode();
+    XVIDEO_MODE *mode = rasterizer_get_is_widescreen();
     if (mode->fIsWideScreen)
         ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(bounds);
     else
     {
-        if (rasterizer_main_get_video_mode()->fIsHiDef) { bounds->x0=32; bounds->y0=24; bounds->x1=608; bounds->y1=456; }
+        if (rasterizer_get_is_widescreen()->fIsHiDef) { bounds->x0=32; bounds->y0=24; bounds->x1=608; bounds->y1=456; }
         else { bounds->x0=48; bounds->y0=36; bounds->x1=592; bounds->y1=444; }
     }
 }
@@ -101,7 +101,7 @@ void closed_caption_render()
     draw.set_font((e_font_id)g_closed_caption_globals.font);
     draw.m_justification = (e_text_justification)g_closed_caption_globals.justification;
     draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
-    long height = closed_caption_get_line_height(&draw);
+    long height = draw_string_get_line_height(&draw);
     rectangle2d bounds;
     closed_caption_get_bounds(&bounds);
     long caption_height = (long)((float)(bounds.y1-bounds.y0)*0.2f+0.5f);

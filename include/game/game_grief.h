@@ -1,7 +1,7 @@
 #ifndef GAME_GAME_GRIEF_H
 #define GAME_GAME_GRIEF_H
 
-extern "C" bool game_grief_can_boot_betrayer(long player_index);
+extern "C" bool game_grief_can_eject(long player_index);
 
 void game_grief_record_betrayal(long player_index);
 

@@ -131,8 +131,8 @@ public:
     {
         return static_cast<const s_cache_file_resource_gestalt *>(m_header->instances[(short)m_cache_file_resource_gestalt_index].definition);
     }
-    void update_bulk_reader();
-    unsigned char submit_resource_read(long index, unsigned char high_priority, long offset, long size,
+    void pump_io();
+    unsigned char resource_stream_async(long index, unsigned char high_priority, long offset, long size,
         c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker);
 
     bool register_resource(long owner, long resource_type, void *resource) override;

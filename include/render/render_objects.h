@@ -30,7 +30,7 @@ extern "C" float render_objects_compute_falloff_weight(float p0, float p1, float
 extern "C" void object_renderer_render_object_context(long object_index, long entry_point, long p2, char p3);
 extern "C" void object_renderer_submit_object_hierarchy(long first_object, long object_count,
     long context_parameters, unsigned long flags, unsigned long submit_flags);
-extern "C" void render_objects_render_shield_impact(const void *user_data, long user_context);
+extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_data, long user_context);
 
 union real_point3d;
 struct s_object_render_context;

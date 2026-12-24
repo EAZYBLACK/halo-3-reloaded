@@ -194,8 +194,8 @@ void c_infection_engine::submit_nav_points(long user_index, long target_player_i
 // Removes the navpoint with this id from every user's list (the lists are kept packed: the last entry moves into the hole).
 
 
-// @address 0x4a8c98 chud_navpoints_delete_navpoint
-extern "C" void chud_navpoints_delete_navpoint(short user_index, short navpoint_id)
+// @address 0x4a8c98 chud_deactivate_team_nav_point_with_flag
+extern "C" void chud_deactivate_team_nav_point_with_flag(short user_index, short navpoint_id)
 {
   for (long list_index = 0; list_index < 4; list_index++) {
     c_chud_navpoint_manager *list = &chud_persistent_user_data()[list_index].m_navpoint_manager;
@@ -278,8 +278,8 @@ extern "C" {
 long g_chud_navpoint_companion_search_timer;
 }
 
-// @address 0x142d58 chud_navpoint_manager_submit_player_navpoints
-extern "C" void chud_navpoint_manager_submit_player_navpoints(c_chud_navpoint_manager *manager, long user_index, long target_player_index)
+// @address 0x142d58 chud_navpoint_manager_submit_campaign_navpoints
+extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_manager *manager, long user_index, long target_player_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
     if (tls_game_globals()->options.game_mode == 1 && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
@@ -421,7 +421,7 @@ void c_chud_navpoint_manager::update(long user_index)
         current_game_engine()->submit_nav_points(user_index, target);
     submit_scripted_navpoints(user_index);
     if (tls_game_globals()->options.game_mode == 1)
-        chud_navpoint_manager_submit_player_navpoints(this, user_index, target);
+        chud_navpoint_manager_submit_campaign_navpoints(this, user_index, target);
     long distanced = determine_distanced_navpoint(user_index);
     long first = -1;
     if (target != -1) {

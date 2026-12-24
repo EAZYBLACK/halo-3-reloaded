@@ -456,8 +456,8 @@ static __forceinline long simulation_game_simulation_type_get(void)
 }
 }
 
-// @address 0x3b5540 ?simulation_reset_world_for_authority@@YAXXZ
-void simulation_reset_world_for_authority(void)
+// @address 0x3b5540 ?simulation_reset@@YAXXZ
+void simulation_reset(void)
 {
     if (g_simulation_globals.simulation_in_initial_state) {
         g_simulation_globals.simulation_in_initial_state = false;
@@ -988,7 +988,7 @@ static __forceinline bool simulation_saved_film_write_open(const char *descripti
     {
         c_static_string<128> file_path;
         file_path.print("%s\\%s_%s.temp", k_saved_game_autosave_directory, "asq", description);
-        success = saved_film_new_recording(
+        success = saved_film_open_for_write(
             &g_saved_film_timer_globals.film, file_path.get_string(), options, controller_get_first_signed_in_non_guest());
         if (success)
         {
@@ -1563,7 +1563,7 @@ bool simulation_film_retrieve_updates(const struct simulation_update *update, s_
         c_bitstream stream;
         bitstream_initialize(&stream, buffer, sizeof(buffer));
         stream.begin_writing(1, 0, false);
-        simulation_machine_update_entry_encode(&stream, &film_camera.camera_update);
+        simulation_camera_update_encode(&stream, &film_camera.camera_update);
         stream.finish_writing(0);
         stream.reset(3);
         simulation_camera_update_decode(&stream, &film_camera.camera_update);

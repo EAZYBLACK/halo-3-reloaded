@@ -30,11 +30,11 @@ struct s_minidump_writer;
 extern "C" {
 bool minidump_writer_write_system_information_stream(s_minidump_writer *writer);
 bool minidump_writer_write_thread_list_stream(s_minidump_writer *writer);
-bool minidump_writer_write_module_list(s_minidump_writer *writer);
+bool minidump_writer_write_module_list_loaded(s_minidump_writer *writer);
 bool minidump_writer_write_module_list_names(s_minidump_writer *writer);
 bool minidump_writer_write_exception_stream(s_minidump_writer *writer);
-bool minidump_writer_write_version_block(s_minidump_writer *writer);
-int minidump_writer_write_memory_list(s_minidump_writer *writer);
+bool minidump_writer_write_misc_info_stream(s_minidump_writer *writer);
+int minidump_writer_write_memory_stream(s_minidump_writer *writer);
 }
 
 #endif // CSERIES_MINIDUMP_STREAMS_H

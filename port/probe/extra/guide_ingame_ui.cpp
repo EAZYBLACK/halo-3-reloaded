@@ -1820,7 +1820,7 @@ static void draw_toast(s_frame *frame, const guide_toast *toast, const float *ca
 // resolve bitmap/geometry handles through g_geometry_globals.manager->m_resource_cache.m_render_access for the current
 // thread (tag_resource_available). During boot splashes, map loading and crash frames (main_render_loading_frame,
 // main_render_blank_frame, crash_uploading_render_pregame_safe), end_frame runs on the main thread without
-// tag_resources_lock_render_access (or before a map's resource gestalt is loaded), leaving the thread's access cache
+// tag_resources_lock_render (or before a map's resource gestalt is loaded), leaving the thread's access cache
 // NULL; attempting to draw the in-game guide there crashes in tag_resource_available at NULL + 0x14.
 static bool tag_resources_render_ready()
 {
@@ -2727,7 +2727,7 @@ extern "C" void guide_ingame_ui_render(void)
     c_rasterizer::set_stencil_mode(stencil_mode);
     if (c_rasterizer::get_current_alpha_blend_mode() != alpha_blend_mode) { // the rasterizer's cache (retail 0x81dab8)
         c_rasterizer::set_current_alpha_blend_mode(alpha_blend_mode);
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
     }
     c_player_view::set_current(player_view);
 }

@@ -267,7 +267,7 @@ void render_camera_build_orthogonal_projection(
 void c_ui_view::render()
 {
     rectangle2d window_bounds;
-    int widescreen = rasterizer_main_get_video_mode()->fIsWideScreen;
+    int widescreen = rasterizer_get_is_widescreen()->fIsWideScreen;
     if (widescreen)
     {
         window_bounds.y0 = 0;

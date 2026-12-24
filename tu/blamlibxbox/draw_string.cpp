@@ -410,7 +410,7 @@ static __forceinline float draw_string_get_glyph_scaling_for_display_settings()
     // render size; at a custom resolution the uniform fit of 1152x640 into it: calculate_authoring_to_target_dimensions_
     // scaling, which scales the widgets' bounds and animations), so text keeps its size in the layout. The HUD's draw
     // strings lay out in its own virtual space and set 1 (c_chud_draw_string).
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
         calculate_authoring_to_target_dimensions_scaling();
         scale *= g_interface_authoring_to_target_dimensions_scaling.i;

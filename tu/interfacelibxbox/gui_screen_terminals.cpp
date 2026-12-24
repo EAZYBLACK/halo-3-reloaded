@@ -189,8 +189,8 @@ static c_gui_text_widget *terminal_get_child_text_widget(c_gui_screen_terminal *
     return (c_gui_text_widget *)((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, name);
 }
 
-// @address 0x4ad280 gui_screen_terminal_update_paged_text
-void gui_screen_terminal_update_paged_text(c_gui_screen_terminal *terminal, long elapsed)
+// @address 0x4ad280 gui_screen_terminal_update_text_scroll
+void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, long elapsed)
 {
     long string_list = -1;
     game_globals_storage *game_globals = tls_game_globals();
@@ -851,7 +851,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
         {
             unsigned long elapsed = current_milliseconds - m_error_scroll_start_time > 0x7fffffff
                 ? 0x7fffffff : current_milliseconds - m_error_scroll_start_time;
-            gui_screen_terminal_update_paged_text(this, elapsed);
+            gui_screen_terminal_update_text_scroll(this, elapsed);
         }
         break;
     }

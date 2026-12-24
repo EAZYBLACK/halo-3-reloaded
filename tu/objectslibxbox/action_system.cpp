@@ -21,7 +21,7 @@
 // @address 0xf2a78 ?object_wake@@YAXJ@Z
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
 // @address 0x36aab8 unit_handle_message_from_weapon
-// @address 0x5266c8 action_submit_initial_animation
+// @address 0x5266c8 ai_scripting_biped_morph
 #include <string.h>
 #include "motor/action_system.h"
 #include "objects/objects.h"
@@ -284,7 +284,7 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
     first_person_weapon_handle_message(unit_index, weapon_index, (e_unit_messages)message, parameter);
 }
 
-extern "C" bool action_submit_initial_animation(long object_index)
+extern "C" bool ai_scripting_biped_morph(long object_index)
 {
     if (object_index != -1) {
         s_object_header *header = object_header_get(object_index);

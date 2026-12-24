@@ -66,7 +66,7 @@ union real_rectangle3d;
 // @address 0x3ef810 ?allocate@c_simulation_queue@@QAAXJPAPAUs_simulation_queue_element@@@Z
 // @address 0xb5c38 ?decode@c_simulation_queue@@QAA_NPAVc_bitstream@@@Z
 // @address 0xb2c90 ?player_action_decode@@YA_NPAVc_bitstream@@PAUplayer_action@@@Z
-// @address 0x594848 simulation_decode_checksums
+// @address 0x594848 determinism_debug_manager_decode_game_state_checksum
 // @address 0x3c41c0 ?simulation_read_quantized_position@@YAXPAVc_bitstream@@PATreal_point3d@@JPBTreal_rectangle3d@@@Z
 // @address 0x3c5280 ?simulation_encoding_get_world_bounds@@YAXPATreal_rectangle3d@@@Z
 // @address 0x3c5328 ?simulation_encoding_point_within_world@@YA_NPBTreal_point3d@@@Z
@@ -145,7 +145,7 @@ static __forceinline bool error_occurred(const c_bitstream *stream)
     return result;
 }
 
-// @address 0x3c4b70 simulation_machine_update_entry_encode
+// @address 0x3c4b70 simulation_camera_update_encode
 
 static __forceinline void simulation_encoding_write_unit_vector(c_bitstream *stream, const real_vector3d *vector)
 {
@@ -154,7 +154,7 @@ static __forceinline void simulation_encoding_write_unit_vector(c_bitstream *str
 static __forceinline void simulation_encoding_read_unit_vector(c_bitstream *stream, real_vector3d *vector)
 {
     long quantized_vector = stream->read_integer("vector", 19);
-    bitstream_decode_unit_vector(quantized_vector, vector);
+    bitstream_read_unit_vector(quantized_vector, vector);
 }
 
 // @address 0x3c4e40 ?unit_control_encode@@YA_NPAVc_bitstream@@PBUunit_control_data@@@Z
@@ -574,7 +574,7 @@ bool simulation_machine_update_decode(c_bitstream *packet, simulation_machine_up
     return success;
 }
 
-extern "C" void simulation_machine_update_entry_encode(c_bitstream *stream, const s_simulation_camera_update *update)
+extern "C" void simulation_camera_update_encode(c_bitstream *stream, const s_simulation_camera_update *update)
 {
     stream->write_integer("type", update->type, 2);
     if (update->type != 0)
@@ -678,7 +678,7 @@ bool simulation_encoding_point_within_world(const real_point3d *point)
     return result;
 }
 
-extern "C" bool simulation_decode_checksums(c_bitstream *stream, long *values)
+extern "C" bool determinism_debug_manager_decode_game_state_checksum(c_bitstream *stream, long *values)
 {
     unsigned long flags = stream->read_integer("checksum-zero-mask", 32);
     values[0] = flags;
@@ -794,7 +794,7 @@ void simulation_update_encode(c_bitstream *packet, const simulation_update *upda
     }
     packet->write_integer("valid-camera-mask", update->camera_valid_mask, 1);
     if ((long)update->camera_valid_mask & 1)
-        simulation_machine_update_entry_encode(packet, &update->camera);
+        simulation_camera_update_encode(packet, &update->camera);
     packet->write_integer("verify-game-time", update->verify_game_time, 32);
     packet->write_integer("verify-random", update->verify_random, 32);
     packet->write_bool("checksums-exist", false);
@@ -853,7 +853,7 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update)
     update->verify_game_time = packet->read_integer("verify-game-time", 32);
     update->verify_random = packet->read_integer("verify-random", 32);
     if (packet->read_bool("checksums-exist"))
-        success = (success && simulation_decode_checksums(packet, checksums)) ? 1 : 0;
+        success = (success && determinism_debug_manager_decode_game_state_checksum(packet, checksums)) ? 1 : 0;
     bool bookkeeping_success = success && update->bookkeeping.decode(packet);
     bool simulation_success = bookkeeping_success && update->simulation.decode(packet);
     bool stream_success = simulation_success && !error_occurred(packet);

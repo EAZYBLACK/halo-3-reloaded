@@ -11,7 +11,7 @@ union real_vector2d;
 extern "C" unsigned char rasterizer_tiling_initialize(short width, short height);
 extern "C" void rasterizer_scale_screen_vertices(rasterizer_vertex_screen *vertices, long vertex_count, const real_vector2d *scale);
 extern "C" void rasterizer_render_water(bool enabled);
-extern "C" void rasterizer_draw_screen_bitmap(const rasterizer_vertex_screen *vertices, long bitmap_group_index,
+extern "C" void rasterizer_draw_screen_facing_lens_flare(const rasterizer_vertex_screen *vertices, long bitmap_group_index,
     long bitmap_index, float amount, float progress, float offset);
 extern "C" void rasterizer_composite_tile(const void *parameters, long column, long row);
 

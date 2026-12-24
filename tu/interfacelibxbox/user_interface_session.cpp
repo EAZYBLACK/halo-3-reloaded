@@ -287,8 +287,8 @@ struct s_saved_film_description const * user_interface_game_settings_get_film(vo
   return (s_saved_film_description const *)result;
 }
 
-// @address 0x3cb710 user_interface_game_settings_try_and_get_map_variant
-char *user_interface_game_settings_try_and_get_map_variant(void)
+// @address 0x3cb710 user_interface_game_settings_get_map_variant
+char *user_interface_game_settings_get_map_variant(void)
 {
   char *result = 0;
   c_network_session *session = 0;
@@ -596,8 +596,8 @@ bool user_interface_group_is_local_player(long player_index)
   return result;
 }
 
-// @address 0x482ff0 user_interface_session_is_local_peer_player
-extern "C" bool user_interface_session_is_local_peer_player(long player_index)
+// @address 0x482ff0 user_interface_session_is_local_player
+extern "C" bool user_interface_session_is_local_player(long player_index)
 {
   bool result = false;
   c_network_session *session = 0;
@@ -732,8 +732,8 @@ static __forceinline unsigned __int64 user_interface_session_membership_get_usab
     xuid = player->configuration.client.xuid;
   return xuid;
 }
-// @address 0x483770 user_interface_session_get_player_xuid_if_usable
-extern "C" unsigned __int64 user_interface_session_get_player_xuid_if_usable(long player_index)
+// @address 0x483770 user_interface_session_get_usable_player_xuid
+extern "C" unsigned __int64 user_interface_session_get_usable_player_xuid(long player_index)
 {
   unsigned __int64 result = 0;
   c_network_session *session = 0;
@@ -1354,7 +1354,7 @@ extern "C" unsigned __int64 user_interface_session_find_player_xuid(const s_play
   if (user_interface_session_try_and_get_session(&session)) {
     player_index = ::user_interface_session_get_player_index(identifier, session);
     if (player_index != -1)
-      result = user_interface_session_get_player_xuid_if_usable(player_index);
+      result = user_interface_session_get_usable_player_xuid(player_index);
   }
   // match: 0x4a83d0: retain the existing compiler barrier across the optional XUID lookup.
   void _ReadWriteBarrier(void);
@@ -1561,7 +1561,7 @@ extern "C" void user_interface_session_update_string_verification()
     if (task_slot.state == 1 && !task->busy())
     {
       const wchar_t *strings[2] = { task_slot.name.m_string, task_slot.description.m_string };
-      string_verify_task_set_strings(task, get_current_language(), strings, 2);
+      string_verify_task_initialize(task, get_current_language(), strings, 2);
       if (overlapped_task_start_internal(task, k_user_interface_session_source_file, 3218))
         task_slot.state = 2;
     }

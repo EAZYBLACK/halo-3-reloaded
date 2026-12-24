@@ -239,7 +239,7 @@ public:
         real_orientation *node_orientations,
         animation_node_orientations_callback animation_function,
         long user_data);
-    void apply_facial_node_orientations(
+    void get_mixing_board_render_time_node_orientations(
         const render_model_definition *render_model,
         float blend_ratio,
         const c_static_flags<255> *node_mask,

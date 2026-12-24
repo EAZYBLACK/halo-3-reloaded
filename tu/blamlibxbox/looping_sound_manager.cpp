@@ -940,8 +940,8 @@ extern "C" long get_first_track_definition_index_from_looping_sound(long looping
 // @address 0x209580 ?track_loop_track_sound@@YA_NJJPBXPAUs_sound_source@@@Z
 
 
-// @address 0x1396e0 looping_sound_mark_distant_duplicates
-extern "C" void looping_sound_mark_distant_duplicates(long index, long definition_index, float minimum_distance)
+// @address 0x1396e0 cull_looping_sounds_by_priority
+extern "C" void cull_looping_sounds_by_priority(long index, long definition_index, float minimum_distance)
 {
     long current_index = index;
     if (current_index != -1)
@@ -2073,7 +2073,7 @@ void process_looping_sounds(bool p0)
                 {
                     float cutoff = get_priority_cutoff_for_looping_sound_definition_index(
                         index, visited, loop->definition_index, sound_definition_index);
-                    looping_sound_mark_distant_duplicates(index, sound_definition_index, cutoff);
+                    cull_looping_sounds_by_priority(index, sound_definition_index, cutoff);
                 }
             }
         }

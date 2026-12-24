@@ -469,7 +469,7 @@ extern "C" void obstacles_get_discs_in_sphere(long p0, long p1, short p2, bool p
 
 // @address 0x525040 ?get_sector_flags_normal@@YAXJPATreal_vector3d@@@Z
 // sector.h inline (COMDAT, `f i` in the March map): out-of-line copy, register-opaque to every caller
-// match: 0xdef68: inline lets cl expand this into obstacles_find_avoidance_path; plain, 4 words of its normal loads change
+// match: 0xdef68: inline lets cl expand this into path_avoid_obstacles; plain, 4 words of its normal loads change
 #if defined(_XBOX) && !defined(__clang__)
 inline void get_sector_flags_normal(long flags, real_vector3d *normal)
 #else
@@ -550,8 +550,8 @@ static __forceinline bool point_in_sphere_inline(const real_point3d *point, cons
     return result;
 }
 
-// @address 0xdef68 obstacles_find_avoidance_path
-extern "C" bool obstacles_find_avoidance_path(long actor_index, const path_state *state, short point_count,
+// @address 0xdef68 path_avoid_obstacles
+extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, short point_count,
     // match: 0xdef68: pointer __restrict qualifier prevents alias reload
     const path_step *points, bool allow_partial, short *output_count, path_step *__restrict output_points,
     bool *final_point, long *ignorable_object_index, short *ignorable_flags, bool *blocked)

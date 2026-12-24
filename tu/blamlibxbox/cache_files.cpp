@@ -569,7 +569,7 @@ extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_f
 
 static __forceinline void cache_files_async_yield_until_done(c_synchronized_long *done, bool with_spinner, bool with_idle, int file, long line)
 {
-    async_block_until_done(done, simple_yield_function, with_spinner, with_idle, file, line);
+    internal_async_yield_until_done(done, simple_yield_function, with_spinner, with_idle, file, line);
 }
 
 // @address 0x1b1c10 ?cache_file_blocking_read@@YA_NJJJPAX@Z

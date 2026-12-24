@@ -244,7 +244,7 @@ void content_catalogue_block_until_finished(c_content_catalogue *catalogue, cons
         if (catalogue->m_enumeration_task.busy())
             overlapped_task_block_until_finished(&catalogue->m_enumeration_task);
         if (catalogue->last_content_index != -1) {
-            async_block_until_done(&catalogue->m_lock, simple_yield_function, 0, 1, 0, 0);
+            internal_async_yield_until_done(&catalogue->m_lock, simple_yield_function, 0, 1, 0, 0);
             catalogue->last_content_index = -1;
         }
     }
@@ -252,8 +252,8 @@ void content_catalogue_block_until_finished(c_content_catalogue *catalogue, cons
         overlapped_task_block_until_finished(&catalogue->m_content_item_task);
 }
 
-// @address 0x294c40 content_catalogue_reset_controller_state
-void content_catalogue_reset_controller_state(c_content_catalogue *catalogue, long controller_index)
+// @address 0x294c40 content_catalogue_initialize
+void content_catalogue_initialize(c_content_catalogue *catalogue, long controller_index)
 {
     bool bit2 = catalogue->m_flags.test(2);
     bool bit3 = catalogue->m_flags.test(3);
@@ -461,8 +461,8 @@ extern "C" void content_catalogue_close_items_for_scenario()
     }
 }
 
-// @address 0x2940c0 content_catalogue_dispose_all_on_content_change
-extern "C" void content_catalogue_dispose_all_on_content_change()
+// @address 0x2940c0 content_catalogue_storage_devices_changed
+extern "C" void content_catalogue_storage_devices_changed()
 {
     for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
@@ -998,7 +998,7 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
         catalogue->m_flags.set(0, false);
         if (catalogue->last_content_index != -1)
         {
-            async_block_until_done(&catalogue->m_lock, simple_yield_function, 0, 1, 0, 0);
+            internal_async_yield_until_done(&catalogue->m_lock, simple_yield_function, 0, 1, 0, 0);
             catalogue->m_lock.set(-1);
         }
         if (content_catalogue_enumeration_is_complete(catalogue))

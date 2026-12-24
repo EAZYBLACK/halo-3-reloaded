@@ -26,7 +26,7 @@ extern "C" short object_list_count_not_dead(long object_list_index);
 void ai_scripting_ignore(long cluster_index, unsigned char set);
 extern "C" void object_list_gc(void);
 extern "C" void object_list_add(long object_list_index, long object_index);
-extern "C" unsigned char object_list_delete_object(unsigned short object_list_index, long object_index);
+extern "C" unsigned char object_list_remove(unsigned short object_list_index, long object_index);
 extern "C" void object_lists_initialize(void);
 extern "C" void director_set_globals_allocation(void);
 extern "C" void director_set_flag_allocation(void);

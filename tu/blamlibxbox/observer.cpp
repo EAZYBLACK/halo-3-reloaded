@@ -1034,7 +1034,7 @@ static __forceinline short observer_collision_test_planes(const real_point3d *po
     delta.k = forward->k * scale;
     real_point3d end_point;
     real_vector3d end_delta;
-    return collision_move_point_with_features(flags, &start, &delta, 0.0f, 0.35f, -1, -1, &end_point, &end_delta, 16, planes);
+    return collision_move_sphere(flags, &start, &delta, 0.0f, 0.35f, -1, -1, &end_point, &end_delta, 16, planes);
 }
 // @address 0x215388 observer_collision_get_initial_configuration
 extern "C" void observer_collision_get_initial_configuration(long user_index, const real_point3d *point, const real_vector3d *direction, float radius,
@@ -1787,8 +1787,8 @@ void observer_update(float elapsed)
     globals->first_call = false;
 }
 
-// @address 0x1e2898 map_variant_new_object
-extern "C" long map_variant_new_object(c_map_variant *map_variant, long definition_index, long count, long placement_index,
+// @address 0x1e2898 map_variant_create_object
+extern "C" long map_variant_create_object(c_map_variant *map_variant, long definition_index, long count, long placement_index,
     const real_point3d *position, const real_vector3d *forward, const real_vector3d *up,
     long scenario_index, e_object_type object_type,
     const s_variant_multiplayer_object_properties_definition *properties, short owner_index)

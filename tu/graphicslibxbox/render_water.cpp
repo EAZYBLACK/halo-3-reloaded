@@ -608,7 +608,7 @@ static __forceinline void water_renderer_set_alpha_blend_mode(long alpha_blend_m
 {
     if (g_rasterizer_alpha_blend_mode != alpha_blend_mode) {
         g_rasterizer_alpha_blend_mode = alpha_blend_mode;
-        rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, alpha_blend_mode);
+        rasterizer_set_alpha_blend_mode(g_rasterizer_device, alpha_blend_mode);
     }
 }
 
@@ -1581,8 +1581,8 @@ static __forceinline void water_renderer_set_z_buffer_off()
     }
 }
 
-// @address 0x461c20 water_renderer_handle_interaction_events
-extern "C" void water_renderer_handle_interaction_events(unsigned long event_count)
+// @address 0x461c20 water_renderer_ripple_add
+extern "C" void water_renderer_ripple_add(unsigned long event_count)
 {
     if (event_count == 0)
         return;

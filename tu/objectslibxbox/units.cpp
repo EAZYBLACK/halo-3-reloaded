@@ -2613,7 +2613,7 @@ void unit_update_predicted_vehicle(long unit_index)
 
 static __forceinline void units_simulation_request_player_detach(long unit_index)
 {
-    player_handle_death(unit_get(unit_index)->unit.player_index);
+    player_died(unit_get(unit_index)->unit.player_index);
 }
 static __forceinline void units_simulation_request_actor_delete(const unit_datum *unit, long unit_index)
 {
@@ -6704,7 +6704,7 @@ void unit_died(long unit_index, long damage_type, const real_vector3d *direction
     else
         object_set_garbage(unit_index, true, unit_died_seconds_to_ticks(10));
     if (unit->unit.player_index != -1)
-        player_handle_death(unit->unit.player_index);
+        player_died(unit->unit.player_index);
     if (unit->unit.simulation_actor_datum_index != -1)
         simulation_action_actor_died(unit_index);
     if (unit->unit.actor_index != -1) {
@@ -7348,13 +7348,13 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                     play_response = false;
             }
             else if (mode == 1)
-                simulation_action_unit_melee_damage(unit_index, effect_index, clang_effect_index, &target, false);
+                simulation_request_unit_melee_damage(unit_index, effect_index, clang_effect_index, &target, false);
             else if (!units_game_simulation_is_predicted() && !(unit_get(unit_index)->object.simulation_flags & 2))
                 unit_resolve_melee_attack(unit_index, effect_index, clang_effect_index, &owner, &target, synchronized, clang);
         }
     }
     else if (mode == 1)
-        simulation_action_unit_melee_damage(unit_index, NONE, NONE, 0, false);
+        simulation_request_unit_melee_damage(unit_index, NONE, NONE, 0, false);
     if (mode != 2)
         unit_set_melee_attack_resolved(unit_index);
     if (units_melee_get_material(material) && play_response)

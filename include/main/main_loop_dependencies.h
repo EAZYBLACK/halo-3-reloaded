@@ -16,7 +16,7 @@ extern "C++" s_main_crash_report_progress g_main_crash_upload_progress;
 extern "C" long g_experience_rank_icon_element_handles[14][4];
 extern "C" unsigned char spartan_program_handler_is_rank_or_milestone_dialog_showing(s_controller_signin_cache_entry *signin_cache);
 extern "C" e_async_completion close_file_callback(s_async_task *);
-extern "C" void tag_resource_update(c_cache_file_tag_resource_runtime_manager *manager);
+extern "C" void cache_file_tag_resource_runtime_manager_idle(c_cache_file_tag_resource_runtime_manager *manager);
 extern "C" void game_engine_update_waypoint_timers(chud_scripting_globals_tls *scripting_globals);
 extern "C" unsigned char game_state_try_and_get_compressed_buffer(void *buffer);
 extern "C" void saved_film_get_player_views(void *out);

@@ -1417,7 +1417,7 @@ extern "C" void player_select_actions_datasource_update_actions(c_player_select_
         bool online = ::online_local_xuid_is_online_enabled();
         bool silver_or_gold_live = controller->is_silver_or_gold_live();
         bool local_guest = silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(local_xuid);
-        bool target_local = target_index != -1 ? user_interface_session_is_local_peer_player(target_index) : false;
+        bool target_local = target_index != -1 ? user_interface_session_is_local_player(target_index) : false;
         bool target_silver_or_gold_live = datasource->m_target_configuration.client.is_silver_or_gold_live;
         bool target_guest = target_silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(target_xuid);
         bool friends = online && target_silver_or_gold_live && !target_guest && silver_or_gold_live && !local_guest &&

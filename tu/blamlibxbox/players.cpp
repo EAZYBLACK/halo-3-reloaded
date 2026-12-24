@@ -2352,8 +2352,8 @@ void players_remap_cooperative_users(int value)
 }
 
 
-// @address 0x1e7620 ?players_remap_local_players_from_flags@@YAXJ@Z
-void players_remap_local_players_from_flags(long flags)
+// @address 0x1e7620 ?players_initialize_for_saved_game@@YAXJ@Z
+void players_initialize_for_saved_game(long flags)
 {
     if (TEST_BIT(flags, 2)) {
         s_machine_identifier local_machine_identifier;
@@ -3067,8 +3067,8 @@ static __forceinline long players12_engine_index_out_of_range(long game_engine_i
         return 1;
     return 0;
 }
-// @address 0x1e9af0 player_handle_death
-extern "C" void player_handle_death(long player_index)
+// @address 0x1e9af0 player_died
+extern "C" void player_died(long player_index)
 {
     unsigned char predicted;
     long zero;
@@ -3137,7 +3137,7 @@ extern "C" void players_handle_object_deletion(long player_index)
         while (player_iterator.next()) {
             player_datum *player = player_iterator.get_datum();
             if (player->unit_index == player_index)
-                player_handle_death(player_iterator.iterator.index);
+                player_died(player_iterator.iterator.index);
             if (player->last_shot_at_object_index == player_index)
                 player->last_shot_at_object_index = NONE;
             if (player->dead_unit_index == player_index)
@@ -4670,7 +4670,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         }
         if (TEST_BIT(action->action_flags, 2) || TEST_BIT(action->action_flags, 1)) {
             bool can_exit = true;
-            if (mover_is_in_entering_state(unit_index) && motor_animation_base_channel_time(unit_index, NULL) < 1.0f)
+            if (mover_is_in_entering_state(unit_index) && motor_animation_get_animation_time(unit_index, NULL) < 1.0f)
                 can_exit = false;
             if (can_exit) {
                 bool success;

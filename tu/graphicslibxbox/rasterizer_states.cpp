@@ -81,7 +81,7 @@ void c_rasterizer::set_alpha_blend_mode(e_alpha_blend_mode mode)
     if (g_current_alpha_blend_mode != mode)
     {
         g_current_alpha_blend_mode = mode;
-        rasterizer_set_device_alpha_blend_mode(g_device, mode);
+        rasterizer_set_alpha_blend_mode(g_device, mode);
     }
 }
 
@@ -789,8 +789,8 @@ void rasterizer_draw_quads(const void *vertices, long quad_count)
 }
 
 
-// @address 0x1a6088 rasterizer_set_device_alpha_blend_mode
-extern "C" void rasterizer_set_device_alpha_blend_mode(D3DDevice *device, long alpha_blend_mode)
+// @address 0x1a6088 rasterizer_set_alpha_blend_mode
+extern "C" void rasterizer_set_alpha_blend_mode(D3DDevice *device, long alpha_blend_mode)
 {
     switch (alpha_blend_mode)
     {
@@ -945,8 +945,8 @@ void rasterizer_set_stencil_mode_with_ref(c_rasterizer::e_stencil_mode mode, uns
 }
 
 
-// @address 0x45fe18 rasterizer_setup_distortion_targets
-void rasterizer_setup_distortion_targets(const rectangle2d *bounds, unsigned char special)
+// @address 0x45fe18 rasterizer_setup_targets_distortion
+void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned char special)
 {
     float one = 1.0f;
     if (special) {

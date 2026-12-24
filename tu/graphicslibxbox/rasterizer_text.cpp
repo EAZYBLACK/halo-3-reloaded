@@ -20,7 +20,7 @@
 // @address 0x233de8 ?character_data_touch@c_simple_font_cache@@UAAXW4e_character_data_index@@@Z
 // @address 0x1c3400 ?get_pixels@c_simple_font_cache@@UAA_NW4e_font_id@@Uutf32@@PBUs_font_character@@PAG@Z
 // @address 0x55a910 ?font_character_predict@c_simple_font_cache@@UAA_NW4e_font_id@@Uutf32@@@Z
-// @address 0x481c10 ?get_character@c_simple_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
+// @address 0x481c10 ?character_data_get_character@c_simple_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
 // @address 0x19a010 rasterizer_text_cache_initialize
 // @address 0x1a18c8 simple_font_begin_rendering
 // @address 0x46c608 ?add_character_to_glyph_cache@c_rasterizer_draw_string@@AAAXPAVc_font_cache@@W4e_font_id@@Uutf32@@KKMMMMMM@Z
@@ -297,7 +297,7 @@ public:
         return false;
     }
     virtual bool font_character_predict(e_font_id font, utf32 character) { return true; }
-    virtual bool get_character(
+    virtual bool character_data_get_character(
         e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character);
 private:
     s_font_character m_character;
@@ -354,11 +354,11 @@ bool c_user_interface_draw_string::precache_character(c_font_cache *font_cache, 
 // @address 0x1a1b90 ?precache_character@c_simple_font_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
 bool c_simple_font_draw_string::precache_character(c_font_cache *font_cache, e_font_id font, utf32 character, const s_font_character **out_character)
 {
-    return font_cache->get_character(font, character, false, NULL, NULL, out_character);
+    return font_cache->character_data_get_character(font, character, false, NULL, NULL, out_character);
 }
 
-// @address 0x46ba50 rasterizer_text_flush_all_glyphs
-void rasterizer_text_flush_all_glyphs(void)
+// @address 0x46ba50 rasterizer_text_cache_flush
+void rasterizer_text_cache_flush(void)
 {
     c_font_cache font_cache;
     if (g_rasterizer_text_glyph_cache.initialized)
@@ -372,13 +372,13 @@ void rasterizer_text_flush_all_glyphs(void)
     rasterizer_text_reset_cache();
 }
 
-// @address 0x46bad0 rasterizer_text_dispose
-void rasterizer_text_dispose(void)
+// @address 0x46bad0 rasterizer_text_cache_dispose
+void rasterizer_text_cache_dispose(void)
 {
     int tr11;
     if (g_rasterizer_text_glyph_cache.initialized)
     {
-        rasterizer_text_flush_all_glyphs();
+        rasterizer_text_cache_flush();
         bitmaps_dispose_resource(g_rasterizer_text_glyph_cache.bitmap);
         g_rasterizer_text_glyph_cache.initialized = false;
         tr11 = g_rasterizer_text_glyph_cache.handle != 0 && g_rasterizer_text_glyph_cache.handle != -1;
@@ -505,7 +505,7 @@ extern "C" bool rasterizer_text_try_and_get_glyph(c_font_cache *font_cache, e_fo
                 long as_value;
                 const s_font_character *as_character;
             } out_font_character;
-            if (font_cache->get_character(font, character, precache, &found_key, &found_data_index, &out_font_character.as_character))
+            if (font_cache->character_data_get_character(font, character, precache, &found_key, &found_data_index, &out_font_character.as_character))
             {
                 if (found_key != key)
                     index = rasterizer_text_find_entry(font_cache, found_key);
@@ -630,10 +630,10 @@ void c_chud_draw_string::draw_character(c_font_cache *font_cache, e_font_id font
 // @address 0x481d60 ?predict_character@c_simple_font_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@@Z
 bool c_simple_font_draw_string::predict_character(c_font_cache *font_cache, e_font_id font, utf32 character)
 {
-    return font_cache->get_character(font, character, false, NULL, NULL, NULL);
+    return font_cache->character_data_get_character(font, character, false, NULL, NULL, NULL);
 }
 
-bool c_simple_font_cache::get_character(
+bool c_simple_font_cache::character_data_get_character(
     e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character)
 {
     m_character.character_width = (short)(int)((float)g_simple_font_display->width * g_simple_font_display->scale);

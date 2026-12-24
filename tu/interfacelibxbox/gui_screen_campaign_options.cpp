@@ -367,7 +367,7 @@ void c_gui_screen_campaign_options::update(unsigned long current_milliseconds)
                     m_selected_index = -1;
                 }
             } else {
-                ::autosave_queue_save_current_game_variant_to_queue(list, (e_controller_index)selected);
+                ::screenshots_handler_begin_screenshot_load(list, (e_controller_index)selected);
                 memset(bitmap->m_map_image, 0, sizeof(bitmap->m_map_image));
             }
         }

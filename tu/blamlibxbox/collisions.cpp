@@ -1330,13 +1330,13 @@ short collision_move_point(const real_point3d *old_position, const real_vector3d
     return collision_count;
 }
 
-// @address 0x29d870 collision_move_point_with_features
+// @address 0x29d870 collision_move_sphere
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" short collision_move_point_with_features(s_collision_test_flags flags, const real_point3d *point, const real_vector3d *delta,
+extern "C" short collision_move_sphere(s_collision_test_flags flags, const real_point3d *point, const real_vector3d *delta,
     float radius, float margin, long first_ignore, long second_ignore, real_point3d *out_point, real_vector3d *out_delta,
     short maximum_planes, collision_plane *planes)
 #else
-extern "C" short collision_move_point_with_features(unsigned __int64 packed_flags, const real_point3d *point, const real_vector3d *delta,
+extern "C" short collision_move_sphere(unsigned __int64 packed_flags, const real_point3d *point, const real_vector3d *delta,
     float radius, float margin, long first_ignore, long second_ignore, real_point3d *out_point, real_vector3d *out_delta,
     unsigned short maximum_planes, collision_plane *planes)
 #endif

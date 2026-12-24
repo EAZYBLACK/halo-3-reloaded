@@ -870,7 +870,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                         map_variant_set_placement_properties(&variant_object.properties, &properties);
                 }
                 bool symmetric = object_placement_rules_symmetric(object_placement_options_get());
-                bool asymmetric = game_engine_has_asymmetric_rules();
+                bool asymmetric = game_engine_current_game_rules_asymmetric();
                 if (!game_engine_sandbox_is_active()) {
                     if (properties.game_engine_symmetric_placement) {
                         if (symmetric) allowed &= properties.game_engine_symmetric_placement == 1;

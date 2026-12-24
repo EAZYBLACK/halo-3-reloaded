@@ -18,7 +18,7 @@ void game_grant_achievement_to_player(int player_index, e_achievement achievemen
 void campaign_metagame_process_kill(long object_index, long owner_player_index, long damage_owner_object_index, int team,
     unsigned char reporting_info, float damage, bool friendly);
 void breakable_surface_damage_area_of_effect(const s_location *location, const real_point3d *position, float radius);
-void giant_update_variant_scale(long object_index, bool update);
+void giant_set_buckle_desire(long object_index, bool update);
 }
 
 #endif // OBJECTS_DAMAGE_DEPENDENCIES_H

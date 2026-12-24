@@ -400,7 +400,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
             c_synchronized_long done(0);
             if (saved_game_files_read(controller_index, content_item_index, &blf_file, sizeof(blf_file), &success, &done) != -1)
             {
-                async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+                internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
                 if (success.peek() == 1)
                 {
                     bool valid = false;
@@ -419,7 +419,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
         c_synchronized_long done(0);
         if (gui_selected_items_map_autosave_queue_read_file(&file, &blf_file, sizeof(blf_file), &success, &done) != -1)
         {
-            async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
             if (success.peek() == 1)
             {
                 bool valid = false;
@@ -556,7 +556,7 @@ void c_gui_map_subitem_selectable_item_datasource::cancel()
 {
     s_gui_map_saved_game_queue *queue = &m_queue;
     queue->cancel.set(1);
-    async_block_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
 }
 
 // 0x4ecca0
@@ -650,7 +650,7 @@ int map_selected_item_sort_proc(const void *a, const void *b)
 inline s_gui_map_saved_game_queue::~s_gui_map_saved_game_queue()
 {
     cancel.set(1);
-    async_block_until_done(&done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&done, simple_yield_function, 1, 0, 0, 0);
 }
 
 // @address 0x505de0 ?get_integer_value@c_gui_map_category_datasource@@UAA_NJJPAJ@Z

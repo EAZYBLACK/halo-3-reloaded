@@ -672,13 +672,13 @@ void c_online_file_manager::stop()
     {
         online_files_synchronized_set(&m_task_cancelled, 1);
         async_task_change_priority(m_task_id, _async_priority_blocking_generic);
-        async_block_until_done(&m_task_done, simple_yield_function, true, false, 0, 0);
+        internal_async_yield_until_done(&m_task_done, simple_yield_function, true, false, 0, 0);
         online_files_synchronized_set(&m_task_done.value, -1);
     }
     if (m_upload_id != -1)
-        async_block_until_done(&m_upload_status, simple_yield_function, true, false, 0, 0);
+        internal_async_yield_until_done(&m_upload_status, simple_yield_function, true, false, 0, 0);
     if (m_download_id != -1)
-        async_block_until_done(&m_download_status, simple_yield_function, true, false, 0, 0);
+        internal_async_yield_until_done(&m_download_status, simple_yield_function, true, false, 0, 0);
     m_active = false;
 }
 
@@ -1116,8 +1116,8 @@ e_async_completion c_online_file_manager::async_do_bump_transfer_priority(s_asyn
 }
 
 
-// @address 0x3d1410 online_files_async_delete_transfer_files
-extern "C" e_async_completion online_files_async_delete_transfer_files(s_async_task *task)
+// @address 0x3d1410 online_file_manager_async_do_cancel_transfer
+extern "C" e_async_completion online_file_manager_async_do_cancel_transfer(s_async_task *task)
 {
     const char *extensions[] = {"queued", "compressed", "uploading",
         "downloading", "downloaded"};
@@ -3319,7 +3319,7 @@ extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1)
     {
         online_files_synchronized_set(&control->m_task_cancelled, 1);
         async_task_change_priority(control->m_task_id, _async_priority_blocking_generic);
-        async_block_until_done(&control->m_task_done, simple_yield_function, 1, 0, 0, 0);
+        internal_async_yield_until_done(&control->m_task_done, simple_yield_function, 1, 0, 0, 0);
         control->m_task_id = -1;
     }
 
@@ -3327,7 +3327,7 @@ extern "C" void online_file_manager_cancel_transfer(void *p0, const char *p1)
     memset(&task, 0, sizeof(task));
     strncpy(task.delete_transfer_files.filename, p1, sizeof(task.delete_transfer_files.filename));
     control->m_download_id = ::async_task_add_ex(_async_priority_blocking_generic, &task, _async_category_online_files,
-        online_files_async_delete_transfer_files, &control->m_download_status, true);
+        online_file_manager_async_do_cancel_transfer, &control->m_download_status, true);
 }
 
 // @address 0x3cdc68 ?bump_transfer_priority@c_online_file_manager@@QAAXPBD@Z
@@ -3335,7 +3335,7 @@ void c_online_file_manager::bump_transfer_priority(char const *p0)
 {
     if (this->m_upload_id != -1)
     {
-        async_block_until_done(&this->m_upload_status, simple_yield_function, 1, 0, 0, 0);
+        internal_async_yield_until_done(&this->m_upload_status, simple_yield_function, 1, 0, 0, 0);
         this->m_upload_id = -1;
     }
 

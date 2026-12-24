@@ -506,8 +506,8 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
 
 extern "C" {
 
-// @address 0x503fc0 gui_roster_data_add_joinable_controllers
-void gui_roster_data_add_joinable_controllers(c_gui_roster_data *roster)
+// @address 0x503fc0 gui_squad_roster_data_update_press_a_to_join_slots
+void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roster)
 {
     if (!user_interface_interactive_session_is_squad())
         return;
@@ -801,7 +801,7 @@ void c_gui_squad_roster_data::update()
     {
         for (long player_index = 0; player_index < 16; ++player_index)
         {
-            if (user_interface_session_is_local_peer_player(player_index))
+            if (user_interface_session_is_local_player(player_index))
             {
                 user_interface_session_is_silver_or_gold_live(player_index);
                 break;
@@ -835,7 +835,7 @@ void c_gui_squad_roster_data::update()
                     special_status = 4;
             }
 
-            if (user_interface_session_is_local_peer_player(player_index))
+            if (user_interface_session_is_local_player(player_index))
                 controller_index = (e_controller_index)user_interface_session_get_controller_index(player_index);
             // TU2 (12070): rows remember whether the squad is in the matchmaking lobby.
             bool matchmaking = network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_mode_matchmaking;
@@ -865,7 +865,7 @@ void c_gui_squad_roster_data::update()
         }
     }
 
-    gui_roster_data_add_joinable_controllers(this);
+    gui_squad_roster_data_update_press_a_to_join_slots(this);
     update_matchmaking_slots();
     int (*sort_proc)(const void *, const void *);
     if (gui_roster_data_interactive_session_is_squad_2())

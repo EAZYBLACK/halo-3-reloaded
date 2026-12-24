@@ -164,7 +164,7 @@ bool c_gui_screen_boot_betrayer::handle_controller_input_message(const c_control
 }
 
 
-// @address 0x233c40 game_grief_can_boot_betrayer
+// @address 0x233c40 game_grief_can_eject
 static __forceinline player_datum *gui_screen_boot_betrayer_try_get_player(long absolute_index)
 {
     player_datum *player;
@@ -219,7 +219,7 @@ void c_gui_screen_boot_betrayer::boot_player()
     player_datum *target = gui_screen_boot_betrayer_try_get_player(target_absolute);
     long current_index = gui_screen_boot_betrayer_player_index(current, current_absolute);
     long target_index = gui_screen_boot_betrayer_player_index(target, target_absolute);
-    if (current_index != -1 && target_index != -1 && game_grief_can_boot_betrayer(current_index)) {
+    if (current_index != -1 && target_index != -1 && game_grief_can_eject(current_index)) {
         gui_screen_boot_betrayer_record_ejection();
         if (gui_screen_boot_betrayer_is_predicted()) {
             long request[2] = {0};

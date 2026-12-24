@@ -817,7 +817,7 @@ void player_effect_render(long user_index)
         return;
     short width;
     short height;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
         width = (short)c_rasterizer::render_globals.width;
         height = (short)c_rasterizer::render_globals.height;
     } else {

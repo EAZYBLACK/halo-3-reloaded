@@ -64,7 +64,7 @@
 c_mixing_board_definition g_mixing_board_definition_list[3] = {
     {
         "biped_mixing_board_definition", 0x304,
-        biped_setup_mixing_board, unit_animation_snap_mixing_sliders, biped_locate_auxilary_animations,
+        biped_setup_mixing_board, biped_reset_interpolators, biped_locate_auxilary_animations,
         { { 0x0, 8 }, { 0x60, 3 }, { 0xfc, 7 }, { 0x1a4, 5 }, { 0x2a8, 1 } },
         {
             { "aim_on", "look_on", "overlay_on", "weapon_down", "use_look_down", "weapon_ik", "mode_ik", "pendulum_on" },
@@ -398,7 +398,7 @@ extern "C" c_animation_id animation_manager_choose_random_variation(const c_anim
   {
    char resolve_buffer[16];
    bool deterministic = ((manager->m_flags >> 1) & 1) != 0;
-   const c_animation_id *resolved = animation_definitions_find_random_variation((c_animation_id *)resolve_buffer, definition, id, deterministic);
+   const c_animation_id *resolved = model_animation_graph_choose_random_permutation((c_animation_id *)resolve_buffer, definition, id, deterministic);
    unsigned short graph_index = (unsigned short)resolved->m_graph_index;
    unsigned short animation_index = (unsigned short)resolved->m_animation_index;
    result.m_graph_index = graph_index;
@@ -1269,7 +1269,7 @@ void c_animation_manager::set_state_position_to_last_frame()
  pause_state_channel(true);
 }
 
-// @address 0x2a0de8 animation_manager_update_facial_channels
+// @address 0x2a0de8 animation_manager_render_time_node_orientations_requested
 
 
 static __forceinline bool animation_manager_facial_has_frames(const c_facial_animation_channel *channel)
@@ -1287,9 +1287,9 @@ static __forceinline bool animation_manager_facial_needs_update(const c_facial_a
 }
 
 #ifdef HALO3_64BIT
-extern "C" int animation_manager_update_facial_channels(c_animation_manager *manager, void *argument)
+extern "C" int animation_manager_render_time_node_orientations_requested(c_animation_manager *manager, void *argument)
 #else
-extern "C" int animation_manager_update_facial_channels(c_animation_manager *manager, int argument)
+extern "C" int animation_manager_render_time_node_orientations_requested(c_animation_manager *manager, int argument)
 #endif
 {
     int result = 0;
@@ -1485,8 +1485,8 @@ static __forceinline t_short_fixed<13> animation_manager_slider_value_from_chain
     t_short_fixed<13> value = manager->get_slider_value_from_chain(slider_index, type);
     return value;
 }
-// @address 0x2a0c38 ?apply_facial_node_orientations@c_animation_manager@@QAAXPBUrender_model_definition@@MPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@Vc_animation_id@@PBKM@ZJ@Z
-void c_animation_manager::apply_facial_node_orientations(const render_model_definition *render_model, float blend_ratio,
+// @address 0x2a0c38 ?get_mixing_board_render_time_node_orientations@c_animation_manager@@QAAXPBUrender_model_definition@@MPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@Vc_animation_id@@PBKM@ZJ@Z
+void c_animation_manager::get_mixing_board_render_time_node_orientations(const render_model_definition *render_model, float blend_ratio,
     const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations,
     animation_node_orientations_callback animation_function, long user_data)
 {

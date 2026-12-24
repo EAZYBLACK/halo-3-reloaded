@@ -58,8 +58,8 @@ extern "C" void game_engine_game_ending(void);
 extern "C" void game_engine_boot_player(long player_index);
 extern "C" s_player_waypoint_data *player_waypoint_set_action(s_player_waypoint_data *entry, signed char state);
 extern "C" void game_engine_update_scoreboard(float param);
-extern "C" void game_engine_spawn_variant_objects(void *map_variant_data);
-extern "C" long game_engine_find_team_place(long team);
+extern "C" void map_variant_create_additional_objects(void *map_variant_data);
+extern "C" long game_engine_get_team_place(long team);
 
 class c_game_variant;
 
@@ -72,7 +72,7 @@ extern "C" bool game_engine_player_has_infinite_ammo(long player_index);
 void game_engine_reset_stats_for_round_switch(void);
 extern "C" bool game_engine_has_grenades_enabled(void);
 extern "C" bool game_engine_has_symmetric_rules(void);
-extern "C" bool game_engine_has_asymmetric_rules(void);
+extern "C" bool game_engine_current_game_rules_asymmetric(void);
 void __tls_set_g_game_engine_globals_allocator(void *address);
 extern "C" void game_statborg_start_stats(c_game_statborg *statborg);
 extern "C" long game_engine_get_player_rating(long index);

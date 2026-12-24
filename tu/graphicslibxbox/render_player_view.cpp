@@ -392,8 +392,8 @@ void render_player_view_setup_albedo_targets(bool unused)
     c_rasterizer::clear(2, 0x8080ff, 1.0f, 0);
 }
 
-// @address 0x17ee28 render_player_view_set_exposure_constants
-void render_player_view_set_exposure_constants(float exposure, float multiplier, float stops, bool disable)
+// @address 0x17ee28 rasterizer_setup_render_target_globals_with_exposure
+void rasterizer_setup_render_target_globals_with_exposure(float exposure, float multiplier, float stops, bool disable)
 {
     real_vector4d constants;
     constants.n[0] = exposure;
@@ -450,7 +450,7 @@ void c_rasterizer::setup_targets_static_lighting(float exposure, float multiplie
     c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
     if (clear_targets)
         c_rasterizer::clear(2, 1, maximum_z, 0);
-    render_player_view_set_exposure_constants(exposure, multiplier, stops, false);
+    rasterizer_setup_render_target_globals_with_exposure(exposure, multiplier, stops, false);
 }
 
 // 0x17fdd0
@@ -761,8 +761,8 @@ extern "C" {
 // @address 0x8e66e0 g_rasterizer_resolve_samples
 }
 
-// @address 0x188820 player_view_resolve_albedo_surfaces
-extern "C" bool player_view_resolve_albedo_surfaces(const rectangle2d *rectangle)
+// @address 0x188820 rasterizer_end_albedo
+extern "C" bool rasterizer_end_albedo(const rectangle2d *rectangle)
 {
     if (D3DDevice_GetDeviceState(g_rasterizer_device) & 1) {
         c_rasterizer::resolve_surface_tiled((c_rasterizer::e_surface)17, 0, false, false);
@@ -862,7 +862,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     camera->window_title_safe_pixel_bounds.x0 -= x;
     camera->window_title_safe_pixel_bounds.y1 -= y;
     camera->window_title_safe_pixel_bounds.y0 -= y;
-    bool widescreen = rasterizer_main_get_video_mode()->fIsWideScreen != 0;
+    bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     antialiasing_mode = splitscreen_view_config(widescreen, count, user).render_target_resolution;
     window_type = 0;
     switch (count)
@@ -1872,11 +1872,11 @@ extern "C" void lightmap_shadows_view_render_first_person(c_lightmap_shadows_vie
 
 
 
-// @address 0x186028 player_view_render_pass
+// @address 0x186028 object_renderer_submit_and_render_sky
 // match: preserve this caller's unsigned visibility mask.
 
 
-extern "C" void player_view_render_pass(unsigned int p0, unsigned int p1)
+extern "C" void object_renderer_submit_and_render_sky(unsigned int p0, unsigned int p1)
 {
     unsigned short count = (unsigned short)c_transparency_renderer::m_total_transparent_count;
     long index = ++c_transparency_renderer::m_current_marker_index;
@@ -2193,7 +2193,7 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         rasterizer_set_global_shader_parameter(3);
         main_render_get_view_layout(&layout);
         bool special = !c_rasterizer::get_is_tiling_enabled() && layout.window_count == 1;
-        rasterizer_setup_distortion_targets(&bounds, special);
+        rasterizer_setup_targets_distortion(&bounds, special);
         rasterizer_occlusion_submit(_occlusion_query_type_distortion, 6, 0, player_view->user_index, player_view_handle_occlusion_callback);
         rasterizer_occlusions_get_result(_occlusion_query_type_distortion, 0, player_view->user_index, &occlusion_result, &g_distortion_occlusion_context);
         if (g_distortion_occlusion_context != -1)
@@ -2300,7 +2300,7 @@ bool c_player_view::render_albedo()
         g_rasterizer_device->SetShaderGPRAllocation(0, 75, 53);
         g_rasterizer_gpr_allocation = 5;
     }
-    render_player_view_set_exposure_constants(exposure, exposure_multiplier, c_camera_fx_values::g_HDR_target_stops, false);
+    rasterizer_setup_render_target_globals_with_exposure(exposure, exposure_multiplier, c_camera_fx_values::g_HDR_target_stops, false);
     render_player_view_submit_albedo_lights(&lights_view, 16);
     bool &decorator_albedo = g_decorator_albedo_active;
     if (g_motion_blur_enabled)
@@ -2321,7 +2321,7 @@ bool c_player_view::render_albedo()
         if (g_rasterizer_alpha_blend_mode != 0)
         {
             g_rasterizer_alpha_blend_mode = 0;
-            rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, 0);
+            rasterizer_set_alpha_blend_mode(g_rasterizer_device, 0);
         }
     }
     c_rasterizer::set_gprs_allocation((c_rasterizer::e_gpr_allocation)1);
@@ -2329,7 +2329,7 @@ bool c_player_view::render_albedo()
         render_first_person();
     c_object_renderer::render_albedo(1);
     c_structure_renderer::render_albedo();
-    player_view_render_pass(0, user_index);
+    object_renderer_submit_and_render_sky(0, user_index);
     c_rasterizer::disown_vertex_shader_constants(16, 212);
     c_render_globals::set_skinning_constants_owned(false);
     player_view_render_transparent_objects(true, true);
@@ -2357,7 +2357,7 @@ bool c_player_view::render_albedo()
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)3, 4, bounds, bounds->x0, bounds->y0);
     }
     c_rasterizer::begin_high_quality_blend();
-    if (player_view_resolve_albedo_surfaces(&get_rasterizer_camera()->window_pixel_bounds))
+    if (rasterizer_end_albedo(&get_rasterizer_camera()->window_pixel_bounds))
         result = true;
     return result;
 }
@@ -2397,7 +2397,7 @@ static __forceinline void set_alpha_blend_mode_cached(long mode)
             g_rasterizer_device->SetBlendState(0, blend_state);
         }
         else
-            rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, mode);
+            rasterizer_set_alpha_blend_mode(g_rasterizer_device, mode);
     }
 }
 
@@ -2440,7 +2440,7 @@ void c_player_view::render_static_lighting()
         }
         player_view_render_opaque_objects(1);
         structure_renderer_render_static_lighting();
-        player_view_render_pass(1, user_index);
+        object_renderer_submit_and_render_sky(1, user_index);
         if (g_motion_blur_enabled)
         {
             g_decorator_albedo_active = false;

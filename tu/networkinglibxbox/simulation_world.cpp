@@ -195,8 +195,8 @@ static __forceinline long simulation_world_find_machine(const s_players_globals 
 }
 }
 
-// @address 0xb22a8 simulation_world_find_player
-extern "C" c_simulation_player *simulation_world_find_player(
+// @address 0xb22a8 simulation_world_find_player_by_machine
+extern "C" c_simulation_player *simulation_world_find_player_by_machine(
     c_simulation_world *world, const s_machine_identifier *identifier, long user_index)
 {
     c_simulation_player *result = 0;
@@ -393,7 +393,7 @@ void c_simulation_world::process_input(unsigned long mask, const player_action *
         for (long user_index = 0; user_index < 4; user_index++) {
             if (mask & (1 << user_index)) {
                 const s_machine_identifier *identifier = &m_machine_identifier;
-                c_simulation_player *player = simulation_world_find_player(this, identifier, user_index);
+                c_simulation_player *player = simulation_world_find_player_by_machine(this, identifier, user_index);
                 if (player)
                     player->handle_local_input(&actions[user_index], flags);
             }
@@ -493,8 +493,8 @@ extern "C" long simulation_world_get_max_unacknowledged_updates(c_simulation_wor
 }
 
 
-// @address 0x3d3e40 simulation_world_compute_available_update_count
-extern "C" long simulation_world_compute_available_update_count(c_simulation_world *world)
+// @address 0x3d3e40 simulation_world_synchronous_authority_get_maximum_updates
+extern "C" long simulation_world_synchronous_authority_get_maximum_updates(c_simulation_world *world)
 {
     long tr31 = world->m_maximum_updates;
     long unacknowledged_updates = simulation_world_get_max_unacknowledged_updates(world);
@@ -623,8 +623,8 @@ void c_simulation_world::delete_all_actors()
 
 // match: 0x3d3f68: March 825546b0 calls csmemset (82889dc8), which forwards to the external CRT call.
 #pragma function(memset)
-// @address 0x3d3f68 simulation_world_update_synchronous_views
-void simulation_world_update_synchronous_views(c_simulation_world *world, const simulation_update *update,
+// @address 0x3d3f68 simulation_world_synchronous_authority_dispatch_update
+void simulation_world_synchronous_authority_dispatch_update(c_simulation_world *world, const simulation_update *update,
     const s_simulation_update_metadata *metadata)
 {
     c_simulation_view *view;
@@ -1325,7 +1325,7 @@ __forceinline void simulation_world_distribute_update(c_simulation_world *world,
     const s_simulation_update_metadata *metadata)
 {
     if (simulation_world_is_synchronous(world))
-        simulation_world_update_synchronous_views(world, update, metadata);
+        simulation_world_synchronous_authority_dispatch_update(world, update, metadata);
     if (world->is_distributed()) {
         const simulation_update *inputs = update;
         world->distributed_authority_dispatch_player_actions(inputs->player_valid_mask, inputs->actions);
@@ -1572,7 +1572,7 @@ void c_simulation_world::update_authority_join_progress()
                             joined |= bit;
                     }
                 } else {
-                    simulation_world_update_view_establishment(this, view);
+                    simulation_world_update_establishing_view(this, view);
                 }
             }
         }
@@ -1775,8 +1775,8 @@ void network_session_interface_get_game_network_quality(long *values)
     return;
 }
 
-// @address 0x3d5268 simulation_world_update_view_establishment
-extern "C" void simulation_world_update_view_establishment(c_simulation_world *world, c_simulation_view *view)
+// @address 0x3d5268 simulation_world_update_establishing_view
+extern "C" void simulation_world_update_establishing_view(c_simulation_world *world, c_simulation_view *view)
 {
     if (view->m_establishment_mode != _simulation_view_establishment_mode_established) {
         bool allocate;
@@ -2030,12 +2030,12 @@ extern "C" long simulation_world_time_get_available(c_simulation_world *world, b
             available_updates = queue_length;
             break;
         case _simulation_world_type_synchronous_authority:
-            maximum_updates = simulation_world_compute_available_update_count(world);
+            maximum_updates = simulation_world_synchronous_authority_get_maximum_updates(world);
             available_updates = maximum_updates;
             break;
         case _simulation_world_type_synchronous_playback_authority:
         {
-            maximum_updates = simulation_world_compute_available_update_count(world);
+            maximum_updates = simulation_world_synchronous_authority_get_maximum_updates(world);
             queue_length = world->update_queue_get_available_updates();
             available_updates = queue_length <= maximum_updates ? queue_length : maximum_updates;
             break;
@@ -2117,7 +2117,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                 }
                 else
                 {
-                    simulation_world_update_view_establishment(world, view);
+                    simulation_world_update_establishing_view(world, view);
                     aborted = true;
                 }
             }
@@ -2162,7 +2162,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                             boot_mask |= bit;
                     }
                     if (boot_mask != 0)
-                        simulation_watcher_handle_machine_boot((c_simulation_watcher *)world->m_watcher, boot_mask,
+                        simulation_watcher_boot_machine((c_simulation_watcher *)world->m_watcher, boot_mask,
                             _network_session_boot_quick_disconnect);
 
                     long join_count = 0;
@@ -2182,7 +2182,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                         elapsed = network_time_since(layout->m_join_start_time) + elapsed;
                     bool timed_out = elapsed >= config->simulation_join_total_timeout;
                     if (timed_out)
-                        simulation_watcher_handle_machine_boot((c_simulation_watcher *)world->m_watcher, join_mask,
+                        simulation_watcher_boot_machine((c_simulation_watcher *)world->m_watcher, join_mask,
                             _network_session_boot_reason_in_game_join_timed_out);
                     else
                         world->drop_simulation_from_active_to_joining();
@@ -2554,7 +2554,7 @@ c_simulation_world::e_join_progress c_simulation_world::update_joining_view(c_si
     {
         if (view->m_view_type != 2)
         {
-            simulation_view_is_join_in_progress(view);
+            simulation_view_distributed_join_in_progress(view);
         }
         else if (view->synchronous_catchup_in_progress())
         {

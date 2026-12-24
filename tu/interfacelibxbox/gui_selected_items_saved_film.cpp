@@ -158,7 +158,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
         file_location_get_full_path(reference->location, reference->path, work.file_path, sizeof(work.file_path));
         int task = async_read_entire_file(work.file_path, &work.film, sizeof(work.film), 0, 8, 5, &work.builtin_success, &work.builtin_complete);
         if (task != -1) {
-            async_block_until_done(&work.builtin_complete, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&work.builtin_complete, simple_yield_function, 0, 0, 0, 0);
             if (work.builtin_success.peek() == 1) {
                 work.invalid = false;
                 if (blf_saved_film_copy_to_and_validate(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))
@@ -174,7 +174,7 @@ bool c_gui_saved_film_selected_item::get_variants(void * game_variant, class c_g
             int task = saved_game_files_read(this->controller_index, content_item, &work.film,
                 sizeof(work.film), &work.saved_success, &work.saved_complete);
             if (task != -1) {
-                async_block_until_done(&work.saved_complete, simple_yield_function, 0, 0, 0, 0);
+                internal_async_yield_until_done(&work.saved_complete, simple_yield_function, 0, 0, 0, 0);
                 if (work.saved_success.peek() == 1) {
                     work.invalid = false;
                     if (blf_saved_film_copy_to_and_validate(&work.film, game_variant, ((void *)_sym_p2), ((void *)_sym_p3), &work.invalid))

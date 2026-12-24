@@ -2550,8 +2550,8 @@ float dialogue_player_weighting(long unit_index)
 }
 
 
-// @address 0x53ac08 ai_dialogue_notify_vocalization
-extern "C" void ai_dialogue_notify_vocalization(long unit_index, short vocalization_index, long record_index, char *information)
+// @address 0x53ac08 ai_dialogue_notify
+extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, long record_index, char *information)
 {
     ai_information_data data = {0};
     short clump_count = 1;

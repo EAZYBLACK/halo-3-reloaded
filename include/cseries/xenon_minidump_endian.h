@@ -62,7 +62,7 @@ struct MINIDUMP_EXCEPTION_STREAM
 struct s_minidump_thread;
 
 extern "C" void change_system_info_struct_endianness(_MINIDUMP_SYSTEM_INFO *info);
-extern "C" void xenon_minidump_endian_swap_thread(s_minidump_thread *thread);
-extern "C" void xenon_minidump_endian_swap_exception_stream(MINIDUMP_EXCEPTION_STREAM *stream);
+extern "C" void change_thread_struct_endianness(s_minidump_thread *thread);
+extern "C" void change_exception_stream_endianness(MINIDUMP_EXCEPTION_STREAM *stream);
 
 #endif // CSERIES_XENON_MINIDUMP_ENDIAN_H

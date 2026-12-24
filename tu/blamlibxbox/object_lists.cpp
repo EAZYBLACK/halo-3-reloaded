@@ -152,8 +152,8 @@ void __tls_set_g_object_list_data_allocator(void *object)
     data_set_new_base_address(&tls_list_object_reference_data(), (s_data_array *)object);
 }
 
-// @address 0x2750c8 object_list_delete_object
-unsigned char object_list_delete_object(unsigned short object_list_index, long object_index)
+// @address 0x2750c8 object_list_remove
+unsigned char object_list_remove(unsigned short object_list_index, long object_index)
 {
     bool result = false;
     bool found = false;

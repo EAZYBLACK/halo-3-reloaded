@@ -336,8 +336,8 @@ void chud_messaging_special_load(bool p0)
     }
 }
 
-// @address 0x4919a8 chud_messaging_special_save
-extern "C" void chud_messaging_special_save(bool p0)
+// @address 0x4919a8 chud_messaging_special_autosave
+extern "C" void chud_messaging_special_autosave(bool p0)
 {
     if (game_globals->options.game_mode == 1)
     {
@@ -355,8 +355,8 @@ extern "C" void chud_messaging_special_save(bool p0)
     }
 }
 
-// @address 0x4918c0 chud_messaging_special_progress
-extern "C" void chud_messaging_special_progress(bool p0)
+// @address 0x4918c0 chud_messaging_special_saving
+extern "C" void chud_messaging_special_saving(bool p0)
 {
     if (game_globals->options.game_mode == 1)
     {

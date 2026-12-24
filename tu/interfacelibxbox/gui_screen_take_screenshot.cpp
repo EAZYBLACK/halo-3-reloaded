@@ -329,7 +329,7 @@ void c_gui_screen_take_screenshot::update(unsigned long time)
         {
             bool captured = false;
             long width, height;
-            if (rasterizer_main_get_video_mode()->fIsWideScreen)
+            if (rasterizer_get_is_widescreen()->fIsWideScreen)
             {
                 width = 1920;
                 height = 1080;

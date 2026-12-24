@@ -177,7 +177,7 @@ void c_gui_custom_bitmap_widget::reset()
     if (m_async_task_id != -1)
     {
         m_async_task_cancel.set(1);
-        async_block_until_done(&m_async_task_signal, simple_yield_function, true, false, 0, 0);
+        internal_async_yield_until_done(&m_async_task_signal, simple_yield_function, true, false, 0, 0);
         m_async_task_id = -1;
     }
     if (m_storage_index != -1)

@@ -27,7 +27,7 @@ struct objects_soft_ceiling_indices {
     __forceinline objects_soft_ceiling_indices() : count(0) {}
 };
 
-extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(
+extern "C" void scenario_soft_ceilings_update_object(
     objects_soft_ceiling_results *, unsigned long *, long, bool, float, const real_point3d *, const real_point3d *, bool, float);
 extern "C" bool scenario_soft_ceilings_compute_collision_normal(const objects_soft_ceiling_results *, const real_point3d *,
     objects_soft_ceiling_indices *, real_vector3d *, float *, float *, bool);

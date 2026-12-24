@@ -298,7 +298,7 @@ static __forceinline void render_texture_camera_render_lights(c_lights_view *lig
         void *))render_cpu_light_callback);
 }
 
-// TU2 (12070): guessed name. render_player_view_set_exposure_constants with the texture camera's own exposure and
+// TU2 (12070): guessed name. rasterizer_setup_render_target_globals_with_exposure with the texture camera's own exposure and
 // 7 stops, except the alpha multiplier (w) is a fixed 1.0. c_texture_camera_view::render calls it instead when
 // g_user_interface_is_alternate_title is set.
 // @address 0x45fbd8 render_texture_camera_set_exposure_constants
@@ -356,7 +356,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & 4)
             c_structure_renderer::render_albedo();
         if (view->m_flags & 8)
-            player_view_render_pass(0, view->user_index);
+            object_renderer_submit_and_render_sky(0, view->user_index);
         player_view_render_transparent_objects((view->m_flags >> 3) & 1, 0);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
@@ -376,7 +376,7 @@ void c_texture_camera_view::render()
         if (g_user_interface_is_alternate_title)
             render_texture_camera_set_exposure_constants();
         else
-            render_player_view_set_exposure_constants(g_texture_camera_exposure, g_texture_camera_exposure_multiplier, 7.0f, false);
+            rasterizer_setup_render_target_globals_with_exposure(g_texture_camera_exposure, g_texture_camera_exposure_multiplier, 7.0f, false);
         c_rasterizer::end_high_quality_blend();
         render_texture_camera_submit_simple_lights(&view->lights_view);
         c_rasterizer::set_using_albedo_sampler(true);
@@ -385,7 +385,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & 4)
             structure_renderer_render_static_lighting();
         if (view->m_flags & 8)
-            player_view_render_pass(1, view->user_index);
+            object_renderer_submit_and_render_sky(1, view->user_index);
         c_rasterizer::begin_high_quality_blend();
     }
     else if (view->m_flags & 0x40)

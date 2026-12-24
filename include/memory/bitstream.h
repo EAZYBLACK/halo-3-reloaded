@@ -24,7 +24,7 @@ static __forceinline unsigned long bitstream_strnlen(const char *s, unsigned lon
 }
 union real_vector3d;
 extern "C" long quantize_unit_vector3d(const union real_vector3d *vector);
-void bitstream_decode_unit_vector(long quantization, union real_vector3d *vector);
+void bitstream_read_unit_vector(long quantization, union real_vector3d *vector);
 
 // The stream keeps its 64-bit words big-endian in memory, as the PowerPC ld/std of the Xbox build do: the byte-wise
 // paths (the tail of a buffer, finish_writing near the end) are MSB-first, so on a little-endian host every 64-bit word
@@ -130,7 +130,7 @@ public:
     void read_unit_vector(const char *name, union real_vector3d *vector)
     {
         long quantized = read_integer(name, 19);
-        bitstream_decode_unit_vector(quantized, vector);
+        bitstream_read_unit_vector(quantized, vector);
     }
     void write_unit_vector(const char *name, const union real_vector3d *vector)
     {

@@ -11,7 +11,7 @@ void render_mesh_part_no_material(const s_render_geometry *geometry, long mesh_i
 
 void __tls_set_g_contrail_location_allocator(void *object);
 void __tls_set_g_leaf_system_data_allocator(void *object);
-extern "C" void decal_system_destroy_all(void);
+extern "C" void decal_system_initialize_after_load_saved_game(void);
 
 union real_point3d;
 union real_vector3d;

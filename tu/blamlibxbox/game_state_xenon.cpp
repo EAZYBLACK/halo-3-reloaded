@@ -170,7 +170,7 @@ bool game_state_read_from_file(long file_index)
     async_read_position(file->handle, file->buffer, sizeof(file->buffer), 0, _async_category_none,
         _async_priority_blocking_below_sound, &bytes_read, &done);
 #endif
-    async_block_until_done(&done, simple_yield_function, false, false, 0, 0);
+    internal_async_yield_until_done(&done, simple_yield_function, false, false, 0, 0);
 #if !defined(_XBOX) || defined(__clang__)
     if (bytes_read.peek() != sizeof(file->buffer))
         return false;
@@ -185,7 +185,7 @@ bool game_state_read_from_file(long file_index)
         if (async_get_file_size(handle, &length, _async_category_none,
                 _async_priority_blocking_below_sound, &size_done) == -1)
             return false;
-        async_block_until_done(&size_done, simple_yield_function, false, false, 0, 0);
+        internal_async_yield_until_done(&size_done, simple_yield_function, false, false, 0, 0);
         if (length == 0xffffffffu || length < (unsigned long)file->header.file_size)
         {
             cache_file_mod_log("direct read", "file shorter than declared size");
@@ -294,12 +294,12 @@ void game_state_create_or_open_file(void)
         task.create_directories = false;
         async_task_add_ex(_async_priority_blocking_below_sound, (s_async_task *)&task,
             _async_category_saved_games, async_create_file_callback, &done0, true);
-        async_block_until_done(&done0, simple_yield_function, false, false, 0, 0);
+        internal_async_yield_until_done(&done0, simple_yield_function, false, false, 0, 0);
         bool file_open = (*handle_ptr != NULL) && (*handle_ptr != (void *)-1);
         if (file_open) {
             async_set_file_size(*(s_file_handle *)handle_ptr, 0x7e0000, _async_category_saved_games,
                 _async_priority_blocking_below_sound, &done1, &done0);
-            async_block_until_done(&done0, simple_yield_function, false, false, 0, 0);
+            internal_async_yield_until_done(&done0, simple_yield_function, false, false, 0, 0);
         }
         done_value = done1.peek();
         if (done_value != 1)

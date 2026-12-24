@@ -50,7 +50,7 @@ bool aim_assist_targeting_decode(c_bitstream *p,s_aim_assist_targeting_result *a
     a->object_index=p->read_integer("",32); return true;
 }
 long quantize_unit_vector3d(const real_vector3d *v) { return int(v->i); }
-void bitstream_decode_unit_vector(long i,real_vector3d *v) { v->i=float(i); }
+void bitstream_read_unit_vector(long i,real_vector3d *v) { v->i=float(i); }
 
 using c_simulation_event_definition=c_simulation_weapon_fire_event_definition;
 struct c_simulation_type_collection {

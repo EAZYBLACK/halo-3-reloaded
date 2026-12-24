@@ -572,7 +572,7 @@ void c_oddball_engine::player_killed_player(
     long kill_points = g_oddball_variant->m_kill_points;
     long ball_kill_points = g_oddball_variant->m_ball_kill_points;
     long carrier_kill_points = g_oddball_variant->m_carrier_kill_points;
-    game_engine_handle_player_killed((void *)this, killer, assistant, victim, teamkill, flags, damage);
+    game_engine_player_killed_player((void *)this, killer, assistant, victim, teamkill, flags, damage);
     if (kill_points && !teamkill && killer != -1 && killer != victim)
         game_engine_adjust_player_score(killer, kill_points);
     if (game_engine_get_carried_multiplayer_weapon_index(victim, 2) != -1 && !teamkill && killer != -1 && killer != victim)

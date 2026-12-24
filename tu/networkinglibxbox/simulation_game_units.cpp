@@ -1486,7 +1486,7 @@ bool c_simulation_unit_melee_damage_event_definition::event_payload_decode(long 
     s_simulation_unit_melee_damage_event_data *event_data = (s_simulation_unit_melee_damage_event_data *)payload;
     ::simulation_read_quantized_position(packet, &event_data->impact_point, 12, 0);
     long direction = packet->read_integer("direction", 19);
-    bitstream_decode_unit_vector(direction, &event_data->impact_normal);
+    bitstream_read_unit_vector(direction, &event_data->impact_normal);
     event_data->damage_definition_index = simulation_read_definition_index("damage-definition-index", packet);
     if (packet->read_bool("clang-damage-definition-exists"))
         event_data->clang_damage_definition_index = simulation_read_definition_index("clang-damage-definition-index", packet);
@@ -1588,7 +1588,7 @@ bool c_simulation_unit_melee_clang_event_definition::event_payload_decode(long p
     event_data->definition_index = simulation_read_definition_index("definition-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     long direction = packet->read_integer("direction", 19);
-    bitstream_decode_unit_vector(direction, &event_data->forward);
+    bitstream_read_unit_vector(direction, &event_data->forward);
     return true;
 }
 
@@ -1816,7 +1816,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
     }
     if (packet->read_bool("desired-aiming-vector-exists")) {
         long desired_aiming_vector = packet->read_integer("desired-aiming-vector", 19);
-        bitstream_decode_unit_vector(desired_aiming_vector, &state->desired_aiming_vector);
+        bitstream_read_unit_vector(desired_aiming_vector, &state->desired_aiming_vector);
         *update_mask |= 0x10000;
         valid = valid && ::valid_real_normal3d(&state->desired_aiming_vector);
     }
@@ -1971,7 +1971,7 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
                     equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
                 case 4:
-                    teleporter_send_blocked_event(player);
+                    display_teleporter_blocked_message(player);
                     break;
                 }
             }
@@ -1993,7 +1993,7 @@ bool c_simulation_unit_grenade_release_event_definition::event_payload_decode(lo
         }
         ::simulation_read_quantized_position(packet, &event_data->aiming_origin, 16, 0);
         long aiming_quantization = (long)packet->read_integer("aiming-vector", 19);
-        bitstream_decode_unit_vector(aiming_quantization, &event_data->aiming_vector);
+        bitstream_read_unit_vector(aiming_quantization, &event_data->aiming_vector);
         event_data->target_valid = packet->read_bool("target-valid");
         if (event_data->target_valid) {
             if (quantize) {

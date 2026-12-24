@@ -380,8 +380,8 @@ void flock_update_danger(long flock_index)
     flock->danger_ticks = timer - 1;
 }
 
-// @address 0x577b70 flock_handle_boid_death
-extern "C" void flock_handle_boid_death(long creature_index)
+// @address 0x577b70 flock_handle_creature_death
+extern "C" void flock_handle_creature_death(long creature_index)
 {
   creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   boid_state *link = flock_boid_link_block(creature);

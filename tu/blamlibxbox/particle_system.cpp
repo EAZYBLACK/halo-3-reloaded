@@ -89,7 +89,7 @@
 // @address 0x2cbd10 ?compute_distance_fade@particle_system_lod@@YAMPBVc_particle_system@@M@Z
 // @address 0x316420 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
 // @address 0x4760f8 particle_emitter_gpu_set_storage_address
-// @address 0x4762f0 particle_emitter_gpu_initialize_storage
+// @address 0x4762f0 particle_emitter_gpu_initialize_for_game
 // @address 0x8e6404 g_effect_budget_limits
 // @address 0x85843c g_player_render_tuning
 // @address 0x1201fa4 g_particle_emitter_gpu_proxy_data
@@ -327,7 +327,7 @@ extern "C" int particle_location_update_emitters(s_particle_location_datum *loca
         if (emitter_index != -1) {
             do {
                 c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);
-                count += particle_emitter_update_particles(emitter, state_list, delta);
+                count += particle_emitter_frame_advance(emitter, state_list, delta);
                 emitter_index = emitter->m_next_sibling_index;
             } while (emitter_index != -1);
         }
@@ -395,7 +395,7 @@ long c_particle_system::frame_advance(float delta)
         do {
             s_particle_location_datum *location = datum_get<s_particle_location_datum>(g_particle_location_data_array, location_index);
             list.update_particle_location((const c_particle_location *)location);
-            int updated_count = particle_location_update(location, delta, &list);
+            int updated_count = particle_location_pulse(location, delta, &list);
             particle_count += updated_count;
             m_particle_count += updated_count;
             location_index = location->next_sibling_index;
@@ -442,7 +442,7 @@ __forceinline void s_particle_location_datum::add_to_list(long *first, long *las
 // @address 0x152fb8 ?add_particle_location@c_particle_system@@QAAJXZ
 long c_particle_system::add_particle_location()
 {
-    long location_index = particle_location_new(
+    long location_index = particle_location_create(
         m_priority, (this - ((c_particle_system *)g_particle_system_data_array->data)) | (m_identifier << 16),
             (long)(_real_random_range(&m_random_seed, 0.0f, 1.0f) * 65535.0f));
     if (location_index != -1) {
@@ -588,7 +588,7 @@ extern "C" void particle_system_initialize_for_game(void)
         (c_allocation_base *)&g_particle_emitter_allocator);
     g_particle_location_data_array = (s_data_array *)data_new("particle_location", 0x240, 0x60, 0,
         (c_allocation_base *)&g_particle_location_data_array_allocator);
-    particle_emitter_gpu_initialize_storage();
+    particle_emitter_gpu_initialize_for_game();
 }
 void c_particle_system::initialize_for_map() {
     data_make_valid(g_particle_system_data_array);
@@ -741,7 +741,7 @@ void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static
     restricted_region_free_member(2, m_member_index);
 }
 
-void particle_emitter_gpu_initialize_storage(void)
+void particle_emitter_gpu_initialize_for_game(void)
 {
     g_particle_emitter_gpu_proxy_data = (s_data_array *)data_new("c_particle_emitter_gpu::s_gamestate_proxy", 576, 24, 0,
         (c_allocation_base *)&g_particle_emitter_gpu_proxy_allocator);

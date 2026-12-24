@@ -445,7 +445,7 @@ extern "C" void teleporter_update_players_in_area(c_teleporter_area *area)
                 else
                 {
                     if (area->blocked_message_delay == 0 && teleporter_has_receiver_on_channel(area))
-                        teleporter_send_blocked_event(player_index);
+                        display_teleporter_blocked_message(player_index);
                     half = game_engine_teleporters_player_boundary_expansion;
                 }
             }
@@ -799,8 +799,8 @@ void teleporter_flag_object_as_having_teleported_recursive(long object_index)
 }
 
 struct s_game_engine_event_data;
-// @address 0x2af4a8 teleporter_send_blocked_event
-extern "C" void teleporter_send_blocked_event(unsigned int blocked_player_index)
+// @address 0x2af4a8 display_teleporter_blocked_message
+extern "C" void display_teleporter_blocked_message(unsigned int blocked_player_index)
 {
     struct {
         unsigned int f_0;

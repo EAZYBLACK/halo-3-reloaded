@@ -140,14 +140,14 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
 
     c_gui_text_widget *start_text =
         (c_gui_text_widget *)get_child_widget(_gui_text_widget, _pregame_lobby_string_lobby_status);
-    c_gui_widget *start_item = gui_screen_widget_find_list_item_by_value((c_gui_widget *)this,
+    c_gui_widget *start_item = gui_screen_widget_find_list_item((c_gui_widget *)this,
         _pregame_lobby_string_lobby_list, _pregame_lobby_string_name, _pregame_lobby_string_start_game);
     unsigned long blocking_players = 0;
     bool start_status_is_seven =
         ::user_interface_get_session_game_start_status(0, &blocking_players) == (e_session_game_start_status)7;
     if (start_text)
     {
-        long label = (long)gui_screen_pregame_lobby_get_start_label(::network_life_cycle_squad_local_peer_is_leader());
+        long label = (long)gui_screen_pregame_lobby_get_start_status_text(::network_life_cycle_squad_local_peer_is_leader());
         unsigned long alternate_title_players = 0;
         for (long player_index = 0; player_index < 16; player_index++)
         {

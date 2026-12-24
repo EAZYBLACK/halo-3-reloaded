@@ -1,6 +1,6 @@
 // blamlibxbox/physical_memory_map.obj: from the records 0x1ac768 0x1ac878 0x1ac948 0x1acad0
 // @flags /TP /O2 /Oc
-// @address 0x1bc858 physical_memory_pop_stage
+// @address 0x1bc858 physical_memory_stage_pop
 // @address 0x1bc928 ?_physical_memory_malloc@@YAPAXW4memory_stage@@PBDJK1J@Z
 // @address 0x1bcab0 physical_memory_system_malloc
 #include "cache/physical_memory_map.h"
@@ -30,7 +30,7 @@ void physical_memory_resize_region_initialize(void) {
     physical_memory_push_stage();
 }
 
-void physical_memory_pop_stage(long stage) {
+void physical_memory_stage_pop(long stage) {
     c_basic_buffer<void> old_buffer = physical_memory_current_stage_buffer();
     --g_physical_memory_globals.current_stage;
     if (stage != 6) {

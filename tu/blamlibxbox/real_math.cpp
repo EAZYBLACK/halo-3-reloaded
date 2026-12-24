@@ -5,7 +5,7 @@
 // @address 0xcb000 ?signed_angle_between_vectors2d@@YAMPBTreal_vector2d@@0@Z
 // @address 0xe1058 ?point_to_line_distance_squared3d@@YAMPBTreal_point3d@@0PBTreal_vector3d@@@Z
 // @address 0x108170 ?quaternion_from_unit_vectors@@YAXPAUreal_quaternion@@PBTreal_vector3d@@1@Z
-// @address 0x11faf8 orientation_interpolate
+// @address 0x11faf8 orientations_interpolate
 // @address 0x129f40 real_update_smooth_value
 // @address 0x18ca78 ?rectangle3d_build_edges@@YAJPBTreal_rectangle3d@@JQAY01Treal_point3d@@@Z
 // @address 0x19e920 vectors_interpolate_toward
@@ -542,7 +542,7 @@ static __forceinline float real_math_lerp(float a, float b, float t)
     return a + (b - a) * t;
 }
 
-extern "C" void orientation_interpolate(const real_orientation *a, const real_orientation *b, float t, real_orientation *result)
+extern "C" void orientations_interpolate(const real_orientation *a, const real_orientation *b, float t, real_orientation *result)
 {
     quaternions_interpolate(&a->rotation, &b->rotation, t, &result->rotation);
     quaternion_normalize(&result->rotation);
@@ -1705,8 +1705,8 @@ __forceinline float c_particle_emitter::calc_matrix(
     set_matrix_initialized(true);
     return scale;
 }
-// @address 0x153c20 particle_emitter_compute_matrix
-extern "C" float particle_emitter_compute_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *definition,
+// @address 0x153c20 particle_emitter_calc_matrix
+extern "C" float particle_emitter_calc_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *definition,
     const c_particle_system *system, const c_particle_state_list *states)
 {
     return emitter->calc_matrix(definition, system, states);

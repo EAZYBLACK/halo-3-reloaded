@@ -21,8 +21,8 @@ struct s_light_volume_spawn_parameters {
     real_matrix4x3 matrix;
 };
 
-long light_volume_location_new(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed);
-extern "C" void light_volume_systems_initialize_for_new_map(void);
+long light_volume_location_create(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed);
+extern "C" void light_volume_system_initialize_for_map(void);
 extern "C" void light_volume_location_destroy(int index);
 extern "C" void light_volume_render(c_light_volume *light_volume);
 
@@ -30,7 +30,7 @@ class c_particle;
 union real_vector3d;
 class c_light_volume_location;
 
-long light_volume_new(unsigned char type, long location, long definition, unsigned long seed);
+long light_volume_create(unsigned char type, long location, long definition, unsigned long seed);
 void __tls_set_g_light_volume_location_allocator(void *object);
 extern "C" void light_volume_location_add_sibling(c_light_volume_location *node, int value);
 void __tls_set_g_light_volume_allocator(void *object);

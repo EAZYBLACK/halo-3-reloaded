@@ -127,7 +127,7 @@ extern "C" unsigned short particle_emitter_release_particles(c_particle_emitter 
     s_particle_emitter_gpu_block *gpu =
         &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_gpu_index)];
     unsigned short result = gpu->particle_count;
-    particle_block_delete_element(gpu->row_head, true);
+    particle_emitter_gpu_destroy_row(gpu->row_head, true);
     gpu->row_head = -1;
     gpu->particle_count = 0;
     return result;
@@ -596,7 +596,7 @@ extern "C" long particle_emitter_spawn_particles(c_particle_emitter *emitter, fl
     emitter->m_particle_accumulator = (float)fmod((double)emitter->m_particle_accumulator, 1.0);
     bool matrix_initialized = (bool)((emitter->m_flags >> 2) & 1);
     real_point3d previous_position = emitter->m_matrix.position;
-    float scale = particle_emitter_compute_matrix(emitter, definition, system, state_list);
+    float scale = particle_emitter_calc_matrix(emitter, definition, system, state_list);
     if (!(bool)((system->m_flags >> 1) & 1) || !matrix_initialized)
         previous_position = emitter->m_matrix.position;
     if (particle_emitter_pulse_should_pulse(system))
@@ -684,8 +684,8 @@ static __forceinline c_particle_system *particle_emitter_frame_get_system(long i
     return &((c_particle_system *)((s_data_array *)g_particle_system_data_array)->data)[datum_index_to_absolute_index(index)];
 }
 
-// @address 0x15a480 particle_emitter_update_particles
-extern "C" int particle_emitter_update_particles(c_particle_emitter *emitter, c_particle_state_list *state_list, float delta)
+// @address 0x15a480 particle_emitter_frame_advance
+extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_particle_state_list *state_list, float delta)
 {
     const c_particle_location *location = particle_emitter_pulse_get_location(
         (c_particle_location *)g_particle_location_data_array->data, emitter->m_location_index);

@@ -2832,7 +2832,7 @@ bool unit_action_ping_submit(long unit_index, const action_request *request)
             else
             {
                 float authored_duration;
-                motor_animation_base_channel_time(unit_index, &authored_duration);
+                motor_animation_get_animation_time(unit_index, &authored_duration);
                 duration = _real_random_range(tls_random_seed(), authored_duration * 0.25f, authored_duration * 0.75f);
             }
             unit->unit.weapon_drop_delay_ticks = (signed char)actions_seconds_to_ticks_round(duration);

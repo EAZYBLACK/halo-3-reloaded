@@ -849,7 +849,7 @@ bool c_async_double_buffer::close_file()
         s_file_handle file = handle;
         if (async_close_file(file, 0, 9, &done) != -1)
         {
-            async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
             result = true;
         }
     }
@@ -960,7 +960,7 @@ void c_async_double_buffer::write(const void *source, long size, long *__restric
         if (error)
         {
             s_async_buffer *buffer = &buffers[pending_buffer];
-            async_block_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
             if (buffer->transferred != buffer->pending.peek())
                 end_of_file = true;
             else
@@ -994,7 +994,7 @@ void c_async_double_buffer::complete_pending_async_buffer_activity()
                 async_write_buffer(index);
             if (buffer->complete.peek() == 0)
             {
-                async_block_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
+                internal_async_yield_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
                 if (buffer->transferred != buffer->pending.peek())
                     end_of_file = true;
                 else
@@ -1005,7 +1005,7 @@ void c_async_double_buffer::complete_pending_async_buffer_activity()
     else if (current_buffer == 0)
     {
         for (long index = 0; index < get_buffer_count(); index++)
-            async_block_until_done(&buffers[index].complete, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&buffers[index].complete, simple_yield_function, 0, 0, 0, 0);
     }
 }
 
@@ -1016,7 +1016,7 @@ void c_async_double_buffer::prime_buffers_for_reading()
         complete_pending_async_buffer_activity();
         for (long index = 0; index < get_buffer_count(); index++)
             async_read_buffer(index);
-        async_block_until_done(&buffers[0].complete, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&buffers[0].complete, simple_yield_function, 0, 0, 0, 0);
     }
 }
 
@@ -1085,7 +1085,7 @@ void c_async_double_buffer::swap_buffers()
         async_write_buffer(pending_buffer);
         pending_buffer = (pending_buffer + 1) % get_buffer_count();
         s_async_buffer *buffer = &buffers[pending_buffer];
-        async_block_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
         if (buffer->transferred != buffer->pending.peek())
         {
             end_of_file = true;
@@ -1098,7 +1098,7 @@ void c_async_double_buffer::swap_buffers()
         initialize_buffer(pending_buffer);
         async_read_buffer(pending_buffer);
         pending_buffer = (pending_buffer + 1) % get_buffer_count();
-        async_block_until_done(&buffers[pending_buffer].complete, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&buffers[pending_buffer].complete, simple_yield_function, 0, 0, 0, 0);
     }
 }
 
@@ -1285,7 +1285,7 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
         }
         else
         {
-            async_block_until_done(&done, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
             if (async_helpers_handle_valid(file_handle->handle))
             {
                 bool size_valid = false;
@@ -1298,7 +1298,7 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
                     task_id = async_get_file_size(*file_handle, &file_size, _async_category_none, _async_priority_blocking_below_sound, &size_done);
                     if (task_id != -1)
                     {
-                        async_block_until_done(&size_done, simple_yield_function, 0, 0, 0, 0);
+                        internal_async_yield_until_done(&size_done, simple_yield_function, 0, 0, 0, 0);
                         total_transferred = file_size;
                         size_valid = true;
                     }

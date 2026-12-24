@@ -292,7 +292,7 @@ static __forceinline c_xenon_message *user_interface_messages_make_xenon(long ty
 }
 static __forceinline void user_interface_messages_content_changed(c_window_manager *window_manager)
 {
-    content_catalogue_dispose_all_on_content_change();
+    content_catalogue_storage_devices_changed();
     c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, 0x100ac);
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
@@ -428,7 +428,7 @@ void update_xenon_messages()
             case XN_XMP_PLAYBACKCONTROLLERCHANGED:
                 break;
             case XN_CUSTOM_ACTIONPRESSED:
-                online_guide_handle_dynamic_action();
+                online_guide_handle_custom_action_pressed();
                 break;
             case XN_CUSTOM_GAMERCARD:
                 online_guide_handle_custom_gamercard(parameter != 0);

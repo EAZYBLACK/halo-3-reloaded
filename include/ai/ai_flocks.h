@@ -19,7 +19,7 @@ void flock_handle_creature_delete(long creature_index);
 long flock_get_by_name(long name);
 extern "C" void flocks_dispose_from_old_structure_bsp(long flock_index);
 extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask);
-extern "C" void flock_handle_boid_death(long creature_index);
+extern "C" void flock_handle_creature_death(long creature_index);
 extern "C" void flocks_dispose_from_old_map();
 extern "C" void flock_unperch(long flock_index);
 extern "C" void flocks_update(void);

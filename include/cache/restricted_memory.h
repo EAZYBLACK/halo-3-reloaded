@@ -283,6 +283,6 @@ struct s_restricted_memory_layout_asserts
 
 // Functions defined in tu/blamlibxbox/restricted_memory.cpp.
 
-extern "C" void *restricted_memory_copy(void *destination, const void *source, unsigned int size);
+extern "C" void *restricted_memory_copy_data_between_sections(void *destination, const void *source, unsigned int size);
 
 #endif // CACHE_RESTRICTED_MEMORY_H

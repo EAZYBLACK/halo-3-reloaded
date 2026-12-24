@@ -6,7 +6,7 @@
 #include "game/map_variant.h"
 #include "interface/c_player_profile.h"
 // @address 0x99300 ?user_interface_controller_update@@YAXXZ
-// @address 0x994e8 user_interface_controller_test_button_hold
+// @address 0x994e8 dpad_button_tabbed
 // @address 0x9b070 user_interface_controller_get_rumble_enabled
 // @address 0x9d808 ?user_interface_controller_is_player_profile_valid@@YA_NW4e_controller_index@@@Z
 // @tu0-address 0x211678 user_interface_controller_clear_signin_cache
@@ -134,7 +134,7 @@ static __forceinline const wchar_t *controller_display_name(const c_controller_i
 }
 }
 
-bool user_interface_controller_test_button_hold(e_controller_index controller_index, unsigned char button_action, unsigned short duration)
+bool dpad_button_tabbed(e_controller_index controller_index, unsigned char button_action, unsigned short duration)
 {
   bool result = false;
   const s_user_interface_shared_globals *shared_globals = ::user_interface_shared_tag_globals_try_and_get();
@@ -596,7 +596,7 @@ void event_manager_update(unsigned long milliseconds)
         }
         if (vector.x == 0 && vector.y == 0) {
           long direction_count = 0;
-          if (user_interface_controller_test_button_hold(_controller1,
+          if (dpad_button_tabbed(_controller1,
                   input_state->buttons[k_ui_button_dpad_up].down_frames(),
                   input_state->buttons[k_ui_button_dpad_up].down_msec())) {
             vector.x = 0;
@@ -604,7 +604,7 @@ void event_manager_update(unsigned long milliseconds)
             component = (e_controller_component)k_ui_component_dpad_up;
             direction_count++;
           }
-          if (user_interface_controller_test_button_hold(_controller1,
+          if (dpad_button_tabbed(_controller1,
                   input_state->buttons[k_ui_button_dpad_down].down_frames(),
                   input_state->buttons[k_ui_button_dpad_down].down_msec())) {
             vector.x = 0;
@@ -612,7 +612,7 @@ void event_manager_update(unsigned long milliseconds)
             component = (e_controller_component)k_ui_component_dpad_down;
             direction_count++;
           }
-          if (user_interface_controller_test_button_hold(_controller0,
+          if (dpad_button_tabbed(_controller0,
                   input_state->buttons[k_ui_button_dpad_right].down_frames(),
                   input_state->buttons[k_ui_button_dpad_right].down_msec())) {
             vector.x = 1;
@@ -620,7 +620,7 @@ void event_manager_update(unsigned long milliseconds)
             component = (e_controller_component)k_ui_component_dpad_right;
             direction_count++;
           }
-          if (user_interface_controller_test_button_hold(_controller0,
+          if (dpad_button_tabbed(_controller0,
                   input_state->buttons[k_ui_button_dpad_left].down_frames(),
                   input_state->buttons[k_ui_button_dpad_left].down_msec())) {
             vector.x = -1;

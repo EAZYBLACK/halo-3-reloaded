@@ -15,7 +15,7 @@ extern "C" void user_interface_leave_squad(unsigned char leave_reason);
 extern "C" bool user_interface_squad_try_and_get_session(c_network_session **session);
 extern "C" bool user_interface_networking_should_allow_team_switching(void);
 extern "C" long user_interface_session_get_controller_index(long player_index);
-extern "C" c_gui_widget *gui_screen_widget_find_list_item_by_value(c_gui_widget *widget, long first, long second, long third);
+extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget, long first, long second, long third);
 extern "C" int network_squad_session_get_countdown_delayed_culprit(void);
 extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long name);
 

@@ -44,7 +44,7 @@ long scoreboard_get_session_player_index(const int *id) { return *id<session_cou
 bool user_interface_session_is_player_valid(long i) { return i<session_count; }
 auto user_interface_session_get_player_data(long i) { return &roster[i].configuration; }
 long game_engine_get_player_rating(long) { return 0; }
-bool user_interface_session_is_local_peer_player(long i) { return i==0; }
+bool user_interface_session_is_local_player(long i) { return i==0; }
 long user_interface_session_get_controller_index(long) { return 0; }
 int gui_scoreboard_data_compare_names(const void *,const void *) { return 0; }
 long label(const wchar_t *s) { return std::wcstol(s,nullptr,10); }

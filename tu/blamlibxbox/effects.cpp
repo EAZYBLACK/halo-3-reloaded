@@ -1632,7 +1632,7 @@ void effects_initialize_for_new_map(void)
     data_delete_all((s_data_array *)effect_lightprobe_data);
     c_particle_system::initialize_for_map();
     c_contrail_system::initialize_for_map();
-    light_volume_systems_initialize_for_new_map();
+    light_volume_system_initialize_for_map();
     c_beam_system::initialize_for_map();
     reset_count = 0;
     effect_counts = g_effect_counts;
@@ -2079,7 +2079,7 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
                         particle_location->state &= ~0x10;
                         particle_location->set_matrix(render_matrix);
                         state_list.update_particle_location(particle_location);
-                        int particle_count = particle_location_update(particle_location, 0.0f, &state_list);
+                        int particle_count = particle_location_pulse(particle_location, 0.0f, &state_list);
                         particle_system->m_particle_count += particle_count;
                     }
                     render_location_index = render_location->next_index;
@@ -2091,7 +2091,7 @@ void effect_update_particle_locations(const effect_datum *effect, c_particle_sys
                 particle_location->set_first_person(location->node_index != 0xffff && (location->node_index & 0x8000));
                 if ((_rotl(particle_location->state, 28) & 1) == 0) {
                     state_list.set_particle_location(particle_location);
-                    int particle_count = particle_location_update(particle_location, 0.0f, &state_list);
+                    int particle_count = particle_location_pulse(particle_location, 0.0f, &state_list);
                     particle_system->m_particle_count += particle_count;
                 }
                 previous_location_index = particle_location_index;
@@ -2574,10 +2574,10 @@ extern "C" long light_volume_system_new(unsigned char limit_type, c_tag_index ef
     }
     return profile_index;
 }
-// @address 0x156230 light_volume_system_add_location
-extern "C" long light_volume_system_add_location(c_light_volume_system *system, s_light_volume_spawn_parameters *spawn, long seed)
+// @address 0x156230 light_volume_system_add_light_volume_location
+extern "C" long light_volume_system_add_light_volume_location(c_light_volume_system *system, s_light_volume_spawn_parameters *spawn, long seed)
 {
-    long location_index = light_volume_location_new(system->m_priority,
+    long location_index = light_volume_location_create(system->m_priority,
         (system - (c_light_volume_system *)((s_data_array *)g_light_volume_system_data)->data) | ((unsigned short)system->m_identifier << 16),
         spawn, seed);
     if (location_index != -1) {
@@ -3090,7 +3090,7 @@ void effects_reset()
     effects_reset_make_invalid((s_data_array *)g_light_volume_data);
     effects_reset_make_invalid((s_data_array *)g_light_volume_location_data);
     effects_reset_make_invalid((s_data_array *)g_light_volume_system_data);
-    light_volume_systems_initialize_for_new_map();
+    light_volume_system_initialize_for_map();
     effects_reset_make_invalid((s_data_array *)g_beam_gpu_row_data);
     effects_reset_make_invalid((s_data_array *)g_beam_gpu_data);
     g_beam_gpu_update_shader.vertex_shader.shader_reference = 0;
@@ -3815,8 +3815,8 @@ extern "C" void effects_render(int user_index, int render_pass)
     }
     return;
 }
-// @address 0x194218 effect_update_camera
-extern "C" void effect_update_camera(c_player_view *context)
+// @address 0x194218 player_view_render_weather_occlusion
+extern "C" void player_view_render_weather_occlusion(c_player_view *context)
 {
     bool active;
     if (g_effect_render_globals->camera_relative && effects_build_camera_info(&context->render_camera_state.position)) {
@@ -3983,7 +3983,7 @@ extern "C" void effect_update_light_volume_system(c_light_volume_system *system)
                 s_light_volume_spawn_parameters spawn;
                 effect_get_part_to_world(effect, part, location, &spawn.matrix);
                 if (node_index == -1)
-                    node_index = light_volume_system_add_location(system, &spawn,
+                    node_index = light_volume_system_add_light_volume_location(system, &spawn,
                         (unsigned long)(effect_real_random_range("event-request-light-volume-system", false, effect, 0.0f, 1.0f) *
                             4294967296.0f));
                 if (node_index != -1) {
@@ -4162,12 +4162,12 @@ extern "C" void effects_initialize()
     *reinterpret_cast<int *>(&g_effect_render_message_count) = 0;
     counts[0].allocated_locations = 0;
     particle_system_initialize_for_game();
-    contrails_initialize();
+    contrail_system_initialize_for_game();
     g_light_volume_system_data = data_new("light_volume_system", 160, 44, 0, (c_allocation_base *)&g_memory_pool_allocator);
     g_light_volume_location_data = data_new("light_volume", 160, sizeof(c_light_volume_location), 0,
         (c_allocation_base *)&g_light_volume_location_allocator);
     g_light_volume_data = data_new("light_volume", 160, 52, 0, (c_allocation_base *)&g_light_volume_allocator);
-    light_volume_gpu_initialize();
+    light_volume_gpu_initialize_for_game();
     g_beam_system_data = data_new("beam_system", 160, 44, 0,
         (c_allocation_base *)&g_beam_system_allocator);
     g_beam_location_data = data_new("beam", 160, 48, 0,
@@ -5393,7 +5393,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
             {
                 c_light_volume_system *system =
                     datum_get<c_light_volume_system>(g_light_volume_system_data, g_effect_last_light_volume_system_index);
-                light_volume_system_add_location(system, (s_light_volume_spawn_parameters *)parameters, parameters->random_seed);
+                light_volume_system_add_light_volume_location(system, (s_light_volume_spawn_parameters *)parameters, parameters->random_seed);
             }
         }
         break;

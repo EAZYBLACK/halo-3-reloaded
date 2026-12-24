@@ -2888,7 +2888,7 @@ static __forceinline float chud_draw_aspect_ratio()
     // PC (port/GAME-CHANGES.md, "Custom resolutions"): the display's (as chud_draw_loading_setup_view's projection)
     return rasterizer_get_aspect_ratio();
 #else
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         return k_widescreen_aspect_ratio;
     return k_observer_default_aspect_ratio;
 #endif
@@ -2995,7 +2995,7 @@ static __forceinline void chud_draw_loading_blend(long mode)
     if (g_rasterizer_alpha_blend_mode != mode)
     {
         g_rasterizer_alpha_blend_mode = mode;
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), mode);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), mode);
     }
 }
 
@@ -3186,7 +3186,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
         chud_draw_loading_pixel_constant(9, 1, &fade);
         D3DDevice_DrawVertices(c_rasterizer::get_device(), (D3DPRIMITIVETYPE)13, 0, 9988);
     }
-    float emblem_scale = rasterizer_main_get_video_mode()->fIsWideScreen ? 2.0f : 1.5f;
+    float emblem_scale = rasterizer_get_is_widescreen()->fIsWideScreen ? 2.0f : 1.5f;
     real_point2d emblem_anchor, emblem_position;
     set_real_point2d(&emblem_anchor, 1.0f, 0.0f);
     set_real_point2d(&emblem_position, 0.85f, -0.55f);
@@ -3907,8 +3907,8 @@ static inline void chud_draw_update_damage_parameters(const s_directional_damage
     *outputs[channel] = scales[channel] * *inputs[channel];
 }
 
-// @address 0x19da38 chud_draw_damage_indicators_and_curvature
-extern "C" void chud_draw_damage_indicators_and_curvature(s_directional_damage *entries, long user_index)
+// @address 0x19da38 chud_directional_damage_draw
+extern "C" void chud_directional_damage_draw(s_directional_damage *entries, long user_index)
 {
     if (chud_draw_has_active_timed_slots(entries, user_index) && g_render_enable_screen_flashes)
     {

@@ -37,7 +37,7 @@ enum e_thread_priority { priority_default = 0 };
 const s_thread_default_row k_thread_default_definitions[] = {
     { "UNKNOWN_THREAD", 4, 0, 4, 0, 0 },
     { "MAIN_THREAD", 0, 0, 4, 0, 0 },
-    { "RENDER", 2, 0x64000, 4, (unsigned long (*)(void *))rasterizer_main_render_thread, 0 },
+    { "RENDER", 2, 0x64000, 4, (unsigned long (*)(void *))render_thread_loop, 0 },
     { "ASYNC_IO", 5, 0x10000, 4, async_main, 0 },
     { "NET_DEBUG", 5, 0x10000, 4, (unsigned long (*)(void *))network_debug_dump_update_upload_queue, 0 },
     { "AUDIO", 4, 0x10000, 7, (unsigned long (*)(void *))sound_xaudio_xenon_run_source_update_loop, 0 },
@@ -95,7 +95,7 @@ static __forceinline void thread_release_locks_and_d3d_device()
         c_view::abort_current_view_stack();
     }
     threads_restricted_region_handle_crash_of_current_thread();
-    synchronization_release_thread_locks();
+    release_all_locks_owned_by_thread();
 }
 
 static __forceinline void thread_copy_assert_arguments(_EXCEPTION_POINTERS *exception_pointers)
@@ -162,8 +162,8 @@ extern "C" void thread_copy_exception_record(_EXCEPTION_POINTERS *exception_poin
     }
 }
 
-// @address 0x1bcc20 thread_record_first_exception
-extern "C" void thread_record_first_exception(_EXCEPTION_POINTERS *exception_pointers)
+// @address 0x1bcc20 cache_exception_information
+extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_pointers)
 {
     if (g_first_exception_flag.set(1) == 0)
     {
@@ -205,7 +205,7 @@ int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_pointers, long
         if (exception_pointers->ExceptionRecord)
             exception_pointers->ExceptionRecord->ExceptionCode = 'asrt';
     }
-    thread_record_first_exception(exception_pointers);
+    cache_exception_information(exception_pointers);
     for (;;)
         Sleep(1000);
     return EXCEPTION_CONTINUE_SEARCH;

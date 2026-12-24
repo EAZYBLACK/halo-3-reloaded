@@ -96,10 +96,10 @@ extern c_network_session_parameter_type_collection *g_network_session_parameter_
 bool synchronous_out_of_sync_decode_function(c_bitstream *, void *, long);
 
 
-void network_session_encode_chunked(c_bitstream *, const void *, long);
-bool network_session_decode_chunked(c_bitstream *, void *, long);
+void network_session_parameters_chunked_update_encode(c_bitstream *, const void *, long);
+bool network_session_parameters_chunked_update_decode(c_bitstream *, void *, long);
 void saved_film_encode(c_bitstream *, const void *, long);
-bool saved_film_decode(c_bitstream *, void *, long);
+bool saved_film_decode_function(c_bitstream *, void *, long);
 }
 
 #endif

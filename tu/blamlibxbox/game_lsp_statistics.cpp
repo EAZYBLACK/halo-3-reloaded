@@ -14,7 +14,7 @@
 // @address 0x25c658 game_lsp_submit_matchmaking_quality
 // @address 0x21efb0 ?overlapped_task_block_until_finished@@YAXPAVc_overlapped_task@@@Z
 // @address 0x3bdc60 ?network_webstats_submit_buffer@@YA_NW4e_online_lsp_service_type@@PBXJPBDJ@Z
-// @address 0x45dca8 ?rasterizer_main_get_video_mode@@YAPAUXVIDEO_MODE@@XZ
+// @address 0x45dca8 ?rasterizer_get_is_widescreen@@YAPAUXVIDEO_MODE@@XZ
 // @address 0x25c740 ??0s_blffile_webstats_matchmaking_quality@@QAA@XZ
 // @address 0x3c3798 ??0s_blf_chunk_author@@QAA@XZ
 // @address 0x25ca10 game_lsp_statistics_get_controller_stats
@@ -542,7 +542,7 @@ void game_lsp_statistics_get_display_info(display_statistics *out)
 {
     rectangle2d bounds;
     c_rasterizer::get_display_pixel_bounds(&bounds);
-    int wide = rasterizer_main_get_video_mode()->fIsWideScreen != 0;
+    int wide = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     int height = bounds.y1 - bounds.y0;
     out->width = bounds.x1 - bounds.x0;
     out->height = height;

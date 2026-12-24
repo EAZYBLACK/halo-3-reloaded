@@ -788,8 +788,8 @@ extern "C" void bink_playback_start_movie(unsigned int flags)
         XEnableScreenSaver(0);
     cache_files_windows_get_active_copy_progress(0);
 }
-// @address 0x220ef8 bink_playback_play_movie
-extern "C" void bink_playback_play_movie(const char *path, long index, unsigned long flags)
+// @address 0x220ef8 bink_playback_start
+extern "C" void bink_playback_start(const char *path, long index, unsigned long flags)
 {
     if (((flags & 0x4000) == 0 || bink_globals.recording_enabled) &&
         predict_bink_movie_fullpath(path, index, flags)) {
@@ -812,8 +812,8 @@ extern "C" void bink_playback_handle_after_load(unsigned long, unsigned long loa
 }
 
 // 0x47b838 (identical: tu-check 0 words)
-// @address 0x4927b0 bink_playback_play_idle_movie
-extern "C" void bink_playback_play_idle_movie(void)
+// @address 0x4927b0 attract_mode_start
+extern "C" void attract_mode_start(void)
 {
     long state = g_bink_idle_movie_index;
     long index;
@@ -1336,7 +1336,7 @@ extern "C" void bink_playback_render_rect(const rectangle2d *rect)
         short height = (short)c_rasterizer::render_globals.height;
         short display_width;
         short display_height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
             display_width = (short)c_rasterizer::render_globals.width;
             display_height = (short)c_rasterizer::render_globals.height;
@@ -1411,7 +1411,7 @@ extern "C" void bink_playback_render_centered_frame(void)
         // fit, for the 360's 16:9 and 4:3 displays. On a wider one (21:9) that would crop a 16:9 movie's top and bottom
         // by a quarter (the boot movie's legal text): it covers the centred 16:9 frame instead, as the menus and the HUD
         // lie in it, pillarboxed.
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0 && video_aspect > k_widescreen_aspect_ratio) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0 && video_aspect > k_widescreen_aspect_ratio) {
             scaled_width = floorf(scaled_width * k_widescreen_aspect_ratio / video_aspect + 0.5f);
             video_aspect = k_widescreen_aspect_ratio;
         }
@@ -1423,7 +1423,7 @@ extern "C" void bink_playback_render_centered_frame(void)
     } else {
         scaled_width = (float)bink_globals.runtime.movie_width;
         scaled_height = (float)bink_globals.runtime.movie_height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen == 0)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen == 0)
             scaled_height = scaled_height * 0.75f;
 #if !defined(_XBOX) || defined(__clang__)
         // PC: a movie shown at its own size is sized for the 360's 1152x640 frame: at a custom resolution it keeps its

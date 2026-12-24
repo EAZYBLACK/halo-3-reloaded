@@ -148,7 +148,7 @@ bool c_simulation_vehicle_entity_definition::entity_update_decode(
     if (packet->read_bool("auto-aiming-exists"))
     {
         unsigned long packed = packet->read_integer("auto-aiming-vector", 19);
-        bitstream_decode_unit_vector(packed, &state->auto_aiming_vector);
+        bitstream_read_unit_vector(packed, &state->auto_aiming_vector);
         *update_mask |= 0x8000;
         success = success && ::valid_real_normal3d(&state->auto_aiming_vector);
     }

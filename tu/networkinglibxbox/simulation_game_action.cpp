@@ -202,7 +202,7 @@ union real_point3d;
 // @address 0x3c01e0 simulation_action_game_map_variant_delete
 // @address 0x3c03e8 ?simulation_action_game_engine_player_update@@YAXFK@Z
 // @address 0x3c04b0 ?simulation_action_game_engine_player_delete@@YAXF@Z
-// @address 0x3c0828 simulation_action_object_latch_update
+// @address 0x3c0828 simulation_action_object_force_update
 // @address 0x3c09e0 ?simulation_action_actor_died@@YAXJ@Z
 // @address 0x3c0d40 ?simulation_action_weapon_state_update@@YAXJ@Z
 union real_vector3d;
@@ -952,7 +952,7 @@ void simulation_action_object_create_build_entity_types(long object_index, long 
     }
 }
 
-extern "C" void simulation_action_object_latch_update(long object_index)
+extern "C" void simulation_action_object_force_update(long object_index)
 {
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_mode_is_4_or_5(mode) && simulation_game_action_mode_not_2_or_4(mode) && !game_is_playback())
@@ -1916,8 +1916,8 @@ extern "C" void simulation_request_unit_grenade_release(
 }
 
 
-// @address 0x3c2940 simulation_action_unit_melee_damage
-extern "C" void simulation_action_unit_melee_damage(long unit_index,
+// @address 0x3c2940 simulation_request_unit_melee_damage
+extern "C" void simulation_request_unit_melee_damage(long unit_index,
     long damage_definition_index,
     long clang_damage_definition_index,
     const s_simulation_unit_melee_damage_target *damage_target)

@@ -1724,7 +1724,7 @@ static __forceinline void first_person_weapons_interpolate_node_orientations(
         if (fabsf(ratio - 1.0f) >= k_interpolation_ratio_epsilon)
         {
             for (short node_index = 0; node_index < node_count; node_index++, orientations++, result_orientations++)
-                orientation_interpolate(orientations, result_orientations, ratio, result_orientations);
+                orientations_interpolate(orientations, result_orientations, ratio, result_orientations);
         }
     }
 }

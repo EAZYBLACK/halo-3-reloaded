@@ -236,8 +236,8 @@ c_light_volume_gpu::s_layout c_light_volume_gpu::x_layout;
 
 struct rasterizer_vertex_declaration;
 
-// @address 0x47a708 light_volume_gpu_initialize
-extern "C" void light_volume_gpu_initialize(void)
+// @address 0x47a708 light_volume_gpu_initialize_for_game
+extern "C" void light_volume_gpu_initialize_for_game(void)
 {
     g_light_volume_gpu_data = data_new("c_light_volume_gpu", 160, 16, 0, (c_allocation_base *)&g_light_volume_gpu_main_allocator);
     g_light_volume_gpu_data = data_new("c_light_volume_gpu::s_row", 160, 12, 0, (c_allocation_base *)&g_light_volume_gpu_row_allocator);

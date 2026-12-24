@@ -952,7 +952,7 @@ extern "C" float cinematic_get_letterbox_coverage(void)
 {
     short width;
     short height;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
         width = (short)c_rasterizer::render_globals.width;
         height = (short)c_rasterizer::render_globals.height;
     } else {
@@ -991,7 +991,7 @@ extern "C" void get_presentation_parameters(presentation_parameters *parameters)
  parameters->RingBufferParameters.SecondarySize=0x380000;
  rectangle2d bounds;
  c_rasterizer::get_display_pixel_bounds(&bounds);
- if(!rasterizer_main_get_video_mode()->fIsWideScreen) parameters->Flags |=1;
+ if(!rasterizer_get_is_widescreen()->fIsWideScreen) parameters->Flags |=1;
  parameters->VideoScalerParameters.ScaledOutputWidth=bounds.x1;
  parameters->VideoScalerParameters.ScaledOutputHeight=bounds.y1;
  parameters->VideoScalerParameters.ScalerSourceRect.y1=0;
@@ -1175,7 +1175,7 @@ extern "C" void chud_draw_loading_setup_view(void *, const real_vector3d *positi
     // the ring is not stretched on 21:9. chud_loading_compute_projection_corners matches it.
     float aspect = rasterizer_get_aspect_ratio();
 #else
-    float aspect = rasterizer_main_get_video_mode()->fIsWideScreen ? k_widescreen_aspect_ratio : k_observer_default_aspect_ratio;
+    float aspect = rasterizer_get_is_widescreen()->fIsWideScreen ? k_widescreen_aspect_ratio : k_observer_default_aspect_ratio;
 #endif
     XMMATRIX projection = cinematics_matrix_perspective(1.0471976f, aspect);
     XMMATRIX world_view = cinematics_matrix_multiply(world, view);
@@ -1723,7 +1723,7 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
 extern "C" void cinematic_compute_letterbox_bars(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar)
 {
     rectangle2d fullscreen_bounds;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
         fullscreen_bounds.y0 = 0;
         fullscreen_bounds.x0 = 0;
@@ -1806,9 +1806,9 @@ void subtitle_render()
             draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
             const s_cinematic_subtitle *subtitle = &cinematic_globals->subtitle;
             rectangle2d title_safe_bounds;
-            if (rasterizer_main_get_video_mode()->fIsWideScreen)
+            if (rasterizer_get_is_widescreen()->fIsWideScreen)
                 c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&title_safe_bounds);
-            else if (rasterizer_main_get_video_mode()->fIsHiDef)
+            else if (rasterizer_get_is_widescreen()->fIsHiDef)
             {
                 title_safe_bounds.x0 = 32;
                 title_safe_bounds.y0 = 24;
@@ -1918,7 +1918,7 @@ static __forceinline const scenario *cinematics_title_scenario_get() { return gl
 
 static __forceinline void cinematic_fullscreen_pixel_bounds(rectangle2d *bounds)
 {
-    if (rasterizer_main_get_video_mode()->fIsWideScreen)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen)
     {
         bounds->y0 = 0;
         bounds->x0 = 0;
@@ -2013,7 +2013,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
 #if !defined(_XBOX) || defined(__clang__)
                             // c_draw_string already scales glyphs by m_display_scale (render_height / 640), so keep
                             // m_scale at 1.0 and scale the 1152x640 layout bounds into target pixel coordinates.
-                            if (rasterizer_main_get_video_mode()->fIsWideScreen && safe_bounds.y1 > 0 && safe_bounds.x1 > 0)
+                            if (rasterizer_get_is_widescreen()->fIsWideScreen && safe_bounds.y1 > 0 && safe_bounds.x1 > 0)
                             {
                                 const float title_scale = (float)safe_bounds.y1 / 640.0f;
                                 const float frame_w = 1152.0f * title_scale;

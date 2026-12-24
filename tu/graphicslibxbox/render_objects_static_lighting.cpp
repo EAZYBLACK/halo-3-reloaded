@@ -1146,7 +1146,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     if (!result)
     {
         result = &g_fallback_render_lighting;
-        render_objects_sample_lighting(ultimate_parent_index, 1, &g_fallback_render_lighting.sample, 0);
+        lights_prepare_for_object_static_new(ultimate_parent_index, 1, &g_fallback_render_lighting.sample, 0);
         g_fallback_render_lighting.cubemap.update(&object->bounding_center, 0.1f);
     }
     if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
@@ -1600,7 +1600,7 @@ extern "C" long visibility_collection_object_add_to_items(long object_index, uns
                 info->flags |= 8;
             else
                 info->flags &= ~8;
-            if (!render_visibility_update_object(object_index, distance, lighting_distance, view_index,
+            if (!visibility_render_objects_get_model_info(object_index, distance, lighting_distance, view_index,
                              (s_render_object_info *)info))
                 --c_visible_items::m_items.objects.count;
             else
@@ -1728,8 +1728,8 @@ static __forceinline void render_objects_static_lighting_sample_compressed(
     render_objects_decode_lightprobe(probe, &point,  sample);
 }
 
-// @address 0x16ca78 render_objects_sample_lighting
-extern "C" bool render_objects_sample_lighting(long object_index, bool flag, s_geometry_sample *sample, long unused)
+// @address 0x16ca78 lights_prepare_for_object_static_new
+extern "C" bool lights_prepare_for_object_static_new(long object_index, bool flag, s_geometry_sample *sample, long unused)
 {
     object_datum *object = object_get(object_index);
     s_object_header *header = render_objects_static_lighting_sample_header(object_index);
@@ -2004,7 +2004,7 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
             state->render_info.cubemap_state.update(&object->bounding_center,
                 k_render_objects_static_lighting_refresh_cubemap_rate);
             state->refresh_frame_index = c_render_globals::get_frame_index();
-            if (render_objects_sample_lighting(object_index, invalid, &state->target_sample, state->valid_lighting))
+            if (lights_prepare_for_object_static_new(object_index, invalid, &state->target_sample, state->valid_lighting))
             {
                 state->valid_sample_has_been_made = true;
                 state->sample_position = object->bounding_center;

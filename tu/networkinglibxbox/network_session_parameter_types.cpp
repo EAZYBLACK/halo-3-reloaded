@@ -61,14 +61,14 @@ static __forceinline void network_session_parameter_types_register_all(c_network
         simulation_protocol_encode_function, start_mode_decode_function, 4, simulation_protocol_encode_function,
         start_mode_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_game_variant, "game-variant",
-        network_session_encode_chunked, network_session_decode_chunked, 144, network_session_encode_chunked, network_session_decode_chunked,
+        network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode, 144, network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode,
         144);
-    collection->register_session_parameter_type(_network_session_parameter_type_map_variant, "map-variant", network_session_encode_chunked,
-        network_session_decode_chunked, 144, network_session_encode_chunked, network_session_decode_chunked, 144);
+    collection->register_session_parameter_type(_network_session_parameter_type_map_variant, "map-variant", network_session_parameters_chunked_update_encode,
+        network_session_parameters_chunked_update_decode, 144, network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode, 144);
     collection->register_session_parameter_type(_network_session_parameter_type_saved_film, "saved-film", saved_film_encode,
-        saved_film_decode, 536, saved_film_encode, saved_film_decode, 536);
+        saved_film_decode_function, 536, saved_film_encode, saved_film_decode_function, 536);
     collection->register_session_parameter_type(_network_session_parameter_type_saved_film_game_options, "saved-film-game-options",
-        network_session_encode_chunked, network_session_decode_chunked, 144, network_session_encode_chunked, network_session_decode_chunked,
+        network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode, 144, network_session_parameters_chunked_update_encode, network_session_parameters_chunked_update_decode,
         144);
     collection->register_session_parameter_type(_network_session_parameter_type_game_start_status, "game-start-status",
         game_start_status_encode_function, game_start_status_decode_function, 12, game_start_status_encode_function,
@@ -106,7 +106,7 @@ static __forceinline void network_session_parameter_types_register_all(c_network
         "matchmaking-search-preference", simulation_protocol_encode_function, matchmaking_search_preference_decode_function, 4,
         simulation_protocol_encode_function, matchmaking_search_preference_decode_function, 4);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_progress, "matchmaking-progress",
-        matchmaking_progress_encode, matchmaking_progress_decode_function, 32, matchmaking_progress_encode,
+        matchmaking_progress_encode_function, matchmaking_progress_decode_function, 32, matchmaking_progress_encode_function,
         matchmaking_progress_decode_function, 32);
     collection->register_session_parameter_type(_network_session_parameter_type_matchmaking_progress_search_criteria,
         "matchmaking-progress-search-criteria", matchmaking_progress_search_criteria_encode_function, matchmaking_progress_search_criteria_decode_function,

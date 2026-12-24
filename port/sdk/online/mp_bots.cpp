@@ -8949,7 +8949,7 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 // near enough to (a few degrees, by weapon, inside the weapon's range): the game works it out for each person from
 // where they are aiming and sends it along with their buttons. A bot's input had nothing there, so its shots flew
 // dead straight where anyone else's would have been bent onto the target, and a bot that was aiming as well as a
-// player hit a good deal less. This fills it in the way the game does for a player (aim_assist_compute_control),
+// player hit a good deal less. This fills it in the way the game does for a player (player_aim_assist),
 // and only ever for an enemy player: a map's own creatures, which the game counts as enemies too, are left alone.
 bool aim_assist_compute(const aim_assist_parameters *parameters, const real_point3d *point, const real_vector3d *direction,
     long object_index, e_game_team team, long flag, s_aim_assist_target *target);

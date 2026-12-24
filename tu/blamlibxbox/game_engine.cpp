@@ -858,8 +858,8 @@ static __forceinline long game_engine_are_players_tied_place(long player_index)
 }
 
 /* natural 0x2078f8: no March name or pairing is available. */
-// @address 0x218048 game_engine_find_team_place
-long game_engine_find_team_place(long team)
+// @address 0x218048 game_engine_get_team_place
+long game_engine_get_team_place(long team)
 {
     long place = game_engine_scoring_get_team_compound_rank(team, game_engine_use_final_scores());
     if (place == -1)
@@ -926,7 +926,7 @@ void game_engine_get_winning_status(long p0, long *__restrict p1)
         if (tr29 == owner)
             *p1 = 0;
         else if (tr29 == 8)
-            *p1 = (game_engine_find_team_place(owner) == 0) + 2;
+            *p1 = (game_engine_get_team_place(owner) == 0) + 2;
     } else {
         if (tr8 == p0)
             *p1 = 0;
@@ -1328,8 +1328,8 @@ bool game_engine_has_symmetric_rules(void)
 }
 
 
-// @address 0x21ac50 game_engine_has_asymmetric_rules
-bool game_engine_has_asymmetric_rules(void)
+// @address 0x21ac50 game_engine_current_game_rules_asymmetric
+bool game_engine_current_game_rules_asymmetric(void)
 {
     return current_game_variant() ? !current_game_variant()->get_rules_are_symmetric() : false;
 }
@@ -2268,7 +2268,7 @@ void data_mine_insert_multiplayer_statistics(void)
                         k_units_datamine_multiplayer);
                     if (team_game) {
                         if (player->configuration.host.team_index != -1)
-                            game_engine_find_team_place(player->configuration.host.team_index);
+                            game_engine_get_team_place(player->configuration.host.team_index);
                     } else {
                         game_engine_get_player_place(player_index);
                     }
@@ -2568,7 +2568,7 @@ extern "C" void game_engine_update_player(long player_index)
         if (game_time->time % game_time->ticks_per_second == 0)
             game_results_statistic_increment(player_index & 0xffff, _game_team_none, _game_results_statistic_seconds_alive, 1);
         if (game_time->time % (game_time->ticks_per_second * 5) == 0)
-            simulation_action_object_latch_update(player->unit_index, 2);
+            simulation_action_object_force_update(player->unit_index, 2);
     }
     long unit_index = player->unit_index;
     if (unit_index != -1) {
@@ -2827,7 +2827,7 @@ void game_engine_update_score_and_standing(void)
                         if (team_index != -1)
                         {
                             game_results_statistic_set(player_index, (e_game_team)team_index, _game_results_statistic_games_completed, 1);
-                            if (!tied && game_engine_find_team_place(team_index) == 0)
+                            if (!tied && game_engine_get_team_place(team_index) == 0)
                                 game_results_statistic_set(player_index, (e_game_team)player->configuration.host.team_index,
                                     _game_results_statistic_games_won, 1);
                         }
@@ -2836,7 +2836,7 @@ void game_engine_update_score_and_standing(void)
                         ((1 << player->configuration.host.team_index) & completed_teams) == 0)
                     {
                         short team_score = game_engine_get_statborg()->get_team_stat(player->configuration.host.team_index, 1);
-                        long team_place = game_engine_find_team_place(player->configuration.host.team_index);
+                        long team_place = game_engine_get_team_place(player->configuration.host.team_index);
                         game_results_set_final_team_score_and_standing((e_game_team)player->configuration.host.team_index, team_score, team_place);
                         completed_teams = (unsigned short)((1 << player->configuration.host.team_index) | completed_teams);
                     }
@@ -2977,7 +2977,7 @@ void game_engine_game_starting(void)
             predicted2 = true;
         if (!predicted2) {
             if (game_globals->options.game_mode == 2)
-                game_engine_spawn_variant_objects(&game_globals->options.map_variant);
+                map_variant_create_additional_objects(&game_globals->options.map_variant);
             if (current_game_engine_entry()) {
                 game_engine_build_allowable_team_designators();
                 game_engine_build_teams();
@@ -3312,7 +3312,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
         {
             usnzprintf(state->variant_name, 32, L"%s", current_game_variant()->name);
             state->timed_game = game_engine_check_round_time_limit_seconds() != 0;
-            game_engine_get_time_string(state->time_left_string);
+            game_engine_parse_utf_character(state->time_left_string);
             state->round_starting = game_engine_hud_round_time_get() < game_tick_rate() * 5;
             if (combined)
             {
@@ -3532,7 +3532,7 @@ extern "C" void game_engine_update_scoreboard(float param)
             if (current_game_engine() != 0) {
                 long other_index = -1;
                 if ((unsigned char)game_engine_player_is_dead_and_betrayed_by_griefer((unsigned long)player_index, &other_index) != 0 &&
-                    game_grief_can_boot_betrayer(player_index))
+                    game_grief_can_eject(player_index))
                 {
                     if (!game_engine_player_was_betrayed(controller)) {
                         player_datum *other = player_get(other_index);
@@ -3922,8 +3922,8 @@ static __forceinline long game_engine_variant_scenario_engine(long engine_type)
     return result;
 }
 
-// @address 0x1e2c80 game_engine_spawn_variant_objects
-extern "C" void game_engine_spawn_variant_objects(void *map_variant_data)
+// @address 0x1e2c80 map_variant_create_additional_objects
+extern "C" void map_variant_create_additional_objects(void *map_variant_data)
 {
     c_map_variant *map_variant = static_cast<c_map_variant *>(map_variant_data);
     if (map_variant_is_valid((const s_map_variant_validation *)map_variant) &&
@@ -3947,7 +3947,7 @@ extern "C" void game_engine_spawn_variant_objects(void *map_variant_data)
                     if (!game_engine_sandbox_is_active()) {
                         create_object &=
                             (game_engine_has_symmetric_rules() && object.properties.placement_flags.test(_variant_placement_symmetric_bit)) ||
-                            (game_engine_has_asymmetric_rules() && object.properties.placement_flags.test(_variant_placement_asymmetric_bit));
+                            (game_engine_current_game_rules_asymmetric() && object.properties.placement_flags.test(_variant_placement_asymmetric_bit));
                         long scenario_engine = game_engine_variant_scenario_engine(game_engine_get_type());
                         create_object &= object.properties.game_engine_flags.test(static_cast<e_scenario_game_engine>(scenario_engine));
                         if (game_get_grenade_type_index_from_item_defintion(definition_index) != -1)
@@ -3966,7 +3966,7 @@ extern "C" void game_engine_spawn_variant_objects(void *map_variant_data)
                     create_object &= definition_index != -1;
                 }
                 if (create_object)
-                    map_variant_new_object(&game_engine_globals->runtime_map_variant, definition_index, 1, object_index,
+                    map_variant_create_object(&game_engine_globals->runtime_map_variant, definition_index, 1, object_index,
                         &object.position, &object.forward, &object.up, -1, _object_type_none, &object.properties, owner_flags);
             }
         }
@@ -3996,7 +3996,7 @@ void game_engine_initialize_for_new_round(void)
                 if (game_globals->options.game_simulation == 4)
                     reset_map = true;
                 if (!reset_map)
-                    game_engine_spawn_variant_objects(&game_engine_globals->runtime_map_variant);
+                    map_variant_create_additional_objects(&game_engine_globals->runtime_map_variant);
             }
             bool in_game = false;
             if ((unsigned long)((signed char)game_globals->options.game_simulation - 4) <= 1)

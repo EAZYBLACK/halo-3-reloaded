@@ -2062,7 +2062,7 @@ extern "C" bool saved_film_initialize_recording(void)
     bool result = false;
     if (g_saved_film_recording_globals.camera_file.open_file(
             "cache1:\\sf_camera.blob", _async_buffer_file_access_write, _async_buffer_disposition_create) &&
-        saved_film_new_recording(&g_saved_film_recording_globals.film, "cache1:\\sf_snippet.film",
+        saved_film_open_for_write(&g_saved_film_recording_globals.film, "cache1:\\sf_snippet.film",
                                  &game_globals->options, controller_get_first_signed_in_non_guest()) &&
         saved_film_set_playback_limit(tick, 0))
     {
@@ -2626,8 +2626,8 @@ static __forceinline void saved_film_network_build_identifiers(long *network_ver
     *compatible_version = k_network_compatible_version;
 }
 
-// @address 0x28fb90 saved_film_new_recording
-extern "C" bool saved_film_new_recording(c_saved_film *film, const char *file_path, const s_game_options *options, e_controller_index controller_index)
+// @address 0x28fb90 saved_film_open_for_write
+extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_path, const s_game_options *options, e_controller_index controller_index)
 {
     bool success = film->m_async_buffer.open_file(file_path, _async_buffer_file_access_read_write, _async_buffer_disposition_create);
     if (success)

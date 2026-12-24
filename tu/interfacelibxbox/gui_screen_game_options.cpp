@@ -1872,7 +1872,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                         verify_strings[0] = name_buffer;
                         e_language language = get_current_language();
                         c_string_verify_task *verify_task = &m_string_verify_task;
-                        string_verify_task_set_strings(verify_task, language, verify_strings, 1);
+                        string_verify_task_initialize(verify_task, language, verify_strings, 1);
                         overlapped_task_start_internal((c_overlapped_task *)verify_task,
                             "..\\interface\\gui_screens\\game_options\\gui_screen_game_options.cpp" /* __FILE__ */, 0x300);
                     }

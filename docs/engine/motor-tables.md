@@ -38,7 +38,7 @@ The connected biped path in [`motor_system_biped_physics_postupdate_moving`](../
 1. [`motor_system_biped_set_desired_velocities`](../../tu/objectslibxbox/motor_system_biped.cpp#L496) copies a supplied linear velocity into the object **before** forwarding it to Havok.
 2. [`havok_object_set_velocities`](../../tu/blamlibxbox/havok.cpp#L1011) returns for a missing component. With object physics bit 9 set it also returns if both requested velocities are absent or their squared magnitudes are at most `9.999999e-09`. This test precedes the activation check.
 3. Without an activation request it returns if [`havok_component_is_active`](../../tu/blamlibxbox/havok.cpp#L327) finds no active rigid body. Otherwise eligible non-fixed, non-keyframed bodies receive the requested values. Vehicles have a separate controlling-body branch.
-4. With an activation request and a connected component it calls [`havok_component_activate_rigid_bodies`](../../tu/blamlibxbox/havok_component.cpp#L1806) with restart zero. This iterates bodies and calls activate, skipping the optional reset of inactivity counters.
+4. With an activation request and a connected component it calls [`havok_component_force_activate`](../../tu/blamlibxbox/havok_component.cpp#L1806) with restart zero. This iterates bodies and calls activate, skipping the optional reset of inactivity counters.
 
 ### Evidence and diagnostic limit
 

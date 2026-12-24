@@ -52,7 +52,7 @@ static __forceinline void main_screenshot_set_memexport_stream(s_gpu_memexport_s
 }
 
 // @address 0x2b7698 main_screenshot_start_capture
-// TU2: camera_data is stored in the tiling state (+0x30); rasterizer_render_screenshot fills it for the 'scnc' chunk.
+// TU2: camera_data is stored in the tiling state (+0x30); screenshot_render_engine_capture_screenshot_if_requested fills it for the 'scnc' chunk.
 extern "C" unsigned char main_screenshot_start_capture(long width, long height, unsigned long texture_width, unsigned long texture_height,
     void *buffer, long buffer_size, void *camera_data, long volatile *fence_destination)
 {
@@ -149,9 +149,9 @@ float g_tiled_render_y_offset;
 
 // match: 0x2b5580: keeps memcpy(camera, camera, ...) as a bl memcpy; the intrinsic drops the self-copy call
 #pragma function(memcpy)
-// @address 0x2b5580 main_screenshot_setup_tile_camera
+// @address 0x2b5580 screenshot_render_engine_build_camera_view
 // match: 0x2b5580: __restrict hoists options size loads above the first memcpy (frame 0xd0, not 0xc0)
-extern "C" bool main_screenshot_setup_tile_camera(s_screenshot_options *__restrict options, long tile_x, long tile_y)
+extern "C" bool screenshot_render_engine_build_camera_view(s_screenshot_options *__restrict options, long tile_x, long tile_y)
 {
     c_view *view = options->view;
     render_camera *camera = view->get_rasterizer_camera_modifiable();
@@ -200,8 +200,8 @@ static __forceinline float main_screenshot_blur_sigma()
 // match: 0x2b59c8: restores the float model after main_screenshot_blur_sigma
 #pragma float_control(pop)
 
-// @address 0x2b59c8 main_screenshot_render_tile
-extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long tile_x, long tile_y)
+// @address 0x2b59c8 screenshot_render_engine_composite_single_tile
+extern "C" void screenshot_render_engine_composite_single_tile(s_screenshot_options *options, long tile_x, long tile_y)
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     if (options->depth_of_field)
@@ -255,7 +255,7 @@ extern "C" void main_screenshot_render_tile(s_screenshot_options *options, long 
         c_player_view::set_current(options->view);
         c_view::begin(options->view);
         c_rasterizer::set_render_target(0, target);
-        render_player_view_set_exposure_constants(1.0f, 1.0f, 7.0f, true);
+        rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 7.0f, true);
         rectangle2d window_bounds;
         interface_get_current_window_settings(0, 0, &window_bounds, 0);
         c_rasterizer::begin_high_quality_blend();

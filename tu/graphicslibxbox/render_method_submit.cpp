@@ -2315,7 +2315,7 @@ extern "C" unsigned char render_method_submit_set_shaders_and_cache(
                     D3DDevice_SetVertexShader(g_command_buffer_device, d3d_vertex_shader);
                     D3DDevice_SetPixelShader(g_command_buffer_device, d3d_pixel_shader);
                     if (g_rasterizer_xenon_memory.transparent == 1)
-                        rasterizer_set_device_alpha_blend_mode(g_command_buffer_device, postprocess->alpha_blend_mode);
+                        rasterizer_set_alpha_blend_mode(g_command_buffer_device, postprocess->alpha_blend_mode);
                     unsigned __int64 pixel_mask[5] = {0};
                     unsigned __int64 vertex_mask[5] = {0};
                     e0[0] = 0;

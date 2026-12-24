@@ -398,8 +398,8 @@ character_search_properties *character_definition_search_multi_properties_get(lo
 }
 
 
-// @address 0xbf9a8 actor_update_emotion
-extern "C" void actor_update_emotion(unsigned short actor_index)
+// @address 0xbf9a8 actor_emotion_update
+extern "C" void actor_emotion_update(unsigned short actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   short level = actor->situation.highest_prop_class;

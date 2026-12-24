@@ -20,8 +20,8 @@ struct s_session_parameters_film_record
 
 #include "memory/bitstream_wide_strings.h"
 
-// @address 0x45b688 saved_film_decode
-extern "C" bool saved_film_decode(c_bitstream *packet, s_session_parameters_film_record *record)
+// @address 0x45b688 saved_film_decode_function
+extern "C" bool saved_film_decode_function(c_bitstream *packet, s_session_parameters_film_record *record)
 {
     record->category = packet->read_integer("category", 4);
     record->campaign_id = packet->read_integer("campaign-id", 32);

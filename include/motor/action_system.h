@@ -15,7 +15,7 @@ void unit_align_facing(long object_index, const real_vector3d *data);
 void unit_align_facing2d(long unit_index, const real_vector2d *facing);
 extern "C" bool action_submit_event(long index, long type);
 extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long message, long parameter);
-extern "C" bool action_submit_initial_animation(long object_index);
+extern "C" bool ai_scripting_biped_morph(long object_index);
 bool action_executing(long object_index, e_action action);
 
 // One row per e_action: the action's name, its priority against other actions and its flags.

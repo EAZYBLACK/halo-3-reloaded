@@ -61,7 +61,7 @@ long async_get_file_size(s_file_handle, unsigned long *size, int, int, c_synchro
     *size = source_size;
     return 0;
 }
-void async_block_until_done(c_synchronized_long *, int, int, int, int, int) { ++waits; }
+void internal_async_yield_until_done(c_synchronized_long *, int, int, int, int, int) { ++waits; }
 void XFlushUtilityDrive() {}
 void SetLastError(int) {}
 int DeleteFileA(const char *) { ++deletes; return 1; }

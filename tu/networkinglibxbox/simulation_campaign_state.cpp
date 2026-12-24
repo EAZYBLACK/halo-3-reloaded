@@ -1531,7 +1531,7 @@ void simulation_campaign_state_apply()
             break;
         case _command_checkpoint:
             if (!history)
-                chud_messaging_special_save(true);
+                chud_messaging_special_autosave(true);
             break;
         case _command_cutscene_skip:
             // Only the fade: the map reset that follows the host's checkpoint load clears it.

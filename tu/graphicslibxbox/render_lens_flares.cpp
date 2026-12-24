@@ -64,7 +64,7 @@ struct s_lens_flare_render_parameters
 // @address 0x13b740 ?valid_real_vector3d_axes2@@YA_NPBTreal_vector3d@@0@Z
 // @address 0x13b808 ?valid_real_normal3d@@YA_NPBTreal_vector3d@@@Z
 // @address 0x1574a0 ?iterator_next@?$c_simple_hash_table@Us_lens_flare@@$0BAA@$0MOL@$02$0BFB@@@QAAJJ@Z
-// @address 0x157318 lens_flares_update
+// @address 0x157318 lens_flares_garbage_collect
 // @address 0x188cb0 lens_flares_submit_occlusions
 // @address 0x190730 ?find_entry@?$c_simple_hash_table@Us_lens_flare@@$0BAA@$0MOL@$02$0BFB@@@QAAJJJJ@Z
 // @address 0x193658 ?lens_flares_render@@YAXJ@Z
@@ -245,7 +245,7 @@ int g_lens_flare_previous_frame_texture_flags;
 }
 
 
-extern "C" void lens_flares_update(void)
+extern "C" void lens_flares_garbage_collect(void)
 {
     int hash_index;
     game_globals_storage *game_globals;
@@ -803,7 +803,7 @@ extern "C" void lens_flare_render(int user_index, int lens_flare_index, float oc
                     float animation_speed = !(reflection->tint_power > 0.0001f) ? 4.0f : reflection->tint_power;
                     if (query != -1)
                         D3DDevice_BeginConditionalRendering((D3DDevice *)c_rasterizer::get_device(), query);
-                    rasterizer_draw_screen_bitmap(k_screen_bitmap_quad_vertices, definition->bitmap.index, reflection->bitmap_index,
+                    rasterizer_draw_screen_facing_lens_flare(k_screen_bitmap_quad_vertices, definition->bitmap.index, reflection->bitmap_index,
                         parameters.brightness, reflection->tint_modulation_factor, animation_speed);
                     if (query != -1)
                         D3DDevice_EndConditionalRendering((D3DDevice *)c_rasterizer::get_device());

@@ -1234,8 +1234,8 @@ bool c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_
         && !m_streaming;
 }
 
-// @address 0x1c4200 tag_resources_lock_render_access
-extern "C" void tag_resources_lock_render_access(void)
+// @address 0x1c4200 tag_resources_lock_render
+extern "C" void tag_resources_lock_render(void)
 {
     c_cache_file_tag_resource_runtime_manager *storage = g_geometry_globals.manager;
     if (storage->m_cache_file_resource_gestalt_index != -1) {
@@ -2188,8 +2188,8 @@ static __forceinline void cache_file_tag_resource_cursor_reset(s_cache_file_tag_
     cursor->m_name.clear();
 }
 
-// @address 0x1c03e0 cache_file_tag_resource_runtime_initialize
-extern "C" void cache_file_tag_resource_runtime_initialize(c_cache_file_tag_resource_runtime_manager_storage *storage, c_allocation_base *allocator)
+// @address 0x1c03e0 cache_file_tag_resource_runtime_manager_initialize
+extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_tag_resource_runtime_manager_storage *storage, c_allocation_base *allocator)
 {
     storage->m_streaming_enabled = CACHE_FILES_ENABLED && !g_utility_drive_mounted;
     storage->m_previous_game_mode = 0;
@@ -3298,12 +3298,12 @@ static __forceinline bool cache_file_tag_resource_request_expired(const s_cache_
     }
     return false;
 }
-// @address 0x1c2490 tag_resource_update
-extern "C" void tag_resource_update(c_cache_file_tag_resource_runtime_manager_storage *manager)
+// @address 0x1c2490 cache_file_tag_resource_runtime_manager_idle
+extern "C" void cache_file_tag_resource_runtime_manager_idle(c_cache_file_tag_resource_runtime_manager_storage *manager)
 {
     if (manager->m_cache_file_resource_gestalt_index != -1)
     {
-        manager->update_bulk_reader();
+        manager->pump_io();
         tag_resource_cache_new_update(&manager->m_resource_cache.m_cache);
         s_cache_file_tag_resource_external_access_flush_view *external_access
             = manager->m_listener_link.m_flush_view;
@@ -3631,7 +3631,7 @@ void c_cache_file_tag_resource_runtime_manager_storage::reset_window(s_cache_fil
 
 void c_cache_file_tag_resource_runtime_manager_storage::update_io_state()
 {
-    update_bulk_reader();
+    pump_io();
 }
 
 void c_cache_file_tag_resource_runtime_manager_storage::wait_for_io()
@@ -4143,7 +4143,7 @@ __forceinline void c_tag_resource_cache_new::setup_bulk_tracked_resources(c_cach
 {
     long resource_handle;
     while (iterator->next_tracked_resource_handle(&resource_handle))
-        tag_resource_cache_external_access_track_resource(this, resource_handle, 0);
+        tag_resource_cache_new_setup_bulk_tracked_resources(this, resource_handle, 0);
 }
 __forceinline void s_cache_file_tag_resource_relocation_list::reset()
 {

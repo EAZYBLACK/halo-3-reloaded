@@ -10,11 +10,11 @@ extern "C" void rasterizer_rebuild_hierarchical_z_buffer(void);
 
 union rectangle2d;
 
-extern "C" void rasterizer_setup_distortion_targets(const rectangle2d *bounds, unsigned char special);
+extern "C" void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned char special);
 
 struct D3DDevice;
 
-extern "C" void rasterizer_set_device_alpha_blend_mode(D3DDevice *device, long alpha_blend_mode);
+extern "C" void rasterizer_set_alpha_blend_mode(D3DDevice *device, long alpha_blend_mode);
 
 extern "C" unsigned char g_rasterizer_stencil_ref;
 extern "C" bool g_render_static_lighting_active;

@@ -142,7 +142,7 @@ extern "C" void font_cache_file_block_until_finished(s_font_cache_file *file)
     if (file->started.peek() != 0 && file->finished.peek() == 0)
     {
         async_task_change_priority(file->task_id, _async_priority_blocking_below_sound);
-        async_block_until_done(&file->finished, simple_yield_function, 0, 0, 0, 4);
+        internal_async_yield_until_done(&file->finished, simple_yield_function, 0, 0, 0, 4);
     }
 }
 
@@ -576,14 +576,14 @@ void cache_files_copy_fonts()
         previous_date = thread_global_preferences->primary_file.data.font_modification_date;
     }
     s_file_last_modification_date source_date;
-    long previous_language = global_preferences_get_font_language();
+    long previous_language = global_preferences_get_last_font_language();
     bool changed = !file_exists(&destination_directory);
     changed |= !get_font_modification_date(&source_date);
     changed |= CompareFileTime((const FILETIME *)&previous_date, (const FILETIME *)&source_date) != 0;
     changed |= previous_language != font_globals->language;
     if (changed) {
-        if (global_preferences_get_font_language() != -1) {
-            global_preferences_set_font_language(-1);
+        if (global_preferences_get_last_font_language() != -1) {
+            global_preferences_set_last_font_language(-1);
             global_preferences_flush();
         }
         global_preferences_flush();
@@ -629,7 +629,7 @@ void cache_files_copy_fonts()
         }
         if (!success)
             return;
-        global_preferences_set_font_language(font_globals->language);
+        global_preferences_set_last_font_language(font_globals->language);
         if (!global_preferences_should_use_defaults()) {
             c_thread_globals_lock lock;
             // match: 0x1b0408: retain one preferences pointer for both stores after TLS unification.

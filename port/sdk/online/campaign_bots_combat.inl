@@ -243,5 +243,5 @@ static void bot_aim_assist(long user_index, long player_index, float yaw, float 
     c_aim_assist_flags flags;
     flags.clear();
     real_euler_angles2d angles[2]; // (the stick's pull toward the target, which a bot's hand stands in for)
-    aim_assist_compute_control(user_index, flags, &aiming, zoom, angles, out);
+    player_aim_assist(user_index, flags, &aiming, zoom, angles, out);
 }

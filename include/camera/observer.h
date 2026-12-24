@@ -52,7 +52,7 @@ class c_map_variant;
 struct s_variant_multiplayer_object_properties_definition;
 
 s_collision_test_flags observer_collision_flags_get(int index);
-extern "C" long map_variant_new_object(c_map_variant *map_variant, long definition_index, long count, long placement_index,
+extern "C" long map_variant_create_object(c_map_variant *map_variant, long definition_index, long count, long placement_index,
     const real_point3d *position, const real_vector3d *forward, const real_vector3d *up, long scenario_index,
     e_object_type object_type, const s_variant_multiplayer_object_properties_definition *properties, short owner_index);
 

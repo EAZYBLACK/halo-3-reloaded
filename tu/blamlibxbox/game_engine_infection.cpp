@@ -808,7 +808,7 @@ static __forceinline void infection_initialize_event(long type, long index, s_ga
 void c_infection_engine::player_killed_player(long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags,
     long, 24> flags, long damage) const
 {
-    game_engine_handle_player_killed(this, killer, assistant, victim, betrayal, (unsigned long)flags.get(), damage);
+    game_engine_player_killed_player(this, killer, assistant, victim, betrayal, (unsigned long)flags.get(), damage);
     if (infection_is_authoritative())
     {
         long victim_absolute_index = datum_index_to_absolute_index(victim);

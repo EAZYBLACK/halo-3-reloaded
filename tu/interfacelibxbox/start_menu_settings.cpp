@@ -643,7 +643,7 @@ extern "C" void start_menu_settings_update_list_bitmaps(s_gui_start_menu_setting
                             else
                             {
                                 start_menu_settings_reset_item_bitmap(screen, list_item);
-                                autosave_queue_save_current_game_variant_to_queue(
+                                screenshots_handler_begin_screenshot_load(
                                     screen->array, static_cast<e_controller_index>(index));
                             }
                         }
@@ -750,7 +750,7 @@ void s_gui_start_menu_settings_screenshots::update(unsigned long current_millise
 
 static __forceinline bool start_menu_settings_rasterizer_is_widescreen()
 {
-    return rasterizer_main_get_video_mode()->fIsWideScreen != 0;
+    return rasterizer_get_is_widescreen()->fIsWideScreen != 0;
 }
 
 // @address 0x4cee58 start_menu_settings_load_item_bitmap

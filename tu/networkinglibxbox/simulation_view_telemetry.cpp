@@ -52,7 +52,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
     {
       for (long user_index = 0; user_index < 4; user_index++)
       {
-        c_simulation_player *player = simulation_world_find_player(world, &machine_identifier, user_index);
+        c_simulation_player *player = simulation_world_find_player_by_machine(world, &machine_identifier, user_index);
         if (player)
         {
           unsigned short player_index = (unsigned short)player->m_player_datum_index;

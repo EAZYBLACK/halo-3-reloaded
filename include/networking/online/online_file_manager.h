@@ -49,7 +49,7 @@ public:
     __forceinline void enqueue(const s_queued_work_item *item)
     {
         if (m_task_id != -1)
-            async_block_until_done(&m_enqueue_for_transfer_async_task_signal, simple_yield_function, true, false, 0, 0);
+            internal_async_yield_until_done(&m_enqueue_for_transfer_async_task_signal, simple_yield_function, true, false, 0, 0);
         for (long index = 0; index < sizeof(m_enqueue_queue) / sizeof(m_enqueue_queue[0]); index++)
         {
             if (m_enqueue_queue[index].type == _queued_work_item_type_none)

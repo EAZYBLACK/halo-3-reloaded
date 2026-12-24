@@ -75,8 +75,8 @@ static __forceinline void particle_location_add_emitter(c_particle_location *loc
         datum_get<c_particle_emitter>(g_particle_emitter_data, location->emitter_list_tail)->m_next_sibling_index = emitter_index;
     location->emitter_list_tail = emitter_index;
 }
-// @address 0x153120 particle_location_new
-extern "C" long particle_location_new(unsigned char type, long system_index, unsigned long flags)
+// @address 0x153120 particle_location_create
+extern "C" long particle_location_create(unsigned char type, long system_index, unsigned long flags)
 {
     long result = -1;
     s_data_array *locations = (s_data_array *)g_particle_location_data_array;
@@ -108,8 +108,8 @@ extern "C" long particle_location_new(unsigned char type, long system_index, uns
     }
     return result;
 }
-// @address 0x153510 particle_location_update
-extern "C" int particle_location_update(s_particle_location_datum *location, float delta, c_particle_state_list *state_list)
+// @address 0x153510 particle_location_pulse
+extern "C" int particle_location_pulse(s_particle_location_datum *location, float delta, c_particle_state_list *state_list)
 {
     long count = 0;
     c_particle_system *system =
@@ -178,7 +178,7 @@ extern "C" void particle_location_destroy(unsigned long location_index)
         {
             s_particle_emitter_gpu_block *gpu =
                 &((s_particle_emitter_gpu_block *)particle_location_gpu_data_get()->data)[datum_index_to_absolute_index(gpu_index)];
-            particle_block_delete_element(gpu->row_head, true);
+            particle_emitter_gpu_destroy_row(gpu->row_head, true);
             gpu->row_head = -1;
             gpu->particle_count = 0;
             ::datum_delete((s_data_array *)particle_location_gpu_data_get(), gpu_index);

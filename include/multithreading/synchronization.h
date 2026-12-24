@@ -11,12 +11,12 @@ void internal_mutex_take(long mutex_id);
 long internal_semaphore_release(long semaphore_id);
 long sempahore_get_max_signal_count(long semaphore_id);
 void internal_semaphore_take(long semaphore_id);
-void synchronization_leave_registered_sections();
+void release_locks_safe_for_crash_release();
 bool wait_for_single_object_internal(void *handle, unsigned long timeout_in_milliseconds);
 
 // Functions defined in tu/blamlibxbox/synchronization.cpp that other units call.
 
-extern "C" void synchronization_release_thread_locks();
+extern "C" void release_all_locks_owned_by_thread();
 
 // Data defined in tu/blamlibxbox/synchronization.cpp that other units use.
 

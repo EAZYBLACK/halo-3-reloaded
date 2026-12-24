@@ -374,7 +374,7 @@ void c_start_menu_screen_widget::transition_out_with_transition_type(long state,
         if (!static_cast<c_gui_screen_widget *>(widget)->transitioning_out())
             static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(state, (e_screen_transition_type)message);
     }
-    window_manager_close_screen_animated(&g_window_manager, this, message);
+    window_manager_begin_transition_out(&g_window_manager, this, message);
 }
 
 // @address 0x4afe00 start_menu_screen_widget_get_current_game_pane_name

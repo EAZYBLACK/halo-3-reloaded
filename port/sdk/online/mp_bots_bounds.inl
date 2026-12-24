@@ -52,7 +52,7 @@ static bool bot_at_soft_barrier(const real_point3d &feet, bool vehicle)
     real_point3d p = { feet.x, feet.y, feet.z + 0.4f };
     // (0: a person, 1: a vehicle. The sixth and seventh arguments are where the thing is and where its middle is;
     // "on the ground" brings in the surfaces marked for sliding off. Bit 1 of the mask: a surface that kills.)
-    scenario_soft_ceilings_query_triangles_in_sphere(&results, &mask, vehicle ? 1 : 0, false, 0.5f, &p, &p, true,
+    scenario_soft_ceilings_update_object(&results, &mask, vehicle ? 1 : 0, false, 0.5f, &p, &p, true,
         vehicle ? k_bot_barrier_reach_vehicle : k_bot_barrier_reach_foot);
     if ((mask & 2ul) != 0)
         return true;

@@ -26,7 +26,7 @@ void objectives_initialize_for_new_map();
 struct s_task;
 struct c_clump_behavior_state;
 
-extern "C" long task_get_movement(short team, s_task *task);
+extern "C" long objective_task_get_movement(short team, s_task *task);
 extern "C" short group_state_update(c_clump_behavior_state *group, float *a, float *b);
 extern "C" void objective_handle_death(short objective_index,short task_index,long actor_index);
 extern "C" short ai_scripting_task_status(long ai_index);

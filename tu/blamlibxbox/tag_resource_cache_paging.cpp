@@ -414,8 +414,8 @@ void c_tag_resource_page_table::cancel_async_and_block_until_async_done(c_tag_re
     tag_resource_cache_paging_block_until_async_requests_done(this, listener);
 }
 
-// @address 0x2c1d60 tag_resource_page_table_dispose_idle_pages
-extern "C" void tag_resource_page_table_dispose_idle_pages(c_tag_resource_page_table *table)
+// @address 0x2c1d60 tag_resource_page_table_flush_all_unnecessary_pages
+extern "C" void tag_resource_page_table_flush_all_unnecessary_pages(c_tag_resource_page_table *table)
 {
     c_data_iterator<s_tag_resource_page_datum> iterator;
     iterator.begin(table->m_pages);
@@ -424,7 +424,7 @@ extern "C" void tag_resource_page_table_dispose_idle_pages(c_tag_resource_page_t
         unsigned int handle = iterator.get_index();
         s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[(unsigned short)handle];
         if (!page_is_reading(page) && page->io_references != 2 && !page_is_unreferenced(page))
-            tag_resource_page_table_dispose_page(table, handle);
+            tag_resource_page_table_flush_page_data(table, handle);
     }
 }
 
@@ -437,8 +437,8 @@ __forceinline unsigned long c_tag_resource_page_datum::get_page_size() const
     return size;
 }
 
-// @address 0x2c1f10 tag_resource_page_table_dispose_minimum_size
-extern "C" void tag_resource_page_table_dispose_minimum_size(c_tag_resource_page_table *table, unsigned int minimum_size)
+// @address 0x2c1f10 tag_resource_page_table_try_to_buyback_memory_from_optional_pages
+extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int minimum_size)
 {
     unsigned int total_size = 0;
     c_data_iterator<s_tag_resource_page_datum> iterator;
@@ -454,7 +454,7 @@ extern "C" void tag_resource_page_table_dispose_minimum_size(c_tag_resource_page
             s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_pages->data)[(unsigned short)handle];
             if (!page_is_unavailable(page) && (page->flags & 1) != 0)
             {
-                tag_resource_page_table_dispose_page(table, handle);
+                tag_resource_page_table_flush_page_data(table, handle);
                 long size = allocator->get_page_size(handle);
                 unsigned long alignment_bits = table->m_lruv_cache.m_allocation_alignment;
                 total_size += ((1 << alignment_bits) + size - 1) & (-1 << alignment_bits);
@@ -463,10 +463,10 @@ extern "C" void tag_resource_page_table_dispose_minimum_size(c_tag_resource_page
     }
 }
 
-// @address 0x2c2058 tag_resource_page_table_compact_pages
-extern "C" void tag_resource_page_table_compact_pages(c_tag_resource_page_table *table)
+// @address 0x2c2058 tag_resource_page_table_defragment_pages
+extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_table *table)
 {
-    tag_resource_page_table_dispose_idle_pages(table);
+    tag_resource_page_table_flush_all_unnecessary_pages(table);
     s_lruv_cache *cache = table->m_lruv_cache.m_cache;
     unsigned long page_index = 0;
     for (long handle = cache->first_block_index; handle != -1;
@@ -1175,8 +1175,8 @@ extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_
 // 0x2acab0
 class c_tag_resource_cache_new;
 
-// @address 0x2c1e50 tag_resource_page_table_dispose_reserved_pages
-extern "C" void tag_resource_page_table_dispose_reserved_pages(c_tag_resource_page_table *table)
+// @address 0x2c1e50 tag_resource_page_table_flush_optional_pages
+extern "C" void tag_resource_page_table_flush_optional_pages(c_tag_resource_page_table *table)
 {
     c_data_iterator<s_tag_resource_page_datum> iterator;
     iterator.begin(table->m_pages);
@@ -1193,8 +1193,8 @@ extern "C" void tag_resource_page_table_dispose_reserved_pages(c_tag_resource_pa
     }
 }
 
-// @address 0x2c2150 tag_resource_page_table_dispose_page
-extern "C" void tag_resource_page_table_dispose_page(c_tag_resource_page_table *table, unsigned int handle)
+// @address 0x2c2150 tag_resource_page_table_flush_page_data
+extern "C" void tag_resource_page_table_flush_page_data(c_tag_resource_page_table *table, unsigned int handle)
 {
     c_tag_resource_page_datum page = table->get_resource_page_from_handle(handle);
     if (page.get_state() >= 3)
@@ -1663,8 +1663,8 @@ void *c_tag_resource_page_table::allocate_page_storage(long handle, unsigned lon
     return address;
 }
 
-// @address 0x151700 tag_resource_page_table_allocate_page
-extern "C" bool tag_resource_page_table_allocate_page(c_tag_resource_page_table *table, long handle, c_tag_resource_controller_page_table_io_listener *listener)
+// @address 0x151700 tag_resource_page_table_reserve_page_data
+extern "C" bool tag_resource_page_table_reserve_page_data(c_tag_resource_page_table *table, long handle, c_tag_resource_controller_page_table_io_listener *listener)
 {
     bool result = false;
     c_tag_resource_page_datum page = table->get_resource_page_from_handle(handle);
@@ -1699,7 +1699,7 @@ extern "C" bool tag_resource_page_table_allocate_page(c_tag_resource_page_table 
     return result;
 }
 
-// @address 0x151550 tag_resource_page_table_read_page
+// @address 0x151550 tag_resource_page_table_request_page_internal
 static __forceinline bool tag_resource_cache_paging_build_read_request(
     c_tag_resource_page_table *table, long handle, s_indirect_cache_file_read_request *request)
 {
@@ -1719,13 +1719,13 @@ static __forceinline bool tag_resource_cache_paging_build_read_request(
     }
     return valid;
 }
-extern "C" void tag_resource_page_table_read_page(c_tag_resource_page_table *table, long handle, c_tag_resource_page_table::c_page_io_interface *reader,
+extern "C" void tag_resource_page_table_request_page_internal(c_tag_resource_page_table *table, long handle, c_tag_resource_page_table::c_page_io_interface *reader,
     c_tag_resource_controller_page_table_io_listener *listener)
 {
     if (handle != -1)
     {
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(handle);
-        tag_resource_page_table_allocate_page(table, handle, listener);
+        tag_resource_page_table_reserve_page_data(table, handle, listener);
         if (page.get_state() == 1)
         {
             s_indirect_cache_file_read_request request;
@@ -1754,7 +1754,7 @@ void c_tag_resource_page_table::demand_page(long page_handle, c_tag_resource_con
             tag_resource_cache_paging_async_requests_available(this))
         {
             c_tag_resource_page_table_io_wrapper<&c_tag_resource_page_table::request_page_async> io_wrapper(this);
-            tag_resource_page_table_read_page(this, page_handle, &io_wrapper, listener);
+            tag_resource_page_table_request_page_internal(this, page_handle, &io_wrapper, listener);
         }
     }
 }
@@ -1853,13 +1853,13 @@ extern "C" bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag
         if (page.get_state() < 2)
         {
             if (page_is_ready(page.m_page) || (include_reading && page_is_reading(page.m_page)))
-                tag_resource_page_table_read_page(table, handle, &io_wrapper, listener);
+                tag_resource_page_table_request_page_internal(table, handle, &io_wrapper, listener);
             else if (page.m_page->io_references == 2)
             {
                 if (synchronous)
-                    tag_resource_page_table_read_page(table, handle, &io_wrapper, listener);
+                    tag_resource_page_table_request_page_internal(table, handle, &io_wrapper, listener);
                 else
-                    tag_resource_page_table_allocate_page(table, handle, listener);
+                    tag_resource_page_table_reserve_page_data(table, handle, listener);
             }
         }
         while (page.get_state() == 2)
@@ -2043,13 +2043,13 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_controller_pa
             if (page.get_state() < 2)
             {
                 if (page_is_ready(page.m_page) || (include_reading && page_is_reading(page.m_page)))
-                    tag_resource_page_table_read_page(this, handle, &io, listener);
+                    tag_resource_page_table_request_page_internal(this, handle, &io, listener);
                 else if (page.m_page->io_references == 2)
                 {
                     if (urgent)
-                        tag_resource_page_table_read_page(this, handle, &io, listener);
+                        tag_resource_page_table_request_page_internal(this, handle, &io, listener);
                     else
-                        tag_resource_page_table_allocate_page(this, handle, listener);
+                        tag_resource_page_table_reserve_page_data(this, handle, listener);
                 }
             }
 #if !defined(_XBOX) || defined(__clang__)

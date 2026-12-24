@@ -5,7 +5,7 @@
 
 void game_engine_render_ui(long user_index);
 bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long buffer_size, bool flag);
-extern "C" void game_engine_get_time_string(wchar_t *buffer);
+extern "C" void game_engine_parse_utf_character(wchar_t *buffer);
 
 template<long k_maximum_count> class c_static_wchar_string;
 

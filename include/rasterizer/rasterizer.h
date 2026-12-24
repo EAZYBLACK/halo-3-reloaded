@@ -32,7 +32,7 @@ class c_rasterizer_texture_ref;
 class c_rasterizer_vertex_buffer;
 class c_rasterizer_vertex_shader;
 
-extern "C" void lens_flares_update(void);
+extern "C" void lens_flares_garbage_collect(void);
 extern "C" void render_initialize_loading_screen(void);
 extern "C" void lens_flares_submit_occlusions(long user_index, int query_type);
 extern "C" void rasterizer_set_light_render_targets(D3DSurface *, D3DSurface *, D3DSurface *);
@@ -288,7 +288,7 @@ private:
     friend class c_rasterizer_draw_string;
     friend class c_tag_resource_cache_dpc_event;
     friend class c_rasterizer_xenon_memory;
-    friend void lens_flares_update(void);
+    friend void lens_flares_garbage_collect(void);
     friend void render_initialize_loading_screen(void);
     friend void lens_flares_submit_occlusions(long, int);
     friend void lens_flares_reset_rasterizer_parameters(void);

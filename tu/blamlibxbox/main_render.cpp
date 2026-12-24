@@ -326,7 +326,7 @@ extern "C" s_main_render_view_layout *main_render_get_view_layout(s_main_render_
 #endif
     }
     if (layout->window_count > 1) {
-        if (rasterizer_main_get_video_mode()->fIsWideScreen)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen)
             layout->window_arrangement = 2;
         else
             layout->window_arrangement = 1;
@@ -1132,9 +1132,9 @@ extern "C" void main_render_status_message(const wchar_t *text)
         draw_string.set_color_deprecated(&color, true);
         draw_string.set_shadow_color(&shadow_color);
         rectangle2d bounds;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0) {
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
             c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(&bounds);
-        } else if (rasterizer_main_get_video_mode()->fIsHiDef != 0) {
+        } else if (rasterizer_get_is_widescreen()->fIsHiDef != 0) {
             bounds.x0 = 32; bounds.y0 = 24; bounds.x1 = 608; bounds.y1 = 456;
         } else {
             bounds.x0 = 48; bounds.y0 = 36; bounds.x1 = 592; bounds.y1 = 444;
@@ -1462,8 +1462,8 @@ static __forceinline bool main_render_optional_handle(long handle) { return c_ta
 class c_tag_resource_controller_page_table_io_listener;
 
 
-// @address 0x1506b0 main_render_process_demanded_resources
-extern "C" void main_render_process_demanded_resources(s_main_render_resource_controller *controller, const s_main_render_deferred_flags *requested,
+// @address 0x1506b0 tag_resource_cache_controller_demand_resource_list
+extern "C" void tag_resource_cache_controller_demand_resource_list(s_main_render_resource_controller *controller, const s_main_render_deferred_flags *requested,
     s_main_render_address_interface *address, c_tag_resource_controller_page_table_io_listener *listener, bool *load)
 {
     s_main_render_deferred_flags requested_flags = *requested;
@@ -1609,7 +1609,7 @@ void main_render_game()
         camera_count = iterator.get_window_count();
         layout = iterator.get_window_arrangement();
         main_render_process_messages();
-        lens_flares_update();
+        lens_flares_garbage_collect();
         g_main_render_fence_active = g_main_render_fence_enabled;
         if (g_main_render_fence_enabled)
         {
@@ -1684,7 +1684,7 @@ void main_render_game()
         {
             char name[32];
             sprintf_s(name, sizeof(name), "ripple_frame_adavance");
-            water_renderer_handle_interaction_events(event_count);
+            water_renderer_ripple_add(event_count);
             c_water_renderer::ripple_update();
         }
     }
@@ -1695,7 +1695,7 @@ void main_render_game()
         main_render_sync_rasterizer_memory(&g_rasterizer_xenon_memory);
         main_render_update_timing_config();
         memcpy(&c_screen_postprocess::x_editable_settings, &g_main_render_default_postprocess_settings, sizeof(c_screen_postprocess::x_editable_settings));
-        rasterizer_main_get_video_mode();
+        rasterizer_get_is_widescreen();
         for (long index = 0; index < camera_count; ++index)
         {
             char name[32];
@@ -1729,7 +1729,7 @@ void main_render_game()
         closed_caption_render();
         c_view::end();
         rasterizer_dx9_dynamic_geometry_screenshot_parameters screenshot;
-        rasterizer_render_screenshot(&screenshot, c_player_view::x_global_player_views,
+        screenshot_render_engine_capture_screenshot_if_requested(&screenshot, c_player_view::x_global_player_views,
             &g_player_view_camera_settings->values, camera_count);
         c_render_globals::set_depth_fade_active(false);
         c_render_globals::set_distortion_active(false);

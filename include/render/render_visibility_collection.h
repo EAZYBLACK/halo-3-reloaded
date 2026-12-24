@@ -9,9 +9,9 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
 
 struct s_render_object_info;
 
-extern "C" char *render_visibility_get_cached_lod(long object_index);
+extern "C" char *render_object_get_render_state_last_level_of_detail(long object_index);
 extern "C" int render_visibility_allocate_reset_memory(int a, int b, int size);
-extern "C" bool render_visibility_update_object(long object_index, float distance, float lighting_distance,
+extern "C" bool visibility_render_objects_get_model_info(long object_index, float distance, float lighting_distance,
 	unsigned long view_index, s_render_object_info *info);
 
 struct render_camera;

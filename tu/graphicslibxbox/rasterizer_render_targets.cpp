@@ -173,8 +173,8 @@ bool c_rasterizer::lock_surface_as_texture(e_surface surface, unsigned long flag
     return result == 0;
 }
 
-// @address 0x17cd98 rasterizer_set_default_render_targets
-extern "C" void rasterizer_set_default_render_targets(void)
+// @address 0x17cd98 rasterizer_setup_targets_simple
+extern "C" void rasterizer_setup_targets_simple(void)
 {
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)13);
@@ -270,8 +270,8 @@ void c_rasterizer::set_aliased_surface_as_texture(long sampler_index, e_surface 
     c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(surface);
     c_rasterizer::get_device()->SetTexture(sampler_index, render_surface->get_d3d_texture());
 }
-// @address 0x2b6008 rasterizer_clear_postprocess_target
-extern "C" void rasterizer_clear_postprocess_target(unsigned long color)
+// @address 0x2b6008 screenshot_render_engine_init_bloom_accumulate
+extern "C" void screenshot_render_engine_init_bloom_accumulate(unsigned long color)
 {
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)30);
     c_rasterizer::clear(15, color, 1.0f, 0);

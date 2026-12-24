@@ -1410,8 +1410,8 @@ bool actor_test_destination_internal(long actor_index, float tolerance)
 }
 
 
-// @address 0xc87e8 actor_moving_update_vehicle_throttle
-extern "C" void actor_moving_update_vehicle_throttle(long actor_index)
+// @address 0xc87e8 actor_throttle_vehicle_speed
+extern "C" void actor_throttle_vehicle_speed(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool driving = false;
@@ -2005,7 +2005,7 @@ void actor_move_update(long actor_index)
         actor->move_freeze_ticks = timer - 1;
     }
     if (actor->root_vehicle_index != -1 && actor->driver != 0)
-        actor_moving_update_vehicle_throttle(actor_index);
+        actor_throttle_vehicle_speed(actor_index);
     if (actor->scripted_disallow_movement != 0)
         actor->flags &= ~1;
     else

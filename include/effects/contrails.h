@@ -16,7 +16,7 @@ class c_contrail_location;
 class c_contrail_states;
 struct real_matrix4x3;
 
-extern "C" void contrails_initialize();
+extern "C" void contrail_system_initialize_for_game();
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
 extern "C" void contrail_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,

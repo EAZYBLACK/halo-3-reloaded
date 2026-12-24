@@ -977,7 +977,7 @@ struct D3DDevice;
 // @address 0x140e80 chud_get_layout_index
 extern "C" long chud_get_layout_index(long user_index)
 {
-    bool widescreen = rasterizer_main_get_video_mode()->fIsWideScreen != 0;
+    bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     long player_count = players_get_active_user_count();
     long player_index = player_get_user_from_controller(user_interface_controller_get_rumble_enabled(user_index));
     if (!widescreen) {
@@ -3914,7 +3914,7 @@ extern "C" void chud_draw_text_widgets(long user_index)
     {
         D3DDevice *device = g_rasterizer_device;
         g_rasterizer_alpha_blend_mode = 1;
-        rasterizer_set_device_alpha_blend_mode(device, 1);
+        rasterizer_set_alpha_blend_mode(device, 1);
     }
     c_rasterizer::clearf(1, &color, 0.0f, 0);
 
@@ -4590,7 +4590,7 @@ extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *effect, long u
     } else {
         if (g_rasterizer_alpha_blend_mode != 3) {
             g_rasterizer_alpha_blend_mode = 3;
-            rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, 3);
+            rasterizer_set_alpha_blend_mode(g_rasterizer_device, 3);
         }
         disabled = 0;
         D3DDevice_SetVertexShaderConstantB(g_rasterizer_device, 7, &disabled, 1);

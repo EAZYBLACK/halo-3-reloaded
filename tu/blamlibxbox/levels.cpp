@@ -151,7 +151,7 @@ static __forceinline bool levels_enumeration_in_progress()
 extern "C" void levels_dispose()
 {
     if (levels_enumeration_in_progress())
-        async_block_until_done(&g_level_globals.enumeration_complete, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&g_level_globals.enumeration_complete, simple_yield_function, 0, 0, 0, 0);
     g_level_globals.enabled = 0;
     g_level_globals.campaign_levels->valid = 0;
     g_level_globals.map_levels->valid = 0;

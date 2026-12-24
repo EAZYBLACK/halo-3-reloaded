@@ -218,10 +218,10 @@ void c_gui_screen_pregame_selection::dispose()
 {
     c_gui_screen_widget::dispose();
     if (m_delete_file_async_task_id != -1) {
-        async_block_until_done(&m_async_task_signal, simple_yield_function, false, true, 0, 0);
+        internal_async_yield_until_done(&m_async_task_signal, simple_yield_function, false, true, 0, 0);
         m_delete_file_async_task_id = -1;
     } else if (m_save_file_async_task_id != -1) {
-        async_block_until_done(&m_async_task_signal, simple_yield_function, false, true, 0, 0);
+        internal_async_yield_until_done(&m_async_task_signal, simple_yield_function, false, true, 0, 0);
         m_save_file_async_task_id = -1;
     }
 }

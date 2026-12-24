@@ -501,8 +501,8 @@ __forceinline const c_model_animation_tag_resource_member *c_model_animation_gra
 }
 
 // 0x1021d0
-// @address 0x112098 animation_definitions_animation_has_variation_chain
-bool animation_definitions_animation_has_variation_chain(const c_model_animation_graph *definition, c_animation_id reference)
+// @address 0x112098 model_animation_graph_animation_is_part_of_a_variation_chain
+bool model_animation_graph_animation_is_part_of_a_variation_chain(const c_model_animation_graph *definition, c_animation_id reference)
 {
     bool result = false;
     if (reference.valid()) {
@@ -514,19 +514,19 @@ bool animation_definitions_animation_has_variation_chain(const c_model_animation
 
 static __forceinline c_animation_id animation_definitions_find_top_of_variation_chain(const c_model_animation_graph *definition, c_animation_id reference)
 {
-    if (animation_definitions_animation_has_variation_chain(definition, reference)) {
+    if (model_animation_graph_animation_is_part_of_a_variation_chain(definition, reference)) {
         const c_model_animation *animation = (const c_model_animation *)definition->get_animation(reference);
         if (animation->parent_animation_index != 0xffff)
             reference.m_animation_index = (short)animation->parent_animation_index;
     }
     return reference;
 }
-// @address 0x111e98 animation_definitions_find_random_variation
-c_animation_id *animation_definitions_find_random_variation(
+// @address 0x111e98 model_animation_graph_choose_random_permutation
+c_animation_id *model_animation_graph_choose_random_permutation(
     c_animation_id *out, const c_model_animation_graph *definition, c_animation_id reference, bool deterministic)
 {
     if (reference.valid()) {
-        if (animation_definitions_animation_has_variation_chain(definition, reference)) {
+        if (model_animation_graph_animation_is_part_of_a_variation_chain(definition, reference)) {
             const c_model_animation_graph *local_graph = definition;
             if (reference.m_graph_index != -1)
                 local_graph = definition->get_inherited_graph(reference.m_graph_index);

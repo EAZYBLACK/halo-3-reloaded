@@ -92,8 +92,8 @@ static __forceinline float light_volume_real_random(unsigned long *seed)
 }
 
 
-// @address 0x156308 ?light_volume_location_new@@YAJEJPAUs_light_volume_spawn_parameters@@J@Z
-long light_volume_location_new(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed)
+// @address 0x156308 ?light_volume_location_create@@YAJEJPAUs_light_volume_spawn_parameters@@J@Z
+long light_volume_location_create(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed)
 {
     long result = -1;
     if ((unsigned long)(g_light_volume_location_data->actual_count + 1) <=
@@ -112,7 +112,7 @@ long light_volume_location_new(unsigned char type, long system_index, s_light_vo
                 ((s_data_array *)g_light_volume_system_data)->data)[(unsigned short)system_index].m_definition_index)].definition;
         if (definition->m_light_volumes.count() > 0) {
             do {
-                long light_volume_index = light_volume_new(type, location_index, i, seed);
+                long light_volume_index = light_volume_create(type, location_index, i, seed);
                 if (light_volume_index != -1) {
                     if (previous)
                         previous->m_next_sibling_index = light_volume_index;
@@ -131,8 +131,8 @@ long light_volume_location_new(unsigned char type, long system_index, s_light_vo
     return result;
 }
 
-// @address 0x1564a8 ?light_volume_new@@YAJEJJK@Z
-long light_volume_new(unsigned char type, long location, long definition, unsigned long seed)
+// @address 0x1564a8 ?light_volume_create@@YAJEJJK@Z
+long light_volume_create(unsigned char type, long location, long definition, unsigned long seed)
 {
     long result = -1;
     if (((s_data_array *)g_light_volume_data)->actual_count + 1 <=
@@ -169,8 +169,8 @@ void __tls_set_g_light_volume_system_allocator(void *object)
 }
 
 
-// @address 0x2cbed8 light_volume_systems_initialize_for_new_map
-extern "C" void light_volume_systems_initialize_for_new_map(void)
+// @address 0x2cbed8 light_volume_system_initialize_for_map
+extern "C" void light_volume_system_initialize_for_map(void)
 {
     data_make_valid((s_data_array *)g_light_volume_system_data);
     data_make_valid(g_light_volume_location_data);

@@ -25,7 +25,7 @@ void tint_widget_to_change_color(c_gui_widget *widget, long color_index, bool te
 void user_interface_update_main_menu_character_model(const s_player_appearance *appearance);
 extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long id, long string_id, wchar_t *output, long capacity);
 extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *appearance);
-extern "C" int user_interface_precache_font_charset(long font);
+extern "C" int user_interface_precache_common_characters(long font);
 extern "C" bool user_interface_parse_date_string(void *context, wchar_t *buffer, long buffer_length);
 
 struct game_player_options;

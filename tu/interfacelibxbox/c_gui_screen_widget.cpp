@@ -646,7 +646,7 @@ bool c_gui_screen_widget::transitioning_out()
 // @address 0x49dc58 ?transition_out_with_transition_type@c_gui_screen_widget@@UAAXJW4e_screen_transition_type@@@Z
 void c_gui_screen_widget::transition_out_with_transition_type(long transition_out, e_screen_transition_type transition_type)
 {
-    window_manager_close_screen_animated(window_manager_get(), this, transition_type);
+    window_manager_begin_transition_out(window_manager_get(), this, transition_type);
 }
 
 bool c_gui_screen_widget::get_string_by_string_id(long string_id, c_static_wchar_string<1024> *string)
@@ -1367,8 +1367,8 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
 
 
 
-// @address 0x49e418 gui_screen_widget_find_list_item_by_value
-extern "C" c_gui_widget *gui_screen_widget_find_list_item_by_value(c_gui_widget *widget)
+// @address 0x49e418 gui_screen_widget_find_list_item
+extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget)
 {
     c_gui_widget *result = 0;
     long value;

@@ -116,7 +116,7 @@ void render_model_build_skinning(long object_index, long render_model_index, con
             }
         }
         if (!is_child)
-            node_matrices = render_model_get_animated_node_matrices(object_index, render_model_index, region_mesh_indices, object_node_matrices);
+            node_matrices = object_compute_render_time_node_matrices(object_index, render_model_index, region_mesh_indices, object_node_matrices);
     }
     s_model_skinning_matrix base_node_matrices_buffer[255];
     s_model_skinning_matrix *base_node_matrices;
@@ -197,8 +197,8 @@ static __forceinline bool model_skinning_can_interpolate(long object_index)
     return object->node_orientations.offset != -1;
 }
 
-// @address 0x16b158 render_model_get_animated_node_matrices
-extern "C" const real_matrix4x3 *render_model_get_animated_node_matrices(
+// @address 0x16b158 object_compute_render_time_node_matrices
+extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
     long object_index, long render_model_index, const unsigned char *region_mesh_indices, const real_matrix4x3 *object_node_matrices)
 {
     const real_matrix4x3 *result = object_node_matrices;
@@ -217,7 +217,7 @@ extern "C" const real_matrix4x3 *render_model_get_animated_node_matrices(
                     bool animate = TEST_BIT(object->flags, 30);
                     flags256 render_node_mask;
                     memset(&render_node_mask, 0, sizeof(render_node_mask));
-                    bool adjust = animation_manager_update_facial_channels(manager, &render_node_mask);
+                    bool adjust = animation_manager_render_time_node_orientations_requested(manager, &render_node_mask);
                     if (animate || adjust) {
                         float distance = model->animation_lod_distance;
                         if (distance == 0.0f)
@@ -240,7 +240,7 @@ extern "C" const real_matrix4x3 *render_model_get_animated_node_matrices(
                                     (const render_model_definition *)render_model, manager, (const c_static_flags<255> *)&model->node_mask,
                                     matrix_count, orientations, false);
                             if (adjust && manager->m_graph_tag_index != -1)
-                                manager->apply_facial_node_orientations(render_model, blend_ratio,
+                                manager->get_mixing_board_render_time_node_orientations(render_model, blend_ratio,
                                     (const c_static_flags<255> *)&render_node_mask, orientation_count, orientations, NULL, object_index);
                             unsigned long prefetch_size = orientation_count * sizeof(real_matrix4x3);
                             if (prefetch_size > 1024)

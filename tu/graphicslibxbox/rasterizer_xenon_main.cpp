@@ -651,8 +651,8 @@ static __forceinline unsigned long rasterizer_xenon_main_byteswap_long(unsigned 
     return (v << 24) | ((v & 0xff00) << 8) | ((v >> 8) & 0xff00) | (v >> 24);
 }
 
-// @address 0x45ee80 rasterizer_save_screenshot
-extern "C" bool rasterizer_save_screenshot(const char *path, bool supersample)
+// @address 0x45ee80 rasterizer_dump_display_to_dds
+extern "C" bool rasterizer_dump_display_to_dds(const char *path, bool supersample)
 {
     bool success = false;
     if (path != NULL && c_render_surfaces_interface::initialized())

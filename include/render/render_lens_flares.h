@@ -6,7 +6,7 @@
 union real_vector3d;
 
 bool valid_real_vector3d_axes2(const real_vector3d *vector, const real_vector3d *vector2);
-extern "C" void lens_flares_update(void);
+extern "C" void lens_flares_garbage_collect(void);
 extern "C" void lens_flares_submit_occlusions(long user_index, int query_type);
 void lens_flares_render(long user_index);
 extern "C" void lens_flare_render(int user_index, int lens_flare_index, float occlusion_factor, int query, int screen_space);

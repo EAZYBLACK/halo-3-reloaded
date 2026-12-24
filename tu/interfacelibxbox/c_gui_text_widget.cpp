@@ -122,7 +122,7 @@ void c_gui_text_widget::initialize(const struct s_text_widget_block *text_widget
             replace = true;
         }
         add_definition_fields(&block->definition, definition, &parent_bounds, replace);
-        user_interface_precache_font_charset(this->definition.font);
+        user_interface_precache_common_characters(this->definition.font);
     }
     m_name = this->definition.core.widget_identifier;
     c_gui_widget::initialize();
@@ -510,7 +510,7 @@ bool c_gui_text_widget::get_text_bounds(c_font_cache *font_cache, rectangle2d *r
 {
     bool result = false;
     rectangle2d screen_bounds;
-    XVIDEO_MODE *video_mode = rasterizer_main_get_video_mode();
+    XVIDEO_MODE *video_mode = rasterizer_get_is_widescreen();
     screen_bounds.y0 = 0;
     if (video_mode->fIsWideScreen != 0)
     {

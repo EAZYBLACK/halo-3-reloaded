@@ -11,7 +11,7 @@
 // @address 0x4a6940 ?set_scoreboard_mode@c_gui_screen_scoreboard@@AAAXW4e_scoreboard_mode@1@@Z
 // @address 0x4a8148 gui_screen_scoreboard_is_starting_up
 // @address 0x499e40 ?user_interface_messaging_post@@YAXPBVc_message@@@Z
-// @address 0x4a5478 gui_screen_scoreboard_is_interactive
+// @address 0x4a5478 gui_screen_scoreboard_get_is_interactive
 // @address 0x8e69a5 g_user_interface_network_search_started
 
 #include "text/font_cache_types.h"
@@ -400,7 +400,7 @@ extern "C" bool gui_screen_scoreboard_is_starting_up(long mode) {
 
 
 // 0x48e200
-extern "C" bool gui_screen_scoreboard_is_interactive(c_gui_screen_scoreboard *screen)
+extern "C" bool gui_screen_scoreboard_get_is_interactive(c_gui_screen_scoreboard *screen)
 {
     c_gui_screen_widget *node = (c_gui_screen_widget *)screen;
     return screen->m_interactive && !node->transitioning_out();
@@ -963,9 +963,9 @@ bool c_gui_screen_scoreboard::handle_controller_input_message(const c_controller
                     long player = -1;
                     if (data->get_integer_value((list)->get_focused_element_handle(), _scoreboard_column_session_player_index, &player) && player != -1) {
                         const long selected_player = player;
-                        bool local = user_interface_session_is_local_peer_player(selected_player);
+                        bool local = user_interface_session_is_local_player(selected_player);
                         bool same_player = local_player == selected_player;
-                        unsigned __int64 xuid = user_interface_session_get_player_xuid_if_usable(selected_player);
+                        unsigned __int64 xuid = user_interface_session_get_usable_player_xuid(selected_player);
                         unsigned long flags = (unsigned long)(xuid >> 48);
                         bool guest = (flags & 15) == 9 && (flags & 192) != 0;
                         if (!same_player && !local && !guest) {
@@ -1216,7 +1216,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                 const s_player_configuration *player_data = user_interface_session_get_player_data(session_player_index);
                 if (player_data->host.team_index != -1) {
                     long rating = game_engine_get_player_rating(session_player_index);
-                    long controller_index = user_interface_session_is_local_peer_player(session_player_index)
+                    long controller_index = user_interface_session_is_local_player(session_player_index)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
                     long color = player_data->client.appearance.primary_color;
@@ -1278,7 +1278,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                     active_team_mask |= 1 << player_data->host.team_index;
                 if (session_player_index != -1) {
                     long rating = game_engine_get_player_rating(session_player_index);
-                    long controller_index = user_interface_session_is_local_peer_player(session_player_index)
+                    long controller_index = user_interface_session_is_local_player(session_player_index)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
                     long color = player_data->client.appearance.primary_color;
@@ -1337,7 +1337,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                     long team_score = 0;
                     long team_round_score = 0;
                     if (scoreboard_team_is_ever_active(team_index)) {
-                        team_place = game_engine_find_team_place(team_index);
+                        team_place = game_engine_get_team_place(team_index);
                         team_score = game_engine_get_scores_player_score(team_index, true);
                         team_round_score = game_engine_get_scores_player_score(team_index, false);
                     }
@@ -1421,11 +1421,11 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     if (mode == 1)
         text_id = _scoreboard_string_game;
     else if (mode == 2)
-        text_id = gui_screen_scoreboard_is_interactive(this) ? _scoreboard_string_game_film : _scoreboard_string_game;
+        text_id = gui_screen_scoreboard_get_is_interactive(this) ? _scoreboard_string_game_film : _scoreboard_string_game;
     else if (mode == _scoreboard_mode_session_playing)
         text_id = _scoreboard_string_session;
     else if (mode == _scoreboard_mode_session_film)
-        text_id = gui_screen_scoreboard_is_interactive(this) ? _scoreboard_string_session_film : _scoreboard_string_session;
+        text_id = gui_screen_scoreboard_get_is_interactive(this) ? _scoreboard_string_session_film : _scoreboard_string_session;
     else
         return;
     set_text_widget_string_id(_string_id_title, text_id);
@@ -1470,7 +1470,7 @@ void c_gui_screen_scoreboard::update_button_key()
         default:
             break;
         }
-    } else if (gui_screen_scoreboard_is_interactive(screen)) {
+    } else if (gui_screen_scoreboard_get_is_interactive(screen)) {
         c_gui_widget *widget = (c_gui_widget *)screen;
         c_gui_list_widget *list = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _string_id_scoreboard);
         c_gui_data *data = list ? list->get_data() : 0;
@@ -1492,7 +1492,7 @@ void c_gui_screen_scoreboard::update_button_key()
                 if (scoreboard_session_mode(screen->m_scoreboard_mode) &&
                     local_player_index != -1 && session_player_index != -1) {
                     bool same_player = local_player_index == session_player_index;
-                    bool local_player = user_interface_session_is_local_peer_player(session_player_index);
+                    bool local_player = user_interface_session_is_local_player(session_player_index);
                     const s_player_identifier *source = user_interface_session_get_player_identifier(local_player_index);
                     const s_player_identifier *destination = user_interface_session_get_player_identifier(session_player_index);
                     if (VALID_INDEX(controller, 4) && source && destination) {

@@ -6,7 +6,7 @@
 #include "game/game_globals_storage.h"
 #include "game/player_types.h"
 #include "interface/c_deletable.h"
-// @address 0x3b3c08 string_verify_task_set_strings
+// @address 0x3b3c08 string_verify_task_initialize
 // @address 0x3b3cc0 ?reset@c_string_verify_task@@UAAXXZ
 // @address 0x3b3d90 ?success@c_string_verify_task@@UAAXK@Z
 // @address 0x3b3de0 ?start@c_invite_task@@UAAKPAX@Z
@@ -290,8 +290,8 @@ __forceinline void c_string_verify_task::initialize_strings()
 }
 
 
-// @address 0x3b3c08 string_verify_task_set_strings
-void string_verify_task_set_strings(c_string_verify_task *task, long language, const wchar_t **strings, long count)
+// @address 0x3b3c08 string_verify_task_initialize
+void string_verify_task_initialize(c_string_verify_task *task, long language, const wchar_t **strings, long count)
 {
     task->m_language = language;
     for (long string_index = 0; string_index < count; string_index++)
@@ -457,8 +457,8 @@ static __forceinline void online_guide_xenon_show_loading_dialog(long title, lon
     }
 }
 
-// @address 0x3b42f8 online_guide_handle_dynamic_action
-extern "C" void online_guide_handle_dynamic_action(void)
+// @address 0x3b42f8 online_guide_handle_custom_action_pressed
+extern "C" void online_guide_handle_custom_action_pressed(void)
 {
     unsigned long controller;
     long type;

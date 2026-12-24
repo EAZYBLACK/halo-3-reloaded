@@ -9,8 +9,8 @@
 class c_tag_resource_cache_new;
 class c_tag_resource_error_receiver;
 
-extern "C" void tag_resource_cache_new_release_page(c_tag_resource_cache_new *self, long page_handle);
-extern "C" void tag_resource_cache_new_handle_page_move(c_tag_resource_cache_new *self, long page_handle);
+extern "C" void tag_resource_cache_controller_prepare_resource_for_page_deletion(c_tag_resource_cache_new *self, long page_handle);
+extern "C" void tag_resource_cache_controller_prepare_resource_for_page_move(c_tag_resource_cache_new *self, long page_handle);
 extern "C" void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
 extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
     c_tag_resource_error_receiver *flag_receiver);

@@ -221,7 +221,7 @@ void user_interface_update(float elapsed_seconds)
             _InterlockedExchange(&clock->last_event_handled_milliseconds.value, now);
         }
         if (attract_mode_should_start())
-            bink_playback_play_idle_movie();
+            attract_mode_start();
         g_user_interface_globals.music_manager.update();
         if (tls_game_globals()->options.game_mode == 3)
         {
@@ -406,7 +406,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
   }
   bool any = false;
   for (long i = 0; i < 16; i++) {
-    if (user_interface_session_is_player_valid(i) && !user_interface_session_is_local_peer_player(i))
+    if (user_interface_session_is_player_valid(i) && !user_interface_session_is_local_player(i))
       any = true;
   }
   if (user_interface_squad_in_or_after_countdown())
@@ -752,7 +752,7 @@ extern "C" void user_interface_get_number_of_render_windows(long user,long *__re
  if(count>1) {
   long window = player_get_user_from_controller(user_interface_controller_get_rumble_enabled(user));
   if(window<0 || window>=count) window=0;
-  const view_config *view=&splitscreen_view_config(rasterizer_main_get_video_mode()->fIsWideScreen!=0,count,window);
+  const view_config *view=&splitscreen_view_config(rasterizer_get_is_widescreen()->fIsWideScreen!=0,count,window);
   *horizontal = view->right-view->left>0.5f ? 1:2;
   *vertical = view->bottom-view->top>0.5f ? 1:2;
  } else {

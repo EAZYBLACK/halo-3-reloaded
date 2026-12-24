@@ -27,7 +27,7 @@ c_async_double_buffer *saved_film_get_async_buffer(void);
 void saved_film_reset_recording_state(void);
 void saved_film_get_replay_metadata(s_film_replay_metadata *metadata);
 bool saved_film_update_storage(c_saved_film *film, const simulation_update *update);
-bool saved_film_new_recording(c_saved_film *film, const char *file_path, const game_options *options, e_controller_index controller_index);
+bool saved_film_open_for_write(c_saved_film *film, const char *file_path, const game_options *options, e_controller_index controller_index);
 }
 
 #endif // SAVED_GAMES_SAVED_FILM_RUNTIME_H

@@ -1331,7 +1331,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
                 bool allow_partial = state->force_destructible;
                 if (!allow_partial && result->error.error_stage > 0)
                     allow_partial = (result->error.error_stage / (1 << result->error.num_thresholds)) % 2 == 1;
-                success = obstacles_find_avoidance_path(actor_index, state, smoothed_step_count, smoothed_steps, allow_partial,
+                success = path_avoid_obstacles(actor_index, state, smoothed_step_count, smoothed_steps, allow_partial,
                     &avoided_step_count, avoided_steps, &steps_finish_path, &ignorable_object_index, &ignorable_flags, &result->obstacle_on_goal);
                 if (success)
                 {

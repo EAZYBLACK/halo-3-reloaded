@@ -1107,8 +1107,8 @@ extern "C" void object_deplete_body_internal(long object_index, const s_damage_d
     }
 }
 
-// @address 0x34c5d8 object_set_shield_depleted
-extern "C" void object_set_shield_depleted(long object_index, bool depleted)
+// @address 0x34c5d8 object_deplete_shield
+extern "C" void object_deplete_shield(long object_index, bool depleted)
 {
     if (depleted)
     {
@@ -3212,7 +3212,7 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
         object_placement_deactivate_on_zone_set_switch(object_index, instantaneous_response->destroyed_child_object_marker_name);
     if (TEST_BIT(instantaneous_response->flags, 25)
         && TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type), 12))
-        giant_update_variant_scale(object_index, true);
+        giant_set_buckle_desire(object_index, true);
     if (TEST_BIT(instantaneous_response->flags, 28)
         && TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type), 12)) {
         s_giant_datum *giant = (s_giant_datum *)OBJECT_GET(object_index, s_damage_object_datum, FLAG(12));

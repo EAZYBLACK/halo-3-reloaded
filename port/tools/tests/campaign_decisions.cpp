@@ -28,7 +28,7 @@ float game_ticks_to_seconds(int t) { return t / 30.0f; }
 bool game_safe_to_save_internal(bool) { ++queries; return safe; }
 void director_reset() { ++resets; }
 void main_save_map() { ++saves; }
-void chud_messaging_special_save(bool show) { assert(show); ++messages; }
+void chud_messaging_special_autosave(bool show) { assert(show); ++messages; }
 void simulation_campaign_state_record_checkpoint() { ++records; }
 player_datum *tls_player_data() { return &player; }
 template<class T> struct c_data_iterator {

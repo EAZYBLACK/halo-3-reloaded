@@ -330,7 +330,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 }
             }
             collision_plane planes[3];
-            collision_move_point_with_features(test_flags, &m_position, &delta, 0.0f, g_camera_globals.flying_camera_bounding_sphere_radius,
+            collision_move_sphere(test_flags, &m_position, &delta, 0.0f, g_camera_globals.flying_camera_bounding_sphere_radius,
                 -1, -1, &position, &delta, 3, planes);
         }
 

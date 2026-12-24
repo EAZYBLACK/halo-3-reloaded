@@ -40,7 +40,7 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     float mass, long motion_type, const phys_transform *transform, long havok_group, bool use_physics_model, bool unused_proxy_flag, float linear_damping,
     float angular_damping);
 extern "C" void havok_component_update_phantoms(c_havok_component *component, bool force);
-extern "C" void havok_component_activate_rigid_bodies(c_havok_component *component, unsigned char restart);
+extern "C" void havok_component_force_activate(c_havok_component *component, unsigned char restart);
 extern "C" int havok_component_get_collision_group( c_havok_component *component, const s_physics_model_instance *instance, long size,
     long motion_type, long rigid_body_index);
 

@@ -78,7 +78,7 @@
 // @address 0x19ace0 ?character_data_touch@c_font_cache@@UAAXW4e_character_data_index@@@Z
 // @address 0x2018f8 ?get_pixels@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@PBUs_font_character@@PAG@Z
 // @address 0x2019b0 ?font_character_predict@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@@Z
-// @address 0x201970 ?get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
+// @address 0x201970 ?character_data_get_character@c_font_cache@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
 
 template <class T> __forceinline const T &list_maximum(const T &a, const T &b) { return a > b ? a : b; }
 template <class T> __forceinline const T &list_minimum(const T &a, const T &b) { return a < b ? a : b; }

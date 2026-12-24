@@ -129,7 +129,7 @@ struct s_download_compressed_chunk : s_blf_header
 };
 #pragma pack(pop)
 
-// @address 0x3f13b8 simulation_view_is_join_in_progress
+// @address 0x3f13b8 simulation_view_distributed_join_in_progress
 // @address 0x3eff80 simulation_view_failed_to_join
 // @address 0x3f10d8 ?network_time_since@@YAJPAVc_simulation_view@@@Z
 // @address 0x3f0eb0 ?kill_view@c_simulation_view@@AAAXW4e_simulation_view_reason@@@Z
@@ -561,7 +561,7 @@ bool c_simulation_view::client_join_is_finished(void) const
     bool result = false;
     if (this->is_distributed())
     {
-        if (!simulation_view_is_join_in_progress(const_cast<c_simulation_view *>(this)))
+        if (!simulation_view_distributed_join_in_progress(const_cast<c_simulation_view *>(this)))
             result = true;
     }
     else
@@ -614,7 +614,7 @@ bool c_simulation_view::handle_synchronous_actions(
             {
                 if (action_mask & (1 << player_index))
                 {
-                    c_simulation_player *player = simulation_world_find_player(world, &m_machine_identifier, player_index);
+                    c_simulation_player *player = simulation_world_find_player_by_machine(world, &m_machine_identifier, player_index);
                     if (player && player->m_player_type == 3)
                     {
                         player->m_last_action = actions[player_index];
@@ -727,7 +727,7 @@ void c_simulation_view::update_view_activation_state(void)
             world->iterator_next(&iterator, &authority);
             if (this == authority)
             {
-                simulation_reset_world_for_authority();
+                simulation_reset();
                 if (!simulation_globals_get()->reset_in_progress)
                     world->send_player_acknowledgements(true);
             }
@@ -1015,7 +1015,7 @@ static __forceinline long simulation_view_next_active_entity(const c_replication
     return result;
 }
 
-extern "C" unsigned char simulation_view_is_join_in_progress(c_simulation_view *view)
+extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulation_view *view)
 {
     bool result = false;
     if (view->m_distributed_view->entities.replicating)

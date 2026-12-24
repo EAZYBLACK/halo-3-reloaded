@@ -574,7 +574,7 @@ void c_simulation_weapon_fire_event_definition::write_description_to_string(c_re
 static __forceinline void simulation_game_weapons_read_unit_vector(c_bitstream *packet, const char *name, real_vector3d *vector)
 {
     long quantization = packet->read_integer(name, 19);
-    bitstream_decode_unit_vector(quantization, vector);
+    bitstream_read_unit_vector(quantization, vector);
 }
 static __forceinline void simulation_game_weapons_write_unit_vector(c_bitstream *packet, const char *name, const real_vector3d *vector)
 {

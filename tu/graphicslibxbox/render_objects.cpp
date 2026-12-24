@@ -1176,7 +1176,7 @@ extern "C" void object_renderer_render_object_context(long object_index, long en
     do {
       if (apply_blend != 0 && g_rasterizer_alpha_blend_mode != 0) {
         g_rasterizer_alpha_blend_mode = 0;
-        rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, 0);
+        rasterizer_set_alpha_blend_mode(g_rasterizer_device, 0);
       }
       int part_stencil = ((unsigned long)part->flags >> 4) & 1;
       if (part_stencil != current_stencil) {
@@ -1198,7 +1198,7 @@ extern "C" void object_renderer_render_object_context(long object_index, long en
 
   if (g_decorator_albedo_active != 0 && (context->mesh_parts.flag & 1) != 0 && g_rasterizer_alpha_blend_mode != 11) {
     g_rasterizer_alpha_blend_mode = 11;
-    rasterizer_set_device_alpha_blend_mode(g_rasterizer_device, 11);
+    rasterizer_set_alpha_blend_mode(g_rasterizer_device, 11);
   }
 }
 
@@ -1614,7 +1614,7 @@ extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(
                                     c_object_renderer::add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
                                         mesh_slot, object_info->skinning_memory_designator, context, mesh_part, &position, false, 3,
-                                        (void (*)(const void *, long))render_objects_render_shield_impact);
+                                        (void (*)(const void *, long))object_renderer_render_shield_impact_mesh_part);
                                     g_render_object_globals->mesh_parts[mesh_part].shield_impact = (const s_shield_impact_definition *)lighting;
                                 }
                             }
@@ -1703,7 +1703,7 @@ extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context
                                     c_object_renderer::add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
                                         mesh_slot, object_info->skinning_memory_designator, context, context_part, &position, false, 3,
-                                        (void (*)(const void *, long))render_objects_render_shield_impact);
+                                        (void (*)(const void *, long))object_renderer_render_shield_impact_mesh_part);
                                     g_render_object_globals->mesh_parts[context_part].shield_impact = (const s_shield_impact_definition *)lighting;
                                 }
                             }
@@ -1941,8 +1941,8 @@ static __forceinline void render_objects_shield_time_constant(const s_object_ren
     constant->k = context->shader_extern_info->overshield_amount * (1.0f / 51.0f);
 }
 
-// @address 0x4804d0 render_objects_render_shield_impact
-extern "C" void render_objects_render_shield_impact(const void *user_data, long user_context)
+// @address 0x4804d0 object_renderer_render_shield_impact_mesh_part
+extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_data, long user_context)
 {
     s_render_object_globals *globals = g_render_object_globals;
     const void *const *user_data_reference = &user_data;
@@ -2255,7 +2255,7 @@ static __forceinline void render_objects_render_hud_damage(long user_index)
             c_chud_persistent_user_data *const &damage_users = chud_persistent_user_data();
             const long &damage_offset = user_index * sizeof(c_chud_persistent_user_data);
             c_chud_persistent_user_data *damage_user = (c_chud_persistent_user_data *)((char *)damage_users + damage_offset);
-            chud_draw_damage_indicators_and_curvature(damage_user->m_directional_damage.instances, user_index);
+            chud_directional_damage_draw(damage_user->m_directional_damage.instances, user_index);
         }
     }
 }
@@ -2372,7 +2372,7 @@ void c_player_view::render()
     c_atmosphere_fog_interface::populate_atmosphere_parameters(starting_cluster, &atmosphere);
     render_objects_set_default_atmosphere_constants(&atmosphere);
     render_objects_set_atmosphere_constants();
-    rasterizer_set_default_render_targets();
+    rasterizer_setup_targets_simple();
     c_rasterizer::begin_tiling();
     rasterizer_stipple_initialize();
     render_objects_clear_draw_counts();
@@ -2464,7 +2464,7 @@ void c_player_view::render()
         if (chud_draw_damage_indicators(hud_user_index))
         {
             rasterizer_setup_targets_static_lighting_alpha_blend(false, true);
-            render_player_view_set_exposure_constants(1.0f, 1.0f, 1.0f, true);
+            rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 1.0f, true);
             c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
             render_objects_render_hud_damage(hud_user_index);
         }
@@ -2472,7 +2472,7 @@ void c_player_view::render()
         c_rasterizer::setup_targets_static_lighting(exposure, exposure_multiplier, true, c_camera_fx_values::g_HDR_target_stops, false);
         c_screen_postprocess::resolve_frame_buffers(&get_rasterizer_camera()->window_pixel_bounds);
         rasterizer_set_global_shader_parameter(45);
-        effect_update_camera(this);
+        player_view_render_weather_occlusion(this);
         if (render_objects_allow_ui())
         {
             screen_postprocess_render_view(&camera_settings->values, get_rasterizer_camera(), &screen_effect, antialiasing_mode,
@@ -2489,7 +2489,7 @@ void c_player_view::render()
         long user = view_index;
         c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
         c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
-        render_player_view_set_exposure_constants(1.0f, 1.0f, 1.0f, true);
+        rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 1.0f, true);
         chud_draw_screen(user);
         game_engine_render_ui(user);
         rectangle2d bounds;

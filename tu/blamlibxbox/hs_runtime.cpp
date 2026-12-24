@@ -2362,7 +2362,7 @@ void hs_global_set_from_host(short global_index, long value)
 
 static __forceinline bool hs_runtime_deleted_list_remove(long list_index, long object_index)
 {
-    return list_index != -1 && ((unsigned char (*)(long, long))object_list_delete_object)(list_index, object_index) &&
+    return list_index != -1 && ((unsigned char (*)(long, long))object_list_remove)(list_index, object_index) &&
         ((s_object_list_header *)g_object_list_header_data->data)[datum_index_to_absolute_index(list_index)].count == 0;
 }
 static __forceinline long hs_runtime_deleted_global_evaluate(short global_index)
@@ -2413,7 +2413,7 @@ void hs_handle_deleted_object(long object_index)
                 }
             } else if (type == 31) {
                 long list_index = hs_runtime_deleted_global_evaluate(global_index);
-                if (list_index != -1 && ((unsigned char (*)(long, long))object_list_delete_object)(list_index, object_index)) {
+                if (list_index != -1 && ((unsigned char (*)(long, long))object_list_remove)(list_index, object_index)) {
                     s_object_list_header *list = &((s_object_list_header *)g_object_list_header_data->data)[
                         datum_index_to_absolute_index(list_index)];
                     if (list->count == 0) {
@@ -2445,7 +2445,7 @@ void hs_handle_deleted_object(long object_index)
                                     parameters[i] = -1;
                             } else if (type == 31) {
                                 long list_index = parameters[i];
-                                if (list_index != -1 && ((unsigned char (*)(long, long))object_list_delete_object)(list_index, object_index)) {
+                                if (list_index != -1 && ((unsigned char (*)(long, long))object_list_remove)(list_index, object_index)) {
                                     s_object_list_header *list = &((s_object_list_header *)g_object_list_header_data->data)[
                                         datum_index_to_absolute_index(list_index)];
                                     if (list->count == 0) {

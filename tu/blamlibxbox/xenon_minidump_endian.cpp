@@ -80,8 +80,8 @@ extern "C" void change_system_info_struct_endianness(_MINIDUMP_SYSTEM_INFO *info
     }
 }
 
-// @address 0x315380 xenon_minidump_endian_swap_thread
-extern "C" void xenon_minidump_endian_swap_thread(s_minidump_thread *thread)
+// @address 0x315380 change_thread_struct_endianness
+extern "C" void change_thread_struct_endianness(s_minidump_thread *thread)
 {
     if (thread != NULL)
     {
@@ -99,8 +99,8 @@ extern "C" void xenon_minidump_endian_swap_thread(s_minidump_thread *thread)
 }
 
 
-// @address 0x315478 xenon_minidump_endian_swap_exception_stream
-extern "C" void xenon_minidump_endian_swap_exception_stream(MINIDUMP_EXCEPTION_STREAM *stream)
+// @address 0x315478 change_exception_stream_endianness
+extern "C" void change_exception_stream_endianness(MINIDUMP_EXCEPTION_STREAM *stream)
 {
     if (stream != NULL)
     {
@@ -120,8 +120,8 @@ extern "C" void xenon_minidump_endian_swap_exception_stream(MINIDUMP_EXCEPTION_S
     }
 }
 
-// @address 0x3155b8 xenon_minidump_endian_swap_module
-extern "C" void xenon_minidump_endian_swap_module(s_minidump_module *module)
+// @address 0x3155b8 change_module_struct_endianness
+extern "C" void change_module_struct_endianness(s_minidump_module *module)
 {
     if (module != NULL)
     {

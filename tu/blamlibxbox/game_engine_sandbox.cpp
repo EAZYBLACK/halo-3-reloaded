@@ -184,7 +184,7 @@ class c_teleporter_area;
 // @address 0x283300 ?player_hump@c_sandbox_engine@@UBAXJ@Z
 // @address 0x2802d0 ?player_delete_object@c_sandbox_engine@@SAXJJ@Z
 // @address 0x27f0b8 game_engine_sandbox_set_variant_object_properties
-// @address 0x27f2a0 game_engine_sandbox_spawn_object_for_player
+// @address 0x27f2a0 game_engine_sandbox_set_object_definition_index
 // @address 0x9b070 user_interface_controller_get_rumble_enabled
 // @address 0x9b2f8 player_get_user_from_controller
 // @address 0x9db58 ?get_screen_by_name@c_window_manager@@QAAPAVc_gui_screen_widget@@W4e_window_index@@J@Z
@@ -993,7 +993,7 @@ void start_tracking_object(int p0)
     return;
 }
 
-// @address 0x2846c0 game_engine_sandbox_adjust_quota_counts
+// @address 0x2846c0 game_engine_sandbox_recalculate_budget_for_newly_placed_object
 static __forceinline bool game_engine_sandbox_game_simulation_is_4(const game_globals_storage *game_globals)
 {
   bool result = false;
@@ -1008,7 +1008,7 @@ static __forceinline void game_engine_sandbox_quota_clamp(s_variant_quota *quota
   quota->maximum_count = MIN(MAX(a, b), quota->maximum_allowed);
   quota->minimum_count = MIN(MAX(quota->minimum_count, 0), b);
 }
-void game_engine_sandbox_adjust_quota_counts(int quota_index, int delta)
+void game_engine_sandbox_recalculate_budget_for_newly_placed_object(int quota_index, int delta)
 {
   if (game_engine_sandbox_is_active()) {
     s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;
@@ -1119,7 +1119,7 @@ void c_sandbox_engine::player_killed_player(long killer, long dead_unit, long vi
   bool predicted;
   int killer_value;
   int victim_value;
-  game_engine_handle_player_killed((void *)this, killer, dead_unit, victim, betrayal, flags, streak);
+  game_engine_player_killed_player((void *)this, killer, dead_unit, victim, betrayal, flags, streak);
   predicted = false;
   if (game_globals->options.game_simulation == 4)
     predicted = true;
@@ -1306,7 +1306,7 @@ extern "C" void game_engine_sandbox_update_variant_objects_for_engine(c_map_vari
       if (game_engine_sandbox_variant_flag_test(flags, 3))
         map_variant->get_object_scenario_properties(index, &object_type, &scenario_index);
       variant_object->flags.set_unsafe(flags & ~0x41);
-      map_variant_new_object(map_variant, map_variant->quotas[variant_object->definition_index].object_definition_index, 1, index,
+      map_variant_create_object(map_variant, map_variant->quotas[variant_object->definition_index].object_definition_index, 1, index,
           &variant_object->position, &variant_object->forward, &variant_object->up, scenario_index, object_type, properties, 0);
     }
   }
@@ -2022,7 +2022,7 @@ static __forceinline void game_engine_sandbox_initialize_event(long type, long e
 }
 
 
-extern "C" void game_engine_sandbox_spawn_object_for_player(long definition_index, long player_index, const real_point3d *point)
+extern "C" void game_engine_sandbox_set_object_definition_index(long definition_index, long player_index, const real_point3d *point)
 {
   if (!game_engine_sandbox_game_simulation_is_4(game_globals)) {
     ((s_game_engine_globals *)game_engine_globals)->sandbox.spawn_definition_index = definition_index;
@@ -2031,7 +2031,7 @@ extern "C" void game_engine_sandbox_spawn_object_for_player(long definition_inde
       position = *point;
     if (can_place_object_at(definition_index, &position, player_get(player_index)->unit_index)) {
       c_map_variant *map_variant = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
-      long object_index = map_variant_new_object(map_variant, definition_index, 0, -1, &position, 0, 0, -1, _object_type_none, 0, 0);
+      long object_index = map_variant_create_object(map_variant, definition_index, 0, -1, &position, 0, 0, -1, _object_type_none, 0, 0);
       if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (object->map_variant_index != -1) {
@@ -2167,7 +2167,7 @@ bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type 
         break;
       case 5:
         if (player_in_edit_mode(player_index))
-          game_engine_sandbox_spawn_object_for_player(data->edit_object_id, player_index, &data->placement_location);
+          game_engine_sandbox_set_object_definition_index(data->edit_object_id, player_index, &data->placement_location);
         break;
       case 6:
         if (player_in_edit_mode(player_index))

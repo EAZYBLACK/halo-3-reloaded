@@ -3768,7 +3768,7 @@ void behavior_guard_control(long actor_index, c_behavior_state *state)
         actor->crouch = guard->crouch;
     if (guard->guard_state == 1 && actor->squad_index != NONE) {
         s_task *task = ::squad_get_task(BEHAVIOR_DATUM_GET(squad_data, squad_datum, actor->squad_index));
-        if (task && task_get_movement(actor->team, task) == 3)
+        if (task && objective_task_get_movement(actor->team, task) == 3)
             actor->moving_crouch = true;
     }
 }
@@ -7155,7 +7155,7 @@ short behavior_activity_next(long actor_index, c_behavior_state *state, c_behavi
             squad_datum *squad = BEHAVIOR_DATUM_GET(squad_data, squad_datum, actor->squad_index);
             if (::squad_valid_task(squad)) {
                 s_task *task = (s_task *)objective_get_task((short)squad->objective, (short)squad->task);
-                long movement = task_get_movement(actor->team, task);
+                long movement = objective_task_get_movement(actor->team, task);
                 short forced_status = k_movement_combat_status_table[k_movement_combat_status_index[movement]];
                 if (exit_status <= forced_status)
                     interruption_status = (short)(forced_status + 1);

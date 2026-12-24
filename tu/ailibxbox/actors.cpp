@@ -3890,8 +3890,8 @@ void actor_update(long actor_index)
         actor_perception_update(actor_index);
         actor_update_squad_status(actor_index);
         actor_dynamic_firing_positions_update(actor_index);
-        actor_perception_update_best_target(actor_index);
-        actor_update_emotion(actor_index);
+        actor_situation_update(actor_index);
+        actor_emotion_update(actor_index);
         actor_player_looking_update(actor_index);
         actor_player_update_vehicle_interest(actor_index);
         actor_memory_update(actor_index);

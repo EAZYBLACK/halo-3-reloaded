@@ -133,7 +133,7 @@ class phys_ref_object;
 // @address 0x266110 ?get_bodies_in_phantoms_count@c_havok_component@@QBAJXZ
 // @address 0x26afb8 ??1c_rigid_body@c_havok_component@@QAA@XZ
 // @address 0x26b038 entity_belongs_in_phantom
-// @address 0xf2d18 havok_component_activate_rigid_bodies
+// @address 0xf2d18 havok_component_force_activate
 class phys_entity;
 #include "items/projectile_definitions.h"
 #include "objects/crates.h"
@@ -1802,8 +1802,8 @@ void c_havok_component::calculate_transform_between_nodes_on_rigid_body(long rig
 /* ---- 0xe2ec0 group restart (natural source for the widget group loop) ---- */
 class phys_island;
 
-// @address 0xf2d18 havok_component_activate_rigid_bodies
-extern "C" void havok_component_activate_rigid_bodies(c_havok_component *component, unsigned char restart)
+// @address 0xf2d18 havok_component_force_activate
+extern "C" void havok_component_force_activate(c_havok_component *component, unsigned char restart)
 {
     unsigned char active = (component->m_flags >> 3) & 1;
     if (active == 0)

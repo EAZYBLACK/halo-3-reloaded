@@ -1405,7 +1405,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
             if (m_session_class == 2 && !silver)
                 result = _network_join_refuse_reason_player_not_online_enabled;
             else if (!(game_in_progress() && game_globals->options.game_mode == 3) && !guest) {
-                char *session = user_interface_game_settings_try_and_get_map_variant();
+                char *session = user_interface_game_settings_get_map_variant();
                 if (session && !((const c_map_variant *)session)->m_built_in)
                     result = 30;
             }

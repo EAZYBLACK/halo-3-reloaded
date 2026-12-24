@@ -1646,8 +1646,8 @@ static __forceinline void actor_perception_refresh_awareness_count(actor_datum *
         actor->since_any_target_visible_timer = count + 1;
 }
 
-// @address 0xc4a80 actor_perception_update_best_target
-extern "C" void actor_perception_update_best_target(long actor_index)
+// @address 0xc4a80 actor_situation_update
+extern "C" void actor_situation_update(long actor_index)
 {
     float best_salience = k_actor_perception_zero_salience;
     long best_prop = -1;
@@ -1749,7 +1749,7 @@ void actor_combat_status_update(long actor_index)
             if (squad_valid_task(squad))
             {
                 s_task *task = &((s_task *)((s_objective *)global_scenario->objectives.address)[squad->objective_index].tasks.address)[squad->task_index];
-                long movement = task_get_movement(actor->team, task);
+                long movement = objective_task_get_movement(actor->team, task);
                 if (status < k_movement_combat_status_table[k_movement_combat_status_index[movement]])
                 {
                     status = k_movement_combat_status_table[k_movement_combat_status_index[movement]];
@@ -2349,7 +2349,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
                     unit_animation_get_action_name(actor->danger_zone.object_index) == 10)
                 {
                     float duration;
-                    float time = motor_animation_base_channel_time(actor->danger_zone.object_index, &duration);
+                    float time = motor_animation_get_animation_time(actor->danger_zone.object_index, &duration);
                     actor->danger_zone.ticks = (short)game_seconds_to_ticks_round(duration - time);
                 } else {
                     actor->danger_zone.danger_type = 0;

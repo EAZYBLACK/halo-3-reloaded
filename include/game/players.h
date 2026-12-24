@@ -19,7 +19,7 @@ struct s_unit_camera_info;
 struct simulation_update;
 
 long players_get_active_and_in_game_count(bool include_respawning);
-void players_remap_local_players_from_flags(long flags);
+void players_initialize_for_saved_game(long flags);
 void player_build_aiming_vector_from_facing(long player_index, const real_euler_angles2d *facing, real_vector3d *aiming_vector);
 long player_index_from_user_index(long user_index);
 void player_action_clear(player_action *action);
@@ -100,7 +100,7 @@ void players_update_after_game(const struct simulation_update *);
 void player_find_action_context(long player_index, s_player_action_context *out_action_context);
 bool player_spawn(long player_index, const real_point3d *position, const float *rotation);
 extern "C" void players_set_local_player(long input_user_index, long player_index);
-extern "C" void player_handle_death(long player_index);
+extern "C" void player_died(long player_index);
 extern "C" void player_delete(long player_index);
 
 union real_rgb_color;

@@ -179,8 +179,8 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     }
 }
 
-// @address 0x16a908 render_visibility_get_cached_lod
-extern "C" char *render_visibility_get_cached_lod(long object_index)
+// @address 0x16a908 render_object_get_render_state_last_level_of_detail
+extern "C" char *render_object_get_render_state_last_level_of_detail(long object_index)
 {
     char *result = 0;
     long index = object_get_cached_render_state(object_index);
@@ -238,8 +238,8 @@ extern "C" void render_visibility_get_render_model(long object_index, long mode,
     *render_model_index = -1;
 }
 
-// @address 0x16ad58 render_visibility_get_shader_state
-extern "C" char *render_visibility_get_shader_state(long object_index)
+// @address 0x16ad58 render_object_get_render_state_info
+extern "C" char *render_object_get_render_state_info(long object_index)
 {
     char *result = 0;
     long index = object_get_cached_render_state(object_index);
@@ -288,8 +288,8 @@ struct s_render_object_info;
 struct s_model_skinning;
 struct render_lighting;
 
-// @address 0x16a550 render_visibility_update_object
-extern "C" bool render_visibility_update_object(long object_index, float distance, float lighting_distance,
+// @address 0x16a550 visibility_render_objects_get_model_info
+extern "C" bool visibility_render_objects_get_model_info(long object_index, float distance, float lighting_distance,
                                      unsigned long view_index, s_render_object_info *info)
 {
     signed char previous_lod = 1;
@@ -301,13 +301,13 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
         if (view_index <= 3)
 #if !defined(_XBOX) || defined(__clang__)
         {
-            const char *cached_lod = render_visibility_get_cached_lod(object_index);
+            const char *cached_lod = render_object_get_render_state_last_level_of_detail(object_index);
             if (!cached_lod)
                 return false;
             previous_lod = *cached_lod;
         }
 #else
-            previous_lod = *render_visibility_get_cached_lod(object_index);
+            previous_lod = *render_object_get_render_state_last_level_of_detail(object_index);
 #endif
         // match: 0x16a550: zero-bit rotate preserves 32-bit GPR value
         previous_lod_argument = _rotl(previous_lod, 0);
@@ -329,7 +329,7 @@ extern "C" bool render_visibility_update_object(long object_index, float distanc
             &info->definition_index, &node_matrices, &node_count);
         if (info->definition_index != -1)
         {
-            info->shader_extern_info = (s_shader_extern_info *)render_visibility_get_shader_state(object_index);
+            info->shader_extern_info = (s_shader_extern_info *)render_object_get_render_state_info(object_index);
 #if !defined(_XBOX) || defined(__clang__)
             if (!info->shader_extern_info)
                 return false;

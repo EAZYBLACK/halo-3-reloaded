@@ -385,7 +385,7 @@ void havok_object_new_recursive(long object_index)
 
 // @address 0x1cb850 ?havok_object_new_recursive@@YAXJJ@Z
 // @address 0x261b30 ?havok_component_new@@YAJJ@Z
-// @address 0xf2d18 havok_component_activate_rigid_bodies
+// @address 0xf2d18 havok_component_force_activate
 void havok_object_new_recursive(long root_object_index, long object_index)
 {
     object_datum *object = object_get(object_index);
@@ -1044,7 +1044,7 @@ void havok_object_set_velocities(long object_index, const real_vector3d *linear_
     }
     bool connected_to_world = ((component->m_flags >> 3) & 1) != 0;
     if (unknown && connected_to_world)
-        havok_component_activate_rigid_bodies(component, 0);
+        havok_component_force_activate(component, 0);
 }
 
 __forceinline long c_havok_component::calculate_heap_memory_usage(long *contact_point_memory, long *rigid_body_memory, long *constraint_memory,
@@ -1883,7 +1883,7 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
                 }
             }
             if (!havok_component_is_active(component))
-                havok_component_activate_rigid_bodies(component, 0);
+                havok_component_force_activate(component, 0);
             long rigid_body_index = node_index == -1 || parent_index != object_index ? -1 :
                 havok_object_compute_rigid_body_index_of_node(parent_index, node_index);
             long rigid_body_count = 0;

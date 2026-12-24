@@ -142,7 +142,7 @@ e_simulation_entity_type c_slayer_engine::get_simulation_entity_type() const
 void c_slayer_engine::player_killed_player(long killer, long dead_unit, long victim, bool betrayal,
     c_flags<e_game_engine_kill_flags, long, 24> flags, long spree) const
 {
-    game_engine_handle_player_killed(this, killer, dead_unit, victim, betrayal, flags, spree);
+    game_engine_player_killed_player(this, killer, dead_unit, victim, betrayal, flags, spree);
     if (game_simulation::game_is_authoritative()) {
         player_datum *player = player_get(victim);
         bool suicide = victim != -1 && killer == victim;
@@ -197,7 +197,7 @@ void c_slayer_engine::apply_game_engine_traits_for_player(long player_index, c_p
         {
             game_engine_are_teams_tied();
             player_datum *player = player_get(player_index);
-            team_leader = game_engine_find_team_place(player->configuration.host.team_index) == 0;
+            team_leader = game_engine_get_team_place(player->configuration.host.team_index) == 0;
         }
         if (team_leader || player_leader)
             player_traits->set(&slayer_variant->m_leader_traits, false);

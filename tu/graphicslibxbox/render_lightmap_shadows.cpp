@@ -477,7 +477,7 @@ static __forceinline void render_lightmap_shadows_alpha_blend(long mode)
     if (c_rasterizer::get_current_alpha_blend_mode() != mode)
     {
         c_rasterizer::set_current_alpha_blend_mode(static_cast<c_rasterizer::e_alpha_blend_mode>(mode));
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), mode);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), mode);
     }
 }
 // @rdata 0x82024d80..0x82024f50
@@ -891,7 +891,7 @@ static __forceinline void render_lightmap_shadows_set_alpha_blend(long mode)
     if (c_rasterizer::get_current_alpha_blend_mode() != mode)
     {
         c_rasterizer::set_current_alpha_blend_mode(static_cast<c_rasterizer::e_alpha_blend_mode>(mode));
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), mode);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), mode);
     }
 }
 

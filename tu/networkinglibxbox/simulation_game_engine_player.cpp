@@ -157,7 +157,7 @@ static __forceinline void game_engine_globals_set_player_gamestate_index(short p
 // @address 0x277a60 ?decode@c_player_trait_movement@@QAAXPAVc_bitstream@@@Z
 // @address 0x277bd0 ?decode@c_player_trait_appearance@@QAAXPAVc_bitstream@@@Z
 // @address 0x277cf0 ?decode@c_player_trait_sensors@@QAAXPAVc_bitstream@@@Z
-// @address 0x2c54f0 bitstream_decode_unit_vector
+// @address 0x2c54f0 bitstream_read_unit_vector
 // @address 0x4419d0 ?write_description_to_string@c_simulation_player_respawn_request_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 // @address 0x441a30 ?event_payload_encode@c_simulation_player_respawn_request_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 // @address 0x441c68 ?write_description_to_string@c_simulation_player_editor_request_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
