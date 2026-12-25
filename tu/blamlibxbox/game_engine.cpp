@@ -435,7 +435,7 @@ void game_engine_update_after_game(void)
                 }
                 else
                 {
-                    game_engine_end_game(game_engine_end_condition_game_end_exceeded_maximum_rounds);
+                    game_engine_end_game(_game_engine_game_end_exceeded_maximum_rounds);
                 }
             }
             break;
@@ -455,7 +455,7 @@ void game_engine_update_after_game(void)
     {
         if (game_engine_globals->desired_state == 1)
         {
-            game_engine_end_round_with_winner(game_engine_choose_winner_index(), false, game_engine_end_condition_game_end_external);
+            game_engine_end_round_with_winner(game_engine_choose_winner_index(), false, _game_engine_game_end_external);
         }
         if (game_engine_globals->desired_state != 1)
             game_engine_update_after_game_update_state();
@@ -1018,7 +1018,7 @@ bool game_engine_adjust_player_score(long player_index, long score_adjustment)
         PD_EVENT(PD_OBJECTIVE, 1, absolute_index, score_adjustment, 0);
 #endif
         player_datum *player = player_get(player_index);
-        game_engine_get_statborg()->adjust_player_stat(absolute_index, _statborg_entry_score, (short)score_adjustment, 6, false);
+        game_engine_get_statborg()->adjust_player_stat(absolute_index, _statborg_entry_round_score, (short)score_adjustment, 6, false);
         result = true;
         if (game_engine_has_teams() && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
             game_engine_recompute_team_score(player->configuration.host.team_index, score_adjustment);
@@ -1125,7 +1125,7 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
     long round_limit = (end_condition == 22 || end_condition == 21) ? -1 : current_game_variant()->round_limit;
     long early_victory_win_count = current_game_variant()->early_victory_win_count;
     if (round_limit > 0 && round_limit <= game_engine_globals->round_index + 1) {
-        end_condition = game_engine_end_condition_game_end_rounds;
+        end_condition = _game_engine_game_end_rounds;
         end_game_instead_of_round = true;
     }
     if (early_victory_win_count > 0) {
@@ -1134,18 +1134,18 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
             iterator.begin();
             while (iterator.next()) {
                 if (game_engine_get_team_rounds_won((e_game_team)iterator.m_player_iterator.m_datum->configuration.host.team_index) >= early_victory_win_count) {
-                    end_condition = game_engine_end_condition_game_end_rounds_team_early_victory;
+                    end_condition = _game_engine_game_end_rounds_team_early_victory;
                     end_game_instead_of_round = true;
                     break;
                 }
             }
         } else {
-            end_condition = game_engine_end_condition_game_end_rounds_early_victory;
+            end_condition = _game_engine_game_end_rounds_early_victory;
             end_game_instead_of_round = winner_score >= early_victory_win_count;
         }
     }
     if (game_engine_globals->round_index >= 31) {
-        end_condition = game_engine_end_condition_game_end_rounds_exceeded;
+        end_condition = _game_engine_game_end_rounds_exceeded;
         end_game_instead_of_round = true;
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -2371,7 +2371,7 @@ void game_engine_check_for_round_winner(void)
     if (round_time_limit > 0 && time_left <= 0)
     {
         long winner = game_engine_choose_winner_index();
-        game_engine_end_round_with_winner(winner, false, game_engine_end_condition_round_end_time_ran_out);
+        game_engine_end_round_with_winner(winner, false, _game_engine_round_end_time_ran_out);
         round_ended = true;
     }
     if (!round_ended)
@@ -2394,7 +2394,7 @@ void game_engine_check_for_round_winner(void)
             long score = game_engine_get_team_score((e_game_team)team);
             if (score >= score_to_win)
             {
-                game_engine_end_round_with_winner(team, false, game_engine_end_condition_round_end_team_scoring);
+                game_engine_end_round_with_winner(team, false, _game_engine_round_end_team_scoring);
                 return;
             }
         }
@@ -2409,7 +2409,7 @@ void game_engine_check_for_round_winner(void)
             long score = game_engine_get_player_score(player);
             if (score >= score_to_win)
             {
-                game_engine_end_round_with_winner(player, false, game_engine_end_condition_round_end_scoring);
+                game_engine_end_round_with_winner(player, false, _game_engine_round_end_scoring);
                 return;
             }
         }
@@ -2507,7 +2507,7 @@ void user_interface_update_console_scoreboard(void)
     c_gui_screen_scoreboard *owner = c_gui_screen_scoreboard::get_scoreboard_screen(k_any_controller);
     if (owner != 0)
     {
-        c_gui_widget *comp = ((c_gui_widget *)owner)->get_child_widget(_gui_text_widget, _string_id_title);
+        c_gui_widget *comp = ((c_gui_widget *)owner)->get_child_widget(_gui_text, _string_id_title);
         if (comp != 0)
         {
             s_animation_transform *sub = comp->get_animated_state();
@@ -2583,7 +2583,7 @@ extern "C" void game_engine_update_player(long player_index)
                     in_seat = true;
                     break;
                 case 2:
-                    in_seat = unit_seat_test_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_driver_bit);
+                    in_seat = unit_seat_test_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_is_driver_bit);
                     break;
                 default:
                     in_seat = false;
@@ -3879,7 +3879,7 @@ void game_engine_update(void)
         if ((game_engine_globals->valid_teams & ~game_engine_globals->initial_teams) != 0 ||
             (game_engine_globals->ever_active_teams & ~game_engine_globals->valid_teams) != 0 ||
             (game_engine_globals->active_teams & ~game_engine_globals->ever_active_teams) != 0)
-            game_engine_end_round_with_winner(-1, true, game_engine_end_condition_game_end_invalid_team_mapping);
+            game_engine_end_round_with_winner(-1, true, _game_engine_game_end_invalid_team_mapping);
     }
     long new_timer;
     if (game_engine_in_round())
@@ -3930,7 +3930,7 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
             s_variant_object_datum object = map_variant->m_variant_objects[object_index];
             if (!object.flags.is_empty()) {
                 unsigned short owner_flags = 0;
-                if (object.flags.test(_variant_object_placement_spawn_from_object_bit)) {
+                if (object.flags.test(_map_variant_spawns_attached)) {
                     owner_flags = 0x100;
                     game_engine_variant_restore_parent(game_engine_globals, object_index, &object);
                     game_engine_variant_restore_position(game_engine_globals, object_index, &object);
@@ -3943,8 +3943,8 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
                     definition_index = map_variant->quotas[object.definition_index].object_definition_index;
                     if (!game_engine_is_sandbox()) {
                         create_object &=
-                            (game_engine_current_game_rules_symmetric() && object.multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit)) ||
-                            (game_engine_current_game_rules_asymmetric() && object.multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit));
+                            (game_engine_current_game_rules_symmetric() && object.multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement)) ||
+                            (game_engine_current_game_rules_asymmetric() && object.multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement));
                         long scenario_engine = game_engine_variant_scenario_engine(game_engine_get_type());
                         create_object &= object.multiplayer_game_object_properties.game_engine_flags.test(static_cast<e_scenario_game_engine>(scenario_engine));
                         if (game_get_grenade_type_index_from_item_defintion(definition_index) != -1)

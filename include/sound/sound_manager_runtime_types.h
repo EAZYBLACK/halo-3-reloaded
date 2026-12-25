@@ -81,7 +81,7 @@ struct sound_channel_datum {    /* 36 bytes */
 
 #include "sound/sound_datum.h"
 
-enum e_platform_sound_source_bit { _platform_sound_source_bit_first };
+enum e_platform_sound_source_bit { _platform_sound_source_suppress_default_output_bit };
 // how loud a sound is through something in the way, and how much of its low end is left
 struct s_platform_sound_reverb_filter { float gain; float low_frequency_ratio; };
 struct s_platform_sound_source_properties {

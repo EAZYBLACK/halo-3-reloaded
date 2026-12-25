@@ -384,7 +384,7 @@ e_motor_result biped_leap_submit(long biped_index, const c_motor_request *motor_
     biped_datum *biped = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_motor_program_state *motor_program_state = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
     if (biped->object.havok_component_index != -1 && biped->biped.physics.m_mode == c_character_physics_component::_mode_ground
-        && motor_program_state->set_program(biped_index, _motor_program_leap))
+        && motor_program_state->set_program(biped_index, _motor_program_biped_leap))
     {
         biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped->object.definition_index)].definition;
         c_biped_leap_state *leap_state = (c_biped_leap_state *)((char *)biped + biped->unit.motor_state.offset);
@@ -457,7 +457,7 @@ e_motor_result biped_leap_submit(long biped_index, const c_motor_request *motor_
         }
         else
         {
-            motor_program_state->set_program(biped_index, _motor_program_airborne);
+            motor_program_state->set_program(biped_index, _motor_program_biped_airborne);
         }
     }
     return result;
@@ -521,7 +521,7 @@ e_motor_program biped_leap_move(long biped_index, class c_motor_request *)
     if (!state->valid_destination)
     {
         handle_leap_motor_program_exit(biped_index, global_up3d, 0.26666668f);
-        return _motor_program_airborne;
+        return _motor_program_biped_airborne;
     }
     bool aligned = false;
     bool valid = true;
@@ -573,10 +573,10 @@ e_motor_program biped_leap_move(long biped_index, class c_motor_request *)
         if (aligned && unit->object.havok_component_index != -1 && unit->biped.physics.m_mode == c_character_physics_component::_mode_ground)
         {
             object_set_velocities(biped_index, global_zero_vector3d, 0);
-            result = _motor_program_ground;
+            result = _motor_program_biped_ground;
             const real_vector3d *ground = unit->biped.physics.get_mode_ground()->get_ground_plane();
             if (ground->k <= 0.71f)
-                result = _motor_program_climb;
+                result = _motor_program_biped_climb;
             handle_leap_motor_program_exit(biped_index, ground, 0.13333334f);
             memset(&request, 0, sizeof(request));
             request.type = _action_leap_recovery;
@@ -588,7 +588,7 @@ e_motor_program biped_leap_move(long biped_index, class c_motor_request *)
     else
     {
         handle_leap_motor_program_exit(biped_index, global_up3d, 0.26666668f);
-        result = _motor_program_airborne;
+        result = _motor_program_biped_airborne;
     }
     state->recent_velocity = velocities;
     return result;

@@ -73,7 +73,7 @@ c_king_engine internal_king_engine;
 // @address 0x415240 ?get_type@c_king_engine@@UBAJXZ
 long c_king_engine::get_type() const
 {
-    return _game_engine_type_koth;
+    return _game_engine_type_king;
 }
 
 // @address 0x415240 ?get_simulation_entity_type@c_king_engine@@UBA?AW4e_simulation_entity_type@@XZ
@@ -143,7 +143,7 @@ void c_king_engine::score_header_string(c_static_wchar_string<256> *text) const
 // @address 0x2ff9e8 ?recompute_team_score@c_king_engine@@UBAXW4e_game_team@@JW4e_team_scoring_method@@@Z
 void c_king_engine::recompute_team_score(e_game_team team_index, long player_adjustment, e_team_scoring_method scoring_method) const
 {
-    if (scoring_method == _team_scoring_method_none)
+    if (scoring_method == _team_scoring_method_custom)
         scoring_method = _team_scoring_method_sum;
     c_game_engine::recompute_team_score(team_index, player_adjustment, scoring_method);
 }
@@ -422,7 +422,7 @@ static __forceinline const c_game_variant *king_current_game_variant()
 // @address 0x2ff008 ?initialize_for_new_map@c_king_engine@@UBA_NXZ
 bool c_king_engine::initialize_for_new_map() const
 {
-    king_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_king, (const void **)&king_variant);
+    king_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_type_king, (const void **)&king_variant);
 
     s_king_globals *king = &tls_game_engine_globals()->king();
     if (king) {
@@ -581,7 +581,7 @@ void c_king_engine::update() const
     }
     tls_game_engine_globals()->king().the_hills.update();
     unsigned short players = king_globals_get()->players_in_hill;
-    real_argb_color color = game_engine_area_color(_real_argb_grey);
+    real_argb_color color = game_engine_area_color(_global_color_grey);
     unsigned short teams = teams_in_hill_from_players_in_hill(players);
     unsigned long ones = players;
     ones = ((ones >> 1) & 0x55555555) + (ones & 0x55555555);
@@ -734,7 +734,7 @@ void c_king_engine::player_killed_player(
         if (!friendly_fire && killing_player_index != dead_player_index && king_engine_player_get_rfret(killing_player_index).v->ticks_on_hill > 0)
             king_engine_adjust_statistic(killing_player_index, 27);
         if (killing_player_index != dead_player_index && kill_points != 0) {
-            game_results_insert_carry_event(killing_player_index, _game_results_event_carry_type_king, -1);
+            game_results_insert_carry_event(killing_player_index, _game_results_event_carry_type_koth, -1);
             game_engine_adjust_player_score(killing_player_index, kill_points);
         }
         long absolute_index = datum_index_to_absolute_index(killing_player_index);
@@ -851,7 +851,7 @@ void king_engine_update_scoring(void)
                 }
                 if (ticks % tls_game_time_globals()->tick_rate == 0 && points != 0) {
                     long player_index = player_iterator.iterator.index;
-                    game_results_insert_carry_event(player_index, _game_results_event_carry_type_king, -1);
+                    game_results_insert_carry_event(player_index, _game_results_event_carry_type_koth, -1);
                     game_engine_adjust_player_score(player_index, points);
                 }
             }

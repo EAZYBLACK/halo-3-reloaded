@@ -182,7 +182,7 @@ __forceinline void c_gui_player_select_screen_widget::update_rematch_timer()
         if (progress.type == 5)
             show_rematch_timer = progress.countdown_started;
     }
-    c_gui_widget *timer = get_child_widget(_gui_text_widget, _player_select_string_timer_next_match);
+    c_gui_widget *timer = get_child_widget(_gui_text, _player_select_string_timer_next_match);
     if (timer)
         timer->set_visible(show_rematch_timer);
 }
@@ -709,20 +709,20 @@ extern "C" const s_player_configuration *player_configuration_get(const s_player
 // @address 0x4dac50 gui_screen_campaign_settings_set_focus
 extern "C" void gui_screen_campaign_settings_set_focus(c_gui_screen_widget *screen, long state, short player_index)
 {
-    c_gui_widget *select_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_campaign_settings);
-    c_gui_widget *team_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_primary_skulls);
-    c_gui_widget *other_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_secondary_skulls);
-    c_gui_widget *second_single = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_primary_status);
-    c_gui_widget *second_team = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_primary_skull_description);
-    c_gui_widget *second_other = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_primary_skull_name);
-    c_gui_widget *second_team_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_primary_skulls);
-    c_gui_widget *third_single = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_secondary_status);
-    c_gui_widget *third_team = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_secondary_skull_description);
-    c_gui_widget *third_other = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_secondary_skull_name);
-    c_gui_widget *third_other_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_secondary_skulls);
-    c_gui_widget *any_other_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_main_skull);
-    c_gui_widget *first_line = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_scoring_description);
-    c_gui_widget *second_line = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_scoring_name);
+    c_gui_widget *select_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _player_select_string_campaign_settings);
+    c_gui_widget *team_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _player_select_string_primary_skulls);
+    c_gui_widget *other_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _player_select_string_secondary_skulls);
+    c_gui_widget *second_single = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_primary_status);
+    c_gui_widget *second_team = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_primary_skull_description);
+    c_gui_widget *second_other = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_primary_skull_name);
+    c_gui_widget *second_team_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_primary_skulls);
+    c_gui_widget *third_single = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_secondary_status);
+    c_gui_widget *third_team = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_secondary_skull_description);
+    c_gui_widget *third_other = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_secondary_skull_name);
+    c_gui_widget *third_other_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_secondary_skulls);
+    c_gui_widget *any_other_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_main_skull);
+    c_gui_widget *first_line = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_scoring_description);
+    c_gui_widget *second_line = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_scoring_name);
     bool second = false;
     bool third = false;
     c_gui_widget *focus_list = 0;
@@ -838,22 +838,22 @@ void c_gui_player_select_screen_widget::update_render_state(unsigned long curren
         if (configuration)
         {
             long color = configuration->client.appearance.change_color_index[0];
-            tint_widget_to_change_color(get_child_widget(_gui_bitmap_widget, _player_select_string_base_color), color, false);
+            tint_widget_to_change_color(get_child_widget(_gui_bitmap, _player_select_string_base_color), color, false);
             color = configuration->client.appearance.change_color_index[0];
-            tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_name), color, false);
+            tint_widget_to_change_color(get_child_widget(_gui_text, _player_select_string_name), color, false);
             color = configuration->client.appearance.change_color_index[0];
-            tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_service_tag), color, false);
+            tint_widget_to_change_color(get_child_widget(_gui_text, _player_select_string_service_tag), color, false);
             color = configuration->client.appearance.change_color_index[0];
-            tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_player_rank), color, false);
+            tint_widget_to_change_color(get_child_widget(_gui_text, _player_select_string_player_rank), color, false);
             color = configuration->client.appearance.change_color_index[0];
-            tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_player_grade), color, false);
+            tint_widget_to_change_color(get_child_widget(_gui_text, _player_select_string_player_grade), color, false);
         }
         if (results)
         {
-            c_gui_widget *first = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_image);
-            c_gui_widget *second = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_image);
-            c_gui_widget *first_background = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_emblem);
-            c_gui_widget *second_background = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_emblem);
+            c_gui_widget *first = get_child_widget(_gui_bitmap, _player_select_string_killed_image);
+            c_gui_widget *second = get_child_widget(_gui_bitmap, _player_select_string_killed_by_image);
+            c_gui_widget *first_background = get_child_widget(_gui_bitmap, _player_select_string_killed_emblem);
+            c_gui_widget *second_background = get_child_widget(_gui_bitmap, _player_select_string_killed_by_emblem);
             if (first && m_killed_most_player_index != -1)
             {
                 const s_player_configuration *player = &results->players[m_killed_most_player_index].configuration;
@@ -1089,7 +1089,7 @@ bool parse_xml_target_player_kd_spread(void *context, wchar_t *buffer, long buff
 // 0x4d07b0 parse_xml_target_player_implement (gui_screen_postgame_*.cpp): the damage reporting type's name
 // @address 0x21480 ?g_damage_reporting_type_string_list@@3QBJB
 #if !defined(_XBOX) || defined(__clang__)
-const long g_damage_reporting_type_string_list[_damage_reporting_type_count] = {
+const long g_damage_reporting_type_string_list[k_damage_reporting_type_count] = {
     0xf9, 0x3f7, 0x3f8, 0xa, 0x3f9, 0x3fa, 0x3fb, 0x3fc,
     0x3fd, 0x3fe, 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404,
     0x405, 0x406, 0x407, 0x408, 0x409, 0x40a, 0x40b, 0x40c,
@@ -1106,7 +1106,7 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     c_static_wchar_string<256> text;
     c_gui_player_select_screen_widget *screen = static_cast<c_gui_player_select_screen_widget *>(data);
-    if (results && screen->m_implement_of_destruction >= 0 && screen->m_implement_of_destruction < _damage_reporting_type_count)
+    if (results && screen->m_implement_of_destruction >= 0 && screen->m_implement_of_destruction < k_damage_reporting_type_count)
     {
         const s_user_interface_shared_globals *shared_globals =
             ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
@@ -1153,9 +1153,9 @@ extern "C" void gui_player_select_screen_widget_update_player_information(c_gui_
         if (configuration)
         {
             c_gui_bitmap_widget *skill_bitmap =
-                (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_difficulty);
+                (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_difficulty);
             c_gui_bitmap_widget *rank_bitmap =
-                (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_experience);
+                (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_experience);
             if (rank_bitmap)
                 rank_bitmap->m_override_sprite_frame = gui_player_select_screen_widget_rank_element_handle(configuration->host.global_rank,
                     configuration->host.global_grade);
@@ -1198,7 +1198,7 @@ bool parse_xml_target_player_headshots(void *context, wchar_t *buffer, long buff
         if (player_index != -1)
         {
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
-            for (short i = 0; i < _damage_reporting_type_count; ++i)
+            for (short i = 0; i < k_damage_reporting_type_count; ++i)
                 count += statistics->damage_statistics[i].statistics[4].value;
         }
     }
@@ -1234,7 +1234,7 @@ bool parse_xml_target_player_implement_count(void *context, wchar_t *buffer, lon
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     c_static_wchar_string<256> string;
-    if (results && self->m_implement_of_destruction >= 0 && self->m_implement_of_destruction < _damage_reporting_type_count)
+    if (results && self->m_implement_of_destruction >= 0 && self->m_implement_of_destruction < k_damage_reporting_type_count)
     {
         short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
@@ -1469,7 +1469,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
             switch (chosen)
             {
             case _player_select_string_abdicate_leadership:
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
                 if (::network_life_cycle_squad_local_peer_is_leader())
                 {
                     long squad_index = ::user_interface_squad_get_player_index(&m_target_player_id);
@@ -1490,7 +1490,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 }
                 else
                 {
-                    transition_out_with_transition_type(0, _screen_transition_normal);
+                    transition_out_with_transition_type(0, _screen_transition_type_normal);
                     long first_index = user_interface_session_player_get_player_index(&m_current_player_id);
                     long second_index = user_interface_session_player_get_player_index(&m_target_player_id);
                     if (first_index != -1 && second_index != -1)
@@ -1506,7 +1506,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 }
                 else
                 {
-                    transition_out_with_transition_type(0, _screen_transition_normal);
+                    transition_out_with_transition_type(0, _screen_transition_type_normal);
                     long first_index = user_interface_session_player_get_player_index(&m_current_player_id);
                     long second_index = user_interface_session_player_get_player_index(&m_target_player_id);
                     if (first_index != -1 && second_index != -1)
@@ -1678,7 +1678,7 @@ void c_gui_screen_campaign_settings::initialize()
     c_gui_screen_widget::initialize();
     gui_screen_campaign_settings_set_focus(this, 1, 0);
     c_gui_list_widget *list =
-        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_scoring_option));
+        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _player_select_string_scoring_option));
     c_gui_data *data = list ? list->get_data() : 0;
     long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
     if (list && data && variant_index >= 0 && variant_index < data->get_current_item_count())
@@ -1696,7 +1696,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
         if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
             c_gui_list_widget *list =
-                static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_spinner));
+                static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _player_select_string_spinner));
             if (list)
             {
                 c_gui_data *list_data = list->get_data();
@@ -1717,7 +1717,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             if (element >= 0 && element < 3)
                 network_squad_session_set_campaign_metagame_scoring(element);
             c_gui_list_widget *list =
-                static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_scoring_option));
+                static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _player_select_string_scoring_option));
             if (list)
                 list->set_focused_element_handle(element, false);
             if (child)
@@ -1745,7 +1745,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
     }
@@ -1770,7 +1770,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
     }
@@ -1783,16 +1783,16 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
 bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_controller_input_message *message)
 {
     c_gui_list_widget *players =
-        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_campaign_settings));
+        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _player_select_string_campaign_settings));
     c_gui_list_widget *teams =
-        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_primary_skulls));
+        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _player_select_string_primary_skulls));
     c_gui_list_widget *others =
-        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_secondary_skulls));
+        static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _player_select_string_secondary_skulls));
     long state;
     short target;
     bool handled=false;
     bool suppress=false;
-    if (!get_child_widget(_gui_list_widget, _player_select_string_spinner))
+    if (!get_child_widget(_gui_list, _player_select_string_spinner))
     {
         do
         {
@@ -1931,12 +1931,12 @@ void c_gui_player_select_screen_widget::initialize()
 bool c_gui_player_select_screen_widget::set_medal_focus(short player_index)
 {
     bool result = false;
-    c_gui_widget *list = this->get_child_widget(_gui_list_widget, _player_select_string_medals_list);
+    c_gui_widget *list = this->get_child_widget(_gui_list, _player_select_string_medals_list);
     if (list)
     {
-        c_gui_widget *first_widget = this->get_child_widget(_gui_bitmap_widget, _player_select_string_medal_image);
-        c_gui_widget *second_widget = this->get_child_widget(_gui_text_widget, _player_select_string_medal_name);
-        c_gui_widget *third_widget = this->get_child_widget(_gui_text_widget, _player_select_string_medal_description);
+        c_gui_widget *first_widget = this->get_child_widget(_gui_bitmap, _player_select_string_medal_image);
+        c_gui_widget *second_widget = this->get_child_widget(_gui_text, _player_select_string_medal_name);
+        c_gui_widget *third_widget = this->get_child_widget(_gui_text, _player_select_string_medal_description);
         bool visible;
         if (player_index != -1)
         {
@@ -1966,11 +1966,11 @@ extern "C" void gui_player_select_screen_widget_set_per_hopper_experience(c_gui_
 {
     if (((c_gui_widget *)screen)->get_name() != _string_id_player_select)
         return;
-    c_gui_widget *group = (c_gui_widget *)gui_widget_get_first_child_widget_by_type((c_gui_widget *)screen, _gui_group_widget);
-    c_gui_widget *text_widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(group, _gui_text_widget);
+    c_gui_widget *group = (c_gui_widget *)gui_widget_get_first_child_widget_by_type((c_gui_widget *)screen, _gui_group);
+    c_gui_widget *text_widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(group, _gui_text);
     for (long index = 7; index != 0; index--)
-        text_widget = gui_widget_get_next_widget_of_type(text_widget, _gui_text_widget);
-    if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_matchmaking)
+        text_widget = gui_widget_get_next_widget_of_type(text_widget, _gui_text);
+    if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_setup_mode_matchmaking)
         return;
     s_hopper_information hopper_information;
     if (!user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information))
@@ -1986,7 +1986,7 @@ extern "C" void gui_player_select_screen_widget_set_per_hopper_experience(c_gui_
     case _language_italian:
         experience_label = L"ESP:";
         break;
-    case _language_chinese_traditional:
+    case _language_traditional_chinese:
         experience_label = L"\x7e3d\x7d93\x9a57\x503c\xff1a";
         break;
     }
@@ -2029,7 +2029,7 @@ extern "C" void gui_player_select_screen_widget_set_per_hopper_experience(c_gui_
 // @address 0x4e6158 gui_player_select_screen_widget_setup_player
 extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen)
 {
-    c_gui_widget *implement = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_implement_image);
+    c_gui_widget *implement = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_implement_image);
     if (implement)
     {
         const c_game_results *results = user_interface_networking_get_final_game_results();
@@ -2043,7 +2043,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
                 short best_count = 0;
                 bool visible = false;
                 const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
-                for (short implement_index = 0; implement_index < _damage_reporting_type_count; ++implement_index)
+                for (short implement_index = 0; implement_index < k_damage_reporting_type_count; ++implement_index)
                 {
                     short count = statistics->damage_statistics[implement_index].statistics[0].value;
                     if (count > best_count)
@@ -2052,7 +2052,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
                         best_implement = implement_index;
                     }
                 }
-                if (best_implement >= 0 && best_implement < _damage_reporting_type_count)
+                if (best_implement >= 0 && best_implement < k_damage_reporting_type_count)
                 {
                     short frame_count = gui_player_select_screen_widget_bitmap_frame_count(
                         ((c_gui_bitmap_widget *)implement)->m_definition.bitmap_reference_index);
@@ -2061,18 +2061,18 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
                     screen->m_implement_of_destruction = best_implement;
                 }
                 implement->set_visible(visible);
-                c_gui_widget *name = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_implement);
-                c_gui_widget *description = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_implement_name);
+                c_gui_widget *name = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_implement);
+                c_gui_widget *description = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_implement_name);
                 if (name) name->set_visible(visible);
                 if (description) description->set_visible(visible);
             }
         }
     }
-    c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_player_select);
+    c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _player_select_string_player_select);
     if (list) ((c_gui_screen_widget *)(c_gui_widget *)screen)->transfer_focus_to_list((c_gui_list_widget *)list, 0, false, false);
     screen->set_medal_focus(-1);
-    c_gui_widget *victim = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed);
-    c_gui_widget *victim_count = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_most_name);
+    c_gui_widget *victim = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_killed);
+    c_gui_widget *victim_count = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_killed_most_name);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     short player_index = -1;
     if (results)
@@ -2080,7 +2080,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
             results, &screen->m_target_player_id);
     if (victim)
     {
-        c_gui_widget *victim_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_emblem);
+        c_gui_widget *victim_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_killed_emblem);
         short best_player = -1;
         short best_count = 0;
         bool visible = false;
@@ -2114,19 +2114,19 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
             screen->m_killed_most_player_index = best_player;
             screen->m_killed_count = best_count;
         }
-        c_gui_widget *victim_background = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_image);
-        c_gui_widget *victim_name = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_count);
+        c_gui_widget *victim_background = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_killed_image);
+        c_gui_widget *victim_name = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_killed_count);
         if (victim_background) victim_background->set_visible(visible);
         if (victim_icon) victim_icon->set_visible(visible);
         if (victim_count) victim_count->set_visible(visible);
         victim->set_visible(visible);
         victim_name->set_visible(visible);
     }
-    c_gui_widget *nemesis = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_by);
-    c_gui_widget *nemesis_count = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_most_by_name);
+    c_gui_widget *nemesis = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_killed_by);
+    c_gui_widget *nemesis_count = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_killed_most_by_name);
     if (nemesis)
     {
-        c_gui_widget *nemesis_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_emblem);
+        c_gui_widget *nemesis_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_killed_by_emblem);
         short best_player = -1;
         short best_count = 0;
         bool visible = false;
@@ -2160,8 +2160,8 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
             screen->m_killed_most_by_player_index = best_player;
             screen->m_killed_by_count = best_count;
         }
-        c_gui_widget *nemesis_background = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_image);
-        c_gui_widget *nemesis_name = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_by_count);
+        c_gui_widget *nemesis_background = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _player_select_string_killed_by_image);
+        c_gui_widget *nemesis_name = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_killed_by_count);
         if (nemesis_background) nemesis_background->set_visible(visible);
         if (nemesis_icon) nemesis_icon->set_visible(visible);
         if (nemesis_count) nemesis_count->set_visible(visible);
@@ -2170,8 +2170,8 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
     }
     if (!screen->m_full_details)
     {
-        c_gui_widget *service_record = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_caption_column);
-        c_gui_widget *service_record_description = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_value_column);
+        c_gui_widget *service_record = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_caption_column);
+        c_gui_widget *service_record_description = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _player_select_string_value_column);
         if (service_record) service_record->set_visible(false);
         if (service_record_description) service_record_description->set_visible(false);
     }
@@ -2181,7 +2181,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
 
 static inline c_gui_list_widget *gui_player_select_screen_widget_get_child_list_widget(c_gui_widget *widget, long name)
 {
-    return (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, name);
+    return (c_gui_list_widget *)widget->get_child_widget(_gui_list, name);
 }
 
 // @address 0x4e68f0 ?update@c_gui_player_select_screen_widget@@UAAXK@Z
@@ -2201,7 +2201,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         current_player_index != -1 &&
         target_player_index != -1 &&
         voice_get_local_mute_through_guide(current_player_index, target_player_index);
-    c_gui_list_widget *actions_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_player_select);
+    c_gui_list_widget *actions_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_select);
     c_gui_data *actions_data = actions_list ? (c_gui_data *)((c_gui_ordered_data *)(actions_list)->get_data()) : 0;
 
     if (controller)
@@ -2209,11 +2209,11 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         s_player_identifier controller_player_identifier;
         (controller)->get_player_identifier(&controller_player_identifier);
         if (memcmp(&controller_player_identifier, &m_current_player_id, sizeof(s_player_identifier)) != 0)
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
     }
 
     if (!m_target_player_configuration_valid)
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
 
     if (m_name == _player_select_string_carnage_report_player_details && m_target_player_configuration_valid)
     {
@@ -2222,7 +2222,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         {
             c_gui_list_item_widget *focused_widget = (c_gui_list_item_widget *)get_focused_widget();
             c_gui_widget *focused_list = (focused_widget && focused_widget->type == 5) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
-            c_gui_widget *medals_list = get_child_widget(_gui_list_widget, _player_select_string_medals_list);
+            c_gui_widget *medals_list = get_child_widget(_gui_list, _player_select_string_medals_list);
             if (medals_list && focused_list != medals_list)
             {
                 this->transfer_focus_to_list((c_gui_list_widget *)medals_list, 0, false, false);
@@ -2233,7 +2233,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
 
     gui_player_select_screen_widget_update_player_information(this);
     update_rematch_timer();
-    gui_player_select_screen_widget_set_child_visible(this, _gui_text_widget, _player_select_string_next_player, show_navigation);
+    gui_player_select_screen_widget_set_child_visible(this, _gui_text, _player_select_string_next_player, show_navigation);
 
     if (actions_list && actions_data)
     {
@@ -2267,11 +2267,11 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
     {
     case 2:
     {
-        c_gui_list_widget *actions = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_player_select);
+        c_gui_list_widget *actions = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_select);
         if (actions && !actions->within_focus_chain())
         {
             bool blocked = false;
-            c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_medals_list);
+            c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_medals_list);
             if (medals && medals->within_focus_chain())
             {
                 c_gui_ordered_data *data = (c_gui_ordered_data *)medals->get_data();
@@ -2296,7 +2296,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
     }
     case 4:
     {
-        c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_medals_list);
+        c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_medals_list);
         if (medals && medals->get_item_count(0) != 0 && !medals->within_focus_chain())
             handled = set_medal_focus(0);
         break;
@@ -2316,9 +2316,9 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
             const s_player_configuration *new_configuration = 0;
             c_gui_widget *new_list = 0;
             long new_element = -1;
-            c_gui_widget *roster_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list_widget, _player_select_string_roster);
-            c_gui_widget *players_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list_widget, _player_select_string_scoreboard);
-            c_gui_widget *results_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list_widget, _player_select_string_player_list);
+            c_gui_widget *roster_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list, _player_select_string_roster);
+            c_gui_widget *players_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list, _player_select_string_scoreboard);
+            c_gui_widget *results_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list, _player_select_string_player_list);
             old_player = m_target_player_id;
             if (roster_list)
             {
@@ -2463,10 +2463,10 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
                     && !user_interface_squad_is_local_player(boot_target_index))
                     boot_result = network_squad_session_boot_player(boot_target_index, 4);
                 if ((unsigned char)boot_result == 0)
-                    user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)

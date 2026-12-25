@@ -489,7 +489,7 @@ void c_water_renderer::ripple_update()
         c_rasterizer_vertex_buffer_factory_interface::unlock(&g_water_ripple_globals.vertex_buffer);
     }
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
-    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_default);
     D3DDevice *device = g_rasterizer_device;
     D3DDevice_BeginExport(device, 0, g_water_ripple_globals.vertex_buffer.get_d3d_buffer(), 0);
 
@@ -526,12 +526,12 @@ void c_water_renderer::ripple_slope()
     water_renderer_set_alpha_blend_mode(0);
 
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
-    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_dynamic_light);
+    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_dynamic_lighting);
     c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)56);
     c_rasterizer::set_sampler_address_mode(1, (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp),
         (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp),
         (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp));
-    c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_bilinear);
+    c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)57);
     c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_quad_list, 0, 1);
     water_renderer_set_alpha_blend_mode(0);
@@ -1167,15 +1167,15 @@ extern "C" void water_renderer_render_underwater_fog()
         c_rasterizer::set_pixel_shader_constant(220, 1, &g_underwater_murkiness);
         c_rasterizer::set_pixel_shader_constant(221, 1, &underwater_color);
 #endif
-        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_shadow_apply);
+        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_shadow_apply);
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)13);
         c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
         c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)3);
         c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_bilinear);
+        c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_bilinear);
         c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_quad_list, 0, 1);
     }
 }
@@ -1219,9 +1219,9 @@ void c_water_renderer::render_shading()
     if (render_water_wireframe_enabled)
         D3DDevice_SetRenderState_FillMode(g_rasterizer_device, 37);
     if (g_water_refraction_enabled)
-        render_cluster_parts(_entry_point_static_per_pixel, 3);
+        render_cluster_parts(_entry_point_static_lighting_per_pixel, 3);
     else
-        render_cluster_parts(_entry_point_static_per_vertex, 3);
+        render_cluster_parts(_entry_point_static_lighting_per_vertex, 3);
     D3DDevice_SetRenderState_FillMode(g_rasterizer_device, 0);
 }
 
@@ -1390,7 +1390,7 @@ void c_water_renderer::ripple_apply()
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
     c_rasterizer::clear(15, 0, one, 0);
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
-    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_albedo);
+    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_albedo);
     const render_camera *camera = &c_player_view::get_global_player_view()->rasterizer_camera;
 #if defined(_XBOX) && !defined(__clang__)
     c_rasterizer::set_vertex_shader_constant(131, 1, (const real_vector4d *)&camera->position);
@@ -1407,7 +1407,7 @@ void c_water_renderer::ripple_apply()
     rasterizer_set_sampler_texture_reference(0, c_rasterizer_texture_ref(texture));
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
         c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
 #if defined(_XBOX) && !defined(__clang__)
     water_texture_size_constant texture_constant;
     texture_constant.integer = D3DArrayTexture_GetArraySize((D3DArrayTexture *)texture.get_d3d_texture());
@@ -1559,7 +1559,7 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
         water_renderer_set_memexport_stream_constant(&stream_constant, (uintptr_t)address, 16384, 0, 7, 38, 2);
 
         c_rasterizer::set_vertex_stream(&g_new_ripple_buffer[source_buffer_index]);
-        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_active_camo);
+        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_active_camo);
         D3DDevice *device = g_rasterizer_device;
         D3DDevice_BeginExport(device, 0, destination_buffer->get_d3d_buffer(), 0);
         c_rasterizer::set_vertex_shader_constant(130, 1, &stream_constant.vector);
@@ -1595,7 +1595,7 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
     if (new_ripple_count)
     {
         c_rasterizer::set_vertex_stream(&g_new_ripple_buffer[WATER_RIPPLE_BUFFER_INDEX]);
-        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vector_vertex_none, _entry_point_active_camo);
+        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_active_camo);
         D3DDevice *device = g_rasterizer_device;
         D3DDevice_BeginExport(device, 0, g_water_ripple_globals.vertex_buffer.get_d3d_buffer(), 0);
         c_rasterizer::set_vertex_shader_constant(130, 1, &ripple_stream_constant.vector);

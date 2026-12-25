@@ -232,7 +232,7 @@ bool creature_update(long creature_index)
   bool result = false;
   if (creature->object.havok_component_index != -1)
   {
-    if (creature->creature.m_flags.test(_creature_flag_actively_controlled))
+    if (creature->creature.m_flags.test(_creature_actively_controlled_bit))
     {
       result = true;
     }
@@ -254,7 +254,7 @@ bool creature_update(long creature_index)
     {
       creature->object.damage_flags |= 64;
     }
-    if (!(bool)TEST_BIT(creature->object.damage_flags, 2) && creature->creature.m_flags.test(_creature_flag_airborne) &&
+    if (!(bool)TEST_BIT(creature->object.damage_flags, 2) && creature->creature.m_flags.test(_creature_airborne_bit) &&
         creature->creature.attached_cooldown_timer <= 0 && creature->object.parent_object_index == -1)
     {
       creature_try_to_impact(creature_index);

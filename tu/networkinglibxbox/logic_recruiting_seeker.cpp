@@ -139,10 +139,10 @@ void c_recruiting_seeker::update_online_session_search()
     bool cleanup = true;
     bool failed = false;
     switch (status) {
-    case _online_session_search_status_none: failed = true; break;
-    case _online_session_search_status_pending: cleanup = false; break;
+    case _online_session_search_none: failed = true; break;
+    case _online_session_search_in_progress: cleanup = false; break;
     case _online_session_search_complete: search_complete = true; break;
-    case _online_session_search_status_failure: failed = true; break;
+    case _online_session_search_failed: failed = true; break;
     // match: 0x45c138: default __assume(0) omits the cmplwi-3/bgt status guard, keeps bl get_status hoisted, and pins the bool color r11
     default: __assume(0);
     }

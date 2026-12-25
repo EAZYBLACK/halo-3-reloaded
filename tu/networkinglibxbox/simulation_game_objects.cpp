@@ -784,7 +784,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                 angular_velocity = &object_state_data->angular_velocity;
             e_simulation_game_position_update_context context = simulation_query_local_predictive_control(object_index, 0)
                 ? _position_update_context_correction
-                : _simulation_game_position_update_context_authority;
+                : _position_update_context_authoritative;
             e_simulation_game_position_update_result result = simulation_evaluate_position_update(
                 object_index, context, position, forward, up, translational_velocity, angular_velocity);
             simulation_apply_position_update(object_index, context, result, position, forward, up, translational_velocity, angular_velocity);
@@ -1540,7 +1540,7 @@ long c_simulation_object_entity_definition::object_create_object(const s_simulat
 
                 s_variant_object_datum variant_object;
                 tls_game_globals()->options.map_variant.get_variant_object_datum(object_creation_data->map_variant_index, &variant_object);
-                if (variant_object.flags.test(_variant_object_placement_edited_bit))
+                if (variant_object.flags.test(_map_variant_object_edited))
                     tls_game_engine_globals()->runtime_map_variant.apply_multiplayer_properties(&variant_object.multiplayer_game_object_properties, object_index);
                 map_variant_register_object(object_index, object_creation_data->map_variant_index, 1);
             }

@@ -79,7 +79,7 @@ public:
         m_keyboard_task(c_virtual_keyboard_task::get_instance(
             "..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
             "gui_start_menu_hq_service_record_file_share_choose_item.cpp",
-            223, _controller_index_none, 0, 0, 0, 256, 0)),
+            223, k_no_controller, 0, 0, 0, 256, 0)),
         m_async_task_id(NONE),
         m_async_task_done(),
         m_async_task_success(),

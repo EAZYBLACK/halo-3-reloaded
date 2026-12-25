@@ -1076,7 +1076,7 @@ extern "C" void object_deplete_body_internal(long object_index, const s_damage_d
                 s_damage_object_datum *child = OBJECT_GET(child_index, s_damage_object_datum, ~0u);
                 if (child->object_type == 0) {
                     unsigned short seat_index = child->unit.parent_seat_index;
-                    if (seat_index != 0xffff && !unit_seat_test_flag(child->parent, seat_index, _unit_seat_boarding_seat_bit))
+                    if (seat_index != 0xffff && !unit_seat_test_flag(child->parent, seat_index, _unit_seat_boarding_bit))
                         object_kill_instantly(child_index, 0, 0, 0, depleter, damage_reporting_info);
                 }
                 child_index = child->next_object_index;
@@ -1291,7 +1291,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
                         value = value & 255;
                         player->needler_kill_count = (unsigned char)value;
                         if ((unsigned int)value >= 5) {
-                            game_grant_achievement_to_player(player_index, _achievement_fear_the_pink_mist);
+                            game_grant_achievement_to_player(player_index, _achievement_needler_kill_x5);
                             return;
                         } else {
                             return;
@@ -1305,14 +1305,14 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
                             if (seat_index != -1) {
                                 parent_index = object->parent_object_index;
                                 if (parent_index != -1) {
-                                    if (!::unit_seat_test_flag(parent_index, seat_index, _unit_seat_boarding_seat_bit)) {
+                                    if (!::unit_seat_test_flag(parent_index, seat_index, _unit_seat_boarding_bit)) {
                                         value = parent_index;
                                         do {
                                             result = value;
                                             value = object_header_get(value)->datum->parent_object_index;
                                         } while (value != -1);
                                         if ((unsigned char)vehicle_is_type(result, 863) != 0) {
-                                            game_grant_achievement_to_player(player_index, _achievement_too_close_to_the_sun);
+                                            game_grant_achievement_to_player(player_index, _achievement_laser_or_missile_kill_banshee);
                                             return;
                                         } else {
                                             return;
@@ -1340,7 +1340,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
                             value = value & 255;
                             player->headshot_kill_count = (unsigned char)value;
                             if ((unsigned int)value >= 10) {
-                                game_grant_achievement_to_player(player_index, _achievement_headshot_honcho);
+                                game_grant_achievement_to_player(player_index, _achievement_headshot_kill_x10);
                                 return;
                             }
                         }
@@ -1764,7 +1764,7 @@ extern "C" float compute_total_damage(s_damage_data *damage_data, const s_damage
             damage *= multiplier;
             if (multiplier == 0.0f) damage_data->area_of_effect_emp = 0;
         }
-        else if (damage_data->damage_owner.damage_owner_team_index != -1 && game_globals->options.game_mode == 1 && game_team_is_enemy((e_game_team)damage_data->damage_owner.damage_owner_team_index, _game_team_player))
+        else if (damage_data->damage_owner.damage_owner_team_index != -1 && game_globals->options.game_mode == 1 && game_team_is_enemy((e_game_team)damage_data->damage_owner.damage_owner_team_index, _campaign_team_player))
         {
             short difficulty = game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
             damage *= game_difficulty_get_value_by_difficulty(0, difficulty);
@@ -2298,7 +2298,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
                             if (object->unit.actor_index != -1)
                             {
                                 long team = object->unit.team;
-                                if (team != -1 && game_team_is_enemy((e_game_team)team, _game_team_player))
+                                if (team != -1 && game_team_is_enemy((e_game_team)team, _campaign_team_player))
                                     is_enemy = true;
                             }
                         }
@@ -4079,9 +4079,9 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
             if (player_index != NONE)
             {
                 if (damage_reporting_info_get_type(damage_data->damage_reporting_info) == 59 && driver_is_enemy)
-                    game_grant_achievement_to_player(player_index, _achievement_we_re_in_for_some_chop);
+                    game_grant_achievement_to_player(player_index, _achievement_tripmine_vehicle_kill);
                 if (enemy_passenger_count >= 3)
-                    game_grant_achievement_to_player(player_index, _achievement_used_car_salesman);
+                    game_grant_achievement_to_player(player_index, _achievement_full_vehicle_kill);
             }
         }
         if (game_is_predicted())

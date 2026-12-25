@@ -188,21 +188,21 @@ class c_bitstream;
 enum e_campaign_game_mode
 {
     _campaign_game_mode_solo,
-    _campaign_game_mode_cooperative,
-    k_number_of_campaign_game_modes
+    _campaign_game_mode_coop,
+    k_campaign_game_mode_count
 };
 
 enum e_game_time_holiday
 {
     _game_time_holiday_none = 0,
-    _game_time_holiday_new_years_day,
+    _game_time_holiday_new_years,
     _game_time_holiday_earth_day,
-    _game_time_holiday_cinco_de_mayo,
-    _game_time_holiday_independence_day,
-    _game_time_holiday_july_seventh,
-    _game_time_holiday_halloween,
+    _game_time_cinco_de_mayo,
+    _game_time_holiday_american_independence,
+    _game_time_holiday_bungie_day,
+    _game_time_holiday_american_halloween,
     _game_time_holiday_veterans_day,
-    _game_time_holiday_december_twelfth,
+    _game_time_holiday_kenyan_independence,
     _game_time_holiday_christmas,
 };
 
@@ -451,7 +451,7 @@ extern "C" void game_grief_update(void)
                 global_preferences_set_betrayal_count(betrayal_count);
                 if ((float)betrayal_count < g_network_configuration.betrayal_cutoff)
                 {
-                    for (e_controller_index controller = first_controller(); controller != _controller_none; controller = next_controller(controller))
+                    for (e_controller_index controller = first_controller(); controller != k_no_controller; controller = next_controller(controller))
                     {
                         g_user_interface_controller_globals.controllers[controller].griefer = false;
                         user_interface_controller_update_network_properties(controller);
@@ -882,7 +882,7 @@ extern "C" void game_globals_initialize_for_new_map(const game_options *options)
 {
     memcpy(&game_globals->options, options, sizeof(game_options));
     game_globals->options.load_level_only = false;
-    if (game_is_multiplayer_inline() || options->multiplayer_variant.m_game_engine_index != _game_engine_base_variant)
+    if (game_is_multiplayer_inline() || options->multiplayer_variant.m_game_engine_index != _game_engine_type_none)
     {
         game_globals->options.multiplayer_variant.copy_from_and_validate(&options->multiplayer_variant);
         game_engine_variant_validate(&game_globals->options.multiplayer_variant);
@@ -1018,7 +1018,7 @@ extern "C" void game_options_new(game_options *options)
 
     transport_secure_random(8, options->game_instance_bytes);
     options->random_seed = 0x78a8;
-    options->multiplayer_variant.set_game_engine_index(_game_engine_base_variant);
+    options->multiplayer_variant.set_game_engine_index(_game_engine_type_none);
     options->map_variant.create_default(_map_id_none);
 }
 
@@ -1299,17 +1299,17 @@ void game_options_setup_default_players(long player_count, game_options *options
 
     bool occupied_controllers[k_number_of_controllers];
     e_controller_index controller_indices[k_number_of_controllers];
-    for (e_controller_index controller_index = first_controller(); controller_index != _controller_none;
+    for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
         occupied_controllers[controller_index] = false;
-        controller_indices[controller_index] = _controller_none;
+        controller_indices[controller_index] = k_no_controller;
     }
 
     for (long player_index = 0; player_index < default_player_count; player_index++)
     {
-        e_controller_index controller_index = _controller_none;
-        for (e_controller_index test_controller = first_controller(); test_controller != _controller_none;
+        e_controller_index controller_index = k_no_controller;
+        for (e_controller_index test_controller = first_controller(); test_controller != k_no_controller;
             test_controller = next_controller(test_controller))
         {
             if (input_globals.gamepad_connected[(short)test_controller] && !occupied_controllers[test_controller])
@@ -1318,11 +1318,11 @@ void game_options_setup_default_players(long player_count, game_options *options
                 break;
             }
         }
-        if (controller_index == _controller_none)
-            controller_index = _controller_index_0;
+        if (controller_index == k_no_controller)
+            controller_index = _controller0;
         if (occupied_controllers[controller_index])
         {
-            for (e_controller_index test_controller = first_controller(); test_controller != _controller_none;
+            for (e_controller_index test_controller = first_controller(); test_controller != k_no_controller;
                 test_controller = next_controller(test_controller))
             {
                 if (!occupied_controllers[test_controller])
@@ -1502,7 +1502,7 @@ void game_insertion_point_unlock(short insertion_point_index)
             profile->player_campaign_progress_set_insertion_point(map, insertion_point_index, true, true);
         }
         controller_index = next_controller(controller_index);
-    } while (controller_index != _controller_none);
+    } while (controller_index != k_no_controller);
 }
 
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
@@ -1893,21 +1893,21 @@ extern "C" e_game_time_holiday game_time_get_holiday()
     s_date_and_time date_and_time;
     game_time_get_date_and_time(&date_and_time);
     if (date_and_time.month == 1 && date_and_time.day == 1)
-        holiday = _game_time_holiday_new_years_day;
+        holiday = _game_time_holiday_new_years;
     else if (date_and_time.month == 4 && date_and_time.day == 22)
         holiday = _game_time_holiday_earth_day;
     else if (date_and_time.month == 5 && date_and_time.day == 5)
-        holiday = _game_time_holiday_cinco_de_mayo;
+        holiday = _game_time_cinco_de_mayo;
     else if (date_and_time.month == 7 && date_and_time.day == 4)
-        holiday = _game_time_holiday_independence_day;
+        holiday = _game_time_holiday_american_independence;
     else if (date_and_time.month == 7 && date_and_time.day == 7)
-        holiday = _game_time_holiday_july_seventh;
+        holiday = _game_time_holiday_bungie_day;
     else if (date_and_time.month == 10 && date_and_time.day == 31)
-        holiday = _game_time_holiday_halloween;
+        holiday = _game_time_holiday_american_halloween;
     else if (date_and_time.month == 11 && date_and_time.day == 11)
         holiday = _game_time_holiday_veterans_day;
     else if (date_and_time.month == 12 && date_and_time.day == 12)
-        holiday = _game_time_holiday_december_twelfth;
+        holiday = _game_time_holiday_kenyan_independence;
     else if (date_and_time.month == 12 && date_and_time.day == 25)
         holiday = _game_time_holiday_christmas;
     return holiday;
@@ -2060,12 +2060,12 @@ extern "C" void game_award_level_complete_achievements(void)
         return;
 
     long map_index = levels_get_campaign_level_index(options->campaign_id, options->map_id);
-    e_campaign_game_mode campaign_game_mode = game_is_cooperative() ? _campaign_game_mode_cooperative : _campaign_game_mode_solo;
+    e_campaign_game_mode campaign_game_mode = game_is_cooperative() ? _campaign_game_mode_coop : _campaign_game_mode_solo;
     long difficulty = options->campaign_difficulty;
     __int64 time = _time64(0);
     bool first_insertion_point = options->campaign_insertion_point == 0;
 
-    for (e_controller_index controller_index = first_controller(); controller_index != _controller_none;
+    for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
         c_controller_interface *controller = controller_get(controller_index);
@@ -2080,15 +2080,15 @@ extern "C" void game_award_level_complete_achievements(void)
             if (game_won_controller_signed_in(controller))
             {
                 e_achievement achievements[4] = {
-                    _achievement_none,
-                    _achievement_campaign_complete_normal,
-                    _achievement_campaign_complete_heroic,
-                    _achievement_campaign_complete_legendary
+                    k_invalid_achievement,
+                    _achievement_complete_campaign_normal,
+                    _achievement_complete_campaign_heroic,
+                    _achievement_complete_campaign_legendary
                 };
                 long highest = campaign_metagame_get_highest_completed_campaign_difficulty_index(controller_index);
                 for (long i = 0; i < 4; i++)
                 {
-                    if (achievements[i] != _achievement_none && highest >= i)
+                    if (achievements[i] != k_invalid_achievement && highest >= i)
                         game_grant_achievement_to_local_player(controller_index, achievements[i], false);
                 }
             }
@@ -2413,7 +2413,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *bitstream, game_option
         success = success && game_engine_variant_is_valid(&options->multiplayer_variant);
     }
     else
-        options->multiplayer_variant.set_game_engine_index(_game_engine_base_variant);
+        options->multiplayer_variant.set_game_engine_index(_game_engine_type_none);
     success = success && map_variant_decode(&options->map_variant, bitstream) != 0;
     const unsigned long decoded = (unsigned char)(success && game_options_decode_validate_map(&options->map_variant));
     BLAM_ASSUME(decoded <= 1);

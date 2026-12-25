@@ -23,9 +23,9 @@ enum e_vehicle_seat_desire
 
 enum e_unit_seat_occupancy_type
 {
-    _unit_seat_occupancy_any = 0,
-    _unit_seat_occupancy_occupied = 1,
-    _unit_seat_occupancy_empty = 2
+    _unit_seat_dont_care = 0,
+    _unit_seat_occupied = 1,
+    _unit_seat_empty = 2
 };
 
 typedef char unit_seat_source_size[(sizeof(void *) != 4 || sizeof(unit_seat_source) == 12) ? 1 : -1];

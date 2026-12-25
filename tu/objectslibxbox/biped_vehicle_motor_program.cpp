@@ -52,7 +52,7 @@ bool biped_vehicle_ejection_finished(long unit_index, c_motor_task *task)
     s_action_state *action = (s_action_state *)object_header_block_get(object, &object->unit.action);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
     bool ejected = (action->flags >> 2) & 1;
-    state->set_program(unit_index, _motor_program_airborne);
+    state->set_program(unit_index, _motor_program_biped_airborne);
     motor_animation_exit_seat_immediate(unit_index, 0, 1, true, 0, 0);
     if (ejected && unit_index != -1) {
         OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->object.damage_flags |= 0x40;
@@ -69,10 +69,10 @@ bool vehicle_throw_grenade_finished(long unit_index, c_motor_task *task)
 {
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if (object->object.parent_object_index != -1 && object->unit.parent_seat_index != -1 &&
-        unit_seat_test_flag(object->object.parent_object_index, object->unit.parent_seat_index, _unit_seat_boarding_seat_bit)) {
+        unit_seat_test_flag(object->object.parent_object_index, object->unit.parent_seat_index, _unit_seat_boarding_bit)) {
         motor_animation_exit_seat_immediate(unit_index, 1, 0, false, 0, 0);
         c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
-        state->set_program(unit_index, _motor_program_airborne);
+        state->set_program(unit_index, _motor_program_biped_airborne);
     }
     return true;
 }
@@ -150,7 +150,7 @@ void biped_vehicle_board_end(long unit_index)
                 motor_animation_exit_seat_immediate(unit_index, 1, 0, false, 0, 0);
             }
             c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
-            state->set_program(unit_index, _motor_program_airborne);
+            state->set_program(unit_index, _motor_program_biped_airborne);
         }
     }
 }

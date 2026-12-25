@@ -1694,7 +1694,7 @@ extern "C" void actor_situation_update(long actor_index)
     actor->situation.highest_prop_class_prop_index = best_index;
     if (best_prop != actor->target_prop_index && (((_rotl(actor->target_flags, 29) & 1) == 0) || !target_seen)) {
         actor_perception_set_target(actor_index, best_prop);
-        stimulus_register(actor_index, _behavior_stimulus_changed_target, 1, 3);
+        stimulus_register(actor_index, _stimulus_changed_target, 1, 3);
     }
     actor_perception_refresh_awareness_count(actor);
     actor->target_flags &= ~FLAG(1);
@@ -2195,7 +2195,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
         }
         prop_state_refresh(state, prop_ref->object_index, (short)(signed char)prop_ref->stimulus, target_data);
         if ((*datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index)).enemy && state->vehicle_index != NONE)
-            stimulus_register(actor_index, _behavior_stimulus_enemy_vehicle, 1, 3);
+            stimulus_register(actor_index, _stimulus_enemy_vehicle, 1, 3);
     }
     prop_state *known_state = actor_perception_prop_state_get(prop_ref);
     if (view) {

@@ -787,8 +787,8 @@ static __forceinline bool network_leaderboard_initialize()
     storage->global_arbitrated_leaderboard_id = static_cast<e_online_leaderboard_id>(1);
     storage->global_unarbitrated_leaderboard_id = static_cast<e_online_leaderboard_id>(2);
     storage->hopper_identifier = 0xffff;
-    storage->hopper_leaderboard_id = k_online_leaderboard_id_invalid;
-    storage->hopper_skill_leaderboard_id = k_online_leaderboard_id_invalid;
+    storage->hopper_leaderboard_id = k_online_leaderboard_id_none;
+    storage->hopper_skill_leaderboard_id = k_online_leaderboard_id_none;
     storage->last_refresh_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     return true;
 }

@@ -135,7 +135,7 @@ void check_controls() {
         step(down);
         assert(world.calls==1);
         reset(hz);
-        step(down | (1<<_weapon_control_busy));
+        step(down | (1<<_weapon_control_user_busy_bit));
         assert(world.calls==0);
         step(down | (1<<_weapon_control_user_suppress_events_bit));
         assert(world.calls==0);
@@ -244,14 +244,14 @@ void check_commit() {
     assert(world.calls==1 && mag.rounds_loaded==0);
     reset();
     world.headers[owner].object_type = 1;
-    def.m_flags.set(_weapon_definition_cannot_fire_while_boosting,true);
+    def.m_flags.set(_weapon_cannot_fire_while_boosting_bit,true);
     world.boosting = true;
     assert(!weapon_barrel_can_fire(gun,0,false));
     weapon_barrel_fire(gun,0,true);
     assert(mag.rounds_loaded==30 && world.empty==1);
     reset();
     w.age = 1;
-    def.m_flags.set(_weapon_definition_cannot_fire_at_maximum_age,true);
+    def.m_flags.set(_weapon_cannot_fire_at_maximum_age_bit,true);
     assert(weapon_is_depleted(gun));
     step(down);
     assert(world.empty==1 && !world.calls);

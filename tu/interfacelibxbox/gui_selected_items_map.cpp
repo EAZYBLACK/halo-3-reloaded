@@ -96,7 +96,7 @@ typedef char c_gui_map_selected_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui
 // The autosave queue entry's metadata: its file type (10 = map variant) and its map id.
 
 __forceinline c_gui_map_selected_item::c_gui_map_selected_item() :
-    c_gui_simple_selected_item(_gui_selected_item_none, (const wchar_t *)L"", (const wchar_t *)L"",
+    c_gui_simple_selected_item(_gui_selection_type_none, (const wchar_t *)L"", (const wchar_t *)L"",
         c_gui_selected_item::_special_item_type_none, static_cast<e_gui_selected_item_location>(0), 0, 0)
 {
     sort = 0;
@@ -459,7 +459,7 @@ void c_gui_level_subitem_selectable_item_datasource::get_column_names(long *cons
 // @address 0x5057e8 ??0c_gui_map_selected_item@@QAA@PBUs_ui_saved_game_item_metadata@@W4e_gui_selected_item_location@@JPBUs_file_reference@@JJEE@Z
 c_gui_map_selected_item::c_gui_map_selected_item(const s_ui_saved_game_item_metadata *metadata, e_gui_selected_item_location location,
     long controller_index, const s_file_reference *file, long sort_order, long, unsigned char enabled, unsigned char corrupt) :
-    c_gui_simple_selected_item(_gui_selected_item_map, metadata, location, enabled, corrupt)
+    c_gui_simple_selected_item(_gui_selection_type_map, metadata, location, enabled, corrupt)
 {
     this->controller_index = controller_index;
     memset(&this->file, 0, sizeof(this->file));

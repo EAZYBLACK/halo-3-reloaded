@@ -7,9 +7,9 @@
 
 enum e_leaderboard_statistic
 {
-    k_leaderboard_statistic_invalid = -1,
-    _leaderboard_statistic_hopper_mu,
-    _leaderboard_statistic_hopper_sigma,
+    k_leaderboard_statistic_none = -1,
+    _leaderboard_statistic_hopper_skill_mu,
+    _leaderboard_statistic_hopper_skill_sigma,
     _leaderboard_statistic_hopper_skill,
     _leaderboard_statistic_hopper_games_played,
     _leaderboard_statistic_hopper_games_completed,
@@ -17,19 +17,19 @@ enum e_leaderboard_statistic
     // TU2 (12070): the playlist's own experience, kept like the global pair below (properties 14 and 15)
     _leaderboard_statistic_hopper_experience_base,
     _leaderboard_statistic_hopper_experience_penalty,
-    _leaderboard_statistic_experience_base,
-    _leaderboard_statistic_experience_penalty,
-    _leaderboard_statistic_highest_skill,
-    _leaderboard_statistic_ranked_games_played,
+    _leaderboard_statistic_global_experience_base,
+    _leaderboard_statistic_global_experience_penalty,
+    _leaderboard_statistic_global_highest_skill_level_attained,
+    _leaderboard_statistic_global_matchmade_ranked_games_played,
     _leaderboard_statistic_global_matchmade_ranked_games_completed,
     _leaderboard_statistic_global_matchmade_ranked_games_won,
     _leaderboard_statistic_global_matchmade_unranked_games_played,
     _leaderboard_statistic_global_matchmade_unranked_games_completed,
     _leaderboard_statistic_global_matchmade_unranked_games_won,
-    _leaderboard_statistic_first_game_played_date,
-    _leaderboard_statistic_last_game_played_date,
+    _leaderboard_statistic_global_first_game_played_date,
+    _leaderboard_statistic_global_last_game_played_date,
     _leaderboard_statistic_global_custom_games_completed,
-    _leaderboard_statistic_custom_games_won,
+    _leaderboard_statistic_global_custom_games_won,
     k_leaderboard_statistic_count
 };
 

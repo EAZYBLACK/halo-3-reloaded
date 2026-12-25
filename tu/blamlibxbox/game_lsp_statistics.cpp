@@ -520,7 +520,7 @@ extern "C" bool game_lsp_submit_matchmaking_quality(const void *matchmaking_qual
  csstrnzcpy(file.author.user,"",16);
  memcpy(&file.matchmaking_quality.quality.m_aborted,matchmaking_quality_data,c_matchmaking_quality::k_serialized_data_size);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_matchmaking_quality, end_of_file);
- success=network_webstats_submit_buffer(online_lsp_service_webstats,&file,sizeof(file),"application/x-halo3-qos",-1);
+ success=network_webstats_submit_buffer(_online_lsp_service_type_webstats,&file,sizeof(file),"application/x-halo3-qos",-1);
  return success;
 }
 
@@ -579,7 +579,7 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_
     }
     store_local_info(&campaign_file.local_info);
     campaign_file.end_of_file.total_file_size = offsetof(s_blffile_campaign_results, end_of_file);
-    submitted = network_webstats_submit_buffer(online_lsp_service_webstats, &campaign_file, sizeof(campaign_file),
+    submitted = network_webstats_submit_buffer(_online_lsp_service_type_webstats, &campaign_file, sizeof(campaign_file),
         "application/x-halo3-campaign", -1);
     return submitted;
 }
@@ -698,7 +698,7 @@ bool game_lsp_submit_multiplayer_result(const s_game_results *input) {
  store_local_players(&file.local_game_lsp);
  store_local_info(&file.local_info);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_multiplayer_game_result, end_of_file);
- bool success=network_webstats_submit_buffer(online_lsp_service_webstats,&file,sizeof(file),"application/x-halo3-multi",-1);
+ bool success=network_webstats_submit_buffer(_online_lsp_service_type_webstats,&file,sizeof(file),"application/x-halo3-multi",-1);
  return success;
 }
 #pragma pack(pop)

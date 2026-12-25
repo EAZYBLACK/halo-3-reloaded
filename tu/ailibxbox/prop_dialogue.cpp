@@ -298,7 +298,7 @@ void clump_dialogue_update(long clump_index) {
  }
  if(!globals) return;
  clump_datum *clump=datum_get<clump_datum>(tls_clump_data(),clump_index);
- e_prop_dialogue_event event=prop_dialogue_event_none;
+ e_prop_dialogue_event event=_prop_dialogue_event_none;
  e_dialogue_state next_state=_prop_dialogue_state_none;
  clump_actor_iterator actors;
  clump_actor_iterator_new(&actors,datum_get<clump_datum>(tls_clump_data(),clump_index));
@@ -318,7 +318,7 @@ void clump_dialogue_update(long clump_index) {
    }
   }
  }
- if(event>prop_dialogue_event_none) {
+ if(event>_prop_dialogue_event_none) {
   c_dialogue_option options[100];
   short option_count=0;
   clump_actor_iterator_new(&actors,datum_get<clump_datum>(tls_clump_data(),clump_index));

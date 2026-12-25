@@ -192,14 +192,14 @@ float c_player_trait_shield_vitality::get_shield_recharge_rate_percentage() cons
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x277258: these multipliers are read off one k_real_constant_pool_two base register;
     // plain literals load a base per case
-    case _shield_recharge_rate_zero - 1: return k_real_constant_pool_two[-1903];
+    case _shield_recharge_rate_0_percent - 1: return k_real_constant_pool_two[-1903];
     case _shield_recharge_rate_50_percent - 1: return k_real_constant_pool_two[-1350];
     case _shield_recharge_rate_90_percent - 1: return k_real_constant_pool_two[2233];
     case _shield_recharge_rate_100_percent - 1: default: return k_real_constant_pool_two[-2103];
     case _shield_recharge_rate_110_percent - 1: return k_real_constant_pool_two[-1913];
     case _shield_recharge_rate_200_percent - 1: return k_real_constant_pool_two[0];
 #else
-    case _shield_recharge_rate_zero - 1: return 0.0f;
+    case _shield_recharge_rate_0_percent - 1: return 0.0f;
     case _shield_recharge_rate_50_percent - 1: return 0.5f;
     case _shield_recharge_rate_90_percent - 1: return 0.9f;
     case _shield_recharge_rate_100_percent - 1: default: return 1.0f;
@@ -267,7 +267,7 @@ float c_player_trait_weapons::get_damage_modifier_percentage() const
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x277708: the multipliers are read off the k_real_constant_pool_three and literal_1000_0f base
     // registers; plain literals load a base per case
-    case _damage_modifier_zero - 1: return k_real_constant_pool_three[-1902];
+    case _damage_modifier_0_percent - 1: return k_real_constant_pool_three[-1902];
     case _damage_modifier_25_percent - 1: return literal_1000_0f[308];
     case _damage_modifier_50_percent - 1: return k_real_constant_pool_three[-1349];
     case _damage_modifier_75_percent - 1: return k_real_constant_pool_three[-1520];
@@ -280,7 +280,7 @@ float c_player_trait_weapons::get_damage_modifier_percentage() const
     case _damage_modifier_fatality - 1: return 1000.0f;
     default: return k_real_constant_pool_three[-2102];
 #else
-    case _damage_modifier_zero - 1: return 0.0f;
+    case _damage_modifier_0_percent - 1: return 0.0f;
     case _damage_modifier_25_percent - 1: return 0.25f;
     case _damage_modifier_50_percent - 1: return 0.5f;
     case _damage_modifier_75_percent - 1: return 0.75f;
@@ -386,13 +386,13 @@ void c_player_trait_sensors::decode(c_bitstream *packet)
 float c_player_trait_sensors::get_motion_tracker_range_meters() const
 {
     switch (m_motion_tracker_range_setting) {
-    case _motion_tracker_range_10_meters: return 10.0f;
-    case _motion_tracker_range_15_meters: return 15.0f;
-    case _motion_tracker_range_25_meters: return 25.0f;
-    case _motion_tracker_range_50_meters: return 50.0f;
-    case _motion_tracker_range_75_meters: return 75.0f;
-    case _motion_tracker_range_100_meters: return 100.0f;
-    case _motion_tracker_range_150_meters: return 150.0f;
+    case _motion_tracker_range_10m: return 10.0f;
+    case _motion_tracker_range_15m: return 15.0f;
+    case _motion_tracker_range_25m: return 25.0f;
+    case _motion_tracker_range_50m: return 50.0f;
+    case _motion_tracker_range_75m: return 75.0f;
+    case _motion_tracker_range_100m: return 100.0f;
+    case _motion_tracker_range_150m: return 150.0f;
     }
     return 0.0f;
 }
@@ -416,31 +416,31 @@ void c_player_traits::set(const c_player_traits *traits, bool force)
         m_appearance.set(&traits->m_appearance, force);
         m_sensors.set(&traits->m_sensors, force);
     } else if (force) {
-        m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-        m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-        m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-        m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-        m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+        m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+        m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+        m_shield_vitality.m_vampirism_percentage_setting = _vampirism_unchanged;
+        m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_unchanged;
+        m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_unchanged;
         m_shield_vitality.m_padding[0] = 0;
         m_shield_vitality.m_padding[1] = 0;
         m_shield_vitality.m_padding[2] = 0;
-        m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+        m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
         m_weapons.m_initial_primary_weapon_absolute_index = -2;
         m_weapons.m_initial_secondary_weapon_absolute_index = -2;
-        m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
-        m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-        m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-        m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
-        m_movement.m_speed_setting = _player_speed_setting_unchanged;
-        m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
-        m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+        m_weapons.m_initial_grenade_count_setting = _grenade_count_unchanged;
+        m_weapons.m_recharging_grenades_setting = _recharging_grenades_unchanged;
+        m_weapons.m_infinite_ammo_setting = _infinite_ammo_unchanged;
+        m_weapons.m_weapon_pickup_setting = _weapon_pickup_unchanged;
+        m_movement.m_speed_setting = _player_speed_unchanged;
+        m_movement.m_gravity_setting = _player_gravity_unchanged;
+        m_movement.m_vehicle_usage_setting = _vehicle_use_unchanged;
         m_movement.m_padding = 0;
-        m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
-        m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
-        m_appearance.m_aura_setting = _aura_setting_unchanged;
-        m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
-        m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-        m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+        m_appearance.m_active_camo_setting = _active_camo_unchanged;
+        m_appearance.m_waypoint_setting = _waypoint_unchanged;
+        m_appearance.m_aura_setting = _aura_unchanged;
+        m_appearance.m_forced_change_color_setting = _forced_change_color_unchanged;
+        m_sensors.m_motion_tracker_setting = _motion_tracker_unchanged;
+        m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
     }
 }
 
@@ -459,11 +459,11 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         memset(scratch.m_padding, 0, sizeof(scratch.m_padding));
         m_shield_vitality.set(&scratch, true);
     } else {
-        m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-        m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-        m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-        m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-        m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+        m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+        m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+        m_shield_vitality.m_vampirism_percentage_setting = _vampirism_unchanged;
+        m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_unchanged;
+        m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_unchanged;
         m_shield_vitality.m_padding[0] = 0;
         m_shield_vitality.m_padding[1] = 0;
         m_shield_vitality.m_padding[2] = 0;
@@ -473,13 +473,13 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         scratch.set((const s_player_trait_weapons *)traits->weapon_traits.address, true);
         m_weapons.set(&scratch, true);
     } else {
-        m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
-        m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+        m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
+        m_weapons.m_initial_grenade_count_setting = _grenade_count_unchanged;
         m_weapons.m_initial_primary_weapon_absolute_index = -2;
         m_weapons.m_initial_secondary_weapon_absolute_index = -2;
-        m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-        m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-        m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+        m_weapons.m_recharging_grenades_setting = _recharging_grenades_unchanged;
+        m_weapons.m_infinite_ammo_setting = _infinite_ammo_unchanged;
+        m_weapons.m_weapon_pickup_setting = _weapon_pickup_unchanged;
     }
     if (traits && traits->movement_traits.count == 1) {
         const s_player_trait_movement *source = (const s_player_trait_movement *)traits->movement_traits.address;
@@ -490,9 +490,9 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         scratch.m_padding = 0;
         m_movement.set(&scratch, true);
     } else {
-        m_movement.m_speed_setting = _player_speed_setting_unchanged;
-        m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
-        m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+        m_movement.m_speed_setting = _player_speed_unchanged;
+        m_movement.m_gravity_setting = _player_gravity_unchanged;
+        m_movement.m_vehicle_usage_setting = _vehicle_use_unchanged;
         m_movement.m_padding = 0;
     }
     if (traits && traits->appearance_traits.count == 1) {
@@ -504,10 +504,10 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         scratch.set_forced_change_color_setting(source->m_forced_change_color_setting, true);
         m_appearance.set(&scratch, true);
     } else {
-        m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
-        m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
-        m_appearance.m_aura_setting = _aura_setting_unchanged;
-        m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+        m_appearance.m_active_camo_setting = _active_camo_unchanged;
+        m_appearance.m_waypoint_setting = _waypoint_unchanged;
+        m_appearance.m_aura_setting = _aura_unchanged;
+        m_appearance.m_forced_change_color_setting = _forced_change_color_unchanged;
     }
     if (traits && traits->sensor_traits.count == 1) {
         const s_player_trait_sensors *source = (const s_player_trait_sensors *)traits->sensor_traits.address;
@@ -516,8 +516,8 @@ void c_player_traits::set(const s_game_engine_player_traits *traits, bool force)
         scratch.set_motion_tracker_range_setting(source->motion_tracker_range_setting, true);
         m_sensors.set(&scratch, true);
     } else {
-        m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-        m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+        m_sensors.m_motion_tracker_setting = _motion_tracker_unchanged;
+        m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
     }
 }
 
@@ -596,13 +596,13 @@ static __forceinline float game_engine_player_traits_get_powerup_duration_second
     if (game_engine_player_traits_is_multiplayer() && game_engine_running()) {
         const c_game_variant *variant = game_engine_player_traits_current_game_variant_deref();
         switch (flavor) {
-        case _multiplayer_powerup_flavor_red:
+        case _powerup_flavor_red:
             seconds = (float)variant->red_powerup_duration_seconds;
             break;
-        case _multiplayer_powerup_flavor_blue:
+        case _powerup_flavor_blue:
             seconds = (float)variant->blue_powerup_duration_seconds;
             break;
-        case _multiplayer_powerup_flavor_yellow:
+        case _powerup_flavor_yellow:
             seconds = (float)variant->yellow_powerup_duration_seconds;
             break;
         }
@@ -616,7 +616,7 @@ void game_engine_apply_powerup_traits(long player_index, c_player_traits *traits
     player_datum *player = game_engine_player_traits_get_player(player_index);
     long latest_powerup_time = 0;
     e_multiplayer_powerup_flavor latest_powerup = (e_multiplayer_powerup_flavor)NONE;
-    for (e_multiplayer_powerup_flavor flavor = _multiplayer_powerup_flavor_red; flavor < k_multiplayer_powerup_flavor_count;
+    for (e_multiplayer_powerup_flavor flavor = _powerup_flavor_red; flavor < k_multiplayer_powerup_flavor_count;
         flavor = (e_multiplayer_powerup_flavor)(flavor + 1)) {
         if (player->powerup_pickup_time[flavor] > latest_powerup_time) {
             latest_powerup_time = player->powerup_pickup_time[flavor];

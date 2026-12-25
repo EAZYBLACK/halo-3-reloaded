@@ -95,7 +95,7 @@ long c_http_blf_simple_downloader<t_blf_type>::get_data_no_update(const t_blf_ty
         // Only reset and the constructor store the attempt, so a finished download is looked through on every call.
         if (m_last_attempt_index != m_downloader.get_attempt_index())
             m_last_chunk_data = static_cast<const t_blf_type *>(network_blf_buffer_reader_find_chunk(buffer, buffer_size,
-                s_http_blf_chunk<t_blf_type>::k_type, s_http_blf_chunk<t_blf_type>::k_version, _blf_file_authentication_none,
+                s_http_blf_chunk<t_blf_type>::k_type, s_http_blf_chunk<t_blf_type>::k_version, _blf_file_authentication_type_none,
                 reinterpret_cast<unsigned long *>(&m_last_data_length)));
     }
     else

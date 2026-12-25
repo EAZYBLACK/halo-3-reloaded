@@ -30,11 +30,11 @@ enum e_game_results_statistic
     _game_results_statistic_assault_bomb_disarms,
     _game_results_statistic_assault_bomb_detonations,
     _game_results_statistic_oddball_time_with_ball,
-    _game_results_statistic_oddball_unused,
-    _game_results_statistic_oddball_kills_as_carrier,
+    _game_results_statistic_oddball_unused1,
+    _game_results_statistic_oddball_kills_with_ball,
     _game_results_statistic_oddball_ball_carrier_kills,
-    _game_results_statistic_king_time_on_hill,
-    _game_results_statistic_king_total_control_time,
+    _game_results_statistic_king_kills_from_hill,
+    _game_results_statistic_king_kills_to_hill,
     _game_results_statistic_king_time_in_hill, // 29: "king-unused"
     _game_results_statistic_king_uncontested_time_in_hill, // 30: "king-unused"
     // 31..33: "unused" (the table repeats the name)
@@ -43,14 +43,14 @@ enum e_game_results_statistic
     _game_results_statistic_vip_guard_time,
     _game_results_statistic_vip_time_as_vip,
     _game_results_statistic_vip_lives_as_vip,
-    _game_results_statistic_juggernaut_kills,
+    _game_results_statistic_juggernaut_juggernaut_kills,
     _game_results_statistic_juggernaut_kills_as_juggernaut,    // 40
     _game_results_statistic_juggernaut_total_control_time,
     // 42, 43: "juggernaut-unused" (the table repeats the name)
     _game_results_statistic_territories_owned = 44,
-    _game_results_statistic_territories_captures,
+    _game_results_statistic_territories_captured,
     _game_results_statistic_territories_ousts,
-    _game_results_statistic_territories_time_in_territory,
+    _game_results_statistic_territory_time,
     _game_results_statistic_infection_zombie_kills,
     _game_results_statistic_infection_infections,
     _game_results_statistic_infection_time_as_human,    // 50

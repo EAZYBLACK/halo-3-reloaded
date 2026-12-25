@@ -103,13 +103,13 @@ static void bitmap_xenon_element_to_host(long format, const unsigned char *sourc
         bitmap_xenon_swap16(element, 1); break;
     case _bitmap_format_x8r8g8b8: case _bitmap_format_a8r8g8b8:
         bitmap_xenon_swap32(element, 1); break;
-    case _bitmap_format_rgbfp32: bitmap_xenon_swap32(element, 3); break;
+    case _bitmap_format_SOFTWARE_rgbfp32: bitmap_xenon_swap32(element, 3); break;
     case _bitmap_format_abgrfp32: bitmap_xenon_swap32(element, 4); break;
     case _bitmap_format_abgrfp16: bitmap_xenon_swap16(element, 4); break;
     case _bitmap_format_dxt1: bitmap_xenon_rgb_block_to_host(element); break;
     case _bitmap_format_dxt3: bitmap_xenon_swap16(element, 4); bitmap_xenon_rgb_block_to_host(element + 8); break;
     case _bitmap_format_dxt5: bitmap_xenon_rgb_block_to_host(element + 8); break;
-    case _bitmap_format_dxt5a: case _bitmap_format_dxt5a_alpha: case _bitmap_format_dxt5a_mono:
+    case _bitmap_format_dxt5a: case _bitmap_format_dxt5a_alpha_only: case _bitmap_format_dxt5a_monochrome_only:
         bitmap_xenon_swap32(element, 2); break;
     case _bitmap_format_dxn_mono_alpha: bitmap_xenon_swap32(element, 4); break;
     default: break; // byte texels (a8, y8, ay8, v8u8, q8w8v8u8) and formats the decoder does not read
@@ -223,7 +223,7 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
             result.green=(float)value[1]*(1.0f/127.0f);
             result.red=(float)value[0]*(1.0f/127.0f); break;
         }
-        case _bitmap_format_rgbfp32: {
+        case _bitmap_format_SOFTWARE_rgbfp32: {
             const float *value=(const float *)pixel;
             result.red=value[0]; result.green=value[1]; result.blue=value[2]; break;
         }
@@ -240,8 +240,8 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
         case _bitmap_format_dxt3:
         case _bitmap_format_dxt5:
         case _bitmap_format_dxt5a:
-        case _bitmap_format_dxt5a_alpha:
-        case _bitmap_format_dxt5a_mono:
+        case _bitmap_format_dxt5a_alpha_only:
+        case _bitmap_format_dxt5a_monochrome_only:
         case _bitmap_format_dxn_mono_alpha: {
             S3TC_COLOR color;
             x&=3; y&=3;
@@ -257,11 +257,11 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
                 color.blue=color.green=color.red=color.alpha=
                     (unsigned char)HaloS3TC::decode_xenon_dxt5a_block_single_pixel(pixel,x,y);
                 break;
-            case _bitmap_format_dxt5a_mono:
+            case _bitmap_format_dxt5a_monochrome_only:
                 color.blue=color.green=color.red=(unsigned char)HaloS3TC::decode_xenon_dxt5a_block_single_pixel(pixel,x,y);
                 color.alpha=255;
                 break;
-            case _bitmap_format_dxt5a_alpha:
+            case _bitmap_format_dxt5a_alpha_only:
                 color.blue=color.green=color.red=0;
                 color.alpha=(unsigned char)HaloS3TC::decode_xenon_dxt5a_block_single_pixel(pixel,x,y);
                 break;

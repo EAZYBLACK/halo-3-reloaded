@@ -456,7 +456,7 @@ extern "C" void user_interface_dispose_from_old_map(void)
   {
     c_font_cache_scope_lock lock;
     g_gui_custom_bitmap_storage_manager.dispose_from_old_map();
-    for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
+    for (long window_index = 0; window_index < k_number_of_render_windows; window_index++) {
       while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
         g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
     }

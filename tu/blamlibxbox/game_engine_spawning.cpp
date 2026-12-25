@@ -206,7 +206,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
         s_object_header *header = object_header_get(object_index);
         s_multiplayer_object_properties *multiplayer =
             (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer_properties.offset);
-        const bool &unbounded = multiplayer->type == _multiplayer_object_type_spawn_point && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
+        const bool &unbounded = multiplayer->type == _player_spawn_location && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
         object_get_origin(object_index, &origin);
         scores[i] = game_engine_calculate_cumulative_spawn_location_weight(&origin, flag, unbounded,
           multiplayer->respawn_weight, multiplayer->respawn_weight_randomness, &collection);
@@ -292,14 +292,14 @@ void game_engine_add_starting_equipment(long unit_index)
   long weapon_definition_indices[2];
   const long &primary_weapon_index = weapons->m_initial_primary_weapon_absolute_index;
   weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(
-    (short)primary_weapon_index, _weapon_set_primary);
+    (short)primary_weapon_index, _unit_weapon_set_primary);
   if (weapons->m_initial_primary_weapon_absolute_index != -1 && weapon_definition_indices[0] == -1)
-    weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _weapon_set_primary);
+    weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _unit_weapon_set_primary);
   const long &secondary_weapon_index = weapons->m_initial_secondary_weapon_absolute_index;
   weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(
-    (short)secondary_weapon_index, _weapon_set_secondary);
+    (short)secondary_weapon_index, _unit_weapon_set_secondary);
   if (weapons->m_initial_secondary_weapon_absolute_index != -1 && weapon_definition_indices[1] == -1)
-    weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _weapon_set_secondary);
+    weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _unit_weapon_set_secondary);
   for (unsigned long index = 0; index < 2; index++)
     game_engine_spawning_add_starting_weapon(unit_index, weapon_definition_indices[index]);
   scenario *map = global_scenario;

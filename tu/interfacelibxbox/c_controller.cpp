@@ -322,7 +322,7 @@ unsigned __int64 c_controller_interface::get_hash_bits(long)
 e_controller_index controller_get_first_signed_in_controller()
 {
     e_controller_index index;
-    for (index = first_controller(); index != _controller_none; index = next_controller(index))
+    for (index = first_controller(); index != k_no_controller; index = next_controller(index))
     {
         if (controller_get(index)->is_signed_in_to_machine())
             break;
@@ -335,7 +335,7 @@ e_controller_index controller_get_first_signed_in_controller()
 extern "C" e_controller_index controller_get_first_non_guest_signed_in_controller()
 {
     e_controller_index index;
-    for (index = first_controller(); index != _controller_none; index = next_controller(index))
+    for (index = first_controller(); index != k_no_controller; index = next_controller(index))
     {
         c_controller_interface *controller = controller_get(index);
         if (controller->is_signed_in_to_machine() && !controller->is_guest())
@@ -382,7 +382,7 @@ void c_controller_interface::set_as_unsigned_in_user(bool activate)
         generate_random_display_name();
     else
         memset(record->m_display_name, 0, sizeof(record->m_display_name));
-    m_state_flags.set(_controller_state_temporary_bit, activate);
+    m_state_flags.set(_temporary_bit, activate);
 }
 
 
@@ -424,7 +424,7 @@ static __forceinline void content_catalogue_controller_sign_in(e_controller_inde
 void c_controller_interface::sign_in_controller(const s_player_identifier *player_identifier, bool is_temporary)
 {
     network_session_interface_add_local_user(controller_interface_get_or_create_user_index(this), player_identifier);
-    m_state_flags.set(_controller_state_temporary_bit, is_temporary);
+    m_state_flags.set(_temporary_bit, is_temporary);
     e_controller_index controller_index = get_controller_index();
     user_interface_controller_update_network_properties(controller_index);
     this->m_hash_bits = 0;
@@ -456,11 +456,11 @@ void c_controller_interface::sign_out_controller(bool)
     profile->m_next_settings_read_retry_time_milliseconds = 0;
     profile->initialize_to_default_settings();
     ((c_content_catalogue *)&g_content_catalogue_globals.user_catalogues[controller_index])->dispose();
-    m_state_flags.set(_controller_state_storage_device_selected, false);
+    m_state_flags.set(_storage_device_selection_performed_bit, false);
     user_interface_controller_reset(controller_index);
     memset(&this->m_hash_bits, 0, sizeof(this->m_hash_bits));
     controller_reset_achievements();
-    m_state_flags.set(_controller_state_storage_device_selected, false);
+    m_state_flags.set(_storage_device_selection_performed_bit, false);
     ++g_saved_game_personal_storage_generation;
 }
 
@@ -551,7 +551,7 @@ extern "C" void main_menu_screen_widget_compute_active_players(void *unused, s_p
     {
         c_controller_interface *controller = controller_get((e_controller_index)index);
         bool valid = controller->is_signed_in_to_machine() ||
-                     controller->m_state_flags.test(_controller_state_temporary_bit);
+                     controller->m_state_flags.test(_temporary_bit);
         if (valid)
             (controller)->get_player_identifier(&active_players[index]);
         else
@@ -582,11 +582,11 @@ extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_shar
 extern "C" unsigned long get_unlocked_primary_skulls()
 {
     unsigned long result = 0;
-    for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))
+    for (e_controller_index index = first_controller(); index != k_no_controller; index = next_controller(index))
     {
         c_controller_interface *controller = controller_get(index);
         bool valid = controller->is_signed_in_to_machine() ||
-                     controller->m_state_flags.test(_controller_state_temporary_bit);
+                     controller->m_state_flags.test(_temporary_bit);
         if (valid)
             result |= controller->m_player_profile.m_campaign.awarded_primary_skull_bitvector;
     }
@@ -597,11 +597,11 @@ extern "C" unsigned long get_unlocked_primary_skulls()
 extern "C" unsigned long get_unlocked_secondary_skulls()
 {
     unsigned long result = 0;
-    for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))
+    for (e_controller_index index = first_controller(); index != k_no_controller; index = next_controller(index))
     {
         c_controller_interface *controller = controller_get(index);
         bool valid = controller->is_signed_in_to_machine() ||
-                     controller->m_state_flags.test(_controller_state_temporary_bit);
+                     controller->m_state_flags.test(_temporary_bit);
         if (valid)
             result |= controller->m_player_profile.m_campaign.awarded_secondary_skull_bitvector;
     }
@@ -635,7 +635,7 @@ extern "C" void controllers_process_messages()
             case c_xenon_message::_signed_in_users_changed:
             {
                 long controllers = ((const c_xenon_message *)message)->get_event_value();
-                for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))
+                for (e_controller_index index = first_controller(); index != k_no_controller; index = next_controller(index))
                 {
                     if (((1 << index) & controllers) != 0)
                         controller_get(index)->is_signed_in_to_machine();
@@ -650,7 +650,7 @@ extern "C" void controllers_process_messages()
             {
                 long controllers = ((const c_xenon_message *)message)->get_event_value();
                 unsigned char *enumeration_pending = c_controller_achievement_storage().pending_enumerations;
-                for (e_controller_index index = first_controller(); index != _controller_none; index = next_controller(index))
+                for (e_controller_index index = first_controller(); index != k_no_controller; index = next_controller(index))
                 {
                     if (((1 << index) & controllers) != 0)
                     {
@@ -688,7 +688,7 @@ void c_player_marketplace::update()
     }
     else if (m_state == _marketplace_state_none)
         --x_active_count;
-    if (m_purchase_task.get_task_state() == _overlapped_task_state_success)
+    if (m_purchase_task.get_task_state() == _overlapped_task_state_succeeded)
     {
         if (m_purchase_task.m_purchase_result == 0)
             g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_bought_subscription_wait_for_download, 0, 0, m_purchase_task.m_controller_index, false, true);
@@ -756,7 +756,7 @@ void c_controller_interface::update_controller_properties()
     c_flags<e_controller_state_flags, short, 13> *flags = &this->m_state_flags;
     c_controller_interface *record = (c_controller_interface *)this;
     e_controller_index controller_index = get_controller_index();
-    bool was_attached = flags->test(_controller_state_attached);
+    bool was_attached = flags->test(_attached_bit);
     bool has_gamepad = input_has_gamepad((short)controller_index);
     bool online_signed_in = online_has_signed_in_user(controller_index);
     bool session_signed_in = (get_user_index() >= 0 && get_user_index() < 4)
@@ -773,7 +773,7 @@ void c_controller_interface::update_controller_properties()
     bool presence = false;
     bool presence_friends_only = false;
 
-    if (online_signed_in || flags->test(_controller_state_temporary_bit))
+    if (online_signed_in || flags->test(_temporary_bit))
     {
         bool sign_in_required = !session_signed_in;
         unsigned __int64 current_identifier = 0;
@@ -796,18 +796,18 @@ void c_controller_interface::update_controller_properties()
         if (sign_in_required || current_identifier != player_identifier)
         {
             ((c_content_catalogue *)&g_content_catalogue_globals.user_catalogues[controller_index])->dispose();
-            flags->set(_controller_state_storage_device_selected, false);
+            flags->set(_storage_device_selection_performed_bit, false);
             if (session_signed_in)
                 sign_out_controller(true);
             memset(&managed_user_globals.users[controller_index], 0, sizeof(managed_user_globals.users[controller_index]));
-            if (!flags->test(_controller_state_temporary_bit))
+            if (!flags->test(_temporary_bit))
             {
                 (get_player_profile_interface())->mark_for_update_from_storage();
                 gamer_achievements_begin_retrieval(controller_index);
             }
-            sign_in_controller((const s_player_identifier *)&player_identifier, flags->test(_controller_state_temporary_bit));
+            sign_in_controller((const s_player_identifier *)&player_identifier, flags->test(_temporary_bit));
         }
-        if (!flags->test(_controller_state_temporary_bit))
+        if (!flags->test(_temporary_bit))
         {
             memset(record->m_display_name, 0, sizeof(record->m_display_name));
             const wchar_t *name = online_user_get_name(controller_index);
@@ -838,14 +838,14 @@ void c_controller_interface::update_controller_properties()
             else if ((long)XUserCheckPrivilege(controller_index, XPRIVILEGE_PRESENCE_FRIENDS_ONLY, &privilege_result) == ERROR_SUCCESS && privilege_result)
                 presence_friends_only = true;
         }
-        flags->set(_controller_state_has_voice_bit, voice_device_connected);
-        flags->set(_controller_state_online_communications_allowed_everyone_bit, communications);
-        flags->set(_controller_state_online_communications_allowed_friends_only_bit, communications_friends_only);
-        flags->set(_controller_state_online_profile_viewing_allowed_everyone_bit, profile_viewing);
-        flags->set(_controller_state_online_profile_viewing_allowed_friends_only_bit, profile_viewing_friends_only);
-        flags->set(_controller_state_online_content_purchase_allowed_bit, purchase_content);
-        flags->set(_controller_state_online_presence_allowed_everyone_bit, presence);
-        flags->set(_controller_state_online_presence_allowed_friends_only_bit, presence_friends_only);
+        flags->set(_has_voice_bit, voice_device_connected);
+        flags->set(_online_communications_allowed_everyone_bit, communications);
+        flags->set(_online_communications_allowed_friends_only_bit, communications_friends_only);
+        flags->set(_online_profile_viewing_allowed_everyone_bit, profile_viewing);
+        flags->set(_online_profile_viewing_allowed_friends_only_bit, profile_viewing_friends_only);
+        flags->set(_online_content_purchase_allowed_bit, purchase_content);
+        flags->set(_online_presence_allowed_everyone_bit, presence);
+        flags->set(_online_presence_allowed_friends_only_bit, presence_friends_only);
         record->m_time_controller_signed_out = 0;
     }
     else if (session_signed_in)
@@ -864,7 +864,7 @@ void c_controller_interface::update_controller_properties()
         }
     }
 
-    flags->set(_controller_state_attached, has_gamepad);
+    flags->set(_attached_bit, has_gamepad);
     if (has_gamepad != was_attached)
     {
         if (has_gamepad)

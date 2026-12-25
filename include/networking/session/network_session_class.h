@@ -9,7 +9,7 @@
 // _network_session_class_offline, _network_session_class_xbox_live and k_network_session_class_count.
 enum e_network_session_class
 {
-    _network_session_class_none = -1,                   // no March name; c_network_session stores it when it resets (network_session.cpp)
+    k_network_session_class_none = -1,                   // no March name; c_network_session stores it when it resets (network_session.cpp)
     _network_session_class_offline = 0,
     _network_session_class_system_link,
     _network_session_class_xbox_live,

@@ -3,8 +3,8 @@
 
 enum e_session_network_message
 {
-    _session_network_message_guide_opened = 0,
-    _session_network_message_guide_closed = 1,
+    _network_message_network_interface_guide_opened = 0,
+    _network_message_network_interface_guide_closed = 1,
     _network_message_network_interface_connected = 2,
     _network_message_network_interface_connection_lost = 3,
     _network_message_connected_to_live = 4,

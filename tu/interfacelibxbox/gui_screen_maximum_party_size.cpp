@@ -66,7 +66,7 @@ void c_gui_screen_maximum_party_size::update_availability()
     if (list == 0)
         return;
     c_gui_data *data = list->get_data();
-    c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
+    c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
     if (item == 0)
         return;
     do {
@@ -119,7 +119,7 @@ bool c_gui_screen_maximum_party_size::handle_controller_input_message(const c_co
     bool handled = 0;
     if (event_type == 13 && component == 0) {
         c_gui_widget *focused = get_focused_widget();
-        c_gui_widget *item = focused && focused->get_type() == _gui_list_item_widget ? focused : 0;
+        c_gui_widget *item = focused && focused->get_type() == _gui_list_item ? focused : 0;
         c_gui_list_widget *list = item ? gui_widget_get_parent_list(item) : 0;
         c_gui_data *data = list ? list->get_data() : 0;
         if (list && data) {
@@ -135,7 +135,7 @@ bool c_gui_screen_maximum_party_size::handle_controller_input_message(const c_co
                         if (value > 0 && value <= 16)
                             network_squad_session_set_maximum_player_count(value);
                     }
-                    transition_out_with_transition_type(0, _screen_transition_normal);
+                    transition_out_with_transition_type(0, _screen_transition_type_normal);
                 }
             }
         }

@@ -291,7 +291,7 @@ bool c_ctf_engine::initialize_for_new_map() const
 {
     game_options *options = &tls_game_globals()->options;
     const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
-    variant->get_active_variant()->can_be_cast_to(_game_engine_ctf, (const void **)&ctf_variant);
+    variant->get_active_variant()->can_be_cast_to(_game_engine_type_ctf, (const void **)&ctf_variant);
 
     s_ctf_globals *globals = ctf_globals_get();
     if (globals != 0)
@@ -601,7 +601,7 @@ bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *object_trac
         bool at_home = (ctf_globals_get()->flag_weapon_flags[identifier] & 1) == 0;
         if (!game_engine_ctf_is_predicted()) {
             if (carried)
-                game_results_insert_carry_event(object_tracker->owner_player_index, _game_results_event_carry_type_ctf, object_tracker->multiplayer_weapon_identifier);
+                game_results_insert_carry_event(object_tracker->owner_player_index, _game_results_event_carry_type_flag, object_tracker->multiplayer_weapon_identifier);
             if (carried || at_home) {
                 if ((word)ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) != 0xffff) {
                     ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) = -1;
@@ -1564,7 +1564,7 @@ void c_ctf_engine::player_killed_player(long killing_player_index, long killing_
                 game_results_statistic_increment(killer_absolute_index,
                     (e_game_team)((player_datum *)tls_player_data()->data)[killer_absolute_index].configuration.host.team_index,
                     _game_results_statistic_ctf_flag_carrier_kills, 1);
-                if (get_type() == _game_engine_ctf) {
+                if (get_type() == _game_engine_type_ctf) {
                     int time_message_data = 0;
                     ::game_engine_award_medal(52, killer_absolute_index, killing_player_index, victim_index,
                         (int *)(&time_message_data));
@@ -1572,7 +1572,7 @@ void c_ctf_engine::player_killed_player(long killing_player_index, long killing_
             }
         }
         if (game_engine_get_carried_multiplayer_weapon_index(killing_player_index, 1) != -1) {
-            if (get_type() == _game_engine_ctf) {
+            if (get_type() == _game_engine_type_ctf) {
                 int time_message_data = 0;
                 ::game_engine_award_medal(53, (unsigned short)killing_player_index, killing_player_index,
                     victim_index, (int *)(&time_message_data));

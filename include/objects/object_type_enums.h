@@ -18,7 +18,7 @@ enum e_object_type {
     _object_type_creature = 11,
     _object_type_giant = 12,
     _object_type_effect_scenery = 13,
-    k_object_type_count = 14
+    k_object_types_count = 14
 };
 
 #endif // OBJECTS_OBJECT_TYPE_ENUMS_H

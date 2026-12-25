@@ -237,7 +237,7 @@ extern "C" void game_time_update_paused_flags(void)
             game_time_set_paused(0, pause_reasons[controller_index]);
         }
         controller_index = next_controller(controller_index);
-    } while (controller_index != _controller_none);
+    } while (controller_index != k_no_controller);
 
     if (g_message_globals.m_xbox_guide_active) {
         if (can_pause && !game_time_pause_reason_test(7))

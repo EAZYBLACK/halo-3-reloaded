@@ -20,23 +20,23 @@ public:
     void update_projectiles();
     __forceinline bool can_teleport_players() const
     {
-        return !get_multiplayer_properties()->teleporter_passability.test(_multiplayer_object_boundary_passability_disallow_players);
+        return !get_multiplayer_properties()->teleporter_passability.test(_teleporter_disallow_players_bit);
     }
     __forceinline bool can_teleport_light_land_vehicles() const
     {
-        return get_multiplayer_properties()->teleporter_passability.test(_multiplayer_object_boundary_passability_light_land_vehicles);
+        return get_multiplayer_properties()->teleporter_passability.test(_teleporter_allow_light_land_vehicles_bit);
     }
     __forceinline bool can_teleport_heavy_land_vehicles() const
     {
-        return get_multiplayer_properties()->teleporter_passability.test(_multiplayer_object_boundary_passability_heavy_land_vehicles);
+        return get_multiplayer_properties()->teleporter_passability.test(_teleporter_allow_heavy_land_vehicles_bit);
     }
     __forceinline bool can_teleport_flying_vehicles() const
     {
-        return get_multiplayer_properties()->teleporter_passability.test(_multiplayer_object_boundary_passability_flying_vehicles);
+        return get_multiplayer_properties()->teleporter_passability.test(_teleporter_allow_flying_vehicles_bit);
     }
     __forceinline bool can_teleport_projectiles() const
     {
-        return get_multiplayer_properties()->teleporter_passability.test(_multiplayer_object_boundary_passability_projectiles);
+        return get_multiplayer_properties()->teleporter_passability.test(_teleporter_allow_projectiles_bit);
     }
 };
 

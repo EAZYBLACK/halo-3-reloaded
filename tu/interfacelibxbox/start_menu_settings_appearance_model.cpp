@@ -271,7 +271,7 @@ void c_start_menu_settings_appearance_model::initialize()
 void c_start_menu_settings_appearance_model::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
-    c_gui_widget *widget = get_child_widget(_gui_text_widget, _start_menu_string_part_count);
+    c_gui_widget *widget = get_child_widget(_gui_text, _start_menu_string_part_count);
     update_model_widget(false);
     if (widget)
     {
@@ -289,12 +289,12 @@ void c_start_menu_settings_appearance_model::update_render_state(unsigned long c
     e_controller_index controller_index = get_any_responding_controller();
     long color = controller_get(controller_index)->m_player_profile.m_appearance.primary_change_color;
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
+    c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color);
     while (child != 0)
     {
         if (child->m_name == _start_menu_string_base_color)
             tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap);
     }
 }
 
@@ -304,8 +304,8 @@ void c_start_menu_settings_appearance_model::update_model_widget(bool force_upda
     s_player_appearance appearance;
     if (get_current_model_selection_area_and_item_index((c_gui_screen_widget *)this, &area, &item))
     {
-        c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget);
-        c_gui_widget *model = group ? gui_widget_get_first_child_widget_by_type(group, _gui_model_widget) : 0;
+        c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group);
+        c_gui_widget *model = group ? gui_widget_get_first_child_widget_by_type(group, _gui_model) : 0;
         c_gui_data *data = find_data(area, 0);
         if (model && data)
         {
@@ -396,7 +396,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
     if (event_type == _event_type_button_press && component == 0)
     {
         c_gui_widget *focused = get_focused_widget();
-        c_gui_widget *item = focused && focused->get_type() == _gui_list_item_widget ? focused : 0;
+        c_gui_widget *item = focused && focused->get_type() == _gui_list_item ? focused : 0;
         c_gui_list_widget *list = item ? gui_widget_get_parent_list(item) : 0;
         c_gui_data *data = list ? list->get_data() : 0;
         if (list && data)
@@ -435,7 +435,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
                 }
             }
             else
-                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
         }
     }
     if (!handled)
@@ -489,7 +489,7 @@ bool get_model_customization_selection_name(c_gui_screen_widget *screen_widget, 
 bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen_widget, long *area_name, long *current_selection_index)
 {
     bool success = false;
-    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
+    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list, _start_menu_string_sidebar);
     c_gui_widget *focused = screen_widget->get_focused_widget();
     if (list && focused)
     {

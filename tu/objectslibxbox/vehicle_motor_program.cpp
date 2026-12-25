@@ -165,7 +165,7 @@ e_motor_result unit_phase_submit(long unit_index, const c_motor_request *request
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(unit_index);
             c_unit_phase_state *state = (c_unit_phase_state *)((char *)datum + datum->unit.motor_state.offset);
-            if (state->set_program(unit_index, _motor_program_phase)) {
+            if (state->set_program(unit_index, _motor_program_unit_phase)) {
                 state = (c_unit_phase_state *)((char *)datum + datum->unit.motor_state.offset);
                 state->phase_ticks = (short)vehicle_motor_program_seconds_to_ticks(request->m_phase.m_time);
                 state->phase_destination = request->m_phase.destination;

@@ -167,7 +167,7 @@ inline bool c_gui_widget::should_render(bool *add_to_render_list)
     e_gui_widget_type type = m_type;
     bool visible = m_visible;
     if (add_to_render_list)
-        *add_to_render_list = type == _gui_text_widget || type == _gui_bitmap_widget || type == _gui_model_widget;
+        *add_to_render_list = type == _gui_text || type == _gui_bitmap || type == _gui_model;
     return visible;
 }
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
@@ -305,9 +305,9 @@ void c_gui_screen_widget::update(unsigned long current_milliseconds)
     c_gui_widget *widget = this;
     widget->c_gui_widget::update(current_milliseconds);
     e_controller_index driving_controller = widget->get_driving_controller();
-    if (driving_controller != _controller_index_none && driving_controller != k_any_controller &&
+    if (driving_controller != k_no_controller && driving_controller != k_any_controller &&
         !controller_get(driving_controller)->in_use())
-        static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_normal);
+        static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 // @address 0x4a0840 ??0c_gui_widget@@QAA@W4e_gui_widget_type@@@Z
@@ -334,7 +334,7 @@ void c_gui_widget::initialize()
 void c_gui_widget::post_initialize()
 {
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             child->post_initialize();
     }
     m_flags &= ~(1ui64 << 4);
@@ -344,7 +344,7 @@ void c_gui_widget::post_initialize()
 // @address 0x4a0a08 ?dispose@c_gui_widget@@UAAXXZ
 void c_gui_widget::dispose()
 {
-    c_gui_screen_widget *screen = m_type == _gui_screen_widget ? (c_gui_screen_widget *)this : get_parent_screen();
+    c_gui_screen_widget *screen = m_type == _gui_screen ? (c_gui_screen_widget *)this : get_parent_screen();
     if (screen != 0) {
     c_gui_widget *focused = screen->m_suppress_focus ? 0 : screen->m_current_focused_widget;
         if (focused == this) {
@@ -357,7 +357,7 @@ void c_gui_widget::dispose()
         }
     }
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             child->dispose();
     }
 }
@@ -367,7 +367,7 @@ void c_gui_widget::set_visible(bool visible)
 {
     m_visible = visible;
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             child->set_visible(visible);
     }
 }
@@ -390,7 +390,7 @@ void c_gui_widget::set_enabled(bool enabled)
 {
     m_enabled = enabled;
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             child->set_enabled(enabled);
     }
 }
@@ -452,7 +452,7 @@ static __forceinline unsigned long c_gui_widget_count_driving_bits(long value)
 // @address 0x4a0d10 ?get_driving_controller@c_gui_widget@@QBA?AW4e_controller_index@@XZ
 e_controller_index c_gui_widget::get_driving_controller() const
 {
-    e_controller_index result = _controller_index_none;
+    e_controller_index result = k_no_controller;
     long controller_count = c_gui_widget_count_driving_bits(get_controller_mask());
     if (controller_count == 1)
         result = get_any_responding_controller();
@@ -480,7 +480,7 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
     if (source_definition->render_depth_bias != 0)
         dest_definition->render_depth_bias = source_definition->render_depth_bias;
 
-    bool relative_positioning = widget_type != _gui_screen_widget;
+    bool relative_positioning = widget_type != _gui_screen;
     rectangle2d zero_rectangle = {0};
     real_rectangle2d zero_bounds = {0};
     real_rectangle2d bounds = {0};
@@ -703,7 +703,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
         const s_list_item_widget_block *items = (const s_list_item_widget_block *)list_items_block->address;
         // Grid navigation requires complete rows.
         if (count == k_retail_swatch_rows * k_swatch_columns && items[0].core.widget_identifier == _start_menu_string_color_swatch_focus &&
-            get_type() == _gui_list_widget && ((c_gui_list_widget *)this)->m_definition.rows == k_retail_swatch_rows &&
+            get_type() == _gui_list && ((c_gui_list_widget *)this)->m_definition.rows == k_retail_swatch_rows &&
             port_config_extended_colors()) {
             ((c_gui_list_widget *)this)->m_definition.rows++;
             count += k_swatch_columns;
@@ -747,7 +747,7 @@ void c_gui_widget::update(unsigned long current_milliseconds)
     c_gui_widget *child = get_children();
     while (child != 0) {
         c_gui_widget *next = child->get_next();
-        if (child != 0 && child->m_type != _gui_screen_widget)
+        if (child != 0 && child->m_type != _gui_screen)
             child->update(current_milliseconds);
         child = next;
     }
@@ -758,7 +758,7 @@ void c_gui_widget::update_render_state(unsigned long current_milliseconds)
 {
     if (m_visible) {
         for (c_gui_widget *child = get_children(); child; child = child->get_next()) {
-            if (child->m_type != _gui_screen_widget)
+            if (child->m_type != _gui_screen)
                 child->update_render_state(current_milliseconds);
         }
     }
@@ -768,15 +768,15 @@ void c_gui_widget::update_render_state(unsigned long current_milliseconds)
 void c_gui_widget::update_animation(unsigned long current_milliseconds)
 {
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             child->update_animation(current_milliseconds);
     }
     animate(current_milliseconds);
     if (can_be_disposed() && can_all_children_be_disposed()) {
-        if (m_type == _gui_group_widget || m_type == _gui_button_key_widget) {
+        if (m_type == _gui_group || m_type == _gui_button_key) {
             c_gui_group_widget *group = static_cast<c_gui_group_widget *>(this);
             group->m_dispose_as_display_group = true;
-        } else if (m_type == _gui_list_widget) {
+        } else if (m_type == _gui_list) {
             c_gui_list_widget *list = (c_gui_list_widget *)this;
             if (list->m_is_submenu)
                 list->m_is_submenu_needs_disposal = true;
@@ -796,8 +796,8 @@ e_animation_state c_gui_widget::get_ambient_state()
     }
 
     bool selected = within_focus_chain();
-    if (!selected && m_type != _gui_list_widget && list != 0 && (bool)(_rotl(list->m_definition.flags, 26) & 1)) {
-        c_gui_widget *list_item = m_type == _gui_list_item_widget ? this : (c_gui_widget *)gui_widget_get_parent_list_item(this);
+    if (!selected && m_type != _gui_list && list != 0 && (bool)(_rotl(list->m_definition.flags, 26) & 1)) {
+        c_gui_widget *list_item = m_type == _gui_list_item ? this : (c_gui_widget *)gui_widget_get_parent_list_item(this);
         if (list_item != 0) {
             long focused = list->m_focused_item_index;
             long scroll = list->m_scroll_position;
@@ -849,12 +849,12 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                 {
                     switch (state_index)
                     {
-                    case _animation_state_transition_from_screen:
-                    case _animation_state_transition_back_from_screen:
-                    case _animation_state_cycle_out_previous_screen:
-                    case _animation_state_cycle_out_next_screen:
-                    case _animation_state_custom_transition_out0:
-                    case _animation_state_custom_transition_out1:
+                    case _transition_from_screen:
+                    case _transition_back_from_screen:
+                    case _cycle_out_previous_screen:
+                    case _cycle_out_next_screen:
+                    case _custom_screen_transition_out0:
+                    case _custom_screen_transition_out1:
                         finished = false;
                         m_needs_disposal = true;
                         break;
@@ -934,7 +934,7 @@ void c_gui_widget::animate_recursively(unsigned long current_milliseconds)
 {
     animate(current_milliseconds);
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             child->animate_recursively(current_milliseconds);
     }
 }
@@ -998,16 +998,16 @@ extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_dat
 
     if (render) {
         switch (render_data->type) {
-        case _gui_text_widget:
+        case _gui_text:
             user_interface_text_render((const s_user_interface_text_render_data *)render_data, window_bounds);
             break;
-        case _gui_bitmap_widget:
+        case _gui_bitmap:
             render_bitmap(static_cast<const s_gui_bitmap_widget_render_data *>(render_data), window_bounds);
             break;
-        case _gui_model_widget: {
+        case _gui_model: {
             const s_gui_model_widget_render_data *model_render_data = static_cast<const s_gui_model_widget_render_data *>(render_data);
             s_gui_bitmap_widget_render_data bitmap_render_data;
-            bitmap_render_data.type = _gui_bitmap_widget;
+            bitmap_render_data.type = _gui_bitmap;
             bitmap_render_data.projected_bounds = model_render_data->projected_bounds;
             bitmap_render_data.local_controller_index = model_render_data->local_controller_index;
             bitmap_render_data.argb_tint = model_render_data->argb_tint;
@@ -1050,7 +1050,7 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
     for (unsigned int i = 0; i < 4; i++) {
         if ((state_mask & fields[i].match_state_mask) != 0) {
             flags &= ~fields[i].clear_state_mask;
-            if (fields[i].match_state_mask == screen_mask && m_type != _gui_screen_widget && get_parent_screen())
+            if (fields[i].match_state_mask == screen_mask && m_type != _gui_screen && get_parent_screen())
                 *fields[i].timer = get_parent_screen()->get_animated_state()->timer_screen_transition_start;
             else
                 *fields[i].timer = time;
@@ -1059,7 +1059,7 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
     m_animated_state.state_flags = flags | state_mask;
     if (recursive) {
         for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-            if (child->m_type != _gui_screen_widget)
+            if (child->m_type != _gui_screen)
                 child->start_animation_at_time(animation_state, animation_start_time, recursive);
         }
     }
@@ -1092,7 +1092,7 @@ const bool c_gui_widget::can_all_children_be_disposed()
 {
     bool result = true;
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             result = child->can_be_disposed() & result;
     }
     return result;
@@ -1116,11 +1116,11 @@ const s_widget_animation_definition *c_gui_widget::get_widget_animation_definiti
 c_gui_screen_widget *c_gui_widget::get_parent_screen()
 {
     c_gui_widget *widget = get_parent();
-    while (widget != 0 && widget->m_type != _gui_screen_widget)
+    while (widget != 0 && widget->m_type != _gui_screen)
         widget = widget->get_parent();
     if (widget != 0)
-        return widget->m_type == _gui_screen_widget ? (c_gui_screen_widget *)widget : 0;
-    return m_type == _gui_screen_widget ? (c_gui_screen_widget *)this : (c_gui_screen_widget *)widget;
+        return widget->m_type == _gui_screen ? (c_gui_screen_widget *)widget : 0;
+    return m_type == _gui_screen ? (c_gui_screen_widget *)this : (c_gui_screen_widget *)widget;
 }
 
 // @address 0x4a28b0 gui_widget_get_parent_group
@@ -1213,7 +1213,7 @@ real_rectangle2d *c_gui_widget::get_container_current_bounds(real_rectangle2d *u
 {
     get_current_bounds(unanimated_bounds);
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget) {
+        if (child->m_type != _gui_screen) {
             real_rectangle2d child_bounds;
             child->get_container_current_bounds(&child_bounds);
             unanimated_bounds->x0 = unanimated_bounds->x0 <= child_bounds.x0 ? unanimated_bounds->x0 : child_bounds.x0;
@@ -1307,12 +1307,12 @@ bool c_gui_widget::within_focus_chain()
 {
     bool result = false;
     c_gui_widget *screen_widget = this;
-    if (m_type != _gui_screen_widget)
+    if (m_type != _gui_screen)
         screen_widget = get_parent_screen();
     if (screen_widget != 0 && !((c_gui_screen_widget *)screen_widget)->m_suppress_focus) {
         c_gui_widget *focused = ((c_gui_screen_widget *)screen_widget)->m_current_focused_widget;
         if (focused != 0) {
-            if (m_type != _gui_list_item_widget && gui_widget_get_parent_list_item(this) != 0)
+            if (m_type != _gui_list_item && gui_widget_get_parent_list_item(this) != 0)
                 result = gui_widget_leaf_node_of_widget(focused, (c_gui_widget *)gui_widget_get_parent_list_item(this));
             else
                 result = gui_widget_leaf_node_of_widget(focused, this);
@@ -1344,7 +1344,7 @@ c_gui_widget *c_gui_widget::get_deepest_widget_that_can_receive_focus()
 {
     c_gui_widget *result = 0;
     for (c_gui_widget *child = get_children(); child != 0 && result == 0; child = child->get_next()) {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             result = child->get_deepest_widget_that_can_receive_focus();
     }
     if (result == 0 && can_receive_focus())
@@ -1401,7 +1401,7 @@ extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget
 // @address 0x4a3358 gui_widget_get_previous_list_item_widget
 extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items)
 {
-    c_gui_widget *result = gui_widget_get_previous_widget_of_type(widget, _gui_list_item_widget);
+    c_gui_widget *result = gui_widget_get_previous_widget_of_type(widget, _gui_list_item);
     if (result) {
         if (!only_consider_valid_items)
             return result;
@@ -1414,7 +1414,7 @@ extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *
 // @address 0x4a33c8 gui_widget_get_next_list_item_widget
 extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items)
 {
-    c_gui_widget *result = gui_widget_get_next_widget_of_type(widget, _gui_list_item_widget);
+    c_gui_widget *result = gui_widget_get_next_widget_of_type(widget, _gui_list_item);
     if (result) {
         if (!only_consider_valid_items)
             return result;
@@ -1440,7 +1440,7 @@ unsigned long c_gui_widget::get_animation_state_timer(e_animation_state animatio
         return m_animated_state.timer_ambient_start;
     if ((state_mask & (0x3c0000ffui64 << 6)) != 0) {
         c_gui_widget *widget = this;
-        if (m_type != _gui_screen_widget)
+        if (m_type != _gui_screen)
             widget = get_parent_screen();
         return widget->get_animated_state()->timer_screen_transition_start;
     }
@@ -1889,7 +1889,7 @@ extern "C" c_gui_widget *gui_list_widget_try_and_get_child_list_item_widget_by_e
     c_gui_widget *result = 0;
     if (element_handle != -1) {
         for (c_gui_widget *current = gui_widget_get_first_child_widget_by_type(list_widget,
-            _gui_list_item_widget); current; current = gui_widget_get_next_list_item_widget(current, true)) {
+            _gui_list_item); current; current = gui_widget_get_next_list_item_widget(current, true)) {
             if (current->get_element_handle() == element_handle) {
                 result = current;
                 break;
@@ -1946,7 +1946,7 @@ extern "C" void *robust_pointer_resolve_majority_value(void **values)
 // match: 0x5019b8: stores go through a local pointer to m_definition; direct member stores change the base register and scheduling.
 
 // @address 0x5019b8 ??0c_gui_model_widget@@QAA@XZ
-c_gui_model_widget::c_gui_model_widget() : c_gui_widget(_gui_model_widget)
+c_gui_model_widget::c_gui_model_widget() : c_gui_widget(_gui_model)
 {
     s_runtime_model_widget_definition *definition;
     definition = &m_definition;
@@ -1992,7 +1992,7 @@ extern "C" void gui_screen_widget_pre_update(c_gui_screen_widget *p0)
         p0->reconstruct();
         p0->initialize();
         p0->post_initialize();
-        p0->start_animation_at_time(_animation_state_transition_to_screen, 0xffffffffu, true);
+        p0->start_animation_at_time(_transition_to_screen, 0xffffffffu, true);
     }
     if (p0->m_datasource_count > 0)
     {

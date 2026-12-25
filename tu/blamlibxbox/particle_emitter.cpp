@@ -339,7 +339,7 @@ class c_particle_state_list;
 
 // @address 0xb34 k_random_word_normalization
 
-static const real_rgb_color *const global_real_rgb_white = &global_real_argb_colors[_real_argb_white].rgb;
+static const real_rgb_color *const global_real_rgb_white = &global_real_argb_colors[_global_color_white].rgb;
 static const bool debug_effects_lightprobe_sampling = false;
 
 static __forceinline const s_geometry_sample *particle_lightprobe_geometry_sample(long lightprobe_index)
@@ -372,7 +372,7 @@ void c_particle_definition::initialize_particle(const c_particle_state_list *par
     if ((m_appearance_flags & 4) != 0)
         particle->m_physical_rotation = particle_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
     particle->m_initial_color.alpha = 0.0f;
-    particle->m_initial_color.rgb = global_real_argb_colors[_real_argb_white].rgb;
+    particle->m_initial_color.rgb = global_real_argb_colors[_global_color_white].rgb;
     if (get_particle_tint_from_lightmap()) {
         real_argb_color tint = effect_get_lightmap_tint(lightprobe_index);
         particle->m_initial_color.rgb.red *= tint.rgb.red;
@@ -551,7 +551,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
     c_particle_collision_event collision_event;
     if ((bool)((effect_flags >> 6) & 1))
     {
-        collision_event.initialize(&particle->m_position, &particle->m_velocity, &global_identity4x3->up, c_global_material_type::_default);
+        collision_event.initialize(&particle->m_position, &particle->m_velocity, &global_identity4x3->up, c_global_material_type::_base_type_default);
         particle_play_attachments(particle, 0, emitter->m_particle_list_head, &collision_event, particle_states);
     }
 

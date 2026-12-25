@@ -200,7 +200,7 @@ static int bot_discover_teleporters(void)
         int t = (int)mp->type.get();
         if (t != 9 && t != 10 && t != 11)
             continue;
-        if (mp->teleporter_passability.test(_multiplayer_object_boundary_passability_disallow_players))
+        if (mp->teleporter_passability.test(_teleporter_disallow_players_bit))
             continue;
         long handle = ((long)hdr->identifier << 16) | i;
         s_tp_node &n = nodes[count++];

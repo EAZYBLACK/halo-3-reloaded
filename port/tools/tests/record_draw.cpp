@@ -5,7 +5,7 @@
 enum D3DPRIMITIVETYPE { D3DPT_POINTLIST, D3DPT_LINELIST, D3DPT_LINESTRIP,
     D3DPT_TRIANGLELIST, D3DPT_TRIANGLEFAN, D3DPT_TRIANGLESTRIP, D3DPT_QUADLIST, D3DPT_FORCE_DWORD };
 enum { D3DRS_ALPHABLENDENABLE, D3DRS_CULLMODE, D3DRS_COLORWRITEENABLE,
-       _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default };
+       _vertex_type_screen, _transfer_vertex_none, _entry_point_default };
 struct c_rasterizer_index_buffer {
     enum e_primitive_type { point, list=3, _primitive_type_triangle_strip=5 } kind;
     e_primitive_type get_primitive_type() const { return kind; }
@@ -33,7 +33,7 @@ void *tag_get(int,long) { return &defaults; }
 struct game { struct { long index; } rasterizer_globals_ref; } globals;
 game *global_game_globals=&globals;
 struct c_rasterizer {
-    enum { _alpha_blend_opaque, _stencil_mode_off, _sampler_filter_mode_point };
+    enum { _alpha_blend_opaque, _stencil_mode_off, _sampler_filter_point };
     enum e_surface { _surface_none=-1, target=8 };
     using e_z_buffer_mode=int;
     using e_sampler_address_mode=int;

@@ -59,7 +59,7 @@ static __forceinline void network_channel_send_connection_established(
     message.channel_identifier = identifier;
     message.remote_channel_identifier = remote_identifier;
     if (initial_establishment)
-        network_message_queue_send_message_in_first_fragment(queue, _network_message_type_connect_establish, sizeof(message), &message);
+        network_message_queue_send_message_in_first_fragment(queue, _network_message_connect_establish, sizeof(message), &message);
 }
 }
 
@@ -79,7 +79,7 @@ void c_network_channel::allocate(unsigned long flags, const char *remote_address
     const s_channel_configuration *configuration)
 {
     m_channel_state = _network_channel_state_empty;
-    m_channel_closure_reason = _network_channel_closure_reason_none;
+    m_channel_closure_reason = _network_channel_reason_none;
     memset(&m_channel_closure_address, 0, sizeof(m_channel_closure_address));
     m_channel_flags = 8;
     m_channel_identifier = 0xffffffff;
@@ -161,22 +161,22 @@ void c_network_channel::close(e_network_channel_closure_reason closure_reason)
     {
         unsigned long now = network_channel_time_get();
         PD_ADD(PM_DISCONNECTS, 1);
-        PD_EVENT(PD_DISCONNECT, closure_reason, now - last_activity_time(_network_channel_activity_receive_packet), 0, 0);
+        PD_EVENT(PD_DISCONNECT, closure_reason, now - last_activity_time(_network_channel_activity_receive), 0, 0);
         char text[192];
         csnzprintf(text, sizeof(text),
             "port: simulation channel: close reason=%d id=%lu peer_id=%lu last_receive_ms=%lu network_ms=%lu\n",
             (int)closure_reason, get_identifier(), get_remote_identifier(),
-            now - last_activity_time(_network_channel_activity_receive_packet), now);
+            now - last_activity_time(_network_channel_activity_receive), now);
         port_write_error(text);
     }
 #endif
-    if (connected() && closure_reason != _network_channel_closure_reason_connect_reinitiate)
+    if (connected() && closure_reason != _network_channel_reason_connect_reinitiated)
     {
         s_network_message_connect_closed message;
         message.channel_identifier = get_identifier();
         message.remote_channel_identifier = get_remote_identifier();
         message.closure_reason = closure_reason;
-        m_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_closed, sizeof(message), &message);
+        m_gateway->send_message_directed(&m_remote_address, _network_message_connect_closed, sizeof(message), &message);
     }
     if (m_simulation_interface)
         m_simulation_interface->notify_closed();
@@ -192,7 +192,7 @@ void c_network_channel::deallocate()
 {
     if (!closed())
     {
-        close(_network_channel_closure_reason_channel_deleted);
+        close(_network_channel_reason_channel_deleted);
     }
     if (m_message_queue.allocated())
     {
@@ -263,13 +263,13 @@ static __forceinline long network_channel_time_since(unsigned long time)
 void c_network_channel::check_to_send_connect_packet()
 {
     if (network_channel_time_since(m_first_connect_packet_timestamp) >= m_configuration->connect_request_timeout_msec)
-        close(_network_channel_closure_reason_connect_timeout);
+        close(_network_channel_reason_connect_request_timeout);
     else if (network_channel_time_since(m_next_connect_packet_timestamp) >= 0 && m_sent_connect_packet_count < m_configuration->connect_request_count)
     {
         s_network_message_connect_request message;
         message.requested_channel_flags = m_channel_flags;
         message.channel_identifier = m_channel_identifier;
-        m_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_request, sizeof(message), &message);
+        m_gateway->send_message_directed(&m_remote_address, _network_message_connect_request, sizeof(message), &message);
         m_next_connect_packet_timestamp = network_channel_time_get() + m_configuration->connect_request_interval_msec;
     }
 }
@@ -369,7 +369,7 @@ bool c_network_channel_simulation_gatekeeper::write_to_packet(long, c_bitstream 
 // @address 0x42fe68 ?read_from_packet@c_network_channel_simulation_gatekeeper@@UAA?AW4e_network_read_result@@PAJPAVc_bitstream@@@Z
 e_network_read_result c_network_channel_simulation_gatekeeper::read_from_packet(long *packet_sequence_number, c_bitstream *packet)
 {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     bool simulation_data = packet->read_bool("simulation-data");
     if (simulation_data != m_read_simulation_data_expected)
         result = _network_read_result_premature_stop;
@@ -512,7 +512,7 @@ s_network_message_queue_buffer g_network_message_decode_buffer;
 // @address 0x42f1e0 ?receive_packet@c_network_channel@@QAA_NPAVc_bitstream@@J_N@Z
 bool c_network_channel::receive_packet(c_bitstream *packet, long packet_size_on_wire, bool consistency_check_only)
 {
-    long problem = _network_read_result_success;
+    long problem = _network_read_result_ok;
     long sequence_number = -1;
 #ifdef ITEMS_SHOT_DELIVERY_TRACE_H
     shot_delivery::packet delivery(m_remote_channel_identifier, m_channel_identifier, &sequence_number, !consistency_check_only);
@@ -536,10 +536,10 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long packet_size_on_
     while (iterator_next(&iterator))
     {
         problem = iterator.client->read_from_packet(&sequence_number, packet);
-        if (problem != _network_read_result_success)
+        if (problem != _network_read_result_ok)
             break;
     }
-    if (problem == _network_read_result_success && packet->read_bool("filler-exists"))
+    if (problem == _network_read_result_ok && packet->read_bool("filler-exists"))
     {
         long filler_size = packet->read_integer("filler-size-bits", 14);
         if (filler_size < 1 || filler_size > 0x3000)
@@ -560,21 +560,21 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long packet_size_on_
     {
     case _network_read_result_premature_stop:
         packet->discard_remaining_data();
-    case _network_read_result_success:
+    case _network_read_result_ok:
         packet->finish_reading();
         success = true;
         if (!consistency_check_only)
         {
-            update_activity(_network_channel_activity_receive_packet);
+            update_activity(_network_channel_activity_receive);
             update_packet_delivery();
             m_connection.notify_packet_received(sequence_number);
             e_network_message_type message_type;
             long message_size;
             while (m_message_queue.retrieve_message(&message_type, &message_size, 0x10000, &g_network_message_decode_buffer))
             {
-                if (established() || message_type == _network_message_type_connect_establish)
+                if (established() || message_type == _network_message_connect_establish)
                 {
-                    if (m_channel_state == _network_channel_state_established && message_type != _network_message_type_connect_establish)
+                    if (m_channel_state == _network_channel_state_established && message_type != _network_message_connect_establish)
                         complete_establishment();
                     m_message_handler->handle_channel_message(this, message_type, message_size, &g_network_message_decode_buffer);
                 }
@@ -611,7 +611,7 @@ bool c_network_channel::idle()
         iterator_begin(&iterator, 16);
         while (iterator_next(&iterator))
         {
-            e_network_channel_closure_reason reason = _network_channel_closure_reason_none;
+            e_network_channel_closure_reason reason = _network_channel_reason_none;
             if (iterator.client->connection_lost(&reason))
             {
                 close(reason);
@@ -665,7 +665,7 @@ bool c_network_channel::idle()
             long voice_bytes;
             send_packet(&packet, sequenced, force_fill, voice_data_size, voice_data_size > 0 ? voice_data : 0,
                 &size_on_wire, &game_bytes, &voice_bytes);
-            (this)->update_activity(_network_channel_activity_send_packet);
+            (this)->update_activity(_network_channel_activity_send);
             if (sequenced)
                 (this)->update_activity((static_cast<e_network_channel_activity>(1)));
             if (voice_data_size > 0)

@@ -11,8 +11,8 @@ template<long k_maximum_count> class c_static_flags;
 struct real_orientation;
 
 enum e_interpolation_type {
-    _interpolation_type_linear,
-    _interpolation_type_ease_in_ease_out = 1,   // March get_ratio calls ease_in_ease_out for 1
+    k_linear_interpolation,
+    k_light_ease_in_out_interpolation = 1,   // March get_ratio calls ease_in_ease_out for 1
 };
 
 class c_interpolator_control {

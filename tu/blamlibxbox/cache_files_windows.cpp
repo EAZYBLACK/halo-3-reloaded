@@ -620,7 +620,7 @@ void cache_files_copy_halt(void)
         return;
     __lwsync();
     _InterlockedExchange(&cache_file_copy_globals.copy_abort_signal.value, 1);
-    cache_file_copy_globals.finish_reason = _cache_copy_finish_reason_cancelled;
+    cache_file_copy_globals.finish_reason = _cache_copy_finish_reason_canceled;
     cache_file_copy_globals.copy_state = _cache_copy_state_halt;
 }
 
@@ -672,11 +672,11 @@ enum e_map_file_index cached_map_files_find_free_map(long size, short scenario_t
     long best = -1;
     long first, last;
     switch (scenario_type) {
-    case _scenario_type_shared: first = 1; last = 1; break;
+    case _scenario_type_multiplayer_shared: first = 1; last = 1; break;
     case _scenario_type_single_player_shared: first = 2; last = 2; break;
     case _scenario_type_multiplayer: first = 3; last = 12; break;
-    case _scenario_type_campaign: first = 13; last = 14; break;
-    case _scenario_type_mainmenu: first = 0; last = 0; break;
+    case _scenario_type_solo: first = 13; last = 14; break;
+    case _scenario_type_main_menu: first = 0; last = 0; break;
     // match: 0x205db8: without it the type switch gains cmplwi r11,4 / bgt to a default that spills first and last to the stack
     default: __assume(0);
     }
@@ -739,7 +739,7 @@ extern "C" bool cached_map_file_open(s_cached_map_file *map_file, const char *pa
             return false;
         }
 #endif
-        async_create_file(path, access, _file_open_disposition_open_existing, attributes | 8, _async_category_none,
+        async_create_file(path, access, _open_disposition_open_existing, attributes | 8, _async_category_none,
             _async_priority_blocking_generic,
             (s_file_handle *)&map_file->overlapped_handle, &task);
         while (async_create_file_callback((s_async_task *)&task) != _async_completion_done)
@@ -1756,7 +1756,7 @@ void cache_files_windows_stop_copying()
             async_task_change_priority(load.copy_task_id, _async_priority_blocking_generic);
             internal_async_yield_until_done(&load.copy_task_is_done, simple_yield_function, 0, 0, 0, 0);
         }
-        load.finish_reason = _cache_copy_finish_reason_cancelled;
+        load.finish_reason = _cache_copy_finish_reason_canceled;
         cache_file_copy_do_action();
     }
 }

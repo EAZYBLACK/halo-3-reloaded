@@ -111,7 +111,7 @@ extern "C" void c_gui_bitmap_widget_clip_points_to_bounds(real_point2d *points, 
 
 // @address 0x5000a8 ??0c_gui_bitmap_widget@@QAA@XZ
 c_gui_bitmap_widget::c_gui_bitmap_widget() :
-    c_gui_widget(_gui_bitmap_widget), m_override_sprite_bitmap_index(-1), m_override_sprite_frame(-1), m_override_sprite_sequence(-1), m_definition()
+    c_gui_widget(_gui_bitmap), m_override_sprite_bitmap_index(-1), m_override_sprite_frame(-1), m_override_sprite_sequence(-1), m_definition()
 {
 }
 
@@ -210,7 +210,7 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
             }
             else
             {
-                list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, m_definition.value_override_list);
+                list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, m_definition.value_override_list);
             }
             if (list)
             {
@@ -280,7 +280,7 @@ bool c_gui_bitmap_widget::within_focus_chain()
 void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition *source_definition,
     s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool was_templated)
 {
-    c_gui_widget::add_definition_fields(_gui_bitmap_widget, &source_definition->core, dest_definition, positioning_bounds, was_templated);
+    c_gui_widget::add_definition_fields(_gui_bitmap, &source_definition->core, dest_definition, positioning_bounds, was_templated);
     if (source_definition->bitmap_reference.index != -1 && source_definition->bitmap_reference.index != 0)
         dest_definition->bitmap_reference_index = source_definition->bitmap_reference.index;
     if (source_definition->explicit_shader_reference.index != -1 && source_definition->explicit_shader_reference.index != 0)
@@ -445,7 +445,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     bool inactive = m_name == 0 && m_definition.render_depth_bias == 10 && get_parent_screen() &&
         get_parent_screen()->get_name() == _start_menu_string_start_menu_settings_appearance_colors;
     bool palette = m_name == 0x2606 || inactive;
-    bool ring = get_parent() && get_parent()->get_type() == _gui_list_item_widget &&
+    bool ring = get_parent() && get_parent()->get_type() == _gui_list_item &&
         get_parent()->get_name() == _start_menu_string_color_swatch_focus;
     if ((palette || ring) && port_config_extended_colors()) {
         if (palette)

@@ -10,20 +10,20 @@
 // Selection kinds used by the pregame setup manager and the selected-item datasources.
 enum e_gui_selected_item_type
 {
-    _gui_selected_item_none = -1,
+    _gui_selection_type_none = -1,
     _gui_selection_type_level = 0,
-    _gui_selected_item_difficulty = 1,
-    _gui_selected_item_map = 2,
-    _gui_selected_item_game_variant = 3,
-    _gui_selected_item_hopper = 4,
-    _gui_selected_item_film = 5,
-    _gui_selected_item_screenshot = 6,
+    _gui_selection_type_difficulty = 1,
+    _gui_selection_type_map = 2,
+    _gui_selection_type_game_variant = 3,
+    _gui_selection_type_hopper = 4,
+    _gui_selection_type_film = 5,
+    _gui_selection_type_screenshot = 6,
     _gui_selection_type_network_mode = 7,
 };
 
 enum e_gui_selected_item_location
 {
-    _gui_selected_item_location_none = -1,
+    _gui_stored_item_location_none = -1,
     _gui_stored_item_location_built_in,
     _gui_stored_item_location_saved_game_file,
     _gui_stored_item_location_autosave_queue,

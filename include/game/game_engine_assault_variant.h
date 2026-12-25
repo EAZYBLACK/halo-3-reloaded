@@ -3,9 +3,9 @@
 
 #include "game/game_engine_base_variant.h"
 
-enum e_assault_game_type_settings { _assault_game_type_default = 0 };
-enum e_assault_respawn_settings { _assault_respawn_default = 0 };
-enum e_assault_enemy_bomb_waypoint_settings { _assault_enemy_bomb_waypoint_default = 1 };
+enum e_assault_game_type_settings { _game_type_multi = 0 };
+enum e_assault_respawn_settings { _assault_respawn_disabled = 0 };
+enum e_assault_enemy_bomb_waypoint_settings { _assault_enemy_bomb_waypoint_when_not_carried_by_enemy = 1 };
 struct s_game_engine_assault_variant_definition;
 
 class c_game_engine_assault_variant : public c_game_engine_base_variant
@@ -28,9 +28,9 @@ public:
         if (value >= 0 && value < 3)
             m_game_type = (e_assault_game_type_settings)value;
         else
-            m_game_type = _assault_game_type_default;
+            m_game_type = _game_type_multi;
     }
-    __forceinline void set_respawn(long value) { if (value >= 0 && value < 4) m_respawn = (e_assault_respawn_settings)value; else m_respawn = _assault_respawn_default; }
+    __forceinline void set_respawn(long value) { if (value >= 0 && value < 4) m_respawn = (e_assault_respawn_settings)value; else m_respawn = _assault_respawn_disabled; }
     __forceinline void set_enemy_bomb_waypoint(long value)
     {
         if ((unsigned long)value > 3)

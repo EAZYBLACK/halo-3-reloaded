@@ -47,7 +47,7 @@ struct c_replication_control_view {
     }
 } stream{};
 struct distributed_view { c_replication_control_view &m_control_view; } network{stream};
-enum { _network_message_type_test, k_refresh_identifier };
+enum { _network_message_test, k_refresh_identifier };
 struct s_refresh_message {
     struct { int identifier; bool in_sequence; } header;
     unsigned long long game_instance;
@@ -60,11 +60,11 @@ struct c_simulation_view {
     long requested_entity = -1;
     bool established() const { return connected; }
     bool observer_channel_backlogged(int type) const {
-        assert(type == _network_message_type_test);
+        assert(type == _network_message_test);
         return backlog;
     }
     void send_message(int type, long size, const s_refresh_message *hint, bool) {
-        assert(type == _network_message_type_test && size == sizeof(*hint));
+        assert(type == _network_message_test && size == sizeof(*hint));
         assert(hint->header.identifier == k_refresh_identifier && hint->header.in_sequence);
         assert(hint->game_instance == 51 && hint->generation == 8);
         requested_entity = hint->entity;
@@ -133,7 +133,7 @@ struct actor_datum {
 } actor{};
 int actor_data;
 template<typename T> T *datum_get(int, long index) { assert(index == 6); return &actor; }
-enum { _object_type_biped, _object_type_vehicle, _unit_flag_running_blindly, _unit_possessed_by_recording_bit };
+enum { _object_type_biped, _object_type_vehicle, _unit_running_blindly_bit, _unit_possessed_by_recording_bit };
 enum { _string_id_combat = 1, _string_id_patrol, _string_id_asleep, _string_id_armored,
        _string_id_protected, _string_id_berserk, _string_id_flee, _string_id_flaming, _string_id_stunned };
 struct object_datum {

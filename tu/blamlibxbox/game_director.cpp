@@ -165,7 +165,7 @@ extern "C" void director_player_switch_gui_update(c_director *director)
     if (!screen || screen->m_suppress_focus)
         return;
     c_gui_widget *focused_widget = screen->m_current_focused_widget;
-    if (!focused_widget || focused_widget->get_type() != _gui_list_item_widget)
+    if (!focused_widget || focused_widget->get_type() != _gui_list_item)
         return;
     c_gui_data *datasource = 0;
     for (long index = 0; index < screen->m_datasource_count; index++)

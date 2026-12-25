@@ -19,7 +19,7 @@ void c_start_menu_settings_controls_button::post_initialize()
     c_gui_screen_widget *screen = this;
     unsigned long controller = (long)screen->get_any_responding_controller();
     if (controller <= 3 && controller_get((e_controller_index)controller)->in_use()) {
-        c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
+        c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list, _start_menu_string_sidebar);
         if (list)
             list->set_focused_datasource_element_from_value(
                 _string_id_value, controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset(), false);

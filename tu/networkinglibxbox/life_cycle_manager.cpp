@@ -71,7 +71,7 @@
 #include "networking/logic/network_session_interface_globals.h"
 #include "game/multiplayer_game_hopper.h" // multiplayer_game_hopper_check_required_files
 #include "tag_files/string_ids.h"
-enum e_matchmaking_search_stage { _matchmaking_search_stage_none };
+enum e_matchmaking_search_stage { _matchmaking_search_stage_strict_skill };
 // @address 0xa3cb8 ?current_state_ready_for_state_transition_or_query@c_life_cycle_state_manager@@QBA_NXZ
 // @address 0x3e2e80 ?all_peers_established@c_network_session_membership@@QBA_NXZ
 // @address 0x3f6050 ?get_minimum_player_count@c_hopper_configuration@@QBAJXZ
@@ -442,7 +442,7 @@ void c_life_cycle_state_handler::update_advertised_session(const s_matchmaking_s
 {
     e_controller_index controller_index = user_interface_controller_get_first_xbox_live_signed_in_non_guest();
     if (controller_index == k_no_controller)
-        controller_index = _controller_index0;
+        controller_index = _controller0;
     life_cycle_manager_set_integer_property(controller_index, 30, session_properties->hopper_identifier);
     life_cycle_manager_set_integer_property(controller_index, 31, session_properties->minimum_adjusted_skill_level);
     life_cycle_manager_set_integer_property(controller_index, 32, session_properties->maximum_skill_level);

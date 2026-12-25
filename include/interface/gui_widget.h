@@ -137,19 +137,19 @@ public:
     void create_and_add_child_list_item_widgets(const s_tag_block *list_items_block, long gui_skin_tag_index);
 
     c_gui_widget *get_child_widget(e_gui_widget_type type, long name);
-    __forceinline c_gui_text_widget *get_child_text_widget(long name) { return (c_gui_text_widget *)get_child_widget(_gui_text_widget, name); }
-    __forceinline c_gui_bitmap_widget *get_child_bitmap_widget(long name) { return (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, name); }
-    __forceinline c_gui_group_widget *get_child_group_widget(long name) { return (c_gui_group_widget *)get_child_widget(_gui_group_widget, name); }
+    __forceinline c_gui_text_widget *get_child_text_widget(long name) { return (c_gui_text_widget *)get_child_widget(_gui_text, name); }
+    __forceinline c_gui_bitmap_widget *get_child_bitmap_widget(long name) { return (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, name); }
+    __forceinline c_gui_group_widget *get_child_group_widget(long name) { return (c_gui_group_widget *)get_child_widget(_gui_group, name); }
     __forceinline c_gui_button_key_widget *get_child_button_key_widget(long name)
     {
-        return (c_gui_button_key_widget *)get_child_widget(_gui_button_key_widget, name);
+        return (c_gui_button_key_widget *)get_child_widget(_gui_button_key, name);
     }
-    __forceinline c_gui_list_widget *get_child_list_widget(long name) { return (c_gui_list_widget *)get_child_widget(_gui_list_widget, name); }
+    __forceinline c_gui_list_widget *get_child_list_widget(long name) { return (c_gui_list_widget *)get_child_widget(_gui_list, name); }
     __forceinline c_gui_list_item_widget *get_child_list_item_widget(long name)
     {
-        return (c_gui_list_item_widget *)get_child_widget(_gui_list_item_widget, name);
+        return (c_gui_list_item_widget *)get_child_widget(_gui_list_item, name);
     }
-    __forceinline c_gui_model_widget *get_child_model_widget(long name) { return (c_gui_model_widget *)get_child_widget(_gui_model_widget, name); }
+    __forceinline c_gui_model_widget *get_child_model_widget(long name) { return (c_gui_model_widget *)get_child_widget(_gui_model, name); }
     real_rectangle2d *get_authored_bounds(real_rectangle2d *unanimated_bounds);
     gui_real_rectangle2d *get_unprojected_bounds(gui_real_rectangle2d *unprojected_bounds, bool apply_translation, bool apply_scale, bool apply_rotation);
     const s_widget_animation_definition *get_widget_animation_definition(e_animation_state animation_state);

@@ -1155,7 +1155,7 @@ bool c_simulation_unit_entity_definition::entity_creation_decode(long creation_d
 {
     s_simulation_unit_creation_data *data = (s_simulation_unit_creation_data *)creation_data;
     bool object_valid = object_creation_decode(data, packet, decode_for_network);
-    bool appearance_valid = player_appearance_decode(packet, &data->player_appearance, _player_configuration_encoding_full);
+    bool appearance_valid = player_appearance_decode(packet, &data->player_appearance, _player_configuration_encoding_type_full);
     unsigned char *buffer = (unsigned char *)&data->variant_name;
     unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, 32) << 32;
     unsigned long bytes = 4;
@@ -1182,7 +1182,7 @@ void c_simulation_unit_entity_definition::entity_creation_encode(long creation_d
 {
     const s_simulation_unit_creation_data *data = (const s_simulation_unit_creation_data *)creation_data;
     object_creation_encode(data, packet, encode_for_network);
-    player_appearance_encode(packet, &data->player_appearance, _player_configuration_encoding_full);
+    player_appearance_encode(packet, &data->player_appearance, _player_configuration_encoding_type_full);
     packet->write_raw_data("variant-name", &data->variant_name, 32);
     packet->write_bool("team-valid", data->team_index != -1);
     if (data->team_index != -1)
@@ -2175,9 +2175,9 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
         float maximum = PIN(object->unit.active_camo_maximum, 0.0f, 1.0f);
         float regrowth = PIN(object->unit.active_camo_regrowth, 0.0f, 1.0f);
         float level = PIN(object->unit.active_camouflage_regrowth, 0.0f, 1.0f);
-        if (state->active_camouflage_active != object->unit.m_unit_flags.test(_unit_flag_active_camouflage))
+        if (state->active_camouflage_active != object->unit.m_unit_flags.test(_unit_active_camouflaged_bit))
         {
-            state->active_camouflage_active = object->unit.m_unit_flags.test(_unit_flag_active_camouflage);
+            state->active_camouflage_active = object->unit.m_unit_flags.test(_unit_active_camouflaged_bit);
             active_changed = true;
         }
         if (state->active_camouflage_maximum != maximum)

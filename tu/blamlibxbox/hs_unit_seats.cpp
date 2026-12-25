@@ -57,10 +57,10 @@ long hs_get_unit_seats(long object_index, long hs_unit_seat_designator, e_vehicl
             bool add_seat;
             switch (occupancy_type)
             {
-            case _unit_seat_occupancy_occupied:
+            case _unit_seat_occupied:
                 add_seat = unit_seat_get_occupant(seat->unit_index, seat->seat_index) != NONE;
                 break;
-            case _unit_seat_occupancy_empty:
+            case _unit_seat_empty:
                 add_seat = unit_seat_get_occupant(seat->unit_index, seat->seat_index) == NONE;
                 break;
             default:

@@ -235,7 +235,7 @@ bool ai_unit_seat_disallowed(long actor_index, long unit_index, short seat_index
         if (seat_index >= 0 && seat_index < 64
             && object_header_get(unit_index)->object_type == 1)
             occupant_index = ::unit_seat_get_occupant(unit_index, seat_index);
-        if (!game_is_campaign() || !(unsigned char)game_team_is_enemy(team_index, _game_team_player)) {
+        if (!game_is_campaign() || !(unsigned char)game_team_is_enemy(team_index, _campaign_team_player)) {
             for (short player_index = 0; player_index < 4; ++player_index) {
                 ai_player_state *state = &tls_ai_players()[player_index];
                 if (state->player_index != -1 && state->recent_vehicle_index == unit_index
@@ -308,7 +308,7 @@ void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_ind
             if (movement && actor->unit_index != -1
                 && object_header_get(actor->unit_index)->object_type == 0
                 && (movement->flags & 0x200) != 0)
-                *motor_program = _motor_program_flying;
+                *motor_program = _motor_program_biped_flying;
         }
     }
 }
@@ -321,7 +321,7 @@ void actor_handle_seat_entry(long actor_index, long parent_unit_index, short par
     if (tls_actor_globals()->ai_initialized_for_map
         && object_header_get(parent_unit_index)->object_type == 1) {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-        if (!::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_boarding_seat_bit)) {
+        if (!::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_boarding_bit)) {
             long root_vehicle = ai_get_root_vehicle(parent_unit_index);
             if ((short)ai_vehicle_seat_count(root_vehicle, 0) > 1)
                 actor_dialogue_event(actor_index, 58, root_vehicle, 0);
@@ -605,7 +605,7 @@ bool ai_vehicle_reserve_seat(long actor_index, long vehicle_index, long seat_ind
     if (seat_index >= 0 && seat_index < 64) {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         vehicle_datum *vehicle = (vehicle_datum *)object_header_get(vehicle_index)->datum;
-        bool ally = actor->team_index == _game_team_player || game_team_is_ally((e_game_team)actor->team_index, _game_team_player);
+        bool ally = actor->team_index == _campaign_team_player || game_team_is_ally((e_game_team)actor->team_index, _campaign_team_player);
         long reserved = ::ai_vehicle_get_reservation(vehicle_index, seat_index, (e_game_team)actor->team_index);
         if (reserved != -1) {
             actor_datum *previous = datum_get<actor_datum>(tls_actor_data(), reserved);
@@ -635,7 +635,7 @@ bool ai_vehicle_cancel_reservation(long actor_index)
     short seat_index = (short &)actor->attached_seat_index_unsigned;
     if (seat_index >= 0 && seat_index < 64) {
         vehicle_datum *vehicle = (vehicle_datum *)object_header_get(actor->attached_seat_unit_index)->datum;
-        bool ally = actor->team_index == _game_team_player || game_team_is_ally((e_game_team)actor->team_index, _game_team_player);
+        bool ally = actor->team_index == _campaign_team_player || game_team_is_ally((e_game_team)actor->team_index, _campaign_team_player);
         vehicle->vehicle.reserved_seats[(!ally) * 64 + seat_index] = -1;
         result = true;
     }
@@ -726,7 +726,7 @@ long ai_vehicle_get_reservation(long vehicle_index, long seat_index, enum e_game
     bool ally;
     if (((unsigned int)seat_index) <= 63)
     {
-        ally = ((int)team_index) == _game_team_player || game_team_is_ally((e_game_team)((int)team_index), _game_team_player);
+        ally = ((int)team_index) == _campaign_team_player || game_team_is_ally((e_game_team)((int)team_index), _campaign_team_player);
         vehicle_datum *vehicle = (vehicle_datum *)object_header_get(vehicle_index)->datum;
         result = vehicle->vehicle.reserved_seats[(!ally * 64) + ((unsigned int)seat_index)];
     }
@@ -754,7 +754,7 @@ void ai_vehicle_handle_allegiance_change(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if ((unsigned short)(short &)actor->attached_seat_index_unsigned != 0xffff) {
-        bool ally = actor->team_index == _game_team_player || game_team_is_ally((e_game_team)actor->team_index, _game_team_player);
+        bool ally = actor->team_index == _campaign_team_player || game_team_is_ally((e_game_team)actor->team_index, _campaign_team_player);
         short seat_index = (short &)actor->attached_seat_index_unsigned;
         long unit_index = actor->attached_seat_unit_index;
         vehicle_datum *vehicle = (vehicle_datum *)ai_vehicle_unit_get(unit_index);
@@ -953,7 +953,7 @@ bool actor_handle_seat_attach(long actor_index, long parent_unit_index, short pa
     bool result = false;
     if (tls_actor_globals()->ai_initialized_for_map
         && object_header_get(parent_unit_index)->object_type == 1) {
-        bool is_driver = ::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_driver_bit);
+        bool is_driver = ::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_is_driver_bit);
         long root_vehicle_index = ai_get_root_vehicle(parent_unit_index);
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         vehicle_datum *vehicle = (vehicle_datum *)object_header_get(root_vehicle_index)->datum;
@@ -1111,9 +1111,9 @@ extern "C" void ai_player_handle_seat_entry(long player_index, long parent_unit_
             state->recent_vehicle_index = -1;
             state->recent_seat_index = -1;
         }
-        if (!::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_boarding_seat_bit)
-            && !::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_driver_bit)
-            && !::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_gunner_bit)) {
+        if (!::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_boarding_bit)
+            && !::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_is_driver_bit)
+            && !::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_is_gunner_bit)) {
             c_dialogue_event event(58, datum_get<player_datum>(tls_player_data(), player_index)->unit_index,
                 parent_unit_index, -1, -1, 0);
             ai_dialogue_event(&event);
@@ -1175,7 +1175,7 @@ float ai_unit_get_seat_score(long actor_index, long vehicle_index, short seat_in
             score += 100.0f;
         else if (actor->attached_vehicle_index == ai_get_root_vehicle(vehicle_index) && actor->attachment_status >= 3)
             return 0.0f;
-        if (::actor_get_standing(actor_index) == 3 && unit_seat_test_flag(vehicle_index, seat_index, _unit_seat_leader_bit))
+        if (::actor_get_standing(actor_index) == 3 && unit_seat_test_flag(vehicle_index, seat_index, _unit_seat_leader_preference))
             score += 100.0f;
         if (immediate_value)
             score += 1.0f;
@@ -1186,8 +1186,8 @@ float ai_unit_get_seat_score(long actor_index, long vehicle_index, short seat_in
         if (unit_index != -1)
             scary_weapon = unit_has_scary_weapon(unit_index);
         if (scary_weapon) {
-            bool gunner_seat = (seat->flags >> _unit_seat_gunner_bit) & 1;
-            bool driver_seat = (seat->flags >> _unit_seat_driver_bit) & 1;
+            bool gunner_seat = (seat->flags >> _unit_seat_is_gunner_bit) & 1;
+            bool driver_seat = (seat->flags >> _unit_seat_is_driver_bit) & 1;
             if (!gunner_seat && !driver_seat)
                 score *= 5.0f;
             else

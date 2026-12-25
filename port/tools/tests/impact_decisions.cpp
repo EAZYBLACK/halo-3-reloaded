@@ -152,7 +152,7 @@ auto havok_collision_damage_get_havok_component(int) { return &body; }
 long havok_collision_damage_controlling_rigid_body_index(c_havok_component *) { return 0; }
 using c_global_material_type = int;
 using e_sweetener_size = int;
-constexpr int _effect_type_collision_damage = 1, _action_none = 0;
+constexpr int _material_effect_collision_damage = 1, _action_none = 0;
 void havok_collision_damage_material_effect_new(...) { assert(false); }
 int damage_reporting_info_build(int a,int) { return a; }
 struct s_damage_data {
@@ -166,7 +166,7 @@ struct s_damage_data {
     unsigned flags;
 } captured;
 // The impact path sets flag 8, so the team/difficulty path must stay unused.
-constexpr int TLS_RANDOM_SEED = 0, _game_team_player = 0;
+constexpr int TLS_RANDOM_SEED = 0, _campaign_team_player = 0;
 using e_game_team = int;
 unsigned random_seed_next(int) { assert(false); return 0; }
 void ai_adjust_damage(long,long,s_damage_data *,float *) { assert(false); }
@@ -200,7 +200,7 @@ void object_cause_damage(s_damage_data *d,long id,int,int,int,void *) {
 struct c_motor_request { void setup_stun(int) {} };
 void motor_system_submit(long id,c_motor_request *) { assert(id == 0); ++stuns; }
 
-constexpr int _sweetener_size_large = 2, _unit_seat_boarding_seat_bit = 1;
+constexpr int _large_sweetener = 2, _unit_seat_boarding_bit = 1;
 bool boarding;
 bool unit_seat_test_flag(long, unsigned short, int) { return boarding; }
 enum { PD_IMPULSE, PD_COLLISION };

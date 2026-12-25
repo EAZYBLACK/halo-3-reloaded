@@ -442,7 +442,7 @@ float s_bot_now::task_worth()
         oscore += 1.2f * pursuit_drive;
     if (task.weight >= 3) oscore += 2.5f; // immediate juggle self-regrab!
     // Assault clear-before-arm: when approaching a defended plant site with time on the clock, don't blindly ignore a close defender.
-    if (carried && g_game.engine == _game_engine_assault && task.kind == _bot_task_stand &&
+    if (carried && g_game.engine == _game_engine_type_assault && task.kind == _bot_task_stand &&
         task_dist < 10.0f && best_enemy_unit && best_enemy_dist < 8.0f &&
         (g_world.time_left < 0 || g_world.time_left > 900))
         oscore -= 2.4f;
@@ -458,7 +458,7 @@ bool s_bot_now::job_splits_hunt()
 
 bool s_bot_now::job_posts()
 {
-    return !finish_runup && can_coach && advice.shared && job.role == _dir_watch && g_game.engine == _game_engine_oddball &&
+    return !finish_runup && can_coach && advice.shared && job.role == _dir_watch && g_game.engine == _game_engine_type_oddball &&
         ((task.kind == _bot_task_take && advice.subject < 0 && task_dist > 5.0f) ||
          (task.kind == _bot_task_escort && advice.subject >= 0 && !task.directed));
 }
@@ -466,9 +466,9 @@ bool s_bot_now::job_posts()
 float s_bot_now::job_worth()
 {
     float score = job.role == _dir_sweep ? 4.0f : job.role == _dir_watch ? 5.5f :
-        g_game.engine == _game_engine_slayer ? 5.2f : 6.6f;
+        g_game.engine == _game_engine_type_slayer ? 5.2f : 6.6f;
     // Out of touch with a holder who had settled: where they were is worth a proper look.
-    if (job.role == _dir_check && g_game.engine == _game_engine_oddball && !advice.shared && !best_enemy_unit &&
+    if (job.role == _dir_check && g_game.engine == _game_engine_type_oddball && !advice.shared && !best_enemy_unit &&
         !primary_empty && !retreating && advice.subject >= 0 && advice.subject < 16 &&
         !bot_ab_off(player_absolute_index, _bot_ab_pursuit))
         score += 0.8f * journey_drive(settled, g_obj_players[advice.subject].unit, now_tick, temper.objective, temper.bold);

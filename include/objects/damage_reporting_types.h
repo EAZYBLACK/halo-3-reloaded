@@ -7,14 +7,14 @@ enum e_damage_reporting_type
     _damage_reporting_type_unknown = 0,
 
     // Weapon-streak categories counted by c_game_statborg::record_player_kill.
-    _damage_reporting_type_13 = 13,
+    _damage_reporting_type_shotgun = 13,
     _damage_reporting_type_sniper_rifle = 14,
     _damage_reporting_type_beam_rifle = 15,
     _damage_reporting_type_missile_launcher = 19,
     _damage_reporting_type_rocket_launcher = 20,
     _damage_reporting_type_spartan_laser = 21,
     _damage_reporting_type_flame_thrower = 23,
-    _damage_reporting_type_25 = 25,
+    _damage_reporting_type_energy_blade = 25,
     _damage_reporting_type_firebomb_grenade = 30,
 
     // Vehicle categories (names from g_damage_reporting_type_string_list).
@@ -32,7 +32,7 @@ enum e_damage_reporting_type
     _damage_reporting_type_mantis = 54,
     _damage_reporting_type_mauler = 55,
 
-    _damage_reporting_type_count = 61
+    k_damage_reporting_type_count = 61
 };
 
 #endif // OBJECTS_DAMAGE_REPORTING_TYPES_H

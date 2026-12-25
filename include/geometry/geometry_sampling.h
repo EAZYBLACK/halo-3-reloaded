@@ -68,19 +68,19 @@ struct s_geometry_test_result {
 };
 
 
-enum e_geometry_test_vector_result {
-    _geometry_test_vector_result_sampled = 0,
-    _geometry_test_vector_result_object,
-    _geometry_test_vector_result_structure,
-    _geometry_test_vector_result_instance,
-    _geometry_test_vector_result_none,
+enum e_geometry_test_vector_outcome {
+    _geometry_test_vector_outcome_success = 0,
+    _geometry_test_vector_outcome_hit_object_but_failed,
+    _geometry_test_vector_outcome_hit_bsp_but_failed,
+    _geometry_test_vector_outcome_hit_instance_but_failed,
+    _geometry_test_vector_outcome_hit_nothing,
 };
 
 class c_geometry_sampler {
 public:
     static bool g_bounce_light_only;
     static float g_bounce_light_scale;
-    static e_geometry_test_vector_result geometry_test_vector(const real_point3d &ray_start, const real_vector3d &ray_dir, bool ignore_all_objects,
+    static e_geometry_test_vector_outcome geometry_test_vector(const real_point3d &ray_start, const real_vector3d &ray_dir, bool ignore_all_objects,
         long ignore_object_index, bool ignore_lightmap_samples, bool ignore_instanced_geometry, bool get_render_method_index, s_geometry_test_result &result);
     static bool geometry_test_collision_result(long structure_bsp_index, long collision_object_index, long collision_instanced_geometry_instance_index, long collision_surface_index,
         const real_point3d *collision_point, bool ignore_lightmap_samples, bool get_render_method_index, bool &early_out, s_geometry_test_result &test_result);

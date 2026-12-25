@@ -8,7 +8,7 @@ union real_point3d;
 
 enum e_adjust_for_fov_scale
 {
-    _adjust_for_fov_scale_none,
+    _dont_adjust_for_fov_scale,
     _adjust_for_fov_scale,
 };
 

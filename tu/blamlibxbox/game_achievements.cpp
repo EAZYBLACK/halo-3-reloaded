@@ -96,52 +96,52 @@ bool game_conditions_allow_achievement(long game_options_absolute_player_index, 
             if (difficulty < 0 || difficulty >= k_number_of_campaign_difficulty_levels)
                 difficulty = -1;
             switch (achievement) {
-            case _achievement_landfall:
-            case _achievement_holdout:
-            case _achievement_the_road:
-            case _achievement_assault:
-            case _achievement_cleansing:
-            case _achievement_refuge:
-            case _achievement_last_stand:
-            case _achievement_the_key:
-            case _achievement_return:
-            case _achievement_campaign_complete_normal:
-            case _achievement_campaign_complete_heroic:
-            case _achievement_campaign_complete_legendary:
-            case _achievement_marathon_man:
-            case _achievement_guerilla:
-            case _achievement_demon:
-            case _achievement_cavalier:
-            case _achievement_askar:
-            case _achievement_exterminator:
-            case _achievement_ranger:
-            case _achievement_vanguard:
-            case _achievement_orpheus:
-            case _achievement_reclaimer:
-            case _achievement_vidmaster_annual: // TU2: the Vidmaster Annual (campaign) achievement
+            case _achievement_complete_mission_jungle:
+            case _achievement_complete_mission_base:
+            case _achievement_complete_mission_outskirts:
+            case _achievement_complete_mission_voi:
+            case _achievement_complete_mission_floodvoi:
+            case _achievement_complete_mission_wasteland:
+            case _achievement_complete_mission_citadel:
+            case _achievement_complete_mission_highcharity:
+            case _achievement_complete_mission_halo:
+            case _achievement_complete_campaign_normal:
+            case _achievement_complete_campaign_heroic:
+            case _achievement_complete_campaign_legendary:
+            case _achievement_complete_access_all_terminals:
+            case _achievement_campaign_metagame_guerilla:
+            case _achievement_campaign_metagame_demon:
+            case _achievement_campaign_metagame_cavalier:
+            case _achievement_campaign_metagame_askar:
+            case _achievement_campaign_metagame_exterminator:
+            case _achievement_campaign_metagame_ranger:
+            case _achievement_campaign_metagame_vanguard:
+            case _achievement_campaign_metagame_orpheus:
+            case _achievement_campaign_metagame_reclaimer:
+            case _achievement_dlc_vidmaster_challenge_alpha: // TU2: the Vidmaster Annual (campaign) achievement
                 if (campaign)
                     result = true;
                 break;
-            case _achievement_iron:
-            case _achievement_black_eye:
-            case _achievement_tough_luck:
-            case _achievement_catch:
-            case _achievement_fog:
-            case _achievement_famine:
-            case _achievement_thunderstorm:
-            case _achievement_tilt:
-            case _achievement_mythic:
+            case _achievement_iron_skull:
+            case _achievement_black_eye_skull:
+            case _achievement_tough_luck_skull:
+            case _achievement_catch_skull:
+            case _achievement_fog_skull:
+            case _achievement_famine_skull:
+            case _achievement_thunderstorm_skull:
+            case _achievement_tilt_skull:
+            case _achievement_mythic_skull:
                 if (campaign && difficulty >= _campaign_difficulty_level_normal)
                     result = true;
                 break;
-            case _achievement_two_for_one:
+            case _achievement_extra_crispy:
             case _achievement_triple_kill:
             case _achievement_overkill:
-            case _achievement_killing_frenzy:
-            case _achievement_steppin_razor:
-            case _achievement_mongoose_mowdown:
-            case _achievement_up_close_and_personal:
-            case _achievement_lee_r_wilson_memorial:
+            case _achievement_kill_frenzy:
+            case _achievement_triple_sword_kill:
+            case _achievement_mongoose_splatter:
+            case _achievement_melee_kill_x5:
+            case _achievement_sticky_x5:
                 if (ranked && !teams)
                     result = true;
                 break;
@@ -149,24 +149,24 @@ bool game_conditions_allow_achievement(long game_options_absolute_player_index, 
                 if (ranked && teams)
                     result = true;
                 break;
-            case _achievement_maybe_next_time_buddy:
+            case _achievement_reboard_vehicle:
                 if (matchmaking && !teams)
                     result = true;
                 break;
-            case _achievement_fear_the_pink_mist:
-            case _achievement_headshot_honcho:
+            case _achievement_needler_kill_x5:
+            case _achievement_headshot_kill_x10:
                 if ((ranked && !teams) || campaign)
                     result = true;
                 break;
-            case _achievement_too_close_to_the_sun:
+            case _achievement_laser_or_missile_kill_banshee:
                 if (ranked || campaign)
                     result = true;
                 break;
-            case _achievement_we_re_in_for_some_chop:
+            case _achievement_tripmine_vehicle_kill:
                 if (ranked || campaign)
                     result = true;
                 break;
-            case _achievement_used_car_salesman:
+            case _achievement_full_vehicle_kill:
                 if (ranked || campaign)
                     result = true;
                 break;

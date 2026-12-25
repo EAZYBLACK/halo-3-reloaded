@@ -14,7 +14,7 @@ enum e_network_join_queue_mode
   _network_join_open_to_join_squad,
   _network_join_queue_joins_to_group,
   _network_join_process_queued_group_joins,
-  _network_join_queue_closed_while_in_matchmaking
+  _network_join_queue_closed_while_in_match
 };
 
 #pragma pack(push, 4)

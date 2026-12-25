@@ -193,7 +193,7 @@ bool c_gui_button_key_widget::get_string_by_string_id(long string_identifier, c_
             string_identifier == _main_menu_string_main_menu_online) {
             const auto *screen = get_parent_screen();
             if (screen && screen->m_name == _main_menu_string_main_menu &&
-                wcschr(buffer->get_string(), _ui_character_start_button))
+                wcschr(buffer->get_string(), _unicode_private_font_icon_start_button))
                 buffer->append(L"    \uE101 Guide");
         }
 #endif

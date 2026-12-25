@@ -52,12 +52,12 @@ public:
     char m_base_padding[4];
     short m_score_to_win_round;
     enum e_vip_flags {
-        _vip_variant_single_vip = 0,
+        _vip_single_vip_bit = 0,
         _vip_variant_destination_zones_enabled,
         _vip_variant_end_round_on_vip_death,
-        k_vip_variant_flags
+        k_number_of_vip_flags
     };
-    c_flags_no_init<e_vip_flags, short, k_vip_variant_flags> m_variant_flags;
+    c_flags_no_init<e_vip_flags, short, k_number_of_vip_flags> m_variant_flags;
     signed char m_kill_points;
     signed char m_takedown_points;
     signed char m_kill_as_vip_points;

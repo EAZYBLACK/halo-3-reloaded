@@ -147,7 +147,7 @@ void c_gui_screen_postgame_lobby::initialize_datasource()
 // @address 0x4e3d30 ?update@c_gui_screen_postgame_lobby@@UAAXK@Z
 void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
 {
- c_gui_widget *party_list = this->get_child_widget(_gui_list_widget, _postgame_lobby_string_roster);
+ c_gui_widget *party_list = this->get_child_widget(_gui_list, _postgame_lobby_string_roster);
  if (party_list)
   ((c_gui_roster_list_widget *)party_list)->m_show_party_bar_internal = true;
 
@@ -189,7 +189,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
    show_first = true;
   else
    show_first = false;
-  c_gui_widget *widget = this->get_child_widget(_gui_text_widget, _postgame_lobby_string_party_leader);
+  c_gui_widget *widget = this->get_child_widget(_gui_text, _postgame_lobby_string_party_leader);
   if (widget)
    widget->set_visible(show_first);
 
@@ -198,12 +198,12 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
    show_second = true;
   else
    show_second = false;
-  widget = this->get_child_widget(_gui_bitmap_widget, _postgame_lobby_string_party_leader_underline);
+  widget = this->get_child_widget(_gui_bitmap, _postgame_lobby_string_party_leader_underline);
   if (widget)
    widget->set_visible(show_second);
 
   bool show_timer = m_current_progress.rematch_requested;
-  widget = this->get_child_widget(_gui_group_widget, _postgame_lobby_string_preparing_for_rematch);
+  widget = this->get_child_widget(_gui_group, _postgame_lobby_string_preparing_for_rematch);
   if (widget)
    widget->set_visible(show_timer);
 
@@ -217,7 +217,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   if (count_bits<unsigned long>(m_current_progress.rematch_party_player_mask) >
       count_bits<unsigned long>(m_last_seen_party_up_mask))
   {
-   ::user_interface_play_sound(_ui_sound_party_up, m_definition.sound_override_reference_index);
+   ::user_interface_play_sound(_ui_global_sound_effect_matchmaking_party_up, m_definition.sound_override_reference_index);
    m_last_seen_party_up_mask = m_current_progress.rematch_party_player_mask;
   }
  }
@@ -357,20 +357,20 @@ void c_gui_screen_postgame_lobby::update_status(unsigned short current_hopper, s
 void c_gui_screen_postgame_lobby::update_timer(unsigned long current_milliseconds, unsigned short current_hopper,
     s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress)
 {
- c_gui_widget *timer = this->get_child_widget(_gui_group_widget, _postgame_lobby_string_progress);
+ c_gui_widget *timer = this->get_child_widget(_gui_group, _postgame_lobby_string_progress);
  bool timer_active = m_current_progress.type == 5 && progress->countdown_started && !m_current_progress.rematch_requested;
  long seconds = timer_active ? progress->countdown_timer : 0;
  c_static_wchar_string<1024> text;
  text.print(L"%d", (seconds - 1) > 0 ? (seconds - 1) : 0);
  set_text_widget_string_id(_postgame_lobby_string_timer_next_match,
   timer_active ? _postgame_lobby_string_timer_next_match : _postgame_lobby_string_timer_waiting);
- c_gui_widget *widget = this->get_child_widget(_gui_text_widget, _postgame_lobby_string_timer_next_match);
+ c_gui_widget *widget = this->get_child_widget(_gui_text, _postgame_lobby_string_timer_next_match);
  if (widget)
   widget->set_visible(timer_active);
- widget = this->get_child_widget(_gui_text_widget, _postgame_lobby_string_timer);
+ widget = this->get_child_widget(_gui_text, _postgame_lobby_string_timer);
  if (widget)
   ((c_gui_text_widget *)widget)->set_text(text.m_string);
- widget = this->get_child_widget(_gui_text_widget, _postgame_lobby_string_timer);
+ widget = this->get_child_widget(_gui_text, _postgame_lobby_string_timer);
  if (widget)
   widget->set_visible(timer_active);
  if (timer_active && seconds != m_last_countdown_value)
@@ -393,7 +393,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_millisecond
     remaining = 0;
     maximum = 1;
    }
-   timer->start_animation_at_time(_animation_state_custom0,
+   timer->start_animation_at_time(_custom_animation0,
        (unsigned long)((float)current_milliseconds - (1.0f - (float)remaining / (float)maximum) * 999.0f), true);
    timer->set_visible(true);
   }
@@ -448,7 +448,7 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
       }
      }
     } else {
-     ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
+     ::user_interface_play_sound(_ui_global_sound_effect_failure, this->m_definition.sound_override_reference_index);
     }
    }
   }

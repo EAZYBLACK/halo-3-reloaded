@@ -5,9 +5,9 @@
 #include "cseries/cseries_wrapped.h"
 enum e_unit_definition_flags
 {
-    _unit_definition_has_no_aiming_bit = 10,
-    _unit_definition_simple_creature_bit = 11,
-    _unit_definition_allow_aim_while_opening_or_closing_bit = 29,
+    _unit_has_no_aiming_bit = 10,
+    _unit_simple_creature_bit = 11,
+    _unit_allow_aim_while_opening_or_closing = 29,
     k_unit_definition_flags_count = 29
 };
 #include "tag_files/tag_types.h"

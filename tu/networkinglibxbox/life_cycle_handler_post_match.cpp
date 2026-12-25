@@ -218,7 +218,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_post_match::update
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
     c_network_session *squad = manager->get_active_squad_session();
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     switch (group->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_post_game:
         transition = _life_cycle_state_transition_unchanged;
@@ -235,18 +235,18 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_post_match::update
         break;
     }
     if (transition == _life_cycle_state_transition_unchanged) {
-        transition = _life_cycle_state_transition_none;
+        transition = _life_cycle_state_transition_unhandled;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
             transition = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_idle:
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         case _network_session_mode_matchmaking_start:
             manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -267,9 +267,9 @@ void c_life_cycle_state_handler_post_match::enter(c_life_cycle_state_handler *pr
     m_rematch_squad_host_update_timer = 0;
     m_pre_rematch_squad_peer_count = -1;
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
     if (previous->get_state() == _life_cycle_state_joining)
         m_flags = (unsigned short)(m_flags | 64);
 }
@@ -362,7 +362,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                         if (team_data->host_peer_index != group_membership->local_peer_index()) {
                             if (life_cycle_handler_post_match_flag_test(&m_flags, 2)) {
                                 network_group_session_set_disable_host_election(3);
-                                life_cycle_handler_post_match_set_join_queue_mode(_network_join_queue_closed_while_in_matchmaking);
+                                life_cycle_handler_post_match_set_join_queue_mode(_network_join_queue_closed_while_in_match);
                                 life_cycle_handler_post_match_flag_set(&m_flags, 2, false);
                             }
                         } else {
@@ -603,7 +603,7 @@ bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(
         time_locked = network_time_globals.time_locked;
     }
     if (now - start_time >= g_network_configuration.ready_for_next_match_wait_time_milliseconds && squad_membership->all_peers_established() &&
-        group_membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_match_ready_for_next_match_bit))
+        group_membership->peer_property_flag_test(_peer_property_flag_test_all_peers, _network_session_peer_properties_status_match_ready_for_next_match_bit))
     {
         result = 1;
         if ((_rotl(handler->m_flags, 24) & 1) == 0) {
@@ -731,7 +731,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
         &group_session->get_session_parameters()->m_parameters;
     s_replicated_life_cycle_progress_post_match state;
     get_state_from_progress(&state);
-    if (membership->peer_property_flag_test(_peer_property_flag_test_all, (e_network_session_peer_properties_status_flags)11)) {
+    if (membership->peer_property_flag_test(_peer_property_flag_test_all_peers, (e_network_session_peer_properties_status_flags)11)) {
         if ((_rotl(m_flags, 31) & 1) == 0) {
             unsigned short *flags_ptr = &m_flags;
             m_countdown_seconds_timer = network_time_get();

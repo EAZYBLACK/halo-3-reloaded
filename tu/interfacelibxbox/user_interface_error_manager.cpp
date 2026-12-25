@@ -31,7 +31,7 @@
 #include "game/game_state_accessors.h"
 #include <new>
 
-enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
+enum e_alert_display_mode { _alert_display_mode_popup, _alert_display_mode_toast, _alert_display_mode_in_render_window };
 
 struct s_error_to_display
 {
@@ -383,7 +383,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
         c_gui_screen_widget *topmost_screen = g_window_manager.get_topmost_screen((e_window_index)window_index);
         unsigned char alert_needs_update = (current_screen != topmost_screen) | refresh_required;
         if (current_screen && alert_needs_update)
-            current_screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            current_screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
         if (error && (!current_screen || alert_needs_update))
         {
             c_load_alert_screen_message *message = (c_load_alert_screen_message *)user_interface_malloc_tracked(sizeof(c_load_alert_screen_message), 0, 0);

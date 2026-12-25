@@ -653,7 +653,7 @@ void c_beam_gpu::frame_advance_all(float delta_time)
         c_rasterizer::set_vertex_shader(
             TAG_GET('vtsh', const c_rasterizer_vertex_shader, g_beam_gpu_update_shader.vertex_shader.shader_reference->index),
             (e_vertex_type)g_beam_gpu_update_shader.vertex_shader.vertex_type,
-            _transfer_vector_vertex_none, _entry_point_default);
+            _transfer_vertex_none, _entry_point_default);
         ((s_gpu_constant_table_base *)&g_beam_gpu_update_shader.pixel_shader.constants)->own_constants();
         c_rasterizer::set_pixel_shader(
             TAG_GET('pixl', const c_rasterizer_pixel_shader, g_beam_gpu_update_shader.pixel_shader.shader_reference->index),
@@ -902,7 +902,7 @@ void c_light_volume_gpu::render(const c_light_volume_states *light_volume_states
                 = datum_get<c_light_volume_location>(g_light_volume_location_data, light_volume->m_parent_location_index);
             c_light_volume_system *submit_system = datum_get<c_light_volume_system>(g_light_volume_system_data, submit_location->m_parent_system_index);
             if (::render_method_submit(submit_system->m_definition_index, render_method,
-                    _vertex_type_light_volume, _transfer_vector_vertex_none,
+                    _vertex_type_light_volume, _transfer_vertex_none,
                     _entry_point_default, false))
             {
                 c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_quad_list, 0, count);
@@ -1101,7 +1101,7 @@ void c_beam_gpu::render(const c_beam_states *beam_states) const
         c_render_method_data::m_valid = true;
         if (render_method_submit(beam_gpu_get_system(beam)->m_definition_index,
             render_method, k_number_of_vertex_types,
-            _transfer_vector_vertex_none, _entry_point_default, false))
+            _transfer_vertex_none, _entry_point_default, false))
         {
             if (sides)
             {

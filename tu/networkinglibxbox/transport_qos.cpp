@@ -154,7 +154,7 @@ e_transport_qos_target_status transport_qos_get_target_status(long qos_index, lo
             } else if (target->flags & 16) {
                 result = _transport_qos_target_status_in_progress_partial;
             } else if (target->probes_sent > 0) {
-                result = _transport_qos_target_probing;
+                result = _transport_qos_target_status_in_progress_wait;
             } else {
                 result = _transport_qos_target_status_pending;
             }

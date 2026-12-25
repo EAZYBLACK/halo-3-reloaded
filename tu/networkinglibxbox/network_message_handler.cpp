@@ -144,7 +144,7 @@ void network_message_handler_handle_connect_establish(c_network_channel *incomin
         if (state != _network_channel_state_none && state != _network_channel_state_empty) {
             remote_address = incoming_channel->m_remote_address;
         }
-        incoming_channel->close(_network_channel_closure_reason_connect_reinitiate);
+        incoming_channel->close(_network_channel_reason_connect_reinitiated);
         incoming_channel->open(&remote_address, false, channel_identifier);
     }
     closed = incoming_channel->get_state() <= _network_channel_state_closed;
@@ -227,7 +227,7 @@ void c_network_message_handler::handle_broadcast_search(const transport_address 
             reply.protocol_version = 7;
             reply.search_nonce = message->search_nonce;
             reply.status = status;
-            m_message_gateway->send_message_broadcast(_network_message_type_broadcast_reply, sizeof(reply), &reply);
+            m_message_gateway->send_message_broadcast(_network_message_broadcast_reply, sizeof(reply), &reply);
         }
     }
 }
@@ -239,7 +239,7 @@ void c_network_message_handler::handle_join_abort(const transport_address *incom
         if (session_established && session->is_host()) {
             e_network_join_refuse_reason reason;
             if (session->join_abort(incoming_address, message->join_nonce)) {
-                reason = _network_join_refuse_reason_aborted;
+                reason = _network_join_refuse_reason_abort_successful;
             }
             else {
                 reason = _network_join_refuse_reason_abort_ignored;
@@ -249,7 +249,7 @@ void c_network_message_handler::handle_join_abort(const transport_address *incom
             memset(&refusal, 0, sizeof(refusal));
             refusal.session_id = message->session_id;
             refusal.join_refuse_reason = reason;
-            m_message_gateway->send_message_directed(incoming_address, _network_message_type_join_refuse, sizeof(refusal), &refusal);
+            m_message_gateway->send_message_directed(incoming_address, _network_message_join_refuse, sizeof(refusal), &refusal);
         }
     }
 }
@@ -328,7 +328,7 @@ void c_network_message_handler::handle_parameters_request(
 void c_network_message_handler::handle_election(const transport_address *incoming_address, const s_network_message_election *message)
 {
     c_network_session *session = m_session_manager->get_session(&message->session_id);
-    e_network_election_refuse_reason reason = _network_election_refuse_none;
+    e_network_election_refuse_reason reason = _network_election_refuse_reason_none;
     bool has_alternate = false;
     s_transport_secure_address alternate;
     bool handled = false;
@@ -345,7 +345,7 @@ void c_network_message_handler::handle_election(const transport_address *incomin
         reply.refuse_reason = reason;
         reply.alternate_host_valid = has_alternate;
         if (has_alternate) reply.alternate_host_address = alternate;
-        m_message_gateway->send_message_directed(incoming_address, _network_message_type_election_refuse, sizeof(reply), &reply);
+        m_message_gateway->send_message_directed(incoming_address, _network_message_election_refuse, sizeof(reply), &reply);
     }
 }
 
@@ -378,7 +378,7 @@ void c_network_message_handler::handle_out_of_band_message(
 {
     switch (message_type)
     {
-    case _network_message_type_ping:
+    case _network_message_ping:
     {
         const void *const *message_ref = &message_storage;
         const s_network_message_ping *message = (const s_network_message_ping *)*message_ref;
@@ -387,13 +387,13 @@ void c_network_message_handler::handle_out_of_band_message(
         reply.unique_identifier = id;
         reply.origin_timestamp = message->origin_timestamp;
         reply.qos_response = 2;
-        m_message_gateway->send_message_directed(incoming_address, _network_message_type_pong, sizeof(reply), &reply);
+        m_message_gateway->send_message_directed(incoming_address, _network_message_pong, sizeof(reply), &reply);
         break;
     }
-    case _network_message_type_broadcast_search:
+    case _network_message_broadcast_search:
         handle_broadcast_search(incoming_address, (const s_network_message_broadcast_search *)message_storage);
         break;
-    case _network_message_type_broadcast_reply:
+    case _network_message_broadcast_reply:
     {
         const s_network_message_broadcast_reply *message = (const s_network_message_broadcast_reply *)message_storage;
         if (message->protocol_version == 7)
@@ -404,10 +404,10 @@ void c_network_message_handler::handle_out_of_band_message(
         }
         break;
     }
-    case _network_message_type_connect_request:
+    case _network_message_connect_request:
         m_observer->handle_connect_request(incoming_address, (const s_network_message_connect_request *)message_storage);
         break;
-    case _network_message_type_join_request:
+    case _network_message_join_request:
     {
         const s_network_message_join_request *message = (const s_network_message_join_request *)message_storage;
         if (message->protocol_version == 7)
@@ -420,7 +420,7 @@ void c_network_message_handler::handle_out_of_band_message(
         }
         break;
     }
-    case _network_message_type_peer_connect:
+    case _network_message_peer_connect:
     {
         const s_network_message_peer_connect *message = (const s_network_message_peer_connect *)message_storage;
         if (message->protocol_version == 7)
@@ -431,13 +431,13 @@ void c_network_message_handler::handle_out_of_band_message(
         }
         break;
     }
-    case _network_message_type_join_abort:
+    case _network_message_join_abort:
         handle_join_abort(incoming_address, (const s_network_message_join_abort *)message_storage);
         break;
-    case _network_message_type_join_refuse:
+    case _network_message_join_refuse:
         handle_join_refuse(incoming_address, (const s_network_message_join_refuse *)message_storage);
         break;
-    case _network_message_type_leave_acknowledge:
+    case _network_message_leave_acknowledge:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session && session->leaving_session() && session->m_local_state == 5)
@@ -447,48 +447,48 @@ void c_network_message_handler::handle_out_of_band_message(
         }
         break;
     }
-    case _network_message_type_session_disband:
+    case _network_message_session_disband:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session)
             session->handle_session_disband(incoming_address, (const s_network_message_session_disband *)message_storage);
         break;
     }
-    case _network_message_type_session_boot:
+    case _network_message_session_boot:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session)
             session->handle_session_boot(incoming_address, (const s_network_message_session_boot *)message_storage);
         break;
     }
-    case _network_message_type_election:
+    case _network_message_election:
         handle_election(incoming_address, (const s_network_message_election *)message_storage);
         break;
-    case _network_message_type_election_refuse:
+    case _network_message_election_refuse:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session && session->m_local_state == 10)
             session->handle_election_refuse(incoming_address);
         break;
     }
-    case _network_message_type_time_synchronize:
+    case _network_message_time_synchronize:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session)
             session->handle_time_synchronize(incoming_address, (const s_network_message_time_synchronize *)message_storage);
         break;
     }
-    case _network_message_type_host_reestablish:
+    case _network_message_host_reestablish:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
         if (session)
             session->handle_host_reestablish(incoming_address, (const s_network_message_host_reestablish *)message_storage);
         break;
     }
-    case _network_message_type_leave_session:
+    case _network_message_leave_session:
         handle_leave_session(incoming_address, (const s_network_message_leave_session *)message_storage);
         break;
-    case _network_message_type_connect_refuse:
+    case _network_message_connect_refuse:
     {
         c_network_channel *channel = c_network_link::get_associated_channel(incoming_address);
         const s_network_message_connect_refuse *message = (const s_network_message_connect_refuse *)message_storage;
@@ -501,7 +501,7 @@ void c_network_message_handler::handle_out_of_band_message(
             case 2:
             case 5:
             case 6:
-                channel->close(_network_channel_closure_reason_connect_refused);
+                channel->close(_network_channel_reason_connect_refuse);
                 break;
             case 3:
             case 4:
@@ -514,14 +514,14 @@ void c_network_message_handler::handle_out_of_band_message(
         }
         break;
     }
-    case _network_message_type_connect_establish:
+    case _network_message_connect_establish:
     {
         c_network_channel *channel = c_network_link::get_associated_channel(incoming_address);
         if (channel)
             network_message_handler_handle_connect_establish(channel, (const s_network_message_connect_establish *)message_storage);
         break;
     }
-    case _network_message_type_connect_closed:
+    case _network_message_connect_closed:
     {
         c_network_channel *channel = c_network_link::get_associated_channel(incoming_address);
         const s_network_message_connect_closed *message = (const s_network_message_connect_closed *)message_storage;
@@ -537,7 +537,7 @@ void c_network_message_handler::handle_out_of_band_message(
                 port_write_error(text);
             }
 #endif
-            channel->close(_network_channel_closure_reason_remote_closure);
+            channel->close(_network_channel_reason_remote_closure);
         }
         break;
     }
@@ -552,7 +552,7 @@ void c_network_message_handler::handle_channel_message(
 {
     switch (network_message_type)
     {
-    case _network_message_type_leave_session:
+    case _network_message_leave_session:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -560,7 +560,7 @@ void c_network_message_handler::handle_channel_message(
         handle_leave_session(&remote_address, (const s_network_message_leave_session *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_session_disband:
+    case _network_message_session_disband:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -571,7 +571,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_session_disband(&remote_address, (const s_network_message_session_disband *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_session_boot:
+    case _network_message_session_boot:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -582,7 +582,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_session_boot(&remote_address, (const s_network_message_session_boot *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_host_handoff:
+    case _network_message_host_handoff:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -592,7 +592,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_host_handoff((const s_network_message_host_handoff *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_peer_handoff:
+    case _network_message_peer_handoff:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -607,7 +607,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_peer_handoff(incoming_channel, (const s_network_message_peer_handoff *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_host_transition:
+    case _network_message_host_transition:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -637,7 +637,7 @@ void c_network_message_handler::handle_channel_message(
 #endif
         return;
     }
-    case _network_message_type_host_reestablish:
+    case _network_message_host_reestablish:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -648,7 +648,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_host_reestablish(&remote_address, (const s_network_message_host_reestablish *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_host_decline:
+    case _network_message_host_decline:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -658,7 +658,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_host_decline(incoming_channel, (const s_network_message_host_decline *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_peer_reestablish:
+    case _network_message_peer_reestablish:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -668,7 +668,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_peer_reestablish(incoming_channel, (const s_network_message_peer_reestablish *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_peer_establish:
+    case _network_message_peer_establish:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -681,10 +681,10 @@ void c_network_message_handler::handle_channel_message(
         s_network_message_host_decline response;
         memset(&response, 0, sizeof(response));
         response.session_id = ((const s_network_message_peer_establish *)&g_network_message_decode_buffer)->session_id;
-        incoming_channel->m_message_queue.send_message(_network_message_type_host_decline, sizeof(response), &response);
+        incoming_channel->m_message_queue.send_message(_network_message_host_decline, sizeof(response), &response);
         return;
     }
-    case _network_message_type_election:
+    case _network_message_election:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -692,7 +692,7 @@ void c_network_message_handler::handle_channel_message(
         handle_election(&remote_address, (const s_network_message_election *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_election_refuse:
+    case _network_message_election_refuse:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -703,7 +703,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_election_refuse(&remote_address);
         return;
     }
-    case _network_message_type_membership_update:
+    case _network_message_membership_update:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -713,7 +713,7 @@ void c_network_message_handler::handle_channel_message(
         session->m_session_membership.handle_membership_update((const s_network_message_membership_update *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_peer_properties:
+    case _network_message_peer_properties:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -723,7 +723,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_peer_properties(incoming_channel, (const s_network_message_peer_properties *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_delegate_leadership:
+    case _network_message_delegate_leadership:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -733,7 +733,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_delegate_leadership(incoming_channel, (const s_network_message_delegate_leadership *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_boot_machine:
+    case _network_message_boot_machine:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -743,7 +743,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_boot_machine(incoming_channel, (const s_network_message_boot_machine *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_player_add:
+    case _network_message_player_add:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -753,7 +753,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_player_add(incoming_channel, (const s_network_message_player_add *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_player_refuse:
+    case _network_message_player_refuse:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -763,7 +763,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_player_refuse(incoming_channel, (const s_network_message_player_refuse *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_player_remove:
+    case _network_message_player_remove:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -773,7 +773,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_player_remove(incoming_channel, (const s_network_message_player_remove *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_player_properties:
+    case _network_message_player_properties:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -783,7 +783,7 @@ void c_network_message_handler::handle_channel_message(
         session->handle_player_properties(incoming_channel, (const s_network_message_player_properties *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_parameters_update:
+    case _network_message_parameters_update:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -805,12 +805,12 @@ void c_network_message_handler::handle_channel_message(
         session->handle_disconnection();
         return;
     }
-    case _network_message_type_parameters_request:
+    case _network_message_parameters_request:
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
         handle_parameters_request(incoming_channel, (const s_network_message_parameters_request *)&g_network_message_decode_buffer);
         return;
-    case _network_message_type_view_establishment:
+    case _network_message_view_establishment:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -829,7 +829,7 @@ void c_network_message_handler::handle_channel_message(
                 message->establishment_identifier, -1, gamestate_data);
         return;
     }
-    case _network_message_type_player_acknowledge:
+    case _network_message_player_acknowledge:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -840,7 +840,7 @@ void c_network_message_handler::handle_channel_message(
         view->handle_player_acknowledge(message->player_valid_mask, message->player_in_game_mask, message->player_identifiers);
         return;
     }
-    case _network_message_type_synchronous_update:
+    case _network_message_synchronous_update:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -867,7 +867,7 @@ void c_network_message_handler::handle_channel_message(
             simulation_destroy_update((simulation_update *)&g_network_message_decode_buffer);
         return;
     }
-    case _network_message_type_synchronous_playback_control:
+    case _network_message_synchronous_playback_control:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -882,7 +882,7 @@ void c_network_message_handler::handle_channel_message(
         simulation_world_handle_synchronous_playback_control(world, message->mode, message->received_time, message->update_number);
         return;
     }
-    case _network_message_type_synchronous_actions:
+    case _network_message_synchronous_actions:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -895,7 +895,7 @@ void c_network_message_handler::handle_channel_message(
             *(const unsigned long *)network_message_offset_pointer(&g_network_message_decode_buffer, 476));
         return;
     }
-    case _network_message_type_synchronous_acknowledge:
+    case _network_message_synchronous_acknowledge:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -905,7 +905,7 @@ void c_network_message_handler::handle_channel_message(
         view->m_synchronous_acknowledged_update_number = *(const long *)network_message_offset_pointer(&g_network_message_decode_buffer, 0);
         return;
     }
-    case _network_message_type_distributed_game_results:
+    case _network_message_distributed_game_results:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -931,10 +931,10 @@ void c_network_message_handler::handle_channel_message(
         replicator->m_update_number = update_number + 1;
         return;
     }
-    case _network_message_type_connect_establish:
+    case _network_message_connect_establish:
         network_message_handler_handle_connect_establish(incoming_channel, (const s_network_message_connect_establish *)&g_network_message_decode_buffer);
         return;
-    case _network_message_type_synchronous_gamestate:
+    case _network_message_synchronous_gamestate:
     {
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
@@ -947,7 +947,7 @@ void c_network_message_handler::handle_channel_message(
         view->handle_synchronous_gamestate(message, network_message_offset_pointer(&g_network_message_decode_buffer, 16));
         return;
     }
-    case _network_message_type_synchronous_client_ready:
+    case _network_message_synchronous_client_ready:
     {
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
         if (!view || view->m_view_type != 2 || view->m_synchronous_catchup_buffer_offset == -1)
@@ -955,7 +955,7 @@ void c_network_message_handler::handle_channel_message(
         view->synchronous_catchup_complete();
         return;
     }
-    case _network_message_type_test:
+    case _network_message_test:
 #if !defined(_XBOX) || defined(__clang__)
         if (incoming_channel->get_state() == _network_channel_state_connected)
             simulation_campaign_state_receive(incoming_channel, message_storage_size, &g_network_message_decode_buffer);

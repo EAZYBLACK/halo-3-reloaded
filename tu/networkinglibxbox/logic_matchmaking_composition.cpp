@@ -87,7 +87,7 @@ extern "C" long network_session_matchmaking_composition_build_guest_statistics(
         }
     }
     if (composition_out->guest_count > 0 && !hopper_configuration->m_configuration.guests_allowed)
-        result = _network_session_matchmaking_composition_build_result_guests_not_allowed;
+        result = _network_session_matchmaking_composition_build_result_invalid_guests_not_allowed;
     return result;
 }
 
@@ -204,7 +204,7 @@ extern "C" long network_session_matchmaking_composition_build_local_properties(
         }
     }
     if (!found_local_player)
-        result = _network_session_matchmaking_composition_build_result_no_signed_in_local_players;
+        result = _network_session_matchmaking_composition_build_result_invalid_no_signed_in_player;
     return result;
 }
 
@@ -523,7 +523,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
         if (big_squads_only && composition_out->party_count != composition_out->big_party_count)
             result = _network_session_matchmaking_composition_build_result_invalid_big_party_needs_more_big_parties_before_rabble;
         else if (composition_out->big_party_count > logic_matchmaking_composition_team_count(hopper_configuration))
-            result = _network_session_matchmaking_composition_build_result_big_party_count_exceeds_teams;
+            result = _network_session_matchmaking_composition_build_result_invalid_big_party_count_exceeds_team_count;
         else if (composition_out->big_party_imbalance > logic_matchmaking_composition_big_squad_imbalance(hopper_configuration))
             result = _network_session_matchmaking_composition_build_result_invalid_big_party_imbalance_exceeded;
     }
@@ -597,7 +597,7 @@ static __forceinline bool logic_matchmaking_composition_target_session_valid(
     if (valid)
     {
         valid = hopper_configuration != 0;
-        if (!valid) result = _network_session_matchmaking_composition_build_result_no_hopper;
+        if (!valid) result = _network_session_matchmaking_composition_build_result_session_no_hopper_configuration;
     }
     if (valid)
     {
@@ -606,7 +606,7 @@ static __forceinline bool logic_matchmaking_composition_target_session_valid(
         if (hopper && hopper->hopper_identifier == hopper_configuration->get_hopper_identifier()) hopper_matches = true;
         else hopper_matches = false;
         valid = hopper_matches;
-        if (!valid) result = _network_session_matchmaking_composition_build_result_hopper_mismatch;
+        if (!valid) result = _network_session_matchmaking_composition_build_result_session_hopper_mismatch;
     }
     if (valid)
     {

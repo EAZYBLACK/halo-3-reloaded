@@ -99,7 +99,7 @@ void closed_caption_render()
     shadow.red = 0.0f; shadow.green = 0.0f; shadow.blue = 0.0f;
     draw.set_font((e_font_id)g_closed_caption_globals.font);
     draw.m_justification = (e_text_justification)g_closed_caption_globals.justification;
-    draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, true);
     long height = draw_string_get_line_height(&draw);
     rectangle2d bounds;
     closed_caption_get_bounds(&bounds);

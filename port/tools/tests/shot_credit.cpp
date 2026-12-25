@@ -24,7 +24,7 @@ template<class T> struct c_data_iterator {
     int get_index() { return i; }
     T *get_datum() { return roster+i; }
 };
-enum { _game_engine_infection=1, _game_engine_juggernaut };
+enum { _game_engine_type_infection=1, _game_engine_type_juggernaut };
 struct s_juggernaut_globals { int juggernaut_player_index, juggernaut_delay_ticks; };
 struct s_game_engine_globals {
     short global_shot_id;

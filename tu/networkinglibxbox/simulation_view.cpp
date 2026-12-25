@@ -275,7 +275,7 @@ static __forceinline void simulation_view_observer_channel_release(c_network_obs
 void c_simulation_view::detach_observer_channel()
 {
     if (m_establishment_mode != 0)
-        set_view_establishment(_simulation_view_establishment_none, -1);
+        set_view_establishment(_simulation_view_establishment_mode_none, -1);
     if (!this->is_distributed() && m_synchronous_catchup_buffer_offset != -1)
         simulation_view_synchronous_catchup_terminate(this);
     m_channel->m_simulation_interface = 0;
@@ -346,7 +346,7 @@ extern "C" void simulation_view_send_establishment_message(c_simulation_view *vi
         }
         message.signature_exists = true;
     }
-    view->send_message(_network_message_type_view_establishment, sizeof(message), &message, false);
+    view->send_message(_network_message_view_establishment, sizeof(message), &message, false);
 }
 
 extern "C" void simulation_view_failed_to_join(c_simulation_view *view)
@@ -362,11 +362,11 @@ void c_simulation_view::update()
     if (!is_dead() && this->is_distributed())
     {
         if (simulation_view_entity_has_fatal_error(&m_distributed_view->m_entity_view))
-            kill_view(_simulation_view_reason_entity_replication_error);
+            kill_view(_simulation_view_reason_replication_entity_error);
         else if (simulation_view_event_has_fatal_error(&m_distributed_view->m_event_view))
-            kill_view(_simulation_view_reason_event_replication_error);
+            kill_view(_simulation_view_reason_replication_event_error);
         else if (simulation_view_results_has_fatal_error(&m_distributed_view->m_game_results_replicator))
-            kill_view(_simulation_view_reason_game_results_replication_error);
+            kill_view(_simulation_view_reason_replication_game_results_error);
     }
     if (!is_dead() && this->is_distributed())
         m_distributed_view->m_game_results_replicator.update();
@@ -399,7 +399,7 @@ void c_simulation_view::reopen()
 {
     if (is_dead() || m_establishment_mode < _simulation_view_establishment_mode_established)
         return;
-    m_establishment_mode = _simulation_view_establishment_mode_ready_to_connect;
+    m_establishment_mode = _simulation_view_establishment_mode_connected;
     m_establishment_identifier = -1;
     simulation_view_send_establishment_message(this);
     update_view_activation_state();
@@ -438,7 +438,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
                         {
                             if (!this->is_distributed() && m_synchronous_catchup_buffer_offset != -1)
                                 simulation_view_synchronous_catchup_terminate(this);
-                            m_establishment_mode = _simulation_view_establishment_mode_ready_to_connect;
+                            m_establishment_mode = _simulation_view_establishment_mode_connected;
                             m_establishment_identifier = -1;
                             simulation_view_send_establishment_message(this);
                             this->update_view_activation_state();
@@ -465,7 +465,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
                 else if (establishment_mode >= 2 && m_establishment_identifier == establishment_identifier)
                     set_view_establishment(establishment_mode, establishment_identifier);
 #if !defined(_XBOX) || defined(__clang__)
-                else if (m_establishment_mode >= 2 && establishment_mode == _simulation_view_establishment_mode_ready_to_connect &&
+                else if (m_establishment_mode >= 2 && establishment_mode == _simulation_view_establishment_mode_connected &&
                     simulation_campaign_state_follow_host_reload(this))
                     ;
 #endif
@@ -631,7 +631,7 @@ void c_simulation_view::dispatch_synchronous_actions(unsigned long valid_user_ma
                 memcpy(&message.user_actions[player_index], &user_actions[player_index], sizeof(player_action));
         }
         message.action_test_flags = action_test_flags;
-        send_message(_network_message_type_synchronous_actions, sizeof(message), &message, true);
+        send_message(_network_message_synchronous_actions, sizeof(message), &message, true);
     }
 }
 
@@ -734,8 +734,8 @@ void c_simulation_view::kill_view(e_simulation_view_reason death_reason)
 #if !defined(_XBOX) || defined(__clang__)
         const game_globals_storage *game = tls_game_globals();
         if (game && game->options.game_mode == 1 &&
-            (m_world->m_world_type == _simulation_world_type_synchronous_authority ||
-                m_world->m_world_type == _simulation_world_type_synchronous_client ||
+            (m_world->m_world_type == _simulation_world_type_synchronous_game_authority ||
+                m_world->m_world_type == _simulation_world_type_synchronous_game_client ||
                 m_world->m_world_type == _simulation_world_type_distributed_authority ||
                 m_world->m_world_type == _simulation_world_type_distributed_client))
         {
@@ -747,7 +747,7 @@ void c_simulation_view::kill_view(e_simulation_view_reason death_reason)
             port_write_error(text);
         }
 #endif
-        set_view_establishment(_simulation_view_establishment_none, -1);
+        set_view_establishment(_simulation_view_establishment_mode_none, -1);
         m_death_reason = death_reason;
         if (m_world->m_world_type == 3 && tls_game_globals()->options.game_mode == 1)
         {
@@ -835,7 +835,7 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                         break;
                     }
                 }
-                kill_view(_simulation_view_reason_synchronous_catchup_failed);
+                kill_view(_simulation_view_reason_synchronous_catchup_fail);
             }
             break;
         }
@@ -910,7 +910,7 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
     s_game_state_compressed_buffer *compressor = simulation_view_game_state_get_compressor();
     if (view->established()) {
         if (!compressor->locked) {
-            view->kill_view(_simulation_view_reason_synchronous_catchup_failed);
+            view->kill_view(_simulation_view_reason_synchronous_catchup_fail);
         } else {
             bool complete = false;
             long minimum_space = k_synchronous_client_catchup_maximum_item_size * 3 / 2;
@@ -923,7 +923,7 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                     memset(&message, 0, sizeof(message));
                     message.message_type = _synchronous_gamestate_message_initiate_join;
                     message.next_update_number = view->m_synchronous_catchup_start_update;
-                    view->send_message(_network_message_type_synchronous_gamestate, sizeof(message), &message, false);
+                    view->send_message(_network_message_synchronous_gamestate, sizeof(message), &message, false);
                     view->m_synchronous_catchup_stage = 3;
                     break;
                 }
@@ -939,14 +939,14 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                         message.header.chunk_offset = offset;
                         message.header.chunk_size = count;
                         memcpy(message.data, source, count);
-                        view->send_message(_network_message_type_synchronous_gamestate, message.header.chunk_size + sizeof(message.header), &message, false);
+                        view->send_message(_network_message_synchronous_gamestate, message.header.chunk_size + sizeof(message.header), &message, false);
                         view->m_synchronous_catchup_buffer_offset = count + view->m_synchronous_catchup_buffer_offset;
                     }
                     if (count != k_synchronous_client_catchup_gamestate_block_size) view->m_synchronous_catchup_stage = 4;
                     break;
                 }
                 case 4:
-                    view->send_message(_network_message_type_synchronous_gamestate, sizeof(view->m_checksum_message), &view->m_checksum_message, false);
+                    view->send_message(_network_message_synchronous_gamestate, sizeof(view->m_checksum_message), &view->m_checksum_message, false);
                     complete = true;
                     view->m_synchronous_catchup_stage = 5;
                     break;
@@ -954,7 +954,7 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                     complete = true;
                     break;
                 default:
-                    view->kill_view(_simulation_view_reason_synchronous_catchup_failed);
+                    view->kill_view(_simulation_view_reason_synchronous_catchup_fail);
                     break;
                 }
             }
@@ -1035,10 +1035,10 @@ void c_game_results_replicator::update()
         (m_update_timestamp == -1 || !m_game_results_incremental.finalized && simulation_view_game_results_finalized() ||
             network_time_since(m_update_timestamp) > g_network_configuration.game_results_update_interval_msec))
     {
-        if (!m_view->observer_channel_backlogged(_network_message_type_distributed_game_results))
+        if (!m_view->observer_channel_backlogged(_network_message_distributed_game_results))
             send_game_results_update();
         else
-            m_view->observer_channel_set_waiting_on_backlog(_network_message_type_distributed_game_results);
+            m_view->observer_channel_set_waiting_on_backlog(_network_message_distributed_game_results);
     }
 }
 
@@ -1048,7 +1048,7 @@ extern "C" unsigned char screenshots_file_share_previewer_screen_widget_load_ima
     unsigned char result = false;
     if (chunk && chunk_length >= 16)
     {
-        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap_widget, _string_id_screenshots_preview);
+        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap, _string_id_screenshots_preview);
         const char *data = (const char *)chunk->data;
         if (bitmap && chunk->data_size <= (long)((const char *)chunk - data + chunk_length))
             result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, chunk->data_size, 1);
@@ -1081,12 +1081,12 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 success = false;
                 unsigned long chunk_size = 0;
                 const s_simulation_view_bitmap_header *bitmap = (const s_simulation_view_bitmap_header *)network_blf_buffer_reader_find_chunk(
-                    data, size, 'scnd', 1, _blf_file_authentication_none, &chunk_size);
+                    data, size, 'scnd', 1, _blf_file_authentication_type_none, &chunk_size);
                 if (bitmap)
                     success = screenshots_file_share_previewer_screen_widget_load_image(screen, bitmap, chunk_size);
                 else
                 {
-                    const void *payload = network_blf_buffer_reader_find_chunk(data, size, '_cmp', 1, _blf_file_authentication_none, &chunk_size);
+                    const void *payload = network_blf_buffer_reader_find_chunk(data, size, '_cmp', 1, _blf_file_authentication_type_none, &chunk_size);
                     if (payload && (long)chunk_size <= 0x4d800)
                     {
                         const s_blf_header *header = static_cast<const s_blf_header *>(payload) - 1;
@@ -1106,7 +1106,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 }
                 screen->m_state = 3;
                 if (!success)
-                    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
                 return;
             }
         }
@@ -1172,7 +1172,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
         e_controller_index controller = screen->get_any_responding_controller();
         g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_failed_to_preview_screenshot, 0, 0, controller, false, true);
         screen->m_state = 3;
-        screen->transition_out_with_transition_type(0, _screen_transition_normal);
+        screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 
@@ -1205,7 +1205,7 @@ void c_game_results_replicator::send_game_results_update()
         {
             message.establishment_identifier = m_view->m_establishment_identifier;
             message.update_number = m_update_number;
-            m_view->send_message(_network_message_type_distributed_game_results, sizeof(message), &message, false);
+            m_view->send_message(_network_message_distributed_game_results, sizeof(message), &message, false);
             simulation_view_game_results_get_incremental(&m_game_results_incremental);
             m_update_number++;
         }

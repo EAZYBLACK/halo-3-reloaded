@@ -9,7 +9,7 @@ struct s_game_engine_player_traits;
 
 enum e_damage_resistance_percentage_setting
 {
-    _damage_resistance_percentage_setting_unchanged = 0,
+    _damage_resistance_unchanged = 0,
     _e_damage_resistance_percentage_setting_default = 4,
     _damage_resistance_10_percent = 1,
     _damage_resistance_50_percent = 2,
@@ -25,12 +25,12 @@ enum e_damage_resistance_percentage_setting
 };
 enum e_shield_recharge_rate_percentage_setting
 {
-    _shield_recharge_rate_percentage_setting_unchanged = 0,
+    _shield_recharge_rate_unchanged = 0,
     _e_shield_recharge_rate_percentage_setting_default = 7,
     _shield_recharge_rate_negative_25_percent = 1,
     _shield_recharge_rate_negative_10_percent = 2,
     _shield_recharge_rate_negative_5_percent = 3,
-    _shield_recharge_rate_zero = 4,
+    _shield_recharge_rate_0_percent = 4,
     _shield_recharge_rate_50_percent = 5,
     _shield_recharge_rate_90_percent = 6,
     _shield_recharge_rate_100_percent = 7,
@@ -39,29 +39,29 @@ enum e_shield_recharge_rate_percentage_setting
 };
 enum e_vampirism_percentage_setting
 {
-    _vampirism_percentage_setting_unchanged = 0,
+    _vampirism_unchanged = 0,
     _e_vampirism_percentage_setting_default = 1
 };
 enum e_headshot_immunity_setting
 {
-    _headshot_immunity_setting_unchanged = 0,
+    _headshot_immunity_unchanged = 0,
     _e_headshot_immunity_setting_default = 2
 };
 enum e_shield_multiplier_setting
 {
-    _shield_multiplier_setting_unchanged = 0,
+    _shield_multiplier_unchanged = 0,
     _e_shield_multiplier_setting_default = 2
 };
 enum e_grenade_count_setting
 {
-    _grenade_count_setting_unchanged = 0,
+    _grenade_count_unchanged = 0,
     _e_grenade_count_setting_default = 1
 };
 enum e_damage_modifier_percentage_setting
 {
-    _damage_modifier_percentage_setting_unchanged = 0,
+    _damage_modifier_unchanged = 0,
     _e_damage_modifier_percentage_setting_default = 6,
-    _damage_modifier_zero = 1,
+    _damage_modifier_0_percent = 1,
     _damage_modifier_25_percent = 2,
     _damage_modifier_50_percent = 3,
     _damage_modifier_75_percent = 4,
@@ -75,23 +75,23 @@ enum e_damage_modifier_percentage_setting
 };
 enum e_recharging_grenades_setting
 {
-    _recharging_grenades_setting_unchanged = 0,
+    _recharging_grenades_unchanged = 0,
     _e_recharging_grenades_setting_default = 2
 };
 enum e_infinite_ammo_setting
 {
-    _infinite_ammo_setting_unchanged = 0,
+    _infinite_ammo_unchanged = 0,
     _e_infinite_ammo_setting_default = 1
 };
 enum e_weapon_pickup_setting
 {
-    _weapon_pickup_setting_unchanged = 0,
+    _weapon_pickup_unchanged = 0,
     _weapon_pickup_disallowed = 2,
     _e_weapon_pickup_setting_default = 1
 };
 enum e_player_speed_setting
 {
-    _player_speed_setting_unchanged = 0,
+    _player_speed_unchanged = 0,
     _e_player_speed_setting_default = 5,
     _player_speed_25_percent = 1,
     _player_speed_50_percent = 2,
@@ -105,7 +105,7 @@ enum e_player_speed_setting
 };
 enum e_player_gravity_setting
 {
-    _player_gravity_setting_unchanged = 0,
+    _player_gravity_unchanged = 0,
     _e_player_gravity_setting_default = 3,
     _player_gravity_50_percent = 1,
     _player_gravity_75_percent = 2,
@@ -114,12 +114,12 @@ enum e_player_gravity_setting
 };
 enum e_vehicle_usage_setting
 {
-    _vehicle_usage_setting_unchanged = 0,
+    _vehicle_use_unchanged = 0,
     _e_vehicle_usage_setting_default = 3
 };
 enum e_active_camo_setting
 {
-    _active_camo_setting_unchanged = 0,
+    _active_camo_unchanged = 0,
     _e_active_camo_setting_default = 1,
     _active_camo_poor = 2,
     _active_camo_good = 3,
@@ -127,36 +127,36 @@ enum e_active_camo_setting
 };
 enum e_waypoint_setting
 {
-    _waypoint_setting_unchanged = 0,
+    _waypoint_unchanged = 0,
     _e_waypoint_setting_default = 2,
     _waypoint_allies = 2,
-    _waypoint_everyone = 3
+    _waypoint_all = 3
 };
 enum e_aura_setting {
-    _aura_setting_unchanged = 0,
+    _aura_unchanged = 0,
     _e_aura_setting_default = 1
 };
 enum e_forced_change_color_setting
 {
-    _forced_change_color_setting_unchanged = 0,
+    _forced_change_color_unchanged = 0,
     _e_forced_change_color_setting_default = 1
 };
 enum e_motion_tracker_setting
 {
-    _motion_tracker_setting_unchanged = 0,
+    _motion_tracker_unchanged = 0,
     _e_motion_tracker_setting_default = 3
 };
 enum e_motion_tracker_range_setting
 {
-    _motion_tracker_range_setting_unchanged = 0,
+    _motion_tracker_range_unchanged = 0,
     _e_motion_tracker_range_setting_default = 3,
-    _motion_tracker_range_10_meters = 1,
-    _motion_tracker_range_15_meters = 2,
-    _motion_tracker_range_25_meters = 3,
-    _motion_tracker_range_50_meters = 4,
-    _motion_tracker_range_75_meters = 5,
-    _motion_tracker_range_100_meters = 6,
-    _motion_tracker_range_150_meters = 7
+    _motion_tracker_range_10m = 1,
+    _motion_tracker_range_15m = 2,
+    _motion_tracker_range_25m = 3,
+    _motion_tracker_range_50m = 4,
+    _motion_tracker_range_75m = 5,
+    _motion_tracker_range_100m = 6,
+    _motion_tracker_range_150m = 7
 };
 
 struct s_player_trait_weapons {
@@ -195,23 +195,23 @@ public:
     }
     __forceinline void set_damage_resistance_percentage_setting(long setting, bool force) {
         if ((unsigned long)setting <= 12) { if (setting != 0 || force) m_damage_resistance_percentage_setting = (e_damage_resistance_percentage_setting)setting; }
-        else if (force) m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
+        else if (force) m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
     }
     __forceinline void set_shield_recharge_rate_percentage_setting(long setting, bool force) {
         if ((unsigned long)setting <= 9) { if (setting != 0 || force) m_shield_recharge_rate_percentage_setting = (e_shield_recharge_rate_percentage_setting)setting; }
-        else if (force) m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
+        else if (force) m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
     }
     __forceinline void set_vampirism_percentage_setting(long setting, bool force) {
         if ((unsigned long)setting <= 5) { if (setting != 0 || force) m_vampirism_percentage_setting = (e_vampirism_percentage_setting)setting; }
-        else if (force) m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
+        else if (force) m_vampirism_percentage_setting = _vampirism_unchanged;
     }
     __forceinline void set_headshot_immunity_setting(long setting, bool force) {
         if ((unsigned long)setting <= 2) { if (setting != 0 || force) m_headshot_immunity_setting = (e_headshot_immunity_setting)setting; }
-        else if (force) m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
+        else if (force) m_headshot_immunity_setting = _headshot_immunity_unchanged;
     }
     __forceinline void set_shield_multiplier_setting(long setting, bool force) {
         if ((unsigned long)setting <= 5) { if (setting != 0 || force) m_shield_multiplier_setting = (e_shield_multiplier_setting)setting; }
-        else if (force) m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+        else if (force) m_shield_multiplier_setting = _shield_multiplier_unchanged;
     }
     __forceinline unsigned long get_damage_resistance_percentage_setting() const { return m_damage_resistance_percentage_setting; }
     __forceinline unsigned long get_shield_recharge_rate_percentage_setting() const { return m_shield_recharge_rate_percentage_setting; }
@@ -219,11 +219,11 @@ public:
     __forceinline unsigned long get_headshot_immunity_setting() const { return m_headshot_immunity_setting; }
     __forceinline unsigned long get_shield_multiplier_setting() const { return m_shield_multiplier_setting; }
     __forceinline void clear() {
-        m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-        m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-        m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-        m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-        m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+        m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+        m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+        m_vampirism_percentage_setting = _vampirism_unchanged;
+        m_headshot_immunity_setting = _headshot_immunity_unchanged;
+        m_shield_multiplier_setting = _shield_multiplier_unchanged;
         memset(m_padding, 0, sizeof(m_padding));
     }
 
@@ -270,33 +270,33 @@ public:
         m_weapon_pickup_setting = _e_weapon_pickup_setting_default;
     }
     __forceinline void clear() {
-        m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+        m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
         m_initial_primary_weapon_absolute_index = -2;
         m_initial_secondary_weapon_absolute_index = -2;
-        m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
-        m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-        m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-        m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+        m_initial_grenade_count_setting = _grenade_count_unchanged;
+        m_recharging_grenades_setting = _recharging_grenades_unchanged;
+        m_infinite_ammo_setting = _infinite_ammo_unchanged;
+        m_weapon_pickup_setting = _weapon_pickup_unchanged;
     }
     __forceinline void set_damage_modifier_percentage_setting(long setting, bool force) {
         if ((unsigned long)setting <= 12) { if (setting != 0 || force) m_damage_modifier_percentage_setting = (e_damage_modifier_percentage_setting)setting; }
-        else if (force) m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+        else if (force) m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
     }
     __forceinline void set_initial_grenade_count_setting(long setting, bool force) {
         if ((unsigned long)setting <= 2) { if (setting != 0 || force) m_initial_grenade_count_setting = (e_grenade_count_setting)setting; }
-        else if (force) m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+        else if (force) m_initial_grenade_count_setting = _grenade_count_unchanged;
     }
     __forceinline void set_infinite_ammo_setting(long setting, bool force) {
         if ((unsigned long)setting <= 2) { if (setting != 0 || force) m_infinite_ammo_setting = (e_infinite_ammo_setting)setting; }
-        else if (force) m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
+        else if (force) m_infinite_ammo_setting = _infinite_ammo_unchanged;
     }
     __forceinline void set_recharging_grenades_setting(long setting, bool force) {
         if ((unsigned long)setting <= 2) { if (setting != 0 || force) m_recharging_grenades_setting = (e_recharging_grenades_setting)setting; }
-        else if (force) m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
+        else if (force) m_recharging_grenades_setting = _recharging_grenades_unchanged;
     }
     __forceinline void set_weapon_pickup_allowed_setting(long setting, bool force) {
         if ((unsigned long)setting <= 2) { if (setting != 0 || force) m_weapon_pickup_setting = (e_weapon_pickup_setting)setting; }
-        else if (force) m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+        else if (force) m_weapon_pickup_setting = _weapon_pickup_unchanged;
     }
 
     c_enum<e_grenade_count_setting, short, 0, 3> m_initial_grenade_count_setting;
@@ -323,15 +323,15 @@ public:
     }
     __forceinline void set_speed_setting(long setting, bool force) {
         if ((unsigned long)setting <= 10) { if (setting != 0 || force) m_speed_setting = (e_player_speed_setting)setting; }
-        else if (force) m_speed_setting = _player_speed_setting_unchanged;
+        else if (force) m_speed_setting = _player_speed_unchanged;
     }
     __forceinline void set_gravity_setting(long setting, bool force) {
         if ((unsigned long)setting <= 5) { if (setting != 0 || force) m_gravity_setting = (e_player_gravity_setting)setting; }
-        else if (force) m_gravity_setting = _player_gravity_setting_unchanged;
+        else if (force) m_gravity_setting = _player_gravity_unchanged;
     }
     __forceinline void set_vehicle_usage_setting(long setting, bool force) {
         if ((unsigned long)setting <= 3) { if (setting != 0 || force) m_vehicle_usage_setting = (e_vehicle_usage_setting)setting; }
-        else if (force) m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+        else if (force) m_vehicle_usage_setting = _vehicle_use_unchanged;
     }
     __forceinline void initialize() {
         m_speed_setting = _e_player_speed_setting_default;
@@ -340,9 +340,9 @@ public:
         m_padding = 0;
     }
     __forceinline void clear() {
-        m_speed_setting = _player_speed_setting_unchanged;
-        m_gravity_setting = _player_gravity_setting_unchanged;
-        m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+        m_speed_setting = _player_speed_unchanged;
+        m_gravity_setting = _player_gravity_unchanged;
+        m_vehicle_usage_setting = _vehicle_use_unchanged;
         m_padding = 0;
     }
 
@@ -367,19 +367,19 @@ public:
     __forceinline e_waypoint_setting get_waypoint_setting() const { return m_waypoint_setting; }
     __forceinline void set_active_camo_setting(long setting, bool force) {
         if ((unsigned long)setting <= 4) { if (setting != 0 || force) m_active_camo_setting = (e_active_camo_setting)setting; }
-        else if (force) m_active_camo_setting = _active_camo_setting_unchanged;
+        else if (force) m_active_camo_setting = _active_camo_unchanged;
     }
     __forceinline void set_waypoint_setting(long setting, bool force) {
         if ((unsigned long)setting <= 3) { if (setting != 0 || force) m_waypoint_setting = (e_waypoint_setting)setting; }
-        else if (force) m_waypoint_setting = _waypoint_setting_unchanged;
+        else if (force) m_waypoint_setting = _waypoint_unchanged;
     }
     __forceinline void set_aura_setting(long setting, bool force) {
         if ((unsigned long)setting <= 4) { if (setting != 0 || force) m_aura_setting = (e_aura_setting)setting; }
-        else if (force) m_aura_setting = _aura_setting_unchanged;
+        else if (force) m_aura_setting = _aura_unchanged;
     }
     __forceinline void set_forced_change_color_setting(long setting, bool force) {
         if ((unsigned long)setting <= 13) { if (setting != 0 || force) m_forced_change_color_setting = (e_forced_change_color_setting)setting; }
-        else if (force) m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+        else if (force) m_forced_change_color_setting = _forced_change_color_unchanged;
     }
     __forceinline void initialize() {
         m_active_camo_setting = _e_active_camo_setting_default;
@@ -388,10 +388,10 @@ public:
         m_forced_change_color_setting = _e_forced_change_color_setting_default;
     }
     __forceinline void clear() {
-        m_active_camo_setting = _active_camo_setting_unchanged;
-        m_waypoint_setting = _waypoint_setting_unchanged;
-        m_aura_setting = _aura_setting_unchanged;
-        m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+        m_active_camo_setting = _active_camo_unchanged;
+        m_waypoint_setting = _waypoint_unchanged;
+        m_aura_setting = _aura_unchanged;
+        m_forced_change_color_setting = _forced_change_color_unchanged;
     }
 
     c_enum<e_active_camo_setting, unsigned char, 0, 5> m_active_camo_setting;
@@ -416,16 +416,16 @@ public:
         m_motion_tracker_range_setting = _e_motion_tracker_range_setting_default;
     }
     __forceinline void clear() {
-        m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-        m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+        m_motion_tracker_setting = _motion_tracker_unchanged;
+        m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
     }
     __forceinline void set_motion_tracker_setting(long setting, bool force) {
         if ((unsigned long)setting <= 4) { if (setting != 0 || force) m_motion_tracker_setting = (e_motion_tracker_setting)setting; }
-        else if (force) m_motion_tracker_setting = _motion_tracker_setting_unchanged;
+        else if (force) m_motion_tracker_setting = _motion_tracker_unchanged;
     }
     __forceinline void set_motion_tracker_range_setting(long setting, bool force) {
         if ((unsigned long)setting <= 7) { if (setting != 0 || force) m_motion_tracker_range_setting = (e_motion_tracker_range_setting)setting; }
-        else if (force) m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+        else if (force) m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
     }
 
     c_enum<e_motion_tracker_setting, unsigned short, 0, 5> m_motion_tracker_setting;

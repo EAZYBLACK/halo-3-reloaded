@@ -197,8 +197,8 @@ struct c_global_material_type { long m_index; };
 bool tag_try_and_get_unsafe(long,long i) { return i==0; }
 struct Materials { int material_count; } materials{8}, *global_game_globals=&materials;
 object_datum *simulation_game_projectiles_object_datum(long i) { assert(i==3); return &target; }
-enum { _effect_creation_create_attached_bit, _effect_creation_deterministic_bit, _effect_type_impact,
-       _effect_type_attach, _sweetener_size_small };
+enum { _effect_creation_create_attached_bit, _effect_creation_create_deterministic_bit, _material_effect_impact,
+       _material_effect_attach, _small_sweetener };
 struct s_location {};
 struct s_effect_vector {};
 struct s_effect_creation_data {

@@ -12,7 +12,7 @@ public:
     __forceinline c_online_find_friend_task()
         : c_overlapped_task(0, 0)
     {
-        m_controller_index = _controller_index_none;
+        m_controller_index = k_no_controller;
         m_enumeration_handle = (void *)-1;
         memset(m_friends, 0, sizeof(m_friends));
         m_friend_count = 0;

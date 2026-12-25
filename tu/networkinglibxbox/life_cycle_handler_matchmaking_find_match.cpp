@@ -96,7 +96,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update()
 
 e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_match::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
 
@@ -109,7 +109,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_m
             request[1] = m_seeker.get_total_sessions_contacted_count();
             request[2] = m_seeker.get_total_session_search_count() % 63;
             manager->request_state_change(_life_cycle_state_matchmaking_start, sizeof(request), request);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
         case 7:
@@ -117,7 +117,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_m
             break;
         case 9:
             manager->request_state_change(_life_cycle_state_matchmaking_assemble_match, 0, 0);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -161,9 +161,9 @@ void c_life_cycle_state_handler_matchmaking_find_match::enter(c_life_cycle_state
     m_desperation_start_time = 0;
     memset(&m_session, 0, sizeof(m_session));
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }
 
 

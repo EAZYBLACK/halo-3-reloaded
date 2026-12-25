@@ -23,22 +23,22 @@ public:
     void set(const c_game_engine_juggernaut_variant *variant);
     void set(const s_game_engine_juggernaut_variant_definition *definition);
 
-    __forceinline bool get_allied_against_juggernaut() const { return m_flags.test(_juggernaut_flags_allied_against_juggernaut); }
+    __forceinline bool get_allied_against_juggernaut() const { return m_flags.test(_juggernaut_allied_against_juggernaut_bit); }
     __forceinline void set_allied_against_juggernaut(bool allied_against_juggernaut)
     {
-        m_flags.set(_juggernaut_flags_allied_against_juggernaut, allied_against_juggernaut);
+        m_flags.set(_juggernaut_allied_against_juggernaut_bit, allied_against_juggernaut);
     }
 
-    __forceinline bool get_respawn_on_lone_juggernaut() const { return m_flags.test(_juggernaut_flags_respawn_on_lone_juggernaut); }
+    __forceinline bool get_respawn_on_lone_juggernaut() const { return m_flags.test(_juggernaut_respawn_on_lone_juggernaut_bit); }
     __forceinline void set_respawn_on_lone_juggernaut(bool respawn_on_lone_juggernaut)
     {
-        m_flags.set(_juggernaut_flags_respawn_on_lone_juggernaut, respawn_on_lone_juggernaut);
+        m_flags.set(_juggernaut_respawn_on_lone_juggernaut_bit, respawn_on_lone_juggernaut);
     }
 
-    __forceinline bool get_destination_zones_enabled() const { return m_flags.test(_juggernaut_flags_destination_zones_enabled); }
+    __forceinline bool get_destination_zones_enabled() const { return m_flags.test(_juggernaut_destination_zones_enabled_bit); }
     __forceinline void set_destination_zones_enabled(bool destination_zones_enabled)
     {
-        m_flags.set(_juggernaut_flags_destination_zones_enabled, destination_zones_enabled);
+        m_flags.set(_juggernaut_destination_zones_enabled_bit, destination_zones_enabled);
     }
 
     __forceinline void set_score_to_win_round(short score_to_win_round)

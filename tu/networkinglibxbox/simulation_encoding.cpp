@@ -490,9 +490,9 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
     {
         player_configuration_client_encode(packet,
             (const s_network_game_definitions_client_configuration *)&player_update->player_data.client,
-            _player_configuration_encoding_full);
+            _player_configuration_encoding_type_full);
         player_configuration_host_encode(
-            packet, (const s_player_configuration_from_host *)&player_update->player_data.host, _player_configuration_encoding_full);
+            packet, (const s_player_configuration_from_host *)&player_update->player_data.host, _player_configuration_encoding_type_full);
     }
     if (player_update->update_type == 1)
     {
@@ -541,10 +541,10 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
         {
             result = result &&
                 player_configuration_client_decode(
-                    packet, (s_player_configuration_from_client *)&player_update->player_data.client, _player_configuration_encoding_full);
+                    packet, (s_player_configuration_from_client *)&player_update->player_data.client, _player_configuration_encoding_type_full);
             result = result &&
                 player_configuration_host_decode(
-                    packet, (s_player_configuration_from_host *)&player_update->player_data.host, _player_configuration_encoding_full);
+                    packet, (s_player_configuration_from_host *)&player_update->player_data.host, _player_configuration_encoding_type_full);
         }
         if (player_update->update_type == 1)
         {

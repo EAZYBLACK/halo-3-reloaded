@@ -194,7 +194,7 @@ bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bit
 e_network_read_result c_replication_scheduler::read_from_packet(long *packet_sequence_number, c_bitstream *packet)
 {
     long number_of_requests = 0;
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     s_replication_incoming_request requests[256];
     long client_indices[4];
 
@@ -202,7 +202,7 @@ e_network_read_result c_replication_scheduler::read_from_packet(long *packet_seq
     {
         c_replication_scheduler_client *client = m_clients[client_index];
         client_indices[client_index] = number_of_requests;
-        if (client != 0 && result == _network_read_result_success)
+        if (client != 0 && result == _network_read_result_ok)
         {
             long request_count = 0;
             result = client->read_from_packet(
@@ -216,7 +216,7 @@ e_network_read_result c_replication_scheduler::read_from_packet(long *packet_seq
     }
     client_indices[3] = number_of_requests;
 
-    if (result == _network_read_result_success && !packet->read_only_for_consistency())
+    if (result == _network_read_result_ok && !packet->read_only_for_consistency())
     {
         const long *request_indices = &client_indices[1];
         for (long client_index = 0; client_index < 3; ++client_index, ++request_indices)

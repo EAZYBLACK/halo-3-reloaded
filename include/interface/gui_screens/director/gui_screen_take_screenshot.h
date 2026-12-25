@@ -19,7 +19,7 @@ public:
         m_state(0),
         m_keyboard_task(c_virtual_keyboard_task::get_instance(
             "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp",
-            213, _controller_index_none, 0, 0, 0, 256, 0)),
+            213, k_no_controller, 0, 0, 0, 256, 0)),
         m_save_screenshot_task(NONE)
     {
     }

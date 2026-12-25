@@ -50,7 +50,7 @@ struct biped_datum {
 struct c_biped_ground_state { signed char airborne_ticks, jump_recovery_timer; };
 struct biped_definition { struct { struct { float airborne_reaction_time_scale; } ground; } physics; };
 struct s_character_physics_move_output_datum { unsigned long flags; };
-enum e_motor_program { _motor_program_none = -1, _motor_program_ground, _motor_program_airborne };
+enum e_motor_program { _motor_program_none = -1, _motor_program_biped_ground, _motor_program_biped_airborne };
 enum { _action_none = -1 };
 struct c_motor_request {
     float landing = 0;
@@ -156,16 +156,16 @@ static void check_motor_transitions()
     assert(biped_ground_move(0, &request) == _motor_program_none);
     assert(recent_jump && !air_call);
     state = {5, 5};
-    assert(biped_ground_move(0, &request) == _motor_program_airborne);
+    assert(biped_ground_move(0, &request) == _motor_program_biped_airborne);
     assert(!recent_jump);
     state.airborne_ticks = 0;
     jumped = true;
-    assert(biped_ground_move(0, &request) == _motor_program_airborne);
+    assert(biped_ground_move(0, &request) == _motor_program_biped_airborne);
     jumped = false;
     m_vehicle_friction_point_sound_only = 2;
     assert(biped_ground_move(0, &request) == _motor_program_none);
     assert(landing_calls == 1);
-    assert(biped_airborne_move(0, &request) == _motor_program_ground);
+    assert(biped_airborne_move(0, &request) == _motor_program_biped_ground);
     assert(air_call && request.landing == 7.5f && damage_checks == 0);
     moved = false;
     assert(biped_airborne_move(0, &request) == _motor_program_none);

@@ -117,7 +117,7 @@ e_motor_result biped_perch_attach_submit(long unit_index, const c_motor_request 
     if (result != _motor_failed) {
         biped_datum *unit = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
         c_biped_perch_state *state = (c_biped_perch_state *)((char *)unit + unit->unit.motor_offset);
-        state->motor.set_program(unit_index, _motor_program_perch);
+        state->motor.set_program(unit_index, _motor_program_biped_perch);
     }
     return result;
 }
@@ -157,7 +157,7 @@ bool biped_perch_detach_finished(long unit_index, c_motor_task *task)
     c_biped_perch_state *state = (c_biped_perch_state *)((char *)unit + unit->unit.motor_offset);
     long ground_mode = motor_animation_default_ground_mode(unit_index);
     ::motor_animation_posture_exit_end(unit_index, ground_mode, 226, 226, 12);
-    return state->motor.set_program(unit_index, _motor_program_ground);
+    return state->motor.set_program(unit_index, _motor_program_biped_ground);
 }
 
 e_motor_result biped_perch_detach_submit(long unit_index, const c_motor_request *request)
@@ -195,7 +195,7 @@ e_motor_result biped_perch_submit(long unit_index, const c_motor_request *reques
         {
             biped_datum *biped = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
             c_biped_perch_state *state = (c_biped_perch_state *)((char *)biped + biped->unit.motor_offset);
-            if (state->motor.set_program(unit_index, _motor_program_perch)) {
+            if (state->motor.set_program(unit_index, _motor_program_biped_perch)) {
                 c_biped_perch_state *perch_state = (c_biped_perch_state *)((char *)biped + biped->unit.motor_offset);
                 perch_state->m_perch_state = (char)perch_type;
                 if (immediate) result = _motor_immediate;
@@ -212,7 +212,7 @@ e_motor_result biped_perch_takeoff_submit(long unit_index, const c_motor_request
     if (request->m_takeoff.immediate) {
         biped_datum *perch = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
         c_biped_perch_state *state = (c_biped_perch_state *)((char *)perch + perch->unit.motor_offset);
-        if (state->motor.set_program(unit_index, _motor_program_flying)) {
+        if (state->motor.set_program(unit_index, _motor_program_biped_flying)) {
             result = _motor_immediate;
         }
     } else {
@@ -255,8 +255,8 @@ void biped_update_perch_animation(long object_index, e_animation_state animation
     }
     if (*perch_state == 12) {
         switch (animation_state) {
-        case s_character_physics_update_output_datum::_animation_state_climb_down: *perch_state = 30; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_up: *perch_state = 29; break;
+        case s_character_physics_update_output_datum::_state_climb_down: *perch_state = 30; break;
+        case s_character_physics_update_output_datum::_state_climb_up: *perch_state = 29; break;
         case 1: *perch_state = 12; break;
         }
         if (animation_state != 0) *perch_flag = value;
@@ -357,7 +357,7 @@ e_motor_program biped_bunker_move(long biped_index, c_motor_request *new_program
     if (state->m_evicted) {
         motor_task_interrupt(biped_index, 15, 0);
         if (unit->biped.physics.m_mode == 4) ::motor_animation_posture_exit_end(biped_index, 138, 226, 226, 12);
-        if (biped_perch_motor_program_get(biped_index) == _motor_program_bunker) result = _motor_program_ground;
+        if (biped_perch_motor_program_get(biped_index) == _motor_program_biped_bunker) result = _motor_program_biped_ground;
     }
     return result;
 }
@@ -427,7 +427,7 @@ e_motor_program biped_perch_move(long biped_index, c_motor_request *)
     motor_system_biped_move(biped_index, false, false, false, false, &output);
     if (block->m_evicted) {
         ::motor_animation_posture_exit_end(biped_index, 138, 226, 226, 31);
-        result = _motor_program_airborne;
+        result = _motor_program_biped_airborne;
     }
     return result;
 }

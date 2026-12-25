@@ -36,13 +36,13 @@ extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definiti
                 int code = *element;
                 switch (code)
                 {
-                case _byte_swap_2byte:
+                case _2byte:
                     if (BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
                         *(unsigned short *)(data + size) = _byteswap_ushort(*(unsigned short *)(data + size));
                     size += 2;
                     index++;
                     break;
-                case _byte_swap_4byte:
+                case _4byte:
                     if (BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
                     {
                         unsigned long *p = (unsigned long *)(data + size);
@@ -51,7 +51,7 @@ extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definiti
                     size += 4;
                     index++;
                     break;
-                case _byte_swap_8byte:
+                case _8byte:
                     if (BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
                     {
                         unsigned long *p = (unsigned long *)(data + size);
@@ -60,7 +60,7 @@ extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definiti
                     size += 8;
                     index++;
                     break;
-                case _byte_swap_array_start:
+                case _begin_bs_array:
                     {
                         int local_size;
                         int local_count;
@@ -69,11 +69,11 @@ extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definiti
                         size += local_size;
                     }
                     break;
-                case _byte_swap_array_end:
+                case _end_bs_array:
                     done = true;
                     index++;
                     break;
-                case _byte_swap_external:
+                case _extern_bs_definition:
                     {
                         element_type_t *field_type = *(element_type_t **)(element + 1);
                         int local_size;

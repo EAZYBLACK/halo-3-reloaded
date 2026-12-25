@@ -28,7 +28,7 @@ __declspec(thread) bool g_thread_assert_triggered;
 __declspec(thread) long g_registered_thread_index;
 #endif
 
-enum e_thread_priority { priority_default = 0 };
+enum e_thread_priority { _thread_priority_default = 0 };
 
 #include "multithreading/thread_definitions.h"
 
@@ -296,7 +296,7 @@ void start_thread(long thread_index)
         g_thread_globals.thread_user_data[thread_index] = 0;
         SetThreadName(g_thread_globals.thread_id[thread_index], name);
         XSetThreadProcessor((HANDLE)g_thread_globals.thread_handle[thread_index], k_thread_default_definitions[thread_index].processor_index);
-        thread_set_priority(thread_index, priority_default);
+        thread_set_priority(thread_index, _thread_priority_default);
     }
 }
 

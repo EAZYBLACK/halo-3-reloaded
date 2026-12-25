@@ -246,6 +246,6 @@ void build_sprite(long bitmap_group_index, short orientation, short sequence_ind
     bitmap_group_get_bitmap_hardware_format(bitmap_group_index, sprite->bitmap_index, &texture);
     c_rasterizer::set_sampler_texture(0, texture);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp);
-    render_sprite_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    render_sprite_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::draw_textured_transparent_quad(vertices, c_rasterizer::_alpha_blend_alpha_blend);
 }

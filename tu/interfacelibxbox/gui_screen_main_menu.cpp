@@ -271,7 +271,7 @@ void c_main_menu_screen_widget::set_list_elements()
         }
     }
     // TU2 (12070) 0x4c0590: skipped on the alternate title (Mythic).
-    c_gui_widget *child = g_user_interface_is_alternate_title ? 0 : this->get_child_widget(_gui_list_widget, _main_menu_string_main_menu);
+    c_gui_widget *child = g_user_interface_is_alternate_title ? 0 : this->get_child_widget(_gui_list, _main_menu_string_main_menu);
     if (child) {
         c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
         if (target) {
@@ -385,7 +385,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     if (dirty)
         this->c_main_menu_screen_widget::set_list_elements();
     if (this->m_content_enumeration_active && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
-        c_gui_widget *child = this->get_child_widget(_gui_list_widget, _main_menu_string_main_menu);
+        c_gui_widget *child = this->get_child_widget(_gui_list, _main_menu_string_main_menu);
         if (child) {
             c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
             if (target)
@@ -512,17 +512,17 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
     if (!suppressed && list_name == _main_menu_string_main_menu) {
         long value = -1;
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _main_menu_string_name, &value)) {
-            long game_mode = _gui_game_mode_none;
+            long game_mode = _gui_game_setup_mode_none;
             switch (value) {
             case _main_menu_string_campaign:
                 if (!gui_screen_main_menu_check_blocked())
-                    game_mode = _gui_game_mode_campaign;
+                    game_mode = _gui_game_setup_mode_campaign;
                 break;
             case _main_menu_string_matchmaking:
-                game_mode = _gui_game_mode_matchmaking;
+                game_mode = _gui_game_setup_mode_matchmaking;
                 break;
             case _main_menu_string_multiplayer:
-                game_mode = _gui_game_mode_multiplayer;
+                game_mode = _gui_game_setup_mode_multiplayer;
                 break;
             case _main_menu_string_locked:
             {
@@ -572,7 +572,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                         g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_start_new_campaign_only_one_player, 0, 0, message->m_controller, false, true);
                     }
                 } else {
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 handled = true;
                 break;
@@ -618,18 +618,18 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                         g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_resume_campaign_only_one_player, 0, 0, message->m_controller, false, true);
                     }
                 } else {
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 handled = true;
                 break;
             case _main_menu_string_mapeditor:
-                game_mode = _gui_game_mode_mapeditor;
+                game_mode = _gui_game_setup_mode_mapeditor;
                 break;
             case _main_menu_string_theater:
-                game_mode = _gui_game_mode_theater;
+                game_mode = _gui_game_setup_mode_theater;
                 break;
             }
-            if (game_mode != _gui_game_mode_none) {
+            if (game_mode != _gui_game_setup_mode_none) {
                 global_preferences_set_last_main_menu_item(value);
                 user_interface_networking_enter_pregame_location(game_mode);
                 handled = true;

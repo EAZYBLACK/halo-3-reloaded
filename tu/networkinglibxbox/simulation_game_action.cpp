@@ -612,7 +612,7 @@ void simulation_action_game_engine_globals_create(void)
         if (!game_is_playback())
         {
             e_simulation_entity_type entity_type = game_engine_globals_get_simulation_entity_type();
-            if (entity_type != _simulation_entity_type_none)
+            if (entity_type != k_simulation_entity_type_none)
             {
                 long entity_index = simulation_entity_create(entity_type, -1, gamestate_index);
                 if (entity_index != -1)
@@ -682,7 +682,7 @@ void simulation_action_game_statborg_create(void)
         simulation_game_action_set_object_index(gamestate_index, -1);
         if (!game_is_playback())
         {
-            long entity_index = simulation_entity_create(_simulation_entity_type_game_engine_statborg, -1, gamestate_index);
+            long entity_index = simulation_entity_create(_simulation_entity_type_game_statborg, -1, gamestate_index);
             if (entity_index != -1)
             {
                 c_simulation_world *world = simulation_game_action_get_world();
@@ -1298,13 +1298,13 @@ void simulation_request_player_event(const s_player_editor_request_event_data *e
         {
             // match: 0x3c2b10: keeps the relevance-address computation on r8 with the delay load first (removal rebuilds it through r3 and sinks the load)
             c_simulation_event_handler * __restrict event_handler = simulation_game_action_event_handler(world);
-            event_handler->send_event(_simulation_event_type_player_editor_request,
+            event_handler->send_event(_simulation_event_type_player_edit_request,
                 0,
                 0,
                 ~0ul,
                 120,
                 event_data,
-                g_network_configuration.simulation_events[_simulation_event_type_player_editor_request].cancel_timer_milliseconds);
+                g_network_configuration.simulation_events[_simulation_event_type_player_edit_request].cancel_timer_milliseconds);
         }
     }
 }
@@ -1990,13 +1990,13 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
         c_simulation_world *world = simulation_game_action_get_world();
         // match: 0x3c2be8: pointer __restrict qualifier prevents alias reload
         c_simulation_event_handler * __restrict event_handler = simulation_game_action_event_handler(world);
-        event_handler->send_event(_simulation_event_type_player_editor_request,
+        event_handler->send_event(_simulation_event_type_player_edit_request,
             0,
             0,
             ~0ul,
             sizeof(event_data),
             &event_data,
-            g_network_configuration.simulation_events[_simulation_event_type_player_editor_request].cancel_timer_milliseconds);
+            g_network_configuration.simulation_events[_simulation_event_type_player_edit_request].cancel_timer_milliseconds);
     }
 }
 

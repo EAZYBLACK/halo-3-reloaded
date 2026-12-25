@@ -22,7 +22,7 @@ union real_point3d;
 
 enum e_animation_playback_flag_bits {
     _animation_playback_autoplay_bit,
-    _animation_playback_looping_bit,
+    _animation_playback_loop_bit,
     // When set, auxilary-channel setup zeroes the yaw setting instead of keeping it.
     _animation_playback_allow_random_start = 2,
     // When set, channel setup resolves the animation and blend ids through the animation graph.
@@ -33,13 +33,13 @@ enum e_animation_playback_flag_bits {
 };
 
 enum e_animation_graph_location {
-    _animation_location_none,
-    _animation_location_action,
-    _animation_location_overlay,
-    _animation_location_damage,
-    _animation_location_transition,
-    _animation_location_suspension,
-    _animation_location_object_overlay,
+    _animation_graph_unknown_location,
+    _animation_graph_action,
+    _animation_graph_overlay,
+    _animation_graph_death_and_damage,
+    _animation_graph_transition,
+    _animation_graph_vehicle_suspension,
+    _animation_graph_object_overlay,
 };
 
 enum e_mixing_board_parent_slider_type {
@@ -75,7 +75,7 @@ public:
         m_impulse_name = -1;
         m_primary_animation_id.clear();
         m_playback_flags.clear();
-        m_graph_location = _animation_location_none;
+        m_graph_location = _animation_graph_unknown_location;
     }
     // Returns which base settings differ from another channel's settings.
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> compare_base_settings(const c_base_channel_settings &other) const;
@@ -108,7 +108,7 @@ public:
         m_impulse_name = -1;
         m_animation_id.clear();
         m_playback_flags.clear();
-        m_graph_location = _animation_location_none;
+        m_graph_location = _animation_graph_unknown_location;
     }
 
     // Starts unparented and enabled, with cleared channel settings (`marchbody class c_channel_base`).
@@ -123,7 +123,7 @@ public:
     // True when the channel is enabled and names a valid animation.
     __forceinline bool valid() const { return m_initialized && m_graph_index != -1 && m_animation_id.valid(); }
     __forceinline bool autoplay_enabled() const { return m_playback_flags.test(_animation_playback_autoplay_bit); }
-    __forceinline bool looping_enabled() const { return m_playback_flags.test(_animation_playback_looping_bit); }
+    __forceinline bool looping_enabled() const { return m_playback_flags.test(_animation_playback_loop_bit); }
     // channel_base.h:195
     __forceinline void set_playback_flags(c_flags<e_animation_playback_flag_bits, unsigned short, 16> new_flags) { m_playback_flags = new_flags; }
     __forceinline const c_flags<e_animation_playback_flag_bits, unsigned short, 16> &get_playback_flags() const { return m_playback_flags; }

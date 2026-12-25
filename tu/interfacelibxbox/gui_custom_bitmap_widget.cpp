@@ -418,7 +418,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                 user_interface_free(m_async_load_buffer);
                 m_async_load_buffer = 0;
                 m_async_load_buffer_count = 0;
-                start_animation_at_time(_animation_state_custom0, 0xffffffff, true);
+                start_animation_at_time(_custom_animation0, 0xffffffff, true);
             }
         }
         else

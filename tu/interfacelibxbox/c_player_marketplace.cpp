@@ -97,7 +97,7 @@ void c_player_marketplace::transition_state(c_controller_interface *controller, 
             success = true;
             c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
             if (screen)
-                screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             m_progress_dialog_start_time = -1;
         }
         else

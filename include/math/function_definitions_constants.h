@@ -26,7 +26,7 @@ inline const real_argb_color *function_get_default_white_color()
 
 inline const real_argb_color *function_get_default_white_color()
 {
-    return &global_real_argb_colors[_real_argb_white];
+    return &global_real_argb_colors[_global_color_white];
 }
 #endif
 

@@ -124,7 +124,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
         }
         tag_index = definition->parent_reference.index;
     }
-    e_movement_result movement_result = _movement_result_none;
+    e_movement_result movement_result = _movement_ongoing;
     float threshold = 0.0f;
     short turn = -1;
     actor->flags &= ~0x200;

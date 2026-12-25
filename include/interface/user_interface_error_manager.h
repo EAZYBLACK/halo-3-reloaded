@@ -118,7 +118,7 @@ public:
     }
     bool any_error_active_for_window(e_window_index window_index);
 
-    enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
+    enum e_alert_display_mode { _alert_display_mode_popup, _alert_display_mode_toast, _alert_display_mode_in_render_window };
     c_gui_queued_error m_error_queue[32];
     e_alert_display_mode last_error_display_mode;            // update compares/stores it
     bool utility_drive_cleared_message_shown;

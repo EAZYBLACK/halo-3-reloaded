@@ -227,7 +227,7 @@ e_transport_secure_connection transport_secure_connection_status(const transport
         unsigned long status = XNetGetConnectStatus(xbox_address);
         switch (status)
         {
-        case XNET_CONNECT_STATUS_IDLE: connection_status = _transport_secure_connection_idle; break;
+        case XNET_CONNECT_STATUS_IDLE: connection_status = _transport_secure_connection_none; break;
         case XNET_CONNECT_STATUS_PENDING: connection_status = _transport_secure_connection_connecting; break;
         case XNET_CONNECT_STATUS_CONNECTED: connection_status = _transport_secure_connection_established; break;
         case XNET_CONNECT_STATUS_LOST: connection_status = _transport_secure_connection_lost; break;

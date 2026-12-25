@@ -544,14 +544,14 @@ static __forceinline e_controller_index window_manager_controller_next_switch(e_
     case 1: next = _controller1; break;
     case 2: next = _controller2; break;
     case 3: next = _controller3; break;
-    default: next = _controller_index_none; break;
+    default: next = k_no_controller; break;
     }
     return next;
 }
 
 static __forceinline e_controller_index window_manager_controller_next(e_controller_index index)
 {
-    e_controller_index next = _controller_index_none;
+    e_controller_index next = k_no_controller;
     if ((unsigned int)index <= 2)
         next = (e_controller_index)(index + 1);
     return next;
@@ -600,19 +600,19 @@ void user_interface_controller_initialize()
     s_user_interface_controller_globals *controller_globals = &g_user_interface_controller_globals;
 #endif
     memset(controller_globals, 0, sizeof(*controller_globals));
-    for (e_controller_index controller_index = _controller0; controller_index != _controller_index_none;
+    for (e_controller_index controller_index = _controller0; controller_index != k_no_controller;
          controller_index = window_manager_controller_next_switch(controller_index))
         user_interface_controller_reset(controller_index);
     controller_globals->suppressed = false;
     window_manager_critical_section_enter(21);
-    for (e_controller_index catalogue_index = _controller0; catalogue_index != _controller_index_none;
+    for (e_controller_index catalogue_index = _controller0; catalogue_index != k_no_controller;
          catalogue_index = window_manager_controller_next(catalogue_index)) {
         content_catalogue_initialize(&content_catalogues().user_catalogues[catalogue_index], catalogue_index);
         content_catalogues().user_storage_devices[catalogue_index].set_controller_index(catalogue_index);
     }
     content_catalogues().initialized = true;
     window_manager_critical_section_leave(21);
-    for (e_controller_index controller_index = _controller0; controller_index != _controller_index_none;
+    for (e_controller_index controller_index = _controller0; controller_index != k_no_controller;
          controller_index = window_manager_controller_next(controller_index)) {
         c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
         long index = (long)(controller - g_controller_globals.controllers);
@@ -639,7 +639,7 @@ extern "C" void window_manager_play_controller_sound(int override_index, int inp
     case _event_type_alt_stick_down:
     case _event_type_alt_tab_up:
     case _event_type_alt_tab_down:
-        user_interface_play_sound(_ui_sound_vertical_navigation, override_index);
+        user_interface_play_sound(_ui_global_sound_effect_cursor_up_down, override_index);
         return;
     case _event_type_tab_left:
     case _event_type_tab_right:
@@ -647,47 +647,47 @@ extern "C" void window_manager_play_controller_sound(int override_index, int inp
     case _event_type_alt_stick_right:
     case _event_type_alt_tab_left:
     case _event_type_alt_tab_right:
-        user_interface_play_sound(_ui_sound_horizontal_navigation, override_index);
+        user_interface_play_sound(_ui_global_sound_effect_cursor_left_right, override_index);
         return;
     case _event_type_button_press:
         switch (input_component) {
         case 0:
-            user_interface_play_sound(_ui_sound_a_button, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_a, override_index);
             return;
         case _controller_component_button_b:
-            user_interface_play_sound(_ui_sound_b_button, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_b, override_index);
             return;
-        case _controller_component_dpad_up:
-        case _controller_component_dpad_down:
-            user_interface_play_sound(_ui_sound_vertical_navigation, override_index);
+        case _controller_component_button_dpad_up:
+        case _controller_component_button_dpad_down:
+            user_interface_play_sound(_ui_global_sound_effect_cursor_up_down, override_index);
             return;
-        case _controller_component_dpad_left:
-        case _controller_component_dpad_right:
-            user_interface_play_sound(_ui_sound_horizontal_navigation, override_index);
+        case _controller_component_button_dpad_left:
+        case _controller_component_button_dpad_right:
+            user_interface_play_sound(_ui_global_sound_effect_cursor_left_right, override_index);
             return;
         case _controller_component_button_start:
-            user_interface_play_sound(_ui_sound_start_button, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_start, override_index);
             return;
         case _controller_component_button_back:
-            user_interface_play_sound(_ui_sound_back_button, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_back, override_index);
             return;
         case _controller_component_button_x:
-            user_interface_play_sound(_ui_sound_x_button, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_x, override_index);
             return;
         case _controller_component_button_y:
-            user_interface_play_sound(_ui_sound_y_button, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_y, override_index);
             return;
         case 5:
-            user_interface_play_sound(_ui_sound_left_bumper, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_left_shoulder, override_index);
             return;
         case 4:
-            user_interface_play_sound(_ui_sound_right_bumper, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_right_shoulder, override_index);
             return;
         case 6:
-            user_interface_play_sound(_ui_sound_left_trigger, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_left_trigger, override_index);
             return;
         case 7:
-            user_interface_play_sound(_ui_sound_right_trigger, override_index);
+            user_interface_play_sound(_ui_global_sound_effect_button_right_trigger, override_index);
             return;
         default:
             return;
@@ -713,7 +713,7 @@ extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller
     if (eligible && controller->m_user_index != -1) {
         long window_index = 0;
         do {
-            if (window_index >= k_number_of_windows)
+            if (window_index >= k_number_of_render_windows)
                 break;
             for (long screen_index = 0;
                  !found && screen_index < window_manager_read_count(&window_manager->m_current_channel_count[window_index].value);
@@ -874,7 +874,7 @@ void c_window_manager::dispose_screen(c_gui_screen_widget *screen)
         screen_handle->screen = 0;
         datum_delete(screen_stacks->m_active_screens, screen_index);
     }
-    for (long window_index = k_number_of_windows - 1; window_index >= 0 && !screen_found; --window_index) {
+    for (long window_index = k_number_of_render_windows - 1; window_index >= 0 && !screen_found; --window_index) {
         for (long screen_position = 0; screen_position < screenCount(screen_stacks, (e_window_index)window_index); ++screen_position) {
             if (screen_stacks->m_channels[window_index][screen_position] == screen) {
                 for (long position = screen_position; position < screenCount(screen_stacks, (e_window_index)window_index) - 1; ++position)
@@ -898,7 +898,7 @@ void c_window_manager::dispose_screen(c_gui_screen_widget *screen)
 void c_window_manager::reset_screens()
 {
     c_window_manager *screen_stacks = this;
-    for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
+    for (long window_index = 0; window_index < k_number_of_render_windows; window_index++) {
         while (screenCount(screen_stacks, (e_window_index)window_index) > 0)
             dispose_screen(screen_stacks->m_channels[window_index][0]);
     }
@@ -907,14 +907,14 @@ void c_window_manager::reset_screens()
 // @address 0x499758 ?close_all_screens@c_window_manager@@QAAXPBQAVc_gui_screen_widget@@J@Z
 void c_window_manager::close_all_screens(c_gui_screen_widget *const *except_these, long except_these_count)
 {
-    for (long window_index = 0; window_index < k_number_of_windows; ++window_index) {
+    for (long window_index = 0; window_index < k_number_of_render_windows; ++window_index) {
         for (c_gui_screen_widget *screen = get_topmost_screen((e_window_index)window_index);
              screen != 0; screen = get_screen_below((e_window_index)window_index, screen)) {
             bool excluded = false;
             for (long i = 0; i < except_these_count; ++i)
                 excluded = excluded || screen == except_these[i];
             if (!excluded && !screen->transitioning_out())
-                screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
     }
 }
@@ -965,7 +965,7 @@ __forceinline bool c_gui_pregame_setup_manager::handle_dialog_result(const c_dia
     {
         if (dialog_result_message->get_dialog_result() == 0) {
             user_interface_networking_set_session_advertisement(m_network_mode_change_request);
-            if (m_network_mode_change_request == _network_advertise_xbox_live_open ||
+            if (m_network_mode_change_request == _network_advertise_xbox_live_public ||
                 m_network_mode_change_request == _network_advertise_xbox_live_friends_only ||
                 m_network_mode_change_request == _network_advertise_xbox_live_invite_only) {
                 global_preferences_set_xbox_live_private_privacy_setting(m_network_mode_change_request);
@@ -973,7 +973,7 @@ __forceinline bool c_gui_pregame_setup_manager::handle_dialog_result(const c_dia
             if (dialog_result_message->get_dispose_on_success_screen_index() != -1) {
                 c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(dialog_result_message->get_dispose_on_success_screen_index());
                 if (screen)
-                    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
         }
         return true;
@@ -1019,7 +1019,7 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
     s_window_manager_screen_render_data *render_data, long local_controller_index)
 {
     for (c_gui_widget *child = root_widget->get_children(); child; child = child->get_next()) {
-        if (child->get_type() != _gui_screen_widget && child->should_render(0))
+        if (child->get_type() != _gui_screen && child->should_render(0))
             window_manager_add_widgets_to_render_list_recursive(window_bounds, child, render_data, local_controller_index);
     }
     bool visible;
@@ -1027,7 +1027,7 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
         if (render_data->current_count < NUMBEROF(render_data->render_list)) {
             long render_data_size = 0;
             switch (root_widget->get_type()) {
-            case _gui_text_widget:
+            case _gui_text:
                 switch (static_cast<c_gui_text_widget *>(root_widget)->get_text_buffer_size()) {
                 case NUMBEROF(static_cast<s_gui_text_widget_extra_large_render_data *>(0)->text):
                     render_data_size = sizeof(s_gui_text_widget_extra_large_render_data);
@@ -1040,8 +1040,8 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
                     break;
                 }
                 break;
-            case _gui_bitmap_widget: render_data_size = sizeof(s_gui_bitmap_widget_render_data); break;
-            case _gui_model_widget: render_data_size = sizeof(s_gui_model_widget_render_data); break;
+            case _gui_bitmap: render_data_size = sizeof(s_gui_bitmap_widget_render_data); break;
+            case _gui_model: render_data_size = sizeof(s_gui_model_widget_render_data); break;
             default: render_data_size = sizeof(s_gui_widget_render_data); break;
             }
             if (render_data->render_data_buffer_count + render_data_size < render_data->render_data_buffer_length) {
@@ -1132,7 +1132,7 @@ extern "C" void window_manager_render(
 // @address 0x499d18 ?get_render_data_size@c_gui_screen_widget@@MAA?AW4e_render_data_size@@XZ
 e_render_data_size c_gui_screen_widget::get_render_data_size()
 {
-    return _render_data_size_normal;
+    return k_render_data_size_normal;
 }
 
 // @address 0x498b98 ?named_screen_defined_in_code@c_window_manager@@CA_NJ@Z
@@ -1453,7 +1453,7 @@ __forceinline c_start_menu_settings_appearance::c_start_menu_settings_appearance
     m_virtual_keyboard_task = c_virtual_keyboard_task::get_instance(
         "..\\interface\\gui_screens\\start_menu\\panes\\"
         "settings_appearance\\start_menu_settings_appearance.cpp",
-        29, _controller_index_none, 0, 0, 0, 256, 0);
+        29, k_no_controller, 0, 0, 0, 256, 0);
 }
 
 __forceinline c_gui_screen_matchmaking_match_found::c_gui_screen_matchmaking_match_found(long name) :
@@ -2098,7 +2098,7 @@ static void window_manager_rescale_widget_tree(c_gui_widget *widget)
     }
     for (c_gui_widget *child = widget->get_children(); child != 0; child = child->get_next())
     {
-        if (child->m_type != _gui_screen_widget)
+        if (child->m_type != _gui_screen)
             window_manager_rescale_widget_tree(child);
     }
 }
@@ -2118,7 +2118,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
             else
                 screen_stacks->m_had_ui_frames_ago[controller_index]++;
         }
-        for (long window_index = 0; window_index < k_number_of_windows; window_index++)
+        for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
         {
             for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
             {
@@ -2143,7 +2143,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
             }
         }
         process_unhandled_events(current_ui_milliseconds);
-        for (long window_index = 0; window_index < k_number_of_windows; window_index++)
+        for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
         {
             for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
             {
@@ -2166,7 +2166,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
             {
                 calculate_authoring_to_target_dimensions_scaling();
                 calculate_aspect_ratio_scaling();
-                for (long window_index = 0; window_index < k_number_of_windows; window_index++)
+                for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
                 {
                     for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
                         window_manager_rescale_widget_tree(screen_stacks->m_channels[window_index][screen_index]);
@@ -2182,7 +2182,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
             (options.game_simulation != _game_simulation_synchronous_client &&
              options.game_simulation != _game_simulation_synchronous_server);
 #endif
-        for (long window_index = 0; window_index < k_number_of_windows; window_index++)
+        for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
         {
             for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
             {
@@ -2218,7 +2218,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
         do
         {
             screen_disposed = false;
-            for (long window_index = 0; window_index < k_number_of_windows; window_index++)
+            for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
             {
                 for (long screen_index = 0; screen_index < screenCount(screen_stacks, (e_window_index)window_index); screen_index++)
                 {
@@ -2266,7 +2266,7 @@ __forceinline c_window_manager::c_window_manager() :
     m_fade_in(false),
     m_fade_out_and_quit_campaign(false)
 {
-    for (long window_index = 0; window_index < k_number_of_windows; window_index++)
+    for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
         m_current_channel_count[window_index].set(0);
     for (long controller_index = 0; controller_index < 4; controller_index++)
         m_had_ui_frames_ago[controller_index] = 0;

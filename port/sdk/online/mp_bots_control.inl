@@ -76,7 +76,7 @@ static bool bot_classify_power_pad(long def_index, unsigned char spawn_rate_sec,
         const weapon_definition *wd = (const weapon_definition *)od;
         if (wd->multiplayer_weapon_type != 0)
             return false; // objective items (flag/bomb/ball) are handled by objective tasks
-        bool melee_only = wd->m_flags.test(_weapon_definition_melee_only);
+        bool melee_only = wd->m_flags.test(_weapon_melee_only_bit);
         s_bot_weapon_use use;
         if (!bot_weapon_use(def_index, melee_only, &use) || !use.valid || use.support)
             return false;
@@ -168,8 +168,8 @@ static void bot_control_discover_pads(long now_tick)
         if (n_q > 256) n_q = 256;
         for (int i = 0; i < n_obj; i++) {
             const s_variant_object_datum &o = mv->m_variant_objects[i];
-            if (!o.flags.test(_variant_object_placement_occupied_slot_bit) ||
-                o.flags.test(_variant_object_placement_scenario_object_removed_bit))
+            if (!o.flags.test(_map_variant_occupied_slot) ||
+                o.flags.test(_map_variant_scenario_object_removed))
                 continue;
             if (o.definition_index < 0 || o.definition_index >= n_q)
                 continue;

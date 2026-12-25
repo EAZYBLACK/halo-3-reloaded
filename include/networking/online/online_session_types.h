@@ -7,15 +7,15 @@
 
 enum e_online_session_flags
 {
-    _online_session_flag_host = 0,
-    _online_session_flag_presence,
-    _online_session_flag_stats,
-    _online_session_flag_matchmaking,
-    _online_session_flag_arbitration,
+    _online_session_create_as_host_bit = 0,
+    _online_session_uses_presence_bit,
+    _online_session_uses_stats_bit,
+    _online_session_uses_matchmaking_bit,
+    _online_session_uses_arbitration_bit,
     _online_session_multiplayer_bit,
     _online_session_invites_disabled_bit,
     _online_session_join_via_presence_disabled_bit,
-    _online_session_flag_join_disabled_while_in_progress,
+    _online_session_join_in_progress_disabled_bit,
     _online_session_join_via_presence_friends_only_bit,
     k_online_session_flags_count
 };

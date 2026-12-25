@@ -112,9 +112,9 @@ static bool format_kbm_static_glyph(long character, wchar_t *out, long cap)
     unsigned control = port_kbm_glyph_control(character);
     if (control)
         return format_kbm_literal(port_input_kbm_control_label(control), out, cap, port_kbm_control_color(control));
-    if (character != _ui_character_left_stick && character != _ui_character_right_stick)
+    if (character != _unicode_private_font_icon_left_stick && character != _unicode_private_font_icon_right_stick)
         return false;
-    if (character == _ui_character_left_stick && cap >= 5) {
+    if (character == _unicode_private_font_icon_left_stick && cap >= 5) {
         // the four keys port_input_kbm_stick_label names, each its own keycap
         static const unsigned move[] = { k_kbm_forward, k_kbm_left, k_kbm_back, k_kbm_right };
         static const unsigned nav[] = { PORT_XINPUT_DPAD_UP, PORT_XINPUT_DPAD_LEFT, PORT_XINPUT_DPAD_DOWN, PORT_XINPUT_DPAD_RIGHT };
@@ -131,7 +131,7 @@ static bool format_kbm_static_glyph(long character, wchar_t *out, long cap)
         }
     }
     char label[64];
-    return format_kbm_literal(port_input_kbm_stick_label(character == _ui_character_right_stick, label, sizeof(label))
+    return format_kbm_literal(port_input_kbm_stick_label(character == _unicode_private_font_icon_right_stick, label, sizeof(label))
         ? label : NULL, out, cap);
 }
 #endif
@@ -292,10 +292,10 @@ void parse_controller_display_name_string(long, e_utf32 character, c_static_wcha
 {
     long controller_index;
     switch (character) {
-    case _ui_character_player0_profile_name: controller_index = 0; break;
-    case _ui_character_player1_profile_name: controller_index = 1; break;
-    case _ui_character_player2_profile_name: controller_index = 2; break;
-    case _ui_character_player3_profile_name: controller_index = 3; break;
+    case _unicode_private_use_player0_profile_name: controller_index = 0; break;
+    case _unicode_private_use_player1_profile_name: controller_index = 1; break;
+    case _unicode_private_use_player2_profile_name: controller_index = 2; break;
+    case _unicode_private_use_player3_profile_name: controller_index = 3; break;
     // match: 0x4aaad0: __assume(0) tells c2 the default is dead so it emits no default path
     default: __assume(0);
     }
@@ -308,10 +308,10 @@ void parse_player_profile_name_string(long, e_utf32 character, c_static_wchar_st
     c_static_wchar_string<16> gamertag;
     long controller_index = 0;
     switch (character) {
-    case _ui_character_player0_gamertag: break;
-    case _ui_character_player1_gamertag: controller_index = 1; break;
-    case _ui_character_player2_gamertag: controller_index = 2; break;
-    case _ui_character_player3_gamertag: controller_index = 3; break;
+    case _unicode_private_use_player0_gamertag: break;
+    case _unicode_private_use_player1_gamertag: controller_index = 1; break;
+    case _unicode_private_use_player2_gamertag: controller_index = 2; break;
+    case _unicode_private_use_player3_gamertag: controller_index = 3; break;
     // match: 0x4aab38: __assume(0) tells c2 the default is dead so it emits no default path
     default: __assume(0);
     }
@@ -369,7 +369,7 @@ void parse_squad_leader_string(long, e_utf32, c_static_wchar_string<1024> *text)
 void parse_hud_quantity_string(long, e_utf32 character, c_static_wchar_string<1024> *text)
 {
     long quantity = 0;
-    if (character == _ui_character_hud_quantity)
+    if (character == _unicode_private_use_hud_quantity)
         quantity = 42;
     text->print(L"%d", quantity);
 }
@@ -385,7 +385,7 @@ void parse_game_engine_string(long, e_utf32 character, c_static_wchar_string<102
     if (game_is_multiplayer())
     {
         wchar_t buffer[24];
-        if (character == _ui_character_ge_round_time_left)
+        if (character == _unicode_private_use_game_engine_round_time_left)
             game_engine_parse_utf_character(buffer);
         text->set(buffer);
     }
@@ -448,7 +448,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *text)
     s_level_datum map;
     if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels,
             map_id, &map))
-        progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.scenario_file), _cache_file_progress_completed);
+        progress = ::cache_file_map_progress_helper(_scenario_type_solo, (char const *)(map.scenario_file), _cache_file_progress_completed);
     text->print(L"%d", (long)(progress * 100.0f));
 }
 
@@ -561,7 +561,7 @@ bool user_interface_parse_string(long user_index, wchar_t *text, long maximum_ch
                 if (user_interface_kbm_prompts_active(user_index)) {
                     if (!characters_consumed && format_kbm_static_glyph(character, replacement.m_string, 1024))
                         characters_consumed = 1;
-                    else if (character == _ui_character_animating_left_thumbstick || character == _ui_character_animating_right_thumbstick)
+                    else if (character == _unicode_private_use_animating_left_thumbstick || character == _unicode_private_use_animating_right_thumbstick)
                         format_kbm_static_glyph(replacement.m_string[0], replacement.m_string, 1024);
                 }
 #endif
@@ -634,10 +634,10 @@ void parse_coop_difficulty(long user_index, e_utf32 character, c_static_wchar_st
     case _campaign_difficulty_level_normal:
         string_id = _string_id_normal;
         break;
-    case _campaign_difficulty_level_heroic:
+    case _campaign_difficulty_level_hard:
         string_id = _string_id_heroic;
         break;
-    case _campaign_difficulty_level_legendary:
+    case _campaign_difficulty_level_impossible:
         string_id = _string_id_legendary;
         break;
     default:
@@ -674,31 +674,31 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
         int kbm_action = -1;
         switch (character)
         {
-        case _ui_character_button_jump:                   kbm_action = PORT_KBM_JUMP; break;
-        case _ui_character_button_switch_grenade:         kbm_action = PORT_KBM_SWITCH_GRENADE; break;
-        case _ui_character_button_action_reload:
+        case _unicode_private_use_button_jump:                   kbm_action = PORT_KBM_JUMP; break;
+        case _unicode_private_use_button_switch_grenade:         kbm_action = PORT_KBM_SWITCH_GRENADE; break;
+        case _unicode_private_use_button_action_reload:
             kbm_action = kbm_wcs_contains_ci(g_kbm_parse_context_string, "reload")
                 ? PORT_KBM_RELOAD : PORT_KBM_ACTION;
             break;
-        case _ui_character_button_switch_weapon:          kbm_action = PORT_KBM_SWITCH_WEAPON; break;
-        case _ui_character_button_melee_attack:           kbm_action = PORT_KBM_MELEE; break;
-        case _ui_character_button_flashlight:             kbm_action = PORT_KBM_FLASHLIGHT; break;
-        case _ui_character_button_throw_grenade:
+        case _unicode_private_use_button_switch_weapon:          kbm_action = PORT_KBM_SWITCH_WEAPON; break;
+        case _unicode_private_use_button_melee_attack:           kbm_action = PORT_KBM_MELEE; break;
+        case _unicode_private_use_button_flashlight:             kbm_action = PORT_KBM_FLASHLIGHT; break;
+        case _unicode_private_use_button_throw_grenade:
             kbm_action = (kbm_wcs_contains_ci(g_kbm_parse_context_string, "boost") ||
                           kbm_wcs_contains_ci(g_kbm_parse_context_string, "brake"))
                 ? PORT_KBM_VEHICLE_BOOST : PORT_KBM_THROW_GRENADE;
             break;
-        case _ui_character_button_fire:                   kbm_action = PORT_KBM_FIRE; break;
-        case _ui_character_button_start:
-        case _ui_character_button_back:
-            format_kbm_static_glyph(character == _ui_character_button_start ? _ui_character_start_button : _ui_character_back_button,
+        case _unicode_private_use_button_fire:                   kbm_action = PORT_KBM_FIRE; break;
+        case _unicode_private_use_button_start:
+        case _unicode_private_use_button_back:
+            format_kbm_static_glyph(character == _unicode_private_use_button_start ? _unicode_private_font_icon_start_button : _unicode_private_font_icon_back_button,
                 text->m_string, 1024);
             return;
-        case _ui_character_button_crouch:                 kbm_action = PORT_KBM_CROUCH; break;
-        case _ui_character_button_scope_zoom:             kbm_action = PORT_KBM_ZOOM; break;
-        case _ui_character_button_accept:                 kbm_action = PORT_KBM_JUMP; break;
-        case _ui_character_button_cancel:                 kbm_action = PORT_KBM_MELEE; break;
-        case _ui_character_button_dual_fire:
+        case _unicode_private_use_button_crouch:                 kbm_action = PORT_KBM_CROUCH; break;
+        case _unicode_private_use_button_scope_zoom:             kbm_action = PORT_KBM_ZOOM; break;
+        case _unicode_private_use_button_accept:                 kbm_action = PORT_KBM_JUMP; break;
+        case _unicode_private_use_button_cancel:                 kbm_action = PORT_KBM_MELEE; break;
+        case _unicode_private_use_button_fire_dual_weapon:
             if (kbm_wcs_contains_ci(g_kbm_parse_context_string, "grenade") ||
                 kbm_wcs_contains_ci(g_kbm_parse_context_string, "plant"))
                 kbm_action = PORT_KBM_THROW_GRENADE;
@@ -711,10 +711,10 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
             else
                 kbm_action = PORT_KBM_THROW_GRENADE;
             break;
-        case _ui_character_button_action_generic:
-        case _ui_character_button_action_weapon_primary:  kbm_action = PORT_KBM_ACTION; break;
-        case _ui_character_button_action_weapon_secondary:kbm_action = PORT_KBM_SWITCH_GRENADE; break;
-        case _ui_character_button_use_equipment:          kbm_action = PORT_KBM_USE_EQUIPMENT; break;
+        case _unicode_private_use_button_action_generic:
+        case _unicode_private_use_button_action_weapon_primary:  kbm_action = PORT_KBM_ACTION; break;
+        case _unicode_private_use_button_action_weapon_secondary:kbm_action = PORT_KBM_SWITCH_GRENADE; break;
+        case _unicode_private_use_button_use_equipment:          kbm_action = PORT_KBM_USE_EQUIPMENT; break;
         default: break;
         }
         wchar_t kbm_label[32];
@@ -736,28 +736,28 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     signed char action;
     switch (character)
     {
-    case _ui_character_button_jump: action = 0; break;
-    case _ui_character_button_switch_grenade: action = 1; break;
-    case _ui_character_button_action_reload: action = 3; break;
-    case _ui_character_button_switch_weapon: action = 2; break;
-    case _ui_character_button_melee_attack: action = 5; break;
-    case _ui_character_button_flashlight: action = 17; break;
-    case _ui_character_button_throw_grenade: action = 7; break;
-    case _ui_character_button_fire: action = 8; break;
-    case _ui_character_button_start: action = 11; break;
-    case _ui_character_button_back: action = 12; break;
-    case _ui_character_button_crouch: action = 13; break;
-    case _ui_character_button_scope_zoom: action = 14; break;
-    case _ui_character_button_lean_left: action = 15; break;
-    case _ui_character_button_lean_right: action = 16; break;
-    case _ui_character_button_accept: action = 18; break;
-    case _ui_character_button_cancel: action = 19; break;
-    case _ui_character_button_dual_fire: action = -1; break;
-    case _ui_character_button_action_generic:
-    case _ui_character_button_action_weapon_primary: action = 3; break;
-    case _ui_character_button_action_weapon_secondary: action = 4; break;
-    case _ui_character_button_push_to_talk: action = 26; break;
-    case _ui_character_button_use_equipment: action = 6; break;
+    case _unicode_private_use_button_jump: action = 0; break;
+    case _unicode_private_use_button_switch_grenade: action = 1; break;
+    case _unicode_private_use_button_action_reload: action = 3; break;
+    case _unicode_private_use_button_switch_weapon: action = 2; break;
+    case _unicode_private_use_button_melee_attack: action = 5; break;
+    case _unicode_private_use_button_flashlight: action = 17; break;
+    case _unicode_private_use_button_throw_grenade: action = 7; break;
+    case _unicode_private_use_button_fire: action = 8; break;
+    case _unicode_private_use_button_start: action = 11; break;
+    case _unicode_private_use_button_back: action = 12; break;
+    case _unicode_private_use_button_crouch: action = 13; break;
+    case _unicode_private_use_button_scope_zoom: action = 14; break;
+    case _unicode_private_use_button_lean_left: action = 15; break;
+    case _unicode_private_use_button_lean_right: action = 16; break;
+    case _unicode_private_use_button_accept: action = 18; break;
+    case _unicode_private_use_button_cancel: action = 19; break;
+    case _unicode_private_use_button_fire_dual_weapon: action = -1; break;
+    case _unicode_private_use_button_action_generic:
+    case _unicode_private_use_button_action_weapon_primary: action = 3; break;
+    case _unicode_private_use_button_action_weapon_secondary: action = 4; break;
+    case _unicode_private_use_button_push_to_talk: action = 26; break;
+    case _unicode_private_use_button_use_equipment: action = 6; break;
     // match: 0x4ab340: unreachable hint omits dead branch check
     default: __assume(0);
     }
@@ -780,29 +780,29 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     unsigned long button;
     if (action != -1)
         button = preferences.preferences.buttons[action];
-    else if (preferences.preferences.buttons[_input_action_right_trigger] == _gamepad_button_right_trigger)
-        button = _gamepad_button_left_trigger;
+    else if (preferences.preferences.buttons[_input_action_right_trigger] == _gamepad_analog_button_right_trigger)
+        button = _gamepad_analog_button_left_trigger;
     else
-        button = _gamepad_button_right_trigger;
+        button = _gamepad_analog_button_right_trigger;
     switch (button)
     {
     default: break;
-    case _gamepad_button_a: label[0] = _ui_character_a_button; break;
-    case _gamepad_button_b: label[0] = _ui_character_b_button; break;
-    case _gamepad_button_x: label[0] = _ui_character_x_button; break;
-    case _gamepad_button_y: label[0] = _ui_character_y_button; break;
-    case _gamepad_button_left_bumper: label[0] = _ui_character_left_bumper; break;
-    case _gamepad_button_right_bumper: label[0] = _ui_character_right_bumper; break;
-    case _gamepad_button_left_trigger: label[0] = _ui_character_left_trigger; break;
-    case _gamepad_button_right_trigger: label[0] = _ui_character_right_trigger; break;
-    case _gamepad_button_dpad_up: label[0] = _ui_character_dpad_up; break;
-    case _gamepad_button_dpad_down: label[0] = _ui_character_dpad_down; break;
-    case _gamepad_button_dpad_left: label[0] = _ui_character_dpad_left; break;
-    case _gamepad_button_dpad_right: label[0] = _ui_character_dpad_right; break;
-    case _gamepad_button_start: label[0] = _ui_character_start_button; break;
-    case _gamepad_button_back: label[0] = _ui_character_back_button; break;
-    case _gamepad_button_left_thumb: label[0] = user_interface_text_animated_button(_unicode_private_font_icon_animating_left_thumbstick0, &animated); break;
-    case _gamepad_button_right_thumb: label[0] = user_interface_text_animated_button(_unicode_private_font_icon_animating_right_thumbstick0, &animated); break;
+    case _gamepad_binary_button_a: label[0] = _unicode_private_font_icon_a_button; break;
+    case _gamepad_binary_button_b: label[0] = _unicode_private_font_icon_b_button; break;
+    case _gamepad_binary_button_x: label[0] = _unicode_private_font_icon_x_button; break;
+    case _gamepad_binary_button_y: label[0] = _unicode_private_font_icon_y_button; break;
+    case _gamepad_binary_button_left_bumper: label[0] = _unicode_private_font_icon_left_bumper; break;
+    case _gamepad_binary_button_right_bumper: label[0] = _unicode_private_font_icon_right_bumper; break;
+    case _gamepad_analog_button_left_trigger: label[0] = _unicode_private_font_icon_left_trigger; break;
+    case _gamepad_analog_button_right_trigger: label[0] = _unicode_private_font_icon_right_trigger; break;
+    case _gamepad_binary_button_dpad_up: label[0] = _unicode_private_font_icon_dpad_up; break;
+    case _gamepad_binary_button_dpad_down: label[0] = _unicode_private_font_icon_dpad_down; break;
+    case _gamepad_binary_button_dpad_left: label[0] = _unicode_private_font_icon_dpad_left; break;
+    case _gamepad_binary_button_dpad_right: label[0] = _unicode_private_font_icon_dpad_right; break;
+    case _gamepad_binary_button_start: label[0] = _unicode_private_font_icon_start_button; break;
+    case _gamepad_binary_button_back: label[0] = _unicode_private_font_icon_back_button; break;
+    case _gamepad_binary_button_left_thumb: label[0] = user_interface_text_animated_button(_unicode_private_font_icon_animating_left_thumbstick0, &animated); break;
+    case _gamepad_binary_button_right_thumb: label[0] = user_interface_text_animated_button(_unicode_private_font_icon_animating_right_thumbstick0, &animated); break;
     }
 #if !defined(_XBOX) || defined(__clang__)
     if (keyboard_prompt && format_kbm_static_glyph(label[0], text->m_string, 1024))
@@ -816,7 +816,7 @@ void parse_controller_stick_string(long user_index, e_utf32 character, c_static_
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (user_interface_kbm_prompts_active(user_index) &&
-        format_kbm_static_glyph(character == _ui_character_stick_move ? _ui_character_left_stick : _ui_character_right_stick,
+        format_kbm_static_glyph(character == _unicode_private_use_stick_move ? _unicode_private_font_icon_left_stick : _unicode_private_font_icon_right_stick,
             text->m_string, 1024))
         return;
 #endif
@@ -828,31 +828,31 @@ void parse_controller_stick_string(long user_index, e_utf32 character, c_static_
         memcpy(&preferences, &input_abstraction_globals.player_controller_settings[controller_index], sizeof(preferences));
     else
         input_abstraction_get_default_preferences(&preferences.preferences);
-    if (character == _ui_character_stick_move)
+    if (character == _unicode_private_use_stick_move)
     {
         switch (preferences.preferences.joystick_preset)
         {
         case 0:
         case 2:
-            label[0] = _ui_character_left_stick;
+            label[0] = _unicode_private_font_icon_left_stick;
             break;
         case 1:
         case 3:
-            label[0] = _ui_character_right_stick;
+            label[0] = _unicode_private_font_icon_right_stick;
             break;
         }
     }
-    else if (character == _ui_character_stick_look)
+    else if (character == _unicode_private_use_stick_look)
     {
         switch (preferences.preferences.joystick_preset)
         {
         case 0:
         case 2:
-            label[0] = _ui_character_right_stick;
+            label[0] = _unicode_private_font_icon_right_stick;
             break;
         case 1:
         case 3:
-            label[0] = _ui_character_left_stick;
+            label[0] = _unicode_private_font_icon_left_stick;
             break;
         }
     }
@@ -870,8 +870,8 @@ void parse_animating_thumbstick(long, e_utf32 character, c_static_wchar_string<1
     {
         switch (character)
         {
-        case _ui_character_animating_left_thumbstick: text[0] = _unicode_private_font_icon_animating_left_thumbstick0; break;
-        case _ui_character_animating_right_thumbstick: text[0] = _unicode_private_font_icon_animating_right_thumbstick0; break;
+        case _unicode_private_use_animating_left_thumbstick: text[0] = _unicode_private_font_icon_animating_left_thumbstick0; break;
+        case _unicode_private_use_animating_right_thumbstick: text[0] = _unicode_private_font_icon_animating_right_thumbstick0; break;
         default: text[0] = L'?'; break;
         }
     }
@@ -879,8 +879,8 @@ void parse_animating_thumbstick(long, e_utf32 character, c_static_wchar_string<1
     {
         switch (character)
         {
-        case _ui_character_animating_left_thumbstick: text[0] = _unicode_private_font_icon_animating_left_thumbstick1; break;
-        case _ui_character_animating_right_thumbstick: text[0] = _unicode_private_font_icon_animating_right_thumbstick1; break;
+        case _unicode_private_use_animating_left_thumbstick: text[0] = _unicode_private_font_icon_animating_left_thumbstick1; break;
+        case _unicode_private_use_animating_right_thumbstick: text[0] = _unicode_private_font_icon_animating_right_thumbstick1; break;
         default: text[0] = L'?'; break;
         }
     }
@@ -888,8 +888,8 @@ void parse_animating_thumbstick(long, e_utf32 character, c_static_wchar_string<1
     {
         switch (character)
         {
-        case _ui_character_animating_left_thumbstick: text[0] = _unicode_private_font_icon_animating_left_thumbstick2; break;
-        case _ui_character_animating_right_thumbstick: text[0] = _unicode_private_font_icon_animating_right_thumbstick2; break;
+        case _unicode_private_use_animating_left_thumbstick: text[0] = _unicode_private_font_icon_animating_left_thumbstick2; break;
+        case _unicode_private_use_animating_right_thumbstick: text[0] = _unicode_private_font_icon_animating_right_thumbstick2; break;
         default: text[0] = L'?'; break;
         }
     }
@@ -969,15 +969,15 @@ void parse_live_service_qos_string(long, e_utf32 character, c_static_wchar_strin
     float bandwidth_kilobytes = 0.0f;
     if (network_session_interface_get_live_connection_info(&quality, &nat_type, &bandwidth, &flags)) {
         switch (character) {
-        case _ui_character_qprs: value = quality.probes_sent; break;
-        case _ui_character_qprr: value = quality.probes_received; break;
-        case _ui_character_qpimi: value = quality.ping_msec_minimum; break;
-        case _ui_character_qpime: value = quality.ping_msec_median; break;
-        case _ui_character_qbwd: bandwidth_kilobytes = (float)quality.bandwidth_downstream_bps / 1024.0f; break;
-        case _ui_character_qbwu: bandwidth_kilobytes = (float)quality.bandwidth_upstream_bps / 1024.0f; break;
-        case _ui_character_qmaxm: value = flags; break;
-        case _ui_character_qebw: value = (long)((float)bandwidth * (1.0f / 1024.0f)); break;
-        case _ui_character_qnat: value = nat_type; break;
+        case _unicode_private_use_live_service_qos_probes_sent: value = quality.probes_sent; break;
+        case _unicode_private_use_live_service_qos_probes_received: value = quality.probes_received; break;
+        case _unicode_private_use_live_service_qos_ping_minimum: value = quality.ping_msec_minimum; break;
+        case _unicode_private_use_live_service_qos_ping_median: value = quality.ping_msec_median; break;
+        case _unicode_private_use_live_service_qos_bandwidth_downstream: bandwidth_kilobytes = (float)quality.bandwidth_downstream_bps / 1024.0f; break;
+        case _unicode_private_use_live_service_qos_bandwidth_upstream: bandwidth_kilobytes = (float)quality.bandwidth_upstream_bps / 1024.0f; break;
+        case _unicode_private_use_live_max_machines: value = flags; break;
+        case _unicode_private_use_live_estimated_bandwidth: value = (long)((float)bandwidth * (1.0f / 1024.0f)); break;
+        case _unicode_private_use_live_nat_type: value = nat_type; break;
         }
     }
     if (bandwidth_kilobytes != 0.0f)
@@ -1181,15 +1181,15 @@ extern "C" void user_interface_text_render(const s_user_interface_text_render_da
     real_argb_color *converted_color = pixel32_to_real_argb_color(data->color, &color);
     draw.set_color_deprecated(converted_color, true);
     draw.set_shadow_color(pixel32_to_real_argb_color(data->shadow_color, &color));
-    draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, data->wrap_horizontally);
-    draw.m_flags.set(c_draw_string::_text_flag_align_bottom, data->align_vertically);
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, data->wrap_horizontally);
+    draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, data->align_vertically);
     user_interface_text_set_tabs(&draw, data->tab_stops, data->tab_stop_count);
     const real_point2d *origin = &data->rotation_origin;
     user_interface_text_apply_origin(&rasterizer_draw, origin);
     rasterizer_draw.set_rotation(data->rotation_angle_radians);
     draw.m_scale = data->glyph_scale;
     user_interface_text_set_real_bounds(&draw, &bounds, &clip);
-    draw.m_flags.set(c_draw_string::_text_flag_precache, true);
+    draw.m_flags.set(c_draw_string::_draw_text_precache_string_before_draw_bit, true);
 
     const wchar_t *split = 0;
     for (const wchar_t *p = text; p && *p != 0; ++p)
@@ -1289,8 +1289,8 @@ bool c_user_interface_text::compute_bounds_internal(c_font_cache_base *font_cach
     draw.m_drop_shadow_style = m_drop_shadow_style;
     draw.m_style = (e_text_style)m_style;
     draw.m_justification = (e_text_justification)m_justification;
-    draw.m_flags.set(c_draw_string::_text_flag_align_bottom, (m_flags & 2) != 0);
-    draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, (m_flags & 4) != 0);
+    draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, (m_flags & 2) != 0);
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, (m_flags & 4) != 0);
     user_interface_text_set_tabs(&draw, m_tabs, (short)m_tab_count);
     draw.set_bounds(&scaled_bounds);
     return draw.compute_wchar_string_bounds(font_cache, measured_text, out_text_bounds, out_caret_bounds);
@@ -1315,130 +1315,130 @@ void parse_hud_scoreboard_string(long, e_utf32, c_static_wchar_string<1024> *)
 // @address 0x74fe38 g_parse_text_table
 s_parse_text_table_entry g_parse_text_table[127] = {
     { L"&", L'&', 0 },
-    { L"a_button", _ui_character_a_button, 0 },
-    { L"b_button", _ui_character_b_button, 0 },
-    { L"x_button", _ui_character_x_button, 0 },
-    { L"y_button", _ui_character_y_button, 0 },
-    { L"left_bumper", _ui_character_left_bumper, 0 },
-    { L"right_bumper", _ui_character_right_bumper, 0 },
-    { L"left_trigger", _ui_character_left_trigger, 0 },
-    { L"right_trigger", _ui_character_right_trigger, 0 },
-    { L"dpad_up", _ui_character_dpad_up, 0 },
-    { L"dpad_down", _ui_character_dpad_down, 0 },
-    { L"dpad_left", _ui_character_dpad_left, 0 },
-    { L"dpad_right", _ui_character_dpad_right, 0 },
-    { L"start_button", _ui_character_start_button, 0 },
-    { L"back_button", _ui_character_back_button, 0 },
-    { L"left_thumb", _ui_character_left_thumb, 0 },
-    { L"right_thumb", _ui_character_right_thumb, 0 },
-    { L"left_stick", _ui_character_left_stick, 0 },
-    { L"right_stick", _ui_character_right_stick, 0 },
-    { L"mapname", _ui_character_mapname, parse_mapname_string },
-    { L"variant", _ui_character_variant, parse_variant_name_string },
-    { L"hopper_name", _ui_character_hopper_name, parse_hopper_name_string },
-    { L"hopper_description", _ui_character_hopper_description, parse_hopper_description_string },
-    { L"motion_sensor_enabled", _ui_character_motion_sensor_enabled, parse_motion_sensor_enabled_string },
-    { L"teams_enabled", _ui_character_teams_enabled, parse_teams_enabled_string },
-    { L"vehicle_set", _ui_character_vehicle_set, parse_vehicle_set_string },
-    { L"weapon_set", _ui_character_weapon_set, parse_weapon_set_string },
-    { L"player0_profile_name", _ui_character_player0_profile_name, parse_controller_display_name_string },
-    { L"player1_profile_name", _ui_character_player1_profile_name, parse_controller_display_name_string },
-    { L"player2_profile_name", _ui_character_player2_profile_name, parse_controller_display_name_string },
-    { L"player3_profile_name", _ui_character_player3_profile_name, parse_controller_display_name_string },
-    { L"player0_gamertag", _ui_character_player0_gamertag, parse_player_profile_name_string },
-    { L"player1_gamertag", _ui_character_player1_gamertag, parse_player_profile_name_string },
-    { L"player2_gamertag", _ui_character_player2_gamertag, parse_player_profile_name_string },
-    { L"player3_gamertag", _ui_character_player3_gamertag, parse_player_profile_name_string },
-    { L"countdown", _ui_character_countdown, parse_multiplayer_game_countdown_string },
-    { L"name_of_last_person_to_delay_countdown", _ui_character_name_of_last_person_to_delay_countdown, parse_name_of_player_who_last_delayed_countdown },
-    { L"build_number", _ui_character_build_number, parse_build_number_string },
-    { L"leader", _ui_character_leader, parse_squad_leader_string },
-    { L"qprs", _ui_character_qprs, parse_live_service_qos_string },
-    { L"qprr", _ui_character_qprr, parse_live_service_qos_string },
-    { L"qpimi", _ui_character_qpimi, parse_live_service_qos_string },
-    { L"qpime", _ui_character_qpime, parse_live_service_qos_string },
-    { L"qbwd", _ui_character_qbwd, parse_live_service_qos_string },
-    { L"qbwu", _ui_character_qbwu, parse_live_service_qos_string },
-    { L"qmaxm", _ui_character_qmaxm, parse_live_service_qos_string },
-    { L"qebw", _ui_character_qebw, parse_live_service_qos_string },
-    { L"qnat", _ui_character_qnat, parse_live_service_qos_string },
-    { L"assault_rifle", _ui_character_assault_rifle, 0 },
-    { L"ball", _ui_character_ball, 0 },
-    { L"battle_rifle", _ui_character_battle_rifle, 0 },
-    { L"bomb", _ui_character_bomb, 0 },
-    { L"brute_shot", _ui_character_brute_shot, 0 },
-    { L"carbine", _ui_character_carbine, 0 },
-    { L"claymore_grenade", _ui_character_claymore_grenade, 0 },
-    { L"energy_sword", _ui_character_energy_sword, 0 },
-    { L"excavator", _ui_character_excavator, 0 },
-    { L"firebomb_grenade", _ui_character_firebomb_grenade, 0 },
-    { L"flag", _ui_character_flag, 0 },
-    { L"flamethrower", _ui_character_flamethrower, 0 },
-    { L"frag_grenade", _ui_character_frag_grenade, 0 },
-    { L"fuel_rod_gun", _ui_character_fuel_rod_gun, 0 },
-    { L"gravity_hammer", _ui_character_gravity_hammer, 0 },
-    { L"guardian_eye_beam", _ui_character_guardian_eye_beam, 0 },
-    { L"machinegun_turret", _ui_character_machinegun_turret, 0 },
-    { L"magnum", _ui_character_magnum, 0 },
-    { L"missile_launcher", _ui_character_missile_launcher, 0 },
-    { L"needler", _ui_character_needler, 0 },
-    { L"particle_beam_rifle", _ui_character_particle_beam_rifle, 0 },
-    { L"plasma_grenade", _ui_character_plasma_grenade, 0 },
-    { L"plasma_mortar_turret", _ui_character_plasma_mortar_turret, 0 },
-    { L"plasma_pistol", _ui_character_plasma_pistol, 0 },
-    { L"plasma_rifle", _ui_character_plasma_rifle, 0 },
-    { L"plasma_turret", _ui_character_plasma_turret, 0 },
-    { L"pump_laser", _ui_character_pump_laser, 0 },
-    { L"rocket_launcher", _ui_character_rocket_launcher, 0 },
-    { L"sentinel_beam", _ui_character_sentinel_beam, 0 },
-    { L"shotgun", _ui_character_shotgun, 0 },
-    { L"smg", _ui_character_smg, 0 },
-    { L"sniper_rifle", _ui_character_sniper_rifle, 0 },
-    { L"spike_rifle", _ui_character_spike_rifle, 0 },
-    { L"hud_quantity", _ui_character_hud_quantity, parse_hud_quantity_string },
-    { L"hud_betraying_player", _ui_character_hud_betraying_player, parse_hud_betrayer_string },
-    { L"ge_round_time_left", _ui_character_ge_round_time_left, parse_game_engine_string },
-    { L"target_player_gamertag", _ui_character_target_player_gamertag, 0 },
-    { L"game_player_count", _ui_character_game_player_count, parse_network_game_player_count },
-    { L"coop_level_name", _ui_character_coop_level_name, parse_coop_level_name },
-    { L"coop_level_description", _ui_character_coop_level_description, parse_coop_level_description },
-    { L"coop_difficulty", _ui_character_coop_difficulty, parse_coop_difficulty },
-    { L"hud_scoreboard_player_score", _ui_character_hud_scoreboard_player_score, parse_hud_scoreboard_string },
-    { L"hud_scoreboard_other_player_score", _ui_character_hud_scoreboard_other_player_score, parse_hud_scoreboard_string },
-    { L"hud_scoreboard_variant_name", _ui_character_hud_scoreboard_variant_name, parse_hud_scoreboard_string },
-    { L"hud_scoreboard_time_left", _ui_character_hud_scoreboard_time_left, parse_hud_scoreboard_string },
-    { L"hour_12", _ui_character_hour_12, 0 },
-    { L"hour_24", _ui_character_hour_24, 0 },
-    { L"minute", _ui_character_minute, 0 },
-    { L"day", _ui_character_day, 0 },
-    { L"month", _ui_character_month, 0 },
-    { L"year", _ui_character_year, 0 },
-    { L"button_jump", _ui_character_button_jump, parse_controller_button_string },
-    { L"button_switch_grenade", _ui_character_button_switch_grenade, parse_controller_button_string },
-    { L"button_action_reload", _ui_character_button_action_reload, parse_controller_button_string },
-    { L"button_switch_weapon", _ui_character_button_switch_weapon, parse_controller_button_string },
-    { L"button_melee_attack", _ui_character_button_melee_attack, parse_controller_button_string },
-    { L"button_flashlight", _ui_character_button_flashlight, parse_controller_button_string },
-    { L"button_throw_grenade", _ui_character_button_throw_grenade, parse_controller_button_string },
-    { L"button_fire", _ui_character_button_fire, parse_controller_button_string },
-    { L"button_start", _ui_character_button_start, parse_controller_button_string },
-    { L"button_back", _ui_character_button_back, parse_controller_button_string },
-    { L"button_crouch", _ui_character_button_crouch, parse_controller_button_string },
-    { L"button_scope_zoom", _ui_character_button_scope_zoom, parse_controller_button_string },
-    { L"button_lean_left", _ui_character_button_lean_left, parse_controller_button_string },
-    { L"button_lean_right", _ui_character_button_lean_right, parse_controller_button_string },
-    { L"button_accept", _ui_character_button_accept, parse_controller_button_string },
-    { L"button_cancel", _ui_character_button_cancel, parse_controller_button_string },
-    { L"stick_move", _ui_character_stick_move, parse_controller_stick_string },
-    { L"stick_look", _ui_character_stick_look, parse_controller_stick_string },
-    { L"animating_left_thumbstick", _ui_character_animating_left_thumbstick, parse_animating_thumbstick },
-    { L"animating_right_thumbstick", _ui_character_animating_right_thumbstick, parse_animating_thumbstick },
-    { L"matchmaking_countdown", _ui_character_matchmaking_countdown, parse_matchmaking_game_countdown_string },
-    { L"map_load_percent", _ui_character_map_load_percent, parse_map_load_percent },
-    { L"button_dual_fire", _ui_character_button_dual_fire, parse_controller_button_string },
-    { L"button_action_generic", _ui_character_button_action_generic, parse_controller_button_string },
-    { L"button_action_weapon_primary", _ui_character_button_action_weapon_primary, parse_controller_button_string },
-    { L"button_action_weapon_secondary", _ui_character_button_action_weapon_secondary, parse_controller_button_string },
-    { L"button_push_to_talk", _ui_character_button_push_to_talk, parse_controller_button_string },
-    { L"button_use_equipment", _ui_character_button_use_equipment, parse_controller_button_string },
+    { L"a_button", _unicode_private_font_icon_a_button, 0 },
+    { L"b_button", _unicode_private_font_icon_b_button, 0 },
+    { L"x_button", _unicode_private_font_icon_x_button, 0 },
+    { L"y_button", _unicode_private_font_icon_y_button, 0 },
+    { L"left_bumper", _unicode_private_font_icon_left_bumper, 0 },
+    { L"right_bumper", _unicode_private_font_icon_right_bumper, 0 },
+    { L"left_trigger", _unicode_private_font_icon_left_trigger, 0 },
+    { L"right_trigger", _unicode_private_font_icon_right_trigger, 0 },
+    { L"dpad_up", _unicode_private_font_icon_dpad_up, 0 },
+    { L"dpad_down", _unicode_private_font_icon_dpad_down, 0 },
+    { L"dpad_left", _unicode_private_font_icon_dpad_left, 0 },
+    { L"dpad_right", _unicode_private_font_icon_dpad_right, 0 },
+    { L"start_button", _unicode_private_font_icon_start_button, 0 },
+    { L"back_button", _unicode_private_font_icon_back_button, 0 },
+    { L"left_thumb", _unicode_private_font_icon_left_thumb, 0 },
+    { L"right_thumb", _unicode_private_font_icon_right_thumb, 0 },
+    { L"left_stick", _unicode_private_font_icon_left_stick, 0 },
+    { L"right_stick", _unicode_private_font_icon_right_stick, 0 },
+    { L"mapname", _unicode_private_use_mapname, parse_mapname_string },
+    { L"variant", _unicode_private_use_variant, parse_variant_name_string },
+    { L"hopper_name", _unicode_private_use_hopper_name, parse_hopper_name_string },
+    { L"hopper_description", _unicode_private_use_hopper_description, parse_hopper_description_string },
+    { L"motion_sensor_enabled", _unicode_private_use_motion_sensor_enabled, parse_motion_sensor_enabled_string },
+    { L"teams_enabled", _unicode_private_use_teams_enabled, parse_teams_enabled_string },
+    { L"vehicle_set", _unicode_private_use_vehicle_set, parse_vehicle_set_string },
+    { L"weapon_set", _unicode_private_use_weapon_set, parse_weapon_set_string },
+    { L"player0_profile_name", _unicode_private_use_player0_profile_name, parse_controller_display_name_string },
+    { L"player1_profile_name", _unicode_private_use_player1_profile_name, parse_controller_display_name_string },
+    { L"player2_profile_name", _unicode_private_use_player2_profile_name, parse_controller_display_name_string },
+    { L"player3_profile_name", _unicode_private_use_player3_profile_name, parse_controller_display_name_string },
+    { L"player0_gamertag", _unicode_private_use_player0_gamertag, parse_player_profile_name_string },
+    { L"player1_gamertag", _unicode_private_use_player1_gamertag, parse_player_profile_name_string },
+    { L"player2_gamertag", _unicode_private_use_player2_gamertag, parse_player_profile_name_string },
+    { L"player3_gamertag", _unicode_private_use_player3_gamertag, parse_player_profile_name_string },
+    { L"countdown", _unicode_private_use_countdown, parse_multiplayer_game_countdown_string },
+    { L"name_of_last_person_to_delay_countdown", _unicode_private_use_name_of_last_person_to_delay_countdown, parse_name_of_player_who_last_delayed_countdown },
+    { L"build_number", _unicode_private_use_build_number, parse_build_number_string },
+    { L"leader", _unicode_private_use_leader, parse_squad_leader_string },
+    { L"qprs", _unicode_private_use_live_service_qos_probes_sent, parse_live_service_qos_string },
+    { L"qprr", _unicode_private_use_live_service_qos_probes_received, parse_live_service_qos_string },
+    { L"qpimi", _unicode_private_use_live_service_qos_ping_minimum, parse_live_service_qos_string },
+    { L"qpime", _unicode_private_use_live_service_qos_ping_median, parse_live_service_qos_string },
+    { L"qbwd", _unicode_private_use_live_service_qos_bandwidth_downstream, parse_live_service_qos_string },
+    { L"qbwu", _unicode_private_use_live_service_qos_bandwidth_upstream, parse_live_service_qos_string },
+    { L"qmaxm", _unicode_private_use_live_max_machines, parse_live_service_qos_string },
+    { L"qebw", _unicode_private_use_live_estimated_bandwidth, parse_live_service_qos_string },
+    { L"qnat", _unicode_private_use_live_nat_type, parse_live_service_qos_string },
+    { L"assault_rifle", _unicode_private_font_icon_weapon_assault_rifle, 0 },
+    { L"ball", _unicode_private_font_icon_weapon_ball, 0 },
+    { L"battle_rifle", _unicode_private_font_icon_weapon_battle_rifle, 0 },
+    { L"bomb", _unicode_private_font_icon_weapon_bomb, 0 },
+    { L"brute_shot", _unicode_private_font_icon_weapon_brute_shot, 0 },
+    { L"carbine", _unicode_private_font_icon_weapon_carbine, 0 },
+    { L"claymore_grenade", _unicode_private_font_icon_weapon_claymore_grenade, 0 },
+    { L"energy_sword", _unicode_private_font_icon_weapon_energy_sword, 0 },
+    { L"excavator", _unicode_private_font_icon_weapon_excavator, 0 },
+    { L"firebomb_grenade", _unicode_private_font_icon_weapon_firebomb_grenade, 0 },
+    { L"flag", _unicode_private_font_icon_weapon_flag, 0 },
+    { L"flamethrower", _unicode_private_font_icon_weapon_flamethrower, 0 },
+    { L"frag_grenade", _unicode_private_font_icon_weapon_frag_grenade, 0 },
+    { L"fuel_rod_gun", _unicode_private_font_icon_weapon_fuel_rod_gun, 0 },
+    { L"gravity_hammer", _unicode_private_font_icon_weapon_gravity_hammer, 0 },
+    { L"guardian_eye_beam", _unicode_private_font_icon_weapon_guardian_eye_beam, 0 },
+    { L"machinegun_turret", _unicode_private_font_icon_weapon_machinegun_turret, 0 },
+    { L"magnum", _unicode_private_font_icon_weapon_magnum, 0 },
+    { L"missile_launcher", _unicode_private_font_icon_weapon_missile_launcher, 0 },
+    { L"needler", _unicode_private_font_icon_weapon_needler, 0 },
+    { L"particle_beam_rifle", _unicode_private_font_icon_weapon_particle_beam_rifle, 0 },
+    { L"plasma_grenade", _unicode_private_font_icon_weapon_plasma_grenade, 0 },
+    { L"plasma_mortar_turret", _unicode_private_font_icon_weapon_plasma_mortar_turret, 0 },
+    { L"plasma_pistol", _unicode_private_font_icon_weapon_plasma_pistol, 0 },
+    { L"plasma_rifle", _unicode_private_font_icon_weapon_plasma_rifle, 0 },
+    { L"plasma_turret", _unicode_private_font_icon_weapon_plasma_turret, 0 },
+    { L"pump_laser", _unicode_private_font_icon_weapon_pump_laser, 0 },
+    { L"rocket_launcher", _unicode_private_font_icon_weapon_rocket_launcher, 0 },
+    { L"sentinel_beam", _unicode_private_font_icon_weapon_sentinel_beam, 0 },
+    { L"shotgun", _unicode_private_font_icon_weapon_shotgun, 0 },
+    { L"smg", _unicode_private_font_icon_weapon_smg, 0 },
+    { L"sniper_rifle", _unicode_private_font_icon_weapon_sniper_rifle, 0 },
+    { L"spike_rifle", _unicode_private_font_icon_weapon_spike_rifle, 0 },
+    { L"hud_quantity", _unicode_private_use_hud_quantity, parse_hud_quantity_string },
+    { L"hud_betraying_player", _unicode_private_use_hud_betraying_player, parse_hud_betrayer_string },
+    { L"ge_round_time_left", _unicode_private_use_game_engine_round_time_left, parse_game_engine_string },
+    { L"target_player_gamertag", _unicode_private_use_target_player_gamertag, 0 },
+    { L"game_player_count", _unicode_private_use_network_game_player_count, parse_network_game_player_count },
+    { L"coop_level_name", _unicode_private_use_coop_level_name, parse_coop_level_name },
+    { L"coop_level_description", _unicode_private_use_coop_level_description, parse_coop_level_description },
+    { L"coop_difficulty", _unicode_private_use_coop_difficulty, parse_coop_difficulty },
+    { L"hud_scoreboard_player_score", _unicode_private_use_hud_scoreboard_player_score, parse_hud_scoreboard_string },
+    { L"hud_scoreboard_other_player_score", _unicode_private_use_hud_scoreboard_other_player_score, parse_hud_scoreboard_string },
+    { L"hud_scoreboard_variant_name", _unicode_private_use_hud_scoreboard_variant_name, parse_hud_scoreboard_string },
+    { L"hud_scoreboard_time_left", _unicode_private_use_hud_scoreboard_time_left, parse_hud_scoreboard_string },
+    { L"hour_12", _unicode_private_use_hour_12, 0 },
+    { L"hour_24", _unicode_private_use_hour_24, 0 },
+    { L"minute", _unicode_private_use_minute, 0 },
+    { L"day", _unicode_private_use_day, 0 },
+    { L"month", _unicode_private_use_month, 0 },
+    { L"year", _unicode_private_use_year, 0 },
+    { L"button_jump", _unicode_private_use_button_jump, parse_controller_button_string },
+    { L"button_switch_grenade", _unicode_private_use_button_switch_grenade, parse_controller_button_string },
+    { L"button_action_reload", _unicode_private_use_button_action_reload, parse_controller_button_string },
+    { L"button_switch_weapon", _unicode_private_use_button_switch_weapon, parse_controller_button_string },
+    { L"button_melee_attack", _unicode_private_use_button_melee_attack, parse_controller_button_string },
+    { L"button_flashlight", _unicode_private_use_button_flashlight, parse_controller_button_string },
+    { L"button_throw_grenade", _unicode_private_use_button_throw_grenade, parse_controller_button_string },
+    { L"button_fire", _unicode_private_use_button_fire, parse_controller_button_string },
+    { L"button_start", _unicode_private_use_button_start, parse_controller_button_string },
+    { L"button_back", _unicode_private_use_button_back, parse_controller_button_string },
+    { L"button_crouch", _unicode_private_use_button_crouch, parse_controller_button_string },
+    { L"button_scope_zoom", _unicode_private_use_button_scope_zoom, parse_controller_button_string },
+    { L"button_lean_left", _unicode_private_use_button_lean_left, parse_controller_button_string },
+    { L"button_lean_right", _unicode_private_use_button_lean_right, parse_controller_button_string },
+    { L"button_accept", _unicode_private_use_button_accept, parse_controller_button_string },
+    { L"button_cancel", _unicode_private_use_button_cancel, parse_controller_button_string },
+    { L"stick_move", _unicode_private_use_stick_move, parse_controller_stick_string },
+    { L"stick_look", _unicode_private_use_stick_look, parse_controller_stick_string },
+    { L"animating_left_thumbstick", _unicode_private_use_animating_left_thumbstick, parse_animating_thumbstick },
+    { L"animating_right_thumbstick", _unicode_private_use_animating_right_thumbstick, parse_animating_thumbstick },
+    { L"matchmaking_countdown", _unicode_private_use_matchmaking_countdown, parse_matchmaking_game_countdown_string },
+    { L"map_load_percent", _unicode_private_use_map_load_percent, parse_map_load_percent },
+    { L"button_dual_fire", _unicode_private_use_button_fire_dual_weapon, parse_controller_button_string },
+    { L"button_action_generic", _unicode_private_use_button_action_generic, parse_controller_button_string },
+    { L"button_action_weapon_primary", _unicode_private_use_button_action_weapon_primary, parse_controller_button_string },
+    { L"button_action_weapon_secondary", _unicode_private_use_button_action_weapon_secondary, parse_controller_button_string },
+    { L"button_push_to_talk", _unicode_private_use_button_push_to_talk, parse_controller_button_string },
+    { L"button_use_equipment", _unicode_private_use_button_use_equipment, parse_controller_button_string },
 };

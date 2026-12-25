@@ -87,7 +87,7 @@ void c_start_menu_game_saved_film::update(unsigned long current_milliseconds)
         show_widget = false;
     else
         show_widget = true;
-    c_gui_widget *film_widget = get_child_widget(_gui_group_widget, _start_menu_string_pause);
+    c_gui_widget *film_widget = get_child_widget(_gui_group, _start_menu_string_pause);
     if (film_widget)
         film_widget->set_visible(show_widget);
 }

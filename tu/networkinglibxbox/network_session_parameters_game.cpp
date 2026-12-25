@@ -262,9 +262,9 @@ void initial_participants_encode_function(c_bitstream *bitstream, const void *up
                 bitstream->write_raw_data("player-identifier", player->player_identifier.data, 64);
                 player_configuration_client_encode(bitstream,
                     (const s_network_game_definitions_client_configuration *)&player->configuration_data.client,
-                    _player_configuration_encoding_full);
+                    _player_configuration_encoding_type_full);
                 player_configuration_host_encode(
-                    bitstream, (const s_player_configuration_from_host *)&player->configuration_data.host, _player_configuration_encoding_full);
+                    bitstream, (const s_player_configuration_from_host *)&player->configuration_data.host, _player_configuration_encoding_type_full);
             }
         }
     }
@@ -601,11 +601,11 @@ bool initial_participants_decode_function(c_bitstream *bitstream, void *update_m
                 bitstream->read_raw_data("player-identifier", message->initial_players[player_index].player_identifier.data, 64);
                 bool client_decoded = player_configuration_client_decode(bitstream,
                     (s_player_configuration_from_client *)&message->initial_players[player_index].configuration_data.client,
-                    _player_configuration_encoding_full);
+                    _player_configuration_encoding_type_full);
                 success = success && client_decoded;
                 bool host_decoded = player_configuration_host_decode(bitstream,
                     (s_player_configuration_from_host *)&message->initial_players[player_index].configuration_data.host,
-                    _player_configuration_encoding_full);
+                    _player_configuration_encoding_type_full);
                 success = success && host_decoded;
                 if (!success)
                     continue;

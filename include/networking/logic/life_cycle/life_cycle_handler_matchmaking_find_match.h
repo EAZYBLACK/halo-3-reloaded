@@ -8,7 +8,7 @@ enum e_matchmaking_find_match_flags
     _matchmaking_find_match_search_started_bit,
     _matchmaking_find_match_joining_remote_session_bit,
     _matchmaking_find_match_search_in_desperation_bit,
-    k_matchmaking_find_match_flag_count
+    k_matchmaking_find_match_flags_count
 };
 
 class c_life_cycle_state_handler_matchmaking_find_match : public c_life_cycle_state_handler {
@@ -25,7 +25,7 @@ private:
     void update_joining();
     void update_leaving();
 
-    c_flags<e_matchmaking_find_match_flags, unsigned char, k_matchmaking_find_match_flag_count> m_flags;
+    c_flags<e_matchmaking_find_match_flags, unsigned char, k_matchmaking_find_match_flags_count> m_flags;
     // Untouched by every March accessor; preserved for layout (m_seeker follows at 0x30).
     unsigned char : 8;
     unsigned char : 8;

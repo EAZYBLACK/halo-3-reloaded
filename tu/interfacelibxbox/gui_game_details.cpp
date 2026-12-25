@@ -558,7 +558,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
 {
   c_gui_widget::update_render_state(current_milliseconds);
   s_network_squad_status_data_game_details *view = &m_game_data.game_details;
-  c_gui_widget *widget = get_child_widget(_gui_bitmap_widget, _game_details_string_connection_quality);
+  c_gui_widget *widget = get_child_widget(_gui_bitmap, _game_details_string_connection_quality);
   s_player_configuration *entry = &view->players[m_selected_player_index].configuration_data;
   if (widget) {
     if (view->session_class == 2) {
@@ -580,7 +580,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
   }
   if (entry) {
     ::tint_widget_to_change_color(
-        get_child_widget(_gui_bitmap_widget, _game_details_string_base_color),
+        get_child_widget(_gui_bitmap, _game_details_string_base_color),
         entry->client.appearance.change_color_index[0],
         false);
   }
@@ -971,7 +971,7 @@ void c_gui_game_details::initialize_datasource()
         memcpy(configuration, &details->players[i].configuration_data, sizeof(*configuration));
         roster
             ->add_player_internal(c_gui_roster_data::_player_row_player, -1, &details->players[i].identifier,
-                (const s_player_configuration *)configuration, k_no_controller, c_gui_roster_data::_voice_not_talking, 0, false, false);
+                (const s_player_configuration *)configuration, k_no_controller, c_gui_roster_data::_voice_state_none, 0, false, false);
       }
       add_datasource(roster);
     } else {
@@ -1011,9 +1011,9 @@ void c_gui_game_details::initialize_datasource()
 bool c_gui_game_details::handle_controller_input_message(const c_controller_input_message *input) {
     bool handled = false;
     c_gui_widget *focused = get_focused_widget();
-    c_gui_list_widget *parent = focused && focused->get_type() == _gui_list_item_widget ? gui_widget_get_parent_list(focused) : 0;
-    c_gui_list_widget *menu = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _game_details_string_game_details_menu);
-    c_gui_list_widget *players = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _game_details_string_roster);
+    c_gui_list_widget *parent = focused && focused->get_type() == _gui_list_item ? gui_widget_get_parent_list(focused) : 0;
+    c_gui_list_widget *menu = (c_gui_list_widget *)get_child_widget(_gui_list, _game_details_string_game_details_menu);
+    c_gui_list_widget *players = (c_gui_list_widget *)get_child_widget(_gui_list, _game_details_string_roster);
     const s_network_squad_status_data_game_details *details = &m_game_data.game_details;
     switch (input->get_event_type()) {
     case _event_type_tab_left:
@@ -1082,9 +1082,9 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
                     user_interface_join_remote_session(false, (e_network_session_class)details->session_class,
                         &details->session_id, &details->secure_address,
                         &details->session_key);
-                    transition_out_with_transition_type(0, _screen_transition_normal);
+                    transition_out_with_transition_type(0, _screen_transition_type_normal);
                 } else {
-                    ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                    ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                 }
                 handled = 1;
                 break;

@@ -88,7 +88,7 @@ extern "C" bool network_get_random_player_name(wchar_t *name, long name_length)
 real_rgb_color network_get_team_color(e_game_team team_index)
 {
   real_rgb_color result;
-  result = global_real_argb_colors[_real_argb_pink].rgb;
+  result = global_real_argb_colors[_global_color_pink].rgb;
   long tag_index = ((const s_game_globals *)global_game_globals)->multiplayer_globals_index;
   if (tag_index != -1) {
     const s_multiplayer_globals_definition *globals =

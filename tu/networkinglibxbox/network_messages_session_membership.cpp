@@ -69,7 +69,7 @@ void c_network_message_player_add::encode(c_bitstream *packet, long message_stor
     packet->write_integer("player-update-number", message->player_update_number, 32);
     packet->write_integer("controller-index", message->controller_index, 2);
     player_configuration_client_encode(
-        packet, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_full);
+        packet, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_type_full);
     packet->write_integer("player-voice", message->player_voice_settings, 32);
 }
 
@@ -81,7 +81,7 @@ void c_network_message_player_properties::encode(c_bitstream *packet, long messa
     packet->write_integer("update-number", message->player_update_number, 32);
     packet->write_integer("controller-index", message->controller_index, 2);
     player_configuration_client_encode(
-        packet, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_full);
+        packet, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_type_full);
     packet->write_integer("player-voice", message->player_voice_settings, 32);
 }
 
@@ -236,10 +236,10 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                     player->player_update_number = packet->read_integer("player-update-number", 32);
                     player->controller_index = packet->read_integer("controller-index", 3) - 1;
                     bool client_valid = player_configuration_client_decode(
-                        packet, &player->player_data.client, _player_configuration_encoding_full);
+                        packet, &player->player_data.client, _player_configuration_encoding_type_full);
                     valid = valid && client_valid;
                     bool host_valid = player_configuration_host_decode(
-                        packet, &player->player_data.host, _player_configuration_encoding_full);
+                        packet, &player->player_data.host, _player_configuration_encoding_type_full);
                     valid = valid && host_valid;
                     player->player_voice_settings = packet->read_integer("player-voice", 32);
                 }
@@ -385,7 +385,7 @@ bool c_network_message_player_add::decode(c_bitstream *packet, long message_stor
     message->controller_index = packet->read_integer("controller-index", 2);
     success = success &&
         player_configuration_client_decode(
-            packet, &message->player_data_from_client, _player_configuration_encoding_full);
+            packet, &message->player_data_from_client, _player_configuration_encoding_type_full);
     message->player_voice_settings = packet->read_integer("player-voice", 32);
     success = success && !bitstream_overflowed(packet);
     success = success && message->user_index >= 0 && message->user_index < 4;
@@ -429,7 +429,7 @@ bool c_network_message_player_properties::decode(c_bitstream *packet, long messa
     message->controller_index = packet->read_integer("controller-index", 2);
     success = success &&
         player_configuration_client_decode(
-            packet, &message->player_data_from_client, _player_configuration_encoding_full);
+            packet, &message->player_data_from_client, _player_configuration_encoding_type_full);
     message->player_voice_settings = packet->read_integer("player-voice", 32);
     success = success && !bitstream_overflowed(packet);
     success = success && message->user_index >= 0 && message->user_index < 4;
@@ -555,9 +555,9 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
                 packet->write_integer("controller-index", player->controller_index + 1, 3);
                 player_configuration_client_encode(packet,
                     (const s_network_game_definitions_client_configuration *)&player->player_data.client,
-                    _player_configuration_encoding_full);
+                    _player_configuration_encoding_type_full);
                 player_configuration_host_encode(
-                    packet, &player->player_data.host, _player_configuration_encoding_full);
+                    packet, &player->player_data.host, _player_configuration_encoding_type_full);
                 packet->write_integer("player-voice", player->player_voice_settings, 32);
             }
         }

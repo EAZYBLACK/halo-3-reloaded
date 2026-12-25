@@ -319,7 +319,7 @@ void input_abstraction_initialize(void)
     input_abstraction_reset_keyboard();
 #endif
     for (e_controller_index controller_index = first_controller();
-        controller_index != _controller_index_none;
+        controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
         input_abstraction_get_default_preferences(&input_abstraction_globals.player_controller_settings[controller_index].preferences);
@@ -343,7 +343,7 @@ void input_abstraction_initialize_for_new_map(void)
         g_input_abstraction_keyboard_buttons[action_index].unlock();
 #endif
     for (e_controller_index controller_index = first_controller();
-        controller_index != _controller_index_none;
+        controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
         for (long button_index = 0; button_index < 16; button_index++)
@@ -381,7 +381,7 @@ void input_abstraction_update(void)
     g_camera_mouse_moved = false;
 #endif
     for (e_controller_index controller_index = first_controller();
-        controller_index != _controller_index_none;
+        controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
         const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);

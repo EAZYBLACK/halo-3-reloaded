@@ -201,7 +201,7 @@ e_motor_result biped_stun_submit(long biped_index, const c_motor_request *reques
             biped->biped.stun_ticks += _random_range(tls_random_seed(), __FILE__, __FUNCTION__, __LINE__, 0, (short)half_ticks);
         object_set_at_rest(biped_index, false);
         c_motor_program_state *state = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
-        state->set_program(biped_index, _motor_program_dead);
+        state->set_program(biped_index, _motor_program_biped_dead);
     }
     return _motor_immediate;
 }
@@ -289,7 +289,7 @@ e_motor_result unit_exit_submit(long unit_index, const c_motor_request *request)
             if (object_header_get(unit_index)->object_type == _object_type_biped)
             {
                 c_motor_program_state *state = (c_motor_program_state *)((char *)unit + unit->unit.motor_state.offset);
-                state->set_program(unit_index, _motor_program_airborne);
+                state->set_program(unit_index, _motor_program_biped_airborne);
             }
             result = _motor_immediate;
         }
@@ -401,7 +401,7 @@ e_motor_result posture_exit_submit(long unit_index, const c_motor_request *reque
 {
     e_motor_result result = _motor_failed;
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    if (motor_tasks_common_mover_get_physics_mode(unit_index) == 4 || mover_get_motor_program(unit_index) == _motor_program_posture)
+    if (motor_tasks_common_mover_get_physics_mode(unit_index) == 4 || mover_get_motor_program(unit_index) == _motor_program_biped_posture)
     {
         if (request->m_exit.immediate)
             result = _motor_immediate;
@@ -436,9 +436,9 @@ e_motor_result posture_exit_submit(long unit_index, const c_motor_request *reque
             c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->unit.motor_state.offset);
             motor_tasks_common_posture_exit_end(unit_index);
             if (request->m_exit.exit_to_standing)
-                state->set_program(unit_index, _motor_program_ground);
+                state->set_program(unit_index, _motor_program_biped_ground);
             else
-                state->set_program(unit_index, _motor_program_airborne);
+                state->set_program(unit_index, _motor_program_biped_airborne);
         }
     }
     return result;
@@ -450,9 +450,9 @@ bool posture_exit_finished(long unit_index, c_motor_task *motor_task)
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(unit_index), &object->unit.motor_state);
     motor_tasks_common_posture_exit_end(unit_index);
     if (motor_task->exit_to_standing)
-        state->set_program(unit_index, _motor_program_ground);
+        state->set_program(unit_index, _motor_program_biped_ground);
     else
-        state->set_program(unit_index, _motor_program_airborne);
+        state->set_program(unit_index, _motor_program_biped_airborne);
     return true;
 }
 
@@ -695,7 +695,7 @@ e_motor_result posture_animation_task_submit(long biped_index, const c_motor_req
                 {
                     c_motor_program_state *state = (c_motor_program_state *)((char *)unit + unit->unit.motor_state.offset);
                     ::motor_animation_posture_exit_end(biped_index, motor_animation_default_ground_mode(biped_index), 226, 226, 12);
-                    state->set_program(biped_index, _motor_program_ground);
+                    state->set_program(biped_index, _motor_program_biped_ground);
                     valid = true;
                 }
             }
@@ -722,7 +722,7 @@ e_motor_result biped_force_airborne_submit(long biped_index, const c_motor_reque
 {
     biped_datum *object = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(biped_index), &object->unit.motor_state);
-    state->set_program(biped_index, _motor_program_airborne);
+    state->set_program(biped_index, _motor_program_biped_airborne);
     return _motor_immediate;
 }
 
@@ -767,7 +767,7 @@ e_motor_result throw_grenade_submit(long unit_index, const c_motor_request *requ
         long motor_program = mover_get_motor_program(unit_index);
         int mode;
         int state;
-        if ((motor_program == _motor_program_ground || motor_program == _motor_program_climb)
+        if ((motor_program == _motor_program_biped_ground || motor_program == _motor_program_biped_climb)
             && ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && mode != 138
             && motor_tasks_common_throw_third(unit_index, request->m_task, request->m_action, speed, request->force()) != 0)
             result = _motor_persistent;
@@ -793,7 +793,7 @@ e_motor_result throw_equipment_submit(long unit_index, const c_motor_request *re
     int mode;
     int state;
     if (motor_tasks_common_start_stand(unit_index, request->m_task, request->m_action, request->force()) != 0
-        || (((motor_program = mover_get_motor_program(unit_index)) == _motor_program_ground || motor_program == _motor_program_climb) &&
+        || (((motor_program = mover_get_motor_program(unit_index)) == _motor_program_biped_ground || motor_program == _motor_program_biped_climb) &&
             ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && mode != 138
             && motor_task_start_animation(unit_index, request->m_task, request->m_action, 35, 138, k_unit_animation_current_weapon_config, 0, speed, request->force()) != 0))
     {
@@ -856,9 +856,9 @@ e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
     {
         biped_datum *biped = OBJECT_GET(unit_index, biped_datum, _object_mask_biped);
         bool airborne = motor_system_in_airborne_state(unit_index);
-        bool dead_in_air = state->m_program_type == _motor_program_custom_animation && (bool)((biped->biped.flags >> 11) & 1)
+        bool dead_in_air = state->m_program_type == _motor_program_unit_custom_animation && (bool)((biped->biped.flags >> 11) & 1)
             && (bool)(((biped->biped.flags >> 12) & 15) & 1);
-        state->set_program(unit_index, _motor_program_dead);
+        state->set_program(unit_index, _motor_program_biped_dead);
         if (request->m_die.immediate)
         {
             c_motor_request death_request;
@@ -1013,9 +1013,9 @@ bool unit_exit_finished(long unit_index, c_motor_task *motor_task)
     else if (object_header_get(unit_index)->object_type == _object_type_biped)
     {
         if ((immediate & 0xff) != 0)
-            state->set_program(unit_index, _motor_program_ground);
+            state->set_program(unit_index, _motor_program_biped_ground);
         else
-            state->set_program(unit_index, _motor_program_airborne);
+            state->set_program(unit_index, _motor_program_biped_airborne);
     }
     return true;
 }
@@ -1037,7 +1037,7 @@ e_motor_result posture_ping_task_submit(long biped_index, const c_motor_request 
                 c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->unit.motor_state.offset);
                 motor_task_interrupt(biped_index, 15, 0);
                 motor_tasks_common_posture_exit_end(biped_index);
-                state->set_program(biped_index, _motor_program_ground);
+                state->set_program(biped_index, _motor_program_biped_ground);
                 result = motor_system_submit(biped_index, request);
             }
             else

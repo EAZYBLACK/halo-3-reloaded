@@ -147,7 +147,7 @@ void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *
     unsigned short order_storage;
     unsigned short score_limit;
     int zone_order;
-    game_engine_base_variant_set(this, &definition->base, _game_engine_vip);
+    game_engine_base_variant_set(this, &definition->base, _game_engine_type_vip);
     m_miscellaneous_options.m_flags.m_storage = (m_miscellaneous_options.m_flags.m_storage | 1);
     update_flag(&m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> 0 & 1));
     update_flag(&m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> 1 & 1));
@@ -327,29 +327,29 @@ void c_game_engine_juggernaut_variant::decode(c_bitstream *packet)
 
 static __forceinline void game_engine_juggernaut_traits_initialize_player_traits(c_player_traits *traits)
 {
-    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_unchanged;
+    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_unchanged;
+    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_unchanged;
     memset(traits->m_shield_vitality.m_padding, 0, sizeof(traits->m_shield_vitality.m_padding));
-    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
     traits->m_weapons.m_initial_primary_weapon_absolute_index = -2;
     traits->m_weapons.m_initial_secondary_weapon_absolute_index = -2;
-    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
-    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
-    traits->m_movement.m_speed_setting = _player_speed_setting_unchanged;
-    traits->m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
-    traits->m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_unchanged;
+    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_unchanged;
+    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_unchanged;
+    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_unchanged;
+    traits->m_movement.m_speed_setting = _player_speed_unchanged;
+    traits->m_movement.m_gravity_setting = _player_gravity_unchanged;
+    traits->m_movement.m_vehicle_usage_setting = _vehicle_use_unchanged;
     traits->m_movement.m_padding = 0;
-    traits->m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
-    traits->m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
-    traits->m_appearance.m_aura_setting = _aura_setting_unchanged;
-    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
-    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+    traits->m_appearance.m_active_camo_setting = _active_camo_unchanged;
+    traits->m_appearance.m_waypoint_setting = _waypoint_unchanged;
+    traits->m_appearance.m_aura_setting = _aura_unchanged;
+    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_unchanged;
+    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_unchanged;
+    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
 }
 
 static __forceinline void game_engine_juggernaut_traits_set_teams_enabled(unsigned char *flags, bool enable)
@@ -360,21 +360,21 @@ static __forceinline void game_engine_juggernaut_traits_set_teams_enabled(unsign
 
 // match: 0x27ce28: copying the default setting's storage byte from a separate constant keeps the
 // c_enum zero temporaries from coalescing (8 bytes).
-static const unsigned char k_game_engine_juggernaut_traits_default_next = _juggernaut_next_juggernaut_killer;
+static const unsigned char k_game_engine_juggernaut_traits_default_next = _juggernaut_next_juggernaut_kill;
 
 void c_game_engine_juggernaut_variant::initialize()
 {
     c_game_engine_base_variant::initialize();
     game_engine_juggernaut_traits_set_teams_enabled(&m_miscellaneous_options.m_flags.m_storage, false);
     m_flags.clear();
-    m_flags.set(_juggernaut_flags_allied_against_juggernaut, true);
-    m_flags.set(_juggernaut_flags_respawn_on_lone_juggernaut, false);
-    m_flags.set(_juggernaut_flags_destination_zones_enabled, false);
+    m_flags.set(_juggernaut_allied_against_juggernaut_bit, true);
+    m_flags.set(_juggernaut_respawn_on_lone_juggernaut_bit, false);
+    m_flags.set(_juggernaut_destination_zones_enabled_bit, false);
     m_score_to_win = (unsigned short)15;
     m_pad1b2 = 0;
     m_initial_juggernaut = _juggernaut_initial_juggernaut_random;
     memcpy(&m_next_juggernaut, &k_game_engine_juggernaut_traits_default_next, sizeof(m_next_juggernaut));
-    m_zone_movement = _juggernaut_zone_movement_none;
+    m_zone_movement = _juggernaut_zone_movement_off;
     m_zone_order = _juggernaut_zone_order_sequence;
     m_kill_points = 0;
     m_juggernaut_kill_points = 1;

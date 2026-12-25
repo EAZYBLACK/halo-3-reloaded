@@ -148,15 +148,15 @@ void c_managed_session_overlapped_task::process_remove_players(long managed_sess
 unsigned long build_xsession_flags_from_online_session_flags(c_flags_no_init<e_online_session_flags, unsigned short, 9> flags)
 {
     unsigned long xsession_flags = 0;
-    if (flags.test(_online_session_flag_host))
+    if (flags.test(_online_session_create_as_host_bit))
         xsession_flags |= XSESSION_CREATE_HOST;
-    if (flags.test(_online_session_flag_presence))
+    if (flags.test(_online_session_uses_presence_bit))
         xsession_flags |= XSESSION_CREATE_USES_PRESENCE;
-    if (flags.test(_online_session_flag_stats))
+    if (flags.test(_online_session_uses_stats_bit))
         xsession_flags |= XSESSION_CREATE_USES_STATS;
-    if (flags.test(_online_session_flag_matchmaking))
+    if (flags.test(_online_session_uses_matchmaking_bit))
         xsession_flags |= XSESSION_CREATE_USES_MATCHMAKING;
-    if (flags.test(_online_session_flag_arbitration))
+    if (flags.test(_online_session_uses_arbitration_bit))
         xsession_flags |= XSESSION_CREATE_USES_ARBITRATION;
     if (flags.test(_online_session_multiplayer_bit))
         xsession_flags |= XSESSION_CREATE_USES_PEER_NETWORK;
@@ -164,7 +164,7 @@ unsigned long build_xsession_flags_from_online_session_flags(c_flags_no_init<e_o
         xsession_flags |= XSESSION_CREATE_INVITES_DISABLED;
     if (flags.test(_online_session_join_via_presence_disabled_bit))
         xsession_flags |= XSESSION_CREATE_JOIN_VIA_PRESENCE_DISABLED;
-    if (flags.test(_online_session_flag_join_disabled_while_in_progress))
+    if (flags.test(_online_session_join_in_progress_disabled_bit))
         xsession_flags |= XSESSION_CREATE_JOIN_IN_PROGRESS_DISABLED;
     if (flags.test(_online_session_join_via_presence_friends_only_bit))
         xsession_flags |= XSESSION_CREATE_JOIN_VIA_PRESENCE_FRIENDS_ONLY;

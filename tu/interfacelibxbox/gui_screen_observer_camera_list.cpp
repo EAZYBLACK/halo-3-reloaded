@@ -68,7 +68,7 @@ void c_observer_camera_list_screen::update(unsigned long current_milliseconds)
         m_camera_list_datasource->populate(player_index);
     if ((!game_is_playback() || player_index == -1)
         && ((m_user_index != -1 && tls_player_mapping_globals()->output_user_unit_mapping[m_user_index] != -1) || player_index == -1))
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 bool c_camera_list_datasource::initialize(long name, long player_index)
@@ -231,12 +231,12 @@ void c_observer_camera_list_screen::initialize_datasource()
 // @address 0x4a0270 observer_camera_list_screen_update_list_widgets
 extern "C" void observer_camera_list_screen_update_list_widgets(c_observer_camera_list_screen *screen, long user_index)
 {
-    c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _string_id_camera_list);
+    c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list, _string_id_camera_list);
     if (list != 0 && screen->m_camera_list_datasource != 0) {
-        c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
+        c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
         if (widget != 0) {
             do {
-                c_gui_widget *child = widget->get_child_widget(_gui_bitmap_widget, _camera_column_base_color);
+                c_gui_widget *child = widget->get_child_widget(_gui_bitmap, _camera_column_base_color);
                 if (child != 0) {
                     long column;
                     if ((unsigned char)game_engine_has_teams() != 0)

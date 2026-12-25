@@ -7,10 +7,10 @@
 // March's c_game_variant accessors and text-value-pair readers use this enum.
 enum e_text_value_pair_parameter_type
 {
-    _text_value_pair_parameter_invalid = -1,
-    _text_value_pair_parameter_integer = 0,
+    _parameter_type_invalid = -1,
+    _integer_value = 0,
     _text_value_pair_parameter_string_id = 1,
-    _text_value_pair_parameter_real = 2
+    _real_range_value = 2
 };
 
 // The settings tag identifies a parameter and its display strings before the

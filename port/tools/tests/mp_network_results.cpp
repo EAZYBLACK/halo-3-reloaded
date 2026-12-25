@@ -73,7 +73,7 @@ struct c_game_results_replicator {
 struct c_simulation_distributed_view { c_game_results_replicator m_game_results_replicator; } distributed;
 struct c_simulation_view { long m_view_type,m_establishment_identifier; c_simulation_distributed_view *m_distributed_view; };
 c_simulation_view view{3,17,&distributed};
-enum { _network_channel_state_connected, _network_message_type_distributed_game_results };
+enum { _network_channel_state_connected, _network_message_distributed_game_results };
 struct Channel { int get_state() { return _network_channel_state_connected; } } channel;
 c_simulation_view *simulation_get_remote_view_by_channel(Channel *) { return &view; }
 int grants;
@@ -86,7 +86,7 @@ void game_results_apply_achievement_update(long,Stat const *) { assert(false); }
 void receive(const s_network_message_distributed_game_results &m) {
     auto *incoming_channel=&channel;
     g_network_message_decode_buffer=m;
-    switch (_network_message_type_distributed_game_results) {
+    switch (_network_message_distributed_game_results) {
 #include "case.inc"
     }
 }

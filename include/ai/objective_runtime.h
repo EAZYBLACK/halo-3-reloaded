@@ -10,18 +10,18 @@
 
 enum e_task_record_flags
 {
-    _task_record_active_latched = 0,
+    _task_record_latched_on_bit = 0,
     _task_record_latched_off_bit = 1,
-    _task_record_broken = 2,
+    _task_record_broken_bit = 2,
     _task_record_script_has_run_bit = 3,
     _task_record_script_needs_to_run_bit = 4,
-    _task_record_activated = 5,
-    _task_record_occupied = 6,
+    _task_record_has_been_active_bit = 5,
+    _task_record_has_been_occupied_bit = 6,
     _task_record_dialogue_has_played_bit = 7,
     _task_record_dialogue_needs_to_play_bit = 8,
-    _task_record_search_allowed = 9,
-    _task_record_search_requested = 10,
-    _task_record_engage_allowed = 11
+    _task_record_search_allowed_bit = 9,
+    _task_record_search_requested_bit = 10,
+    _task_record_engage_allowed_bit = 11
 };
 
 // Runtime records, distinct from the scenario s_objective and s_task tag data.

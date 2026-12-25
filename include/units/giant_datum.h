@@ -12,10 +12,10 @@ enum e_giant_buckle_state
 {
     k_giant_buckle_state_none = 0,
     k_giant_buckle_state_descending,
-    k_giant_buckle_state_buckled,
+    k_giant_buckle_state_paused,
     k_giant_buckle_state_ascending,
-    k_giant_buckle_state_finished,
-    k_number_of_giant_buckle_states
+    k_giant_buckle_state_dead,
+    k_giant_buckle_total_states
 };
 
 struct s_giant_scarab_anim
@@ -76,7 +76,7 @@ struct giant_datum
     char trigger_timeout[0x35ec - 0x35e8];
     long buckle_rotation_node_index;
     short buckling_type;
-    c_enum<e_giant_buckle_state, short, 0, k_number_of_giant_buckle_states> buckling_state;
+    c_enum<e_giant_buckle_state, short, 0, k_giant_buckle_total_states> buckling_state;
     real_matrix4x3 buckling_target;
     long last_pathfinding_attempt_time;
     short pathfinding_structure_index;

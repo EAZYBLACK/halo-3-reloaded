@@ -1350,7 +1350,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *pat
                         path->ignorable_object_flags = ignorable_flags;
                     }
                     if (ignorable_object_index != NONE && actor_index != NONE && path_build_flag_test(ignorable_flags, 6))
-                        stimulus_register(actor_index, _behavior_stimulus_destructible_obstacle, (short)path_build_seconds_to_ticks_round(0.2f), 3);
+                        stimulus_register(actor_index, _stimulus_destructible_obstacle, (short)path_build_seconds_to_ticks_round(0.2f), 3);
                 }
                 else
                 {

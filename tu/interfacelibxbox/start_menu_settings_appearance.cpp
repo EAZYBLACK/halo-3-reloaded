@@ -37,9 +37,9 @@ void c_start_menu_settings_appearance::update_render_state(unsigned long current
     e_controller_index controller_index = get_any_responding_controller();
     long color = controller_get(controller_index)->m_player_profile.m_appearance.primary_change_color;
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
+    c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color);
     while (child != 0) {
         if (child->m_name == _start_menu_string_base_color) tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap);
     }
 }

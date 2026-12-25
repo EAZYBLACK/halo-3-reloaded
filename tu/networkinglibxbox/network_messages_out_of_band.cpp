@@ -104,7 +104,7 @@ inline void c_network_message_type_collection::register_message_type(
         void (*dispose_function)(long, void *))
     {
         s_message_type *definition = &m_message_types[message_type];
-        if (message_type == _network_message_type_ping)
+        if (message_type == _network_message_ping)
             m_message_types[0].name = message_type_name;
         else
             definition->name = message_type_name;
@@ -124,15 +124,15 @@ inline void c_network_message_type_collection::register_message_type(
 void network_message_types_register_out_of_band(c_network_message_type_collection *message_collection)
 {
     message_collection = g_network_message_types;
-    g_network_message_types->register_message_type(_network_message_type_ping, "ping", 0,
+    g_network_message_types->register_message_type(_network_message_ping, "ping", 0,
         sizeof(s_network_message_ping), sizeof(s_network_message_ping),
         c_network_message_ping::encode, c_network_message_ping::decode, 0, 0);
-    message_collection->register_message_type(_network_message_type_pong, "pong", 0, sizeof(s_network_message_pong), sizeof(s_network_message_pong),
+    message_collection->register_message_type(_network_message_pong, "pong", 0, sizeof(s_network_message_pong), sizeof(s_network_message_pong),
         c_network_message_pong::encode, c_network_message_pong::decode, 0, 0);
-    message_collection->register_message_type(_network_message_type_broadcast_search, "broadcast-search", 0,
+    message_collection->register_message_type(_network_message_broadcast_search, "broadcast-search", 0,
         sizeof(s_network_message_broadcast_search), sizeof(s_network_message_broadcast_search),
         c_network_message_broadcast_search::encode, c_network_message_broadcast_search::decode, 0, 0);
-    message_collection->register_message_type(_network_message_type_broadcast_reply, "broadcast-reply", 0,
+    message_collection->register_message_type(_network_message_broadcast_reply, "broadcast-reply", 0,
         sizeof(s_network_message_broadcast_reply), sizeof(s_network_message_broadcast_reply),
         c_network_message_broadcast_reply::encode, c_network_message_broadcast_reply::decode, 0, 0);
 }

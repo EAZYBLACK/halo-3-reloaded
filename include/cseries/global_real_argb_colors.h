@@ -4,29 +4,29 @@
 #include "math/real_math_types.h"
 
 // The shared colour table in .rdata; the global_real_argb_* pointers in cseries.h point into it.
-enum e_global_real_argb_color
+enum e_global_color
 {
-    _real_argb_white,
-    _real_argb_grey,
-    _real_argb_black,
-    _real_argb_red,
-    _real_argb_green,
-    _real_argb_blue,
-    _real_argb_cyan,
-    _real_argb_yellow,
-    _real_argb_magenta,
-    _real_argb_pink,
-    _real_argb_lightblue,
-    _real_argb_orange,
-    _real_argb_purple,
-    _real_argb_aqua,
-    _real_argb_darkgreen,
-    _real_argb_salmon,
-    _real_argb_violet,
+    _global_color_white,
+    _global_color_grey,
+    _global_color_black,
+    _global_color_red,
+    _global_color_green,
+    _global_color_blue,
+    _global_color_cyan,
+    _global_color_yellow,
+    _global_color_magenta,
+    _global_color_pink,
+    _global_color_lightblue,
+    _global_color_orange,
+    _global_color_purple,
+    _global_color_aqua,
+    _global_color_darkgreen,
+    _global_color_salmon,
+    _global_color_violet,
 
-    k_global_real_argb_color_count
+    k_number_of_global_colors
 };
 
-extern "C" const real_argb_color global_real_argb_colors[k_global_real_argb_color_count];
+extern "C" const real_argb_color global_real_argb_colors[k_number_of_global_colors];
 
 #endif // CSERIES_GLOBAL_REAL_ARGB_COLORS_H

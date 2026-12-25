@@ -103,32 +103,32 @@ bool online_session_search_initiate(const s_online_session_search_parameters *se
 e_online_session_search_status online_session_search_get_status()
 {
     e_overlapped_task_state task_state = online_session_search_globals.session_search_overlapped_task->get_task_state();
-    e_online_session_search_status result = _online_session_search_status_none;
+    e_online_session_search_status result = _online_session_search_none;
     switch (task_state)
     {
     case _overlapped_task_state_starting:
     case _overlapped_task_state_pending:
-    case _overlapped_task_state_completing: result = _online_session_search_status_pending; break;
-    case _overlapped_task_state_success: result = _online_session_search_complete; break;
-    case _overlapped_task_state_failure: result = _online_session_search_status_failure; break;
-    case _overlapped_task_state_none: result = _online_session_search_status_none; break;
-    default: result = _online_session_search_status_none; break;
+    case _overlapped_task_state_completing: result = _online_session_search_in_progress; break;
+    case _overlapped_task_state_succeeded: result = _online_session_search_complete; break;
+    case _overlapped_task_state_failed: result = _online_session_search_failed; break;
+    case _overlapped_task_state_none: result = _online_session_search_none; break;
+    default: result = _online_session_search_none; break;
     }
     return result;
 }
 e_online_session_search_status online_session_search_by_id_get_status()
 {
     e_overlapped_task_state task_state = online_session_search_globals.session_search_by_id_overlapped_task->get_task_state();
-    e_online_session_search_status result = _online_session_search_status_none;
+    e_online_session_search_status result = _online_session_search_none;
     switch (task_state)
     {
     case _overlapped_task_state_starting:
     case _overlapped_task_state_pending:
-    case _overlapped_task_state_completing: result = _online_session_search_status_pending; break;
-    case _overlapped_task_state_success: result = _online_session_search_complete; break;
-    case _overlapped_task_state_failure: result = _online_session_search_status_failure; break;
-    case _overlapped_task_state_none: result = _online_session_search_status_none; break;
-    default: result = _online_session_search_status_none; break;
+    case _overlapped_task_state_completing: result = _online_session_search_in_progress; break;
+    case _overlapped_task_state_succeeded: result = _online_session_search_complete; break;
+    case _overlapped_task_state_failed: result = _online_session_search_failed; break;
+    case _overlapped_task_state_none: result = _online_session_search_none; break;
+    default: result = _online_session_search_none; break;
     }
     return result;
 }

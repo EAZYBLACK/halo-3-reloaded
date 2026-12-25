@@ -930,7 +930,7 @@ void scripted_looping_sound_stop_internal(long definition_index, e_looping_sound
             sound->flags.set(_game_looping_sound_scripted_bit, false);
             game_sound_unattached_looping_sound_stop(sound_index);
             scripted_looping_sound_reset_internal(definition_index, -1);
-            if (fadeout_type == _looping_sound_fadeout_type_immediate)
+            if (fadeout_type == _looping_sound_fadeout_immediate)
                 sound->flags.set(_game_looping_sound_unattached_stop_immediate_fadeout_bit, true);
         }
     }
@@ -945,7 +945,7 @@ void scripted_looping_sound_start_with_effect(long definition_index, long source
 
     looping_sound_definition *definition = TAG_GET('lsnd', looping_sound_definition, definition_index);
     data_mine_insert_sp_audio_event("looping sound start", definition_index, source_object_index, scale);
-    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_type_default);
+    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_none);
     if (definition->flags & 4) {
         for (long sound_index = ::data_next_index(game_looping_sound_data,
             -1); sound_index != -1; sound_index = next_allocated_datum_index(game_looping_sound_data, sound_index)) {
@@ -1124,7 +1124,7 @@ extern "C" void cinematic_scripting_stop_music_evaluate(short function_index, lo
                 s_scene_shot_music *sound = (s_scene_shot_music *)tag_block_get_element_with_size(
                     &shot->music, sound_index, sizeof(s_scene_shot_music));
                 if (sound->music.group_tag == 'lsnd') {
-                    scripted_looping_sound_stop_internal(sound->music.index, _looping_sound_fadeout_type_default);
+                    scripted_looping_sound_stop_internal(sound->music.index, _looping_sound_fadeout_none);
                 }
             }
         }
@@ -2600,10 +2600,10 @@ void update_potentially_audible_looping_sound(long looping_sound_index)
                     forced = true;
                 e_looping_sound_refresh_state refresh_state;
                 if (forced || ((1 << (e_game_looping_sound_state)record->state) & 3)) {
-                    refresh_state = _looping_sound_refresh_audible;
+                    refresh_state = _looping_sound_refresh_loop;
                     record->state = _game_looping_sound_active;
                 } else {
-                    refresh_state = _looping_sound_refresh_inaudible;
+                    refresh_state = _looping_sound_refresh_start;
                     record->state = _game_looping_sound_starting;
                 }
                 if (sound_refresh_looping(looping_sound->definition_index, playback_flags, identifier, source_index, record->playback_designator,
@@ -2633,7 +2633,7 @@ void update_potentially_audible_looping_sound(long looping_sound_index)
                                                                       : (game_sound_looping_source_flag(flags, _game_looping_sound_unattached_stop_immediate_fadeout_bit) ? 0.01f : 0.0f);
                 if (was_audible &&
                     !sound_refresh_looping(looping_sound->definition_index, playback_flags, identifier, source_index, record->playback_designator,
-                        (s_sound_source *)&source, _looping_sound_refresh_stopped, refresh_flags, fade))
+                        (s_sound_source *)&source, _looping_sound_refresh_stop, refresh_flags, fade))
                     record->state = _game_looping_sound_deactivating;
                 else
                     record->state = _game_looping_sound_inactive;

@@ -820,14 +820,14 @@ void c_network_session_parameters::check_to_send_change_requests()
         return;
     if (!m_observer->observer_channel_connected(m_session->observer_owner(), channel_index))
         return;
-    if (m_observer->observer_channel_backlogged(m_session->observer_owner(), channel_index, _network_message_type_parameters_request))
+    if (m_observer->observer_channel_backlogged(m_session->observer_owner(), channel_index, _network_message_parameters_request))
     {
-        m_observer->observer_channel_set_waiting_on_backlog(m_session->observer_owner(), channel_index, _network_message_type_parameters_request);
+        m_observer->observer_channel_set_waiting_on_backlog(m_session->observer_owner(), channel_index, _network_message_parameters_request);
     }
     else
     {
         m_observer->observer_channel_send_message(m_session->observer_owner(), channel_index, false,
-            _network_message_type_parameters_request, sizeof(request), &request);
+            _network_message_parameters_request, sizeof(request), &request);
         for (long parameter_index = 0; parameter_index < sizeof(m_parameter_interfaces) / sizeof(m_parameter_interfaces[0]); parameter_index++)
         {
             if (request.change_request_parameters & (1i64 << parameter_index))
@@ -839,160 +839,160 @@ void c_network_session_parameters::check_to_send_change_requests()
 // 0x3f8048
 void c_network_session_parameters::register_parameters()
 {
-    m_parameter_interfaces[_network_session_parameter_type_session_size] = &m_parameters.session_size;
-    m_parameter_interfaces[_network_session_parameter_type_session_size]->initialize(_network_session_parameter_type_session_size, "session-size",
+    m_parameter_interfaces[_network_session_parameter_session_size] = &m_parameters.session_size;
+    m_parameter_interfaces[_network_session_parameter_session_size]->initialize(_network_session_parameter_session_size, "session-size",
         _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_session_mode] = &m_parameters.session_mode;
-    m_parameter_interfaces[_network_session_parameter_type_session_mode]->initialize(_network_session_parameter_type_session_mode, "session-mode",
+    m_parameter_interfaces[_network_session_parameter_session_mode] = &m_parameters.session_mode;
+    m_parameter_interfaces[_network_session_parameter_session_mode]->initialize(_network_session_parameter_session_mode, "session-mode",
         _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_privacy_mode] = &m_parameters.privacy_mode;
-    m_parameter_interfaces[_network_session_parameter_type_privacy_mode]->initialize(_network_session_parameter_type_privacy_mode, "privacy-mode",
+    m_parameter_interfaces[_network_session_parameter_privacy_mode] = &m_parameters.privacy_mode;
+    m_parameter_interfaces[_network_session_parameter_privacy_mode]->initialize(_network_session_parameter_privacy_mode, "privacy-mode",
         _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_ui_game_mode] = &m_parameters.ui_game_mode;
-    m_parameter_interfaces[_network_session_parameter_type_ui_game_mode]->initialize(_network_session_parameter_type_ui_game_mode, "ui-game-mode",
+    m_parameter_interfaces[_network_session_parameter_ui_game_mode] = &m_parameters.ui_game_mode;
+    m_parameter_interfaces[_network_session_parameter_ui_game_mode]->initialize(_network_session_parameter_ui_game_mode, "ui-game-mode",
         _parameter_update_priority_high, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_map] = &m_parameters.map;
-    m_parameter_interfaces[_network_session_parameter_type_map]->initialize(
-        _network_session_parameter_type_map, "map", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_initial_participants] = &m_parameters.initial_participants;
-    m_parameter_interfaces[_network_session_parameter_type_initial_participants]->initialize(_network_session_parameter_type_initial_participants,
+    m_parameter_interfaces[_network_session_parameter_map] = &m_parameters.map;
+    m_parameter_interfaces[_network_session_parameter_map]->initialize(
+        _network_session_parameter_map, "map", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
+    m_parameter_interfaces[_network_session_parameter_initial_participants] = &m_parameters.initial_participants;
+    m_parameter_interfaces[_network_session_parameter_initial_participants]->initialize(_network_session_parameter_initial_participants,
         "initial-participants", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_game_instance] = &m_parameters.game_instance;
-    m_parameter_interfaces[_network_session_parameter_type_game_instance]->initialize(_network_session_parameter_type_game_instance, "game-instance",
+    m_parameter_interfaces[_network_session_parameter_game_instance] = &m_parameters.game_instance;
+    m_parameter_interfaces[_network_session_parameter_game_instance]->initialize(_network_session_parameter_game_instance, "game-instance",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_random_seed] = &m_parameters.random_seed;
-    m_parameter_interfaces[_network_session_parameter_type_random_seed]->initialize(_network_session_parameter_type_random_seed, "random-seed",
+    m_parameter_interfaces[_network_session_parameter_random_seed] = &m_parameters.random_seed;
+    m_parameter_interfaces[_network_session_parameter_random_seed]->initialize(_network_session_parameter_random_seed, "random-seed",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_language] = &m_parameters.language;
-    m_parameter_interfaces[_network_session_parameter_type_language]->initialize(_network_session_parameter_type_language, "language",
+    m_parameter_interfaces[_network_session_parameter_language] = &m_parameters.language;
+    m_parameter_interfaces[_network_session_parameter_language]->initialize(_network_session_parameter_language, "language",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_determinism_version] = &m_parameters.determinism_version;
-    m_parameter_interfaces[_network_session_parameter_type_determinism_version]->initialize(_network_session_parameter_type_determinism_version,
+    m_parameter_interfaces[_network_session_parameter_determinism_version] = &m_parameters.determinism_version;
+    m_parameter_interfaces[_network_session_parameter_determinism_version]->initialize(_network_session_parameter_determinism_version,
         "determinism-version", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_simulation_protocol] = &m_parameters.simulation_protocol;
-    m_parameter_interfaces[_network_session_parameter_type_simulation_protocol]->initialize(_network_session_parameter_type_simulation_protocol,
+    m_parameter_interfaces[_network_session_parameter_simulation_protocol] = &m_parameters.simulation_protocol;
+    m_parameter_interfaces[_network_session_parameter_simulation_protocol]->initialize(_network_session_parameter_simulation_protocol,
         "simulation-protocol", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_campaign_difficulty] = &m_parameters.campaign_difficulty;
-    m_parameter_interfaces[_network_session_parameter_type_campaign_difficulty]->initialize(_network_session_parameter_type_campaign_difficulty,
+    m_parameter_interfaces[_network_session_parameter_campaign_difficulty] = &m_parameters.campaign_difficulty;
+    m_parameter_interfaces[_network_session_parameter_campaign_difficulty]->initialize(_network_session_parameter_campaign_difficulty,
         "campaign-difficulty", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_campaign_active_primary_skulls] = &m_parameters.campaign_active_primary_skulls;
-    m_parameter_interfaces[_network_session_parameter_type_campaign_active_primary_skulls]->initialize(
-        _network_session_parameter_type_campaign_active_primary_skulls, "campaign-active-primary-skulls",
+    m_parameter_interfaces[_network_session_parameter_campaign_active_primary_skulls] = &m_parameters.campaign_active_primary_skulls;
+    m_parameter_interfaces[_network_session_parameter_campaign_active_primary_skulls]->initialize(
+        _network_session_parameter_campaign_active_primary_skulls, "campaign-active-primary-skulls",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_campaign_active_secondary_skulls] = &m_parameters.campaign_active_secondary_skulls;
-    m_parameter_interfaces[_network_session_parameter_type_campaign_active_secondary_skulls]->initialize(
-        _network_session_parameter_type_campaign_active_secondary_skulls, "campaign-active-secondary-skulls",
+    m_parameter_interfaces[_network_session_parameter_campaign_active_secondary_skulls] = &m_parameters.campaign_active_secondary_skulls;
+    m_parameter_interfaces[_network_session_parameter_campaign_active_secondary_skulls]->initialize(
+        _network_session_parameter_campaign_active_secondary_skulls, "campaign-active-secondary-skulls",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_campaign_metagame_scoring] = &m_parameters.campaign_metagame_scoring;
-    m_parameter_interfaces[_network_session_parameter_type_campaign_metagame_scoring]->initialize(
-        _network_session_parameter_type_campaign_metagame_scoring, "campaign-metagame-scoring", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_campaign_metagame_scoring] = &m_parameters.campaign_metagame_scoring;
+    m_parameter_interfaces[_network_session_parameter_campaign_metagame_scoring]->initialize(
+        _network_session_parameter_campaign_metagame_scoring, "campaign-metagame-scoring", _parameter_update_priority_default,
         _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_campaign_insertion_point] = &m_parameters.campaign_insertion_point;
-    m_parameter_interfaces[_network_session_parameter_type_campaign_insertion_point]->initialize(
-        _network_session_parameter_type_campaign_insertion_point, "campaign-insertion_point", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_campaign_insertion_point] = &m_parameters.campaign_insertion_point;
+    m_parameter_interfaces[_network_session_parameter_campaign_insertion_point]->initialize(
+        _network_session_parameter_campaign_insertion_point, "campaign-insertion_point", _parameter_update_priority_default,
         _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_ui_state] = &m_parameters.ui_state;
-    m_parameter_interfaces[_network_session_parameter_type_ui_state]->initialize(_network_session_parameter_type_ui_state, "ui-state",
+    m_parameter_interfaces[_network_session_parameter_ui_state] = &m_parameters.ui_state;
+    m_parameter_interfaces[_network_session_parameter_ui_state]->initialize(_network_session_parameter_ui_state, "ui-state",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_end_game] = &m_parameters.end_game;
-    m_parameter_interfaces[_network_session_parameter_type_end_game]->initialize(_network_session_parameter_type_end_game, "end-game",
+    m_parameter_interfaces[_network_session_parameter_end_game] = &m_parameters.end_game;
+    m_parameter_interfaces[_network_session_parameter_end_game]->initialize(_network_session_parameter_end_game, "end-game",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_start_mode] = &m_parameters.start_mode;
-    m_parameter_interfaces[_network_session_parameter_type_start_mode]->initialize(_network_session_parameter_type_start_mode, "start-mode",
+    m_parameter_interfaces[_network_session_parameter_start_mode] = &m_parameters.start_mode;
+    m_parameter_interfaces[_network_session_parameter_start_mode]->initialize(_network_session_parameter_start_mode, "start-mode",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_game_variant] = &m_parameters.game_variant;
-    m_parameter_interfaces[_network_session_parameter_type_game_variant]->initialize(_network_session_parameter_type_game_variant, "game-variant",
+    m_parameter_interfaces[_network_session_parameter_game_variant] = &m_parameters.game_variant;
+    m_parameter_interfaces[_network_session_parameter_game_variant]->initialize(_network_session_parameter_game_variant, "game-variant",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_map_variant] = &m_parameters.map_variant;
-    m_parameter_interfaces[_network_session_parameter_type_map_variant]->initialize(_network_session_parameter_type_map_variant, "map-variant",
+    m_parameter_interfaces[_network_session_parameter_map_variant] = &m_parameters.map_variant;
+    m_parameter_interfaces[_network_session_parameter_map_variant]->initialize(_network_session_parameter_map_variant, "map-variant",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_saved_film] = &m_parameters.saved_film;
-    m_parameter_interfaces[_network_session_parameter_type_saved_film]->initialize(_network_session_parameter_type_saved_film, "saved-film",
+    m_parameter_interfaces[_network_session_parameter_saved_film] = &m_parameters.saved_film;
+    m_parameter_interfaces[_network_session_parameter_saved_film]->initialize(_network_session_parameter_saved_film, "saved-film",
         _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_saved_film_game_options] = &m_parameters.saved_film_game_options;
-    m_parameter_interfaces[_network_session_parameter_type_saved_film_game_options]->initialize(_network_session_parameter_type_saved_film_game_options,
+    m_parameter_interfaces[_network_session_parameter_saved_film_game_options] = &m_parameters.saved_film_game_options;
+    m_parameter_interfaces[_network_session_parameter_saved_film_game_options]->initialize(_network_session_parameter_saved_film_game_options,
         "saved-film-game-options", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_game_start_status] = &m_parameters.game_start_status;
-    m_parameter_interfaces[_network_session_parameter_type_game_start_status]->initialize(_network_session_parameter_type_game_start_status,
+    m_parameter_interfaces[_network_session_parameter_game_start_status] = &m_parameters.game_start_status;
+    m_parameter_interfaces[_network_session_parameter_game_start_status]->initialize(_network_session_parameter_game_start_status,
         "game-start-status", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_countdown_timer] = &m_parameters.countdown_timer;
-    m_parameter_interfaces[_network_session_parameter_type_countdown_timer]->initialize(_network_session_parameter_type_countdown_timer,
+    m_parameter_interfaces[_network_session_parameter_countdown_timer] = &m_parameters.countdown_timer;
+    m_parameter_interfaces[_network_session_parameter_countdown_timer]->initialize(_network_session_parameter_countdown_timer,
         "countdown-timer", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_voice_repeater] = &m_parameters.voice_repeater_peer_index;
-    m_parameter_interfaces[_network_session_parameter_type_voice_repeater]->initialize(_network_session_parameter_type_voice_repeater, "voice-repeater",
+    m_parameter_interfaces[_network_session_parameter_voice_repeater] = &m_parameters.voice_repeater_peer_index;
+    m_parameter_interfaces[_network_session_parameter_voice_repeater]->initialize(_network_session_parameter_voice_repeater, "voice-repeater",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_requested_remote_join_data] = &m_parameters.requested_remote_join_data;
-    m_parameter_interfaces[_network_session_parameter_type_requested_remote_join_data]->initialize(
-        _network_session_parameter_type_requested_remote_join_data, "requested-remote-join-data", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_requested_remote_join_data] = &m_parameters.requested_remote_join_data;
+    m_parameter_interfaces[_network_session_parameter_requested_remote_join_data]->initialize(
+        _network_session_parameter_requested_remote_join_data, "requested-remote-join-data", _parameter_update_priority_default,
         _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_remote_join_data] = &m_parameters.remote_join_data;
-    m_parameter_interfaces[_network_session_parameter_type_remote_join_data]->initialize(_network_session_parameter_type_remote_join_data,
+    m_parameter_interfaces[_network_session_parameter_remote_join_data] = &m_parameters.remote_join_data;
+    m_parameter_interfaces[_network_session_parameter_remote_join_data]->initialize(_network_session_parameter_remote_join_data,
         "remote-join-data", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_arbitration_nonce] = &m_parameters.matchmaking_arbitration_nonce;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_arbitration_nonce]->initialize(
-        _network_session_parameter_type_matchmaking_arbitration_nonce, "matchmaking-arbitration-nonce", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_arbitration_nonce] = &m_parameters.matchmaking_arbitration_nonce;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_arbitration_nonce]->initialize(
+        _network_session_parameter_matchmaking_arbitration_nonce, "matchmaking-arbitration-nonce", _parameter_update_priority_default,
         _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper_list] = &m_parameters.matchmaking_hopper_list;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper_list]->initialize(_network_session_parameter_type_matchmaking_hopper_list,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_hopper_list] = &m_parameters.matchmaking_hopper_list;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_hopper_list]->initialize(_network_session_parameter_matchmaking_hopper_list,
         "matchmaking-hopper-list", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_game_list] = &m_parameters.matchmaking_game_list;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_game_list]->initialize(_network_session_parameter_type_matchmaking_game_list,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_game_list] = &m_parameters.matchmaking_game_list;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_game_list]->initialize(_network_session_parameter_matchmaking_game_list,
         "matchmaking-game-list", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_requested_hopper] = &m_parameters.matchmaking_requested_hopper;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_requested_hopper]->initialize(
-        _network_session_parameter_type_matchmaking_requested_hopper, "matchmaking-requested-hopper", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_requested_hopper] = &m_parameters.matchmaking_requested_hopper;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_requested_hopper]->initialize(
+        _network_session_parameter_matchmaking_requested_hopper, "matchmaking-requested-hopper", _parameter_update_priority_default,
         _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper] = &m_parameters.matchmaking_hopper;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper]->initialize(_network_session_parameter_type_matchmaking_hopper,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_hopper] = &m_parameters.matchmaking_hopper;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_hopper]->initialize(_network_session_parameter_matchmaking_hopper,
         "matchmaking-hopper", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_abort_requested] = &m_parameters.matchmaking_abort_requested;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_abort_requested]->initialize(
-        _network_session_parameter_type_matchmaking_abort_requested, "matchmaking-abort-requested", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_abort_requested] = &m_parameters.matchmaking_abort_requested;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_abort_requested]->initialize(
+        _network_session_parameter_matchmaking_abort_requested, "matchmaking-abort-requested", _parameter_update_priority_default,
         _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_search_preference] = &m_parameters.matchmaking_search_preference;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_search_preference]->initialize(
-        _network_session_parameter_type_matchmaking_search_preference, "matchmaking-search-preference", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_search_preference] = &m_parameters.matchmaking_search_preference;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_search_preference]->initialize(
+        _network_session_parameter_matchmaking_search_preference, "matchmaking-search-preference", _parameter_update_priority_default,
         _parameter_change_request_access_leader, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_progress] = &m_parameters.matchmaking_progress;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_progress]->initialize(_network_session_parameter_type_matchmaking_progress,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_progress] = &m_parameters.matchmaking_progress;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_progress]->initialize(_network_session_parameter_matchmaking_progress,
         "matchmaking-progress", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_progress_search_criteria] = &m_parameters.matchmaking_progress_search_criteria;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_progress_search_criteria]->initialize(
-        _network_session_parameter_type_matchmaking_progress_search_criteria, "matchmaking-progress-search-criteria",
+    m_parameter_interfaces[_network_session_parameter_matchmaking_progress_search_criteria] = &m_parameters.matchmaking_progress_search_criteria;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_progress_search_criteria]->initialize(
+        _network_session_parameter_matchmaking_progress_search_criteria, "matchmaking-progress-search-criteria",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_assembly_peer_evict_mask] = &m_parameters.matchmaking_assembly_peer_evict_mask;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_assembly_peer_evict_mask]->initialize(
-        _network_session_parameter_type_matchmaking_assembly_peer_evict_mask, "matchmaking-assembly-peer-evict-mask",
+    m_parameter_interfaces[_network_session_parameter_matchmaking_assembly_peer_evict_mask] = &m_parameters.matchmaking_assembly_peer_evict_mask;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_assembly_peer_evict_mask]->initialize(
+        _network_session_parameter_matchmaking_assembly_peer_evict_mask, "matchmaking-assembly-peer-evict-mask",
         _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_rematch_data] = &m_parameters.matchmaking_rematch_data;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_rematch_data]->initialize(
-        _network_session_parameter_type_matchmaking_rematch_data, "matchmaking-rematch-data", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_rematch_data] = &m_parameters.matchmaking_rematch_data;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_rematch_data]->initialize(
+        _network_session_parameter_matchmaking_rematch_data, "matchmaking-rematch-data", _parameter_update_priority_default,
         _parameter_change_request_access_peer, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper_statistics] = &m_parameters.matchmaking_hopper_statistics;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_hopper_statistics]->initialize(
-        _network_session_parameter_type_matchmaking_hopper_statistics, "matchmaking-hopper-statistics", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_hopper_statistics] = &m_parameters.matchmaking_hopper_statistics;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_hopper_statistics]->initialize(
+        _network_session_parameter_matchmaking_hopper_statistics, "matchmaking-hopper-statistics", _parameter_update_priority_default,
         _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_tip] = &m_parameters.matchmaking_tip;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_tip]->initialize(_network_session_parameter_type_matchmaking_tip,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_tip] = &m_parameters.matchmaking_tip;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_tip]->initialize(_network_session_parameter_matchmaking_tip,
         "matchmaking-tip", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_suppress_progress] = &m_parameters.matchmaking_suppress_progress;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_suppress_progress]->initialize(
-        _network_session_parameter_type_matchmaking_suppress_progress, "matchmaking-suppress-progress", _parameter_update_priority_default,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_suppress_progress] = &m_parameters.matchmaking_suppress_progress;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_suppress_progress]->initialize(
+        _network_session_parameter_matchmaking_suppress_progress, "matchmaking-suppress-progress", _parameter_update_priority_default,
         _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_synchronous_out_of_sync] = &m_parameters.synchronous_out_of_sync;
-    m_parameter_interfaces[_network_session_parameter_type_synchronous_out_of_sync]->initialize(_network_session_parameter_type_synchronous_out_of_sync,
+    m_parameter_interfaces[_network_session_parameter_synchronous_out_of_sync] = &m_parameters.synchronous_out_of_sync;
+    m_parameter_interfaces[_network_session_parameter_synchronous_out_of_sync]->initialize(_network_session_parameter_synchronous_out_of_sync,
         "synchronous-out-of-sync", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_messaging] = &m_parameters.matchmaking_messaging;
-    m_parameter_interfaces[_network_session_parameter_type_matchmaking_messaging]->initialize(_network_session_parameter_type_matchmaking_messaging,
+    m_parameter_interfaces[_network_session_parameter_matchmaking_messaging] = &m_parameters.matchmaking_messaging;
+    m_parameter_interfaces[_network_session_parameter_matchmaking_messaging]->initialize(_network_session_parameter_matchmaking_messaging,
         "matchmaking-messaging", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_host_frame_quality] = &m_parameters.host_frame_quality;
-    m_parameter_interfaces[_network_session_parameter_type_host_frame_quality]->initialize(_network_session_parameter_type_host_frame_quality,
+    m_parameter_interfaces[_network_session_parameter_host_frame_quality] = &m_parameters.host_frame_quality;
+    m_parameter_interfaces[_network_session_parameter_host_frame_quality]->initialize(_network_session_parameter_host_frame_quality,
         "host-frame-quality", _parameter_update_priority_default, _parameter_change_request_access_default, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_request_campaign_quit] = &m_parameters.request_campaign_quit;
-    m_parameter_interfaces[_network_session_parameter_type_request_campaign_quit]->initialize(_network_session_parameter_type_request_campaign_quit,
+    m_parameter_interfaces[_network_session_parameter_request_campaign_quit] = &m_parameters.request_campaign_quit;
+    m_parameter_interfaces[_network_session_parameter_request_campaign_quit]->initialize(_network_session_parameter_request_campaign_quit,
         "request-campaign-quit", _parameter_update_priority_default, _parameter_change_request_access_peer, m_session);
-    m_parameter_interfaces[_network_session_parameter_type_leader_properties] = &m_parameters.leader_properties;
-    m_parameter_interfaces[_network_session_parameter_type_leader_properties]->initialize(_network_session_parameter_type_leader_properties,
+    m_parameter_interfaces[_network_session_parameter_leader_properties] = &m_parameters.leader_properties;
+    m_parameter_interfaces[_network_session_parameter_leader_properties]->initialize(_network_session_parameter_leader_properties,
         "leader-properties", _parameter_update_priority_default, _parameter_change_request_access_leader, m_session);
 }
 
@@ -3184,9 +3184,9 @@ void c_network_session_parameters::check_to_send_updates()
         channel_index = m_session->get_peer_observer_channel(peer_index);
         if (!m_observer->observer_channel_connected(m_session->observer_owner(), channel_index))
             continue;
-        if (m_observer->observer_channel_backlogged(m_session->observer_owner(), channel_index, _network_message_type_parameters_update))
+        if (m_observer->observer_channel_backlogged(m_session->observer_owner(), channel_index, _network_message_parameters_update))
         {
-            m_observer->observer_channel_set_waiting_on_backlog(m_session->observer_owner(), channel_index, _network_message_type_parameters_update);
+            m_observer->observer_channel_set_waiting_on_backlog(m_session->observer_owner(), channel_index, _network_message_parameters_update);
         }
         else
         {
@@ -3200,7 +3200,7 @@ void c_network_session_parameters::check_to_send_updates()
                     message.cleared_parameters |= 1i64 << parameter_index;
             }
             m_observer->observer_channel_send_message(m_session->observer_owner(), channel_index, false,
-                _network_message_type_parameters_update, sizeof(message), &message);
+                _network_message_parameters_update, sizeof(message), &message);
             m_peer_initial_update_sent_flags |= peer_bit;
             for (long parameter_index = 0; parameter_index < 47; parameter_index++)
             {

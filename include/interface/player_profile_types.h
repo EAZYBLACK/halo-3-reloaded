@@ -3,12 +3,12 @@
 
 // Profile input presets, shared by the profile interface and its storage format.
 enum e_button_presets {
-    button_preset_default = 0,
-    button_preset_south_paw,
-    button_preset_boxer,
-    button_preset_green_thumb,
-    button_preset_professional,
-    button_preset_walkie_talkie,
+    _button_preset_standard = 0,
+    _button_preset_south_paw,
+    _button_preset_boxer,
+    _button_preset_green_thumb,
+    _button_preset_professional,
+    _button_preset_walkie_talkie,
     button_preset_count
 };
 enum e_joystick_presets { joystick_preset_default = 0, joystick_preset_count = 4 };

@@ -49,7 +49,7 @@ const wchar_t *c_gui_simple_selected_item::get_description() const
 // @address 0x2324e0 ?is_valid@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::is_valid() const
 {
-    return m_selection_type != _gui_selected_item_none;
+    return m_selection_type != _gui_selection_type_none;
 }
 
 // @address 0x232668 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
@@ -97,10 +97,10 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
     long title_id = NONE;
     long description_id = NONE;
     switch (difficulty) {
-    case _campaign_difficulty_easy: title_id = 0x119; description_id = _string_id_easy_description; break;
-    case _campaign_difficulty_normal: title_id = 0xad; description_id = _string_id_normal_description; break;
-    case _campaign_difficulty_heroic: title_id = 0x11a; description_id = _string_id_heroic_description; break;
-    case _campaign_difficulty_legendary: title_id = 0x11b; description_id = _string_id_legendary_description; break;
+    case _campaign_difficulty_level_easy: title_id = 0x119; description_id = _string_id_easy_description; break;
+    case _campaign_difficulty_level_normal: title_id = 0xad; description_id = _string_id_normal_description; break;
+    case _campaign_difficulty_level_hard: title_id = 0x11a; description_id = _string_id_heroic_description; break;
+    case _campaign_difficulty_level_impossible: title_id = 0x11b; description_id = _string_id_legendary_description; break;
     }
     if (title_id != NONE && description_id != NONE) {
         user_interface_global_string_get(title_id, (unsigned short *)title);

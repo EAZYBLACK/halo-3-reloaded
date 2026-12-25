@@ -24,20 +24,20 @@ public:
         _emission_shape_implode,
         _emission_shape_tube,
         _emission_shape_halo,
-        _emission_shape_impact_contour,
-        _emission_shape_impact_area,
+        _emission_shape_rectangle_contour,
+        _emission_shape_rectangle_area,
         _emission_shape_debris,
         _emission_shape_line,
-        _emission_shape_breakable_surface,
-        k_number_of_emission_shapes
+        _emission_shape_breakable_surface_area,
+        k_emission_shape_count
     };
-    enum e_particle_axis
+    enum e_emission_axis
     {
-        _particle_axis_emitter = 0,
-        _particle_axis_random_cone,
-        _particle_axis_random_disc,
-        _particle_axis_random_direction,
-        k_number_of_particle_axes
+        _emission_axis_constant = 0,
+        _emission_axis_cone,
+        _emission_axis_disc,
+        _emission_axis_globe,
+        k_emission_axis_count
     };
     void initialize_particle(const c_particle_state_list *particle_states, c_particle *particle, c_particle_emitter *emitter, const c_particle_system *system) const;
     __forceinline bool is_cpu() const { return (m_flags & 2) != 0; }

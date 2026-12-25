@@ -804,17 +804,17 @@ void chud_post_action_response(long user_index)
         long state_string = 0;
         switch (state_message)
         {
-        case _player_respawn_failure_friend_in_combat:
+        case _player_respawn_failure_combat:
             state_string = _string_id_hud_respawn_faliure_combat;
             break;
-        case _player_respawn_failure_friend_airborne_or_moving:
+        case _player_respawn_failure_moving:
             state_string = _string_id_hud_respawn_faliure_moving;
             break;
-        case _player_respawn_failure_friend_in_vehicle:
+        case _player_respawn_failure_vehicle:
             state_string = _string_id_hud_respawn_faliure_vehicle;
             break;
-        case _player_respawn_failure_scripting_says_it_isnt_safe:
-        case _player_respawn_failure_nearby_enemies_pursuing_friend:
+        case _player_respawn_failure_scripting:
+        case _player_respawn_failure_enemies:
         case _player_respawn_failure_waiting_for_checkpoint:
         case _player_respawn_failure_can_not_find_valid_location:
             state_string = _string_id_hud_respawn_faliure_unsafe;

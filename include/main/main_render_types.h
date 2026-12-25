@@ -19,8 +19,8 @@ enum e_main_pregame_frame
 {
     _main_pregame_frame_none = 0,
     _main_pregame_frame_normal = 1,
-    _main_pregame_frame_crash = 4,
-    _main_pregame_frame_crash_upload_succeeded = 5
+    _main_pregame_frame_crash_uploading = 4,
+    _main_pregame_frame_crash_done = 5
 };
 
 // March main_render.cpp: render camera and PVS iteration interfaces.

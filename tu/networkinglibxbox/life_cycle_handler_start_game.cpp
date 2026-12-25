@@ -69,7 +69,7 @@ bool c_peer_request_parameter::set(const s_peer_request *value)
 }
 e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
     e_network_session_mode mode = squad->get_session_parameters()->m_parameters.session_mode.get();
@@ -80,7 +80,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update
         break;
     case 3:
         manager->request_state_change(_life_cycle_state_in_game, 0, 0);
-        transition = _life_cycle_state_transition_change;
+        transition = _life_cycle_state_transition_change_requested;
         break;
     }
     return transition;
@@ -176,7 +176,7 @@ const char *campaign_netcode_status_hint()
         return 0;
     const auto &params = session->get_session_parameters()->m_parameters;
     const e_gui_game_mode *mode = params.ui_game_mode.get();
-    if (!mode || *mode != _gui_game_mode_campaign)
+    if (!mode || *mode != _gui_game_setup_mode_campaign)
         return 0;
     const e_network_game_simulation_protocol *protocol = params.simulation_protocol.get();
     if (params.session_mode.get() == _network_session_mode_in_game && protocol) {
@@ -206,7 +206,7 @@ void c_life_cycle_state_handler_start_game::update()
         const e_gui_game_mode *mode = params.ui_game_mode.get();
         const e_network_game_simulation_protocol *protocol = params.simulation_protocol.get();
         // Keep pumping the lobby while waiting. Do not generate participants or a seed until ready.
-        if (mode && *mode == _gui_game_mode_campaign && protocol && *protocol != _network_game_simulation_protocol_local &&
+        if (mode && *mode == _gui_game_setup_mode_campaign && protocol && *protocol != _network_game_simulation_protocol_local &&
             campaign_wait_for_support(campaign_netcode_setting_predicted(), campaign_missing_support(&session->m_session_membership),
                 network_time_get() - s_campaign_start_time))
             return;
@@ -270,7 +270,7 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
 static void life_cycle_handler_start_game_choose_campaign_netcode(c_network_session *session,
     c_network_session_parameters::s_network_session_parameters_internal *parameters, const e_gui_game_mode *game_mode)
 {
-    if (!game_mode || *game_mode != _gui_game_mode_campaign)
+    if (!game_mode || *game_mode != _gui_game_setup_mode_campaign)
         return;
     const e_network_game_simulation_protocol *current = parameters->simulation_protocol.get();
     if (!current || *current == _network_game_simulation_protocol_local)

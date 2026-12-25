@@ -233,10 +233,10 @@ extern "C" void task_now_finished(s_task_slot *task_slot,unsigned long return_re
  task_slot->task->set_task_state_internal(_overlapped_task_state_completing);
  e_overlapped_task_state final_state;
  if(successful) {
-  final_state=_overlapped_task_state_success;
+  final_state=_overlapped_task_state_succeeded;
   task_slot->task->success(return_result);
  } else {
-  final_state=_overlapped_task_state_failure;
+  final_state=_overlapped_task_state_failed;
   if(task_slot->cancelled) overlapped_error=1223;
   task_slot->task->failure(calling_result,overlapped_error,overlapped_extended_error);
  }

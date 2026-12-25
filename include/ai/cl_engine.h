@@ -43,7 +43,7 @@ enum e_ai_atom
     _ai_atom_swarm_to,
     _ai_atom_swarm_from,
 
-    _ai_atom_count
+    k_ai_atom_count
 };
 
 // One atom command. March 2007 debug cs_initialize_command: 44 bytes, atom_type stored as a byte at +0 (the

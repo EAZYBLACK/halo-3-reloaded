@@ -55,9 +55,9 @@ struct s_game_engine_sandbox_variant_definition {
 // @address 0x275408 ?set@c_game_engine_miscellaneous_options@@QAAXPBUs_game_engine_miscellaneous_options_definition@@@Z
 void c_game_engine_miscellaneous_options::set(const s_game_engine_miscellaneous_options_definition *definition)
 {
-    m_flags.set(_game_engine_miscellaneous_option_teams_enabled, (definition->flags & 1) != 0);
-    m_flags.set(_game_engine_miscellaneous_option_round_reset_players, definition->round_reset == 1 || definition->round_reset == 2);
-    m_flags.set(_game_engine_miscellaneous_option_round_reset_map, definition->round_reset == 2);
+    m_flags.set(_teams_enabled_bit, (definition->flags & 1) != 0);
+    m_flags.set(_round_reset_players_bit, definition->round_reset == 1 || definition->round_reset == 2);
+    m_flags.set(_round_reset_map_bit, definition->round_reset == 2);
     set_round_time_limit_minutes(definition->round_time_limit_minutes);
     set_round_limit(definition->round_limit);
     set_early_victory_win_count(definition->early_victory_win_count);
@@ -69,10 +69,10 @@ struct s_game_engine_player_traits;
 void c_game_engine_respawn_options::initialize()
 {
     m_flags.m_storage = 0;
-    m_flags.set(_game_engine_respawn_option_inherit_respawn_time, false);
-    m_flags.set(_game_engine_respawn_option_respawn_with_teammate, false);
-    m_flags.set(_game_engine_respawn_option_respawn_at_location, false);
-    m_flags.set(_game_engine_respawn_option_respawn_on_kills, false);
+    m_flags.set(_inherit_respawn_time_bit, false);
+    m_flags.set(_respawn_with_teammate_bit, false);
+    m_flags.set(_respawn_at_location_bit, false);
+    m_flags.set(_respawn_on_kills_bit, false);
     m_lives_per_round = 0;
     m_team_lives_per_round = 0;
     m_respawn_time_seconds = 5;
@@ -121,10 +121,10 @@ static __forceinline bool respawn_definition_flag(unsigned short flags, long bit
 // @address 0x2756d0 ?set@c_game_engine_respawn_options@@QAAXPBUs_game_engine_respawn_options_definition@@@Z
 void c_game_engine_respawn_options::set(const s_game_engine_respawn_options_definition *definition)
 {
-    m_flags.set(_game_engine_respawn_option_inherit_respawn_time, (definition->flags & 1) != 0);
-    m_flags.set(_game_engine_respawn_option_respawn_with_teammate, respawn_definition_flag(definition->flags, 1));
-    m_flags.set(_game_engine_respawn_option_respawn_at_location, respawn_definition_flag(definition->flags, 2));
-    m_flags.set(_game_engine_respawn_option_respawn_on_kills, respawn_definition_flag(definition->flags, 3));
+    m_flags.set(_inherit_respawn_time_bit, (definition->flags & 1) != 0);
+    m_flags.set(_respawn_with_teammate_bit, respawn_definition_flag(definition->flags, 1));
+    m_flags.set(_respawn_at_location_bit, respawn_definition_flag(definition->flags, 2));
+    m_flags.set(_respawn_on_kills_bit, respawn_definition_flag(definition->flags, 3));
     game_engine_traits_copy_limited(&m_lives_per_round, definition->lives_per_round, 50, 0);
     game_engine_traits_copy_limited(&m_team_lives_per_round, definition->team_lives_per_round, 100, 0);
     game_engine_traits_copy_limited(&m_respawn_time_seconds, definition->respawn_time_seconds, 240, 5);
@@ -141,11 +141,11 @@ void c_game_engine_social_options::set(const s_game_engine_social_options_defini
     long chat_setting = definition->chat_setting;
     if ((unsigned long)chat_setting <= 2)
         m_team_change_setting = (e_team_changing_type)chat_setting;
-    m_flags.set(_game_engine_social_options_friendly_fire_enabled, definition->flags.test(0));
-    m_flags.set(_game_engine_social_options_betrayal_booting_enabled, definition->flags.test(1));
-    m_flags.set(_game_engine_social_options_enemy_voice_enabled, definition->flags.test(2));
-    m_flags.set(_game_engine_social_options_open_channel_voice_enabled, definition->flags.test(3));
-    m_flags.set(_game_engine_social_options_dead_player_voice_enabled, definition->flags.test(4));
+    m_flags.set(_friendly_fire_enabled_bit, definition->flags.test(0));
+    m_flags.set(_betrayal_booting_enabled_bit, definition->flags.test(1));
+    m_flags.set(_enemy_voice_enabled_bit, definition->flags.test(2));
+    m_flags.set(_open_channel_voice_enabled_bit, definition->flags.test(3));
+    m_flags.set(_dead_player_voice_enabled_bit, definition->flags.test(4));
 }
 
 void game_engine_social_options_copy(short *destination, const long *source)
@@ -196,8 +196,8 @@ static long weapon_set_name(short absolute_index, long fallback)
 void c_game_engine_map_override_options::initialize()
 {
     m_flags.m_storage = 0;
-    m_flags.set(_game_engine_map_override_option_grenades_on_map, true);
-    m_flags.set(_game_engine_map_override_option_indestructible_vehicles, false);
+    m_flags.set(_grenades_on_map_bit, true);
+    m_flags.set(_indestructible_vehicles_bit, false);
     m_player_traits.clear();
     m_weapon_set_absolute_index = -1;
     m_vehicle_set_absolute_index = -1;
@@ -224,9 +224,9 @@ static __forceinline void game_engine_traits_set_yellow(unsigned char *dst, unsi
 void game_engine_map_override_options_copy(
     c_game_engine_map_override_options *destination, const c_game_engine_map_override_options *source)
 {
-    destination->m_flags.set(c_game_engine_map_override_options::_game_engine_map_override_option_grenades_on_map,
+    destination->m_flags.set(c_game_engine_map_override_options::_grenades_on_map_bit,
         bit_test(source->m_flags.m_storage, 0));
-    destination->m_flags.set(c_game_engine_map_override_options::_game_engine_map_override_option_indestructible_vehicles,
+    destination->m_flags.set(c_game_engine_map_override_options::_indestructible_vehicles_bit,
         bit_test(source->m_flags.m_storage, 1));
     destination->m_player_traits.set(&source->m_player_traits, true);
     destination->set_weapon_set_absolute_index(source->m_weapon_set_absolute_index);
@@ -242,8 +242,8 @@ void game_engine_map_override_options_copy(
 // @address 0x275e90 ?set@c_game_engine_map_override_options@@QAAXPBUs_game_engine_map_override_options_definition@@@Z
 void c_game_engine_map_override_options::set(const s_game_engine_map_override_options_definition *definition)
 {
-    m_flags.set(_game_engine_map_override_option_grenades_on_map, (definition->flags & 1) != 0);
-    m_flags.set(_game_engine_map_override_option_indestructible_vehicles, (definition->flags & 2) != 0);
+    m_flags.set(_grenades_on_map_bit, (definition->flags & 1) != 0);
+    m_flags.set(_indestructible_vehicles_bit, (definition->flags & 2) != 0);
     m_player_traits.set(game_engine_settings_player_traits_get_by_name(definition->player_traits), true);
     set_weapon_set_absolute_index(multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(definition->weapon_set));
     set_vehicle_set_absolute_index(multiplayer_universal_data_get_vehicle_set_absolute_index_from_string_id(definition->vehicle_set));
@@ -346,7 +346,7 @@ void game_engine_base_variant_set(c_game_engine_base_variant *variant, const s_g
     saved_game_item_metadata_initialize(
         &variant->m_metadata, -1, game_engine_index_to_saved_game_file_type(engine_type), name.get_string(), description.get_string(), 0, 0x3bc);
     variant->m_metadata.game_engine_index = engine_type;
-    variant->m_flags.set(_base_variant_flags_built_in, true);
+    variant->m_flags.set(_built_in_variant_bit, true);
     if (definition->miscellaneous_options.count() > 0) {
         variant->m_miscellaneous_options.set(definition->miscellaneous_options.begin());
     } else {
@@ -363,7 +363,7 @@ void game_engine_base_variant_set(c_game_engine_base_variant *variant, const s_g
         game_engine_social_options_copy((short *)&variant->m_social_options, definition->social_options.begin());
     } else {
         variant->m_social_options.m_flags.m_storage = 7;
-        variant->m_social_options.m_team_change_setting = _game_engine_team_changing_default;
+        variant->m_social_options.m_team_change_setting = _team_changing_enabled;
     }
     if (definition->map_override_options.count() > 0)
         variant->m_map_override_options.set(definition->map_override_options.begin());
@@ -382,7 +382,7 @@ void c_game_engine_base_variant::initialize()
     m_miscellaneous_options.m_early_victory_win_count = 2;
     m_respawn_options.initialize();
     m_social_options.m_flags.m_storage = 7;
-    m_social_options.m_team_change_setting = _game_engine_team_changing_default;
+    m_social_options.m_team_change_setting = _team_changing_enabled;
     m_map_override_options.initialize();
     m_flags.m_storage = 0;
     m_team_scoring_method = 0;
@@ -411,24 +411,24 @@ void c_game_engine_base_variant::decode(c_bitstream *packet)
 {
     initialize();
     saved_game_item_metadata_decode(&m_metadata, packet);
-    m_flags.set(_base_variant_flags_built_in, packet->read_bool("teams-enabled"));
-    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled,
+    m_flags.set(_built_in_variant_bit, packet->read_bool("teams-enabled"));
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit,
         packet->read_bool("miscellaneous-options-teams"));
-    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_round_reset_players,
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_round_reset_players_bit,
         packet->read_bool("miscellaneous-options-round-reset-players"));
-    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_round_reset_map,
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_round_reset_map_bit,
         packet->read_bool("miscellaneous-options-round-reset-map"));
     m_miscellaneous_options.set_round_time_limit_minutes(packet->read_integer("miscellaneous-options-round-time-limit-minutes", 8));
     m_miscellaneous_options.set_round_limit(packet->read_integer("miscellaneous-options-round-limit", 4));
     m_miscellaneous_options.set_early_victory_win_count(packet->read_integer("miscellaneous-options-early-victory-win-count", 4));
-    m_respawn_options.m_flags.set(c_game_engine_respawn_options::_game_engine_respawn_option_inherit_respawn_time,
+    m_respawn_options.m_flags.set(c_game_engine_respawn_options::_inherit_respawn_time_bit,
         packet->read_bool("respawn-options-inherit-respawn-time"));
-    m_respawn_options.m_flags.set(c_game_engine_respawn_options::_game_engine_respawn_option_respawn_with_teammate,
+    m_respawn_options.m_flags.set(c_game_engine_respawn_options::_respawn_with_teammate_bit,
         packet->read_bool("respawn-options-respawn-with-teammate"));
-    m_respawn_options.m_flags.set(c_game_engine_respawn_options::_game_engine_respawn_option_respawn_at_location,
+    m_respawn_options.m_flags.set(c_game_engine_respawn_options::_respawn_at_location_bit,
         packet->read_bool("respawn-options-respawn-at-location"));
     m_respawn_options.m_flags.set(
-        c_game_engine_respawn_options::_game_engine_respawn_option_respawn_on_kills, packet->read_bool("respawn-options-respawn-on-kills"));
+        c_game_engine_respawn_options::_respawn_on_kills_bit, packet->read_bool("respawn-options-respawn-on-kills"));
     game_engine_traits_copy_limited(&m_respawn_options.m_lives_per_round, packet->read_integer("respawn-options-lives-per-round", 6), 50, 0);
     game_engine_traits_copy_limited(&m_respawn_options.m_team_lives_per_round, packet->read_integer("respawn-options-team-lives-per-round", 7), 100, 0);
     game_engine_traits_copy_limited(&m_respawn_options.m_respawn_time_seconds, packet->read_integer("respawn-options-respawn-time", 8), 240, 5);
@@ -443,19 +443,19 @@ void c_game_engine_base_variant::decode(c_bitstream *packet)
     if ((unsigned long)chat_setting <= 2)
         m_social_options.m_team_change_setting = (e_team_changing_type)chat_setting;
     m_social_options.m_flags.set(
-        c_game_engine_social_options::_game_engine_social_options_friendly_fire_enabled, packet->read_bool("social-options-friendly-fire"));
-    m_social_options.m_flags.set(c_game_engine_social_options::_game_engine_social_options_betrayal_booting_enabled,
+        c_game_engine_social_options::_friendly_fire_enabled_bit, packet->read_bool("social-options-friendly-fire"));
+    m_social_options.m_flags.set(c_game_engine_social_options::_betrayal_booting_enabled_bit,
         packet->read_bool("social-options-betrayal-booting"));
     m_social_options.m_flags.set(
-        c_game_engine_social_options::_game_engine_social_options_enemy_voice_enabled, packet->read_bool("social-options-enemy-voice"));
-    m_social_options.m_flags.set(c_game_engine_social_options::_game_engine_social_options_open_channel_voice_enabled,
+        c_game_engine_social_options::_enemy_voice_enabled_bit, packet->read_bool("social-options-enemy-voice"));
+    m_social_options.m_flags.set(c_game_engine_social_options::_open_channel_voice_enabled_bit,
         packet->read_bool("social-options-open-channel-voice"));
-    m_social_options.m_flags.set(c_game_engine_social_options::_game_engine_social_options_dead_player_voice_enabled,
+    m_social_options.m_flags.set(c_game_engine_social_options::_dead_player_voice_enabled_bit,
         packet->read_bool("social-options-dead-player-voice"));
     c_game_engine_map_override_options *map_override = &m_map_override_options;
-    map_override->m_flags.set(c_game_engine_map_override_options::_game_engine_map_override_option_grenades_on_map,
+    map_override->m_flags.set(c_game_engine_map_override_options::_grenades_on_map_bit,
         packet->read_bool("map-override-grenades-on-map"));
-    map_override->m_flags.set(c_game_engine_map_override_options::_game_engine_map_override_option_indestructible_vehicles,
+    map_override->m_flags.set(c_game_engine_map_override_options::_indestructible_vehicles_bit,
         packet->read_bool("map-override-indestructible-vehicles"));
     m_map_override_options.m_player_traits.decode(packet);
     long weapon_set = packet->read_integer("map-override-weapon-set", 8);
@@ -532,9 +532,9 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
                 bitstream->write_raw_data("player-identifier", game_results_packet_player(player_identifier)->data.identifier, 64);
                 player_configuration_client_encode(bitstream,
                     (const s_network_game_definitions_client_configuration *)&game_results_packet_player(player_identifier)->data.configuration,
-                    _player_configuration_encoding_full);
+                    _player_configuration_encoding_type_full);
                 player_configuration_host_encode(
-                    bitstream, &game_results_packet_player(player_identifier)->data.configuration.host, _player_configuration_encoding_full);
+                    bitstream, &game_results_packet_player(player_identifier)->data.configuration.host, _player_configuration_encoding_type_full);
                 bitstream->write_integer("player-standing", game_results_packet_player(player_identifier)->data.standing + 1, 5);
                 bitstream->write_raw_data("player-final-score", &game_results_packet_player(player_identifier)->data.score, 16);
             }
@@ -634,7 +634,7 @@ const short k_game_engine_zone_variant_times[12] = { 0, 3, 4, 5, 6, 7, 8, 9, 10,
 // @address 0x254de8 ?set@c_game_engine_sandbox_variant@@QAAXPBUs_game_engine_sandbox_variant_definition@@@Z
 void c_game_engine_sandbox_variant::set(const s_game_engine_sandbox_variant_definition *variant_definition)
 {
-    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_sandbox);
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_type_sandbox);
     long count = variant_definition->edit_mode;
     if ((unsigned long)count > 1)
         m_edit_mode.m_storage = 0;

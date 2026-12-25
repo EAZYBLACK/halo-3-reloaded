@@ -431,7 +431,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         is_host() && port_config_campaign_leader()) {
         const e_gui_game_mode *mode = get_session_parameters()->m_parameters.ui_game_mode.get();
         long leader = membership->leader_peer_index();
-        if (mode && *mode == _gui_game_mode_campaign && (unsigned long)leader < 16 &&
+        if (mode && *mode == _gui_game_setup_mode_campaign && (unsigned long)leader < 16 &&
             peer_valid[leader] && peer_scores[leader] == best_score && leader != host_peer_index) {
             second_host_peer_index = host_peer_index;
             host_peer_index = leader;

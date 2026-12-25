@@ -235,7 +235,7 @@ void light_reconnect_to_map(long light_index)
         if (!lights_location_valid(&light->location)) {
             float radius = 0.01f;
             bool found = false;
-            c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> flags;
+            c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flags_count> flags;
             flags.clear();
             flags.set(_collision_bsp_test_sphere_early_out_bit, true);
             flags.set(_collision_bsp_test_sphere_test_geometry_bit, true);

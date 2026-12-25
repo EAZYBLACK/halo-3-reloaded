@@ -62,18 +62,18 @@ static __forceinline unsigned char vertex_type_size(signed char type)
   case 6:
   case 7:
   case 9:
-  case _rasterizer_vertex_format_ushort2_normalized:
+  case _rasterizer_vertex_format_word_vector2d_normalized:
   case _rasterizer_vertex_format_udec3:
-  case _rasterizer_vertex_format_dhenn3:
-  case _rasterizer_vertex_format_half2:
-  case _rasterizer_vertex_format_dec3n:
+  case _rasterizer_vertex_format_10_11_11_normalized:
+  case _rasterizer_vertex_format_real16_vector2d:
+  case _rasterizer_vertex_format_10_10_10_normalized:
     size = 4;
     break;
   case 1:
   case 8:
-  case _rasterizer_vertex_format_short4_normalized:
-  case _rasterizer_vertex_format_ushort4_normalized:
-  case _rasterizer_vertex_format_half4:
+  case _rasterizer_vertex_format_short_vector4d_normalized:
+  case _rasterizer_vertex_format_word_vector4d_normalized:
+  case _rasterizer_vertex_format_real16_vector4d:
     size = 8;
     break;
   default:

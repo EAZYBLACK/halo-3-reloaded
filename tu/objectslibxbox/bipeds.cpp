@@ -1514,9 +1514,9 @@ void biped_reset(long biped_index)
     {
         c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
         if ((bool)((definition->physics.flags >> 4) & 1))
-            motor->set_program(biped_index, _motor_program_flying);
+            motor->set_program(biped_index, _motor_program_biped_flying);
         else
-            motor->set_program(biped_index, _motor_program_ground);
+            motor->set_program(biped_index, _motor_program_biped_ground);
     }
     biped->biped.root_offset = *global_origin3d;
     biped->biped.ground_fit_normal = *global_up3d;
@@ -2054,23 +2054,23 @@ void biped_handle_footfall_events(long biped_index, const s_animation_event_data
         biped->biped.last_known_speed_scale = (signed char)MIN(MAX(footstep_volume, 0), 127);
         e_effect_type effect_type;
         if (stationary)
-            effect_type = _effect_type_walk;
+            effect_type = _material_effect_biped_walk;
         else if (bipeds_unit_is_sprinting(biped_index))
-            effect_type = _effect_type_biped_sprint;
+            effect_type = _material_effect_biped_sprint;
         else
-            effect_type = _effect_type_run;
+            effect_type = _material_effect_biped_run;
         switch (animation_event_data->keyframe_type)
         {
-        case _animation_frame_event_type_left_foot:
+        case _animation_frame_event_left_foot_bit:
             biped_make_footstep(biped_index, effect_type, _contact_point_left_foot, volume);
             break;
-        case _animation_frame_event_type_right_foot:
+        case _animation_frame_event_right_foot_bit:
             biped_make_footstep(biped_index, effect_type, _contact_point_right_foot, volume);
             break;
-        case _animation_frame_event_type_both_feet_shuffle:
-            biped_make_footstep(biped_index, _effect_type_biped_shuffle, _contact_point_both_feet, volume);
+        case _animation_frame_event_both_feet_shuffle_bit:
+            biped_make_footstep(biped_index, _material_effect_biped_shuffle, _contact_point_both_feet, volume);
             break;
-        case _animation_frame_event_type_body_impact:
+        case _animation_frame_event_body_impact_bit:
             biped_make_footstep(biped_index, _material_effect_biped_bodyfall, _contact_point_both_feet, volume);
             break;
         }
@@ -2364,7 +2364,7 @@ static __forceinline void bipeds_footstep_material_effect_new(long material_effe
     material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid,
         material, underwater, effect_type, sweetener_size, effects);
     if (effects[6] != NONE && interaction &&
-        active_user_close_to_point_not_deterministic(position, 40.0f, _adjust_for_fov_scale_none) && g_restricted_address[1])
+        active_user_close_to_point_not_deterministic(position, 40.0f, _dont_adjust_for_fov_scale) && g_restricted_address[1])
         c_water_renderer::game_interation_event_add(effects[6], position, &interaction->direction, &interaction->velocity);
     material_effect_create_effects(effects, position, normal, direction, location, surface_plane);
     material_effect_create_sounds(effects, position, normal, direction, (const long *)location, object_index, volume);

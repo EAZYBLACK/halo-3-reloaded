@@ -17,13 +17,13 @@ struct s_material_effect
 };
 
 // Values of s_material_effect_material::sweetener_mode.
-enum e_material_effect_sweetener_mode
+enum e_sweetener_mode
 {
-    _material_effect_sweetener_mode_default = 0,
-    _material_effect_sweetener_mode_enabled,
-    _material_effect_sweetener_mode_disabled,
+    _sweetener_mode_default = 0,
+    _sweetener_mode_enabled,
+    _sweetener_mode_disabled,
 
-    k_material_effect_sweetener_mode_count
+    k_sweetener_mode_count
 };
 
 // One element of s_material_effect::sounds / effects (40 bytes).
@@ -33,7 +33,7 @@ struct s_material_effect_material
     s_tag_reference secondary_tag;
     string_id material_name;
     c_global_material_type runtime_material_type;
-    // e_material_effect_sweetener_mode: a three-valued byte (0 default, 1 enabled, 2 disabled), not a bool.
+    // e_sweetener_mode: a three-valued byte (0 default, 1 enabled, 2 disabled), not a bool.
     unsigned char sweetener_mode;
 };
 

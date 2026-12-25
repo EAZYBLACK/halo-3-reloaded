@@ -27,7 +27,7 @@ public:
     virtual long get_lobby_title();
     virtual long get_start_button_name();
     virtual long get_options_button_name(bool is_leader);
-    virtual long get_gui_game_mode() { return _gui_game_mode_mapeditor; }
+    virtual long get_gui_game_mode() { return _gui_game_setup_mode_mapeditor; }
 };
 
 #endif

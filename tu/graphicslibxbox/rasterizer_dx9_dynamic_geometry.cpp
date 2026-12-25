@@ -381,9 +381,9 @@ bool rasterizer_set_explicit_debug_shader(long explicit_shader)
         if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
         {
             D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
-            D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), rasterizer_get_vertex_declaration(_vertex_type_debug, _transfer_vector_vertex_none, _entry_point_default));
+            D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), rasterizer_get_vertex_declaration(_vertex_type_debug, _transfer_vertex_none, _entry_point_default));
             c_rasterizer::set_vertex_shader(c_rasterizer_vertex_shader::get(vertex_shader_ref->index), _vertex_type_debug,
-                _transfer_vector_vertex_none, _entry_point_default);
+                _transfer_vertex_none, _entry_point_default);
             c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(pixel_shader_ref->index), _entry_point_default);
             result = true;
             D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
@@ -470,9 +470,9 @@ void c_rasterizer::draw_textured_transparent_quad(const rasterizer_vertex_transp
         c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(g_device, 0);
         D3DDevice_SetVertexDeclaration(
-            g_device, rasterizer_get_vertex_declaration(_vertex_type_transparent, _transfer_vector_vertex_none, _entry_point_default));
+            g_device, rasterizer_get_vertex_declaration(_vertex_type_transparent, _transfer_vertex_none, _entry_point_default));
         c_rasterizer::set_vertex_shader(c_rasterizer_vertex_shader::get(vertex_shader_ref->index), _vertex_type_transparent,
-            _transfer_vector_vertex_none, _entry_point_default);
+            _transfer_vertex_none, _entry_point_default);
         c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(pixel_shader_ref->index), _entry_point_default);
         D3DDevice_SetIndices(g_device, 0);
         D3DDevice_DrawVerticesUP(g_device, (D3DPRIMITIVETYPE)6, 4, vertices, 24);
@@ -485,7 +485,7 @@ void c_rasterizer::draw_textured_screen_quad(const rasterizer_vertex_screen *ver
 {
     D3DDevice_SetRenderState_CullMode(g_device, 0);
     rasterizer_dx9_dynamic_geometry_set_z_buffer_off();
-    D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+    D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
     D3DDevice_SetIndices(g_device, 0);
     D3DDevice_DrawVerticesUP(g_device, (D3DPRIMITIVETYPE)5, 4, vertices, 20);
     c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read);
@@ -664,7 +664,7 @@ static __forceinline void rasterizer_dx9_dynamic_geometry_set_pixel_shader_const
 // @address 0x46ccf8 rasterizer_draw_fullscreen_pass
 extern "C" void rasterizer_draw_fullscreen_pass(long unused, long shader)
 {
-    if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
     {
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)1);
         c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
@@ -803,7 +803,7 @@ void c_screenshot_render_engine::calculate_bloom()
     c_screen_postprocess::s_settings *settings = &c_screen_postprocess::x_editable_settings;
     bool saved_bloom_flag = settings->m_allow_debug_display;
     settings->m_allow_debug_display = 0;
-    c_screen_postprocess::postprocess_bloom_buffer((c_rasterizer::e_surface)30, *fx_source, c_rasterizer::_multires_full);
+    c_screen_postprocess::postprocess_bloom_buffer((c_rasterizer::e_surface)30, *fx_source, c_rasterizer::_res_default);
     settings->m_allow_debug_display = saved_bloom_flag;
 }
 
@@ -957,7 +957,7 @@ extern "C" void rasterizer_export_screenshot_tile(
         (float)tile_height / (float)image_height * (float)description.Height, (c_rasterizer::e_surface)10);
     D3DDevice *device = c_rasterizer::get_device();
     device->BeginExport(0, texture, 1);
-    if (c_rasterizer::set_explicit_shaders(83, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(83, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
     {
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)surface);
         c_rasterizer::set_sampler_address_mode(
@@ -1108,7 +1108,7 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
             }
             else
             {
-                c_rasterizer::set_vertex_shader(vertex_shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+                c_rasterizer::set_vertex_shader(vertex_shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
                 c_rasterizer::set_pixel_shader(pixel_shader, _entry_point_default);
             }
             c_rasterizer::set_sampler_texture(0, parameters->hardware_formats[0]);
@@ -1150,7 +1150,7 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
                     (float)bounds.x0 * inverse_width * k_rasterizer_screen_x_offset_scale,
                     (float)bounds.y0 * inverse_height * 2.0f);
                 D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(),
-                    rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+                    rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
                 c_rasterizer::draw_textured_screen_triangle_list(vertices, vertex_count / 3);
                 c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
                 return;
@@ -1220,7 +1220,7 @@ void c_rasterizer::draw_full_window_displacement(const rectangle2d *bounds, s_di
         const long &explicit_shader_index = motion_blur ? 81 : 37;
         const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(explicit_shader_index);
         c_rasterizer::set_vertex_shader(
-            c_rasterizer_vertex_shader::get(shader->vertex_shader.index), _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+            c_rasterizer_vertex_shader::get(shader->vertex_shader.index), _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
         c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(shader->pixel_shader.index), _entry_point_default);
 
         rectangle2d viewport;

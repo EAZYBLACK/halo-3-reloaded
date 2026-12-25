@@ -5,9 +5,9 @@
 
 enum e_oddball_variant_flags
 {
-    _oddball_variant_flags_auto_ball_pickup = 0,
-    _oddball_variant_flags_ball_effect_enabled,
-    k_oddball_variant_flags
+    _auto_ball_pickup_bit = 0,
+    _ball_effect_enabled_bit,
+    k_number_of_oddball_variant_flags
 };
 
 struct s_game_engine_oddball_variant_definition;
@@ -28,10 +28,10 @@ public:
     void set(const c_game_engine_oddball_variant *variant);
     void set(const s_game_engine_oddball_variant_definition *definition);
 
-    __forceinline bool get_auto_ball_pickup() const { return m_flags.test(_oddball_variant_flags_auto_ball_pickup); }
-    __forceinline void set_auto_ball_pickup(bool auto_ball_pickup) { m_flags.set(_oddball_variant_flags_auto_ball_pickup, auto_ball_pickup); }
-    __forceinline bool get_ball_effect_enabled() const { return m_flags.test(_oddball_variant_flags_ball_effect_enabled); }
-    __forceinline void set_ball_effect_enabled(bool ball_effect_enabled) { m_flags.set(_oddball_variant_flags_ball_effect_enabled, ball_effect_enabled); }
+    __forceinline bool get_auto_ball_pickup() const { return m_flags.test(_auto_ball_pickup_bit); }
+    __forceinline void set_auto_ball_pickup(bool auto_ball_pickup) { m_flags.set(_auto_ball_pickup_bit, auto_ball_pickup); }
+    __forceinline bool get_ball_effect_enabled() const { return m_flags.test(_ball_effect_enabled_bit); }
+    __forceinline void set_ball_effect_enabled(bool ball_effect_enabled) { m_flags.set(_ball_effect_enabled_bit, ball_effect_enabled); }
 
     __forceinline short get_score_to_win() const { return m_score_to_win; }
     __forceinline void set_score_to_win(short score_to_win)
@@ -113,7 +113,7 @@ public:
 #else
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
 #endif
-    c_flags_no_init<e_oddball_variant_flags, unsigned long, k_oddball_variant_flags> m_flags;
+    c_flags_no_init<e_oddball_variant_flags, unsigned long, k_number_of_oddball_variant_flags> m_flags;
     short m_score_to_win;
     short m_carrying_points;
     char m_kill_points;

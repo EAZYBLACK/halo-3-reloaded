@@ -388,7 +388,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     s_life_cycle_matchmaking_progress progress;
-    c_gui_widget *match_list = get_child_widget(_gui_list_widget, _string_id_roster);
+    c_gui_widget *match_list = get_child_widget(_gui_list, _string_id_roster);
     network_life_cycle_get_matchmaking_progress(&progress);
     *(s_life_cycle_matchmaking_progress *)((char *)&g_user_interface_matchmaking_progress) = progress;
     if (progress.type == 4)
@@ -397,7 +397,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
         ((c_gui_roster_list_widget *)match_list)->m_show_party_bar_internal = true;
     update_status();
     update_timer();
-    c_gui_widget *progress_list = get_child_widget(_gui_group_widget, _string_id_precaching);
+    c_gui_widget *progress_list = get_child_widget(_gui_group, _string_id_precaching);
     if (progress_list != 0)
     {
         long load_progress = 0;
@@ -426,7 +426,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
         show_first = true;
     else
         show_first = false;
-    c_gui_widget *first_widget = get_child_widget(_gui_text_widget, _string_id_party_leader);
+    c_gui_widget *first_widget = get_child_widget(_gui_text, _string_id_party_leader);
     if (first_widget != 0)
         first_widget->set_visible(show_first);
     bool show_second;
@@ -434,7 +434,7 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
         show_second = true;
     else
         show_second = false;
-    c_gui_widget *second_widget = get_child_widget(_gui_bitmap_widget, _string_id_party_leader_underline);
+    c_gui_widget *second_widget = get_child_widget(_gui_bitmap, _string_id_party_leader_underline);
     if (second_widget != 0)
         second_widget->set_visible(show_second);
     c_gui_screen_widget::update(current_milliseconds);
@@ -456,12 +456,12 @@ void c_gui_screen_matchmaking_match_found::update_status()
     c_gui_bitmap_widget *bitmap_b = get_child_bitmap_widget(_string_id_gametype_image);
     c_gui_custom_bitmap_widget *map_image = (c_gui_custom_bitmap_widget *)get_child_bitmap_widget(_string_id_map_image);
 
-    set_child_visible(_gui_text_widget, _string_id_status_line_2, false);
-    set_child_visible(_gui_text_widget, _string_id_field_line_1, false);
-    set_child_visible(_gui_text_widget, _string_id_field_line_2, false);
-    set_child_visible(_gui_text_widget, _string_id_description, false);
-    set_child_visible(_gui_text_widget, _string_id_veto, false);
-    set_child_visible(_gui_bitmap_widget, _string_id_veto_bg, false);
+    set_child_visible(_gui_text, _string_id_status_line_2, false);
+    set_child_visible(_gui_text, _string_id_field_line_1, false);
+    set_child_visible(_gui_text, _string_id_field_line_2, false);
+    set_child_visible(_gui_text, _string_id_description, false);
+    set_child_visible(_gui_text, _string_id_veto, false);
+    set_child_visible(_gui_bitmap, _string_id_veto_bg, false);
 
     if (text_a == 0 || text_b == 0 || text_e == 0 || text_f == 0 || text_c == 0 || text_d == 0
         || bitmap_a == 0 || text_g == 0 || bitmap_b == 0 || map_image == 0)
@@ -680,7 +680,7 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
       }
      }
     } else {
-     ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
+     ::user_interface_play_sound(_ui_global_sound_effect_failure, this->m_definition.sound_override_reference_index);
     }
    }
   }

@@ -32,11 +32,11 @@ class c_draw_string {
 public:
     enum e_text_flags
     {
-        _text_flag_wrap_horizontally = 0,
-        _text_flag_center_vertically = 2,
-        _text_flag_align_bottom = 3,
-        _text_flag_compute_bounds = 4,
-        _text_flag_precache = 5,
+        _draw_text_wrap_horizontally_bit = 0,
+        _draw_text_center_vertically_bit = 2,
+        _draw_text_align_bottom_vertically_bit = 3,
+        _draw_text_compute_bounds_only_bit = 4,
+        _draw_text_precache_string_before_draw_bit = 5,
         _draw_text_use_saved_parse_state_bit = 6,
 #if !defined(_XBOX) || defined(__clang__)
         _text_flag_hud_line_bounds = 7,
@@ -76,17 +76,17 @@ public:
     real_argb_color *get_color(real_argb_color *color) const { *color = m_color; return color; }
 
 private:
-    enum e_parse_token
+    enum e_parse_string_state
     {
-        _parse_token_none = -1,
-        _parse_token_end = 0,
-        _parse_token_new_line,
-        _parse_token_tab,
-        _parse_token_justification,
-        _parse_token_style,
-        _parse_token_font,
-        _parse_token_color,
-        _parse_token_character
+        _parsed_none = -1,
+        _parsed_end_of_string = 0,
+        _parsed_end_of_line,
+        _parsed_end_of_column,
+        _parsed_justification_change,
+        _parsed_style_change,
+        _parsed_font_change,
+        _parsed_color_change,
+        _parsed_character
     };
 
     struct s_parse_string_state

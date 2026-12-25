@@ -22,30 +22,30 @@ enum e_vertex_type
     _vertex_type_chud_simple,
     _vertex_type_chud_fancy,
     _vertex_type_decorator,
-    _vertex_type_tiny_position,
+    _vertex_type_tiny_position_only,
     _vertex_type_patchy_fog,
     _vertex_type_water,
     _vertex_type_ripple,
-    _vertex_type_implicit,
+    _vertex_type_implicit_geometry,
     k_number_of_vertex_types
 };
 
 // Shader declarations without transfer vectors.
 enum e_transfer_vector_vertex_types
 {
-    _transfer_vector_vertex_none = 0,
+    _transfer_vertex_none = 0,
 };
 
 enum e_rasterizer_vertex_format
 {
-    _rasterizer_vertex_format_short4_normalized = 10,
-    _rasterizer_vertex_format_ushort2_normalized = 11,
-    _rasterizer_vertex_format_ushort4_normalized = 12,
+    _rasterizer_vertex_format_short_vector4d_normalized = 10,
+    _rasterizer_vertex_format_word_vector2d_normalized = 11,
+    _rasterizer_vertex_format_word_vector4d_normalized = 12,
     _rasterizer_vertex_format_udec3 = 13,
-    _rasterizer_vertex_format_dhenn3 = 14,
-    _rasterizer_vertex_format_half2 = 15,
-    _rasterizer_vertex_format_half4 = 16,
-    _rasterizer_vertex_format_dec3n = 17
+    _rasterizer_vertex_format_10_11_11_normalized = 14,
+    _rasterizer_vertex_format_real16_vector2d = 15,
+    _rasterizer_vertex_format_real16_vector4d = 16,
+    _rasterizer_vertex_format_10_10_10_normalized = 17
 };
 
 // One vertex attribute of a declaration. An attribute of -1 ends the declaration; -2 is padding whose

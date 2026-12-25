@@ -10,18 +10,18 @@ class c_game_engine_territories_variant : public c_game_engine_base_variant
 public:
     enum e_territories_flags
     {
-        _territories_flags_one_sided = 0,
-        _territories_flags_lock_after_first_capture,
-        k_territories_flags
+        _territories_one_sided_bit = 0,
+        _territories_lock_after_first_capture_bit,
+        k_number_of_territories_flags
     };
 
     enum e_territories_respawn_on_capture_settings
     {
         _territories_respawn_on_capture_disabled = 0,
-        _territories_respawn_on_capture_ally,
+        _territories_respawn_on_capture_friendly,
         _territories_respawn_on_capture_enemy,
         _territories_respawn_on_capture_all,
-        k_territories_respawn_on_capture_settings
+        k_number_of_territories_respawn_on_capture_settings
     };
 
 protected:
@@ -36,21 +36,21 @@ public:
 
     void set(const c_game_engine_territories_variant *variant);
     void set(const s_game_engine_territories_variant_definition *definition);
-    __forceinline void set_one_sided(bool enabled) { m_flags.set(_territories_flags_one_sided, enabled); }
-    __forceinline void set_lock_after_first_capture(bool enabled) { m_flags.set(_territories_flags_lock_after_first_capture, enabled); }
-    __forceinline bool get_one_sided() const { return m_flags.test(_territories_flags_one_sided); }
-    __forceinline bool get_lock_after_first_capture() const { return m_flags.test(_territories_flags_lock_after_first_capture); }
+    __forceinline void set_one_sided(bool enabled) { m_flags.set(_territories_one_sided_bit, enabled); }
+    __forceinline void set_lock_after_first_capture(bool enabled) { m_flags.set(_territories_lock_after_first_capture_bit, enabled); }
+    __forceinline bool get_one_sided() const { return m_flags.test(_territories_one_sided_bit); }
+    __forceinline bool get_lock_after_first_capture() const { return m_flags.test(_territories_lock_after_first_capture_bit); }
     __forceinline e_territories_respawn_on_capture_settings get_respawn_on_capture() const { return m_respawn_on_capture; }
     __forceinline short get_capture_time() const { return m_capture_time; }
     __forceinline short get_sudden_death_time() const { return sudden_death_time; }
     __forceinline bool get_sudden_death_enabled() const { return sudden_death_time != 0; }
 
     char m_base_padding[4];
-    union { unsigned short flags; c_flags_no_init<e_territories_flags, short, k_territories_flags> m_flags; };
+    union { unsigned short flags; c_flags_no_init<e_territories_flags, short, k_number_of_territories_flags> m_flags; };
     c_enum<e_territories_respawn_on_capture_settings,
         short,
         _territories_respawn_on_capture_disabled,
-        k_territories_respawn_on_capture_settings> m_respawn_on_capture;
+        k_number_of_territories_respawn_on_capture_settings> m_respawn_on_capture;
     short m_capture_time;
     short sudden_death_time;
     c_player_traits m_defender_traits;

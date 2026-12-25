@@ -53,7 +53,7 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
         if ((unsigned int)form >= 2)
         {
             if ((unsigned int)form == 2)
-                actor_morph_impl(actor_index, _pureform_stalker, actor->morph.pending_form_propagate, true);
+                actor_morph_impl(actor_index, _pureform_stealth, actor->morph.pending_form_propagate, true);
         }
         else if (actor->pathfinding_timeslice)
         {
@@ -88,7 +88,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *data)
     e_pureform target_form = (e_pureform)actor->morph.pending_form;
     float distance;
 
-    if (target_form == _pureform_stalker)
+    if (target_form == _pureform_stealth)
     {
         reached = true;
     }
@@ -97,7 +97,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *data)
         if (pureform_pathfind_to_firing_position(actor_index, target_form, &reached, &failed, &distance, true, true)
             && (failed || distance > 5.0f))
         {
-            actor_morph_impl(actor_index, _pureform_stalker, false, false);
+            actor_morph_impl(actor_index, _pureform_stealth, false, false);
             return true;
         }
     }

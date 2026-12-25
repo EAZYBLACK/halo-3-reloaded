@@ -84,7 +84,7 @@ namespace {
 struct s_networking_join_data;
 class c_life_cycle_state_manager;
 e_life_cycle_state_transition_type c_life_cycle_state_handler_end_game_write_stats::update_for_state_transition() {
-    e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     bool completed = m_flags.test(_end_game_write_stats_completed_bit);
     if (!completed) {
         result = _life_cycle_state_transition_unchanged;
@@ -96,7 +96,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_end_game_write_sta
         case _network_session_mode_end_game: result = _life_cycle_state_transition_unchanged; break;
         default:
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -274,7 +274,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
         }
     }
     if (session->is_host() && life_cycle_state_handler_all_peers_have_main_menu_ready(this, session) && m_flags.test(_end_game_write_stats_completed_bit) &&
-        session->get_session_membership_for_update()->peer_property_flag_test(_peer_property_flag_test_all,
+        session->get_session_membership_for_update()->peer_property_flag_test(_peer_property_flag_test_all_peers,
             _network_session_peer_properties_status_game_stats_written_bit))
         session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
 

@@ -51,9 +51,9 @@
 namespace {
 const long k_infection_kill_milestone = 10;
 enum e_infection_initial_zombie_count_settings {
-    _initial_zombies_quarter,
-    _initial_zombies_half,
-    _initial_zombies_one
+    _infection_initial_zombie_count_25_percent,
+    _infection_initial_zombie_count_50_percent,
+    _infection_initial_zombie_count_1
 };
 }
 // @address 0x3089b8 ?player_left@c_infection_engine@@UBAXJ@Z
@@ -98,7 +98,7 @@ c_infection_engine internal_infection_engine;
 // @address 0x43eec8 ?get_type@c_infection_engine@@UBAJXZ
 long c_infection_engine::get_type() const
 {
-    return _game_engine_infection;
+    return _game_engine_type_infection;
 }
 
 // @address 0x308120 ?initialize_for_new_map@c_infection_engine@@UBA_NXZ
@@ -106,7 +106,7 @@ bool c_infection_engine::initialize_for_new_map() const
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
     const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
-    variant->get_active_variant()->can_be_cast_to(_game_engine_infection, (const void **)&infection_variant);
+    variant->get_active_variant()->can_be_cast_to(_game_engine_type_infection, (const void **)&infection_variant);
 
     s_infection_globals *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
     if (state) {
@@ -281,9 +281,9 @@ void c_infection_engine::stats_reset_for_round_switch() const {
     if(statborg) {
         c_data_iterator<player_datum> iterator; iterator.begin(tls_player_data());
         while(iterator.next()) {
-            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_time_as_human);
-            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_infections);
-            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_zombie_kills);
+            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_round_time_as_human);
+            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_round_infections);
+            statborg->reset_player_stat(iterator.get_index(), _statborg_entry_infection_round_zombie_kills);
         }
     }
 }
@@ -308,9 +308,9 @@ void c_infection_engine::player_added(long player_index) const
         simulation_action_game_engine_globals_update(256);
         c_game_statborg *statborg = game_engine_get_statborg();
         if (statborg) {
-            statborg->reset_player_stat(player_index, _statborg_entry_infection_time_as_human);
-            statborg->reset_player_stat(player_index, _statborg_entry_infection_infections);
-            statborg->reset_player_stat(player_index, _statborg_entry_infection_zombie_kills);
+            statborg->reset_player_stat(player_index, _statborg_entry_infection_round_time_as_human);
+            statborg->reset_player_stat(player_index, _statborg_entry_infection_round_infections);
+            statborg->reset_player_stat(player_index, _statborg_entry_infection_round_zombie_kills);
         }
     }
 }
@@ -337,9 +337,9 @@ void c_infection_engine::player_left(long player_index) const
 {
     if (infection_is_authoritative() && player_is_human(player_index))
     {
-        game_results_statistic_increment(datum_index_to_absolute_index(player_index), _infection_team_none,
+        game_results_statistic_increment(datum_index_to_absolute_index(player_index), _game_team_none,
             _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
-        game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
+        game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_infection_round_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
     }
 }
 // @address 0x308a58 ?player_changed_indices@c_infection_engine@@UBAXJJ@Z
@@ -547,14 +547,14 @@ long get_initial_zombie_count()
     long zombie_count = 0;
     e_infection_initial_zombie_count_settings setting = infection_initial_zombie_setting();
     switch (setting) {
-    case _initial_zombies_quarter:
+    case _infection_initial_zombie_count_25_percent:
         zombie_count = (long)(0.25f * (float)infection_total_players_in_game() + 0.5f);
         break;
-    case _initial_zombies_half:
+    case _infection_initial_zombie_count_50_percent:
         zombie_count = (long)(0.5f * (float)infection_total_players_in_game() + 0.5f);
         break;
     default:
-        zombie_count = infection_initial_zombie_setting() - _initial_zombies_one + 1;
+        zombie_count = infection_initial_zombie_setting() - _infection_initial_zombie_count_1 + 1;
         break;
     }
     return (zombie_count > 1 ? zombie_count : 1) < infection_total_players_in_game() - 1
@@ -778,15 +778,15 @@ void end_round()
         iter.m_player_iterator.m_iterator.data = tls_player_data();
         while (iter.next()) {
             if (infection_player_is_human(iter.m_player_iterator.m_iterator.index)) {
-                stats->adjust_player_stat(iter.m_player_iterator.m_iterator.index, _statborg_entry_infection_time_as_human,
+                stats->adjust_player_stat(iter.m_player_iterator.m_iterator.index, _statborg_entry_infection_round_time_as_human,
                     (short)get_round_seconds_elapsed(), -1, false);
-                game_results_statistic_increment(datum_index_to_absolute_index(iter.m_player_iterator.m_iterator.index), _infection_team_none,
+                game_results_statistic_increment(datum_index_to_absolute_index(iter.m_player_iterator.m_iterator.index), _game_team_none,
                     _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
             }
         }
     }
     bool only_player = infection_total_players_in_game() == 1;
-    game_engine_end_round_with_winner(get_winner_player_index(), only_player, game_engine_end_condition_infection);
+    game_engine_end_round_with_winner(get_winner_player_index(), only_player, _game_engine_round_end_infection);
 }
 
 namespace {
@@ -836,8 +836,8 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
                 game_engine_send_event((s_game_engine_event_data *)&event);
                 player_set_zombie_status(dead_player_index, true, false);
                 game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_infection_points);
-                statborg->adjust_player_stat(killing_player_index, _statborg_entry_infection_infections, 1, -1, false);
-                game_results_statistic_increment(killer_absolute_index, _infection_team_none, _game_results_statistic_infection_infections, 1);
+                statborg->adjust_player_stat(killing_player_index, _statborg_entry_infection_round_infections, 1, -1, false);
+                game_results_statistic_increment(killer_absolute_index, _game_team_none, _game_results_statistic_infection_infections, 1);
                 infection_kill_tracking()->infection_kills[killer_absolute_index]++;
                 long kills = infection_kill_tracking()->infection_kills[killer_absolute_index];
                 switch (kills)
@@ -862,8 +862,8 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
             if (player_is_zombie(dead_player_index))
             {
                 game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_zombie_kill_points);
-                game_results_statistic_increment(killer_absolute_index, _infection_team_none, _game_results_statistic_infection_zombie_kills, 1);
-                game_engine_get_statborg()->adjust_player_stat(killing_player_index, _statborg_entry_infection_zombie_kills, 1, -1, false);
+                game_results_statistic_increment(killer_absolute_index, _game_team_none, _game_results_statistic_infection_zombie_kills, 1);
+                game_engine_get_statborg()->adjust_player_stat(killing_player_index, _statborg_entry_infection_round_zombie_kills, 1, -1, false);
                 infection_kill_tracking()->zombie_kills[killer_absolute_index]++;
                 long kills = infection_kill_tracking()->zombie_kills[killer_absolute_index];
                 switch (kills)
@@ -893,8 +893,8 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
                 award_last_human_bonus(dead_player_index);
             if ((game_engine_limited_lives_active() && infection_player_get(dead_player_index)->remaining_lives == 0) || player_is_zombie(killing_player_index))
             {
-                statborg->adjust_player_stat(dead_player_index, _statborg_entry_infection_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
-                game_results_statistic_increment(victim_absolute_index, _infection_team_none,
+                statborg->adjust_player_stat(dead_player_index, _statborg_entry_infection_round_time_as_human, (short)get_round_seconds_elapsed(), -1, false);
+                game_results_statistic_increment(victim_absolute_index, _game_team_none,
                     _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
             }
         }

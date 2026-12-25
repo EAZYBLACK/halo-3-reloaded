@@ -140,7 +140,7 @@ void c_saved_film_control_pad::post_initialize()
 
 static __forceinline void saved_film_control_pad_close(c_gui_screen_widget *screen)
 {
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 // @address 0x4f7360 ?handle_controller_input_message@c_saved_film_control_pad@@UAA_NPBVc_controller_input_message@@@Z
@@ -159,8 +159,8 @@ bool c_saved_film_control_pad::handle_controller_input_message(const c_controlle
     case _controller_component_button_start:
         saved_film_control_pad_close(this);
         break;
-    case _controller_component_left_stick:
-    case _controller_component_right_stick:
+    case _controller_component_stick_left_thumb:
+    case _controller_component_stick_right_thumb:
         suppress = true;
         break;
     }
@@ -232,7 +232,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                             }
                         }
                         else
-                            ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                            ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                     }
                     else
                         user_interface_offer_opportunity_to_select_storage_device(controller_index, m_name,
@@ -245,7 +245,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                     if (content_file_share_enabled() && controller_get(controller_index)->is_signed_in_to_machine())
                         saved_film_manager_start_recording_snippet();
                     else
-                        ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                        ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                     break;
                 }
             case _film_control_play_film:
@@ -352,7 +352,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
 {
     long state = saved_film_manager_get_snippet_state();
     c_gui_data *data = saved_film_control_pad_find_data(this, _string_id_saved_film_control_buttons);
-    c_gui_widget *list = this->get_child_widget(_gui_list_widget, _string_id_button_list);
+    c_gui_widget *list = this->get_child_widget(_gui_list, _string_id_button_list);
     c_gui_screen_widget::update(current_milliseconds);
     update_enabled_menu_items();
     if (data && list)
@@ -361,20 +361,20 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             list->set_enabled(true);
         else
             list->set_enabled(false);
-        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
             item = gui_widget_get_next_list_item_widget(item, true))
         {
             long handle = item->get_element_handle();
             long button_name;
             if (handle == -1 || !data->get_string_id_value(handle, _string_id_item, &button_name))
                 continue;
-            for (c_gui_widget *bitmap = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget); bitmap;
-                bitmap = gui_widget_get_next_widget_of_type(bitmap, _gui_bitmap_widget))
+            for (c_gui_widget *bitmap = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap); bitmap;
+                bitmap = gui_widget_get_next_widget_of_type(bitmap, _gui_bitmap))
             {
                 if (bitmap->m_name != _film_control_hilite)
                     bitmap->set_visible(false);
             }
-            c_gui_widget *bitmap = item->get_child_widget(_gui_bitmap_widget, button_name);
+            c_gui_widget *bitmap = item->get_child_widget(_gui_bitmap, button_name);
             if (bitmap)
                 bitmap->set_visible(true);
             switch (state)
@@ -431,7 +431,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 item->set_enabled(false);
         }
     }
-    list = this->get_child_widget(_gui_list_widget, _string_id_button_list);
+    list = this->get_child_widget(_gui_list, _string_id_button_list);
     if (list)
     {
         long datasource_name = ((c_gui_list_widget *)list)->m_datasource_name;

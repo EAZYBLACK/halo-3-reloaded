@@ -24,23 +24,23 @@ static __forceinline long material_effects_fallback_effect_type(long effect_type
     long fallback_type = NONE;
     switch (effect_type)
     {
-    case _effect_type_fizzle:
-        fallback_type = _effect_type_impact;
+    case _material_effect_fizzle:
+        fallback_type = _material_effect_impact;
         break;
-    case _effect_type_overpenetrate:
-        fallback_type = _effect_type_impact;
+    case _material_effect_overpenetrate:
+        fallback_type = _material_effect_impact;
         break;
-    case _effect_type_bounce:
-        fallback_type = _effect_type_fizzle;
+    case _material_effect_bounce:
+        fallback_type = _material_effect_fizzle;
         break;
-    case _effect_type_ricochet:
-        fallback_type = _effect_type_bounce;
+    case _material_effect_ricochet:
+        fallback_type = _material_effect_bounce;
         break;
-    case _effect_type_grinding:
-        fallback_type = _effect_type_rolling;
+    case _material_effect_grinding:
+        fallback_type = _material_effect_rolling;
         break;
     case _material_effect_biped_jump_land_hard:
-        fallback_type = _effect_type_biped_jump_land;
+        fallback_type = _material_effect_biped_jump_land;
         break;
     }
     return fallback_type;
@@ -144,8 +144,8 @@ static __forceinline bool material_effects_effect_type_is_looping(e_effect_type 
     bool result = false;
     switch (effect_type)
     {
-    case _effect_type_grinding:
-    case _effect_type_rolling:
+    case _material_effect_grinding:
+    case _material_effect_rolling:
         result = true;
         break;
     }
@@ -203,8 +203,8 @@ void material_effect_find_effects(bool suppress_visibility_check, const real_poi
     e_sweetener_size sweetener_size, long *out_result)
 {
     e_effect_type resolved_effect_type;
-    if (effect_type == _effect_type_grinding)
-        resolved_effect_type = _effect_type_rolling;
+    if (effect_type == _material_effect_grinding)
+        resolved_effect_type = _material_effect_rolling;
     else
         resolved_effect_type = effect_type;
     for (long i = 0; i < 7; i++)
@@ -214,40 +214,40 @@ void material_effect_find_effects(bool suppress_visibility_check, const real_poi
         float radius = 10.0f;
         switch (effect_type)
         {
-        case _effect_type_collision_large:
+        case _material_effect_collision_large:
             radius = 40.0f;
             break;
-        case _effect_type_grinding:
-        case _effect_type_rolling:
+        case _material_effect_grinding:
+        case _material_effect_rolling:
             radius = 15.0f;
             break;
-        case _effect_type_impact:
-        case _effect_type_overpenetrate:
+        case _material_effect_impact:
+        case _material_effect_overpenetrate:
             radius = 70.0f;
             break;
         case _material_effect_collision_medium:
-        case _effect_type_fizzle:
-        case _effect_type_attach:
-        case _effect_type_bounce:
-        case _effect_type_ricochet:
-        case _effect_type_collision_damage:
-        case _effect_type_melee:
+        case _material_effect_fizzle:
+        case _material_effect_attach:
+        case _material_effect_bounce:
+        case _material_effect_ricochet:
+        case _material_effect_collision_damage:
+        case _material_effect_melee_impact:
             radius = 20.0f;
             break;
-        case _effect_type_walk:
-        case _effect_type_run:
-        case _effect_type_biped_sliding:
-        case _effect_type_biped_shuffle:
-        case _effect_type_biped_jump:
-        case _effect_type_biped_jump_land:
-        case _effect_type_biped_sprint:
+        case _material_effect_biped_walk:
+        case _material_effect_biped_run:
+        case _material_effect_biped_sliding:
+        case _material_effect_biped_shuffle:
+        case _material_effect_biped_jump:
+        case _material_effect_biped_jump_land:
+        case _material_effect_biped_sprint:
         case _material_effect_biped_bodyfall:
         case _material_effect_biped_jump_land_hard:
-        case _effect_type_biped_unused_2:
+        case _material_effect_biped_unused_2:
         case _material_effect_collision_small:
             radius = 10.0f;
         }
-        if (!active_user_close_to_point_not_deterministic(point, radius, _adjust_for_fov_scale_none))
+        if (!active_user_close_to_point_not_deterministic(point, radius, _dont_adjust_for_fov_scale))
             return;
     }
     s_material_effect_material *sound_material = NULL;
@@ -268,14 +268,14 @@ void material_effect_find_effects(bool suppress_visibility_check, const real_poi
             object_material_type, effect_type, _material_effect_search_effects, surface_material_type);
     if (sound_material)
     {
-        if (sound_material->sweetener_mode == _material_effect_sweetener_mode_enabled && sweetener_size != NONE)
+        if (sound_material->sweetener_mode == _sweetener_mode_enabled && sweetener_size != NONE)
         {
             if (material_effects_effect_type_is_looping(effect_type))
             {
                 switch (effect_type)
                 {
-                case _effect_type_grinding:
-                case _effect_type_rolling:
+                case _material_effect_grinding:
+                case _material_effect_rolling:
                     out_result[1] = material_definition->rolling_sound.index;
                     break;
                 }
@@ -290,16 +290,16 @@ void material_effect_find_effects(bool suppress_visibility_check, const real_poi
     }
     if (effect_material)
     {
-        if (effect_material->sweetener_mode == _material_effect_sweetener_mode_enabled && sweetener_size != NONE)
+        if (effect_material->sweetener_mode == _sweetener_mode_enabled && sweetener_size != NONE)
         {
             if (material_effects_effect_type_is_looping(effect_type))
             {
                 switch (effect_type)
                 {
-                case _effect_type_grinding:
+                case _material_effect_grinding:
                     out_result[4] = material_definition->grinding_effect.index;
                     break;
-                case _effect_type_rolling:
+                case _material_effect_rolling:
                     out_result[4] = material_definition->rolling_effect.index;
                     break;
                 }

@@ -89,7 +89,7 @@ __forceinline bool end_match_write_stats_main_game_change_in_progress() {
 }
 }
 e_life_cycle_state_transition_type c_life_cycle_state_handler_end_match_write_stats::update_for_state_transition() {
-    e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     bool completed = m_flags.test(_end_match_write_stats_completed_bit);
     if (!completed) {
         result = _life_cycle_state_transition_unchanged;
@@ -101,7 +101,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_end_match_write_st
         case _network_session_mode_end_game: result = _life_cycle_state_transition_unchanged; break;
         default:
             manager->request_state_change(_life_cycle_state_post_match, 0, 0);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -150,9 +150,9 @@ void c_life_cycle_state_handler_end_match_write_stats::enter(c_life_cycle_state_
     m_flags.clear();
     m_end_match_write_stats_start_time = end_match_write_stats_network_time_get();
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
     ::network_banhammer_upload_network_statistics();
 }
 struct s_game_results;
@@ -248,7 +248,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
     }
 
     if (group_session->is_host() && m_flags.test(_end_match_write_stats_completed_bit) && life_cycle_state_handler_all_peers_have_main_menu_ready(this, group_session) &&
-        group_session->get_session_membership()->peer_property_flag_test(_peer_property_flag_test_all,
+        group_session->get_session_membership()->peer_property_flag_test(_peer_property_flag_test_all_peers,
             _network_session_peer_properties_status_match_stats_written_bit))
     {
         group_session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_post_game);

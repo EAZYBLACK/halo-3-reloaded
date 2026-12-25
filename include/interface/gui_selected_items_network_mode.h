@@ -5,15 +5,15 @@
 enum e_network_mode_category
 {
     _network_mode_category_none = -1,
-    _network_mode_category_xbox_live_private = 0,
-    _network_mode_category_system_link,
-    _network_mode_category_offline,
+    _network_mode_xbox_live_private = 0,
+    _network_mode_system_link,
+    _network_mode_offline,
     k_network_mode_category_count
 };
 enum e_network_mode_choice
 {
     _network_mode_choice_none = -1,
-    _network_mode_choice_xbox_live_advertise_anyone = 0,
+    _network_mode_choice_xbox_live_advertise_public = 0,
     _network_mode_choice_xbox_live_advertise_friends,
     _network_mode_choice_xbox_live_advertise_invite_only,
     _network_mode_choice_system_link_advertise,
@@ -31,16 +31,16 @@ class c_gui_network_mode_selected_item : public c_gui_simple_selected_item
 {
 public:
     __forceinline c_gui_network_mode_selected_item() :
-        c_gui_simple_selected_item(_gui_selected_item_none, L"", L"", c_gui_selected_item::_special_item_type_none,
-            _gui_selected_item_location_none, 0, 0)
+        c_gui_simple_selected_item(_gui_selection_type_none, L"", L"", c_gui_selected_item::_special_item_type_none,
+            _gui_stored_item_location_none, 0, 0)
     {
-        m_network_mode = _network_mode_category_offline;
+        m_network_mode = _network_mode_offline;
         m_choice = k_network_mode_choice_count;
     }
 
     c_gui_network_mode_selected_item(const wchar_t *name, const wchar_t *description, e_network_mode_category network_mode,
         e_network_mode_choice network_choice, c_gui_selected_item::e_special_item_type special_item_type) :
-        c_gui_simple_selected_item(_gui_selection_type_network_mode, name, description, special_item_type, _gui_selected_item_location_none, 0, 0)
+        c_gui_simple_selected_item(_gui_selection_type_network_mode, name, description, special_item_type, _gui_stored_item_location_none, 0, 0)
     {
         m_network_mode = network_mode;
         m_choice = network_choice;

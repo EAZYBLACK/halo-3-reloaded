@@ -157,7 +157,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
         particle->m_position.z = direction.k * particle_emitter->get_property_values()->emission_radius;
     }
     break;
-    case _emission_shape_impact_contour:
+    case _emission_shape_rectangle_contour:
     {
         long effect_index = particle_system->get_effect_index();
         const real_point2d *impact_size = effect_index != NONE ? effect_get_impact_size(effect_index) : global_origin2d;
@@ -183,7 +183,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
         }
     }
     break;
-    case _emission_shape_impact_area:
+    case _emission_shape_rectangle_area:
     {
         long effect_index = particle_system->get_effect_index();
         const real_point2d *impact_size = effect_index != NONE ? effect_get_impact_size(effect_index) : global_origin2d;
@@ -227,7 +227,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
         particle->m_velocity.k = cosine(phi) * sin_theta;
     }
     break;
-    case _emission_shape_breakable_surface:
+    case _emission_shape_breakable_surface_area:
     {
         particle->m_position = *global_origin3d;
         particle->m_velocity = *global_zero_vector3d;
@@ -243,12 +243,12 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
     {
         switch (m_particle_axis)
         {
-        case _particle_axis_emitter:
+        case _emission_axis_constant:
             particle->m_axis.i = 1.0f;
             particle->m_axis.j = 0.0f;
             particle->m_axis.k = 0.0f;
             break;
-        case _particle_axis_random_cone:
+        case _emission_axis_cone:
         {
             float angle = particle_system->real_internal_random_range(0.0f, 6.28318531f);
             particle_emitter->get_property_values()->particle_axis_angle = m_particle_axis_angle.evaluate(particle_states);
@@ -260,7 +260,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
             particle->m_axis.k = cosine(angle) * sin_theta;
         }
         break;
-        case _particle_axis_random_disc:
+        case _emission_axis_disc:
         {
             float angle = particle_system->real_internal_random_range(0.0f, 6.28318531f);
             particle->m_axis.i = 0.0f;
@@ -268,7 +268,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
             particle->m_axis.k = cosine(angle);
         }
         break;
-        case _particle_axis_random_direction:
+        case _emission_axis_globe:
             particle_system->internal_random_direction3d(&particle->m_axis);
             break;
         }

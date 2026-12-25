@@ -518,10 +518,10 @@ void c_gui_screen_matchmaking_searching::update_status()
         set_text_widget_string_id(_matchmaking_searching_string_status, _matchmaking_searching_string_status_setting_up_match);
     }
     text_visible = (::user_interface_matchmaking_squad_get_search_preference() != 0);
-    h = get_child_widget(_gui_text_widget, _matchmaking_searching_string_search_preference);
+    h = get_child_widget(_gui_text, _matchmaking_searching_string_search_preference);
     if (h != 0) h->set_visible(text_visible);
     bitmap_visible = (::user_interface_matchmaking_squad_get_search_preference() != 0);
-    h = get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_search_preference);
+    h = get_child_widget(_gui_bitmap, _matchmaking_searching_string_search_preference);
     if (h != 0) h->set_visible(bitmap_visible);
 }
 
@@ -585,8 +585,8 @@ void c_gui_screen_matchmaking_searching::update_tips()
 void c_gui_screen_matchmaking_searching::update(unsigned long current_milliseconds)
 {
     long state;
-    c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _matchmaking_searching_string_roster);
-    c_gui_widget *bitmap = this->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_search_stage);
+    c_gui_widget *roster = this->get_child_widget(_gui_list, _matchmaking_searching_string_roster);
+    c_gui_widget *bitmap = this->get_child_widget(_gui_bitmap, _matchmaking_searching_string_search_stage);
     const s_matchmaking_single_hopper_statistics *statistics = get_hopper_statistics();
     long population = statistics && statistics->current_hopper_population > 0 ? statistics->current_hopper_population : -1;
     s_life_cycle_matchmaking_progress progress;
@@ -607,7 +607,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long current_millisecon
         &m_statistics_current_hopper_id,
         (s_matchmaking_single_hopper_statistics *)&m_statistics_current_statistics);
     bool show_progress = m_current_progress.type == 3;
-    c_gui_widget *progress_bar = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_spinner);
+    c_gui_widget *progress_bar = this->get_child_widget(_gui_group, _matchmaking_searching_string_spinner);
     if (progress_bar != 0)
         progress_bar->set_visible(show_progress);
     bool party_bar_visible;
@@ -615,7 +615,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long current_millisecon
         party_bar_visible = true;
     else
         party_bar_visible = false;
-    c_gui_widget *party_bar = this->get_child_widget(_gui_text_widget, _matchmaking_searching_string_party_leader);
+    c_gui_widget *party_bar = this->get_child_widget(_gui_text, _matchmaking_searching_string_party_leader);
     if (party_bar != 0)
         party_bar->set_visible(party_bar_visible);
     bool lobby_bar_visible;
@@ -623,7 +623,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long current_millisecon
         lobby_bar_visible = true;
     else
         lobby_bar_visible = false;
-    c_gui_widget *lobby_bar = this->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_party_leader_underline);
+    c_gui_widget *lobby_bar = this->get_child_widget(_gui_bitmap, _matchmaking_searching_string_party_leader_underline);
     if (lobby_bar != 0)
         lobby_bar->set_visible(lobby_bar_visible);
     long population_label;
@@ -635,7 +635,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long current_millisecon
     if (bitmap != 0)
         ((c_gui_bitmap_widget *)bitmap)->set_sprite_frame(m_current_progress.type);
     const c_game_results *results = gui_screen_matchmaking_searching_final_results();
-    c_gui_widget *result_bar = this->get_child_widget(_gui_text_widget, _matchmaking_searching_string_postgame_stats);
+    c_gui_widget *result_bar = this->get_child_widget(_gui_text, _matchmaking_searching_string_postgame_stats);
     if (result_bar != 0)
         result_bar->set_visible(results != 0);
     long group;
@@ -681,7 +681,7 @@ void c_gui_screen_matchmaking_searching::initialize()
 void c_gui_screen_matchmaking_searching::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    c_gui_widget *text_widget = get_child_widget(_gui_text_widget, _matchmaking_searching_string_tips);
+    c_gui_widget *text_widget = get_child_widget(_gui_text, _matchmaking_searching_string_tips);
     if (text_widget != 0) {
         static_cast<c_gui_text_widget *>(text_widget)->set_text(L" ");
     }
@@ -714,13 +714,13 @@ void c_gui_screen_matchmaking_searching::update_ping_pong()
         }
         {
             bool visible = m_current_progress.type == 1;
-            c_gui_widget *child = get_child_widget(_gui_group_widget, _matchmaking_searching_string_ping);
+            c_gui_widget *child = get_child_widget(_gui_group, _matchmaking_searching_string_ping);
             if (child)
                 child->set_visible(visible);
         }
         {
             bool visible = m_current_progress.type == 2;
-            c_gui_widget *child = get_child_widget(_gui_group_widget, _matchmaking_searching_string_pong);
+            c_gui_widget *child = get_child_widget(_gui_group, _matchmaking_searching_string_pong);
             if (child)
                 child->set_visible(visible);
         }
@@ -732,8 +732,8 @@ void c_gui_screen_matchmaking_searching::update_ping_pong()
                 m_last_searching_pings_queued += 63 - m_last_searching_queries_submitted + current;
             m_last_searching_queries_submitted = current;
             if (m_last_searching_pings_queued > 0) {
-                c_gui_widget *group = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_ping);
-                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_ping) : 0;
+                c_gui_widget *group = this->get_child_widget(_gui_group, _matchmaking_searching_string_ping);
+                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap, _matchmaking_searching_string_ping) : 0;
                 if (bitmap && !bitmap->is_animation_active((e_animation_state)k_matchmaking_progress_animation)) {
                     for (c_gui_widget *child = group->get_children(); child; child = child->get_next()) {
                         if (child->m_name == _matchmaking_searching_string_ping)
@@ -752,8 +752,8 @@ void c_gui_screen_matchmaking_searching::update_ping_pong()
             }
             m_last_assembling_replies_sent = current;
             if (m_last_assembling_pongs_queued > 0) {
-                c_gui_widget *group = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_pong);
-                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap_widget, _matchmaking_searching_string_pong) : 0;
+                c_gui_widget *group = this->get_child_widget(_gui_group, _matchmaking_searching_string_pong);
+                c_gui_widget *bitmap = group ? group->get_child_widget(_gui_bitmap, _matchmaking_searching_string_pong) : 0;
                 if (group && !bitmap->is_animation_active((e_animation_state)k_matchmaking_progress_animation)) {
                     for (c_gui_widget *child = group->get_children(); child; child = child->get_next()) {
                         if (child->m_name == _matchmaking_searching_string_pong)
@@ -768,7 +768,7 @@ void c_gui_screen_matchmaking_searching::update_ping_pong()
 
 void c_gui_screen_matchmaking_searching::update_progress(unsigned long current_milliseconds)
 {
-    c_gui_widget *bar = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_progress);
+    c_gui_widget *bar = this->get_child_widget(_gui_group, _matchmaking_searching_string_progress);
     if (bar && m_current_progress.type != 0) {
         if (m_current_progress.type == 2) {
             long total = m_current_progress.search_statistics.progress_total;
@@ -868,7 +868,7 @@ bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
                 }
             }
             else {
-                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
         handled = true;

@@ -239,7 +239,7 @@ void c_managed_session_overlapped_task::complete()
 // @address 0x81d3e8 g_transport_security_globals
 bool managed_session_can_create_session(enum e_network_session_class session_class)
 {
-    bool has_controller = get_first_signed_in_controller_index() != _controller_none;
+    bool has_controller = get_first_signed_in_controller_index() != k_no_controller;
     bool session_available = g_transport_security_globals.local_address_valid;
     bool online_available = ::online_is_connected_to_live();
 
@@ -285,11 +285,11 @@ extern "C" long managed_session_create_host(long session_class, s_managed_sessio
         session->secure_key_platform = 0;
         session->desired.private_slot_count = 0;
         session->desired.public_slot_count = 0;
-        session_flag_set(session->flags, 1, creation_flags.test(_managed_session_creation_master));
+        session_flag_set(session->flags, 1, creation_flags.test(_managed_session_creation_master_session_bit));
         operation_flag_set(session->desired.flags.m_storage, 0, true);
         operation_flag_set(session->desired.flags.m_storage, 5, true);
         operation_flag_set(session->desired.flags.m_storage, 2, true);
-        operation_flag_set(session->desired.flags.m_storage, 3, creation_flags.test(_session_creation_flag_matchmaking));
+        operation_flag_set(session->desired.flags.m_storage, 3, creation_flags.test(_session_creation_uses_matchmaking_bit));
         operation_flag_set(session->desired.flags.m_storage, 1, creation_flags.test(_session_creation_uses_presence_bit));
         operation_flag_set(session->desired.flags.m_storage, 4, creation_flags.test(_session_creation_uses_arbitration_bit));
         s_online_managed_session *create = session;
@@ -317,11 +317,11 @@ long managed_session_create_client(e_network_session_class session_class,
         session->desired.description.secure_address = *host_address;
         session->desired.description.secure_identifier = *session_id;
         session->desired.description.secure_key = *key;
-        session_flag_set(session->flags, 1, creation_flags.test(_managed_session_creation_master));
+        session_flag_set(session->flags, 1, creation_flags.test(_managed_session_creation_master_session_bit));
         operation_flag_set(session->desired.flags.m_storage, 5, true);
         operation_flag_set(session->desired.flags.m_storage, 2, true);
         // These bits keep the same positions when c_network_session copies them to the managed flags.
-        operation_flag_set(session->desired.flags.m_storage, 3, creation_flags.test((e_managed_session_creation_flags)_session_creation_flag_matchmaking));
+        operation_flag_set(session->desired.flags.m_storage, 3, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_matchmaking_bit));
         operation_flag_set(session->desired.flags.m_storage, 1, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_presence_bit));
         operation_flag_set(session->desired.flags.m_storage, 4, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit));
         s_online_managed_session *create = session;
@@ -907,7 +907,7 @@ void managed_session_delete_session_internal(long managed_session_index, s_onlin
 }
 
 typedef c_flags<e_managed_session_creation_flags, unsigned char, 8> t_nms_flags;
-static __forceinline bool nms_is_master(t_nms_flags flags) { return flags.test(_managed_session_creation_master); }
+static __forceinline bool nms_is_master(t_nms_flags flags) { return flags.test(_managed_session_creation_master_session_bit); }
 static __forceinline t_nms_flags nms_make_flags(unsigned char bits) { t_nms_flags flags; flags.m_storage = bits; return flags; }
 // @address 0x4180f0 ?managed_session_create_session_internal@@YAXJPAUs_online_managed_session@@@Z
 void managed_session_create_session_internal(long managed_session_index, s_online_managed_session *managed_session)
@@ -921,7 +921,7 @@ void managed_session_create_session_internal(long managed_session_index, s_onlin
         managed_session->session_class = 0;
         session_flag_set(managed_session->flags, 3, false);
     }
-    if (managed_session->desired.controller_index == _controller_none && managed_session->session_class == 2) {
+    if (managed_session->desired.controller_index == k_no_controller && managed_session->session_class == 2) {
         failed = true;
     } else if (managed_session->session_class != 0 &&
         !(transport_available() && g_transport_security_globals.local_address_valid)) {
@@ -1199,8 +1199,8 @@ static __forceinline bool network_managed_session_controller_is_guest(const c_co
 
 e_controller_index get_first_signed_in_controller_index()
 {
-    e_controller_index result = _controller_none;
-    for (e_controller_index index = first_controller(); index != _controller_none;
+    e_controller_index result = k_no_controller;
+    for (e_controller_index index = first_controller(); index != k_no_controller;
         index = next_controller(index))
     {
         c_controller_interface *controller = controller_get(index);
@@ -1592,58 +1592,58 @@ void managed_session_process_pending_operations(long managed_session_index)
 {
     s_online_managed_session *session = online_session_get(managed_session_index);
 
-    if (managed_session_test_flags(session->managed_flags, _online_managed_session_create_failed_bit) &&
+    if (managed_session_test_flags(session->managed_flags, _online_managed_session_creation_failed_bit) &&
         session->desired.controller_index == -1 && session->session_class == _network_session_class_xbox_live)
     {
-        if (get_first_signed_in_controller_index() != _controller_none)
+        if (get_first_signed_in_controller_index() != k_no_controller)
         {
-            session->pending_operation_bits.set(_online_managed_session_operation_create_bit, true);
-            session->managed_flags.set(_online_managed_session_retry_pending_bit, false);
+            session->pending_operation_bits.set(_online_managed_session_create_bit, true);
+            session->managed_flags.set(_online_managed_session_pending_retry_bit, false);
             session->time_of_last_failure = 0;
         }
     }
-    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_create_failed_bit) && session->has_no_valid_address)
+    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_creation_failed_bit) && session->has_no_valid_address)
     {
         if (g_transport_security_globals.local_address_valid)
         {
             session->has_no_valid_address = false;
-            session->pending_operation_bits.set(_online_managed_session_operation_create_bit, true);
-            session->managed_flags.set(_online_managed_session_retry_pending_bit, false);
+            session->pending_operation_bits.set(_online_managed_session_create_bit, true);
+            session->managed_flags.set(_online_managed_session_pending_retry_bit, false);
             session->time_of_last_failure = 0;
         }
     }
-    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_create_failed_bit) && session->not_connected_to_live)
+    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_creation_failed_bit) && session->not_connected_to_live)
     {
         if (online_is_connected_to_live())
         {
             session->not_connected_to_live = false;
-            session->pending_operation_bits.set(_online_managed_session_operation_create_bit, true);
-            session->managed_flags.set(_online_managed_session_retry_pending_bit, false);
+            session->pending_operation_bits.set(_online_managed_session_create_bit, true);
+            session->managed_flags.set(_online_managed_session_pending_retry_bit, false);
             session->time_of_last_failure = 0;
         }
     }
-    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_create_failed_bit) && session->has_conflicting_session_id &&
+    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_creation_failed_bit) && session->has_conflicting_session_id &&
         test_bit16(session->desired.flags.m_storage, 0))
     {
         if (managed_session_index == managed_session_who_has_this_session_id(&session->desired.description.secure_identifier))
         {
             session->has_conflicting_session_id = false;
-            session->pending_operation_bits.set(_online_managed_session_operation_create_bit, true);
-            session->managed_flags.set(_online_managed_session_retry_pending_bit, false);
+            session->pending_operation_bits.set(_online_managed_session_create_bit, true);
+            session->managed_flags.set(_online_managed_session_pending_retry_bit, false);
             session->time_of_last_failure = 0;
         }
     }
-    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_retry_pending_bit) &&
+    else if (managed_session_test_flags(session->managed_flags, _online_managed_session_pending_retry_bit) &&
         network_time_since(session->time_of_last_failure) >= g_network_configuration.session_recreate_timeout_msec)
     {
-        session->managed_flags.set(_online_managed_session_retry_pending_bit, false);
+        session->managed_flags.set(_online_managed_session_pending_retry_bit, false);
         session->time_of_last_failure = 0;
     }
 
     if (online_session_manager_globals.current_operations.is_empty() &&
         !session->pending_operation_bits.is_empty() &&
-        (!managed_session_test_flags(session->managed_flags, _online_managed_session_retry_pending_bit) ||
-            managed_session_test_flags(session->pending_operation_bits, _online_managed_session_operation_delete_bit)))
+        (!managed_session_test_flags(session->managed_flags, _online_managed_session_pending_retry_bit) ||
+            managed_session_test_flags(session->pending_operation_bits, _online_managed_session_delete_bit)))
     {
         long pending = 0;
         c_online_managed_session_operation_flags operation;
@@ -1651,19 +1651,19 @@ void managed_session_process_pending_operations(long managed_session_index)
         operation.set_unsafe((unsigned short)(pending & ~(pending & (pending - 1))));
 
         if (managed_session_test_flags(session->managed_flags, _online_managed_session_created_bit) ||
-            managed_session_test_flags(operation, _online_managed_session_operation_create_bit) ||
-            managed_session_test_flags(operation, _online_managed_session_operation_delete_bit))
+            managed_session_test_flags(operation, _online_managed_session_create_bit) ||
+            managed_session_test_flags(operation, _online_managed_session_delete_bit))
         {
             session->pending_operation_bits &= ~operation;
 
-            if (managed_session_test_flags(operation, _online_managed_session_operation_delete_bit))
+            if (managed_session_test_flags(operation, _online_managed_session_delete_bit))
             {
-                session->pending_operation_bits.set(_online_managed_session_operation_remove_players_bit, false);
-                if (managed_session_test_flags(session->managed_flags, _online_managed_session_host_migration_bit))
+                session->pending_operation_bits.set(_online_managed_session_players_remove_bit, false);
+                if (managed_session_test_flags(session->managed_flags, _online_managed_session_host_migration_session_created_bit))
                 {
                     managed_session_delete_host_migration_internal(managed_session_index, session);
-                    session->pending_operation_bits.set(_online_managed_session_operation_delete_host_migration_bit, false);
-                    session->pending_operation_bits.set(_online_managed_session_operation_delete_bit, true);
+                    session->pending_operation_bits.set(_online_managed_session_delete_host_migration_bit, false);
+                    session->pending_operation_bits.set(_online_managed_session_delete_bit, true);
                 }
                 else
                 {
@@ -1671,24 +1671,24 @@ void managed_session_process_pending_operations(long managed_session_index)
                     session = 0;
                 }
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_create_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_create_bit))
             {
                 managed_session_create_session_internal(managed_session_index, session);
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_delete_host_migration_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_delete_host_migration_bit))
             {
                 managed_session_delete_host_migration_internal(managed_session_index, session);
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_create_host_migration_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_create_host_migration_bit))
             {
                 managed_session_create_host_migration_internal(managed_session_index, session);
             }
             else if (managed_session_test_flags(operation, _online_managed_session_recreate_players_bit))
             {
                 memset(session->actual.players, 0, sizeof(session->actual.players));
-                session->pending_operation_bits.set(_online_managed_session_operation_add_players_bit, true);
+                session->pending_operation_bits.set(_online_managed_session_players_add_bit, true);
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_remove_players_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_players_remove_bit))
             {
                 if (managed_session_build_removal_xuid_list(managed_session_index))
                 {
@@ -1705,7 +1705,7 @@ void managed_session_process_pending_operations(long managed_session_index)
                     }
                 }
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_modify_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_modify_session_bit))
             {
                 session->pending.flags.m_storage = session->desired.flags.m_storage;
                 session->pending.public_slot_count = session->desired.public_slot_count;
@@ -1728,7 +1728,7 @@ void managed_session_process_pending_operations(long managed_session_index)
                     network_managed_session_successful_modify_complete(managed_session_index);
                 }
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_add_players_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_players_add_bit))
             {
                 if (managed_session_build_add_xuid_list(managed_session_index))
                 {
@@ -1750,7 +1750,7 @@ void managed_session_process_pending_operations(long managed_session_index)
                     managed_session_successful_players_add_complete(managed_session_index);
                 }
             }
-            else if (managed_session_test_flags(operation, _online_managed_session_operation_game_end_bit))
+            else if (managed_session_test_flags(operation, _online_managed_session_game_end_bit))
             {
                 if (session->session_class == 0 || session->session_class == 1)
                 {

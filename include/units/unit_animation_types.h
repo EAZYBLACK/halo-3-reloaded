@@ -12,9 +12,9 @@ enum e_unit_animation_flags {
     _unit_animation_showing_acceleration_bit = 1,
     _unit_animation_ignore_translation_bit = 2,
     _unit_animation_aiming_with_euler_screen_bit = 5,
-    _unit_animation_aiming_euler_bit = 6,
+    _unit_animation_has_euler_aiming_screen_bit = 6,
     _unit_animation_looking_with_euler_screen_bit = 7,
-    _unit_animation_looking_euler_bit = 8,
+    _unit_animation_has_euler_looking_screen_bit = 8,
     _unit_animation_playing_soft_ping = 9,   /* dev 7 */
     k_unit_animation_flags_count = 9
 };

@@ -161,7 +161,7 @@ void activity(char *out, unsigned long capacity, long *match_seconds)
             append(out, capacity, map);
         } else {
             level_name(false, options.map_id, map, sizeof(map));
-            if (mode == _gui_game_mode_mapeditor) {
+            if (mode == _gui_game_setup_mode_mapeditor) {
                 append(out, capacity, "Forge");
             } else {
                 const c_game_variant *variant = current_game_variant();
@@ -199,11 +199,11 @@ void activity(char *out, unsigned long capacity, long *match_seconds)
     }
     if (location == _gui_location_pregame_lobby || state == _life_cycle_state_pre_game) {
         switch (mode) {
-        case _gui_game_mode_campaign: append(out, capacity, "In a Campaign lobby"); return;
-        case _gui_game_mode_matchmaking: append(out, capacity, "In a Matchmaking lobby"); return;
-        case _gui_game_mode_multiplayer: append(out, capacity, "In a Custom Games lobby"); return;
-        case _gui_game_mode_mapeditor: append(out, capacity, "In a Forge lobby"); return;
-        case _gui_game_mode_theater: append(out, capacity, "In the Theater"); return;
+        case _gui_game_setup_mode_campaign: append(out, capacity, "In a Campaign lobby"); return;
+        case _gui_game_setup_mode_matchmaking: append(out, capacity, "In a Matchmaking lobby"); return;
+        case _gui_game_setup_mode_multiplayer: append(out, capacity, "In a Custom Games lobby"); return;
+        case _gui_game_setup_mode_mapeditor: append(out, capacity, "In a Forge lobby"); return;
+        case _gui_game_setup_mode_theater: append(out, capacity, "In the Theater"); return;
         default: break;
         }
     }
@@ -258,7 +258,7 @@ struct s_templates
 
 bool visible(const s_render &render)
 {
-    const unsigned long color = render.base.type == _gui_text_widget ? render.text.color : render.bitmap.argb_tint;
+    const unsigned long color = render.base.type == _gui_text ? render.text.color : render.bitmap.argb_tint;
     return (color >> 24) != 0;
 }
 
@@ -268,7 +268,7 @@ void unfocused(s_render *render, bool *has, unsigned long focused_alpha)
 {
     if (!*has)
         return;
-    const bool text = render->base.type == _gui_text_widget;
+    const bool text = render->base.type == _gui_text;
     unsigned long color = text ? render->text.color : render->bitmap.argb_tint;
     unsigned long alpha = color >> 24;
     if (focused_alpha > alpha)
@@ -296,7 +296,7 @@ void assemble(c_gui_widget *widget, const rectangle2d &viewport, s_render *out)
     memset(&scratch, 0, sizeof(scratch));
     widget->assemble_render_data((s_gui_widget_render_data *)&scratch, &viewport, _controller0, true, true, true);
     memcpy(out, &scratch, sizeof(*out));
-    if (out->base.type == _gui_text_widget)
+    if (out->base.type == _gui_text)
         out->text.text[NUMBEROF(out->text.text) - 1] = 0;
 }
 
@@ -319,7 +319,7 @@ void move(s_render *render, float dx, float dy)
         render->base.corners[i].x += dx;
         render->base.corners[i].y += dy;
     }
-    if (render->base.type == _gui_text_widget) {
+    if (render->base.type == _gui_text) {
         render->text.bounds_rect.x0 += dx;
         render->text.bounds_rect.x1 += dx;
         render->text.bounds_rect.y0 += dy;
@@ -484,9 +484,9 @@ c_gui_screen_widget *lobby_on_top()
 c_gui_text_widget *find_text(c_gui_widget *widget, long name, int depth)
 {
     for (c_gui_widget *child = widget->get_children(); child != nullptr; child = child->get_next()) {
-        if (!child->should_render(nullptr) || child->get_type() == _gui_list_widget)
+        if (!child->should_render(nullptr) || child->get_type() == _gui_list)
             continue;
-        if (child->get_type() == _gui_text_widget && child->get_name() == name)
+        if (child->get_type() == _gui_text && child->get_name() == name)
             return static_cast<c_gui_text_widget *>(child);
         if (depth < 3)
             if (c_gui_text_widget *found = find_text(child, name, depth + 1))
@@ -511,7 +511,7 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
         append(me, sizeof(me), tag);
     long last_index = -1;
     for (c_gui_widget *child = roster->get_children(); child != nullptr; child = child->get_next()) {
-        if (child->get_type() != _gui_list_item_widget || !child->should_render(nullptr))
+        if (child->get_type() != _gui_list_item || !child->should_render(nullptr))
             continue;
         auto *item = static_cast<c_gui_list_item_widget *>(child);
         if (item->get_element_handle() == -1)
@@ -528,35 +528,35 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
             assemble(part, viewport, &render);
             const long id = part->get_name();
             const e_gui_widget_type type = part->get_type();
-            const unsigned long alpha = (type == _gui_text_widget ? render.text.color : render.bitmap.argb_tint) >> 24;
-            if (type == _gui_bitmap_widget && id == k_widget_plate_focused)
+            const unsigned long alpha = (type == _gui_text ? render.text.color : render.bitmap.argb_tint) >> 24;
+            if (type == _gui_bitmap && id == k_widget_plate_focused)
                 plate_focus = alpha > plate_focus ? alpha : plate_focus;
-            else if (type == _gui_text_widget && id == k_widget_name_focused)
+            else if (type == _gui_text && id == k_widget_name_focused)
                 name_focus = alpha > name_focus ? alpha : name_focus;
-            else if (type == _gui_bitmap_widget && id == k_widget_emblem_focused)
+            else if (type == _gui_bitmap && id == k_widget_emblem_focused)
                 emblem_focus = alpha > emblem_focus ? alpha : emblem_focus;
-            else if (type == _gui_bitmap_widget && id == k_widget_skill_focused)
+            else if (type == _gui_bitmap && id == k_widget_skill_focused)
                 skill_focus = alpha > skill_focus ? alpha : skill_focus;
-            else if (type == _gui_bitmap_widget && id == k_widget_rank_focused)
+            else if (type == _gui_bitmap && id == k_widget_rank_focused)
                 rank_focus = alpha > rank_focus ? alpha : rank_focus;
-            else if (type == _gui_bitmap_widget && id == k_widget_rank_box_focused)
+            else if (type == _gui_bitmap && id == k_widget_rank_box_focused)
                 box_focus = alpha > box_focus ? alpha : box_focus;
-            else if (type == _gui_bitmap_widget && id == _roster_data_column_base_color && !has_plate)
+            else if (type == _gui_bitmap && id == _roster_data_column_base_color && !has_plate)
                 plate = render, has_plate = true;
-            else if (type == _gui_text_widget && id == k_widget_name && !has_name)
+            else if (type == _gui_text && id == k_widget_name && !has_name)
                 name = render, has_name = true;
-            else if (type == _gui_bitmap_widget && id == k_widget_emblem && !has_emblem)
+            else if (type == _gui_bitmap && id == k_widget_emblem && !has_emblem)
                 emblem = render, has_emblem = true;
-            else if (type == _gui_bitmap_widget && id == _roster_data_column_skill_level && !has_skill)
+            else if (type == _gui_bitmap && id == _roster_data_column_skill_level && !has_skill)
                 skill = render, has_skill = true;
-            else if (type == _gui_bitmap_widget && id == _roster_data_column_experience && !has_rank) {
+            else if (type == _gui_bitmap && id == _roster_data_column_experience && !has_rank) {
                 rank = render, has_rank = true;
                 // c_gui_bitmap_widget::update_render_state: flag 6 takes the value as the frame, else flag 7 as the
                 // sequence
                 const unsigned long flags = static_cast<c_gui_bitmap_widget *>(part)->get_core_definition()->flags;
                 rank_by_sequence = !((flags >> 6) & 1) && ((flags >> 7) & 1);
             }
-            else if (type == _gui_bitmap_widget && id == k_widget_rank_box && !has_box)
+            else if (type == _gui_bitmap && id == k_widget_rank_box && !has_box)
                 box = render, has_box = true;
         }
         // a focused row is the same row: its parts are there, as visible as they or their focused twins are

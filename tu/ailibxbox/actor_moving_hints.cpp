@@ -81,7 +81,7 @@ extern "C" void ai_handle_interaction_failure(long actor_index, c_interaction_ta
         c_recent_obstacle *obstacle = actor_find_recent_obstacle(actor_index, target->m_object_index);
         if (obstacle) {
             float ticks = (float)game_seconds_to_ticks_round(5.0f);
-            obstacle->flags.set(_recent_obstacle_successful, false);
+            obstacle->flags.set(_recent_obstacle_successful_bit, false);
             obstacle->ticks = (short)inl_max((float)obstacle->ticks, ticks);
         }
     }

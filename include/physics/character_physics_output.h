@@ -8,10 +8,10 @@
 // What one character physics update reports back to its motor program (0x70 bytes).
 struct s_character_physics_update_output_datum {
     enum e_animation_state {
-        _animation_state_none = 0,
+        _state_none = 0,
         // the climbing (sentinel) mode sets these from the vertical movement input
-        _animation_state_climb_up = 10,
-        _animation_state_climb_down = 11
+        _state_climb_up = 10,
+        _state_climb_down = 11
     };
 
     unsigned long flags;

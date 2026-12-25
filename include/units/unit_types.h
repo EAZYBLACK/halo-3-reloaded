@@ -16,16 +16,16 @@ enum e_unit_map_editor_helper_flags { _unit_map_editor_detached_from_world };
 enum e_unit_control_context { _unit_control_context_0 };
 
 enum e_unit_flags {
-    _unit_flag_active_camouflage = 3,     // simulation_game_units: the unit state's active_camouflage_active mirrors this bit
+    _unit_active_camouflaged_bit = 3,     // simulation_game_units: the unit state's active_camouflage_active mirrors this bit
     _unit_acceleration_clear_bit = 26,
     _unit_doesnt_auto_openclose = 30,
-    _unit_flag_prefer_tight_camera_track = 16,
-    _unit_flag_crouching = 22,           // mirrors control flag 0 (crouch); vehicles read it as the descend input
-    _unit_flag_actively_controlled = 1,  // unit_set_actively_controlled sets it; update_control reports driver+gunner updated; died clears it
+    _unit_desires_tight_camera_track = 16,
+    _unit_crouching_bit = 22,           // mirrors control flag 0 (crouch); vehicles read it as the descend input
+    _unit_actively_controlled_bit = 1,  // unit_set_actively_controlled sets it; update_control reports driver+gunner updated; died clears it
     _unit_super_camouflaged_bit = 4, // unit_active_camouflage_enable(hold) sets it; the fade update holds the secondary fade at 1 while set
     _unit_placed_here_dead_bit = 6,          // unit_place sets it when scenario flags&1 kills the unit at spawn (no readers in tree)
-    _unit_flag_not_enterable_by_player = 12, // unit_place sets it from scenario flags&4; consider_nearby_seats ignores such targets for players
-    _unit_flag_running_blindly = 20,     // unit_start_running_blindly sets it; update_control runs the blind-steering branch while set
+    _unit_not_enterable_by_player_bit = 12, // unit_place sets it from scenario flags&4; consider_nearby_seats ignores such targets for players
+    _unit_running_blindly_bit = 20,     // unit_start_running_blindly sets it; update_control runs the blind-steering branch while set
     _unit_possessed_by_recording_bit = 21,    // update_control skips the driver-control copy while set (no setters in tree)
     _unit_acceleration_prevent_actions_bit = 24,   // seat_acceleration_update sets it past the stun threshold; actions blocks actions while set
     _unit_acceleration_detach_unit_bit = 25, // seat_acceleration_update sets it past the eject threshold; update submits _action_vehicle_exit_immediate

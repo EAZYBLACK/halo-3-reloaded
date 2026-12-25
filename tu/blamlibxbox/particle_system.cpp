@@ -347,7 +347,7 @@ extern "C" int particle_location_update_emitters(s_particle_location_datum *loca
 static __forceinline bool particle_system_effect_should_frame_advance(long effect_index, short particle_count)
 {
     const effect_datum *effect = datum_get<effect_datum>(tls_particle_effect_data_array(), effect_index);
-    return !particle_system_test_long_flag(effect->flags.get_unsafe(), _effect_stopping_bit) || particle_count > 0;
+    return !particle_system_test_long_flag(effect->flags.get_unsafe(), _effect_stopped_bit) || particle_count > 0;
 }
 static __forceinline bool particle_system_effect_should_render(long effect_index, bool should_frame_advance)
 {

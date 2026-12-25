@@ -257,7 +257,7 @@ extern "C" bool screenshots_handler_build_image(
         {
             long chunk_size = 0;
             const s_custom_bitmap_chunk *chunk = (const s_custom_bitmap_chunk *)network_blf_buffer_reader_find_chunk(
-                (const char *)manager->m_screenshot_load_buffer, manager->m_screenshot_load_buffer_length, 'scnd', 1, _blf_file_authentication_none, (unsigned long *)&chunk_size);
+                (const char *)manager->m_screenshot_load_buffer, manager->m_screenshot_load_buffer_length, 'scnd', 1, _blf_file_authentication_type_none, (unsigned long *)&chunk_size);
 #if !defined(_XBOX) || defined(__clang__)
             // File-share screenshots may still be big-endian. Locally saved and imported images are native.
             long chunk_data_size = chunk && chunk_size > 4 ? chunk->size : 0;

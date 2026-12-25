@@ -1975,7 +1975,7 @@ inline bool c_network_observer::observer_desires_heartbeat(long observer_index) 
     const c_network_channel *channel = &observer->channel;
     if (channel->established())
     {
-        long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced_packet));
+        long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced));
         if (time_since_receive >= m_configuration->heartbeat_send_timeout)
             desires_heartbeat = true;
     }
@@ -2243,7 +2243,7 @@ bool c_network_observer::observer_channel_currently_alive(e_network_observer_own
     bool alive = false;
     if (channel->connected())
     {
-        long first_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced_packet));
+        long first_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced));
         long second_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_receive_acknowledgement));
         if (first_age < m_configuration->connection_alive_send_timeout && second_age >= m_configuration->connection_alive_receive_timeout)
             alive = false;
@@ -2321,7 +2321,7 @@ long c_network_observer::allocate_observer(e_network_observer_owner owner_type, 
         observer->connection_attempts = 0;
         observer->secure_connection_discarded_owner_mask = 0;
         observer->secure_connection_owner = -1;
-        discard_secure_connection(index, false, _network_channel_closure_reason_none);
+        discard_secure_connection(index, false, _network_channel_reason_none);
         observer->badness_reported_connectivity = false;
         observer->badness_reported_squad_host = false;
         result = index;
@@ -2349,7 +2349,7 @@ void c_network_observer::release_observer(long observer_index)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
     quality_statistics_report_badness(observer_index, false, "connection closed");
-    discard_secure_connection(observer_index, false, _network_channel_closure_reason_observer_released);
+    discard_secure_connection(observer_index, false, _network_channel_reason_observer_owners_released);
     if (observer->channel.allocated())
         observer->channel.deallocate();
     if (observer->qos_attempt_index != -1)
@@ -2378,7 +2378,7 @@ void c_network_observer::update_observer_secure_state(long observer_index)
                 change_observer_state(observer_index, _observer_state_waiting);
             else if (status != _transport_secure_connection_connecting)
             {
-                discard_secure_connection(observer_index, true, _network_channel_closure_reason_none);
+                discard_secure_connection(observer_index, true, _network_channel_reason_none);
                 change_observer_state(observer_index, _observer_state_idle);
                 observer->connection_attempts++;
             }
@@ -2387,7 +2387,7 @@ void c_network_observer::update_observer_secure_state(long observer_index)
         default:
             if (get_secure_connection_status(observer_index) != _transport_secure_connection_established)
             {
-                discard_secure_connection(observer_index, false, _network_channel_closure_reason_security_lost);
+                discard_secure_connection(observer_index, false, _network_channel_reason_observer_security_lost);
                 change_observer_state(observer_index, _observer_state_idle);
                 observer->connection_attempts = 0;
             }
@@ -2409,7 +2409,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
         case _observer_state_idle:
         case _observer_state_securing:
         case _observer_state_waiting:
-        case _observer_state_ready:
+        case _observer_state_connect_ready:
         case _observer_state_disconnected:
             break;
         case _observer_state_connecting:
@@ -2427,7 +2427,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
                     connection_failed = true;
                     break;
                 case 9:
-                    discard_secure_connection(observer_index, true, _network_channel_closure_reason_none);
+                    discard_secure_connection(observer_index, true, _network_channel_reason_none);
                     change_observer_state(observer_index, _observer_state_idle);
                     observer->connection_attempts = 0;
                     break;
@@ -2436,12 +2436,12 @@ void c_network_observer::update_observer_connection_state(long observer_index)
                 }
                 if (connection_failed)
                 {
-                    discard_secure_connection(observer_index, true, _network_channel_closure_reason_observer_refused);
+                    discard_secure_connection(observer_index, true, _network_channel_reason_observer_fatal_refusal);
                     change_observer_state(observer_index, _observer_state_dead);
                 }
                 else if (observer->state == _observer_state_connecting)
                 {
-                    change_observer_state(observer_index, _observer_state_ready);
+                    change_observer_state(observer_index, _observer_state_connect_ready);
                     observer->connection_attempts++;
                 }
                 else
@@ -2534,12 +2534,12 @@ void c_network_observer::update_observer_timeout(long observer_index)
         c_network_channel *channel = &observer->channel;
         if (channel->connected())
         {
-            long time_since_activity = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_packet));
+            long time_since_activity = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send));
             if (time_since_activity < m_configuration->connection_active_send_timeout)
             {
                 active = true;
                 long time_since_inactivity = network_observer_time_since(observer->last_inactive_timestamp);
-                long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_receive_packet));
+                long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_receive));
                 bool timed_out = false;
                 if (observer->stream.active && (!observer->stream.is_simulation || !observer->stream.is_synchronous))
                 {
@@ -2560,7 +2560,7 @@ void c_network_observer::update_observer_timeout(long observer_index)
                         simulation_campaign_starting_on_channel(channel))
                         return;
 #endif
-                    channel->close(_network_channel_closure_reason_timeout);
+                    channel->close(_network_channel_reason_observer_timeout);
                 }
             }
         }
@@ -2753,7 +2753,7 @@ bool c_network_observer::acquire_secure_connection(long observer_index)
         acquired = true;
         break;
     default:
-        discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+        discard_secure_connection(observer_index, false, _network_channel_reason_none);
         break;
     }
     if (!acquired)
@@ -2883,11 +2883,11 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                             managed_session_retrieve_security_information(&channel_address, _transport_platform_xenon,
                                 &existing_session_description, &existing_secure_address);
                             transport_secure_connection_status(&channel_address);
-                            observer->channel.close(_network_channel_closure_reason_connect_reinitiate);
+                            observer->channel.close(_network_channel_reason_connect_reinitiated);
                         }
                         else if (channel_remote_identifier != -1 && identifier_delta != 0)
                         {
-                            observer->channel.close(_network_channel_closure_reason_connect_reinitiate);
+                            observer->channel.close(_network_channel_reason_connect_reinitiated);
                         }
                     }
                     if (observer->channel.closed())
@@ -2923,7 +2923,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
     s_network_message_connect_refuse refuse;
     refuse.remote_channel_identifier = message->channel_identifier;
     refuse.connect_refuse_reason = refuse_reason;
-    m_message_gateway->send_message_directed(incoming_address, _network_message_type_connect_refuse, sizeof(refuse), &refuse);
+    m_message_gateway->send_message_directed(incoming_address, _network_message_connect_refuse, sizeof(refuse), &refuse);
 }
 // 0x3db9b0
 void c_network_observer::handle_packet_event(c_network_channel *channel, e_network_packet_event packet_event, long sequence_number,
@@ -3461,7 +3461,7 @@ void c_network_observer::bandwidth_monitor_events(long observer_index, long tran
 e_transport_secure_connection c_network_observer::get_secure_connection_status(long observer_index) const
 {
     s_channel_observer *observer = (s_channel_observer *)&m_channel_observers[observer_index];
-    e_transport_secure_connection result = _transport_secure_connection_idle;
+    e_transport_secure_connection result = _transport_secure_connection_none;
     if (transport_address_valid(&observer->secure_connection_address))
         result = transport_secure_connection_status(&observer->secure_connection_address);
     return result;
@@ -3482,17 +3482,17 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
         reset_observer->connection_attempts = 0;
         observer->secure_connection_discarded_owner_mask = 0;
         observer->secure_connection_owner = -1;
-        discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+        discard_secure_connection(observer_index, false, _network_channel_reason_none);
         update_observer_secure_state(observer_index);
         update_observer_connection_state(observer_index);
         update_observer_connection_initiation(observer_index);
     }
     if (observer->state == _observer_state_waiting && (observer->flags & 1) != 0)
     {
-        change_observer_state(observer_index, _observer_state_ready);
+        change_observer_state(observer_index, _observer_state_connect_ready);
         observer->connection_attempts = 0;
     }
-    if (observer->state != _observer_state_idle && observer->state != _observer_state_ready &&
+    if (observer->state != _observer_state_idle && observer->state != _observer_state_connect_ready &&
         observer->state != _observer_state_disconnected)
         return;
     bool proceed = false;
@@ -3544,9 +3544,9 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
     }
     if (!proceed)
     {
-        if (update_undesired_connection_timers(observer_index, _network_channel_closure_reason_none))
+        if (update_undesired_connection_timers(observer_index, _network_channel_reason_none))
         {
-            discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+            discard_secure_connection(observer_index, false, _network_channel_reason_none);
             change_observer_state(observer_index, _observer_state_dead);
         }
     }
@@ -3556,7 +3556,7 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
         short retry_attempts = observer->connection_attempts;
         if ((observer->connection_attempts) < 0 || retry_attempts >= retry_count)
         {
-            discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+            discard_secure_connection(observer_index, false, _network_channel_reason_none);
             change_observer_state(observer_index, _observer_state_dead);
         }
         else
@@ -3578,7 +3578,7 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
     else
     {
         observer->channel.open(&observer->secure_connection_address, true, 0xffffffff);
-        if (observer->state == _observer_state_ready)
+        if (observer->state == _observer_state_connect_ready)
             change_observer_state(observer_index, _observer_state_connecting);
         else
             change_observer_state(observer_index, _observer_state_reconnecting);
@@ -3596,7 +3596,7 @@ void c_network_observer::monitor(c_network_observer *observer)
         if (channel_observer->state != _observer_state_none)
         {
             if (!channel_observer->owner_flags &&
-                observer->update_undesired_connection_timers(observer_index, _network_channel_closure_reason_observer_released))
+                observer->update_undesired_connection_timers(observer_index, _network_channel_reason_observer_owners_released))
                 observer->release_observer(observer_index);
             if (channel_observer->state != _observer_state_none)
             {

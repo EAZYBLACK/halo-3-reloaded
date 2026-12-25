@@ -80,7 +80,7 @@ static bool check_packet(int engine, int prefix)
         packet.set_data(bytes, size);
         packet.begin_reading();
         for (int i = 0; i < prefix; ++i) packet.read_integer("prefix", 1);
-        const bool valid = size == length && engine >= 1 && engine < k_game_engine_type_count;
+        const bool valid = size == length && engine >= 1 && engine < k_number_of_game_engine_types;
         CHECK(game_variant_decode(&dest, &packet) == valid);
         CHECK(dest.m_checksum == (valid ? 0xab : 77) && dest.m_game_engine_index == (valid ? engine : 0));
     }
@@ -96,13 +96,13 @@ static bool check_rules(int engine, int span)
     source.game_engine_type = engine;
     source.m_checksum = 0x12345678;
     source.flags = 1;
-    if (engine == _game_engine_slayer)
+    if (engine == _game_engine_type_slayer)
         source.get_slayer_variant_writeable()->m_score_to_win = 25;
     source.get_active_variant_writeable()->set_built_in(false);
     s_blf_game_variant_payload disk;
     game_variant_encode_blf(&disk, &source);
     CHECK(disk.engine_type == engine && !disk.reserved_vtable_slot && disk.engine_data[252] == 1);
-    if (engine == _game_engine_slayer)
+    if (engine == _game_engine_type_slayer)
         CHECK(disk.engine_data[428] == 25 && !disk.engine_data[429]);
     CHECK(!memcmp(disk.engine_data, source.variant_storage + 8, span - 4));
     for (int i = span - 4; i < 604; ++i)
@@ -150,7 +150,7 @@ static bool check_rules(int engine, int span)
         game_variant_encode_blf(&disk, &decoded);
         game_options_blf_swap(disk.engine_type);
         CHECK((unsigned char)disk.engine_data[0] == 0x12 && (unsigned char)disk.engine_data[3] == 0x78);
-        if (engine == _game_engine_slayer)
+        if (engine == _game_engine_type_slayer)
             CHECK(!disk.engine_data[428] && disk.engine_data[429] == 25);
         CHECK(game_variant_decode_blf(payload, sizeof(disk), true, &decoded));
         CHECK(legacy.is_equal_to(&decoded));
@@ -173,12 +173,12 @@ static bool check_rules(int engine, int span)
     CHECK(game_variant_decode_blf(raw, sizeof(legacy), false, &decoded));
     CHECK(decoded.unique_id == 12345 && decoded.game_engine_type == engine && decoded.has_teams());
     CHECK(!decoded.get_active_variant()->get_built_in());
-    if (engine == _game_engine_slayer)
+    if (engine == _game_engine_type_slayer)
         CHECK(decoded.get_slayer_variant_writeable()->m_score_to_win == 25);
     game_variant_copy_from_unsafe(&legacy, &decoded);
     decoded.flags ^= 1;
     CHECK(!legacy.is_equal_to(&decoded));
-    disk.engine_type = k_game_engine_type_count;
+    disk.engine_type = k_number_of_game_engine_types;
     CHECK(!game_variant_decode_blf(payload, sizeof(disk), false, &decoded));
     return true;
 }
@@ -237,8 +237,8 @@ static bool check_checkpoints()
 int main()
 {
     constexpr int spans[] = { 432, 472, 480, 480, 472, 464, 536, 480, 496, 512, 560 };
-    static_assert(NUMBEROF(spans) == k_game_engine_type_count);
-    for (int engine = 0; engine < k_game_engine_type_count; ++engine)
+    static_assert(NUMBEROF(spans) == k_number_of_game_engine_types);
+    for (int engine = 0; engine < k_number_of_game_engine_types; ++engine)
         if (!check_rules(engine, spans[engine])) return 1;
     for (int engine = 0; engine < 16; ++engine)
         for (int prefix = 0; prefix < 64; ++prefix)

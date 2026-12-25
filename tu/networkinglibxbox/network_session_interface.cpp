@@ -592,7 +592,7 @@ bool map_variant_is_valid(const s_map_variant_validation *variant_view)
     scenario *current_scenario = global_scenario;
     if (current_scenario && current_scenario->map_id == variant->map_id) {
       short count = 0;
-      for (long object_type = 0; object_type < k_object_type_count; object_type++) {
+      for (long object_type = 0; object_type < k_object_types_count; object_type++) {
         object_type_definition *type = object_type_definitions[object_type];
         if (type->placement_tag_block_offset != -1 && type->palette_tag_block_offset != -1) {
           long first = variant->m_object_type_start_index[object_type];
@@ -1349,7 +1349,7 @@ extern "C" long network_squad_session_get_countdown_delayed_culprit(void)
 e_network_session_class network_squad_session_get_session_class(void)
 {
   s_network_session *session = 0;
-  e_network_session_class session_class = _network_session_class_none;
+  e_network_session_class session_class = k_network_session_class_none;
   if (network_life_cycle_in_squad_session_inline(&session)) {
     if (session->established())
       session_class = session->session_class();
@@ -1688,7 +1688,7 @@ extern "C" void network_session_set_privacy_details(
     if (privacy_mode != -1)
       value.privacy_mode = (e_network_session_privacy)privacy_mode;
     else
-      value.privacy_mode = current ? current->privacy_mode : _network_game_privacy_invite_only;
+      value.privacy_mode = current ? current->privacy_mode : _network_session_privacy_invitation_only;
     if (closed_mode != -1)
       value.closed_mode = closed_mode;
     else if (current)
@@ -1945,14 +1945,14 @@ void network_session_interface_handle_message(e_session_network_message message)
         ); squad_membership = squad->get_session_membership_unsafe(); }
   if (network_session_interface_message_in_group(&group)) group_membership = group->get_session_membership_unsafe();
   switch (message) {
-  case _session_network_message_guide_opened:
+  case _network_message_network_interface_guide_opened:
     session_interface_globals.peer.disconnected = false;
     if (squad_membership && squad_membership->get_peer_count() > 1) session_interface_globals.peer.disconnected = true;
     else if (group_membership && group_membership->get_peer_count() > 1) session_interface_globals.peer.disconnected = true;
     break;
   // match: 0x3c8b98: without it the switch gains a cmplwi 6 / bgt bounds check ahead of its jump table
   default: __assume(0); break;
-  case _session_network_message_guide_closed: break;
+  case _network_message_network_interface_guide_closed: break;
   case _network_message_network_interface_connected: break;
   case _network_message_network_interface_connection_lost:
     network_session_interface_online_set_connected(false);
@@ -2083,7 +2083,7 @@ void network_session_update_peer_properties(c_network_session *session, const s_
     // A campaign lobby: this build can play it predicted (networking/campaign_netcode_setting.h).
     if (session->session_type() == _network_session_type_squad) {
         const e_gui_game_mode *mode = session->get_session_parameters()->m_parameters.ui_game_mode.get();
-        if (mode && *mode == _gui_game_mode_campaign)
+        if (mode && *mode == _gui_game_setup_mode_campaign)
             properties.flags.set_unsafe((session_interface_globals.peer.flags &
                 ~(unsigned long)k_campaign_predicted_peer_mask) | k_campaign_predicted_peer_flags);
     }

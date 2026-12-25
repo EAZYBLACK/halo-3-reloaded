@@ -88,7 +88,7 @@ enum e_biped_relaxation_state
     _biped_relaxation_state_in_progress = 1,
     _biped_relaxation_state_finished = 2
 };
-enum e_biped_relaxation_pose { _biped_relaxation_pose_none = 0 };
+enum e_biped_relaxation_pose { _biped_relaxation_pose_grounded_head = 0 };
 typedef object_header_block_reference biped_dead_animation_block_reference;
 typedef c_animation_id biped_dead_animation_id;
 
@@ -427,7 +427,7 @@ void biped_update_out_of_map_status(long biped_index)
             if (!calculate_sphere_fixed_position(g_havok_constants.havok_collision_tolerance, radius, _havok_group_ragdoll_bipeds, 1, biped_index,
                     &center_of_mass, 0, -1, &fixed_position, false))
             {
-                biped->biped.m_flags.set(_biped_out_of_map, true);
+                biped->biped.m_flags.set(_biped_outside_map_bit, true);
                 biped->biped.m_flags.set(_biped_falling_to_his_death_bit, true);
             }
         }
@@ -1592,7 +1592,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, settings);
         if (settings->goal.state == _string_id_landing_dead)
-            settings->state.m_playback_flags.set(_animation_playback_looping_bit, false);
+            settings->state.m_playback_flags.set(_animation_playback_loop_bit, false);
         c_animation_manager *channel = (c_animation_manager *)object_header_block_get(biped, &biped->object.animation);
         bool valid = channel->m_state_channel.m_initialized != 0 &&
             channel->m_state_channel.m_graph_index != NONE &&
@@ -1719,7 +1719,7 @@ e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_reque
                 animate = true;
             }
         }
-        ((c_motor_program_state *)holder)->set_program(biped_index, _motor_program_ground);
+        ((c_motor_program_state *)holder)->set_program(biped_index, _motor_program_biped_ground);
         if (resurrect_ai || !animate)
             ai_handle_resurrection(biped_index);
         if (animate)

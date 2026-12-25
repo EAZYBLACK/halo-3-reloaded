@@ -112,9 +112,9 @@ struct s_sampling_surface { unsigned short first_structure_surface_to_triangle_m
 struct s_sampling_surface_reference { unsigned short triangle, cluster; };
 enum e_sampling_instance_lightmap_policy {
     _sampling_instance_lightmap_policy_per_pixel_separate = 0,
-    _sampling_instance_lightmap_policy_per_vertex,
-    _sampling_instance_lightmap_policy_single_probe,
-    _sampling_instance_lightmap_policy_per_pixel_shared,
+    _instanced_geometry_lightmapping_policy_per_vertex,
+    _instanced_geometry_lightmapping_policy_single_probe,
+    _instanced_geometry_lightmapping_policy_per_pixel_shared_bitmap,
 };
 
 
@@ -1015,11 +1015,11 @@ static __forceinline bool instance_has_lighting_samples(long structure_bsp_index
 }
 }
 
-// @address 0x16dde8 ?geometry_test_vector@c_geometry_sampler@@SA?AW4e_geometry_test_vector_result@@ABTreal_point3d@@ABTreal_vector3d@@_NJ222AAUs_geometry_test_result@@@Z
-e_geometry_test_vector_result c_geometry_sampler::geometry_test_vector(const real_point3d &ray_start, const real_vector3d &ray_dir, bool ignore_all_objects,
+// @address 0x16dde8 ?geometry_test_vector@c_geometry_sampler@@SA?AW4e_geometry_test_vector_outcome@@ABTreal_point3d@@ABTreal_vector3d@@_NJ222AAUs_geometry_test_result@@@Z
+e_geometry_test_vector_outcome c_geometry_sampler::geometry_test_vector(const real_point3d &ray_start, const real_vector3d &ray_dir, bool ignore_all_objects,
     long ignore_object_index, bool ignore_lightmap_samples, bool ignore_instanced_geometry, bool get_render_method_index, s_geometry_test_result &result)
 {
-    e_geometry_test_vector_result test_result = _geometry_test_vector_result_none;
+    e_geometry_test_vector_outcome test_result = _geometry_test_vector_outcome_hit_nothing;
     result.m_has_per_vertex_lightprobe = false;
     result.m_has_per_pixel_lightmaps = false;
     result.m_has_single_lightprobe = false;
@@ -1058,13 +1058,13 @@ e_geometry_test_vector_result c_geometry_sampler::geometry_test_vector(const rea
         bool collision_valid = false;
         if (geometry_test_collision_result(collision.structure_bsp_index, collision.object_index, collision.instanced_geometry_instance_index,
             collision.surface_index, &collision.point, false, true, collision_valid, result))
-            test_result = _geometry_test_vector_result_sampled;
+            test_result = _geometry_test_vector_outcome_success;
         else if (collision.object_index != -1)
-            test_result = _geometry_test_vector_result_object;
+            test_result = _geometry_test_vector_outcome_hit_object_but_failed;
         else if (collision.structure_bsp_index != -1)
-            test_result = collision.instanced_geometry_instance_index != -1 ? _geometry_test_vector_result_instance : _geometry_test_vector_result_structure;
+            test_result = collision.instanced_geometry_instance_index != -1 ? _geometry_test_vector_outcome_hit_instance_but_failed : _geometry_test_vector_outcome_hit_bsp_but_failed;
         else
-            test_result = _geometry_test_vector_result_none;
+            test_result = _geometry_test_vector_outcome_hit_nothing;
         result.m_collision_point = collision.point;
         result.m_global_material_type = collision.global_material_type;
     }
@@ -1131,7 +1131,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                             switch (instance->lightmapping_policy)
                             {
                             case _sampling_instance_lightmap_policy_per_pixel_separate:
-                            case _sampling_instance_lightmap_policy_per_pixel_shared:
+                            case _instanced_geometry_lightmapping_policy_per_pixel_shared_bitmap:
                                 if (instance->lightmap_texcoord_block_index >= 0 &&
                                     instance->lightmap_texcoord_block_index < render_geometry->per_instance_lightmap_texcoords.count)
                                 {
@@ -1147,7 +1147,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                     }
                                 }
                                 break;
-                            case _sampling_instance_lightmap_policy_per_vertex:
+                            case _instanced_geometry_lightmapping_policy_per_vertex:
                             {
                                 const s_structure_lighting_cluster *reference =
                                     &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[collision_instanced_geometry_instance_index];
@@ -1165,7 +1165,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                 }
                                 break;
                             }
-                            case _sampling_instance_lightmap_policy_single_probe:
+                            case _instanced_geometry_lightmapping_policy_single_probe:
                             {
                                 const s_structure_lighting_cluster *reference =
                                     &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[collision_instanced_geometry_instance_index];
@@ -1408,9 +1408,9 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
     if (global_scenario->new_lightmaps.index != -1)
     {
         s_geometry_test_result geometry;
-        e_geometry_test_vector_result test_result = c_geometry_sampler::geometry_test_vector(
+        e_geometry_test_vector_outcome test_result = c_geometry_sampler::geometry_test_vector(
             ray_start, ray_dir, ignore_all_objects, ignore_object_index, false, false, true, geometry);
-        if (test_result == _geometry_test_vector_result_sampled)
+        if (test_result == _geometry_test_vector_outcome_success)
         {
             if (geometry.m_object_index != -1)
             {
@@ -1609,7 +1609,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
         }
         else
         {
-            result = test_result == _geometry_test_vector_result_none ? _geometry_sample_result_no_geometry : _geometry_sample_result_unlit_geometry;
+            result = test_result == _geometry_test_vector_outcome_hit_nothing ? _geometry_sample_result_no_geometry : _geometry_sample_result_unlit_geometry;
         }
     }
     else

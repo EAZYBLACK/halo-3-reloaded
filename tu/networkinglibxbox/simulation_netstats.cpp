@@ -696,13 +696,13 @@ void simulation_netstats_position_update(long object_index, long context, long r
 {
     if (g_window.active && !attached) {
         ++g_window.sample.corrections;
-        if (result == _simulation_game_position_update_result_warp ||
-            result == _simulation_game_position_update_result_warp_position) ++g_window.sample.warps;
+        if (result == _position_update_result_warp ||
+            result == _position_update_result_warp_preserve_facing) ++g_window.sample.warps;
     }
     if (port_diag_enabled() && !attached) {
         PD_ADD(PM_POSITION_UPDATES, 1);
-        if (result == _simulation_game_position_update_result_warp ||
-            result == _simulation_game_position_update_result_warp_position) PD_ADD(PM_WARPS, 1);
+        if (result == _position_update_result_warp ||
+            result == _position_update_result_warp_preserve_facing) PD_ADD(PM_WARPS, 1);
         PD_EVENT(PD_CORRECTION, context, result, position != 0, g_netstats.predicted);
     }
     if (!g_netstats.active || !g_netstats.predicted || attached)
@@ -714,7 +714,7 @@ void simulation_netstats_position_update(long object_index, long context, long r
         distance = point_distance(&origin, position);
     }
     s_corrections &c = g_netstats.period.corrections;
-    bool moved = result == _simulation_game_position_update_result_warp || result == _simulation_game_position_update_result_warp_position;
+    bool moved = result == _position_update_result_warp || result == _position_update_result_warp_preserve_facing;
     switch (context) {
     case _position_update_context_correction:
         if (moved && position) {
@@ -729,16 +729,16 @@ void simulation_netstats_position_update(long object_index, long context, long r
             }
         }
         break;
-    case _simulation_game_position_update_context_authority:
+    case _position_update_context_authoritative:
         if (moved && position) {
             c.pops++;
             if (distance > c.pop_worst) c.pop_worst = distance;
-        } else if (result == _simulation_game_position_update_result_adjust_velocity) {
+        } else if (result == _position_update_result_velocity_adjustment) {
             c.nudges++;
         }
         break;
-    case _simulation_game_position_update_context_client_prediction:
-        if (result == _simulation_game_position_update_result_none && position) {
+    case _position_update_context_predicted:
+        if (result == _position_update_result_ignore && position) {
             c.rejected++;
             if (distance > c.rejected_worst) c.rejected_worst = distance;
         } else if (moved) {

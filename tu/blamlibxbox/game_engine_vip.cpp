@@ -253,7 +253,7 @@ bool c_vip_engine::initialize_for_new_map() const
         vip->vip_player_index.set_all(-1);
         vip->defending_team_index = -1;
     }
-    game_engine_vip_current_variant()->get_active_variant()->can_be_cast_to(_game_engine_vip, (const void **)&vip_variant);
+    game_engine_vip_current_variant()->get_active_variant()->can_be_cast_to(_game_engine_type_vip, (const void **)&vip_variant);
     // match: 0x300ee8: bind the array before the adjacent store to preserve its live range.
     c_static_array<long, 8> *vip_player_indices = &tls_game_engine_globals()->vip().vip_player_index;
     tls_game_engine_globals()->vip().defending_team_index = -1;
@@ -1132,6 +1132,6 @@ void c_vip_engine::player_killed_player(long killing_player_index, long killing_
             game_engine_adjust_player_score(killing_player_index, variant->get_betrayal_points());
         }
         if (end_round)
-            game_engine_end_round_with_winner(NONE, false, game_engine_end_condition_vip_killed);
+            game_engine_end_round_with_winner(NONE, false, _game_engine_round_end_vip_killed);
     }
 }

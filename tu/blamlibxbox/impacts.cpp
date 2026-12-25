@@ -82,12 +82,12 @@
 #include "memory/datum_index.h"
 #include "tag_files/tag_groups.h"
 enum e_impact_sound_scale_type {
-    _impact_sound_scale_character = 0,
-    _impact_sound_scale_vehicle = 1,
-    _impact_sound_scale_dynamic = 2,
-    _impact_sound_scale_none = 3
+    _impact_sound_scale_type_character = 0,
+    _impact_sound_scale_type_vehicle = 1,
+    _impact_sound_scale_type_dynamic_on_dynamic = 2,
+    _impact_sound_scale_type_default = 3
 };
-enum e_game_sound_impulse_additional_override_bit { _game_sound_impulse_override_source_type };
+enum e_game_sound_impulse_additional_override_bit { _game_sound_impulse_override_playback_bit };
 // @address 0x117090 ?passes_the_character_test@c_impact@@SA_NJJPBTreal_point3d@@PBTreal_vector3d@@@Z
 // @address 0x233d00 ?__tls_set_g_game_allegiance_globals_allocator@@YAXPAX@Z
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
@@ -1189,12 +1189,12 @@ extern "C" long impact_new(const c_impact::s_contact_description *contact_descri
 // @address 0x25a510 ?get_impact_sound_scale_type@@YA?AW4e_impact_sound_scale_type@@JJJ@Z
 e_impact_sound_scale_type get_impact_sound_scale_type(long friction_point_index, long object_index_a, long object_index_b)
 {
-    e_impact_sound_scale_type result = _impact_sound_scale_none;
+    e_impact_sound_scale_type result = _impact_sound_scale_type_default;
     for (;;) {
     if (friction_point_index == -1) {
         long type_mask = 1 << object_header_get(object_index_a)->object_type;
-        if (type_mask & 0x801) { result = _impact_sound_scale_character; break; }
-        if (type_mask & 2) { result = _impact_sound_scale_vehicle; break; }
+        if (type_mask & 0x801) { result = _impact_sound_scale_type_character; break; }
+        if (type_mask & 2) { result = _impact_sound_scale_type_vehicle; break; }
     }
     if (object_index_a != -1 && object_index_b != -1) {
         object_datum *object_a = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
@@ -1209,7 +1209,7 @@ e_impact_sound_scale_type get_impact_sound_scale_type(long friction_point_index,
                     !component_a->m_rigid_bodies[body_index_a].m_rigid_body->body_is_keyframed()) {
                     if (!component_b->m_rigid_bodies[body_index_b].m_rigid_body->body_is_fixed() &&
                         !component_b->m_rigid_bodies[body_index_b].m_rigid_body->body_is_keyframed())
-                        result = _impact_sound_scale_dynamic;
+                        result = _impact_sound_scale_type_dynamic_on_dynamic;
                 }
             }
         }
@@ -1308,7 +1308,7 @@ static inline void impacts_initialize_unattached_effect(s_effect_creation_data *
     creation_data->effect_vectors = vectors;
     creation_data->location_constraint_plane = plane;
     if (deterministic == _effect_deterministic)
-        creation_data->flags |= 1 << _effect_creation_deterministic_bit;
+        creation_data->flags |= 1 << _effect_creation_create_deterministic_bit;
     if (location)
         creation_data->location = *location;
 }
@@ -1415,7 +1415,7 @@ void c_impact::update_effects(long impact_datum_index, long rigid_body_index_a, 
             for (unsigned long index = 0; index < 3; index++) {
                 if (effects.effect_definition_indices[index] != -1) {
                     long effect = impacts_new_unattached_effect(effects.effect_definition_indices[index], scale, -1, 3, vectors, plane, &location,
-                        _effect_non_deterministic);
+                        _effect_not_deterministic);
                     if (effect != -1) {
                         if ((long)index == 0) impulse_effect_a = effect;
                         else impulse_effect_b = effect;
@@ -1487,13 +1487,13 @@ void c_impact::update_effects(long impact_datum_index, long rigid_body_index_a, 
                 if (play_effect) {
                     if (effects.effect_definition_indices[0] != -1)
                         m_effect_index_a = effect_new_unattached_from_markers(
-                            effects.effect_definition_indices[0], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
+                            effects.effect_definition_indices[0], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_not_deterministic);
                     if (effects.effect_definition_indices[2] != -1)
                         m_effect_secondary_index_a = effect_new_unattached_from_markers(
-                            effects.effect_definition_indices[2], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
+                            effects.effect_definition_indices[2], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_not_deterministic);
                     if (effects.effect_definition_indices[1] != -1)
                         m_effect_index_b = effect_new_unattached_from_markers(
-                            effects.effect_definition_indices[1], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_non_deterministic);
+                            effects.effect_definition_indices[1], 0, m_object_index_a, 0, 3, vectors, plane, &location, scale, _effect_not_deterministic);
                 }
                 if (is_managing_effect()) {
                     m_ticks_at_looping_effect_state = 0;
@@ -1740,9 +1740,9 @@ static __forceinline float impacts_maximum_collision_magnitude(e_impact_sound_sc
 {
     float result;
     switch (scale_type) {
-    case _impact_sound_scale_dynamic: result = k_impact_maximum_rolling_speed; break;
-    case _impact_sound_scale_vehicle: result = k_impact_maximum_sliding_speed; break;
-    case _impact_sound_scale_character: result = 2.0f; break;
+    case _impact_sound_scale_type_dynamic_on_dynamic: result = k_impact_maximum_rolling_speed; break;
+    case _impact_sound_scale_type_vehicle: result = k_impact_maximum_sliding_speed; break;
+    case _impact_sound_scale_type_character: result = 2.0f; break;
     default: result = 2.0f; break;
     }
     return result;
@@ -1751,9 +1751,9 @@ static __forceinline float impacts_minimum_collision_magnitude(e_impact_sound_sc
 {
     float result;
     switch (scale_type) {
-    case _impact_sound_scale_dynamic: result = k_impact_minimum_rolling_speed; break;
-    case _impact_sound_scale_vehicle: result = 0.6f; break;
-    case _impact_sound_scale_character: result = 0.3f; break;
+    case _impact_sound_scale_type_dynamic_on_dynamic: result = k_impact_minimum_rolling_speed; break;
+    case _impact_sound_scale_type_vehicle: result = 0.6f; break;
+    case _impact_sound_scale_type_character: result = 0.3f; break;
     default: result = 0.3f; break;
     }
     return result;

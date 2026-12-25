@@ -7,8 +7,8 @@
 enum e_matchmaking_prepare_map_flags
 {
     _matchmaking_prepare_map_request_next_game_and_map_bit = 0,
-    _matchmaking_prepare_map_downloading_bit = 1,
-    _matchmaking_prepare_map_started_bit = 2,
+    _matchmaking_prepare_map_downloading_files_bit = 1,
+    _matchmaking_prepare_map_initiated_as_host_bit = 2,
     _matchmaking_prepare_map_game_variant_ready_bit = 3,
     _matchmaking_prepare_map_map_variant_ready_bit = 4
 };

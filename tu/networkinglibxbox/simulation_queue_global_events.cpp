@@ -188,7 +188,7 @@ void simulation_queue_game_global_bookkeeping_event_insert(void)
         {
             c_simulation_world *world = simulation_get_world();
             s_simulation_queue_element *element = 0;
-            world->simulation_queue_allocate(_simulation_queue_element_type_game_simulation, data_size, &element);
+            world->simulation_queue_allocate(_simulation_queue_element_type_game_global_bookkeeping_event, data_size, &element);
             if (element)
             {
                 memcpy(element->data, buffer, data_size);
@@ -212,7 +212,7 @@ void simulation_queue_player_event_insert(e_simulation_queue_player_event_type p
         packet.write_integer("player-index", (unsigned short)player_index, 4);
         switch (player_event_type)
         {
-        case _simulation_queue_player_event_active:
+        case _simulation_queue_player_event_activation_status:
             packet.write_bool("active", event_data->active_in_game);
             break;
         case _simulation_queue_player_event_respawn_target:
@@ -466,7 +466,7 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
         {
             c_simulation_world *world = simulation_get_world();
             s_simulation_queue_element *element = 0;
-            world->simulation_queue_allocate(_simulation_queue_element_type_editor_action, data_size, &element);
+            world->simulation_queue_allocate(_simulation_queue_element_type_sandbox_event, data_size, &element);
             if (element)
             {
                 memcpy(element->data, buffer, data_size);

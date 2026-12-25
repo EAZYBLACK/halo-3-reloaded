@@ -1365,7 +1365,7 @@ bool unit_update_control(long unit_index)
     bool driver_updated = false;
     bool gunner_updated = false;
     unit_update_predicted_controller(unit_index);
-    if (unit->unit.m_unit_flags.test(_unit_flag_running_blindly)) {
+    if (unit->unit.m_unit_flags.test(_unit_running_blindly_bit)) {
         unit_running_blind(unit_index, &unit->unit.facing_vector);
         unit->unit.desired_aiming_vector = unit->unit.facing_vector;
         unit->unit.desired_looking_vector = unit->unit.desired_aiming_vector;
@@ -1374,7 +1374,7 @@ bool unit_update_control(long unit_index)
         unit->unit.control_flags = 0;
         result = true;
         driver_updated = true;
-    } else if (unit->unit.m_unit_flags.test(_unit_flag_actively_controlled)) {
+    } else if (unit->unit.m_unit_flags.test(_unit_actively_controlled_bit)) {
         result = true;
         driver_updated = true;
         gunner_updated = true;
@@ -2269,7 +2269,7 @@ void unit_drop_grenades(long unit_index)
                     if (item_index != NONE)
                     {
                         units_add_item_to_inventory(unit_index, item_index);
-                        unit_drop_item(unit_index, item_index, _unit_drop_type_drop);
+                        unit_drop_item(unit_index, item_index, _unit_drop_type_default);
                     }
                 }
                 unit->unit.grenade_counts[grenade_index]--;
@@ -2343,7 +2343,7 @@ extern "C" void unit_melee_effects(long unit_index, long damage_definition_index
             } while (root_index != NONE);
             unit_datum *root = unit_get(parent_index);
             material_effect_find_effects(false, melee_collision_point, material_effects, k_global_material_type_invalid, global_material_type, true,
-                _effect_type_melee, sweetener_size, effects);
+                _material_effect_melee_impact, sweetener_size, effects);
             material_effect_create_effects(effects, melee_collision_point, melee_aiming_vector, melee_collision_normal, &root->object.location, 0);
             if (weapon_is_melee_only(weapon_index))
                 sound_played = material_effect_create_sounds(
@@ -2667,7 +2667,7 @@ void unit_update_predicted_controller(long unit_index)
 extern "C" void unit_active_camouflage_enable(long unit_index, float transition_time, bool super_camouflage)
 {
     unit_datum *unit = unit_get(unit_index);
-    unit->unit.m_unit_flags.set(_unit_flag_active_camouflage, true);
+    unit->unit.m_unit_flags.set(_unit_active_camouflaged_bit, true);
     if (super_camouflage)
         unit->unit.m_unit_flags.set(_unit_super_camouflaged_bit, true);
     float tick_length = game_tick_length();
@@ -2680,7 +2680,7 @@ extern "C" void unit_active_camouflage_enable(long unit_index, float transition_
 void unit_active_camouflage_disable(long unit_index, float transition_time)
 {
     unit_datum *unit = unit_get(unit_index);
-    unit->unit.m_unit_flags.set(_unit_flag_active_camouflage, false);
+    unit->unit.m_unit_flags.set(_unit_active_camouflaged_bit, false);
     unit->unit.m_unit_flags.set(_unit_super_camouflaged_bit, false);
     float tick_length = game_tick_length();
     transition_time = transition_time > tick_length ? transition_time : tick_length;
@@ -3223,7 +3223,7 @@ void unit_set_actively_controlled(long unit_index, bool actively_controlled)
         actively_controlled = true;
     if (flag_test(unit->object.damage_flags, 2L))
         actively_controlled = false;
-    unit->unit.m_unit_flags.set(_unit_flag_actively_controlled, actively_controlled);
+    unit->unit.m_unit_flags.set(_unit_actively_controlled_bit, actively_controlled);
     if (actively_controlled)
         unit->unit.unit_flags |= 1;
     else
@@ -3275,7 +3275,7 @@ void unit_drop_current_equipment(long unit_index)
                 return;
             }
             unit_datum *equipment = unit_get(equipment_index);
-            unit_drop_item(unit_index, equipment_index, _unit_drop_type_drop);
+            unit_drop_item(unit_index, equipment_index, _unit_drop_type_default);
             if (!flag_test(equipment->object.physics_flags, 7L))
                 ::object_reconnect_to_physics(equipment_index);
             unit->unit.equipment_object_index = NONE;
@@ -3599,8 +3599,8 @@ bool unit_can_use_weapon_in_seat(long unit_index, long desired_seat, long weapon
 void unit_start_running_blindly(long unit_index)
 {
     unit_datum *unit = unit_get(unit_index);
-    if (!unit->unit.m_unit_flags.test(_unit_flag_running_blindly)) {
-        unit->unit.m_unit_flags.set(_unit_flag_running_blindly, true);
+    if (!unit->unit.m_unit_flags.test(_unit_running_blindly_bit)) {
+        unit->unit.m_unit_flags.set(_unit_running_blindly_bit, true);
         union { real_vector3d vector; real_euler_angles2d angles; } scratch;
         float maximum;
         if (unit->unit.actor_index != NONE && actor_get_running_blind_vector(unit->unit.actor_index, &scratch.vector)) {
@@ -3854,7 +3854,7 @@ extern "C" int unit_calculate_is_in_illegal_position(int unit_index)
     if (cluster_reference_valid(&header->cluster_reference)
         && (header->flags & 1) != 0
         && (header->flags & 64) != 0
-        && object->m_physics_flags.test(_object_physics_connected_bit)
+        && object->m_physics_flags.test(_object_connected_to_physics_bit)
         && object->havok_component_index != NONE)
     {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
@@ -4163,7 +4163,7 @@ extern "C" void unit_correct_backpack_weapon_state(long unit_index)
                 && i != unit->unit.desired_weapon_indices[0]
                 && i != unit->unit.desired_weapon_indices[1]
                 && ::weapon_is_support_weapon_or_must_be_readied(weapon_index))
-                unit_inventory_drop_weapon(unit_index, (short)i, _unit_drop_type_drop, false);
+                unit_inventory_drop_weapon(unit_index, (short)i, _unit_drop_type_default, false);
         }
     }
 }
@@ -4530,7 +4530,7 @@ extern "C" void unit_force_detach_from_parent_object(long unit_index)
                 unit_datum *biped = (unit_datum *)header->datum;
                 c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
                 if (motor->m_program_type != 1)
-                    motor->set_program(unit_index, _motor_program_airborne);
+                    motor->set_program(unit_index, _motor_program_biped_airborne);
             }
         }
     }
@@ -5456,7 +5456,7 @@ extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool 
         action_submit(unit_index, &desired_request);
         return;
     }
-    unit_inventory_drop_weapon(unit_index, (short)inventory_index, _unit_drop_type_drop, desire_new_weapon);
+    unit_inventory_drop_weapon(unit_index, (short)inventory_index, _unit_drop_type_default, desire_new_weapon);
 }
 
 
@@ -6121,7 +6121,7 @@ bool unit_update_weapons(long unit_index)
                     flags.set(_weapon_control_power_toggle_bit, FLAG_TEST(control_flags, 27));
                 }
                 flags.set(_weapon_control_tertiary_weapon_bit, FLAG_TEST(control_flags, 31));
-                flags.set(_weapon_control_busy, busy);
+                flags.set(_weapon_control_user_busy_bit, busy);
                 flags.set(_weapon_control_user_suppress_events_bit, autofire);
                 flags.set(_weapon_control_zoomed_bit, unit->unit.zoom_level != NONE);
                 weapon_owner_update(weapon_index, flags, primary ? unit->unit.primary_trigger : unit->unit.secondary_trigger);
@@ -6190,7 +6190,7 @@ bool unit_update_aiming(long unit_index)
                 unit_clip_vector_to_aiming_screen_bounds(unit_index, &unit->unit.aiming_vector, false);
             unit->unit.aiming_velocity = *global_zero_vector3d;
         }
-        else if (animation->flags.test(_unit_animation_aiming_euler_bit))
+        else if (animation->flags.test(_unit_animation_has_euler_aiming_screen_bit))
         {
             if (animation->flags.test(_unit_animation_aiming_with_euler_screen_bit))
             {
@@ -6270,7 +6270,7 @@ bool unit_update_aiming(long unit_index)
             unit_clip_vector_to_aiming_screen_bounds(unit_index, &unit->unit.looking_vector, true);
             unit->unit.looking_velocity = *global_zero_vector3d;
         }
-        else if (animation->flags.test(_unit_animation_looking_euler_bit))
+        else if (animation->flags.test(_unit_animation_has_euler_looking_screen_bit))
         {
             if (animation->flags.test(_unit_animation_looking_with_euler_screen_bit))
             {
@@ -6591,7 +6591,7 @@ void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit)
     if (scenario_unit->body_vitality > 0.0f)
         unit->object.body_vitality = scenario_unit->body_vitality;
     if ((scenario_unit->flags & 4) != 0)
-        unit->unit.m_unit_flags.set(_unit_flag_not_enterable_by_player, true);
+        unit->unit.m_unit_flags.set(_unit_not_enterable_by_player_bit, true);
     object_set_invalid_for_recycling(unit_index, true);
     unit->object.in_water_ticks = -0x8000;
     if ((scenario_unit->flags & 1) != 0)
@@ -6712,7 +6712,7 @@ void unit_died(long unit_index, long death_acceleration_node_index, const real_v
         unit->unit.actor_index = -1;
     }
     unit->unit.time_of_death = game_time_get();
-    unit->unit.m_unit_flags.set(_unit_flag_actively_controlled, false);
+    unit->unit.m_unit_flags.set(_unit_actively_controlled_bit, false);
     unit_active_camouflage_disable(unit_index, k_unit_died_camouflage_duration);
     unit->unit.control_flags = 0;
     unit_datum *dialogue_unit = unit_get(unit_index);
@@ -6738,7 +6738,7 @@ void unit_died(long unit_index, long death_acceleration_node_index, const real_v
     unit_datum *drop_unit = unit_get(unit_index);
     for (long i = 0; i < 4; i++) {
         if (i != drop_unit->unit.current_weapon_indices[0] && i != drop_unit->unit.current_weapon_indices[1])
-            unit_inventory_drop_weapon(unit_index, (short)i, _unit_drop_type_drop, false);
+            unit_inventory_drop_weapon(unit_index, (short)i, _unit_drop_type_default, false);
     }
     unit_drop_current_equipment(unit_index);
     unit_drop_grenades(unit_index);
@@ -7383,7 +7383,7 @@ void unit_cause_melee_damage_response(long unit_index, long damage_definition_in
         melee_direction = *collision_normal;
     else
         negate_vector3d(&unit->unit.aiming_vector, &melee_direction);
-    e_sweetener_size sweetener_size = _sweetener_size_medium;
+    e_sweetener_size sweetener_size = _medium_sweetener;
     if (target_object_index != NONE)
         sweetener_size = (e_sweetener_size)(unsigned char)((unit_definition *)tag_get(0, unit_get(target_object_index)->object.definition_index))->sweetener_size;
     unit_melee_effects(unit_index, damage_definition_index, target_object_index, sweetener_size, target_global_material_type, &unit->unit.aiming_vector,
@@ -7466,7 +7466,7 @@ bool vehicle_update(long vehicle_index)
                 if (passenger->unit.player_index != NONE)
                 {
                     long damage_index;
-                    if (unit_seat_test_flag(passenger_index, passenger->unit.parent_seat_index, _unit_seat_driver_bit))
+                    if (unit_seat_test_flag(passenger_index, passenger->unit.parent_seat_index, _unit_seat_is_driver_bit))
                         damage_index = definition->driver_boost_damage_effect_or_response.index;
                     else
                         damage_index = definition->boost_rider_response.index;
@@ -7595,7 +7595,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
     if (object_index != NONE)
         damage.global_material_type = object_get_default_material(object_index);
     if (units_melee_get_material(damage.global_material_type))
-        unit_melee_effects(unit_index, damage_definition_index, NONE, _sweetener_size_small, damage.global_material_type, &forward,
+        unit_melee_effects(unit_index, damage_definition_index, NONE, _small_sweetener, damage.global_material_type, &forward,
             &position, &backward);
 }
 
@@ -7619,20 +7619,20 @@ static __forceinline struct weapon_definition *units_pickup_weapon_get_definitio
 static __forceinline bool units_pickup_weapon_must_be_readied(long weapon_index)
 {
     struct weapon_definition *definition = units_pickup_weapon_get_definition(weapon_index);
-    bool result = definition->m_flags.test(_weapon_definition_must_be_readied);
+    bool result = definition->m_flags.test(_weapon_must_be_readied_bit);
     return result;
 }
 static __forceinline bool units_pickup_weapon_can_be_dual_wielded(long weapon_index)
 {
     struct weapon_definition *definition = units_pickup_weapon_get_definition(weapon_index);
-    bool result = definition->m_flags.test(_weapon_definition_can_be_dual_wielded)
-        || definition->m_flags.test(_weapon_definition_can_only_be_dual_wielded);
+    bool result = definition->m_flags.test(_weapon_can_be_dual_wielded_bit)
+        || definition->m_flags.test(_weapon_can_only_be_dual_wielded_bit);
     return result;
 }
 static __forceinline bool units_pickup_weapon_can_only_be_dual_wielded(long weapon_index)
 {
     struct weapon_definition *definition = units_pickup_weapon_get_definition(weapon_index);
-    bool result = definition->m_flags.test(_weapon_definition_can_only_be_dual_wielded);
+    bool result = definition->m_flags.test(_weapon_can_only_be_dual_wielded_bit);
     return result;
 }
 static __forceinline bool units_pickup_weapon_is_age_based(long weapon_index)

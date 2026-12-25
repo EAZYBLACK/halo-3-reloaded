@@ -384,7 +384,7 @@ e_soft_surface_sink_class havok_group_soft_surface_sink_class_get(e_havok_group 
   case _havok_group_creatures:
     return (e_soft_surface_sink_class)4;
   default:
-    return _soft_surface_sink_class_default;
+    return _soft_surface_sink_class_none;
   }
 }
 

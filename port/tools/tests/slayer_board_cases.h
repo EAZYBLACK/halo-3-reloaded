@@ -173,5 +173,5 @@ void request_gates() {
     start(); slayer.m_leader_killed_points=3;
     game_engine_adjust_player_score(handle(0),2);
     finish(1);
-    assert(points(1)==4 && (seen.notice_flags&(1<<_game_engine_kill_flag_leader)));
+    assert(points(1)==4 && (seen.notice_flags&(1<<_game_engine_special_kill_leader_killed_bit)));
 }

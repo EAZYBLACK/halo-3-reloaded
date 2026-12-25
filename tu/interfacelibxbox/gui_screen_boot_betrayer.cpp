@@ -108,7 +108,7 @@ bool c_gui_screen_boot_betrayer::handle_dialog_result(const c_dialog_result_mess
     if (dialog_result_message->get_dialog_name() == _string_id_confirm_boot_betrayer) {
         if (dialog_result_message->get_dialog_result() == 0) {
             boot_player();
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
         handled = true;
     }

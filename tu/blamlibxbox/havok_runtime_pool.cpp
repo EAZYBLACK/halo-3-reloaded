@@ -262,7 +262,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
             havok_runtime_pool_instance_collision *collision = instance->collision;
             result = new (storage) c_collision_surface_shape(key, collision->geometry_shape.m_structure_bsp_index, collision->geometry_shape.m_bsp,
                 collision->geometry_shape.m_scale, true, !enabled, collision->geometry_shape.m_model_definition_index, surface_index, &instance->world_transform,
-                _soft_surface_sink_class_default, 0.0f);
+                _soft_surface_sink_class_none, 0.0f);
         }
     }
     return havok_runtime_pool_shape_result_get(result);

@@ -107,16 +107,16 @@ public:
 };
 
 // Serialized rigid bodies and material records used by the material query.
-enum e_physics_model_shape_type {
-    _physics_model_shape_type_sphere = 0,
-    _physics_model_shape_type_capsule = 1,
-    _physics_model_shape_type_box = 2,
-    _physics_model_shape_type_triangle = 3,
-    _physics_model_shape_type_convex_vertices = 4,
-    _physics_model_shape_type_multi_sphere = 5,
-    _physics_model_shape_type_phantom_shape = 6,
-    _physics_model_shape_type_list = 14,
-    _physics_model_shape_type_mopp = 15
+enum e_physics_shape_type {
+    _physics_shape_type_sphere = 0,
+    _physics_shape_type_pill = 1,
+    _physics_shape_type_box = 2,
+    _physics_shape_type_triangle = 3,
+    _physics_shape_type_polyhedron = 4,
+    _physics_shape_type_multi_sphere = 5,
+    _physics_shape_type_phantom = 6,
+    _physics_shape_type_list = 14,
+    _physics_shape_type_mopp = 15
 };
 #include "phys/phys_bounding_shape.h"
 #include "phys/phys_transform_shape.h"
@@ -242,15 +242,15 @@ phys_shape *physics_model_get_shape_from_type_and_index(const s_physics_model_de
 {
     phys_shape *shape = 0;
     switch (shape_type) {
-    case _physics_model_shape_type_sphere: shape = (phys_shape *)physics_model->spheres[shape_index].convex_translate_shape; break;
-    case _physics_model_shape_type_multi_sphere: shape = (phys_shape *)physics_model->multi_spheres[shape_index].multi_sphere_shape; break;
-    case _physics_model_shape_type_capsule: shape = (phys_shape *)physics_model->pills[shape_index].pill_shape; break;
-    case _physics_model_shape_type_box: shape = (phys_shape *)physics_model->boxes[shape_index].convex_transform_shape; break;
-    case _physics_model_shape_type_triangle: shape = (phys_shape *)physics_model->triangles[shape_index].triangle_shape; break;
-    case _physics_model_shape_type_convex_vertices: shape = (phys_shape *)physics_model->polyhedra[shape_index].shape; break;
-    case _physics_model_shape_type_list: shape = (phys_shape *)physics_model->lists[shape_index].shape; break;
-    case _physics_model_shape_type_mopp: shape = (phys_shape *)physics_model->mopps[shape_index].shape; break;
-    case _physics_model_shape_type_phantom_shape: shape = (phys_shape *)physics_model->phantom_shapes[shape_index].shape; break;
+    case _physics_shape_type_sphere: shape = (phys_shape *)physics_model->spheres[shape_index].convex_translate_shape; break;
+    case _physics_shape_type_multi_sphere: shape = (phys_shape *)physics_model->multi_spheres[shape_index].multi_sphere_shape; break;
+    case _physics_shape_type_pill: shape = (phys_shape *)physics_model->pills[shape_index].pill_shape; break;
+    case _physics_shape_type_box: shape = (phys_shape *)physics_model->boxes[shape_index].convex_transform_shape; break;
+    case _physics_shape_type_triangle: shape = (phys_shape *)physics_model->triangles[shape_index].triangle_shape; break;
+    case _physics_shape_type_polyhedron: shape = (phys_shape *)physics_model->polyhedra[shape_index].shape; break;
+    case _physics_shape_type_list: shape = (phys_shape *)physics_model->lists[shape_index].shape; break;
+    case _physics_shape_type_mopp: shape = (phys_shape *)physics_model->mopps[shape_index].shape; break;
+    case _physics_shape_type_phantom: shape = (phys_shape *)physics_model->phantom_shapes[shape_index].shape; break;
     }
     return shape;
 }

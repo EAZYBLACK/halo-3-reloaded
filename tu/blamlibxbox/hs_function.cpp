@@ -3613,7 +3613,7 @@ static __forceinline short vehicle_scripting_unload(long object_index, long hs_u
     short unloaded_count = 0;
     if (object_index != -1) {
         unit_seat_source sources[64];
-        long source_count = hs_get_unit_seats(object_index, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupancy_occupied, sources, 64);
+        long source_count = hs_get_unit_seats(object_index, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupied, sources, 64);
         for (long source_index = 0; source_index < source_count; source_index++) {
             if (sources[source_index].unit_index != -1) {
                 long occupant_index = ::unit_seat_get_occupant(sources[source_index].unit_index, sources[source_index].seat_index);
@@ -12416,11 +12416,11 @@ void scripted_sound_time_explicit_hs_ticks_evaluate(short function_index, long t
 namespace {
 static __forceinline void scripted_looping_sound_stop(long definition_index)
 {
-    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_type_default);
+    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_none);
 }
 static __forceinline void scripted_looping_sound_stop_immediately(long definition_index)
 {
-    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_type_immediate);
+    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_immediate);
 }
 }
 
@@ -15790,7 +15790,7 @@ static __forceinline long hs_function_achievement_from_name(long name)
     // TU2: an empty name (-1) matches no achievement
     if (name == -1)
         return -1;
-    for (long achievement = 0; achievement < k_number_of_achievements; achievement++) {
+    for (long achievement = 0; achievement < k_launch_and_dlc_achievement_count; achievement++) {
         if (k_achievement_name_ids[achievement] == name)
             return achievement;
     }
@@ -15801,7 +15801,7 @@ static __forceinline bool scripting_gamer_has_achievement_by_name(e_controller_i
     e_controller_index controller = controller_index;
     bool result;
     long achievement = hs_function_achievement_from_name(achievement_name);
-    if (achievement >= 0 && achievement < k_number_of_achievements)
+    if (achievement >= 0 && achievement < k_launch_and_dlc_achievement_count)
         result = gamer_has_achievement(controller, (e_achievement)achievement);
     else
         result = false;
@@ -15811,7 +15811,7 @@ static __forceinline void scripting_grant_achievement_by_name(e_controller_index
 {
     e_controller_index controller = controller_index;
     long achievement = hs_function_achievement_from_name(achievement_name);
-    if (achievement >= 0 && achievement < k_number_of_achievements)
+    if (achievement >= 0 && achievement < k_launch_and_dlc_achievement_count)
         gamer_grant_achievement(controller, (e_achievement)achievement);
 #if !defined(_XBOX) || defined(__clang__)
     else

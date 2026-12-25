@@ -23,12 +23,12 @@ struct real_matrix4x3;
 union real_point3d;
 
 enum e_animation_frame_event_types {
-    _animation_frame_event_type_primary_keyframe,
-    _animation_frame_event_type_left_foot = 2,
-    _animation_frame_event_type_right_foot = 3,
+    _animation_frame_event_primary_key_frame_bit,
+    _animation_frame_event_left_foot_bit = 2,
+    _animation_frame_event_right_foot_bit = 3,
     _animation_frame_event_allow_interruption_bit = 4,
-    _animation_frame_event_type_both_feet_shuffle = 9,
-    _animation_frame_event_type_body_impact = 10,
+    _animation_frame_event_both_feet_shuffle_bit = 9,
+    _animation_frame_event_body_impact_bit = 10,
 };
 
 enum e_animation_state_flag_bits {
@@ -43,8 +43,8 @@ enum e_animation_state_flag_bits {
 };
 
 enum e_animation_channel_settings_flags {
-    _channel_settings_paused_bit,
-    _channel_settings_blending_locked_bit,
+    k_animation_channel_settings_paused,
+    k_animation_channel_settings_lock_blend,
 };
 
 typedef void (*animation_event_callback)(const s_animation_event_data *, long);

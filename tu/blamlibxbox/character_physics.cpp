@@ -703,7 +703,7 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
     physics_output->up = physics_input->up;
     physics_output->forward = physics_input->forward;
     physics_output->new_velocity = *global_zero_vector3d;
-    physics_output->animation_state = s_character_physics_update_output_datum::_animation_state_none;
+    physics_output->animation_state = s_character_physics_update_output_datum::_state_none;
     physics_output->animation_state_urgent = false;
     physics_output->is_origin_translated_flag = false;
     physics_output->translated_origin = *global_origin3d;

@@ -117,7 +117,7 @@ struct s_task_iterator
 };
 
 
-enum e_squad_source { _squad_source_root_task = 0, _squad_source_disallowed_task = 1, _squad_source_lower_priority = 2 };
+enum e_squad_source { _squad_source_root_task = 0, _squad_source_disallowed_task = 1, _squad_source_lower_priority_task = 2 };
 struct s_task_info { short original_number; short assigned_number; short highest_rank; bool broken; };
 struct s_squad_info
 {
@@ -319,11 +319,11 @@ void task_update_behaviors(long objective_index, short task_index)
     s_task_record *record = objective_get_task_record((short)objective_index, task_index);
     if (record->leader != NONE)
     {
-        if (record->flags.test(_task_record_engage_allowed))
+        if (record->flags.test(_task_record_engage_allowed_bit))
         {
             if (record->behavior_state.current_state <= 1)
             {
-                record->flags.set(_task_record_engage_allowed, false);
+                record->flags.set(_task_record_engage_allowed_bit, false);
                 record->engage_request_time = NONE;
                 task_actor_iterator iterator;
                 task_actor_iterator_new((short)objective_index, task_index, &iterator);
@@ -346,7 +346,7 @@ void task_update_behaviors(long objective_index, short task_index)
                 (long)((float)(double)(int)(short)TLS_GAME_TIME_GLOBALS->tick_rate * 2.0f + AI_REAL_CONSTANTS[0]))
 #endif
             {
-                record->flags.set(_task_record_engage_allowed, true);
+                record->flags.set(_task_record_engage_allowed_bit, true);
                 unsigned short state = (unsigned short)record->behavior_state.current_state;
                 record->engage_request_time = NONE;
                 if (state == 3)
@@ -371,18 +371,18 @@ void task_update_behaviors(long objective_index, short task_index)
         }
 
         {
-            if (record->flags.test(_task_record_search_allowed))
+            if (record->flags.test(_task_record_search_allowed_bit))
             {
                 if (record->behavior_state.current_state != 2)
                 {
-                    record->flags.set(_task_record_search_allowed, false);
-                    record->flags.set(_task_record_search_requested, false);
+                    record->flags.set(_task_record_search_allowed_bit, false);
+                    record->flags.set(_task_record_search_requested_bit, false);
                 }
             }
-            else if (record->flags.test(_task_record_search_requested) && record->behavior_state.current_state <= 2)
+            else if (record->flags.test(_task_record_search_requested_bit) && record->behavior_state.current_state <= 2)
             {
-                record->flags.set(_task_record_search_allowed, true);
-                record->flags.set(_task_record_search_requested, false);
+                record->flags.set(_task_record_search_allowed_bit, true);
+                record->flags.set(_task_record_search_requested_bit, false);
                 long leader = record->leader;
                 long unit_index = datum_get<actor_datum>(actor_data, leader)->unit_index;
                 if (unit_index != NONE && !motor_animation_busy(unit_index))
@@ -643,7 +643,7 @@ bool objective_decide(long objective_index)
             {
                 s_task_record *task_record = objective_get_task_record((short)objective_index, task_index);
                 task_info[task_index].highest_rank = task_record->highest_rank;
-                task_info[task_index].broken = task_record->flags.test(_task_record_broken);
+                task_info[task_index].broken = task_record->flags.test(_task_record_broken_bit);
             }
             for (short task_index = 0; task_index < task_count; ++task_index)
             {
@@ -669,7 +669,7 @@ bool objective_decide(long objective_index)
                 while (task_index != NONE)
                 {
                     s_task *task = objective_get_task(objective, task_index);
-                    objective_get_task_record((short)objective_index, task_index)->flags.set(_task_record_occupied, true);
+                    objective_get_task_record((short)objective_index, task_index)->flags.set(_task_record_has_been_occupied_bit, true);
                     task_info[task_index].original_number += squad->current_non_swarm_count;
                     task_index = task->parent_task_index;
                 }
@@ -895,7 +895,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
             ((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
         if (info[task_index].broken)
             disallow_task(objective_index, task_index, disallowed_tasks);
-        else if (((_rotl(task->flags, 29) & 1) != 0 && record->flags.test(_task_record_occupied)) ||
+        else if (((_rotl(task->flags, 29) & 1) != 0 && record->flags.test(_task_record_has_been_occupied_bit)) ||
             (task->lifetime_count > 0 && record->lifetime_count >= task->lifetime_count))
             disallow_task(objective_index, task_index, exhausted_tasks);
         task_index = task->next_task_index;
@@ -907,7 +907,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
         s_task_squad_iterator iterator;
         task_squad_iterator_new(&iterator, objective_index, lower_priority_task_index, true, true);
         while (task_squad_iterator_next(&iterator))
-            squad_list_add(iterator.squad_index, _squad_source_lower_priority, info, squad_list, &squad_count);
+            squad_list_add(iterator.squad_index, _squad_source_lower_priority_task, info, squad_list, &squad_count);
         lower_priority_task_index = task->next_task_index;
     }
     exhausted_snapshot.m_storage[3] = exhausted_tasks[3];
@@ -997,7 +997,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
                                     parent = task->parent_task_index;
                                 }
                             }
-                            if (squad_info->source == _squad_source_lower_priority)
+                            if (squad_info->source == _squad_source_lower_priority_task)
                                 reassigned_squads[datum_index >> 5] |= 1UL << (datum_index & 31);
                             squad_set_objective(datum_index, objective_index, squad_info->task_index, true);
                         }
@@ -1388,7 +1388,7 @@ static __forceinline void objectives_actor_break(long actor_index, bool broken)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (broken)
-        stimulus_register(actor_index, _behavior_stimulus_broken, 1, 3);
+        stimulus_register(actor_index, _stimulus_broken, 1, 3);
     actor->broken = broken;
 }
 
@@ -1540,7 +1540,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
         }
         else if (actor_count == 1)
         {
-            stimulus_register(record->leader, _behavior_stimulus_leader_abandoned, 1, 3);
+            stimulus_register(record->leader, _stimulus_leader_abandoned, 1, 3);
         }
     }
 }
@@ -1549,9 +1549,9 @@ void objective_task_break(short objective_index, short task_index)
 {
     s_task_record *record = objective_get_task_record(objective_index, task_index);
     record->broken_time = objective_game_time_get();
-    record->flags.set(_task_record_broken, true);
-    record->flags.set(_task_record_engage_allowed, true);
-    record->flags.set(_task_record_search_allowed, true);
+    record->flags.set(_task_record_broken_bit, true);
+    record->flags.set(_task_record_engage_allowed_bit, true);
+    record->flags.set(_task_record_search_allowed_bit, true);
     task_actor_iterator iterator;
     task_actor_iterator_new(objective_index, task_index, &iterator);
     while (task_actor_iterator_next(&iterator))
@@ -1576,7 +1576,7 @@ void objective_task_break_nearby(short objective_index, short task_index, short 
                 s_task_record *record = objective_get_task_record(nearby_objective_index, nearby_task_index);
                 const real_point3d *nearby_position = objective_task_get_position(nearby_objective_index, nearby_task_index);
                 if (!nearby_position || record->leader != NONE || record->current_count <= 0 || record->highest_rank >= highest_rank ||
-                    record->flags.test(_task_record_broken))
+                    record->flags.test(_task_record_broken_bit))
                     continue;
                 s_task_squad_iterator iterator;
                 task_squad_iterator_new(&iterator, nearby_objective_index, nearby_task_index, true, true);
@@ -1608,12 +1608,12 @@ void objective_task_request_engage(short objective_index, short task_index, bool
         s_task_record *record = objective_get_task_record(objective_index, task_index);
         if (record->leader != NONE)
         {
-            if (!record->flags.test(_task_record_engage_allowed) && record->engage_request_time == NONE)
+            if (!record->flags.test(_task_record_engage_allowed_bit) && record->engage_request_time == NONE)
                 record->engage_request_time = ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time;
         }
         else
         {
-            record->flags.set(_task_record_engage_allowed, true);
+            record->flags.set(_task_record_engage_allowed_bit, true);
             record->engage_request_time = NONE;
         }
     }
@@ -1838,10 +1838,10 @@ void finalize_task_change(long squad_index)
         s_task_record *current_record = objective_get_task_record(objective_index, task_index);
         current_record->engage_request_time = previous_record->engage_request_time;
         current_record->group_grenade_time = previous_record->group_grenade_time;
-        bool previous_800 = previous_record->flags.test(_task_record_engage_allowed);
-        bool previous_200 = previous_record->flags.test(_task_record_search_allowed);
-        current_record->flags.set(_task_record_engage_allowed, previous_800);
-        current_record->flags.set(_task_record_search_allowed, previous_200);
+        bool previous_800 = previous_record->flags.test(_task_record_engage_allowed_bit);
+        bool previous_200 = previous_record->flags.test(_task_record_search_allowed_bit);
+        current_record->flags.set(_task_record_engage_allowed_bit, previous_800);
+        current_record->flags.set(_task_record_search_allowed_bit, previous_200);
     }
 
     if (objective_index != NONE && task_index != NONE)
@@ -1889,8 +1889,8 @@ bool ai_scripting_set_task_condition(long ai_index, bool active)
      short task_index=(ai_index>>16)&0x1fff;
      if(task_index>=0 && task_index<objective->tasks.count) {
        s_task_record *record=objective_get_task_record(objective_index,task_index);
-       if(active) { record->flags.set(_task_record_active_latched,true); record->flags.set(_task_record_latched_off_bit,false); }
-       else { record->flags.set(_task_record_active_latched,false); record->flags.set(_task_record_latched_off_bit,true); }
+       if(active) { record->flags.set(_task_record_latched_on_bit,true); record->flags.set(_task_record_latched_off_bit,false); }
+       else { record->flags.set(_task_record_latched_on_bit,false); record->flags.set(_task_record_latched_off_bit,true); }
        success=true;
      }
    }
@@ -2152,19 +2152,19 @@ extern "C" bool test_vehicle_filter(long squad_index,s_task *task,void *task_inf
    if(definition->ai_properties.count>0) {
     object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
     switch(task->filter_type) {
-    case _task_filter_vehicle: match=true; break;
-    case _task_filter_scorpion: match=properties->type_name==_string_id_scorpion; break;
-    case _task_filter_ghost: match=properties->type_name==_string_id_ghost; break;
-    case _task_filter_warthog: match=properties->type_name==_string_id_warthog; break;
-    case _task_filter_spectre: match=properties->type_name==_string_id_spectre; break;
-    case _task_filter_wraith: match=properties->type_name==_string_id_wraith; break;
-    case _task_filter_phantom: match=properties->type_name==_string_id_phantom; break;
-    case _task_filter_pelican: match=properties->type_name==_string_id_pelican; break;
-    case _task_filter_banshee: match=properties->type_name==_string_id_banshee; break;
-    case _task_filter_hornet: match=properties->type_name==_string_id_hornet; break;
-    case _task_filter_chopper: match=properties->type_name==_string_id_chopper; break;
-    case _task_filter_mauler: match=properties->type_name==_string_id_mauler; break;
-    case _task_filter_mongoose: match=properties->type_name==_string_id_mongoose; break;
+    case _objective_filter_vehicle: match=true; break;
+    case _objective_filter_scorpion: match=properties->type_name==_string_id_scorpion; break;
+    case _objective_filter_ghost: match=properties->type_name==_string_id_ghost; break;
+    case _objective_filter_warthog: match=properties->type_name==_string_id_warthog; break;
+    case _objective_filter_spectre: match=properties->type_name==_string_id_spectre; break;
+    case _objective_filter_wraith: match=properties->type_name==_string_id_wraith; break;
+    case _objective_filter_phantom: match=properties->type_name==_string_id_phantom; break;
+    case _objective_filter_pelican: match=properties->type_name==_string_id_pelican; break;
+    case _objective_filter_banshee: match=properties->type_name==_string_id_banshee; break;
+    case _objective_filter_hornet: match=properties->type_name==_string_id_hornet; break;
+    case _objective_filter_chopper: match=properties->type_name==_string_id_chopper; break;
+    case _objective_filter_mauler: match=properties->type_name==_string_id_mauler; break;
+    case _objective_filter_mongoose: match=properties->type_name==_string_id_mongoose; break;
     }
    }
   }
@@ -2184,20 +2184,20 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
   result=false;
   if(squad_filter_success!=0) *squad_filter_success=false;
  }
- if(result && task->filter_type>=_task_filter_vehicle && task->filter_type<=_task_filter_mongoose) {
+ if(result && task->filter_type>=_objective_filter_vehicle && task->filter_type<=_objective_filter_mongoose) {
   result=test_vehicle_filter(squad_index,task,task_info,task_record,highest_rank,already_part_this_task);
  } else if(result && task->filter_type!=0) {
   squad_datum *squad=&((squad_datum *)squad_data->data)[(unsigned short)squad_index];
   switch(task->filter_type) {
-  case _task_filter_highest_spawn_count:
+  case _objective_filter_leader:
    if(squad->highest_rank==0) {
     result=task_info->highest_rank>0;
    } else {
     result = squad->highest_rank >= task_info->highest_rank && squad->highest_rank > 0 &&
-        (highest_rank == -1 || !task_record->flags.test(_task_record_broken) && squad->highest_rank >= highest_rank);
+        (highest_rank == -1 || !task_record->flags.test(_task_record_broken_bit) && squad->highest_rank >= highest_rank);
    }
    break;
-  case _task_filter_below_spawn_threshold:
+  case _objective_filter_no_leader:
    result=highest_rank==-1 || squad->highest_rank<highest_rank;
    break;
   case 5:
@@ -2206,40 +2206,40 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
   case 6:
    result=(squad->flags & 16)!=0;
    break;
-  case _task_filter_health_above_threshold:
+  case _objective_filter_strength_above_25:
    result=squad->current_strength_fraction>AI_SQUAD_HEALTH_THRESHOLD;
    break;
-  case _task_filter_health_above_half:
+  case _objective_filter_strength_above_50:
    result=squad->current_strength_fraction>0.5f;
    break;
-  case _task_filter_health_above_three_quarters:
+  case _objective_filter_strength_above_75:
    result=squad->current_strength_fraction>0.75f;
    break;
-  case _task_filter_health_below_threshold:
+  case _objective_filter_strength_below_25:
    result=squad->current_strength_fraction<AI_SQUAD_HEALTH_THRESHOLD;
    break;
-  case _task_filter_health_below_half:
+  case _objective_filter_strength_below_50:
    result=squad->current_strength_fraction<0.5f;
    break;
-  case _task_filter_health_below_three_quarters:
+  case _objective_filter_strength_below_75:
    result=squad->current_strength_fraction<0.75f;
    break;
-  case _task_filter_team_human:
+  case _objective_filter_team_human:
    result=squad->team_index==2;
    break;
-  case _task_filter_team_covenant:
+  case _objective_filter_team_covenant:
    result=squad->team_index==3;
    break;
-  case _task_filter_team_flood:
+  case _objective_filter_team_flood:
    result=squad->team_index==4;
    break;
-  case _task_filter_team_sentinel:
+  case _objective_filter_team_sentinel:
    result=squad->team_index==5;
    break;
-  case _task_filter_team_heretic:
+  case _objective_filter_team_heretic:
    result=squad->team_index==6;
    break;
-  case _task_filter_team_prophet:
+  case _objective_filter_team_prophet:
    result=squad->team_index==7;
    break;
   default: {
@@ -2251,10 +2251,10 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
     if(actor!=0) {
      bool match=false;
      switch(task->filter_type) {
-     case _task_filter_infantry:
+     case _objective_filter_infantry:
       match=actor->attached_vehicle_index==-1;
       break;
-     case _task_filter_arbiter:
+     case _objective_filter_arbiter:
       if(actor->unit_index!=-1) {
        object_datum *object=(object_datum *)object_get_and_verify_type(actor->unit_index,8195);
        vehicle_definition *definition=(vehicle_definition *)tag_get('unit',object->definition);
@@ -2265,52 +2265,52 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
        break_on_match=true;
       }
       break;
-     case _task_filter_player_in_vehicle:
+     case _objective_filter_player_in_my_vehicle:
       match=actor->carrying_player;
       break_on_match=true;
       break;
-     case _task_filter_elite:
+     case _objective_filter_elite:
       match=actor->type==0;
       break;
-     case _task_filter_jackal:
+     case _objective_filter_jackal:
       match=(short)actor->type==1;
       break;
-     case _task_filter_grunt:
+     case _objective_filter_grunt:
       match=(short)actor->type==2;
       break;
-     case _task_filter_hunter:
+     case _objective_filter_hunter:
       match=(short)actor->type==3;
       break;
-     case _task_filter_marine:
+     case _objective_filter_marine:
       match=(short)actor->type==7;
       break;
-     case _task_filter_flood_combat:
+     case _objective_filter_combat_form:
       match=(short)actor->type==9;
       break;
-     case _task_filter_flood_carrier:
+     case _objective_filter_carrier_form:
       match=(short)actor->type==11;
       break;
-     case _task_filter_sentinel:
+     case _objective_filter_sentinel:
       match=(short)actor->type==13;
       break;
-     case _task_filter_brute:
+     case _objective_filter_brute:
       match=(short)actor->type==16;
       break;
-     case _task_filter_prophet:
+     case _objective_filter_prophet:
       match=(short)actor->type==17;
       break;
-     case _task_filter_bugger:
+     case _objective_filter_bugger:
       match=(short)actor->type==18;
       break;
-     case _task_filter_flood_pureform: {
+     case _objective_filter_pureform: {
       short actor_type=(short)actor->type;
       match=actor_type==20 || actor_type==21 || actor_type==22;
       break;
      }
-     case _task_filter_guardian:
+     case _objective_filter_guardian:
       match=(short)actor->type==24;
       break;
-     case _task_filter_sniper: {
+     case _objective_filter_sniper: {
       long weapon=actor_get_weapon(iterator.index);
       break_on_match=true;
       if(weapon!=-1) {
@@ -2566,7 +2566,7 @@ bool objective_task_test_activation(short objective_index, short task_index, str
             task_exhausted = true;
             active = false;
         }
-        else if (task_record->flags.test(_task_record_active_latched))
+        else if (task_record->flags.test(_task_record_latched_on_bit))
         {
             active = true;
         }
@@ -2576,7 +2576,7 @@ bool objective_task_test_activation(short objective_index, short task_index, str
             if (update)
             {
                 if (objectives_task_flag_test(task,0) && active)
-                    task_record->flags.set(_task_record_active_latched, true);
+                    task_record->flags.set(_task_record_latched_on_bit, true);
                 else if (objectives_task_flag_test(task,1) && !active)
                     task_exhausted = true;
             }
@@ -2586,7 +2586,7 @@ bool objective_task_test_activation(short objective_index, short task_index, str
         {
             if (active)
             {
-                task_record->flags.set(_task_record_activated, true);
+                task_record->flags.set(_task_record_has_been_active_bit, true);
             }
             else if (task_exhausted && !task_record->flags.test(_task_record_latched_off_bit))
             {
@@ -2622,7 +2622,7 @@ extern "C" short ai_scripting_task_status(long ai_index) {
    short task=(ai_index>>16)&0x1fff;
    if(task>=0 && task<definition->tasks.count) {
     s_task_record *record=objective_get_task_record(objective,task);
-    if(!record->flags.test(_task_record_activated)) status=0;
+    if(!record->flags.test(_task_record_has_been_active_bit)) status=0;
     else {
      ai_index_actor_iterator iterator;
      ai_index_actor_iterator_new(ai_index,&iterator);
@@ -2695,10 +2695,10 @@ void task_record_new(short objective_index, short task_index)
  rfS0->state_timer=objective_game_time_get();
  record->flags.clear();
  if ((_rotl(task->flags, 28) & 1) == 0)
-  record->flags.set(_task_record_engage_allowed,true);
+  record->flags.set(_task_record_engage_allowed_bit,true);
  else
-  record->flags.set(_task_record_engage_allowed,false);
- record->flags.set(_task_record_search_allowed,true);
+  record->flags.set(_task_record_engage_allowed_bit,false);
+ record->flags.set(_task_record_search_allowed_bit,true);
 }
 
 // @address 0x8e69b4 g_record_count
@@ -2783,11 +2783,11 @@ void objective_update(long objective_index)
             const float break_timeout_rounding = 0.5f;
             task_update((unsigned short)objective_index, task_index);
             s_task_record *task = objective_get_task_record((unsigned short)objective_index, task_index);
-            if (task->flags.test(_task_record_broken) &&
+            if (task->flags.test(_task_record_broken_bit) &&
                 ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - task->broken_time >
                 (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->tick_rate * k_objectives_break_timeout_seconds
                     + break_timeout_rounding))
-                task->flags.set(_task_record_broken, false);
+                task->flags.set(_task_record_broken_bit, false);
             task_update_behaviors(objective_index, task_index);
         }
     }

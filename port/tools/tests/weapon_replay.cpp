@@ -320,7 +320,7 @@ void reload_cases(const fire::Profile &p,int hz) {
 
 namespace fire {
 void hands(const Profile &p,int hz) {
-    if(!p.data.m_flags.test(_weapon_definition_can_be_dual_wielded)) return;
+    if(!p.data.m_flags.test(_weapon_can_be_dual_wielded_bit)) return;
     p.start(hz,1);
     world.paired=true;
     world.unit.unit.secondary_fire_timer=game_seconds_to_ticks_round(.3f);

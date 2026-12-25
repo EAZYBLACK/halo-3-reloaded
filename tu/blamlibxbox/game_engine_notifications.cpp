@@ -888,11 +888,11 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         {
             if (damage_class == 3)
             {
-                kill_flags.set(_game_engine_kill_flag_melee, true);
+                kill_flags.set(_game_engine_special_kill_melee_bit, true);
                 if (damage_flags == 2)
                 {
                     message = 44;
-                    kill_flags.set(_game_engine_kill_flag_assassination, true);
+                    kill_flags.set(_game_engine_special_kill_assassination_bit, true);
                 }
                 else
                     message = 37;
@@ -900,12 +900,12 @@ extern "C" void game_engine_player_killed(long killing_player_index,
             else if (damage_type == 2 || damage_flags == 3)
             {
                 message = 36;
-                kill_flags.set(_game_engine_kill_flag_splatter, true);
+                kill_flags.set(_game_engine_special_kill_collision_bit, true);
             }
             else if (damage_class == 4 && damage_flags == 2)
             {
                 message = 42;
-                kill_flags.set(_game_engine_kill_flag_sticky, true);
+                kill_flags.set(_game_engine_special_kill_sticky_grenade_bit, true);
             }
             else if (damage_flags == 1 && (damage_type == 14 || damage_type == 15))
                 message = 43;
@@ -915,14 +915,14 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                 message = 54;
             else
                 message = 0;
-            kill_flags.set(_game_engine_kill_flag_headshot, damage_flags == 1);
+            kill_flags.set(_game_engine_special_kill_headshot_bit, damage_flags == 1);
             if (!game_engine_are_players_tied() && game_engine_get_player_place(dead_player_index) == 0)
-                kill_flags.set(_game_engine_kill_flag_leader, true);
+                kill_flags.set(_game_engine_special_kill_leader_killed_bit, true);
             if (game_engine_has_teams())
             {
                 e_game_team team = (e_game_team)victim_player->configuration.host.team;
                 if (::game_engine_is_team_active(team) && game_engine_teams_get_number_of_players_alive(team) == 1)
-                    kill_flags.set(_game_engine_kill_flag_team_elimination, true);
+                    kill_flags.set(_game_engine_special_kill_team_elimination_bit, true);
             }
             if (!game_engine_has_teams())
             {
@@ -933,7 +933,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                 iterator.iterator.index = -1;
                 while (iterator.next())
                     ++count;
-                if (count == 2) kill_flags.set(_game_engine_kill_flag_solo_elimination, true);
+                if (count == 2) kill_flags.set(_game_engine_special_kill_ffa_elimination_bit, true);
             }
         }
     }
@@ -1048,7 +1048,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                 long unit_index = killer_player->unit_index;
                 long root;
                 do { root = unit_index; unit_index = notifications_kill_object_get(root)->object.parent_object_index; } while (unit_index != -1);
-                if (!unit_seat_test_flag(parent, (short)seat, _unit_seat_driver_bit) || root != parent)
+                if (!unit_seat_test_flag(parent, (short)seat, _unit_seat_is_driver_bit) || root != parent)
                 {
                     short driver_seat = ::unit_get_driver_seat(root);
                     if (driver_seat != -1)
@@ -1087,7 +1087,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
             ::game_engine_award_medal(38, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (damage_class == 3)
         {
-            if (kill_flags.test(_game_engine_kill_flag_assassination))
+            if (kill_flags.test(_game_engine_special_kill_assassination_bit))
                 ::game_engine_award_medal(42, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
             else
                 ::game_engine_award_medal(43, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));

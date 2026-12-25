@@ -389,7 +389,7 @@ void main_menu_build_game_options(game_options *options)
         for (long index = 0; index < NUMBEROF(k_probe_multiplayer_maps); index++) {
             if (strcmp(probe_map, k_probe_multiplayer_maps[index].name) != 0)
                 continue;
-            long engine = _game_engine_slayer;
+            long engine = _game_engine_type_slayer;
             if (const char *probe_engine = getenv("HALO3_PROBE_ENGINE")) {
                 for (long candidate = 1; candidate < NUMBEROF(k_probe_engines); candidate++)
                     if (strcmp(probe_engine, k_probe_engines[candidate]) == 0)

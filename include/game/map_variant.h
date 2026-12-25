@@ -18,16 +18,16 @@ enum e_metadata_file_type;
 #include "game/map_variant_object_properties_types.h"
 
 enum e_variant_object_placement_flags {
-    _variant_object_placement_occupied_slot_bit = 0,
-    _variant_object_placement_edited_bit = 1,
+    _map_variant_occupied_slot = 0,
+    _map_variant_object_edited = 1,
     _map_variant_never_created_scenario_object = 2,
     _map_variant_scenario_object_bit = 3,
-    _variant_object_placement_scenario_object_removed_bit = 5,
+    _map_variant_scenario_object_removed = 5,
     _map_variant_object_suspended = 6,
     _map_variant_object_candy_monitored = 7,
-    _variant_object_placement_spawn_from_object_bit = 8,
+    _map_variant_spawns_attached = 8,
     _map_variant_hard_attachment = 9,
-    k_variant_object_placement_flags_count = 10
+    k_number_of_map_variant_object_placement_flags = 10
 };
 
 
@@ -42,7 +42,7 @@ enum e_object_removal_origin {
 
 struct s_variant_object_datum {
     s_variant_object_datum();
-    c_flags<e_variant_object_placement_flags, unsigned short, k_variant_object_placement_flags_count> flags;
+    c_flags<e_variant_object_placement_flags, unsigned short, k_number_of_map_variant_object_placement_flags> flags;
     short reuse_timeout;
     long object_index;
     long helper_object_index;

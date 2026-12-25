@@ -617,7 +617,7 @@ void projectile_effect_new(long projectile_index, long definition_index, long co
   bool is_deterministic = false;
   if (deterministic == _effect_deterministic)
     is_deterministic = true;
-  creation_data->m_flags.set(_effect_creation_deterministic_bit, is_deterministic);
+  creation_data->m_flags.set(_effect_creation_create_deterministic_bit, is_deterministic);
   if (collision_object_index != -1) {
     creation_data->m_flags.set(_effect_creation_create_attached_bit, true);
     creation_data->object_index = collision_object_index;
@@ -978,7 +978,7 @@ void projectile_orient_brute_grenade(long projectile_index, const real_point3d *
     long structure_bsp_index, long instanced_geometry_instance_index, long object_index, unsigned long bsp_reference)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
-    if (!projectile_flag_test((unsigned long)projectile->flags, _projectile_oriented_bit) && projectile->parent == -1) {
+    if (!projectile_flag_test((unsigned long)projectile->flags, _projectile_brute_grenade_oriented_bit) && projectile->parent == -1) {
         const projectile_definition *definition =
             (const projectile_definition *)tag_get(0, projectile->definition_index);
         const s_projectile_brute_grenade_definition *brute = (const s_projectile_brute_grenade_definition *)definition->brute_grenade.address;
@@ -999,7 +999,7 @@ void projectile_orient_brute_grenade(long projectile_index, const real_point3d *
         projectile->angular_velocity = *global_zero_vector3d;
         projectile_adjust_for_angular_velocity_change(projectile_index);
         projectiles_grenade_scale_vector(&hit_normal, -1.0f, &projectile->hit_normal);
-        projectile->flags.set(_projectile_oriented_bit, true);
+        projectile->flags.set(_projectile_brute_grenade_oriented_bit, true);
     }
 }
 
@@ -1167,7 +1167,7 @@ void projectile_get_effects_by_projectile(long projectile_index, const real_poin
         if (game_globals->options.game_mode == 2 && !projectile_game_is_playback() && object->gamestate_index != -1)
             skip_proximity_check = true;
         material_effect_find_effects(skip_proximity_check, origin, material_effects_index, k_global_material_type_invalid, material_type,
-            calculate_underwater_material_proxy, effect_type, _sweetener_size_small, out_result);
+            calculate_underwater_material_proxy, effect_type, _small_sweetener, out_result);
     }
 }
 
@@ -1219,7 +1219,7 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
         }
 
         long effect_indices[7];
-        projectile_get_effects_by_projectile(projectile_index, &water_result.position, definition, _effect_type_overpenetrate,
+        projectile_get_effects_by_projectile(projectile_index, &water_result.position, definition, _material_effect_overpenetrate,
             global_game_globals->global_water_material_type, false, effect_indices);
 
         for (long effect_index = 3; effect_index < 6; effect_index++) {
@@ -1238,7 +1238,7 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
                 creation_data.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
                 creation_data.definition_index = effect_definition_index;
                 projectile_effect_damage_owner_get(projectile_index, &creation_data.damage_owner);
-                creation_data.m_flags.set(_effect_creation_deterministic_bit, false);
+                creation_data.m_flags.set(_effect_creation_create_deterministic_bit, false);
                 effect_new_from_creation_data(&creation_data);
             }
         }
@@ -1322,12 +1322,12 @@ extern "C" void projectile_impact_detonation_effect(long projectile_definition_i
     long material_effects_index = definition->object.material_effects.index;
     if (material_effects_index != -1) {
         material_effect_find_effects(false, collision_point, material_effects_index, k_global_material_type_invalid, material_type, true,
-            generated_from_impact ? _effect_type_impact : _effect_type_attach, _sweetener_size_small, effect_indices);
+            generated_from_impact ? _material_effect_impact : _material_effect_attach, _small_sweetener, effect_indices);
     }
     if (detonation_timer_started) {
         long effect_definition_index = definition->detonation_started.index;
         if (effect_definition_index != -1) {
-            creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
+            creation_data.m_flags.set(_effect_creation_create_deterministic_bit, true);
             creation_data.definition_index = effect_definition_index;
             effect_new_from_creation_data(&creation_data);
             return;
@@ -1340,7 +1340,7 @@ extern "C" void projectile_impact_detonation_effect(long projectile_definition_i
             effect_new_from_creation_data(&creation_data);
         }
     }
-    creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
+    creation_data.m_flags.set(_effect_creation_create_deterministic_bit, true);
     long effect_definition_index = NONE;
     if (collision_type_is_object)
         effect_definition_index = definition->object_impact_effect.index;
@@ -1864,7 +1864,7 @@ extern "C" void projectile_material_detonation_effect(long projectile_definition
     long material_effects_index = definition->object.material_effects.index;
     if (material_effects_index != -1)
         material_effect_find_effects(true, projectile_origin, material_effects_index, k_global_material_type_invalid,
-            hit_global_material, true, _effect_type_impact, _sweetener_size_small, effect_indices);
+            hit_global_material, true, _material_effect_impact, _small_sweetener, effect_indices);
 
     for (unsigned long index = 0; index < 3; index++)
     {
@@ -2286,14 +2286,14 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     switch (response_type) {
     case 0:
         projectiles_old_flags_set(&projectile->flags, _projectile_has_created_material_detonation_effect_bit, true);
-        effect_type = _effect_type_impact;
+        effect_type = _material_effect_impact;
         break;
-    case 1: effect_type = _effect_type_fizzle; break;
-    case 2: effect_type = _effect_type_overpenetrate; create_impact_effect = false; break;
-    case 3: effect_type = _effect_type_attach; break;
-    case 4: effect_type = _effect_type_bounce; create_impact_effect = false; break;
+    case 1: effect_type = _material_effect_fizzle; break;
+    case 2: effect_type = _material_effect_overpenetrate; create_impact_effect = false; break;
+    case 3: effect_type = _material_effect_attach; break;
+    case 4: effect_type = _material_effect_bounce; create_impact_effect = false; break;
     case 5:
-    case 6: effect_type = _effect_type_ricochet; create_impact_effect = false; break;
+    case 6: effect_type = _material_effect_ricochet; create_impact_effect = false; break;
     }
     if (effect_type != (e_effect_type)NONE)
         projectile_get_effects_by_projectile(projectile_index, point, definition, effect_type, material, true, effects);
@@ -2426,7 +2426,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     long effect_index = effects[index];
                     if (effect_index != -1) {
                         projectile_effect_new(projectile_index, effect_index, collision->object_index, (short)collision->node_index,
-                            &creation_data, _effect_non_deterministic);
+                            &creation_data, _effect_not_deterministic);
                         effect_created = true;
                     }
                 }

@@ -172,7 +172,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         } else
             m_state = _hq_screenshots_options_state_none;
         m_keyboard_task->reset();
-        m_keyboard_task->m_controller_index = _controller_index_none;
+        m_keyboard_task->m_controller_index = k_no_controller;
         return;
     }
     case _hq_screenshots_options_state_start_write_title: {
@@ -228,7 +228,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         } else
             m_state = _hq_screenshots_options_state_none;
         m_keyboard_task->reset();
-        m_keyboard_task->m_controller_index = _controller_index_none;
+        m_keyboard_task->m_controller_index = k_no_controller;
         return;
     }
     case _hq_screenshots_options_state_start_write_description: {
@@ -254,7 +254,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         gui_start_menu_hq_screenshots_options_update_progress(this, m_screenshots_handler->m_screenshots_handler_task != _screenshots_handler_task_none, &message_active);
         if (message_active)
             break;
-        transition_out_with_transition_type(false, _screen_transition_normal);
+        transition_out_with_transition_type(false, _screen_transition_type_normal);
         m_state = _hq_screenshots_options_state_none;
         break;
     }
@@ -263,7 +263,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         gui_start_menu_hq_screenshots_options_update_progress(this, m_screenshots_handler->m_screenshots_handler_task != _screenshots_handler_task_none, &message_active);
         if (message_active)
             break;
-        transition_out_with_transition_type(false, _screen_transition_normal);
+        transition_out_with_transition_type(false, _screen_transition_type_normal);
         m_state = _hq_screenshots_options_state_none;
         break;
     }
@@ -283,7 +283,7 @@ bool c_gui_start_menu_hq_screenshots_options::handle_list_item_chosen(
         if (has_item_name) {
             switch (item_name) {
             case _hq_screenshots_submenu_string_cancel:
-                transition_out_with_transition_type(false, _screen_transition_normal);
+                transition_out_with_transition_type(false, _screen_transition_type_normal);
                 handled = false;
                 break;
             case _hq_screenshots_submenu_string_delete: {
@@ -323,7 +323,7 @@ bool c_gui_start_menu_hq_screenshots_options::handle_controller_input_message(co
     bool handled = false;
     if (m_state == _hq_screenshots_options_state_none) {
         if (message->get_event_type() == _event_type_button_press && message->get_component() == 1) {
-            transition_out_with_transition_type(true, _screen_transition_normal);
+            transition_out_with_transition_type(true, _screen_transition_type_normal);
             handled = true;
         }
         if (!handled)

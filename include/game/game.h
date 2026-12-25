@@ -64,7 +64,7 @@ enum e_game_create_mode
     _game_create_from_main,
     _game_create_inside_game_tick,
 
-    k_game_create_mode_count
+    k_number_of_game_create_mode_count
 };
 void game_create_objects(e_game_create_mode mode);
 void game_start(e_game_create_mode create_mode);

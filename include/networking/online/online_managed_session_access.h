@@ -1,7 +1,7 @@
 #ifndef NETWORKING_ONLINE_ONLINE_MANAGED_SESSION_ACCESS_H
 #define NETWORKING_ONLINE_ONLINE_MANAGED_SESSION_ACCESS_H
 #include "networking/online/online_managed_session_types.h"
-enum e_managed_session_creation_flags { _managed_session_creation_master };
+enum e_managed_session_creation_flags { _managed_session_creation_master_session_bit };
 extern s_online_session_manager_globals online_session_manager_globals;
 static __forceinline s_online_managed_session *online_session_get(long index)
 {

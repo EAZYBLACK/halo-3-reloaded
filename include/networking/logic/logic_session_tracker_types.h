@@ -7,7 +7,7 @@
 #include "networking/transport/transport_qos_types.h"
 
 enum e_network_session_tracker_session_undesirable_reason {
-    _session_undesirable_none,
+    _session_undesirable_reason_none,
     _session_undesirable_latency
 };
 enum e_session_tracker_flags { _session_tracker_initialized_bit, _session_tracker_sort_required_bit };

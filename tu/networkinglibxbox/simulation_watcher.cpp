@@ -166,9 +166,9 @@ bool c_simulation_world::can_generate_updates() const
             iterator_begin(&iterator, 4);
             while (iterator_next(&iterator, &view))
             {
-                if (view->observer_channel_backlogged(_network_message_type_synchronous_update))
+                if (view->observer_channel_backlogged(_network_message_synchronous_update))
                 {
-                    view->observer_channel_set_waiting_on_backlog(_network_message_type_synchronous_update);
+                    view->observer_channel_set_waiting_on_backlog(_network_message_synchronous_update);
                     can_generate = false;
                     break;
                 }
@@ -734,9 +734,9 @@ bool c_simulation_watcher::setup_view(long machine_index, const s_network_sessio
     if (m_world->attached_to_map() &&
         observer_channel_index != NONE &&
         (m_session->m_session_membership.get_peer_from_observer_channel(observer_channel_index) != -1) &&
-        m_observer->observer_channel_connected(_network_observer_owner_squad_one, observer_channel_index))
+        m_observer->observer_channel_connected(_network_observer_owner_first_session, observer_channel_index))
     {
-        const c_network_channel *channel = m_observer->observer_channel_get_network_channel(_network_observer_owner_squad_one,
+        const c_network_channel *channel = m_observer->observer_channel_get_network_channel(_network_observer_owner_first_session,
             observer_channel_index);
         if (channel->connected())
         {

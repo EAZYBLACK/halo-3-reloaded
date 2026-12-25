@@ -34,7 +34,7 @@ extern "C" void game_engine_ctf_variant_copy(void *destination, const void *sour
     c_game_engine_ctf_variant *self = (c_game_engine_ctf_variant *)destination;
     const c_game_engine_ctf_variant *variant = (const c_game_engine_ctf_variant *)source;
     self->c_game_engine_base_variant::set(variant);
-    self->m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, true);
+    self->m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, true);
 
     int home_flag_waypoint = (signed char)variant->m_home_flag_waypoint;
     if ((unsigned int)home_flag_waypoint > 3) {
@@ -114,9 +114,9 @@ static __forceinline short game_engine_infection_traits_normalize_time(short val
 void c_game_engine_infection_variant::initialize()
 {
     c_game_engine_base_variant::initialize();
-    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, false);
     m_infection_flags.clear();
-    m_infection_flags.set(_infection_variant_flags_respawn_on_haven_move, false);
+    m_infection_flags.set(_respawn_on_haven_move_bit, false);
     game_engine_infection_traits_set_enum(m_safe_havens, 0, 2, 0);
     game_engine_infection_traits_set_enum(m_next_zombie, 0, 3, 0);
     game_engine_infection_traits_set_enum(m_initial_zombie_count, 2, 16, 2);
@@ -256,7 +256,7 @@ static __forceinline void game_engine_ctf_set_range(short &field, short value, s
 void c_game_engine_ctf_variant::set(const s_game_engine_ctf_variant_definition *definition)
 {
     game_engine_base_variant_set(this, definition, true);
-    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, true);
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, true);
     game_engine_ctf_set_enum(m_home_flag_waypoint.m_storage, definition->home_flag_waypoint, 3, 1);
     game_engine_ctf_set_enum(m_game_type.m_storage, definition->game_type, 2, 0);
     game_engine_ctf_set_enum(m_respawn.m_storage, definition->respawn, 3, 0);

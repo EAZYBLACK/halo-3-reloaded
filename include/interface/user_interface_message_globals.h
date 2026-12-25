@@ -44,7 +44,7 @@ public:
         bool result = false;
         if ((target_screen_name == -1 || message->get_screen_name() == target_screen_name)
             && (controller == k_any_controller || message->get_controller() == controller)
-            && (window == k_any_window || window == _window_none || message->get_window() == window))
+            && (window == k_any_window || window == k_no_window || message->get_window() == window))
             result = true;
         return result;
     }

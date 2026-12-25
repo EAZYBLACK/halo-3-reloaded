@@ -66,7 +66,7 @@ struct c_replication_event_manager_view {
 };
 #define PD_EVENT(...) ((void)0)
 #define PD_ADD(...) ((void)0)
-enum e_network_read_result { _network_read_result_success, _network_read_result_discard };
+enum e_network_read_result { _network_read_result_ok, _network_read_result_discard };
 struct c_network_connection {
     // Small window with a fixed left edge for the tested acknowledgement ranges.
     struct Window {
@@ -135,7 +135,7 @@ int main() {
     for (long bits:{101,108,104,104,108,101,100}) {
         bool seen=bits>100 && (c.get_incoming_packet(bits)->flags&1);
         auto r=c.handle_sequence_number(true,bits,8,&seq);
-        assert(seq==bits && (r==_network_read_result_success)==(bits>100));
+        assert(seq==bits && (r==_network_read_result_ok)==(bits>100));
         if (bits>100) {
             c.notify_packet_received(seq);
             assert(c.get_incoming_packet(seq)->flags&1);

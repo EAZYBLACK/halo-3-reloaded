@@ -199,7 +199,7 @@ short pureform_default_form_get_impulse(long actor_index, c_behavior_state *beha
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->situation.highest_prop_class <= 3 && actor->morph.currently_in_default_form == 0) {
         if (actor->morph.pending_form != actor->morph.default_form) {
-            actor_set_pending_form_impl(actor_index, (e_pureform)actor->morph.default_form, false, _morph_priority_none, true);
+            actor_set_pending_form_impl(actor_index, (e_pureform)actor->morph.default_form, false, _morph_priority_behavior, true);
         }
     }
     return -1;
@@ -325,7 +325,7 @@ short group_morph_get_impulse(long actor_index, c_behavior_state *behavior_state
                 && immediate
                 && pureform2 != -1
                 && pureform2 != (e_pureform)current_form
-                && pureform2 != _pureform_stalker
+                && pureform2 != _pureform_stealth
                 && ::actor_allowed_to_morph(actor_index, false, (e_pureform)(long)pureform2)) {
                 result = (short)pureform2;
                 break;
@@ -393,9 +393,9 @@ bool ai_scripting_morph(long ai_index, short form)
 extern "C" {
 // @address 0x7e69d4 pureform_preferences
 s_pureform_preferences pureform_preferences[3] = {
-    { 5.0f, { _pureform_tank, _pureform_stalker, _pureform_ranged } },
-    { 10.0f, { _pureform_stalker, _pureform_tank, _pureform_ranged } },
-    { FLT_MAX, { _pureform_ranged, _pureform_stalker, _pureform_tank } },
+    { 5.0f, { _pureform_tank, _pureform_stealth, _pureform_ranged } },
+    { 10.0f, { _pureform_stealth, _pureform_tank, _pureform_ranged } },
+    { FLT_MAX, { _pureform_ranged, _pureform_stealth, _pureform_tank } },
 };
 }
 

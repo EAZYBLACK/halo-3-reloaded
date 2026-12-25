@@ -549,7 +549,7 @@ static __forceinline void contrail_gpu_set_spawn_shader_pair()
     ((s_gpu_constant_table_base *)&g_contrail_spawn_shaders.vertex_shader.constants)->own_constants();
     c_rasterizer::set_vertex_shader(static_cast<const c_rasterizer_vertex_shader *>(tag_get('vtsh',
         g_contrail_spawn_shaders.vertex_shader.shader_reference->index)),
-                 (e_vertex_type)g_contrail_spawn_shaders.vertex_shader.vertex_type, _transfer_vector_vertex_none, _entry_point_default);
+                 (e_vertex_type)g_contrail_spawn_shaders.vertex_shader.vertex_type, _transfer_vertex_none, _entry_point_default);
     ((s_gpu_constant_table_base *)&g_contrail_spawn_shaders.pixel_shader.constants)->own_constants();
     c_rasterizer::set_pixel_shader(
         static_cast<const c_rasterizer_pixel_shader *>(tag_get('pixl', g_contrail_spawn_shaders.pixel_shader.shader_reference->index)),
@@ -616,7 +616,7 @@ void c_contrail_gpu::frame_advance_all(float delta_time)
         c_rasterizer::set_vertex_shader(
             static_cast<const c_rasterizer_vertex_shader *>(tag_get('vtsh', g_contrail_update_shaders.shader_reference->index)),
             (e_vertex_type)g_contrail_update_shaders.vertex_type,
-            _transfer_vector_vertex_none, _entry_point_default);
+            _transfer_vertex_none, _entry_point_default);
         ((s_gpu_constant_table_base *)&g_contrail_update_shaders.pixel.constants)->own_constants();
         c_rasterizer::set_pixel_shader(
             static_cast<const c_rasterizer_pixel_shader *>(tag_get('pixl', g_contrail_update_shaders.pixel.shader_reference->index)),
@@ -1351,10 +1351,10 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float delta_time)
         if (c_render_globals::get_weather_occlusion_available()) {
             c_rasterizer::set_sampler_address_mode(
                 21, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            if (g_rasterizer_sampler_filter_modes[21] != c_rasterizer::_sampler_filter_mode_bilinear) {
-                g_rasterizer_sampler_filter_modes[21] = c_rasterizer::_sampler_filter_mode_bilinear;
+            if (g_rasterizer_sampler_filter_modes[21] != c_rasterizer::_sampler_filter_bilinear) {
+                g_rasterizer_sampler_filter_modes[21] = c_rasterizer::_sampler_filter_bilinear;
                 rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 21,
-                    c_rasterizer::_sampler_filter_mode_bilinear, c_rasterizer::_sampler_filter_mode_bilinear);
+                    c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
             }
             c_rasterizer::set_aliased_surface_as_texture(21, (c_rasterizer::e_surface)2);
         }
@@ -1365,7 +1365,7 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float delta_time)
         c_rasterizer::set_vertex_shader(
             static_cast<const c_rasterizer_vertex_shader *>(tag_get('vtsh', g_particle_update_shaders.vertex_shader.shader_reference->index)),
             (e_vertex_type)g_particle_update_shaders.vertex_shader.vertex_type,
-            _transfer_vector_vertex_none, _entry_point_default);
+            _transfer_vertex_none, _entry_point_default);
         ((s_gpu_constant_table_base *)&g_particle_update_shaders.pixel_shader.constants)->own_constants();
         c_rasterizer::set_pixel_shader(
             static_cast<const c_rasterizer_pixel_shader *>(tag_get('pixl', g_particle_update_shaders.pixel_shader.shader_reference->index)),
@@ -1533,7 +1533,7 @@ void c_particle_emitter_gpu::render() const
     long definition_index = system->m_definition_index;
     c_render_method_data::m_valid = true;
     if (render_method_submit(definition_index, (const c_render_method *)render_method, (e_vertex_type)variant->vertex_type,
-            _transfer_vector_vertex_none, _entry_point_default, false))
+            _transfer_vertex_none, _entry_point_default, false))
     {
         long row_index = m_row_head;
         const s_particle_block_element *row;

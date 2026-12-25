@@ -171,7 +171,7 @@ static __forceinline player_datum *juggernaut_player_get(long player_index)
 // @address 0x43dbb0 ?get_type@c_juggernaut_engine@@UBAJXZ
 long c_juggernaut_engine::get_type() const
 {
-    return _game_engine_type_jugg;
+    return _game_engine_type_juggernaut;
 }
 
 // @address 0x43e0a8 ?get_simulation_entity_type@c_juggernaut_engine@@UBA?AW4e_simulation_entity_type@@XZ
@@ -183,7 +183,7 @@ e_simulation_entity_type c_juggernaut_engine::get_simulation_entity_type() const
 // @address 0x304048 ?initialize_for_new_map@c_juggernaut_engine@@UBA_NXZ
 bool c_juggernaut_engine::initialize_for_new_map() const
 {
-    juggernaut_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_juggernaut, (const void **)&juggernaut_variant);
+    juggernaut_current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_type_juggernaut, (const void **)&juggernaut_variant);
 
     s_juggernaut_globals *juggernaut = get_juggernaut_spawn_state();
     if (juggernaut)
@@ -818,7 +818,7 @@ void c_juggernaut_engine::player_killed_player(
             {
                 game_engine_adjust_player_score(killing_player_index, juggernaut_variant->m_juggernaut_kill_points);
                 game_results_statistic_increment(killer_absolute_index,
-            _game_team_none, _game_results_statistic_juggernaut_kills, 1);
+            _game_team_none, _game_results_statistic_juggernaut_juggernaut_kills, 1);
                 long event = 0;
                 ::game_engine_award_medal(49, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
                 if (juggernaut_game_is_authoritative())

@@ -21,7 +21,7 @@ struct _XCONTENT_DATA
 };
 #endif
 struct s_content_item {
-    __forceinline s_content_item() : identifier(0), flags(0), game_content_type(_game_content_type_none), content_catalogue(0)
+    __forceinline s_content_item() : identifier(0), flags(0), game_content_type(_game_content_type_unknown), content_catalogue(0)
     {
         memset(&metadata, 0, sizeof(metadata));
         memset(&content_data, 0, sizeof(content_data));

@@ -208,10 +208,10 @@ bool network_blf_verify_end_of_file(
     {
         switch (end_of_file->authentication_type)
         {
-        case _blf_file_authentication_none:
+        case _blf_file_authentication_type_none:
             result = true;
             break;
-        case _blf_file_authentication_crc:
+        case _blf_file_authentication_type_crc:
             if (buffer_count >= sizeof(s_blf_chunk_end_of_file) + sizeof(unsigned long) && total_file_size == buffer_count - 21)
             {
                 long chunk_offset = (const char *)end_of_file - buffer;

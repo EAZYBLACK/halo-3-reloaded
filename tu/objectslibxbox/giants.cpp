@@ -514,7 +514,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
     const giant_buckle_parameters *variant = &definition->buckle_settings[giant->buckling_type];
     if (!variant)
         return;
-    if (giant->buckling_state == k_giant_buckle_state_buckled)
+    if (giant->buckling_state == k_giant_buckle_state_paused)
     {
         short index = PIN(giants_game_difficulty_level_get(), 0, 3);
         giant->buckling_timeout = variant->buckle_pause_time[index];

@@ -11,7 +11,7 @@
 enum e_biped_flag {
     _biped_pathfinding_ground_collision_valid_bit = 3,
     _biped_falling_to_his_death_bit = 4,
-    _biped_out_of_map = 5,
+    _biped_outside_map_bit = 5,
     _biped_turn_on_pivot_point = 6,
     // Set by the climb program before a hard ping and by an interrupted custom animation; the dead program reads
     // them: 11 lets relaxation start without a relaxable contact, 12 resets the airborne state on activation.

@@ -153,7 +153,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long b
     s_hopper_information hopper_information;
     s_level_datum level;
     switch (selection_type) {
-    case _gui_selected_item_map: {
+    case _gui_selection_type_map: {
         const c_map_variant *map_variant =
             (const c_map_variant *)user_interface_game_settings_get_map_variant();
         if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
@@ -169,7 +169,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long b
             string.set(level.name);
         break;
     }
-    case _gui_selected_item_difficulty: {
+    case _gui_selection_type_difficulty: {
         c_static_wchar_string<1024> title_string;
         c_static_wchar_string<1024> description;
         if (c_gui_difficulty_selected_item::find_title_and_description(
@@ -177,13 +177,13 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long b
             string.set(title_string.m_string);
         break;
     }
-    case _gui_selected_item_game_variant: {
+    case _gui_selection_type_game_variant: {
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
         if (game_variant != 0)
             string.set(game_variant->get_name());
         break;
     }
-    case _gui_selected_item_hopper: {
+    case _gui_selection_type_hopper: {
         unsigned short hopper = network_squad_session_get_hopper();
         if (hopper != 0xffff && ::user_interface_matchmaking_get_hopper_information(hopper, &hopper_information))
             string.set(reinterpret_cast<const wchar_t *>(hopper_information.name));
@@ -193,7 +193,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long b
         c_static_wchar_string<1024> advertisement_string;
         int string_id;
         switch (user_interface_networking_get_session_advertisement()) {
-        case _network_advertise_xbox_live_open: string_id = _pregame_lobby_string_network_mode_xbox_live_advertise_anyone; break;
+        case _network_advertise_xbox_live_public: string_id = _pregame_lobby_string_network_mode_xbox_live_advertise_anyone; break;
         case _network_advertise_xbox_live_friends_only: string_id = _pregame_lobby_string_network_mode_xbox_live_advertise_friends; break;
         case _network_advertise_xbox_live_invite_only: string_id = _pregame_lobby_string_network_mode_xbox_live_advertise_invite_only; break;
         case _network_advertise_system_link: string_id = _pregame_lobby_string_network_mode_system_link_advertise; break;
@@ -205,7 +205,7 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long b
             string.set(advertisement_string.get_string());
         break;
     }
-    case _gui_selected_item_film: {
+    case _gui_selection_type_film: {
         s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
         if (film != 0 && film->category != 0 && film->category != 6)
             string.set(film->film_name);
@@ -226,13 +226,13 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
     s_hopper_information hopper_information;
     if (m_selected_from_recent_list[selection_type] == 0) {
         switch (selection_type) {
-        case _gui_selected_item_map: {
+        case _gui_selection_type_map: {
             e_campaign_id campaign;
             e_map_id map;
             if (network_life_cycle_session_get_map(&campaign, &map)) result = map;
             break;
         }
-        case _gui_selected_item_film:
+        case _gui_selection_type_film:
             break;
         case _gui_selection_type_level: {
             e_map_id map;
@@ -240,15 +240,15 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
             if (network_life_cycle_session_get_map(&campaign, &map)) result = campaign;
             break;
         }
-        case _gui_selected_item_difficulty:
+        case _gui_selection_type_difficulty:
             result = user_interface_game_settings_get_campaign_difficulty();
             break;
-        case _gui_selected_item_game_variant: {
+        case _gui_selection_type_game_variant: {
             const c_game_variant *variant = user_interface_game_settings_get_game_variant();
             if (variant != 0) result = variant->get_game_engine_index();
             break;
         }
-        case _gui_selected_item_hopper: {
+        case _gui_selection_type_hopper: {
             unsigned short hopper;
             result = -1;
             hopper = network_squad_session_get_hopper();
@@ -261,7 +261,7 @@ long c_gui_pregame_setup_manager::get_selected_item_category_id(e_gui_selected_i
         case _gui_selection_type_network_mode: {
             e_gui_network_session_advertisement_mode mode = user_interface_networking_get_session_advertisement();
             switch ((unsigned int)mode) {
-            case _network_advertise_xbox_live_open:
+            case _network_advertise_xbox_live_public:
             case _network_advertise_xbox_live_friends_only:
             case _network_advertise_xbox_live_invite_only: result = 0; break;
             case _network_advertise_system_link: result = 1; break;
@@ -299,7 +299,7 @@ void c_gui_pregame_setup_manager::change_advertisement_mode(e_gui_network_sessio
     if (source_screen_index_to_dispose != -1) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(source_screen_index_to_dispose);
         if (screen) {
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
     }
 }
@@ -374,7 +374,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         return;
     request.game_mode = storage->game_mode;
     switch (request.game_mode) {
-    case _gui_game_mode_campaign: {
+    case _gui_game_setup_mode_campaign: {
         s_gui_game_setup_storage::s_campaign_settings *campaign = &storage->campaign();
         long campaign_id = 1;
         long map_id = 0xbbd;
@@ -496,7 +496,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         network_squad_session_set_campaign_insertion_point(insertion_point);
         break;
     }
-    case _gui_game_mode_multiplayer: {
+    case _gui_game_setup_mode_multiplayer: {
         s_gui_game_setup_storage::s_multiplayer_settings *multiplayer = &storage->multiplayer();
         bool valid = true;
         valid = valid && multiplayer->valid;
@@ -507,10 +507,10 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             valid = valid && (multiplayer->map_variant_settings.only_local.location == -1 || (multiplayer->map_variant_settings.only_local.location >= 0 && multiplayer->map_variant_settings.only_local.location < 3));
         valid = valid && map_variant_is_valid((const s_map_variant_validation *)&multiplayer->map_variant_settings.map_variant);
         if (!valid) {
-            if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_slayer) > 0)
-                game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &request.multiplayer().game_variant_settings.variant);
+            if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_type_slayer) > 0)
+                game_engine_tag_defined_variant_get_built_in_variant(_game_engine_type_slayer, 0, &request.multiplayer().game_variant_settings.variant);
             else
-                build_default_game_variant(&request.multiplayer().game_variant_settings.variant, _game_engine_slayer);
+                build_default_game_variant(&request.multiplayer().game_variant_settings.variant, _game_engine_type_slayer);
             memset(&request.multiplayer().game_variant_settings.only_local, 0, sizeof(s_gui_game_setup_storage::s_only_local));
             request.multiplayer().game_variant_settings.only_local.valid = true;
             request.multiplayer().game_variant_settings.only_local.location = _gui_stored_item_location_built_in;
@@ -519,7 +519,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             request.multiplayer().map_variant_settings.map_variant.create_default((e_map_id)map);
             memset(&request.multiplayer().map_variant_settings.only_local, 0, sizeof(s_gui_game_setup_storage::s_only_local));
             request.multiplayer().map_variant_settings.only_local.valid = true;
-            request.multiplayer().map_variant_settings.only_local.location = _gui_selected_item_location_none;
+            request.multiplayer().map_variant_settings.only_local.location = _gui_stored_item_location_none;
             request.multiplayer().valid = 1;
             global_preferences_update_last_game_setup(&request);
             multiplayer = &request.multiplayer();
@@ -529,10 +529,10 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             variant.m_game_engine_index = 0;
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
-            if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_slayer) > 0)
-                game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &variant);
+            if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_type_slayer) > 0)
+                game_engine_tag_defined_variant_get_built_in_variant(_game_engine_type_slayer, 0, &variant);
             else
-                build_default_game_variant(&variant, _game_engine_slayer);
+                build_default_game_variant(&variant, _game_engine_type_slayer);
             user_interface_squad_set_game_variant(&variant);
         }
         if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&multiplayer->map_variant_settings.map_variant)) {
@@ -543,7 +543,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         }
         break;
     }
-    case _gui_game_mode_matchmaking: {
+    case _gui_game_setup_mode_matchmaking: {
         s_gui_game_setup_storage::s_matchmaking_settings *matchmaking = &storage->matchmaking();
         if (!matchmaking->valid) {
             request.matchmaking().valid = 1;
@@ -573,7 +573,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         user_interface_matchmaking_set_hopper((short)matchmaking->hopper_id);
         break;
     }
-    case _gui_game_mode_mapeditor: {
+    case _gui_game_setup_mode_mapeditor: {
         s_gui_game_setup_storage::s_mapeditor_settings *mapeditor = &storage->mapeditor();
         bool valid = true;
         valid = valid && mapeditor->valid;
@@ -585,7 +585,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             request.mapeditor().map_variant_settings.map_variant.create_default((e_map_id)map);
             memset(&request.mapeditor().map_variant_settings.only_local, 0, sizeof(s_gui_game_setup_storage::s_only_local));
             request.mapeditor().map_variant_settings.only_local.valid = true;
-            request.mapeditor().map_variant_settings.only_local.location = _gui_selected_item_location_none;
+            request.mapeditor().map_variant_settings.only_local.location = _gui_stored_item_location_none;
             request.mapeditor().valid = 1;
             global_preferences_update_last_game_setup(&request);
             mapeditor = &request.mapeditor();
@@ -600,17 +600,17 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             ((c_map_variant *)options_buffer.map_variant_space)->create_default((e_map_id)map);
             user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)options_buffer.map_variant_space);
         }
-        if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_sandbox) > 0) {
-            game_engine_tag_defined_variant_get_built_in_variant(_game_engine_sandbox, 0, &variant);
+        if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_type_sandbox) > 0) {
+            game_engine_tag_defined_variant_get_built_in_variant(_game_engine_type_sandbox, 0, &variant);
             user_interface_squad_set_game_variant(&variant);
         }
         else {
-            build_default_game_variant(&variant, _game_engine_sandbox);
+            build_default_game_variant(&variant, _game_engine_type_sandbox);
             user_interface_squad_set_game_variant(&variant);
         }
         break;
     }
-    case _gui_game_mode_theater: {
+    case _gui_game_setup_mode_theater: {
         memset(&request.theater().film_description, 0, sizeof(request.theater().film_description));
         request.theater().film_description.category = 0;
         request.theater().film_description.campaign_id = -1;
@@ -658,7 +658,7 @@ extern "C" bool parse_xml_lobby_theater_map(void *context, wchar_t *buffer, long
     {
         if (film->category != 0 && film->category != 6)
         {
-            result = c_gui_pregame_setup_manager::get_selected_item_title(buffer, buffer_length, _gui_selected_item_map);
+            result = c_gui_pregame_setup_manager::get_selected_item_title(buffer, buffer_length, _gui_selection_type_map);
         }
     }
     return result;
@@ -710,7 +710,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(
 {
     switch (game_mode)
     {
-    case _gui_game_mode_campaign:
+    case _gui_game_setup_mode_campaign:
     {
         s_gui_game_setup_storage::s_campaign_settings *campaign = &out_storage->campaign();
         network_life_cycle_session_get_map((e_campaign_id *)&campaign->campaign_id, (e_map_id *)&campaign->map_id);
@@ -718,7 +718,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(
         campaign->valid = 1;
         break;
     }
-    case _gui_game_mode_multiplayer:
+    case _gui_game_setup_mode_multiplayer:
     {
         s_gui_game_setup_storage::s_multiplayer_settings *multiplayer = &out_storage->multiplayer();
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
@@ -747,14 +747,14 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(
         multiplayer->valid = 1;
         break;
     }
-    case _gui_game_mode_matchmaking:
+    case _gui_game_setup_mode_matchmaking:
     {
         s_gui_game_setup_storage::s_matchmaking_settings *matchmaking = &out_storage->matchmaking();
         matchmaking->hopper_id = network_squad_session_get_hopper();
         matchmaking->valid = 1;
         break;
     }
-    case _gui_game_mode_mapeditor:
+    case _gui_game_setup_mode_mapeditor:
     {
         s_gui_game_setup_storage::s_mapeditor_settings *mapeditor = &out_storage->mapeditor();
         const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
@@ -773,7 +773,7 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(
         mapeditor->valid = 1;
         break;
     }
-    case _gui_game_mode_theater:
+    case _gui_game_setup_mode_theater:
     {
         s_gui_game_setup_storage::s_theater_settings *theater = &out_storage->theater();
         const s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
@@ -839,11 +839,11 @@ void c_gui_pregame_setup_manager::set_selected_item(
         }
         else
         {
-            user_interface_play_sound(_ui_sound_error, -1);
+            user_interface_play_sound(_ui_global_sound_effect_failure, -1);
         }
         break;
     }
-    case _gui_selected_item_difficulty:
+    case _gui_selection_type_difficulty:
         if (network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)((const c_gui_difficulty_selected_item *)selected_item)->m_difficulty))
         {
             setup.campaign() = last_setup->campaign;
@@ -853,13 +853,13 @@ void c_gui_pregame_setup_manager::set_selected_item(
         }
         else
         {
-            user_interface_play_sound(_ui_sound_error, -1);
+            user_interface_play_sound(_ui_global_sound_effect_failure, -1);
         }
         break;
-    case _gui_selected_item_map:
+    case _gui_selection_type_map:
     {
         s_gui_game_setup_storage::s_map_variant_settings *map_setup;
-        if (setup.game_mode == _gui_game_mode_multiplayer)
+        if (setup.game_mode == _gui_game_setup_mode_multiplayer)
         {
             memcpy(setup.multiplayer_storage, &last_setup->multiplayer, sizeof(setup.multiplayer_storage));
             map_setup = &setup.multiplayer().map_variant_settings;
@@ -895,7 +895,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             }
             else
             {
-                user_interface_play_sound(_ui_sound_error, -1);
+                user_interface_play_sound(_ui_global_sound_effect_failure, -1);
             }
             break;
         }
@@ -903,7 +903,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         source_screen_index_to_dispose = -1;
         break;
     }
-    case _gui_selected_item_game_variant:
+    case _gui_selection_type_game_variant:
     {
         c_game_variant game_variant;
         if (!((const c_gui_game_variant_selected_item *)selected_item)->get_game_variant(&game_variant))
@@ -926,7 +926,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 }
                 else
                 {
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 break;
             }
@@ -934,7 +934,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             source_screen_index_to_dispose = -1;
             break;
         }
-        user_interface_play_sound(_ui_sound_error, -1);
+        user_interface_play_sound(_ui_global_sound_effect_failure, -1);
         break;
     }
     case _gui_selection_type_network_mode:
@@ -942,14 +942,14 @@ void c_gui_pregame_setup_manager::set_selected_item(
         e_network_session_class session_class = network_squad_session_get_session_class();
         switch (((const c_gui_network_mode_selected_item *)selected_item)->m_choice)
         {
-        case _network_mode_choice_xbox_live_advertise_anyone:
+        case _network_mode_choice_xbox_live_advertise_public:
             if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
                 g_gui_error_manager.post_error(_string_id_switched_to_live_with_no_live_connection, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
-            change_advertisement_mode(_network_advertise_xbox_live_open, session_class, _network_session_class_xbox_live, source_screen_index_to_dispose);
+            change_advertisement_mode(_network_advertise_xbox_live_public, session_class, _network_session_class_xbox_live, source_screen_index_to_dispose);
             source_screen_index_to_dispose = -1;
             break;
         case _network_mode_choice_xbox_live_advertise_friends:
@@ -1004,7 +1004,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             if (memory)
             {
                 c_load_game_browser_screen_message *message = new (memory) c_load_game_browser_screen_message(_string_id_game_browser,
-                    controller_index, _console_window, _string_id_top_most, 0, _browser_type_default);
+                    controller_index, _console_window, _string_id_top_most, 0, _browse_system_link);
                 user_interface_messaging_post(message);
             }
             break;
@@ -1012,7 +1012,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         }
         break;
     }
-    case _gui_selected_item_hopper:
+    case _gui_selection_type_hopper:
         if (user_interface_matchmaking_set_hopper(((const c_gui_hopper_selected_item *)selected_item)->m_information.hopper_identifier))
         {
             setup_changed = true;
@@ -1023,10 +1023,10 @@ void c_gui_pregame_setup_manager::set_selected_item(
         }
         else
         {
-            user_interface_play_sound(_ui_sound_error, -1);
+            user_interface_play_sound(_ui_global_sound_effect_failure, -1);
         }
         break;
-    case _gui_selected_item_film:
+    case _gui_selection_type_film:
     {
         bool film_valid = true;
         setup.theater() = last_setup->theater;
@@ -1116,7 +1116,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(source_screen_index_to_dispose);
         if (screen)
         {
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
     }
 }

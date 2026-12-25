@@ -146,13 +146,13 @@ public:
 
     void encode(c_bitstream *packet) const;
     __forceinline bool get_integer_game_engine_setting(e_game_variant_parameter parameter, long *out_value) const {
-        return get_game_engine_setting(parameter, _text_value_pair_parameter_integer, out_value);
+        return get_game_engine_setting(parameter, _integer_value, out_value);
     }
     __forceinline bool get_string_id_game_engine_setting(e_game_variant_parameter parameter, long *out_value) const {
         return get_game_engine_setting(parameter, _text_value_pair_parameter_string_id, out_value);
     }
     __forceinline bool set_integer_game_engine_setting(e_game_variant_parameter parameter, long value) {
-        return set_game_engine_setting(parameter, _text_value_pair_parameter_integer, value);
+        return set_game_engine_setting(parameter, _integer_value, value);
     }
     __forceinline bool set_string_id_game_engine_setting(e_game_variant_parameter parameter, long value) {
         return set_game_engine_setting(parameter, _text_value_pair_parameter_string_id, value);

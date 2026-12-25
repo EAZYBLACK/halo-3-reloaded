@@ -3,23 +3,23 @@
 
 enum e_game_content_type
 {
-    _game_content_type_none = -1,
+    _game_content_type_unknown = -1,
     _game_content_type_savegame = 0,
-    _game_content_type_map = 1,
-    _game_content_type_personal = 2,
-    _game_content_type_ctf = 3,
-    _game_content_type_slayer = 4,
-    _game_content_type_oddball = 5,
-    _game_content_type_koth = 6,
-    _game_content_type_jugg = 7,
-    _game_content_type_terries = 8,
-    _game_content_type_assault = 9,
-    _game_content_type_vip = 10,
-    _game_content_type_zombiez = 11,
-    _game_content_type_film = 12,
-    _game_content_type_clip = 13,
-    _game_content_type_shot = 14,
-    k_game_content_type_count = 15
+    _game_content_map_variant = 1,
+    _game_content_personal_files = 2,
+    _game_content_game_variant_ctf = 3,
+    _game_content_game_variant_slayer = 4,
+    _game_content_game_variant_oddball = 5,
+    _game_content_game_variant_king = 6,
+    _game_content_game_variant_juggernaut = 7,
+    _game_content_game_variant_territories = 8,
+    _game_content_game_variant_assault = 9,
+    _game_content_game_variant_vip = 10,
+    _game_content_game_variant_infection = 11,
+    _game_content_saved_film = 12,
+    _game_content_saved_film_clip = 13,
+    _game_content_saved_screen_shot = 14,
+    k_number_of_game_content_types = 15
 };
 
 enum e_saved_game_file_type;

@@ -422,7 +422,7 @@ void network_join_update()
             flags.set(_session_creation_master_bit, squad);
             flags.set(_session_creation_uses_presence_bit, squad);
             flags.set(_session_creation_uses_arbitration_bit, group);
-            flags.set(_session_creation_flag_matchmaking, group);
+            flags.set(_session_creation_uses_matchmaking_bit, group);
             destination_session->create_host_session(flags, _network_session_class_xbox_live, _transport_platform_xenon,
               &source_session->m_session_membership, contexts, 2);
             data->timeout_start_time = network_join_time_get();
@@ -433,7 +433,7 @@ void network_join_update()
             flags.set(_session_creation_master_bit, squad);
             flags.set(_session_creation_uses_presence_bit, squad);
             flags.set(_session_creation_uses_arbitration_bit, group);
-            flags.set(_session_creation_flag_matchmaking, group);
+            flags.set(_session_creation_uses_matchmaking_bit, group);
             destination_session->join_remote_session(flags, active_join_data->session_class,
               (e_transport_platform)active_join_data->platform, &active_join_data->session_id,
               &active_join_data->session_key, &active_join_data->host_secure_address, active_join_data->join_nonce,
@@ -458,7 +458,7 @@ void network_join_update()
           } else if (data->timeout_start_time && network_join_time_since(data->timeout_start_time) > g_network_configuration.network_session_migration_wait_timeout_msec) {
             data->timeout_start_time = 0;
             new_join_result = network_join_map_refuse_reason_to_join_result(false,
-                (const c_network_session *)source_session, _network_join_refuse_reason_aborted);
+                (const c_network_session *)source_session, _network_join_refuse_reason_abort_successful);
             new_join_state = 5;
           } else if (destination_session->ready_for_remote_peers_to_join()) {
             data->timeout_start_time = 0;
@@ -520,7 +520,7 @@ void network_join_update()
             g_squad_creation_contexts[0].value = game_mode;
             g_squad_creation_contexts[1].value = game_type;
             flags.set(_session_creation_uses_arbitration_bit, true);
-            flags.set(_session_creation_flag_matchmaking, true);
+            flags.set(_session_creation_uses_matchmaking_bit, true);
           }
           network_join_session_disconnect(destination_session);
           destination_session->connect_peer_to_remote_session(flags, active_join_data->session_class,
@@ -781,7 +781,7 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
   case 6:
   case 8:
   case _network_join_refuse_reason_address_invalid:
-  case _network_join_refuse_reason_address_failed:
+  case _network_join_refuse_reason_address_decode_failed:
   case _network_join_refuse_reason_too_many_observers:
   case _network_join_refuse_reason_wrong_payload_type:
   case _network_join_refuse_reason_no_reservation:
@@ -793,7 +793,7 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
   break;
   // match: 0x41dab0: unreachable hint omits dead branch check
   default: __assume(0);
-  case _network_join_refuse_reason_could_not_connect:
+  case _network_join_refuse_reason_unable_to_connect:
     if (!joining_group && s && s->m_session_membership.m_shared_network_membership.peer_count != 1) {
       const c_network_session_membership *members = &s->m_session_membership;
       long nat_type = _online_nat_type_open;
@@ -818,13 +818,13 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
     break;
   case _network_join_refuse_reason_none:
   case _network_join_refuse_reason_join_timed_out:
-  case _network_join_refuse_reason_session_booted:
-  case _network_join_refuse_reason_aborted:
+  case _network_join_refuse_reason_session_boot:
+  case _network_join_refuse_reason_abort_successful:
   case _network_join_refuse_reason_abort_ignored:
-  case _network_join_refuse_reason_host_time_out: result = 7; break;
+  case _network_join_refuse_reason_host_timed_out: result = 7; break;
   case _network_join_refuse_reason_peer_version_too_low: result = 8; break;
   case _network_join_refuse_reason_host_version_too_low: result = 9; break;
-  case 4: case _network_join_refuse_reason_session_disbanded: case _network_join_refuse_reason_rejected_by_host: result = 3; break;
+  case 4: case _network_join_refuse_reason_session_disbanded: case _network_join_refuse_reason_rejected: result = 3; break;
   case 5: result = 5; break;
   case _network_join_refuse_reason_session_full: result = 4; break;
   case _network_join_refuse_reason_in_matchmaking: result = 6; break;
@@ -878,7 +878,7 @@ void network_join_queue_update(void)
     s_networking_join_queue_entry *entry = &join_data->join_queue[queue_index];
     if (network_join_time_since(entry->time_inserted_into_the_queue) > g_network_configuration.join_time_to_hold_in_join_queue_msec) {
       if (session)
-        session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_host_time_out);
+        session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_host_timed_out);
       network_join_remove_join_from_queue_internal(entry);
     } else if (entry->time_client_was_last_notified != -1
         && network_join_time_since(entry->time_client_was_last_notified) <= g_network_configuration.join_notify_client_join_in_queue_interval_msec) {
@@ -902,7 +902,7 @@ static __forceinline void network_join_acknowledge_join_request(c_network_sessio
   managed_session_get_id(session->m_managed_session_index, &refuse.session_id);
   refuse.join_refuse_reason = (e_network_join_refuse_reason)refuse_reason;
   c_network_message_gateway *gateway = session->m_message_gateway;
-  gateway->send_message_directed(incoming_address, _network_message_type_join_refuse, sizeof(refuse), &refuse);
+  gateway->send_message_directed(incoming_address, _network_message_join_refuse, sizeof(refuse), &refuse);
 }
 static __forceinline bool network_join_get_matchmaking_gather_party_properties(s_matchmaking_gather_party_properties *properties)
 {
@@ -990,7 +990,7 @@ void network_join_add_join_to_queue(c_network_session *session, const transport_
             oldest_time = queued->time_inserted_into_the_queue;
           }
         }
-        network_join_acknowledge_join_request(session, &entry_to_delete->address, _network_join_refuse_reason_rejected_by_host);
+        network_join_acknowledge_join_request(session, &entry_to_delete->address, _network_join_refuse_reason_rejected);
         network_join_remove_join_from_queue_internal(entry_to_delete);
       }
     }
@@ -1065,7 +1065,7 @@ void network_join_flush_our_join_from_join_queue(const s_transport_secure_addres
         for (long peer_index = 0; peer_index < entry->joining_peer_count; peer_index++) {
           if (transport_secure_address_compare(&entry->joining_peers[peer_index].address, host_we_are_joining)) {
             if (our_join_nonce > entry->join_nonce) {
-              session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_session_booted);
+              session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_session_boot);
               network_join_remove_join_from_queue_internal(entry);
             }
             return;

@@ -102,7 +102,7 @@ static __forceinline bool gui_screen_game_options_can_edit();
 static bool show_bot_count(long category)
 {
     return custom_game_bots::root(category) &&
-        network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_mode_multiplayer &&
+        network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_setup_mode_multiplayer &&
         gui_screen_game_options_can_edit();
 }
 
@@ -234,7 +234,7 @@ bool c_game_options_parameter_datasource::get_integer_value(long element_handle,
     if (value_name == _game_options_string_value)
     {
         const s_text_value_pair *pair = text_value_pair_try_and_get(element_handle);
-        if (pair && pair->type == _text_value_pair_parameter_integer)
+        if (pair && pair->type == _integer_value)
         {
             *value = pair->integer_value;
             result = true;
@@ -556,7 +556,7 @@ c_gui_screen_game_options::c_gui_screen_game_options(long name) :
     m_confirmation_action(-1),
     m_confirmation_result(0),
     m_variant_on_disk(),
-    m_asynchronous_operation_controller(_controller_none),
+    m_asynchronous_operation_controller(k_no_controller),
     m_keyboard_task(0),
     m_virtual_keyboard_results_buffer(),
     m_string_verify_task("..\\interface\\gui_screens\\game_options\\gui_screen_game_options.cpp" /* __FILE__ */, 0x190),
@@ -760,7 +760,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     if (m_keyboard_task == NULL)
         m_keyboard_task = c_virtual_keyboard_task::get_instance(
             "..\\interface\\gui_screens\\game_options\\gui_screen_game_options.cpp" /* __FILE__ */, 0x88e,
-            _controller_none, 0, 0, 0, 0x100, 0);
+            k_no_controller, 0, 0, 0, 0x100, 0);
     if (m_keyboard_task == NULL)
         return;
     short task_state = (short)m_keyboard_task->get_task_state();
@@ -917,18 +917,18 @@ bool gui_screen_game_options_allow_user_to_transition(c_gui_screen_widget *scree
     bool result = true;
     c_gui_widget *focused_widget = screen->get_focused_widget();
     e_animation_state transition_states[12];
-    transition_states[0] = _animation_state_transition_from_screen;
-    transition_states[1] = _animation_state_transition_to_screen;
-    transition_states[2] = _animation_state_transition_back_from_screen;
-    transition_states[3] = _animation_state_transition_back_to_screen;
-    transition_states[4] = _animation_state_cycle_in_previous_screen;
-    transition_states[5] = _animation_state_cycle_in_next_screen;
-    transition_states[6] = _animation_state_cycle_out_previous_screen;
-    transition_states[7] = _animation_state_cycle_out_next_screen;
-    transition_states[8] = _animation_state_custom_transition_in0;
-    transition_states[9] = _animation_state_custom_transition_out0;
-    transition_states[10] = _animation_state_custom_transition_in1;
-    transition_states[11] = _animation_state_custom_transition_out1;
+    transition_states[0] = _transition_from_screen;
+    transition_states[1] = _transition_to_screen;
+    transition_states[2] = _transition_back_from_screen;
+    transition_states[3] = _transition_back_to_screen;
+    transition_states[4] = _cycle_in_previous_screen;
+    transition_states[5] = _cycle_in_next_screen;
+    transition_states[6] = _cycle_out_previous_screen;
+    transition_states[7] = _cycle_out_next_screen;
+    transition_states[8] = _custom_screen_transition_in0;
+    transition_states[9] = _custom_screen_transition_out0;
+    transition_states[10] = _custom_screen_transition_in1;
+    transition_states[11] = _custom_screen_transition_out1;
     if (focused_widget != NULL)
     {
         c_gui_widget *child = gui_widget_get_first_child_widget_by_type(focused_widget, 0);
@@ -1350,13 +1350,13 @@ void c_gui_screen_game_options::update(unsigned long current_milliseconds)
     {
     case 0:
     {
-        c_gui_screen_widget *progress = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, _string_id_in_progress);
+        c_gui_screen_widget *progress = (c_gui_screen_widget *)get_child_widget(_gui_screen, _string_id_in_progress);
         if (progress != 0)
         {
             bool busy = progress->transitioning_out();
             if (!busy && (unsigned long)(gui_screen_game_options_clock_now() - m_progress_dialog_start_time_milliseconds) >= 0xbb8)
             {
-                progress->transition_out_with_transition_type(0, _screen_transition_normal);
+                progress->transition_out_with_transition_type(0, _screen_transition_type_normal);
                 m_progress_dialog_start_time_milliseconds = 0;
             }
         }
@@ -1761,7 +1761,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                             if (((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)list_item_widget))
                                     ->invoke_submenu(_game_options_string_spinner, definition->item_count, false))
                             {
-                                c_gui_list_widget *submenu = (c_gui_list_widget *)list_item_widget->get_child_widget(_gui_list_widget, _game_options_string_spinner);
+                                c_gui_list_widget *submenu = (c_gui_list_widget *)list_item_widget->get_child_widget(_gui_list, _game_options_string_spinner);
                                 if (submenu)
                                 {
                                     const s_text_value_pair_definition *pair_definition = 0;
@@ -1809,7 +1809,7 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
                 e_text_value_pair_parameter_type type = c_game_variant::get_expected_game_engine_setting_parameter_type((e_game_variant_parameter)parameter);
                 switch (type)
                 {
-                case _text_value_pair_parameter_integer:
+                case _integer_value:
                 {
                     long integer_value;
                     if (datasource->get_integer_value(handle, _game_options_string_value, &integer_value)
@@ -1854,7 +1854,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
     {
         if (!m_keyboard_task->busy())
         {
-            if (m_keyboard_task->get_task_state() == _overlapped_task_state_success)
+            if (m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
             {
                 c_content_catalogue *catalogue = gui_screen_game_options_get_catalogue(m_keyboard_task->get_controller_index());
                 ((c_static_wchar_string<256> *)variant_name)->set(m_keyboard_task->get_keyboard_results());
@@ -1890,7 +1890,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 finished = true;
             }
             m_keyboard_task->reset();
-            m_keyboard_task->set_controller_index(_controller_none);
+            m_keyboard_task->set_controller_index(k_no_controller);
             m_keyboard_task = 0;
         }
     }
@@ -2043,7 +2043,7 @@ void c_gui_screen_game_options::update_rename_operation()
     {
         if (!m_keyboard_task->busy())
         {
-            if (m_keyboard_task->get_task_state() == _overlapped_task_state_success)
+            if (m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
             {
                 ustrnzcpy_inline((wchar_t *)m_virtual_keyboard_results_buffer, m_keyboard_task->get_keyboard_results(), 256);
                 finished = start_create_game_variant((const wchar_t *)m_virtual_keyboard_results_buffer);
@@ -2053,7 +2053,7 @@ void c_gui_screen_game_options::update_rename_operation()
                 finished = true;
             }
             m_keyboard_task->reset();
-            m_keyboard_task->set_controller_index(_controller_none);
+            m_keyboard_task->set_controller_index(k_no_controller);
             m_keyboard_task = 0;
         }
     }

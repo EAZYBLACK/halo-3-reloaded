@@ -707,9 +707,9 @@ extern "C" long font_package_get(long package_index, unsigned long flags, long r
 // @rdata 0x82039a68..0x82039a8c
 static const long k_font_character_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _2byte, _2byte, _2byte, _2byte, _2byte, _2byte,
+    _end_bs_array
 };
 // @rdata-end
 
@@ -727,15 +727,15 @@ font_cache_swap_definition k_font_cache_metrics_swap_definition =
 // (its metrics row is k_font_cache_metrics_swap_definition's value).
 static const long k_font_cache_page_header_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _2byte, _2byte, _2byte, _2byte,
+    _end_bs_array
 };
 static const long k_font_cache_page_entry_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte, _byte_swap_2byte, _byte_swap_2byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _4byte, _2byte, _2byte,
+    _end_bs_array
 };
 static s_font_cache_swap_storage g_font_cache_swap_storage =
 {
@@ -753,15 +753,15 @@ static __forceinline s_font_cache_swap_storage *font_cache_get_swap_storage()
 #if !defined(_XBOX) || defined(__clang__)
     static const int k_font_cache_page_swap_codes[] =
     {
-        _byte_swap_array_start, 1,
-            _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte,
-        _byte_swap_array_end
+        _begin_bs_array, 1,
+            _2byte, _2byte, _2byte, _2byte,
+        _end_bs_array
     };
     static const int k_font_cache_page_entry_swap_codes[] =
     {
-        _byte_swap_array_start, 1,
-            _byte_swap_4byte, _byte_swap_2byte, _byte_swap_2byte,
-        _byte_swap_array_end
+        _begin_bs_array, 1,
+            _4byte, _2byte, _2byte,
+        _end_bs_array
     };
     static s_font_cache_swap_storage storage =
     {

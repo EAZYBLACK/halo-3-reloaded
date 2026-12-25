@@ -35,7 +35,7 @@ struct test_vector_data
 
 struct test_sphere_data
 {
-    c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> flags;
+    c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flags_count> flags;
     const collision_bsp *bsp;
     short breakable_surface_set_count;
     const s_breakable_surface_set *breakable_surface_sets;
@@ -89,7 +89,7 @@ static __forceinline void collision_bsp_test_sphere_result_add(long *count, long
 
 // @address 0x2c7e08 ?collision_bsp_test_sphere@@YA_NPBUcollision_bsp@@V?$c_flags@W4e_collision_bsp_test_sphere_flag@@K$02@@JPBUs_breakable_surface_set@@PBTreal_point3d@@MPAUcollision_bsp_test_sphere_result@@@Z
 bool collision_bsp_test_sphere(const collision_bsp *bsp,
-    c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> flags,
+    c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flags_count> flags,
     long breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_sets, const real_point3d *center, float radius,
     collision_bsp_test_sphere_result *result)
 {
@@ -149,7 +149,7 @@ void bsp3d_test_sphere_recursive(test_sphere_data *data, long child_index)
     {
         long leaf_index = child_index & 0x7fffff;
         const collision_leaf *leaf = &((const collision_leaf *)bsp->leaves.address)[leaf_index];
-        if (data->flags.test(_collision_bsp_test_sphere_leaves_bit) && data->result->leaf_count < 256)
+        if (data->flags.test(_collision_bsp_test_sphere_test_leaves_bit) && data->result->leaf_count < 256)
         {
             data->result->leaf_indices[data->result->leaf_count] = leaf_index;
             data->result->leaf_count++;

@@ -107,8 +107,8 @@ static const char *global_character_physics_override_names[3] = { // 0x82744494,
 };
 #endif
 
-// The script-enum table: one entry per hs type from _hs_type_game_difficulty (50) through
-// _hs_type_character_physics (64). Counts and identifier-array addresses are the shipped bytes.
+// The script-enum table: one entry per hs type from _hs_type_enum_game_difficulty (50) through
+// _hs_type_enum_character_physics_override (64). Counts and identifier-array addresses are the shipped bytes.
 // @rdata 0x82034978..0x820349f4
 // @address 0x34978 ?hs_enum_table@@3QBUhs_enum_definition@@B
 const hs_enum_definition hs_enum_table[] = {
@@ -1777,7 +1777,7 @@ static hs_global_external s_hs_global_external_records[1261] = {
     { _hs_type_boolean, 0 }, // halt_on_stack_overflow
     { _hs_type_boolean, 0 }, // disable_progress_screen
     { _hs_type_boolean, 0 }, // render_thread_enable
-    { _hs_type_character_physics, 0 }, // character_force_physics
+    { _hs_type_enum_character_physics_override, 0 }, // character_force_physics
     { _hs_type_boolean, 0 }, // enable_new_ik_method
     { _hs_type_real, 0 }, // animation_throttle_dampening_scale
     { _hs_type_real, 0 }, // animation_blend_change_scale

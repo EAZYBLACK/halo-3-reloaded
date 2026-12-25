@@ -82,7 +82,7 @@ void c_game_engine_king_variant::set(const c_game_engine_king_variant *variant)
 
 void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition *definition)
 {
-    game_engine_base_variant_set(this, &definition->base, _game_engine_king);
+    game_engine_base_variant_set(this, &definition->base, _game_engine_type_king);
     long team_scoring = definition->team_scoring;
     if ((unsigned long)team_scoring <= 3)
         m_team_scoring_method = (short)team_scoring;

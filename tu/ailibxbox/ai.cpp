@@ -895,7 +895,7 @@ extern "C" void ai_handle_equipment_release(long object_index, long creator_obje
         vehicle_definition *definition =
             (vehicle_definition *)tag_get(0, unit->object.definition_index);
         if ((bool)(_rotl(definition->flags, 19) & 1)) {
-            unit->unit.team = _game_team_default;
+            unit->unit.team = _campaign_team_default;
             if (game_globals->options.game_mode == 1) {
                 long character_index = ((unit_definition *)definition)->automatic_spawn_character.index;
                 if (character_index != -1) {
@@ -1698,7 +1698,7 @@ bool ai_adjust_damage(long owner_object_index, long damaged_object_index, s_dama
                     biped_datum *damaged_unit = (biped_datum *)header->datum;
                     if (game_globals->options.game_mode == 1 && damaged_unit->unit.player_index != -1 &&
                         ai_damage_mission_critical(actor->unit_index) &&
-                        ::game_team_is_traitor((e_game_team)actor->team_index, _game_team_player)) {
+                        ::game_team_is_traitor((e_game_team)actor->team_index, _campaign_team_player)) {
                         damage_data->flags |= 4;
                         adjusted = true;
                         break;
@@ -2022,7 +2022,7 @@ static __forceinline void ai_actor_handle_projectile_attach(long actor_index, lo
         actor_dialogue_event(actor_index, 87, projectile_index, 0);
     }
     if (definition->targeting_flags_upper & 1)
-        stimulus_register(actor_index, _behavior_stimulus_stuck_with_grenade, 30, 3);
+        stimulus_register(actor_index, _stimulus_stuck_with_grenade, 30, 3);
 }
 
 // @address 0x513f18 ?ai_handle_projectile_attach@@YAXJJ@Z

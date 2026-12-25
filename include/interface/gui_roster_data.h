@@ -43,11 +43,11 @@ public:
     enum e_player_row_type { _player_row_player, _player_row_joinable_controller = 3 };
     enum e_voice_talking_state
     {
-        _voice_not_talking,
+        _voice_state_none,
         _voice_state_has_voice,
-        _voice_talking,
-        _voice_private_chat,
-        _voice_muted
+        _voice_state_talking,
+        _voice_state_away_in_private_chat,
+        _voice_state_muted
     };
     static e_voice_talking_state get_voice_for_player(e_controller_index driving_controller_index, long session_player_index);
     struct s_player_row {
@@ -69,7 +69,7 @@ public:
         bool is_leader;
         bool show_teams;
         long special_status;
-        // TU2 (12070): set when the squad's UI game mode is matchmaking (_gui_game_mode_matchmaking). Read back as the
+        // TU2 (12070): set when the squad's UI game mode is matchmaking (_gui_game_setup_mode_matchmaking). Read back as the
         // "matchmaking" column (0x10073), and picks which of the player's two ranks the rank column shows.
         bool in_matchmaking;
         long party_skill;

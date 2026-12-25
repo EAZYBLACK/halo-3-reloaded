@@ -140,7 +140,7 @@ bool parse_xml_search_preference_description(void *context, wchar_t *buffer, lon
 void c_gui_screen_matchmaking_advanced_options::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference);
     c_gui_data *data = list != 0 ? list->get_data() : 0;
     update_choices();
     if (list != 0 && data != 0) {
@@ -164,11 +164,11 @@ void c_gui_screen_matchmaking_advanced_options::dispose()
 void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_milliseconds)
 {
     bool enabled = ::network_life_cycle_squad_local_peer_is_leader();
-    c_gui_widget *widget = get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
+    c_gui_widget *widget = get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference);
     if (widget)
         widget->set_enabled(enabled);
     update_choices();
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference);
     c_gui_data *data = list ? list->get_data() : 0;
     long description = NONE;
     if (list && data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_description, &description))
@@ -218,13 +218,13 @@ bool c_gui_screen_matchmaking_advanced_options::handle_list_item_chosen(
     bool result = false;
     if (list_name == _matchmaking_advanced_options_string_search_preference) {
         if ((unsigned char)::network_life_cycle_squad_local_peer_is_leader() != 0) {
-            if (this->get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference) != 0) {
+            if (this->get_child_widget(_gui_list, _matchmaking_advanced_options_string_search_preference) != 0) {
                 long selection = -1;
                 if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_value, &selection)) {
                     if ((unsigned int)selection <= 3)
                         user_interface_matchmaking_squad_set_search_preference(selection);
                 }
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
         } else {
             g_gui_error_manager.post_error_with_custom_message(_string_id_party_leader_only, 0, 0, message->get_controller(), false, true);
@@ -244,7 +244,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
 {
     unsigned short hopper = network_squad_session_get_hopper();
     c_gui_custom_bitmap_widget *histogram = (c_gui_custom_bitmap_widget *)this->get_child_widget(
-        _gui_bitmap_widget, _matchmaking_advanced_options_string_statistics);
+        _gui_bitmap, _matchmaking_advanced_options_string_statistics);
     if (!histogram)
         return;
     if (m_current_hopper_id != 0xffff && m_current_hopper_id != hopper)
@@ -284,14 +284,14 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         {
             m_histogram_download_completed = false;
         }
-        set_child_visible(_gui_group_widget, _string_id_in_progress, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
+        set_child_visible(_gui_group, _string_id_in_progress, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
         long status = m_histogram_downloader.get_download_status();
-        set_child_visible(_gui_bitmap_widget, _string_id_failed, status == 3 || status == 4);
+        set_child_visible(_gui_bitmap, _string_id_failed, status == 3 || status == 4);
     }
     else
     {
-        set_child_visible(_gui_group_widget, _string_id_in_progress, false);
-        set_child_visible(_gui_bitmap_widget, _string_id_failed, false);
+        set_child_visible(_gui_group, _string_id_in_progress, false);
+        set_child_visible(_gui_bitmap, _string_id_failed, false);
     }
 }
 

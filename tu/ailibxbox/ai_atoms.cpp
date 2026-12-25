@@ -354,7 +354,7 @@ bool vehicle_atom_start(long actor_index, long object_index, cs_command *command
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             unit_seat_source seats[64];
             short count = (short)hs_get_unit_seats(command->ref_index, command->ref_index2, _vehicle_seat_desire_any,
-                _unit_seat_occupancy_empty, seats, 64);
+                _unit_seat_empty, seats, 64);
             for (short i = 0; i < count; ++i)
             {
                 unit_seat_source *seat = &seats[i];

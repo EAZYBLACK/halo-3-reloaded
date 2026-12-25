@@ -199,8 +199,8 @@ static __forceinline c_game_statborg *default_game_engine_get_statborg()
 void c_game_engine::recompute_team_score(e_game_team team_index, long player_adjustment, e_team_scoring_method scoring_method) const
 {
     c_game_statborg *statborg = default_game_engine_get_statborg();
-    long old_score = statborg->get_team_stat(team_index, _statborg_entry_score);
-    if (scoring_method == _team_scoring_method_none)
+    long old_score = statborg->get_team_stat(team_index, _statborg_entry_round_score);
+    if (scoring_method == _team_scoring_method_custom)
         return;
     long new_score;
     if (scoring_method == _team_scoring_method_sum) {
@@ -211,7 +211,7 @@ void c_game_engine::recompute_team_score(e_game_team team_index, long player_adj
         default_player_iterator_begin(&player_iterator);
         while (player_iterator.next()) {
             if (player_iterator.get_datum()->configuration.host.team_index == team_index) {
-                short player_score = statborg->get_player_stat(player_iterator.get_index(), _statborg_entry_score);
+                short player_score = statborg->get_player_stat(player_iterator.get_index(), _statborg_entry_round_score);
                 if (scoring_method == _team_scoring_method_minimum) {
                     if (new_score > player_score)
                         new_score = player_score;
@@ -225,7 +225,7 @@ void c_game_engine::recompute_team_score(e_game_team team_index, long player_adj
             return;
     }
     if (new_score != old_score) {
-        statborg->adjust_team_stat(team_index, _statborg_entry_score, (short)(new_score - old_score), 6);
+        statborg->adjust_team_stat(team_index, _statborg_entry_round_score, (short)(new_score - old_score), 6);
         current_game_variant()->get_active_variant()->custom_team_score_stats(team_index, old_score, new_score);
     }
 }
@@ -355,7 +355,7 @@ bool c_game_engine::should_draw_nav_point(long user_index, long target_player_in
         bool friendly = !team_is_enemy((e_game_team)viewing_player->configuration.host.team_index,
             (e_game_team)player->configuration.host.team_index);
         result = (friendly || player->unit_index != -1) &&
-            (player->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_everyone ||
+            (player->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_all ||
              friendly && player->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_allies);
     }
     return result;
@@ -400,7 +400,7 @@ e_game_team c_game_engine::get_defending_team_index() const
         if (defending_team == default_team_index_from_designator(_multiplayer_team_designator_defender)) {
             default_team_increment(defending_team);
             if (defending_team >= team_count)
-                defending_team = _game_team_default;
+                defending_team = _campaign_team_default;
         }
     }
     return defending_team;
@@ -678,7 +678,7 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
             game_grant_achievement_to_player(killer, 41);
     }
     if ((_rotl(flags, 28) & 1) != 0 && killer_player
-        && game_results_count_damage_statistic(killer_index, _game_results_damage_statistic_headshots, _game_results_damage_breakdown_type_all) >= 10)
+        && game_results_count_damage_statistic(killer_index, _game_results_damage_statistic_headshots, _game_results_damage_breakdown_type_any) >= 10)
         game_grant_achievement_to_player(killer, 46);
 }
 
@@ -1276,7 +1276,7 @@ void c_game_engine::player_hump(long player_index) const
 // @address 0x1d10f0 ?get_simulation_entity_type@c_game_engine@@UBA?AW4e_simulation_entity_type@@XZ
 e_simulation_entity_type c_game_engine::get_simulation_entity_type() const
 {
-    return _simulation_entity_type_none;
+    return k_simulation_entity_type_none;
 }
 
 // @address 0x233de8 ?promote_to_simulation_authority@c_game_engine@@UBAXXZ

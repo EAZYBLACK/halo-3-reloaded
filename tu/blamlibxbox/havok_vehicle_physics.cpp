@@ -311,7 +311,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
                     instance->friction_points[index].object_index = -1;
                     memcpy(&instance->friction_points[index], &instance->world_matrix, sizeof(real_matrix4x3));
                     instance->friction_points[index].marker_position = markers[0].matrix.position;
-                    instance->friction_points[index].emergency_braking = point_definition->m_flags.test(_friction_point_attached_to_e_brake_bit) && instance->is_e_braking;
+                    instance->friction_points[index].emergency_braking = point_definition->m_flags.test(_friciton_point_attached_to_e_brake_bit) && instance->is_e_braking;
                     instance->friction_points[index].current_radius = point_definition->radius;
                     if (point_definition->m_flags.test(_friction_point_can_be_destroyed_bit)
                         && point_definition->destroyed_runtime_region_index != -1

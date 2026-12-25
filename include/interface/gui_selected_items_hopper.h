@@ -52,8 +52,8 @@ class c_gui_hopper_selected_item : public c_gui_simple_selected_item
 public:
     c_gui_hopper_selected_item();
     __forceinline c_gui_hopper_selected_item(const wchar_t *name, const wchar_t *description, const s_hopper_information *hopper_information) :
-        c_gui_simple_selected_item(_gui_selected_item_hopper, name, description, c_gui_selected_item::_special_item_type_none,
-            _gui_selected_item_location_none, 0, 0)
+        c_gui_simple_selected_item(_gui_selection_type_hopper, name, description, c_gui_selected_item::_special_item_type_none,
+            _gui_stored_item_location_none, 0, 0)
     {
         m_information = *hopper_information;
     }

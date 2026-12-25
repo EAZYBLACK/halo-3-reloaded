@@ -250,7 +250,7 @@ void game_engine_build_initial_teams()
     }
     maximum_team_count = maximum_team_count > valid_team_count ? valid_team_count : maximum_team_count;
     if (initial_team_count > 0 && initial_team_count < maximum_team_count) {
-        for (e_game_team team_index = _game_team_default; team_index < 8; team_index = (e_game_team)(team_index + 1)) {
+        for (e_game_team team_index = _campaign_team_default; team_index < 8; team_index = (e_game_team)(team_index + 1)) {
             if ((initial_team_mask & (1 << team_index)) == 0) {
                 initial_team_mask |= 1 << team_index;
                 initial_team_count++;

@@ -132,9 +132,9 @@ static void director_map(int self, long now, const int *projected)
 static bool director_item(int team, const s_director_view &view, s_director_item &item, bool plan_sites = false)
 {
     auto *ge = game_engine_globals;
-    if (!ge || (ge->game_engine_index != _game_engine_assault && ge->game_engine_index != _game_engine_ctf))
+    if (!ge || (ge->game_engine_index != _game_engine_type_assault && ge->game_engine_index != _game_engine_type_ctf))
         return false;
-    bool bomb = ge->game_engine_index == _game_engine_assault;
+    bool bomb = ge->game_engine_index == _game_engine_type_assault;
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)team);
     if (des < 0 || des >= 8)
         return false;
@@ -188,7 +188,7 @@ static bool director_team_task(int p, s_bot_task &t)
     if (!live.plan.active || !job.order.role || job.unit != g_obj_players[p].unit) return false;
     if (!team_bind(job, live.defuse, live.escape, live.quarry_unit, t)) return false;
     if (job.order.role == _dir_return) t.radius = live.touch_radius;
-    if (t.kind == _bot_task_take && g_game.engine == _game_engine_ctf &&
+    if (t.kind == _bot_task_take && g_game.engine == _game_engine_type_ctf &&
         g_director.tick < g_brains[p].juggle_regrab_until && vec_dist_sq(g_obj_players[p].pos, t.pos) < 100.0f)
         t.weight = 3;
     return true;

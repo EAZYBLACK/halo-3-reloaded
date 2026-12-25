@@ -468,7 +468,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
     bool update_turn = false;
     bool movement_valid = true;
     bool last_step = false;
-    e_movement_result result = _movement_result_none;
+    e_movement_result result = _movement_ongoing;
     const real_vector2d *turn_direction = 0;
     float throttle_delta = 0.0f;
     if (iteration_index == 0)

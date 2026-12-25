@@ -48,7 +48,7 @@ long c_slayer_engine::get_type() const
 // @address 0x2fcd88 ?initialize_for_new_map@c_slayer_engine@@UBA_NXZ
 bool c_slayer_engine::initialize_for_new_map() const
 {
-    current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_slayer, (const void **)&slayer_variant);
+    current_game_variant()->get_active_variant()->can_be_cast_to(_game_engine_type_slayer, (const void **)&slayer_variant);
     return true;
 }
 
@@ -171,13 +171,13 @@ void c_slayer_engine::player_killed_player(long killing_player_index, long killi
             }
         }
         if (!friendly_fire && !suicide) {
-            if (special_kill_flags.test(_game_engine_kill_flag_melee) && !special_kill_flags.test(_game_engine_kill_flag_assassination)) killer_score += melee_points;
-            if (special_kill_flags.test(_game_engine_kill_flag_assassination)) killer_score += assassination_points;
-            if (special_kill_flags.test(_game_engine_kill_flag_splatter)) killer_score += splatter_points;
-            if (special_kill_flags.test(_game_engine_kill_flag_sticky)) killer_score += sticky_points;
-            if (special_kill_flags.test(_game_engine_kill_flag_headshot)) killer_score += headshot_points;
-            if (special_kill_flags.test(_game_engine_kill_flag_leader)) killer_score += leader_points;
-            if (special_kill_flags.test(_game_engine_kill_flag_team_elimination) || special_kill_flags.test(_game_engine_kill_flag_solo_elimination)) killer_score += elimination_points;
+            if (special_kill_flags.test(_game_engine_special_kill_melee_bit) && !special_kill_flags.test(_game_engine_special_kill_assassination_bit)) killer_score += melee_points;
+            if (special_kill_flags.test(_game_engine_special_kill_assassination_bit)) killer_score += assassination_points;
+            if (special_kill_flags.test(_game_engine_special_kill_collision_bit)) killer_score += splatter_points;
+            if (special_kill_flags.test(_game_engine_special_kill_sticky_grenade_bit)) killer_score += sticky_points;
+            if (special_kill_flags.test(_game_engine_special_kill_headshot_bit)) killer_score += headshot_points;
+            if (special_kill_flags.test(_game_engine_special_kill_leader_killed_bit)) killer_score += leader_points;
+            if (special_kill_flags.test(_game_engine_special_kill_team_elimination_bit) || special_kill_flags.test(_game_engine_special_kill_ffa_elimination_bit)) killer_score += elimination_points;
             if (consecutive_kill_count >= 5 && consecutive_kill_count % 5 == 0) killer_score += spree_points;
         }
         if (killer_score != 0) game_engine_adjust_player_score(killing_player_index, killer_score);

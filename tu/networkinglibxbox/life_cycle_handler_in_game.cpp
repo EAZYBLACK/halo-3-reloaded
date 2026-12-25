@@ -313,7 +313,7 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
 }
 // @address 0x3fa8d8 ?update_for_state_transition@c_life_cycle_state_handler_in_game@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_in_game::update_for_state_transition() {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *session = manager->get_active_squad_session();
     if (main_game_change_in_progress()) {
@@ -341,7 +341,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_in_game::update_fo
             }
 #endif
             manager->request_state_change(_life_cycle_state_end_game_write_stats, 0, 0);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
         }

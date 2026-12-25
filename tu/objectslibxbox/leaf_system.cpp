@@ -327,7 +327,7 @@ void leaf_system_sample_lighting(long leaf_system_index)
 // @address 0x381bf8 ?leaf_system_setup_shader@@YA_NJ@Z
 bool leaf_system_setup_shader(long leaf_system_index)
 {
-    bool result = c_rasterizer::set_explicit_shaders(55, _vertex_type_world, _transfer_vector_vertex_none, _entry_point_default);
+    bool result = c_rasterizer::set_explicit_shaders(55, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
     ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     struct { float x, y, z, w; } color;
@@ -763,7 +763,7 @@ static __forceinline void leaf_system_render_dynamic_mesh_inline(void *vertices,
     leaf_system_set_cull_mode(cull_mode);
     if (render_method_index != -1)
         valid = render_method_submit(render_method_index, (const c_render_method *)tag_get('rm  ', render_method_index), _vertex_type_world,
-            _transfer_vector_vertex_none, (e_entry_point)entry_point, 0);
+            _transfer_vertex_none, (e_entry_point)entry_point, 0);
     if (valid != 0)
         g_rasterizer_device->DrawPrimitiveUP(g_primitive_types[c_rasterizer_index_buffer::_primitive_type_triangle_list], triangle_count, vertices, 32);
     if (shader_extern_info != 0)

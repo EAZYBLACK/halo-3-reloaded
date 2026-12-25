@@ -31,7 +31,7 @@ enum e_friction_point_definition_flags
     _friction_point_powered_bit,
     _friction_point_front_turning_bit,
     _friction_point_rear_turning_bit,
-    _friction_point_attached_to_e_brake_bit,
+    _friciton_point_attached_to_e_brake_bit,
     _friction_point_can_be_destroyed_bit
 };
 

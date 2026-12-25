@@ -289,7 +289,7 @@ void c_simulation_game_statborg_entity_definition::write_update_description_to_s
 // @address 0x43dbd0 ?entity_type@c_simulation_game_statborg_entity_definition@@UAA?AW4e_simulation_entity_type@@XZ
 e_simulation_entity_type c_simulation_game_statborg_entity_definition::entity_type()
 {
-    return _simulation_entity_type_game_engine_statborg;
+    return _simulation_entity_type_game_statborg;
 }
 
 // @address 0x4425a0 ?state_data_size@c_simulation_game_statborg_entity_definition@@UAAJXZ

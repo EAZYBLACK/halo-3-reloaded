@@ -51,10 +51,10 @@ class c_gui_start_menu_hq_screenshots_options : public c_gui_screenshot_screen
 {
 public:
     __forceinline c_gui_start_menu_hq_screenshots_options(long name) :
-        c_gui_screenshot_screen(name), m_controller_index(_controller_index_none)
+        c_gui_screenshot_screen(name), m_controller_index(k_no_controller)
     {
         m_keyboard_task = c_virtual_keyboard_task::get_instance(
-            k_gui_start_menu_hq_screenshots_submenu_source_file, 33, _controller_index_none, 0, 0, 0, 256, 0);
+            k_gui_start_menu_hq_screenshots_submenu_source_file, 33, k_no_controller, 0, 0, 0, 256, 0);
         m_state = _hq_screenshots_options_state_none;
         m_screenshots_handler = 0;
         m_screenshot_index = NONE;

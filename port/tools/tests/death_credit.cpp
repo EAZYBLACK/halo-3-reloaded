@@ -159,13 +159,13 @@ void notices() {
     assert(seen.message==0 && !roster[0].respawn_penalty && !seen.notice_flags);
     reset(); finish(1); expect(1);
     assert(seen.message==43 && seen.event_cause==handle(1) && seen.time_messages[41]==1);
-    assert(seen.notice_flags==(1<<_game_engine_kill_flag_headshot) && seen.spree==1);
+    assert(seen.notice_flags==(1<<_game_engine_special_kill_headshot_bit) && seen.spree==1);
     reset(); finish(1,100,false,(3<<2)|2); expect(1);
     assert(seen.message==44 && seen.notice_flags==3 && seen.time_messages[42]==1);
     reset(); finish(1,100,false,(27<<2)|2); expect(1);
-    assert(seen.message==42 && seen.notice_flags==(1<<_game_engine_kill_flag_sticky));
+    assert(seen.message==42 && seen.notice_flags==(1<<_game_engine_special_kill_sticky_grenade_bit));
     reset(); finish(1,100,false,2<<2); expect(1);
-    assert(seen.message==36 && seen.notice_flags==(1<<_game_engine_kill_flag_splatter));
+    assert(seen.message==36 && seen.notice_flags==(1<<_game_engine_special_kill_collision_bit));
     reset(); override_message_id=77; finish(1); expect(1); assert(seen.message==77);
     for (int rate:{30,60}) {
         // PC delay. A missing current unit alone does not grant this message.

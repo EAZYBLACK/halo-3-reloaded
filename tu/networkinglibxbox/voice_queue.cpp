@@ -66,7 +66,7 @@ static __forceinline long voice_get_repeater_peer_index()
 static __forceinline long voice_queue_packet_size_by_data_type(e_voice_data_type type)
 {
     switch (type) {
-    case _voice_data_chat:
+    case _voice_data_type_default:
         return 10;
     }
     return 0;
@@ -113,7 +113,7 @@ long c_player_voice_queue::encode_player_voice_stream(s_player_voice_stream_head
             for (long i = 0; i < packet_count; i++) {
                 s_voice_queue_packet *packet = &packets[i];
                 if (packet->pending & (1 << peer)) {
-                    e_voice_data_type type = _voice_data_chat;
+                    e_voice_data_type type = _voice_data_type_default;
                     long packet_size = voice_queue_packet_size_by_data_type(type);
                     long required_size = 0;
                     if (full)
@@ -319,7 +319,7 @@ long c_player_voice_queue::decode_player_voice_stream(const s_player_voice_strea
             if (destination_peer_mask == 0)
                 return -1;
             const void *voice_data = packet_data + 3;
-            e_voice_data_type data_type = _voice_data_chat;
+            e_voice_data_type data_type = _voice_data_type_default;
             long voice_data_size = voice_queue_packet_size_by_data_type(data_type);
             voice_packet_size = voice_data_size + 3;
             if (destination_peer_mask & (1 << local_peer_index)) {
@@ -340,7 +340,7 @@ long c_player_voice_queue::decode_player_voice_stream(const s_player_voice_strea
             }
         } else {
             const void *voice_data = packet_data + 1;
-            e_voice_data_type data_type = _voice_data_chat;
+            e_voice_data_type data_type = _voice_data_type_default;
             long voice_data_size = voice_queue_packet_size_by_data_type(data_type);
             voice_packet_size = voice_data_size + 1;
             if (voice_queue_player_has_voice(player_index)) {

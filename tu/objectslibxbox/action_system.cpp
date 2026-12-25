@@ -276,7 +276,7 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
         action_submit(unit_index,
             weapon_slot ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
         break;
-    case _unit_message_overheat_exit:
+    case _unit_message_weapon_overheated_exit:
         action_submit(unit_index,
             weapon_slot ? _action_secondary_weapon_overheat_exit : _action_primary_weapon_overheat_exit);
         break;

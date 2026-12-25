@@ -9,14 +9,14 @@ struct s_global_material_definition;
 class c_global_material_type {
 public:
     // March 82b6cca8: base type 0 is invalid; base type 1 is the default material.
-    enum e_base_types { _invalid, _default };
+    enum e_base_types { _invalid, _base_type_default };
     __forceinline c_global_material_type() : m_index(-1) {}
     c_global_material_type(long material_name);
     c_global_material_type(const s_game_globals *, long material_name);
     __forceinline c_global_material_type(e_base_types global_material_name) {
         switch (global_material_name) {
         case _invalid: m_index = -1; break;
-        case _default: m_index = 0; break;
+        case _base_type_default: m_index = 0; break;
         }
     }
     __forceinline c_global_material_type &operator=(const c_global_material_type &global_material_type) { m_index = global_material_type.m_index; return *this; }

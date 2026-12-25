@@ -9,25 +9,25 @@
 
 enum e_effect_flags
 {
-    _effect_looping_bit = 0,
-    _effect_stopping_bit = 1,
+    _effect_loop_bit = 0,
+    _effect_stopped_bit = 1,
     _effect_delete_on_stop_bit = 3,
     _effect_invisible_bit = 2,
-    _effect_marked_for_deletion_bit = 5,
-    _effect_first_person_bit = 7,
+    _effect_deleted_bit = 5,
+    _effect_potentially_first_person_bit = 7,
     _effect_pinged_bit = 11,
-    _effect_has_plane_bit = 18,
+    _effect_has_location_constraint_plane_bit = 18,
     _effect_dynamic_loop_bit = 9,
-    _effect_event_started_bit = 13,
+    _effect_started_bit = 13,
     _effect_deterministic_bit = 14,
     _effect_attached_to_camera_bit = 15,
     _effect_weather_bit = 16,
     _effect_child_location_valid_bit = 21,
     _effect_nonviolent_bit = 4,
     _effect_object_deleted_bit = 6,
-    _effect_no_objects_bit = 10,
-    _effect_no_decals_bit = 17,
-    _effect_no_sound_bit = 19,
+    _effect_does_not_spawn_objects_bit = 10,
+    _effect_skip_decals_bit = 17,
+    _effect_do_not_make_sounds_bit = 19,
     _effect_model_state_changed_bit = 20,
     _effect_one_shot_bit = 22,
     _effect_underwater_bit = 23
@@ -74,7 +74,7 @@ struct effect_datum {
 
     __forceinline bool is_looping() const
     {
-        return flags.test(_effect_looping_bit) || flags.test(_effect_dynamic_loop_bit);
+        return flags.test(_effect_loop_bit) || flags.test(_effect_dynamic_loop_bit);
     }
 };
 

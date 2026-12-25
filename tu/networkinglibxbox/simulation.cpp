@@ -474,7 +474,7 @@ void simulation_reset(void)
         simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_reset_map);
         simulation_gamestate_entities_build_clear_flags(&clear_data);
         simulation_queue_gamestates_delete_insert(&clear_data);
-        simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_reset_map_complete);
+        simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_simulation_reset_complete);
         return;
     }
     g_simulation_globals.simulation_reset_in_progress = false;
@@ -540,7 +540,7 @@ bool simulation_campaign_starting_on_channel(c_network_channel *channel)
 
     const c_simulation_world *world = view->get_world();
     const e_simulation_world_type type = world->get_world_type();
-    if (type != _simulation_world_type_synchronous_authority && type != _simulation_world_type_synchronous_client)
+    if (type != _simulation_world_type_synchronous_game_authority && type != _simulation_world_type_synchronous_game_client)
         return false;
 
     // Initial updates can arrive before the other peer finishes loading the first scene.
@@ -690,7 +690,7 @@ void simulation_add_view_to_world(int view_type, const unsigned char *remote_mac
         view->m_observer = 0;
         view->m_observer_channel_index = -1;
         view->m_death_reason = 0;
-        view->m_establishment_mode = _simulation_view_establishment_none;
+        view->m_establishment_mode = _simulation_view_establishment_mode_none;
         view->m_establishment_identifier = -1;
         view->m_remote_establishment_mode = 0;
         view->m_remote_establishment_identifier = -1;
@@ -950,8 +950,8 @@ void simulation_abort_immediate(e_simulation_abort_reason abort_reason)
         const game_globals_storage *game = tls_game_globals();
         PD_EVENT(PD_FAILURE, 1, abort_reason, world->m_world_type, world->m_world_state);
         if (game && game->options.game_mode == 1 &&
-            (world->m_world_type == _simulation_world_type_synchronous_authority ||
-                world->m_world_type == _simulation_world_type_synchronous_client ||
+            (world->m_world_type == _simulation_world_type_synchronous_game_authority ||
+                world->m_world_type == _simulation_world_type_synchronous_game_client ||
                 world->m_world_type == _simulation_world_type_distributed_authority ||
                 world->m_world_type == _simulation_world_type_distributed_client)) {
             char text[256];
@@ -1309,7 +1309,7 @@ void simulation_update(void)
     if (g_simulation_globals.simulation_fatal_error)
       simulation_abort_immediate(_simulation_abort_reason_fatal_error);
     if (!g_simulation_globals.simulation_aborted && !((c_simulation_watcher *)g_simulation_globals.watcher)->maintain_connection())
-      simulation_abort_immediate(_simulation_abort_reason_connection_lost);
+      simulation_abort_immediate(_simulation_abort_reason_lost_connection);
     if (!g_simulation_globals.simulation_aborted) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
       if (simulation_world_type_is_networked(world_type) && saved_film_manager_globals.playback_aborted)
@@ -1686,8 +1686,8 @@ extern "C" void simulation_build_update(bool build_for_simulation_in_progress, s
                      mismatch | role);
             // A distributed client sees only a subset. Compare the same pre-update phase on
             // synchronous peers only, and never consider this diagnostic a determinism failure.
-            if (build_for_simulation_in_progress && (world_type == _simulation_world_type_synchronous_authority ||
-                                world_type == _simulation_world_type_synchronous_client)) {
+            if (build_for_simulation_in_progress && (world_type == _simulation_world_type_synchronous_game_authority ||
+                                world_type == _simulation_world_type_synchronous_game_client)) {
                 s_port_diag_world state;
                 c_object_iterator<object_datum> objects;
                 objects.begin(_object_mask_unit | _object_mask_item | _object_mask_projectile |

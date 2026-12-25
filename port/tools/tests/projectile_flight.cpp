@@ -254,7 +254,7 @@ void check_penetration() {
     patch(1,target);
     patch(2,NONE);
     launch();
-    assert(scene.hits==1 && scene.deletes==1 && scene.last_effect==_effect_type_impact);
+    assert(scene.hits==1 && scene.deletes==1 && scene.last_effect==_material_effect_impact);
     assert(near_value(p.relative_position.x,2));
     reset();
     response.default_response=2;
@@ -481,7 +481,7 @@ void check_responses() {
     response.default_response=2;
     patch(5,target,3);
     launch();
-    assert(scene.last_effect==_effect_type_overpenetrate && !scene.deletes);
+    assert(scene.last_effect==_material_effect_overpenetrate && !scene.deletes);
     assert(projectile_definition_find_material_response(&def,{7})==&default_projectile_material_response);
     reset();
     game.options.game_simulation=4; // predicted contact queries shield material without applying damage
@@ -492,7 +492,7 @@ void check_responses() {
     scene.responses[2].default_response=1;
     patch(4,target);
     launch();
-    assert(!scene.hits && scene.last_effect==_effect_type_fizzle && p.hit_global_material.m_index==2);
+    assert(!scene.hits && scene.last_effect==_material_effect_fizzle && p.hit_global_material.m_index==2);
     for (int mask=0;mask<8;++mask)
     for (int type : {0,1,2})
     for (int difficulty : {1,2})
@@ -515,13 +515,13 @@ void check_responses() {
         bool blocked=((mask&1) && !unit) || ((mask&2) && unit) || ((mask&4) && difficulty==1 && unit);
         bool pass=!blocked && speed>=100 && speed<=200 && roll<.5f;
         assert(scene.hits==1 && scene.deletes==!pass);
-        assert(scene.last_effect==(pass ? _effect_type_overpenetrate : _effect_type_impact));
+        assert(scene.last_effect==(pass ? _material_effect_overpenetrate : _material_effect_impact));
     }
     reset();
     def.targeting_flags|=1<<19;
     patch(4,target);
     launch();
-    assert(scene.last_effect==_effect_type_overpenetrate && !scene.deletes);
+    assert(scene.last_effect==_material_effect_overpenetrate && !scene.deletes);
     reset();
     def.targeting_flags|=1<<17;
     def.detonation_damage={31};
@@ -568,7 +568,7 @@ void check_responses() {
     response.default_response=3;
     patch(4,target);
     launch();
-    assert(!scene.attaches && scene.last_effect==_effect_type_bounce);
+    assert(!scene.attaches && scene.last_effect==_material_effect_bounce);
 }
 
 void check_timers() {

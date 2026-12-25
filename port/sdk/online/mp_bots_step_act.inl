@@ -654,7 +654,7 @@ void s_bot_now::act()
     // Objective Craft intentionally triggers a CTF Flag Juggle or an Oddball Drop-to-Fight!
     if (carried) {
         bool want_drop_carried = false;
-        if (!spawn_exit && !in_vehicle && g_game.engine == _game_engine_ctf && task.kind == _bot_task_carry) {
+        if (!spawn_exit && !in_vehicle && g_game.engine == _game_engine_type_ctf && task.kind == _bot_task_carry) {
             bool juggle_jump = false, juggle_drop = false;
             bool enemy_close_j = (best_enemy_unit != 0 && best_enemy_dist < 14.0f);
             bot_ctf_juggle_tick(brain, player_absolute_index, now_tick, me->unit_index, my_pos, task.pos,
@@ -666,7 +666,7 @@ void s_bot_now::act()
             }
             if (juggle_drop)
                 want_drop_carried = true;
-        } else if (!in_vehicle && g_game.engine == _game_engine_oddball && best_enemy_unit != 0) {
+        } else if (!in_vehicle && g_game.engine == _game_engine_type_oddball && best_enemy_unit != 0) {
             int my_side_ob = g_obj_players[player_absolute_index & 15].side;
             bool mate_closer = false;
             for (int mp = 0; mp < 16; mp++) {

@@ -51,28 +51,28 @@ void c_particle_state_list::update_states_internal(unsigned long states)
   {
     real scale = 1.0f / 65535.0f;
     m_state_values[_particle_age] = m_particle->m_age;
-    m_state_values[_particle_correlation_1] = m_particle->m_emission_time;
-    m_state_values[_particle_random_1] = m_particle->m_random_seed[0] * scale;
-    m_state_values[_particle_random_2] = m_particle->m_random_seed[1] * scale;
-    m_state_values[_particle_random_3] = m_particle->m_random_seed[2] * scale;
-    m_state_values[_particle_random_4] = m_particle->m_random_seed[3] * scale;
-    m_state_values[_particle_random_5] = m_particle->m_random_seed[4] * scale;
-    m_state_values[_particle_random_6] = m_particle->m_random_seed[5] * scale;
-    m_state_values[_particle_random_7] = m_particle->m_random_seed[6] * scale;
-    m_state_values[_particle_random_8] = m_particle->m_random_seed[7] * scale;
+    m_state_values[_particle_emit_time] = m_particle->m_emission_time;
+    m_state_values[_particle_random_seed_1] = m_particle->m_random_seed[0] * scale;
+    m_state_values[_particle_random_seed_2] = m_particle->m_random_seed[1] * scale;
+    m_state_values[_particle_random_seed_3] = m_particle->m_random_seed[2] * scale;
+    m_state_values[_particle_random_seed_4] = m_particle->m_random_seed[3] * scale;
+    m_state_values[_particle_random_seed_5] = m_particle->m_random_seed[4] * scale;
+    m_state_values[_particle_random_seed_6] = m_particle->m_random_seed[5] * scale;
+    m_state_values[_particle_random_seed_7] = m_particle->m_random_seed[6] * scale;
+    m_state_values[_particle_random_seed_8] = m_particle->m_random_seed[7] * scale;
   }
   if (states & k_system_states_mask)
   {
     m_state_values[_system_age] = m_particle_system->get_age();
-    m_state_values[_system_random_1] = m_particle_system->get_random_seed(0);
-    m_state_values[_system_random_2] = m_particle_system->get_random_seed(1);
-    m_state_values[_system_random_3] = m_particle_system->get_random_seed(2);
-    m_state_values[_system_random_4] = m_particle_system->get_random_seed(3);
+    m_state_values[_system_random_seed_1] = m_particle_system->get_random_seed(0);
+    m_state_values[_system_random_seed_2] = m_particle_system->get_random_seed(1);
+    m_state_values[_system_random_seed_3] = m_particle_system->get_random_seed(2);
+    m_state_values[_system_random_seed_4] = m_particle_system->get_random_seed(3);
   }
   if (states & k_location_states_mask)
   {
     m_state_values[_location_lod] = m_particle_location->get_lod_amount();
-    m_state_values[_location_random] = m_particle_location->get_random_seed();
+    m_state_values[_location_random_seed_1] = m_particle_location->get_random_seed();
   }
   if (states & (1 << _game_time))
   {
@@ -82,12 +82,12 @@ void c_particle_state_list::update_states_internal(unsigned long states)
     m_state_values[_effect_a_scale] = m_particle_system->get_exported_function(0);
   if (states & (1 << _effect_b_scale))
     m_state_values[_effect_b_scale] = m_particle_system->get_exported_function(1);
-  if (states & (1 << _physics_rotation))
-    m_state_values[_physics_rotation] = 0.0f;
-  if (states & (1 << _distance_from_emitter))
-    m_state_values[_distance_from_emitter] = 0.0f;
-  if (states & (1 << _particle_scale))
-    m_state_values[_distance_from_emitter] = 0.0f;
+  if (states & (1 << _particle_rotation))
+    m_state_values[_particle_rotation] = 0.0f;
+  if (states & (1 << _particle_rotation_dot_eye_forward))
+    m_state_values[_particle_rotation_dot_eye_forward] = 0.0f;
+  if (states & (1 << _particle_rotation_dot_eye_left))
+    m_state_values[_particle_rotation_dot_eye_forward] = 0.0f;
 }
 
 void c_particle_state_list::set_particle_location(class c_particle_location const * location)

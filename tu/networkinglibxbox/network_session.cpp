@@ -447,7 +447,7 @@ bool c_network_session::initialize_session(long session_index, e_network_session
     m_session_manager = session_manager;
     session_manager->register_session(this);
     observer->register_owner(observer_owner(), this);
-    m_session_class = _network_session_class_none;
+    m_session_class = k_network_session_class_none;
     m_session_membership.set_session(this);
     m_session_membership.reset_membership();
     (*(c_network_session_parameters *)m_session_parameters).initialize(this, m_observer);
@@ -491,9 +491,9 @@ bool c_network_session::create_host_session(c_flags<e_session_creation_flags, un
         // match: 0x3e3040: flags value range folds the managed-session call setup.
         __assume(context_count == 2);
         c_flags<e_managed_session_creation_flags, unsigned char, 4> managed_flags;
-        managed_flags.set(_managed_session_creation_master, creation_flags.test(_session_creation_master_bit));
+        managed_flags.set(_managed_session_creation_master_session_bit, creation_flags.test(_session_creation_master_bit));
         managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_presence_bit, creation_flags.test(_session_creation_uses_presence_bit));
-        managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_matchmaking, creation_flags.test(_session_creation_flag_matchmaking));
+        managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_matchmaking_bit, creation_flags.test(_session_creation_uses_matchmaking_bit));
         managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit, creation_flags.test(_session_creation_uses_arbitration_bit));
         m_managed_session_index = managed_session_create_host(session_class, managed_flags, secure_key_platform, 0, 0, creation_contexts, context_count);
         if (m_managed_session_index == -1)
@@ -598,14 +598,14 @@ void c_network_session::set_default_session_parameters(void)
 {
     s_network_session_privacy_mode privacy_mode = {};
     if (m_session_type == _network_session_type_squad && m_session_class == _network_session_class_xbox_live)
-        privacy_mode.privacy_mode = _network_game_privacy_friends_only;
+        privacy_mode.privacy_mode = _network_session_privacy_friends_only;
     (*(c_network_session_parameters *)m_session_parameters).clear();
     (*(c_network_session_parameters *)m_session_parameters).set_initial_update_received();
     (*(c_network_session_parameters *)m_session_parameters).m_parameters.session_mode.set(_network_session_mode_idle);
     (*(c_network_session_parameters *)m_session_parameters).m_parameters.session_size.set_max_peer_count(16);
     (*(c_network_session_parameters *)m_session_parameters).m_parameters.session_size.set_max_player_count(16);
     (*(c_network_session_parameters *)m_session_parameters).m_parameters.privacy_mode.set(&privacy_mode);
-    (*(c_network_session_parameters *)m_session_parameters).m_parameters.ui_game_mode.set(_gui_game_mode_none);
+    (*(c_network_session_parameters *)m_session_parameters).m_parameters.ui_game_mode.set(_gui_game_setup_mode_none);
 }
 // @address 0x46284 k_network_peer_leave_quality_reason
 // @rdata 0x82046284..0x8204629c
@@ -619,7 +619,7 @@ void c_network_session::check_to_send_peer_join_abort(void)
         managed_session_get_id(m_managed_session_index, &message.session_id);
         message.join_nonce = m_local_state_data.peer_join_abort.join_nonce;
         m_message_gateway->send_message_directed(
-            &m_local_state_data.peer_join_abort.join_usable_address, _network_message_type_join_abort, sizeof(message), &message);
+            &m_local_state_data.peer_join_abort.join_usable_address, _network_message_join_abort, sizeof(message), &message);
         m_local_state_data.peer_join_abort.last_join_abort_timestamp = network_time_get();
     }
 }
@@ -633,7 +633,7 @@ void c_network_session::check_to_send_peer_leave_request(void)
         memset(&message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, &message);
         send_message_to_peer(_session_message_fastest, m_session_membership.m_shared_network_membership.host_peer_index,
-            _network_message_type_leave_session,
+            _network_message_leave_session,
             sizeof(message), &message);
         m_local_state_data.peer_leaving.last_leave_attempt_timestamp = network_time_get();
     }
@@ -662,7 +662,7 @@ void c_network_session::check_to_send_time_synchronization(void)
             memset(message.client_timestamps, -1, sizeof(message.client_timestamps));
             memset(message.authority_timestamps, -1, sizeof(message.authority_timestamps));
             m_observer->observer_channel_send_message(
-                observer_owner(), observer_channel_index, true, _network_message_type_time_synchronize, sizeof(message), &message);
+                observer_owner(), observer_channel_index, true, _network_message_time_synchronize, sizeof(message), &message);
             m_local_last_time_synchronize_sent_timestamp = network_time_get();
         }
     }
@@ -705,7 +705,7 @@ extern "C" void network_session_finalize_single_player_add(c_network_session *se
         message.player_identifier = session->m_player_we_are_adding.player_identifier;
         message.user_index = session->m_player_we_are_adding.user_index;
         session->send_message_to_peer(c_network_session::_session_message_reliable, peer_index,
-            _network_message_type_player_refuse, sizeof(message), &message);
+            _network_message_player_refuse, sizeof(message), &message);
     }
     memset(&session->m_player_we_are_adding, 0, sizeof(session->m_player_we_are_adding));
 }
@@ -725,7 +725,7 @@ bool c_network_session::peer_request_properties_update(
         message.address = *transport_secure_address;
         message.properties = *network_session_peer_properties;
         send_message_to_peer(_session_message_reliable, m_session_membership.m_shared_network_membership.host_peer_index,
-            _network_message_type_peer_properties, sizeof(message), &message);
+            _network_message_peer_properties, sizeof(message), &message);
         result = true;
     }
     return result;
@@ -761,7 +761,7 @@ bool c_network_session::peer_request_player_remove(long user_index)
             managed_session_get_id(m_managed_session_index, &message.session_id);
             message.user_index = user_index;
             send_message_to_peer(_session_message_reliable, m_session_membership.m_shared_network_membership.host_peer_index,
-                _network_message_type_player_remove, sizeof(message), &message);
+                _network_message_player_remove, sizeof(message), &message);
             result = true;
         }
     }
@@ -789,7 +789,7 @@ bool c_network_session::leader_request_boot_machine(const s_transport_secure_add
                 message.boot_peer_address = *boot_peer_address;
                 message.boot_reason = _network_session_boot_from_ui;
                 send_message_to_peer(_session_message_reliable, m_session_membership.m_shared_network_membership.host_peer_index,
-                    _network_message_type_boot_machine, sizeof(message), &message);
+                    _network_message_boot_machine, sizeof(message), &message);
                 result = true;
             }
         }
@@ -865,7 +865,7 @@ void c_network_session::notify_channel_connection(long observer_channel_index, u
             s_transport_secure_identifier message;
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message);
-            send_message_to_peer(_session_message_reliable, peer_index, _network_message_type_peer_establish, sizeof(message), &message);
+            send_message_to_peer(_session_message_reliable, peer_index, _network_message_peer_establish, sizeof(message), &message);
         }
         return;
     }
@@ -897,7 +897,7 @@ void c_network_session::boot_peer(long peer_index, e_network_session_boot_reason
     memset(&message, 0, sizeof(message));
     managed_session_get_id(m_managed_session_index, &message.session_id);
     message.boot_reason = boot_reason;
-    send_message_to_peer(_session_message_fastest, peer_index, _network_message_type_session_boot, sizeof(message), &message);
+    send_message_to_peer(_session_message_fastest, peer_index, _network_message_session_boot, sizeof(message), &message);
     m_session_membership.remove_peer(peer_index);
 }
 void c_network_session::disband_peer(long peer_index)
@@ -908,7 +908,7 @@ void c_network_session::disband_peer(long peer_index)
         s_transport_secure_identifier message;
         memset(&message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, &message);
-        send_message_to_peer(_session_message_fastest, peer_index, _network_message_type_session_disband, sizeof(message), &message);
+        send_message_to_peer(_session_message_fastest, peer_index, _network_message_session_disband, sizeof(message), &message);
         m_session_membership.remove_peer(peer_index);
         return;
     }
@@ -939,7 +939,7 @@ void c_network_session::initiate_leave_protocol(bool immediate)
             s_transport_secure_identifier key;
             memset(&key, 0, sizeof(key));
             managed_session_get_id(m_managed_session_index, &key);
-            send_message_to_all_peers(_session_message_fastest, _network_message_type_session_disband, sizeof(key), &key);
+            send_message_to_all_peers(_session_message_fastest, _network_message_session_disband, sizeof(key), &key);
             memset(&m_local_state_data, 0, sizeof(m_local_state_data));
             m_local_state = _network_session_state_host_disband;
             return;
@@ -960,7 +960,7 @@ void c_network_session::initiate_leave_protocol(bool immediate)
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message.session_id);
             message.refuse_reason = (long)_network_session_state_election;
-            send_message_to_all_peers(_session_message_fastest, _network_message_type_election_refuse, sizeof(message), &message);
+            send_message_to_all_peers(_session_message_fastest, _network_message_election_refuse, sizeof(message), &message);
             return;
         }
         (this)->disconnect();
@@ -1078,7 +1078,7 @@ void c_network_session::acknowledge_join_request(const transport_address *incomi
     memset(&refusal, 0, sizeof(refusal));
     managed_session_get_id(m_managed_session_index, &refusal.session_id);
     refusal.join_refuse_reason = refuse_reason;
-    m_message_gateway->send_message_directed(incoming_address, _network_message_type_join_refuse, sizeof(refusal), &refusal);
+    m_message_gateway->send_message_directed(incoming_address, _network_message_join_refuse, sizeof(refusal), &refusal);
 }
 bool c_network_session::attempt_channel_reconnection(long observer_channel_index, bool preexisting_connection) const {
     long peer_index = m_session_membership.get_peer_from_observer_channel(observer_channel_index);
@@ -1319,7 +1319,7 @@ void c_network_session::peer_request_player_add(long user_index, const s_player_
                     message.player_voice_settings = player_voice_settings;
                     long channel = m_session_membership.get_observer_channel_index(m_session_membership.m_shared_network_membership.host_peer_index);
                     if (channel != -1)
-                        m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_type_player_add,
+                        m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_player_add,
                             sizeof(message), &message);
                 }
             }
@@ -1386,7 +1386,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
             }
         }
         if (peer_index != -1 && !(peer_flags & (1 << (peer_index & 31))))
-            result = _network_join_refuse_reason_session_booted;
+            result = _network_join_refuse_reason_session_boot;
         if (!result) {
         if (m_session_type == 2 && player_add_not_join)
             result = _network_join_refuse_reason_in_matchmaking;
@@ -1573,9 +1573,9 @@ bool c_network_session::create_session_for_remote_join(c_flags<e_session_creatio
         s_transport_secure_address local_address;
         if (transport_secure_address_get(&local_address)) {
             c_flags<e_managed_session_creation_flags, unsigned char, 4> managed_flags;
-            managed_flags.set(_managed_session_creation_master, creation_flags.test(_session_creation_master_bit));
+            managed_flags.set(_managed_session_creation_master_session_bit, creation_flags.test(_session_creation_master_bit));
             managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_presence_bit, creation_flags.test(_session_creation_uses_presence_bit));
-            managed_flags.set((e_managed_session_creation_flags)_session_creation_flag_matchmaking, creation_flags.test(_session_creation_flag_matchmaking));
+            managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_matchmaking_bit, creation_flags.test(_session_creation_uses_matchmaking_bit));
             managed_flags.set((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit, creation_flags.test(_session_creation_uses_arbitration_bit));
             m_managed_session_index = managed_session_create_client(
                 session_class, managed_flags, secure_key_platform, 0, 16, session_id, remote_secure_address, key, creation_contexts, 2);
@@ -1629,7 +1629,7 @@ bool c_network_session::handle_leave_internal(long peer_index)
         int message[2];
         memset(message, 0, sizeof(message));
         managed_session_get_id(m_managed_session_index, (s_transport_secure_identifier *)message);
-        m_observer->observer_channel_send_message(observer_owner(), observer_channel_index, true, _network_message_type_leave_acknowledge, 8, message);
+        m_observer->observer_channel_send_message(observer_owner(), observer_channel_index, true, _network_message_leave_acknowledge, 8, message);
         m_session_membership.remove_peer(peer_index);
         result = true;
     } else if (state == 8) {
@@ -1714,7 +1714,7 @@ bool c_network_session::leader_request_delegate_leadership(const s_transport_sec
                     memcpy(&message.player, player, sizeof(message.player));
                     long channel = m_session_membership.get_observer_channel_index(m_session_membership.m_shared_network_membership.host_peer_index);
                     if (channel != -1)
-                        m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_type_delegate_leadership,
+                        m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_delegate_leadership,
                             sizeof(message), &message);
                     result = true;
                 }
@@ -1986,7 +1986,7 @@ void c_network_session::check_to_send_peer_join_request(void)
         managed_session_get_id(m_managed_session_index, &message.identifier);
         message.join_nonce = m_local_state_data.peer_joining.join_nonce;
         m_message_gateway->send_message_directed(
-            &m_local_state_data.peer_joining.join_usable_address, _network_message_type_peer_connect, sizeof(message), &message);
+            &m_local_state_data.peer_joining.join_usable_address, _network_message_peer_connect, sizeof(message), &message);
         ++m_local_state_data.peer_joining.join_attempt_count;
         m_local_state_data.peer_joining.last_join_attempt_timestamp = network_time_get();
         return;
@@ -2007,7 +2007,7 @@ void c_network_session::check_to_send_peer_join_request(void)
         managed_session_get_id(m_managed_session_index, &message.identifier);
         message.join_request = m_local_state_data.peer_joining.join_request;
         m_message_gateway->send_message_directed(
-            &m_local_state_data.peer_joining.join_usable_address, _network_message_type_join_request, sizeof(message), &message);
+            &m_local_state_data.peer_joining.join_usable_address, _network_message_join_request, sizeof(message), &message);
         ++m_local_state_data.peer_joining.join_attempt_count;
         m_local_state_data.peer_joining.last_join_attempt_timestamp = network_time_get();
         return;
@@ -2031,7 +2031,7 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
                 c_network_observer::s_channel_observer *channel = &observer->m_channel_observers[channel_index];
                 unsigned char closed = channel->channel.m_channel_state <= 2;
                 if (!closed) {
-                    observer->discard_secure_connection(channel_index, false, _network_channel_closure_reason_observer_reset_security);
+                    observer->discard_secure_connection(channel_index, false, _network_channel_reason_observer_reset_security);
                     channel->flags &= ~4;
                 }
                 m_observer->observer_channel_initiate_connection((e_network_observer_owner)m_session_index, channel_index);
@@ -2052,7 +2052,7 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
                 channel = m_session_membership.m_local_peer_state[m_session_membership.m_shared_network_membership.host_peer_index].observer_channel_index;
                 if (channel != -1)
                     observer->observer_channel_send_message((e_network_observer_owner)m_session_index, channel, false,
-                        _network_message_type_peer_reestablish, sizeof(message), &message);
+                        _network_message_peer_reestablish, sizeof(message), &message);
                 peer_reestablish_state = (e_peer_reestablish_state)3;
             }
         }
@@ -2108,7 +2108,7 @@ void c_network_session::check_to_send_host_reestablish(void)
                     message.new_session = managed_session->previous_description;
                     message.secure_key_platform = managed_session->secure_key_platform;
                     if (m_session_membership.get_observer_channel_index(peer_index) != -1)
-                        m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_type_host_reestablish,
+                        m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_host_reestablish,
                             sizeof(message), &message);
                     local_state->reestablish_sent_peer_flags |= (1 << peer_index);
                 }
@@ -2141,7 +2141,7 @@ __forceinline void c_network_session::update_membership()
         needs_update = needs_update && m_session_membership.m_local_peer_state[peer_index].peer_needs_reestablishment == 0;
         needs_update = needs_update && m_observer->m_channel_observers[observer_channel].state == 7;
         needs_update = needs_update && update_number != m_session_membership.m_shared_network_membership.update_number;
-        if (needs_update && m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_type_membership_update)) {
+        if (needs_update && m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_membership_update)) {
             needs_update = false;
             m_observer->observer_channel_set_waiting_on_backlog(observer_channel, 26);
         }
@@ -2173,13 +2173,13 @@ __forceinline void c_network_session::update_membership()
         else
             continue;
         if (m_observer->m_channel_observers[observer_channel].state == 7) {
-            if (m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_type_membership_update)) {
+            if (m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_membership_update)) {
                 m_observer->observer_channel_set_waiting_on_backlog(observer_channel, 26);
             }
             else {
                 m_session_membership.set_membership_update_number(peer_index, m_session_membership.m_shared_network_membership.update_number);
                 if (observer_channel != -1)
-                    m_observer->observer_channel_send_message(observer_owner(), observer_channel, false, _network_message_type_membership_update,
+                    m_observer->observer_channel_send_message(observer_owner(), observer_channel, false, _network_message_membership_update,
                         sizeof(*message), message);
             }
         }
@@ -2218,7 +2218,7 @@ void c_network_session::handle_disconnection()
             c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[channel_index];
             unsigned char closed = channel_observer->channel.m_channel_state <= 2;
             if (!closed)
-                channel_observer->channel.close(_network_channel_closure_reason_observer_reset);
+                channel_observer->channel.close(_network_channel_reason_observer_reset);
             change_local_state_election();
             return;
         }
@@ -2250,7 +2250,7 @@ bool c_network_session::peer_request_player_desired_properties_update(long user_
             message.player_data_from_client = *player_data_from_client;
             long channel = m_session_membership.m_local_peer_state[m_session_membership.m_shared_network_membership.host_peer_index].observer_channel_index;
             if (channel != -1)
-                m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_type_player_properties, sizeof(message), &message);
+                m_observer->observer_channel_send_message(observer_owner(), channel, false, _network_message_player_properties, sizeof(message), &message);
             result = true;
         }
     }
@@ -2649,13 +2649,13 @@ __forceinline void c_network_session::idle()
                         {
                             switch (privacy->privacy_mode)
                             {
-                            case _network_game_privacy_friends_only:
+                            case _network_session_privacy_friends_only:
                                 friends_only = true;
-                            case _network_game_privacy_open:
+                            case _network_session_privacy_open:
                                 private_slot_count = maximum_player_count;
                                 public_slot_count = 0;
                                 break;
-                            case _network_game_privacy_invite_only:
+                            case _network_session_privacy_invitation_only:
                                 private_slot_count = 0;
                                 public_slot_count = maximum_player_count;
                                 break;

@@ -11,7 +11,7 @@ static __forceinline long online_constant_get_game_type(bool ranked)
     else return 3;
 }
 
-enum e_online_data_type { _online_data_type_none };
+enum e_online_data_type { _online_data_context };
 extern e_online_data_type k_online_property_data_type_map[];
 
 #endif

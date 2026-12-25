@@ -98,7 +98,7 @@ union s_banhammer_identifier_bytes
 
 enum e_download_status
 {
-    _download_status_none = 0,
+    _http_download_status_none = 0,
     _http_download_status_pending = 1,
     _http_download_status_succeeded = 2,
     _http_download_status_failed_file_not_found = 4
@@ -169,7 +169,7 @@ typedef char banhammer_ban_upload_flags_offset[(offsetof(s_banhammer_ban_upload,
 
 enum e_network_banhammer_controller_flags
 {
-    _network_banhammer_controller_valid = 0,
+    _network_banhammer_controller_valid_bit = 0,
     _network_banhammer_controller_user_file_ready_bit = 2,
     _network_banhammer_controller_user_file_refreshing_bit = 3,
     _network_banhammer_controller_repeated_play_ready_bit = 4,
@@ -756,12 +756,12 @@ void network_banhammer_update_controllers()
         {
 
         unsigned __int64 xuid = network_banhammer2_get_player_xuid(controller_interface);
-        if (!controller_flags->test(_network_banhammer_controller_valid) || memcmp(&xuid, &controller_data->xuid, sizeof(xuid)) != 0)
+        if (!controller_flags->test(_network_banhammer_controller_valid_bit) || memcmp(&xuid, &controller_data->xuid, sizeof(xuid)) != 0)
         {
             network_banhammer_initialize_controller((e_controller_index)controller_index);
             ustrnzcpy_inline(controller_data->name, controller_interface->get_display_name(), 16);
             controller_data->xuid = xuid;
-            controller_flags->set(_network_banhammer_controller_valid, true);
+            controller_flags->set(_network_banhammer_controller_valid_bit, true);
         }
 
         const gamepad_state *gamepad = network_banhammer2_input_get_gamepad_state((short)controller_index);
@@ -840,7 +840,7 @@ void network_banhammer_update_controllers()
                 if (status != _http_download_status_failed_file_not_found && status == _http_download_status_succeeded)
                 {
                     s_files_user_banhammer *ban_chunk = (s_files_user_banhammer *)network_blf_buffer_reader_find_chunk(
-                        chunk_data, chunk_size, 0x66756268, 1, _blf_file_authentication_none, 0);
+                        chunk_data, chunk_size, 0x66756268, 1, _blf_file_authentication_type_none, 0);
                     if (ban_chunk != 0)
                     {
                         if (ban_chunk->ban_count >= 0 && (unsigned long)ban_chunk->ban_count <= NUMBEROF(ban_chunk->bans))
@@ -865,7 +865,7 @@ void network_banhammer_update_controllers()
                     }
 
                     s_banhammer_ban_upload *ban_upload = (s_banhammer_ban_upload *)network_blf_buffer_reader_find_chunk(
-                        chunk_data, chunk_size, 0x66757064, 3, _blf_file_authentication_none, 0);
+                        chunk_data, chunk_size, 0x66757064, 3, _blf_file_authentication_type_none, 0);
                     if (ban_upload != 0)
                     {
                         name[0] = 0;
@@ -897,7 +897,7 @@ void network_banhammer_update_controllers()
                     }
 
                     s_banhammer_file_chunk *file_chunk = (s_banhammer_file_chunk *)network_blf_buffer_reader_find_chunk(
-                        chunk_data, chunk_size, 0x66696c71, 1, _blf_file_authentication_none, 0);
+                        chunk_data, chunk_size, 0x66696c71, 1, _blf_file_authentication_type_none, 0);
                     if (file_chunk != 0)
                     {
                         for (long index = 0; index < NUMBEROF(file_chunk->entries); index++)
@@ -1022,7 +1022,7 @@ void network_banhammer_update_controllers()
                     (unsigned long)network_blf_payload_long(messages->message_count) <= 32)
                 {
                     unsigned long ban_types = 0;
-                    if (controller_flags->test(_network_banhammer_controller_valid))
+                    if (controller_flags->test(_network_banhammer_controller_valid_bit))
                         ban_types = controller_data->ban_message_flags | g_network_banhammer_globals.machine_ban_message_flags;
                     for (long index = 0; index < network_blf_payload_long(messages->message_count); index++)
                     {
@@ -1038,7 +1038,7 @@ void network_banhammer_update_controllers()
             }
         }
         }
-        else if (controller_flags->test(_network_banhammer_controller_valid))
+        else if (controller_flags->test(_network_banhammer_controller_valid_bit))
         {
             network_banhammer_initialize_controller((e_controller_index)controller_index);
         }
@@ -1077,7 +1077,7 @@ void network_banhammer_update_machine(void)
    if (status==4 || status==2) {
     unsigned long ban_flags=0,ban_types=0;
     if (status!=4 && status==2) {
-     s_files_user_banhammer *chunk=(s_files_user_banhammer *)network_blf_buffer_reader_find_chunk(data,size,0x66756268,1,_blf_file_authentication_none,0);
+     s_files_user_banhammer *chunk=(s_files_user_banhammer *)network_blf_buffer_reader_find_chunk(data,size,0x66756268,1,_blf_file_authentication_type_none,0);
      if (chunk && chunk->ban_count>=0 && (unsigned long)chunk->ban_count<=32) {
       __int64 now=0; _time64(&now);
       for (long i=0;i<chunk->ban_count;++i) {
@@ -1092,7 +1092,7 @@ void network_banhammer_update_machine(void)
        }
       }
      }
-     s_network_quality_statistics *stats=(s_network_quality_statistics *)network_blf_buffer_reader_find_chunk(data,size,0x66756e73,1,_blf_file_authentication_none,0);
+     s_network_quality_statistics *stats=(s_network_quality_statistics *)network_blf_buffer_reader_find_chunk(data,size,0x66756e73,1,_blf_file_authentication_type_none,0);
      if (stats) {
       c_network_observer *observer=0; network_banhammer_life_cycle_get_observer(&observer);
       if (!observer->m_quality_statistics_are_set) {

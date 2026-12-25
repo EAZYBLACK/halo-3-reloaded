@@ -20,7 +20,7 @@ void c_area::set_selected(bool selected)
         s_multiplayer_object_properties *multiplayer = object_try_and_get_multiplayer(m_object_index);
         if (multiplayer)
         {
-            multiplayer->flags.set(_multiplayer_object_active_goal_area_bit, selected);
+            multiplayer->flags.set(_active_goal_area_bit, selected);
             simulation_action_object_update(m_object_index, 4096);
         }
     }

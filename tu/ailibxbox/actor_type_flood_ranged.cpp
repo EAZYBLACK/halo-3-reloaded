@@ -113,7 +113,7 @@ bool ranged_morph_perform(long actor_index, c_behavior_state *data)
     e_pureform morph_form = _pureform_none;
     float distance;
 
-    if (target_form == _pureform_stalker)
+    if (target_form == _pureform_stealth)
     {
         reached = true;
     }
@@ -124,14 +124,14 @@ bool ranged_morph_perform(long actor_index, c_behavior_state *data)
             if (target_form == _pureform_tank)
             {
                 if (failed || distance > 7.0f)
-                    morph_form = _pureform_stalker;
+                    morph_form = _pureform_stealth;
                 else
                     reached = true;
             }
             else if (target_form == _pureform_ranged)
             {
                 if (distance > 1.5f)
-                    morph_form = _pureform_stalker;
+                    morph_form = _pureform_stealth;
                 else
                     reached = true;
             }
@@ -161,12 +161,12 @@ short pureform_ranged_proximity_morph_get_impulse(long actor_index, c_behavior_s
             long form = 0;
             if (::actor_allowed_to_morph(actor_index, false, _pureform_tank))
                 form = 1;
-            else if (::actor_allowed_to_morph(actor_index, false, _pureform_stalker))
+            else if (::actor_allowed_to_morph(actor_index, false, _pureform_stealth))
                 form = 2;
             if (form != 0 && properties->morph_reference[form].index != character
                 && ::actor_morph_impl(actor_index, (e_pureform)form, form == 1, false)
                 && form != 1 && !actor_morph_inhibited(actor_index, _pureform_tank))
-                actor_set_pending_form_impl(actor_index, _pureform_tank, true, _morph_priority_none, false);
+                actor_set_pending_form_impl(actor_index, _pureform_tank, true, _morph_priority_behavior, false);
         }
     }
     return -1;
@@ -192,7 +192,7 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
     }
     if (actor->morph.turtle_delay_ticks <= 0)
     {
-        if (flood_ranged_stimulus_test(actor_index, _behavior_stimulus_turtle))
+        if (flood_ranged_stimulus_test(actor_index, _stimulus_turtle))
             desire = 3;
         else if (actor->recent_body_damage > damage_threshold)
             desire = 3;
@@ -212,10 +212,10 @@ short ranged_turtle_next(long actor_index, c_behavior_state *, c_behavior_state 
     actor_datum *actor=flood_ranged_actor_get(actor_index);
     character_morph_properties *properties=character_definition_morph_properties_get(actor->character_index);
     short next=-2;
-    if(!flood_ranged_stimulus_test(actor_index, _behavior_stimulus_turtle)) next=-1;
+    if(!flood_ranged_stimulus_test(actor_index, _stimulus_turtle)) next=-1;
     else if(properties && actor->target_prop_index!=-1) {
         prop_ref_datum *prop=(prop_ref_datum*)flood_ranged_datum_get(tls_prop_ref_data(),actor->target_prop_index,sizeof(prop_ref_datum));
-        if(prop->distance<properties->ranged_turtle_abort_distance) { flood_ranged_stimulus_clear(actor_index, _behavior_stimulus_turtle); next=-1; }
+        if(prop->distance<properties->ranged_turtle_abort_distance) { flood_ranged_stimulus_clear(actor_index, _stimulus_turtle); next=-1; }
     }
     return next;
 }
@@ -241,8 +241,8 @@ short pureform_ranged_uncover_get_desire(long actor_index, const s_behavior_inpu
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
     short desire = 0;
-    if (actor->target_prop_index != -1 && ::actor_allowed_to_morph(actor_index, false, _pureform_stalker) &&
-        ::actor_get_current_form(actor_index) != _pureform_stalker && !motor_animation_busy(actor->unit_index))
+    if (actor->target_prop_index != -1 && ::actor_allowed_to_morph(actor_index, false, _pureform_stealth) &&
+        ::actor_get_current_form(actor_index) != _pureform_stealth && !motor_animation_busy(actor->unit_index))
     {
         prop_ref_datum *ref = (prop_ref_datum *)flood_ranged_datum_get(tls_prop_ref_data(), actor->target_prop_index, sizeof(prop_ref_datum));
         if (flood_ranged_prop_view_get(ref) && ref->status >= 3)
@@ -261,7 +261,7 @@ short ranged_morph_get_desire(long actor_index, const s_behavior_input *input, c
         if ((unsigned int)form >= 2)
         {
             if ((unsigned int)form == 2)
-                ::actor_morph_impl(actor_index, _pureform_stalker, actor->morph.pending_form_propagate, true);
+                ::actor_morph_impl(actor_index, _pureform_stealth, actor->morph.pending_form_propagate, true);
         }
         else if (actor->pathfinding_timeslice)
         {
@@ -280,8 +280,8 @@ bool pureform_ranged_uncover_perform(long actor_index, c_behavior_state *data)
     {
         if (pureform_pathfind_to_firing_position(actor_index, _pureform_ranged, 0, 0, 0, false, false))
         {
-            ::actor_morph_impl(actor_index, _pureform_stalker, false, false);
-            actor_set_pending_form_impl(actor_index, _pureform_ranged, false, _morph_priority_none, false);
+            ::actor_morph_impl(actor_index, _pureform_stealth, false, false);
+            actor_set_pending_form_impl(actor_index, _pureform_ranged, false, _morph_priority_behavior, false);
         }
         else
         {
@@ -296,7 +296,7 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
-    if (!flood_ranged_stimulus_test(actor_index, _behavior_stimulus_turtle)) {
+    if (!flood_ranged_stimulus_test(actor_index, _stimulus_turtle)) {
         float radius = 5.0f;
         float minimum = 5.0f;
         float maximum = 9.0f;
@@ -306,19 +306,19 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *data)
             if (properties->ranged_turtle_time_max > 0.0f) maximum = properties->ranged_turtle_time_max;
         }
         short ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
-        stimulus_register(actor_index, _behavior_stimulus_turtle, ticks, 3);
+        stimulus_register(actor_index, _stimulus_turtle, ticks, 3);
         actor_nearby_actors_iterator iterator;
         actor_nearby_actors_iterator_new(&iterator, &actor->position.body_position, radius, actor->team_index, 0);
         actor_datum *other;
         while ((other = actor_nearby_actors_iterator_next(&iterator)) != 0) {
             if (other->type == actor->type && actor != other) {
-                if (!flood_ranged_stimulus_test(iterator.actor_index, _behavior_stimulus_turtle)) {
+                if (!flood_ranged_stimulus_test(iterator.actor_index, _stimulus_turtle)) {
                     float distance = distance3d(&other->position.body_position, &actor->position.body_position);
                     float delay = distance / radius;
                     other->morph.turtle_delay_ticks = (short)game_seconds_to_ticks_round(delay);
                 }
                 short friend_ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
-                stimulus_register(iterator.actor_index, _behavior_stimulus_turtle, friend_ticks, 3);
+                stimulus_register(iterator.actor_index, _stimulus_turtle, friend_ticks, 3);
             }
         }
     }

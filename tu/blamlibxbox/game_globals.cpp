@@ -82,7 +82,7 @@ float game_difficulty_get_team_value(short value_type, enum e_game_team team_ind
   {
     difficulty = 1;
   }
-  else if (tls_game_globals()->options.game_mode == 1 && !(unsigned char)game_team_is_enemy(_game_team_player, team_index))
+  else if (tls_game_globals()->options.game_mode == 1 && !(unsigned char)game_team_is_enemy(_campaign_team_player, team_index))
   {
     if (global_difficulty_friend_settings[value_type] == -1)
       difficulty = 1;

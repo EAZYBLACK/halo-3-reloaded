@@ -384,8 +384,8 @@ void unit_animation_locate_auxilary_animations(long unit_index)
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(object_get(unit_index), &unit->unit.animation_storage);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-    unit_animation->flags.set(_unit_animation_aiming_euler_bit, false);
-    unit_animation->flags.set(_unit_animation_looking_euler_bit, false);
+    unit_animation->flags.set(_unit_animation_has_euler_aiming_screen_bit, false);
+    unit_animation->flags.set(_unit_animation_has_euler_looking_screen_bit, false);
     if (animation != 0)
     {
         long yaw = -1;
@@ -423,11 +423,11 @@ void unit_animation_locate_auxilary_animations(long unit_index)
         if (unit_animation_channel_valid(turn_left) || unit_animation_channel_valid(turn_right) ||
             animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 87) ||
                 animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 88))
-            unit_animation->flags.set(_unit_animation_looking_euler_bit, true);
+            unit_animation->flags.set(_unit_animation_has_euler_looking_screen_bit, true);
         if (unit_animation_channel_valid(yaw_channel) || unit_animation_channel_valid(pitch_channel) ||
             animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 41) ||
                 animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 43))
-            unit_animation->flags.set(_unit_animation_aiming_euler_bit, true);
+            unit_animation->flags.set(_unit_animation_has_euler_aiming_screen_bit, true);
         bool auxiliary_valid = false;
         c_channel_base *channel = unit_animation_get_component(animation, 2, 0);
         animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 81, 0x8040);
@@ -978,7 +978,7 @@ void unit_animation_update_mixing_board(long unit_index)
     } else impact_slider->snap_to_target(_slider_target_off);
     state->flags.set(_unit_animation_aiming_with_euler_screen_bit, false);
     state->flags.set(_unit_animation_looking_with_euler_screen_bit, false);
-    if (!definition->m_flags.test(_unit_definition_simple_creature_bit) && manager_state->m_graph_tag_index != -1 &&
+    if (!definition->m_flags.test(_unit_simple_creature_bit) && manager_state->m_graph_tag_index != -1 &&
         manager_state->m_goal_settings.state != _string_id_user_animation) {
         if (state->flags.test(_unit_animation_showing_acceleration_bit)) {
             for (long i = 0; i < 3; ++i) {
@@ -993,7 +993,7 @@ void unit_animation_update_mixing_board(long unit_index)
                 }
             }
         }
-        if (!definition->m_flags.test(_unit_definition_has_no_aiming_bit)) {
+        if (!definition->m_flags.test(_unit_has_no_aiming_bit)) {
             real_euler_angles2d aim_angles = *global_zero_angles2d;
             c_mixing_board_slider *aim_slider = manager->get_mixing_board_slider(0);
             c_mixing_board_slider *look_slider = manager->get_mixing_board_slider(1);
@@ -1025,7 +1025,7 @@ void unit_animation_update_mixing_board(long unit_index)
                     unit_animation_set_aim(aim0, aim_angles);
                 }
                 suppress = !unit_animations_find_playback_flag(unit_index, _disable_weapon_aiming_screen);
-                if (!definition->m_flags.test(_unit_definition_allow_aim_while_opening_or_closing_bit) &&
+                if (!definition->m_flags.test(_unit_allow_aim_while_opening_or_closing) &&
                     (manager_state->m_goal_settings.state == _string_id_opening || manager_state->m_goal_settings.state == _string_id_closing) &&
                     !manager->state_channel_paused())
                     suppress = false;

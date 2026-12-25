@@ -95,7 +95,7 @@ c_network_connection::s_connection_outgoing_packet *c_network_connection::get_ou
 e_network_read_result c_network_connection::handle_sequence_number(
     bool incoming_packet_is_sequenced, long incoming_sequence_identifier, long incoming_window_size, long *incoming_sequence_number)
 {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     if (!m_incoming_window.initialized()) m_incoming_window.reset(true, incoming_sequence_identifier - 1);
     long sequence_range = 256;
     long newest_sequence_bits = (unsigned char)m_incoming_window.newest_sequence_number();
@@ -130,7 +130,7 @@ e_network_read_result c_network_connection::handle_sequence_number(
 e_network_read_result c_network_connection::handle_acknowledgements(
     long packet_sequence_number, long remote_sequence_identifier, long missing_packet_bitvector_size, unsigned long *missing_packet_bitvector, bool remote_acknowledge_fully_retired)
 {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     long sequence_range = 256;
     long newest_sequence_bits = (unsigned char)m_outgoing_window.newest_sequence_number();
     long sequence_delta = newest_sequence_bits - remote_sequence_identifier;
@@ -445,7 +445,7 @@ void c_network_connection::notify_packet_received(long incoming_packet_sequence_
 }
 e_network_read_result c_network_connection::read_from_packet(long *packet_sequence_number, c_bitstream *packet)
 {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     if (connection_lost(0))
     {
         result = _network_read_result_discard;
@@ -463,7 +463,7 @@ e_network_read_result c_network_connection::read_from_packet(long *packet_sequen
         {
             result = handle_sequence_number(packet_sequenced, out_sequence, out_window_size, packet_sequence_number);
         }
-        if (result == _network_read_result_success)
+        if (result == _network_read_result_ok)
         {
             long in_sequence = packet->read_integer("in-sequence", 8);
             bool valid = true;

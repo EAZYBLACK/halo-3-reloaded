@@ -78,8 +78,8 @@ void network_configuration_initialize_simulation_event_constants(void)
     events[_simulation_event_type_unit_enter_vehicle].cancel_timer_milliseconds = 5000;
     events[_simulation_event_type_device_touch].constant_priority = 0.75f;
     events[_simulation_event_type_device_touch].cancel_timer_milliseconds = 5000;
-    events[_simulation_event_type_player_editor_request].constant_priority = 0.7f;
-    events[_simulation_event_type_player_editor_request].cancel_timer_milliseconds = -1;
+    events[_simulation_event_type_player_edit_request].constant_priority = 0.7f;
+    events[_simulation_event_type_player_edit_request].cancel_timer_milliseconds = -1;
     events[_simulation_event_type_weapon_put_away].constant_priority = 0.7f;
     events[_simulation_event_type_weapon_put_away].cancel_timer_milliseconds = -1;
     events[_simulation_event_type_weapon_drop].constant_priority = 0.7f;

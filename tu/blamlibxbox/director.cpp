@@ -202,7 +202,7 @@ bool c_director::player_switch_gui_destroy()
     if (controller_index != -1) {
         c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(((e_window_index *)g_controller_globals.in_use_controller_game_window_indices)[controller_index]);
         if (screen) {
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             result = true;
         }
     }
@@ -1249,8 +1249,8 @@ extern "C" void director_render(void)
             director_camera_debug_set_rectangle(&bounds, 48, 36, 592, 444);
         }
         bounds.y0 += 80;
-        draw_string.m_font_id = _large_body_font;
-        draw_string.m_styled_font_header = font_get_header(_large_body_font);
+        draw_string.m_font_id = _large_body_text_font;
+        draw_string.m_styled_font_header = font_get_header(_large_body_text_font);
         draw_string.m_style = _text_style_plain;
         draw_string.m_justification = _text_justification_left;
         ((c_draw_string *)&draw_string)->set_bounds(&bounds);

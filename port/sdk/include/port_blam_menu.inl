@@ -147,14 +147,14 @@ public:
         rows->initialize(id);
         list->m_datasource_name = rows->get_name();
         add_datasource(rows);
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_title)) {
             title->definition.value_identifier = id;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
         // Keep the two-column skin, but read live text rather than localized string IDs.
         for (auto *item = list->get_children(); item; item = item->get_next()) {
             for (auto *child = item->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_text_widget) continue;
+                if (child->get_type() != _gui_text) continue;
                 auto *text = (c_gui_text_widget *)child;
                 if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
@@ -177,7 +177,7 @@ public:
         wchar_string_to_utf8_string(query, browser.search, sizeof(browser.search), nullptr);
         browser.request(1);
         auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
-        if (menu) menu->load_pane(BLAM_FILES, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
+        if (menu) menu->load_pane(BLAM_FILES, false, _screen_transition_type_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
     }
 
     void keyboard(int start)
@@ -217,9 +217,9 @@ public:
             if (web_requested) rows->web_status = port_blam_action(user, file, 3);
         }
         c_start_menu_pane_screen_widget::update(time);
-        auto *group = m_current_display_group_widgets[_display_group_type_group];
+        auto *group = m_current_display_group_widgets[_display_group_type_default];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text));
             if (help) {
                 help->definition.value_override_list = k_items;
                 help->definition.value_identifier = k_hint;
@@ -458,7 +458,7 @@ public:
         else if ((unsigned)index < browser->page.count) {
             browser->selected = index;
             auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
-            if (menu) menu->load_pane(BLAM_ACTIONS, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
+            if (menu) menu->load_pane(BLAM_ACTIONS, false, _screen_transition_type_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
         }
         return true;
     }
@@ -475,22 +475,22 @@ public:
         const long hidden[] = {_start_menu_string_need_live_account, _start_menu_string_need_hdd,
             _start_menu_string_need_hdd_and_live_account, _start_menu_string_failed, _start_menu_string_in_progress,
             _start_menu_string_owner, _start_menu_string_not_owner};
-        for (long group : hidden) set_child_visible(_gui_group_widget, group, false);
+        for (long group : hidden) set_child_visible(_gui_group, group, false);
         // Storage quota belongs to a player's File Share, not the archive.
-        set_child_visible(_gui_bitmap_widget, _start_menu_string_progress, false);
-        set_child_visible(_gui_bitmap_widget, _start_menu_string_progress_border, false);
-        set_child_visible(_gui_text_widget, _start_menu_string_quota_remaining, false);
+        set_child_visible(_gui_bitmap, _start_menu_string_progress, false);
+        set_child_visible(_gui_bitmap, _start_menu_string_progress_border, false);
+        set_child_visible(_gui_text, _start_menu_string_quota_remaining, false);
         auto *list = get_child_list_widget(k_items);
         // Page controls occupy ordinary selectable slots, but have no file icon.
         if (list) {
-            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
                  item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
                 if (index < 0 || (browser->state > 0 && (unsigned)index < browser->page.count)) continue;
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_type, false);
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, false);
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, false);
-                auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text_widget, _start_menu_string_item);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_type, false);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_game_variant, false);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _start_menu_string_map, false);
+                auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text, _start_menu_string_item);
                 if (label && index < m_slots_used) {
                     label->set_visible(true);
                     label->set_text(index == next ? L">>" : index == previous ? L"<<" :
@@ -498,12 +498,12 @@ public:
                 }
             }
         }
-        auto *info = get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
+        auto *info = get_child_widget(_gui_group, _start_menu_string_file_info_block);
         const bool file_selected = list && browser->state > 0 &&
             (unsigned)list->get_focused_element_handle() < browser->page.count;
         if (info) info->set_visible(file_selected);
         if (info) {
-            auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
+            auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap, _start_menu_string_map);
             if (preview && file_selected && list->get_data())
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, list->get_data(),
                     list->get_focused_element_handle(), 1);
@@ -511,14 +511,14 @@ public:
             show_thumb(preview, file_selected ? &browser->page.files[list->get_focused_element_handle()] : nullptr);
         }
         if (list) {
-            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
                  item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
-                show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_map),
+                show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _start_menu_string_map),
                     index >= 0 && browser->state > 0 && (unsigned)index < browser->page.count ? &browser->page.files[index] : nullptr);
             }
         }
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_title)) {
             char text[160];
             const char *label = browser->search[0] ? "Search Results" : categories[browser->category];
             if (browser->state > 0 && browser->page.count) {

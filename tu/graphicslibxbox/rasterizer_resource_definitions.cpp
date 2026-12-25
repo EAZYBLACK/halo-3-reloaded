@@ -233,16 +233,16 @@ extern "C" D3DVertexDeclaration *rasterizer_get_vertex_declaration(
 {
     switch (entry)
     {
-    case _entry_point_static_per_pixel:
+    case _entry_point_static_lighting_per_pixel:
     case _entry_point_lightmap_debug_mode:
         return g_rasterizer_vertex_declarations[vertex_type][2][0];
-    case _entry_point_static_per_vertex:
+    case _entry_point_static_lighting_per_vertex:
         return g_rasterizer_vertex_declarations[vertex_type][3][0];
-    case _entry_point_static_per_vertex_color:
+    case _entry_point_vertex_color_lighting:
         return g_rasterizer_vertex_declarations[vertex_type][1][0];
-    case _entry_point_static_prt_ambient:
-    case _entry_point_static_prt_linear:
-    case _entry_point_static_prt_quadratic:
+    case _entry_point_static_lighting_prt_ambient:
+    case _entry_point_static_lighting_prt_linear:
+    case _entry_point_static_lighting_prt_quadratic:
     case _entry_point_active_camo:
         return g_rasterizer_vertex_declarations[vertex_type][0][transfer_type];
     default:

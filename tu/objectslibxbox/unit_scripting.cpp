@@ -454,7 +454,7 @@ short vehicle_scripting_load_magic(long parent_object_index, long hs_unit_seat_d
         if (!object_is_damage_locked(vehicle)) {
             unit_seat_source sources[64];
             long source_count = ::hs_get_unit_seats(
-                parent_object_index, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupancy_empty, sources, 64);
+                parent_object_index, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_empty, sources, 64);
             if (source_count > 0) {
                 long iterator;
                 for (long unit_index = unit_scripting_magic_list_get_first(object_list_index, &iterator);

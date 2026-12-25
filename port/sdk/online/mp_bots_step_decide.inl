@@ -22,12 +22,12 @@ static unsigned long game_moment(const s_bot_task &job)
         add((long)(g_world.hill_pos.x * 4.0f) * 4099 + (long)(g_world.hill_pos.y * 4.0f));
     for (int p = 0; p < 16; p++)
         add(g_obj_players[p].present ? g_obj_players[p].side : -1);
-    if (g_game.engine == _game_engine_territories && game_engine_globals) {
+    if (g_game.engine == _game_engine_type_territories && game_engine_globals) {
         auto &t = game_engine_globals->territories();
         for (int i = 0; i < t.number_of_areas && i < 8; i++)
             add(t.areas[i].controlling_team_designator * 8 + t.areas[i].state);
     }
-    if (g_game.engine == _game_engine_vip && game_engine_globals) {
+    if (g_game.engine == _game_engine_type_vip && game_engine_globals) {
         for (int d = 0; d < 8; d++)
             add(game_engine_globals->vip().vip_player_index[d]);
     }

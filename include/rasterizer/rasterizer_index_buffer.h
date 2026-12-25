@@ -22,7 +22,7 @@ public:
         _primitive_type_triangle_fan,
         _primitive_type_triangle_strip,
         _primitive_type_quad_list,
-        _primitive_type_count
+        k_number_of_primitive_types
     };
 
     e_primitive_type get_primitive_type() const { return static_cast<e_primitive_type>(m_primitive_type); }

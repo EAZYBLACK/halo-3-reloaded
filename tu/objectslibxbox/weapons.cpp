@@ -493,7 +493,7 @@ bool weapon_is_melee_only(long weapon_index)
     if (weapon_index != -1) {
         weapon_datum *weapon = weapon_get(weapon_index);
         weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-        result = definition->m_flags.test(_weapon_definition_melee_only);
+        result = definition->m_flags.test(_weapon_melee_only_bit);
     }
     return result;
 }
@@ -611,7 +611,7 @@ bool weapon_is_support_weapon_or_must_be_readied(long weapon_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-    return definition->m_flags.test(_weapon_definition_support_weapon) || definition->m_flags.test(_weapon_definition_must_be_readied);
+    return definition->m_flags.test(_weapon_support_bit) || definition->m_flags.test(_weapon_must_be_readied_bit);
 }
 
 
@@ -736,7 +736,7 @@ bool weapon_update(long weapon_index)
         const c_animation_channel *state_channel = animation_manager->get_state_channel();
         animation_manager->update_state_animation(object_animation_callback, weapon_index, 0, 0, 0);
         const c_flags<e_animation_frame_event_types, unsigned short, 13> &event_flags = state_channel->get_event_flags();
-        if (event_flags.test(_animation_frame_event_type_primary_keyframe)) {
+        if (event_flags.test(_animation_frame_event_primary_key_frame_bit)) {
             weapon_handle_primary_frame_event(weapon_index);
         } else {
             bool reached_end = state_channel->reached_last_frame();
@@ -766,7 +766,7 @@ bool weapon_update(long weapon_index)
 
     // match: 0x10e2f0: volatile parent read keeps the parent load in place in the caller.
     const volatile datum_index &parent_object_index = weapon->item.object.parent_object_index;
-    if (definition->m_flags.test(_weapon_definition_detonates_when_dropped) && parent_object_index == -1
+    if (definition->m_flags.test(_weapon_detonates_when_dropped_bit) && parent_object_index == -1
         && bit_test(weapon->item.object.flags, 8))
         item_detonate(weapon_index);
 
@@ -840,7 +840,7 @@ bool weapon_update(long weapon_index)
                 exit_ticks = MAX(exit_ticks, 1);
                 if (weapon->heat - (float)exit_ticks * heat_delta <= definition->heat_recovery_threshold) {
                     weapon->weapon_flags.set(2, true);
-                    weapon_send_message_to_unit(weapon_index, _unit_message_overheat_exit);
+                    weapon_send_message_to_unit(weapon_index, _unit_message_weapon_overheated_exit);
                 }
             }
         }
@@ -1201,7 +1201,7 @@ bool weapon_update(long weapon_index)
                         weapon->primary_trigger = 0;
                     } else {
                         weapon_trigger_recover(weapon_index, trigger_index, true);
-                        weapon_send_message_to_unit(weapon_index, _unit_message_idle);
+                        weapon_send_message_to_unit(weapon_index, _unit_message_weapon_idle);
                         weapon->trigger_direction = -1;
                     }
                 }
@@ -1889,7 +1889,7 @@ bool weapon_counts_towards_inventory_limit(long weapon_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-    return !definition->m_flags.test(_weapon_doesnt_count_toward_maximum_bit) && !definition->m_flags.test(_weapon_definition_support_weapon);
+    return !definition->m_flags.test(_weapon_doesnt_count_toward_maximum_bit) && !definition->m_flags.test(_weapon_support_bit);
 }
 
 bool weapon_uses_charging_melee(long weapon_index)
@@ -1923,7 +1923,7 @@ extern "C" void weapon_stop_reload(long weapon_index, bool force_complete_reload
         }
         emulated_first_person_handle_sound_interruptions(weapon_index, 12, true);
         weapon_reset(weapon_index);
-        weapon_send_message_to_unit(weapon_index, _unit_message_idle);
+        weapon_send_message_to_unit(weapon_index, _unit_message_weapon_idle);
     }
 }
 
@@ -1931,7 +1931,7 @@ bool weapon_can_be_dual_wielded(long weapon_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-    bool result = definition->m_flags.test(_weapon_definition_can_be_dual_wielded) || definition->m_flags.test(_weapon_definition_can_only_be_dual_wielded);
+    bool result = definition->m_flags.test(_weapon_can_be_dual_wielded_bit) || definition->m_flags.test(_weapon_can_only_be_dual_wielded_bit);
     return result;
 }
 
@@ -2226,7 +2226,7 @@ void weapon_magazine_finish_reload(long weapon_index, short magazine_index, bool
     if (!interrupted && magazine->state == 3)
         weapon_send_message_to_unit(weapon_index, _unit_message_weapon_reload_continuous_exit);
     else if (interrupted || magazine->state != 4)
-        weapon_send_message_to_unit(weapon_index, _unit_message_idle);
+        weapon_send_message_to_unit(weapon_index, _unit_message_weapon_idle);
     ::weapon_magazine_set_state(weapon_index, magazine_index, 5);
 }
 
@@ -3443,7 +3443,7 @@ static __forceinline void weapons_trigger_idle(long weapon_index, short trigger_
     weapon->triggers[trigger_index].state_timer = 0;
     weapon->triggers[trigger_index].state = 0;
     if ((unsigned short)definition->weapon_type == 7)
-        weapon_send_message_to_unit(weapon_index, _unit_message_idle);
+        weapon_send_message_to_unit(weapon_index, _unit_message_weapon_idle);
 }
 
 void weapon_trigger_recover(long weapon_index, short trigger_index, bool clear_firing_flags)
@@ -4302,14 +4302,14 @@ bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool fire_dur
         weapon_barrel_definition *barrel_definition = weapons_can_fire_barrel_definition_get(definition,barrel_index);
         long owner_index = weapon_owner_unit_index_get(weapon_index);
         long parent_index;
-        if (!((definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && weapon_is_depleted(weapon_index) && (barrel->flags & 64)) ||
+        if (!((definition->m_flags.test(_weapon_cannot_fire_at_maximum_age_bit) && weapon_is_depleted(weapon_index) && (barrel->flags & 64)) ||
               (definition->m_flags.test(_weapon_cannot_fire_if_parent_dead_bit) &&
                (parent_index=weapon->item.object.parent_object_index)!=-1 &&
                bit_test(((object_datum *)object_header_get(parent_index)->datum)->damage_flags,2))) &&
             !(barrel->flags & 4) && !weapons_barrel_is_recovering(weapon_index,barrel_index))
         {
             do {
-                if (definition->m_flags.test(_weapon_definition_cannot_fire_while_boosting) && owner_index != -1 &&
+                if (definition->m_flags.test(_weapon_cannot_fire_while_boosting_bit) && owner_index != -1 &&
                     ((1 << object_header_get(owner_index)->object_type) & 2))
                 {
                     if (weapons_can_fire_unit_is_boosting(owner_index)) break;
@@ -4503,10 +4503,10 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool simulated)
             rounds = barrel_definition->rounds_per_shot;
         }
         if ((rounds_loaded >= rounds || bit_test(barrel_definition->flags, 2) || simulated) &&
-            !(definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && !bit_test(barrel_definition->flags, 14) &&
+            !(definition->m_flags.test(_weapon_cannot_fire_at_maximum_age_bit) && !bit_test(barrel_definition->flags, 14) &&
               weapon_is_depleted(weapon_index) && !simulated) &&
             (rounds_loaded >= barrel_definition->minimum_rounds_loaded_per_shot || simulated) &&
-            !(definition->m_flags.test(_weapon_definition_cannot_fire_while_boosting) && owner_unit_index != -1 &&
+            !(definition->m_flags.test(_weapon_cannot_fire_while_boosting_bit) && owner_unit_index != -1 &&
               ((1 << object_get_type(owner_unit_index)) & 2) && weapons_can_fire_unit_is_boosting(owner_unit_index)) &&
             !(barrel->flags & 4))
         {
@@ -4529,7 +4529,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool simulated)
     }
     else
     {
-        if (!(definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && !bit_test(barrel_definition->flags, 14) &&
+        if (!(definition->m_flags.test(_weapon_cannot_fire_at_maximum_age_bit) && !bit_test(barrel_definition->flags, 14) &&
               weapon_is_depleted(weapon_index) && !simulated))
             fired = true;
     }

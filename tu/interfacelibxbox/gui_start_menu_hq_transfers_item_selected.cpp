@@ -91,7 +91,7 @@ void c_gui_start_menu_hq_transfers_item_selected::update(unsigned long current_m
 
 {
   gui_screen_widget_update(this, current_milliseconds);
-  c_gui_text_widget *child_text_widget = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text_widget, _string_id_title));
+  c_gui_text_widget *child_text_widget = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text, _string_id_title));
   if (child_text_widget != 0)
       child_text_widget->set_text(m_item_status.description.metadata.display_name);
 
@@ -107,11 +107,11 @@ bool c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen(
             switch(chosen) {
             case _transfer_menu_cancel_transfer:
                 online_file_manager_cancel_transfer(&g_online_file_manager, filename);
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
                 break;
             case _transfer_menu_transfer_now:
                 g_online_file_manager.bump_transfer_priority(filename);
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
                 break;
             }
         }

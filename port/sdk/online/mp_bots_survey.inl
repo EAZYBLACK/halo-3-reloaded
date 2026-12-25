@@ -634,8 +634,8 @@ static void sv_begin(long now_tick)
                 continue; // (players come in once there are some: sv_add_player_seeds)
             const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
                 (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
-            if (mp && mp->type >= _multiplayer_object_type_spawn_point &&
-                mp->type <= _multiplayer_object_type_juggernaut_destination)
+            if (mp && mp->type >= _player_spawn_location &&
+                mp->type <= _juggernaut_destination_zone)
             {
                 sv_add_seed(obj->relative_position, 2);
             }

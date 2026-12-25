@@ -1040,7 +1040,7 @@ extern "C" void chud_apply_distortion(int width, int height)
     long vertex_shader_index = vertex_shader ? vertex_shader->index : -1;
     long pixel_shader_index = pixel_shader ? pixel_shader->index : -1;
     c_rasterizer::set_vertex_shader(
-        c_rasterizer_vertex_shader::get(vertex_shader_index), _vertex_type_chud_simple, _transfer_vector_vertex_none, _entry_point_albedo);
+        c_rasterizer_vertex_shader::get(vertex_shader_index), _vertex_type_chud_simple, _transfer_vertex_none, _entry_point_albedo);
     c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(pixel_shader_index), _entry_point_albedo);
     if (g_rasterizer_alpha_blend_mode != 1) {
         D3DDevice *device = g_rasterizer_device;
@@ -3173,173 +3173,173 @@ float c_chud_update_user_data::evaluate_external_input(long external_input_type,
     s_chud_definition_weapon_state *weapon = find_weapon_state(weapon_index);
     switch (external_input_type)
     {
-    case _chud_external_input_zero:
+    case _widget_render_external_input_zero:
         result = 0.0f;
         break;
-    case _chud_external_input_one:
+    case _widget_render_external_input_one:
         result = 1.0f;
         break;
-    case _chud_external_input_time_byte:
+    case _widget_render_external_input_debug_slide_1:
         {
             float byte_value = (float)(unsigned char)game_time_get();
             result = (float)(byte_value / 255.0);
         }
         break;
-    case _chud_external_input_time_modulo_100:
+    case _widget_render_external_input_debug_slide_100:
     {
         long time = game_time_get();
         result = (float)(time - time / 100 * 100);
         break;
     }
-    case _chud_external_input_shield_vitality:
+    case _widget_render_external_input_shield_amount:
         result = MIN(MAX(shield_vitality, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_overshield_vitality_1:
+    case _widget_render_external_input_shield_amount_2:
         result = MIN(MAX(shield_vitality - 1.0f, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_overshield_vitality_2:
+    case _widget_render_external_input_shield_amount_3:
         result = MIN(MAX(shield_vitality - 2.0f, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_overshield_vitality_3:
+    case _widget_render_external_input_shield_amount_4:
         result = MIN(MAX(shield_vitality - 3.0f, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_recent_shield_vitality:
+    case _widget_render_external_input_shield_recent_damage:
         result = MIN(MAX(chud_external_user_state_get(user_index)->m_last_shield_vitality, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_recent_overshield_vitality_1:
+    case _widget_render_external_input_shield_recent_damage_2:
         result = MIN(MAX(chud_external_user_state_get(user_index)->m_last_shield_vitality - 1.0f, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_recent_overshield_vitality_2:
+    case _widget_render_external_input_shield_recent_damage_3:
         result = MIN(MAX(chud_external_user_state_get(user_index)->m_last_shield_vitality - 2.0f, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_recent_overshield_vitality_3:
+    case _widget_render_external_input_shield_recent_damage_4:
         result = MIN(MAX(chud_external_user_state_get(user_index)->m_last_shield_vitality - 3.0f, 0.0f), 1.0f) * 255.0f;
         break;
-    case _chud_external_input_weapon_rounds_loaded:
+    case _widget_render_external_input_weapon_ammo_loaded:
         if (weapon)
             result = weapon->primary_clip_remaining;
         break;
-    case _chud_external_input_weapon_rounds_total:
+    case _widget_render_external_input_weapon_ammo_reserve:
         if (weapon)
             result = weapon->primary_total_remaining;
         break;
-    case _chud_external_input_weapon_heat:
+    case _widget_render_external_input_weapon_heat:
         if (weapon)
             result = weapon->heat * 255.0f;
         break;
-    case _chud_external_input_weapon_age:
+    case _widget_render_external_input_weapon_battery:
         if (weapon)
             result = weapon->battery;
         break;
-    case _chud_external_input_animation_value:
+    case _widget_render_external_input_impulse_value:
         result = previous_value;
         break;
-    case _chud_external_input_zoom_level:
+    case _widget_render_external_input_autoaim:
         result = primary_autoaim;
         if (autoaim_flags & 1)
             result = -1.0f;
         break;
-    case _chud_external_input_selected_grenade:
+    case _widget_render_external_input_grenade_selected:
         if (widget_anchor_type >= 6 && widget_anchor_type <= 9)
             result = widget_anchor_type - 6 == current_grenade_index ? 1.0f : 0.0f;
         break;
-    case _chud_external_input_grenade_count:
+    case _widget_render_external_input_grenade_count:
         if (widget_anchor_type >= 6 && widget_anchor_type <= 9)
             result = (float)grenade_counts[widget_anchor_type - 6];
         break;
-    case _chud_external_input_weapon_charge:
+    case _widget_render_external_input_weapon_charge:
         if (weapon)
             result = weapon->charge;
         break;
-    case _chud_external_input_weapon_lock_fraction:
+    case _widget_render_external_input_locking_amount:
         if (weapon)
             result = weapon->locking_theta;
         break;
-    case _chud_external_input_own_score:
+    case _widget_render_external_input_scoreboard_friendly_score:
         result = (float)m_game_engine_state.friendly_score;
         break;
-    case _chud_external_input_rival_score:
+    case _widget_render_external_input_scoreboard_enemy_score:
         result = (float)m_game_engine_state.enemy_score;
         break;
-    case _chud_external_input_score_to_win:
+    case _widget_render_external_input_scoreboard_score_max:
         result = (float)m_game_engine_state.score_max;
         break;
-    case _chud_external_input_flag_return_progress:
+    case _widget_render_external_input_arming_meter_fraction:
         result = m_game_engine_state.arming_meter_fraction;
         break;
-    case _chud_external_input_facing_yaw:
+    case _widget_render_external_input_yaw:
         result = chud_player_control_get_facing_angles(user_index)->yaw / 6.2831855f;
         break;
-    case _chud_external_input_facing_pitch:
+    case _widget_render_external_input_pitch:
         result = (chud_player_control_get_facing_angles(user_index)->pitch + 1.5707964f) / 3.1415927f;
         break;
-    case _chud_external_input_target_distance:
+    case _widget_render_external_input_sniper_flava_target_distance:
         result = chud_external_user_state_get(user_index)->m_target_distance;
         break;
-    case _chud_external_input_target_height:
+    case _widget_render_external_input_sniper_flava_target_elevation:
         result = chud_external_user_state_get(user_index)->m_target_elevation;
         break;
-    case _chud_external_input_budget_fraction:
+    case _widget_render_external_input_sandbox_budget_fraction:
         result = m_game_engine_state.budget_fraction;
         break;
-    case _chud_external_input_budget_remaining:
+    case _widget_render_external_input_sandbox_budget_left:
         result = m_game_engine_state.budget_total - m_game_engine_state.budget_spent;
         break;
-    case _chud_external_input_saved_film_buffered:
+    case _widget_render_external_input_savedfilm_current_position_theta:
         result = m_saved_film_state.current_position_theta;
         break;
-    case _chud_external_input_saved_film_duration:
+    case _widget_render_external_input_savedfilm_total_time:
         result = m_saved_film_state.duration_in_seconds;
         break;
-    case _chud_external_input_saved_film_position:
+    case _widget_render_external_input_savedfilm_marker_time:
         result = m_saved_film_state.marker_position_in_seconds;
         break;
-    case _chud_external_input_saved_film_rate:
+    case _widget_render_external_input_savedfilm_recording_start_theta:
         result = m_saved_film_state.recording_start_theta;
         break;
-    case _chud_external_input_saved_film_progress:
+    case _widget_render_external_input_savedfilm_buffered_theta:
         result = m_saved_film_state.buffered_theta;
         break;
-    case _chud_external_input_metagame_time:
+    case _widget_render_external_input_metagame_time:
         result = metagame_state.game_timer;
         break;
-    case _chud_external_input_metagame_survival_time:
+    case _widget_render_external_input_metagame_transient_score:
         result = (float)metagame_state.transient_score;
         break;
-    case _chud_external_input_metagame_score_0:
+    case _widget_render_external_input_metagame_primary_score:
         result = (float)metagame_state.active_player_subtotals[0];
         break;
-    case _chud_external_input_metagame_score_1:
+    case _widget_render_external_input_metagame_secondary_score:
         result = (float)metagame_state.active_player_subtotals[1];
         break;
-    case _chud_external_input_metagame_score_2:
+    case _widget_render_external_input_metagame_tertiary_score:
         result = (float)metagame_state.active_player_subtotals[2];
         break;
-    case _chud_external_input_metagame_score_3:
+    case _widget_render_external_input_metagame_quaternary_score:
         result = (float)metagame_state.active_player_subtotals[3];
         break;
-    case _chud_external_input_metagame_score_scale:
+    case _widget_render_external_input_metagame_time_multiplier:
         result = metagame_state.time_multiplier;
         break;
-    case _chud_external_input_metagame_multiplier:
+    case _widget_render_external_input_metagame_skull_and_diff_multiplier:
         result = metagame_state.score_multiplier;
         break;
-    case _chud_external_input_metagame_bonus_round_index:
+    case _widget_render_external_input_metagame_negative_transient_score:
         result = (float)metagame_state.negative_transient_score;
         break;
-    case _chud_external_input_energy_fraction:
+    case _widget_render_external_input_motion_sensor_range:
         result = motion_sensor_range;
         break;
-    case _chud_external_input_external_count:
+    case _widget_render_external_input_network_debug_latency:
         result = (float)latency;
         break;
-    case _chud_external_input_external_value_0:
+    case _widget_render_external_input_network_debug_latency_quality:
         result = (float)map_quality_value_to_shader_value(external_types_6e0[0]);
         break;
-    case _chud_external_input_external_value_1:
+    case _widget_render_external_input_network_debug_host_framerate_quality:
         result = (float)map_quality_value_to_shader_value(external_types_6e0[1]);
         break;
-    case _chud_external_input_external_value_2:
+    case _widget_render_external_input_network_debug_client_framerate_quality:
         result = (float)map_quality_value_to_shader_value(external_types_6e0[2]);
         break;
     default:
@@ -4279,7 +4279,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         case 7: active_flags[0] |= 0x100; break;
         case 8: active_flags[0] |= 0x200; break;
         case 9: active_flags[0] |= 0x400; break;
-        case _game_engine_infection: active_flags[0] |= 0x1000; break;
+        case _game_engine_type_infection: active_flags[0] |= 0x1000; break;
         case 5: active_flags[0] |= 0x4000; break;
         }
         c_game_engine *game_engine = chud_game_engine_get_validated();

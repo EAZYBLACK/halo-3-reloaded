@@ -25,10 +25,10 @@ class c_window_manager
 public:
     enum e_widget_debug_state
     {
-        _widget_debug_name,
-        _widget_debug_bounds,
-        _widget_debug_animation_state,
-        _widget_debug_rotation_origin
+        _debug_name,
+        _debug_bounds,
+        _debug_animation_state,
+        _debug_rotation_origin
     };
 
     c_window_manager();
@@ -48,7 +48,7 @@ public:
     static long locate_screen_definition_tag_by_name(long name);
     e_window_index get_render_window_for_screen(c_gui_screen_widget *screen)
     {
-        e_window_index result = _window_none;
+        e_window_index result = k_no_window;
         for (long window_index = 0; window_index < 5; ++window_index)
             for (long screen_index = 0; screen_index < m_current_channel_count[window_index]; ++screen_index)
                 if (screen == m_channels[window_index][screen_index])

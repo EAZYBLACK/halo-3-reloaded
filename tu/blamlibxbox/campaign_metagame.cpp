@@ -220,7 +220,7 @@ void campaign_metagame_award_points(long object_index, short point_count)
 // @address 0x228398 campaign_metagame_check_for_vidmaster_alpha_achievement
 static void campaign_metagame_check_for_vidmaster_alpha_achievement(long controller_index, long difficulty)
 {
-    if (difficulty != _campaign_difficulty_level_legendary || players_get_active_and_in_game_count(false) != 4)
+    if (difficulty != _campaign_difficulty_level_impossible || players_get_active_and_in_game_count(false) != 4)
         return;
     if (!g_network_configuration.allow_vidmaster_alpha_achievement)
         return;
@@ -239,7 +239,7 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
             riding_player_count++;
     }
     if (riding_player_count == 4)
-        game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_annual, false);
+        game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_dlc_vidmaster_challenge_alpha, false);
 }
 
 // @address 0x2284b0 campaign_metagame_award_level_completion_achivement
@@ -919,8 +919,8 @@ extern "C" float calculate_subtotal(void)
     case _campaign_difficulty_level_normal:
         result = scale_bonus;
         break;
-    case _campaign_difficulty_level_heroic:
-    case _campaign_difficulty_level_legendary:
+    case _campaign_difficulty_level_hard:
+    case _campaign_difficulty_level_impossible:
         result = campaign_metagame_scenario_difficulty_multiplier_get() + bonus;
         break;
     default:
@@ -1214,7 +1214,7 @@ extern "C" void campaign_metagame_process_kill(
     {
         unit_datum *unit = OBJECT_GET(damage_owner_index, unit_datum, _object_mask_unit);
         if (unit->unit.actor_index != -1 && (unsigned short)unit->unit.parent_seat_index != 0xffff && unit->object.parent_object_index != -1 &&
-            !unit_seat_test_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_boarding_seat_bit))
+            !unit_seat_test_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_boarding_bit))
         {
             long parent_index = unit->object.parent_object_index;
             long vehicle_index;

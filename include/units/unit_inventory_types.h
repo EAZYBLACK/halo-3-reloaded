@@ -3,7 +3,7 @@
 
 enum e_unit_drop_type
 {
-    _unit_drop_type_drop = 0,
+    _unit_drop_type_default = 0,
     _unit_drop_type_delete = 1,
     _unit_drop_type_dual_primary = 2,
     _unit_drop_type_dual_secondary = 3

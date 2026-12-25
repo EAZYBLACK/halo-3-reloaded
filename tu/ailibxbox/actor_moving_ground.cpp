@@ -466,7 +466,7 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     if (actor->override_movement_direction) {
-        result = _movement_result_none;
+        result = _movement_ongoing;
     } else if (actor_path_executing(actor_index)) {
         result = (e_movement_result)actor_ground_path_step_movement(actor_index, &movement_vector, distance);
     } else {
@@ -475,7 +475,7 @@ e_movement_result actor_move_calculate_ground_movement(
 
     process_pending_ground_actions(actor_index);
 
-    if (result == _movement_result_none && movement_props != 0 && !motor_animation_busy(actor->unit_index) && actor_path_executing(actor_index)) {
+    if (result == _movement_ongoing && movement_props != 0 && !motor_animation_busy(actor->unit_index) && actor_path_executing(actor_index)) {
         bool handled = false;
         long motor_program = mover_get_motor_program(actor->unit_index);
         if (motor_program == 6 || motor_program == 9) {
@@ -590,7 +590,7 @@ e_movement_result actor_move_calculate_ground_movement(
         }
     }
 
-    if (result == _movement_result_none) {
+    if (result == _movement_ongoing) {
         if ((actor->output_movement_type != 138 && actor->output_movement_type != 139 && actor->output_movement_type != 140) ||
             (movement_props != 0 && TEST_BIT(movement_props->flags, 1))) {
             actor->flags &= ~(1 << 1);
@@ -605,7 +605,7 @@ e_movement_result actor_move_calculate_ground_movement(
         actor->flags |= (1 << 10);
     }
 
-    if (result == _movement_result_none && TEST_BIT(actor->flags, 0)) {
+    if (result == _movement_ongoing && TEST_BIT(actor->flags, 0)) {
         if (!actor->zig_zag || distance <= 0.8f) {
             actor->zig_zag_ticks = 0;
         } else {

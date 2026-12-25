@@ -122,7 +122,7 @@ void render_mesh_submit_skinning(const s_model_skinning_matrix *matrices, long m
 // @address 0x4b6d0 k_mesh_part_type_entry_points
 // @rdata 0x8204b6d0..0x8204b6e0
 const long k_mesh_part_type_entry_points[] = {
-    _entry_point_static_sh, _entry_point_static_prt_ambient, _entry_point_static_prt_linear, _entry_point_static_prt_quadratic};
+    _entry_point_static_lighting_sh, _entry_point_static_lighting_prt_ambient, _entry_point_static_lighting_prt_linear, _entry_point_static_lighting_prt_quadratic};
 // @rdata-end
 
 namespace {
@@ -162,9 +162,9 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         c_rasterizer::set_vertex_stream(extra);
     }
     int kind = mesh->transfer_vector_vertex_type;
-    if (mode == _entry_point_static_prt_quadratic) {
+    if (mode == _entry_point_static_lighting_prt_quadratic) {
         if (mesh->flags & 1) {
-            mode = _entry_point_static_per_vertex_color;
+            mode = _entry_point_vertex_color_lighting;
         } else {
             bool fast = false;
             if (!render_mesh_cinematic_in_progress() && !((players_global_data *)tls_players_globals())->reading_terminal)
@@ -172,7 +172,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
             if (!fast)
                 mode = k_mesh_part_type_entry_points[kind];
             else
-                mode = _entry_point_static_sh;
+                mode = _entry_point_static_lighting_sh;
         }
     }
     long tag_index = materials[part->render_method_index].render_method.index;
@@ -255,15 +255,15 @@ void c_decal::render() const
     x_currently_submitting_decal = this;
     unsigned long flags = definition->flags;
     if (!::render_method_submit(system->m_definition_index, &definition->shader,
-            (e_vertex_type)(((~(flags >> 1)) << 2) & 4), _transfer_vector_vertex_none, _entry_point_default, 0))
+            (e_vertex_type)(((~(flags >> 1)) << 2) & 4), _transfer_vertex_none, _entry_point_default, 0))
         return;
     x_currently_submitting_decal = 0;
-    if (pass == c_decal_definition::_pass_default) {
+    if (pass == c_decal_definition::_pass_post_albedo) {
         if (definition->flags & 1) {
             D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
             // match: 0x241218: the constant-mode blend setup is inlined here; a call to the shared method stays a call.
-            if (c_rasterizer::g_current_separate_alpha_blend_mode != c_rasterizer::_separate_alpha_blend_constant_alpha) {
-                c_rasterizer::g_current_separate_alpha_blend_mode = c_rasterizer::_separate_alpha_blend_constant_alpha;
+            if (c_rasterizer::g_current_separate_alpha_blend_mode != c_rasterizer::_separate_alpha_blend_to_constant) {
+                c_rasterizer::g_current_separate_alpha_blend_mode = c_rasterizer::_separate_alpha_blend_to_constant;
                 c_rasterizer::get_device()->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 1);
                 c_rasterizer::get_device()->SetRenderState(D3DRS_BLENDOPALPHA, 0);
                 c_rasterizer::get_device()->SetRenderState(D3DRS_SRCBLENDALPHA, 14);
@@ -319,7 +319,7 @@ void render_dynamic_mesh(void *vertices,
         const c_render_method,
         render_method_index),
         _vertex_type_world,
-            _transfer_vector_vertex_none, (e_entry_point)entry_point, 0);
+            _transfer_vertex_none, (e_entry_point)entry_point, 0);
     if (submitted != 0)
         c_rasterizer::get_device()->DrawPrimitiveUP(g_primitive_types[c_rasterizer_index_buffer::_primitive_type_triangle_list],
         triangle_count,

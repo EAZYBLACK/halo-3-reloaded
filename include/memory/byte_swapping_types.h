@@ -1,14 +1,14 @@
 #ifndef MEMORY_BYTE_SWAPPING_TYPES_H
 #define MEMORY_BYTE_SWAPPING_TYPES_H
 
-enum e_byte_swap_code
+enum e_byte_swap_code_constant
 {
-    _byte_swap_2byte = -2,
-    _byte_swap_4byte = -4,
-    _byte_swap_8byte = -8,
-    _byte_swap_array_start = -100,
-    _byte_swap_array_end = -101,
-    _byte_swap_external = -102
+    _2byte = -2,
+    _4byte = -4,
+    _8byte = -8,
+    _begin_bs_array = -100,
+    _end_bs_array = -101,
+    _extern_bs_definition = -102
 };
 
 struct element_type_t

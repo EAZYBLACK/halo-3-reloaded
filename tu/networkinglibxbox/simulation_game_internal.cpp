@@ -434,14 +434,14 @@ void simulation_apply_position_update(long object_index, long update_context, lo
     const real_vector3d *forward, const real_vector3d *up, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    const bool campaign_motion = position && update_context == _simulation_game_position_update_context_authority &&
+    const bool campaign_motion = position && update_context == _position_update_context_authoritative &&
         simulation_campaign_state_is_client();
     if (position && (campaign_motion || port_diag_enabled()) &&
         simulation_game_internal_object_datum(object_index)->object.parent_object_index == -1) {
         const auto &origin = simulation_game_internal_object_datum(object_index)->object.relative_position;
         const float x = origin.x - position->x, y = origin.y - position->y, z = origin.z - position->z;
-        const bool warp = update_result == _simulation_game_position_update_result_warp ||
-                          update_result == _simulation_game_position_update_result_warp_position;
+        const bool warp = update_result == _position_update_result_warp ||
+                          update_result == _position_update_result_warp_preserve_facing;
         const float distance = sqrtf(x*x + y*y + z*z);
         if (campaign_motion)
             simulation_campaign_state_position(&simulation_game_internal_object_datum(object_index)->object, distance, warp);
@@ -596,7 +596,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
             large_distance = 1.0f;
             small_distance = 0.5f;
         }
-        if (!simulation_game_internal_is_predicted() && update_context == _simulation_game_position_update_context_client_prediction &&
+        if (!simulation_game_internal_is_predicted() && update_context == _position_update_context_predicted &&
             ::game_engine_is_object_being_edited(object_index, (long *)(0)))
         {
             large_distance = 1000.0f;
@@ -620,25 +620,25 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
     {
         switch (update_context)
         {
-        case _simulation_game_position_update_context_authority:
+        case _position_update_context_authoritative:
             if (small_update)
-                result = _simulation_game_position_update_result_warp;
+                result = _position_update_result_warp;
             else
-                result = _simulation_game_position_update_result_adjust_velocity;
+                result = _position_update_result_velocity_adjustment;
             break;
         case _position_update_context_correction:
             if (large_update || (position && game_engine_teleporters_check_teleport_feasibility(&current_position, position)))
-                result = vehicle ? _simulation_game_position_update_result_warp : _simulation_game_position_update_result_warp_position;
+                result = vehicle ? _position_update_result_warp : _position_update_result_warp_preserve_facing;
             else
-                result = _simulation_game_position_update_result_none;
+                result = _position_update_result_ignore;
             break;
-        case _simulation_game_position_update_context_client_prediction:
+        case _position_update_context_predicted:
             if (large_update)
-                result = _simulation_game_position_update_result_none;
+                result = _position_update_result_ignore;
             else if (small_update)
-                result = _simulation_game_position_update_result_warp;
+                result = _position_update_result_warp;
             else
-                result = _simulation_game_position_update_result_adjust_velocity;
+                result = _position_update_result_velocity_adjustment;
             break;
         default:
             // match: 0x424938: unreachable hint omits dead branch check
@@ -646,14 +646,14 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
         }
     }
     else
-        result = _simulation_game_position_update_result_none;
-    if (result == _simulation_game_position_update_result_adjust_velocity &&
+        result = _position_update_result_ignore;
+    if (result == _position_update_result_velocity_adjustment &&
         !((1 << object_get_type(object_index)) & 0x1003) &&
         !((1 << object_get_type(object_index)) & 0x400) &&
         !((1 << object_get_type(object_index)) & 0xc))
-        result = _simulation_game_position_update_result_warp;
+        result = _position_update_result_warp;
     if (!simulation_game_internal_is_predicted() && position && object_get_type(object_index) == 0 &&
-        (result == _simulation_game_position_update_result_warp || result == _simulation_game_position_update_result_warp_position))
+        (result == _position_update_result_warp || result == _position_update_result_warp_preserve_facing))
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
         bool collides = false;
@@ -670,11 +670,11 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
             collides = havok_world_shape_collides(&capsule, biped->object.havok_component_index, &matrix, _havok_group_bipeds);
         }
         if (collides)
-            result = _simulation_game_position_update_result_adjust_velocity;
+            result = _position_update_result_velocity_adjustment;
     }
     long player_index;
     if (::game_engine_is_object_being_edited(object_index, (long *)(&player_index)) && player_is_on_local_machine(player_index))
-        result = _simulation_game_position_update_result_none;
+        result = _position_update_result_ignore;
     return result;
 }
 

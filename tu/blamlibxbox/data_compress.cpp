@@ -77,7 +77,7 @@ unsigned char c_minidump_secure_writer_helper::begin_stream()
     memset(data_compress_uncompressed_buffer, 0, sizeof(data_compress_uncompressed_buffer));
     memset(data_compress_deflate_buffer, 0, sizeof(data_compress_deflate_buffer));
     memset(data_compress_output_buffer, 0, sizeof(data_compress_output_buffer));
-    bool success = agnostic_stream_start(true, &zlib_memory, (char *)g_shell_havok_memory, 0x4b000, &stream, _zlib_compression_level_fast);
+    bool success = agnostic_stream_start(true, &zlib_memory, (char *)g_shell_havok_memory, 0x4b000, &stream, k_zlib_compression_good);
     XeCryptAesKey(aes_state, key);
     return success;
 }
@@ -180,7 +180,7 @@ bool agnostic_stream_start(bool z_compress, struct s_blam_zlib_memory *zlib_memo
     struct z_stream_s *stream, enum e_zlib_compression_level compression_level)
 {
     bool success = false;
-    s_memory_pool *zlib_pool = fixed_memory_pool_new("zlib pool", scratch_buffer, scratch_size, _memory_pool_callback_list_none);
+    s_memory_pool *zlib_pool = fixed_memory_pool_new("zlib pool", scratch_buffer, scratch_size, k_memory_pool_no_callback);
 
     memset(stream, 0, sizeof(*stream));
 
@@ -267,7 +267,7 @@ bool runtime_data_compress(const void *uncompressed_buffer, unsigned long buffer
     bool success = false;
     if (maximum_compressed_size >= 4)
     {
-        s_memory_pool *pool = fixed_memory_pool_new("zlib pool", scratch_buffer, (long)scratch_size, _memory_pool_callback_list_none);
+        s_memory_pool *pool = fixed_memory_pool_new("zlib pool", scratch_buffer, (long)scratch_size, k_memory_pool_no_callback);
         if (pool)
         {
             s_blam_zlib_memory memory;

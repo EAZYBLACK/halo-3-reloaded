@@ -69,7 +69,7 @@ static __forceinline void animation_channel_get_base_channel_settings(const c_ch
 // (March has no local here); without it c2 emits an extra `not` in all three
 static __forceinline bool animation_channel_looping_enabled(const c_channel_base *object)
 {
-    bool looping = object->m_playback_flags.test(_animation_playback_looping_bit);
+    bool looping = object->m_playback_flags.test(_animation_playback_loop_bit);
     return looping;
 }
 static __forceinline void animation_channel_set_animation_id(c_channel_base *object, c_animation_id animation_id) {
@@ -146,7 +146,7 @@ const c_model_animation *c_animation_channel::get_dominant_animation() const
 void c_animation_channel::enable_looping(bool setting)
 {
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> playback_flags = m_playback_flags;
-    playback_flags.set(_animation_playback_looping_bit, false);
+    playback_flags.set(_animation_playback_loop_bit, false);
     m_playback_flags = playback_flags;
     const c_model_animation *animation = get_animation();
     if ((float)(animation->frame_count - 1) <= m_frame_position)
@@ -436,7 +436,7 @@ void c_animation_channel::reset()
   state->m_animation_id.m_graph_index = -1;
   state->m_animation_id.m_animation_index = -1;
   state->m_playback_flags.clear();
-  state->m_graph_location = _animation_location_none;
+  state->m_graph_location = _animation_graph_unknown_location;
   for (unsigned int i = 0; i < 2; i++) {
     c_animation_id *pair = &state->m_additional_id[i];
     pair->m_graph_index = -1;
@@ -458,8 +458,8 @@ void c_animation_channel::get_channel_settings(c_animation_channel_settings *set
     animation_channel_get_base_channel_settings(this, settings);
     settings->m_playback_ratio = get_playback_ratio();
     settings->m_playback_speed = m_playback_speed;
-    settings->m_flags.set(_channel_settings_paused_bit, paused());
-    settings->m_flags.set(_channel_settings_blending_locked_bit, animation_channel_analog_blending_weights_locked(this));
+    settings->m_flags.set(k_animation_channel_settings_paused, paused());
+    settings->m_flags.set(k_animation_channel_settings_lock_blend, animation_channel_analog_blending_weights_locked(this));
     for (long i = 0; i < 2; i++)
     {
         settings->m_blended_animation_id[i] = m_additional_id[i];
@@ -534,8 +534,8 @@ bool c_animation_channel::setup_channel(const c_animation_channel_settings *sett
         prepare_animation_weights();
         m_state_flags.set(_animation_state_change_requested_bit, true);
         m_state_flags.set(_animation_state_active_bit, true);
-        animation_channel_pause_playback(this, settings->m_flags.test(_channel_settings_paused_bit));
-        animation_channel_lock_analog_blending_weights(this, settings->m_flags.test(_channel_settings_blending_locked_bit));
+        animation_channel_pause_playback(this, settings->m_flags.test(k_animation_channel_settings_paused));
+        animation_channel_lock_analog_blending_weights(this, settings->m_flags.test(k_animation_channel_settings_lock_blend));
     }
     return valid();
 }
@@ -614,7 +614,7 @@ static __forceinline void animation_channel_clear(c_animation_channel *state)
     state->m_animation_id.m_graph_index = -1;
     state->m_animation_id.m_animation_index = -1;
     state->m_playback_flags.clear();
-    state->m_graph_location = _animation_location_none;
+    state->m_graph_location = _animation_graph_unknown_location;
     for (int i = 0; i < 2; i++) {
         c_animation_id *pair = &state->m_additional_id[i];
         pair->m_graph_index = -1;
@@ -1047,7 +1047,7 @@ bool c_animation_channel::update_to_frame_position(
     float end_frame = MAX(0.0f, desired_frame_position);
     float frame_count = (float)primary_animation->get_frame_count();
     float last_frame = frame_count - 1.0f;
-    if (m_impulse_name == 182 && playing() && playback_flags.test(_animation_playback_looping_bit) && m_playback_speed < 0.95f)
+    if (m_impulse_name == 182 && playing() && playback_flags.test(_animation_playback_loop_bit) && m_playback_speed < 0.95f)
     {
         frame_count = last_frame;
         last_frame -= 1.0f;

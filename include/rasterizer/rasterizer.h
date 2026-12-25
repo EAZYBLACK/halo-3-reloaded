@@ -61,7 +61,7 @@ public:
     static c_rasterizer_texture_ref m_albedo_texture;
     static unsigned char g_current_stencil_value;
     // Only the values units name are listed; the rest are used by number until they are settled.
-    enum e_splitscreen_res { _multires_full = 0 };
+    enum e_splitscreen_res { _res_default = 0 };
 
     enum e_surface
     {
@@ -74,7 +74,7 @@ public:
         _surface_accum_LDR_secondary = 15,
         _surface_accum_HDR_secondary = 16,
         _surface_distortion = 52,
-        _surface_dynamic = 55,
+        _surface_dynamic_accumulation = 55,
     };
 
     enum e_alpha_blend_mode
@@ -97,10 +97,10 @@ public:
     enum e_separate_alpha_blend_mode
     {
         _separate_alpha_blend_off = 0,
-        _separate_alpha_blend_one_zero,
-        _separate_alpha_blend_one_one,
-        _separate_alpha_blend_dest_alpha_zero,
-        _separate_alpha_blend_constant_alpha,
+        _separate_alpha_blend_opaque,
+        _separate_alpha_blend_additive,
+        _separate_alpha_blend_multiply,
+        _separate_alpha_blend_to_constant,
     };
 
     enum e_z_buffer_mode
@@ -125,14 +125,14 @@ public:
         _stencil_mode_volume_apply_hi_stencil_only,
         _stencil_mode_volume_apply_and_clear,
         _stencil_mode_volume_clear,
-        _stencil_mode_clear_hi,
+        _stencil_mode_volume_clear_hi_stencil,
         _stencil_mode_decorators,
         _stencil_mode_decals,
         _stencil_mode_tron_write,
         _stencil_mode_tron_read,
         _stencil_mode_ambient_object_clear_shadow_bit,
-        _stencil_mode_decal_write,
-        _stencil_mode_decal_read,
+        _stencil_mode_glass_decals_write,
+        _stencil_mode_glass_decals_read,
         _stencil_mode_object_rendering,
     };
     static e_stencil_mode g_current_stencil_mode;
@@ -147,15 +147,15 @@ public:
 
     enum e_sampler_filter_mode
     {
-        _sampler_filter_mode_trilinear = 0,
-        _sampler_filter_mode_point,
-        _sampler_filter_mode_bilinear,
+        _sampler_filter_trilinear = 0,
+        _sampler_filter_point,
+        _sampler_filter_bilinear,
     };
 
     enum e_screen_resolution
     {
         _screen_resolution_1152x640 = 0,
-        k_screen_resolution_count
+        k_number_of_screen_resolutions
     };
 
     // The vertex/pixel shader GPR split (set_gprs_allocation): 0 = the default, 1 = 48/80, 2 = the vertex

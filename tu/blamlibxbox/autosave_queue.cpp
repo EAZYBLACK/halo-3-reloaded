@@ -723,7 +723,7 @@ static void screenshots_handler_update_screenshot_load(c_screenshots_handler *qu
                     // TU2 looks the screenshot chunk up and requires a fixed minimum file size
                     // instead of trusting the header's total_file_size
                     network_blf_buffer_reader_find_chunk((const char *)queue->m_screenshot_load_buffer, queue->m_screenshot_load_buffer_length, 'scnd', 1,
-                        _blf_file_authentication_none, NULL);
+                        _blf_file_authentication_type_none, NULL);
                     if (queue->m_screenshot_load_file_size >= 0x2c9) {
                         queue->m_loaded_screenshot_index = queue->m_screenshot_load_index;
                         queue->m_loaded_screenshot_valid = 1;
@@ -1054,7 +1054,7 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_
                 {
                     if (queue->m_saved_screenshot_count >= 50)
                         break;
-                    if (content_catalogue_content_item_get_game_content_type(catalogue, index) == _game_content_type_shot)
+                    if (content_catalogue_content_item_get_game_content_type(catalogue, index) == _game_content_saved_screen_shot)
                     {
                         bool corrupt = content_catalogue_content_item_is_corrupt(catalogue, index);
                         s_file_reference reference;

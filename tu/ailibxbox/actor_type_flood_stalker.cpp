@@ -174,7 +174,7 @@ short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, 
         case _pureform_tank:
             desire = 3;
             break;
-        case _pureform_stalker:
+        case _pureform_stealth:
             if (actor->morph.pending_form_priority >= 1)
                 desire = 3;
             else
@@ -190,7 +190,7 @@ short stealth_morph_next(long actor_index, c_behavior_state *data, c_behavior_st
 {
     short next = -2;
     actor_datum *actor = (actor_datum *)stalker_pureform_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
-    if (stalker_pureform_current_form(actor_index) != _pureform_stalker)
+    if (stalker_pureform_current_form(actor_index) != _pureform_stealth)
         next = -1;
     else if (actor->morph.pending_form == -1)
         next = -1;
@@ -340,7 +340,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
         {
             e_pureform form = player_pref->distance > properties->stealth_damage_morph_distance_threshold ? _pureform_ranged : _pureform_tank;
             if (::actor_allowed_to_morph(actor_index, false, form))
-                actor_set_pending_form_impl(actor_index, form, true, _morph_priority_none, false);
+                actor_set_pending_form_impl(actor_index, form, true, _morph_priority_behavior, false);
         }
     }
     return -1;
@@ -351,8 +351,8 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
 short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (behavior_search_get_desire(actor_index, 0, 0) > 0 && ::actor_allowed_to_morph(actor_index, false, _pureform_stalker) &&
-        ((int)::actor_get_current_form(actor_index)) != _pureform_stalker && !motor_animation_busy(actor->unit_index))
+    if (behavior_search_get_desire(actor_index, 0, 0) > 0 && ::actor_allowed_to_morph(actor_index, false, _pureform_stealth) &&
+        ((int)::actor_get_current_form(actor_index)) != _pureform_stealth && !motor_animation_busy(actor->unit_index))
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         prop_view *view = prop_view_get(ref);
@@ -361,7 +361,7 @@ short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *new_
             actor->search_areas_available = true;
             if (behavior_allowed_to_investigate(actor_index, actor->target_prop_index))
             {
-                actor_morph_impl(actor_index, _pureform_stalker, false, false);
+                actor_morph_impl(actor_index, _pureform_stealth, false, false);
                 return -1;
             }
             actor_prop_abandon_search(actor_index, actor->target_prop_index, 3);
@@ -705,7 +705,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
         e_pureform form = _pureform_tank;
         if (prop_ref->distance > properties->stealth_damage_morph_distance_threshold)
             form = _pureform_ranged;
-        actor_set_pending_form_impl(actor_index, form, false, _morph_priority_none, false);
+        actor_set_pending_form_impl(actor_index, form, false, _morph_priority_behavior, false);
     }
     return true;
 }

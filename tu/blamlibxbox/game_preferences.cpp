@@ -324,19 +324,19 @@ extern "C" void global_preferences_update_last_game_setup(const s_gui_single_gam
         c_global_preferences_scope_lock lock;
         s_gui_game_setup_storage &last_game_setup = global_preferences_thread_storage()->current.data.last_game_setup;
         switch (setup->game_mode) {
-        case _gui_game_mode_campaign:
+        case _gui_game_setup_mode_campaign:
             memcpy(&last_game_setup.campaign, setup->campaign_storage, sizeof(last_game_setup.campaign));
             break;
-        case _gui_game_mode_multiplayer:
+        case _gui_game_setup_mode_multiplayer:
             memcpy(&last_game_setup.multiplayer, setup->multiplayer_storage, sizeof(last_game_setup.multiplayer));
             break;
-        case _gui_game_mode_matchmaking:
+        case _gui_game_setup_mode_matchmaking:
             memcpy(&last_game_setup.matchmaking, setup->matchmaking_storage, sizeof(last_game_setup.matchmaking));
             break;
-        case _gui_game_mode_mapeditor:
+        case _gui_game_setup_mode_mapeditor:
             memcpy(&last_game_setup.mapeditor, setup->mapeditor_storage, sizeof(last_game_setup.mapeditor));
             break;
-        case _gui_game_mode_theater:
+        case _gui_game_setup_mode_theater:
             memcpy(&last_game_setup.theater, setup->theater_storage, sizeof(last_game_setup.theater));
             break;
         }
@@ -420,19 +420,19 @@ extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_
     s_gui_single_game_setup_storage setup;
     setup.game_mode = lobby;
     switch (lobby) {
-    case _gui_game_mode_campaign:
+    case _gui_game_setup_mode_campaign:
         memcpy(setup.campaign_storage, &source->campaign, sizeof(setup.campaign_storage));
         break;
-    case _gui_game_mode_matchmaking:
+    case _gui_game_setup_mode_matchmaking:
         memcpy(setup.matchmaking_storage, &source->matchmaking, sizeof(setup.matchmaking_storage));
         break;
-    case _gui_game_mode_multiplayer:
+    case _gui_game_setup_mode_multiplayer:
         memcpy(setup.multiplayer_storage, &source->multiplayer, sizeof(setup.multiplayer_storage));
         break;
-    case _gui_game_mode_mapeditor:
+    case _gui_game_setup_mode_mapeditor:
         memcpy(setup.mapeditor_storage, &source->mapeditor, sizeof(setup.mapeditor_storage));
         break;
-    case _gui_game_mode_theater:
+    case _gui_game_setup_mode_theater:
         memcpy(setup.theater_storage, &source->theater, sizeof(setup.theater_storage));
         break;
     }

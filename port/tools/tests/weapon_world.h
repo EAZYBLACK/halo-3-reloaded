@@ -25,8 +25,8 @@ using e_ai_sound_volume = int;
 using e_animation_frame_event_types = int;
 enum { _action_melee_player = 60, _action_primary_weapon_primary_reload, _action_primary_weapon_secondary_reload,
        _action_secondary_weapon_primary_reload, _action_secondary_weapon_secondary_reload,
-       _unit_message_idle = 10, _unit_message_weapon_overheating, _unit_message_overheat_exit,
-       _unit_message_weapon_reload_continuous_exit, _unit_message_weapon_charged, _animation_frame_event_type_primary_keyframe };
+       _unit_message_weapon_idle = 10, _unit_message_weapon_overheating, _unit_message_weapon_overheated_exit,
+       _unit_message_weapon_reload_continuous_exit, _unit_message_weapon_charged, _animation_frame_event_primary_key_frame_bit };
 bool bit_test(unsigned long v, int b) { return (v & (1ul << b)) != 0; }
 #define TEST_BIT bit_test
 #define test_bit bit_test

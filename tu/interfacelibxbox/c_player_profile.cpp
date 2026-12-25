@@ -430,7 +430,7 @@ void c_player_profile_interface::set_tertiary_change_color(e_player_color_index 
 
 void c_player_profile_interface::set_player_model_choice(e_player_model_choice player_model_choice, bool set_by_user)
 {
-    if (player_model_choice != spartan && player_model_choice != elite) {
+    if (player_model_choice != _player_model_choice_spartan && player_model_choice != _player_model_choice_elite) {
         return;
     }
     dirty_or(set_by_user && player_model_choice != current_player_model_choice(this));
@@ -627,7 +627,7 @@ unsigned long g_achievement_progress[79];
 
 static __forceinline unsigned long c_player_profile_get_achievement_value(long achievement)
 {
-    if ((unsigned long)achievement <= k_number_of_achievements - 1)
+    if ((unsigned long)achievement <= k_launch_and_dlc_achievement_count - 1)
         return g_achievement_progress[achievement];
     return 0;
 }
@@ -636,7 +636,7 @@ static __forceinline unsigned long c_player_profile_get_achievement_value(long a
 long c_player_profile_interface::get_total_achievement_points() const
 {
     long total = 0;
-    for (long achievement = 0; achievement < k_number_of_achievements; achievement++) {
+    for (long achievement = 0; achievement < k_launch_and_dlc_achievement_count; achievement++) {
         if (gamer_has_achievement((e_controller_index)m_controller_index, (e_achievement)achievement))
             total += c_player_profile_get_achievement_value(achievement);
     }
@@ -656,7 +656,7 @@ static __forceinline bool c_player_profile_ui_controller_test_flag(long controll
 
 static __forceinline long c_player_profile_achievement_from_name(long name)
 {
-    for (long achievement = 0; achievement < k_number_of_achievements; achievement++) {
+    for (long achievement = 0; achievement < k_launch_and_dlc_achievement_count; achievement++) {
         if (k_achievement_name_ids[achievement] == name)
             return achievement;
     }
@@ -667,7 +667,7 @@ static __forceinline bool c_player_profile_gamer_has_achievement_by_name(e_contr
 {
     e_controller_index controller = controller_index;
     long achievement = c_player_profile_achievement_from_name(name);
-    if (achievement >= 0 && achievement < k_number_of_achievements)
+    if (achievement >= 0 && achievement < k_launch_and_dlc_achievement_count)
         return gamer_has_achievement(controller, (e_achievement)achievement);
     return false;
 }
@@ -712,33 +712,33 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
         break;
     case _player_profile_string_completed_030_heroic_or_legendary: {
         short level = levels_get_campaign_level_index(1, 3030);
-        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_heroic)
-            || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_heroic)
-            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_hard)
+            || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_hard)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_030_legendary: {
         short level = levels_get_campaign_level_index(1, 3030);
-        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_070_heroic_or_legendary: {
         short level = levels_get_campaign_level_index(1, 3070);
-        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_heroic)
-            || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_heroic)
-            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_hard)
+            || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_hard)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _player_profile_string_completed_070_legendary: {
         short level = levels_get_campaign_level_index(1, 3070);
-        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_legendary)
-            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_legendary)
+        unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
+            || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
@@ -794,7 +794,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     m_flags = 0;
     m_settings_read_retry_count = 0;
     m_next_settings_read_retry_time_milliseconds = 0;
-    m_controls.button_preset = button_preset_default;
+    m_controls.button_preset = _button_preset_standard;
     m_controls.joystick_preset = joystick_preset_default;
     m_controls.look_sensitivity = 0;
     memset(&m_camera, 0, sizeof(m_camera));
@@ -811,7 +811,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     set_controller_look_inverted(false, false);
     set_controller_vibration_enabled(true, false);
     set_controller_auto_center_look(false, false);
-    set_button_preset_inline(button_preset_default, false);
+    set_button_preset_inline(_button_preset_standard, false);
     set_joystick_preset_inline(joystick_preset_default, false);
     set_look_sensitivity_inline((e_look_sensitivity)2, false);
     set_camera_attached_horizontal_inline(0, false);
@@ -826,10 +826,10 @@ void c_player_profile_interface::initialize_to_default_settings()
     set_last_network_game_hopper_played(-1, false);
     set_last_variant_played(0, -1, false);
     set_last_custom_multiplayer_map_played(-1, false);
-    set_primary_change_color_inline(player_color_13, false);
-    set_secondary_change_color_inline(player_color_13, false);
-    set_tertiary_change_color_inline(player_color_13, false);
-    set_player_model_choice_inline(spartan, false);
+    set_primary_change_color_inline(_player_color_13, false);
+    set_secondary_change_color_inline(_player_color_13, false);
+    set_tertiary_change_color_inline(_player_color_13, false);
+    set_player_model_choice_inline(_player_model_choice_spartan, false);
 
     s_emblem_info emblem;
     memset(&emblem, 0, sizeof(emblem));
@@ -978,20 +978,20 @@ void c_player_profile_interface::propagate_settings()
     settings.flying_camera_speed = setting2c_values[m_camera.flying_movement];
     settings.flying_camera_thrust = setting30_values[m_camera.flying_thrust];
     switch (m_controls.button_preset) {
-    case button_preset_south_paw:
+    case _button_preset_south_paw:
         settings.preferences.buttons[7] = 1;
         settings.preferences.buttons[8] = 0;
         settings.preferences.buttons[9] = 1;
         break;
-    case button_preset_boxer:
+    case _button_preset_boxer:
         settings.preferences.buttons[5] = 0;
         settings.preferences.buttons[7] = 11;
         break;
-    case button_preset_green_thumb:
+    case _button_preset_green_thumb:
         settings.preferences.buttons[5] = 9;
         settings.preferences.buttons[14] = 11;
         break;
-    case button_preset_professional:
+    case _button_preset_professional:
         settings.preferences.buttons[5] = 15;
         settings.preferences.buttons[3] = 11;
         settings.preferences.buttons[0] = 14;
@@ -999,7 +999,7 @@ void c_player_profile_interface::propagate_settings()
         settings.preferences.buttons[10] = 15;
         settings.preferences.buttons[4] = 10;
         break;
-    case button_preset_walkie_talkie:
+    case _button_preset_walkie_talkie:
         settings.preferences.buttons[1] = 12;
         settings.preferences.buttons[4] = 12;
         settings.preferences.buttons[3] = 11;

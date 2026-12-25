@@ -800,8 +800,8 @@ extern "C" bool port_campaign_can_service_network()
         return false;
 
     const c_simulation_world *world = simulation->world;
-    return (world->m_world_type == _simulation_world_type_synchronous_client ||
-            world->m_world_type == _simulation_world_type_synchronous_authority) &&
+    return (world->m_world_type == _simulation_world_type_synchronous_game_client ||
+            world->m_world_type == _simulation_world_type_synchronous_game_authority) &&
         world->m_world_state == _simulation_world_state_active && !world->m_immediate_update &&
         !world->synchronous_gamestate_write_in_progress() &&
         world->update_queue_length < k_render_wait_max_pending_updates;
@@ -1333,7 +1333,7 @@ extern "C" void crash_uploading_render_pregame_safe(const char *text)
     if (text)
     {
         unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\cseries\\cseries_windows_debug.cpp", 497));
-        main_render_pregame(_main_pregame_frame_crash, text);
+        main_render_pregame(_main_pregame_frame_crash_uploading, text);
         c_rasterizer::end_frame();
         unlock_resources_and_resume_render_thread(lock);
     }
@@ -2109,7 +2109,7 @@ bool c_spartan_program_handler::update_player_state(e_controller_index controlle
     if ((unsigned long)user_index <= 3) {
         const s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
         if (user->valid && (user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_ready || user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_uploading)) {
-            long highest_skill = user->queried_stats.stats[_leaderboard_statistic_highest_skill].stat_data.value.integer;
+            long highest_skill = user->queried_stats.stats[_leaderboard_statistic_global_highest_skill_level_attained].stat_data.value.integer;
             if (highest_skill <= 1)
                 highest_skill = 1;
             else if (highest_skill >= 50)
@@ -2231,10 +2231,10 @@ void c_spartan_program_handler::update_milestones()
                 }
                 switch (entry->milestone) {
                 case _experience_milestone_training:
-                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_graduate, true);
+                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_spartan_recruit, true);
                     break;
                 case _experience_milestone_spartan:
-                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_unsc_spartan, true);
+                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_spartan_graduate, true);
                     break;
                 case _experience_milestone_officer:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_spartan_officer, true);
@@ -2364,11 +2364,11 @@ void c_spartan_program_handler::update()
             s_player_state *entry = &m_player_state[controller_index];
             if (entry->valid) {
                 if (entry->player_stats.rank == 7)
-                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_lightswitch, true);
+                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_dlc_vidmaster_challenge_lightswitch, true);
                 s_date_and_time date_and_time;
                 game_time_get_date_and_time(&date_and_time);
                 if (date_and_time.day == 7 && entry->player_stats.experience == 7)
-                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_7_on_7, true);
+                    game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_dlc_vidmaster_challenge_7_on_7, true);
             }
             next_controller_index = -1;
             if ((unsigned long)controller_index <= 2)
@@ -3232,7 +3232,7 @@ void main_halt_and_display_errors()
         D3DDevice_Suspend(g_rasterizer_device);
     }
     e_controller_index controller = controller_get_first_signed_in_controller();
-    if (controller == _controller_none)
+    if (controller == k_no_controller)
         controller = _controller0;
     XShowDirtyDiscErrorUI(controller);
 }
@@ -3948,9 +3948,9 @@ extern "C" void main_halt_and_catch_fire(void)
                 }
             }
 
-            e_main_pregame_frame pregame_frame = _main_pregame_frame_crash;
+            e_main_pregame_frame pregame_frame = _main_pregame_frame_crash_uploading;
             if (upload_complete && upload_success)
-                pregame_frame = _main_pregame_frame_crash_upload_succeeded;
+                pregame_frame = _main_pregame_frame_crash_done;
             else if (!upload_complete)
             {
                 if (system_seconds() & 1)

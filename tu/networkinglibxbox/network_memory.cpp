@@ -135,7 +135,7 @@ inline c_network_channel_simulation_gatekeeper::~c_network_channel_simulation_ga
             if (observer->state != 0) {
                 c_network_channel *channel = &observer->channel;
                 if (!channel->closed()) {
-                    channel->close(_network_channel_closure_reason_channel_deleted);
+                    channel->close(_network_channel_reason_channel_deleted);
                     update_observer_connection_state(observer_index);
                 }
                 channel->deallocate();
@@ -224,7 +224,7 @@ c_network_channel::c_network_channel()
     m_channel_identifier = -1;
     m_remote_channel_identifier = -1;
     m_channel_state = _network_channel_state_none;
-    m_channel_closure_reason = _network_channel_closure_reason_none;
+    m_channel_closure_reason = _network_channel_reason_none;
     m_destination_unreachable = false;
     memset(&m_remote_address, 0, sizeof(m_remote_address));
     m_next_connect_packet_timestamp = 0;
@@ -429,7 +429,7 @@ c_network_session::c_network_session()
     parameters->m_observer = 0;
     m_session_type = _network_session_type_none;
     m_message_gateway = 0;
-    m_session_class = _network_session_class_none;
+    m_session_class = k_network_session_class_none;
     m_local_state = (e_network_session_state)NONE;
 }
 

@@ -98,9 +98,9 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
     type = object_definition->type;
     shape = object_definition->shape;
     remapping = _object_remapping_default;
-    teleporter_channel = _teleporter_channel_default;
+    teleporter_channel = _channel_alpha;
     teleporter_passability = object_definition->teleporter_passability;
-    game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
+    game_engine_symmetric_placement = _game_engine_disregard_symmetry_for_placement;
     game_engine_placement_flags = object_definition->game_engine_placement_flags;
     if (game_engine_placement_flags.is_empty())
         game_engine_placement_flags.set_unsafe(0x3ff);
@@ -125,10 +125,10 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
     boundary_material_name = object_definition->boundary_material_name;
     if (placement_data)
     {
-        flags.set(_multiplayer_object_unique_spawn_bit, placement_data->spawn_flags.test(_placement_unique_spawn_bit));
-        flags.set(_multiplayer_object_not_initially_placed_bit, placement_data->spawn_flags.test(_placement_not_initially_placed_bit));
+        flags.set(_unique_spawn_bit, placement_data->spawn_flags.test(_placement_unique_spawn_bit));
+        flags.set(_not_initially_placed_bit, placement_data->spawn_flags.test(_placement_not_initially_placed_bit));
         shape = multiplayer_game_objects_enum_in_range(placement_data->override_shape) &&
-            placement_data->override_shape != _multiplayer_object_boundary_shape_unused
+            placement_data->override_shape != _shape_unused
             ? placement_data->override_shape : shape;
         remapping = placement_data->remapping;
         teleporter_channel = placement_data->teleporter_channel;
@@ -182,25 +182,25 @@ void s_multiplayer_object_properties::validate_and_report(long definition_index)
     if (!flags_valid)
         flags.clear();
     if (type.m_storage < 0 || type.m_storage >= 24)
-        type = _multiplayer_object_type_none;
+        type = _ordinary_object;
     if (shape.m_storage < 0 || shape.m_storage >= 4)
-        shape = _multiplayer_object_boundary_shape_unused;
+        shape = _shape_unused;
     if (remapping.m_storage < 0 || remapping.m_storage >= 3)
         remapping = _object_remapping_default;
     if (teleporter_channel.m_storage >= 26)
-        teleporter_channel = _teleporter_channel_default;
+        teleporter_channel = _channel_alpha;
     const bool &passability_valid = multiplayer_game_objects_flags_valid(teleporter_passability);
     if (!passability_valid)
         teleporter_passability.clear();
     if (game_engine_symmetric_placement.m_storage >= 3)
-        game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
+        game_engine_symmetric_placement = _game_engine_disregard_symmetry_for_placement;
     const bool &game_engine_flags_valid = multiplayer_game_objects_flags_valid(game_engine_placement_flags);
     if (!game_engine_flags_valid)
         game_engine_placement_flags.clear();
     if (team_designator.m_storage >= 9)
         team_designator.m_storage = 0;
     if (spawn_timer_type.m_storage < 0 || spawn_timer_type.m_storage >= 2)
-        spawn_timer_type = _multiplayer_object_spawn_timer_default;
+        spawn_timer_type = _timer_starts_on_death;
 }
 
 void multiplayer_get_spawn_object_position_and_facing_vectors(long object_index, real_point3d *position, real_vector3d *forward, real_vector3d *up)

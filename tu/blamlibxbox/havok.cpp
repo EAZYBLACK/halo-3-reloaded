@@ -816,7 +816,7 @@ static __forceinline void havok_dispose_memory_dispose_fast()
         havok_memory_dispose_overflow_pool();
     havok_dispose_pool_dispose(&g_havok_memory_globals.startup_pool);
     havok_dispose_pool_dispose(&g_havok_memory_globals.runtime_pool);
-    g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_system;
+    g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_none;
     g_havok_memory_globals.initialized = false;
 }
 }
@@ -917,7 +917,7 @@ void havok_display_stats_printf(bool force, const real_argb_color *color, const 
 struct s_havok_entity_owner;
 __forceinline c_havok_entity_iterator::c_havok_entity_iterator(phys_world *world)
 {
-        m_iteration_type = _iterate_active;
+        m_iteration_type = _iteration_type_active_entities;
         m_world = world;
         m_iterating = false;
     }
@@ -1076,14 +1076,14 @@ void havok_display_stats(bool error_output)
         long active_entity_count = 0;
         long inactive_entity_count = 0;
         {
-            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iterate_active);
+            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iteration_type_active_entities);
             iterator.begin();
             while (iterator.next())
                 active_entity_count++;
             iterator.end();
         }
         {
-            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iterate_inactive);
+            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iteration_type_inactive_entities);
             iterator.begin();
             while (iterator.next())
                 inactive_entity_count++;
@@ -1315,7 +1315,7 @@ void havok_object_new(long object_index)
                 havok_make_space_for_connected_rigid_bodies(havok_object_ultimate_parent(object_index));
             object->havok_component_index = havok_component_new(object_index);
             havok_component_construct(object->havok_component_index);
-            havok_component_construct_postprocess(object_index, object->m_physics_flags.test(_object_physics_connected_bit));
+            havok_component_construct_postprocess(object_index, object->m_physics_flags.test(_object_connected_to_physics_bit));
         }
         havok_simulation_island_cleanup_resources();
         havok_memory_garbage_collect_locked();
@@ -2042,7 +2042,7 @@ void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_b
     g_havok_globals.rigid_bodies_active = true;
     havok_initialize_havok_world();
     if (!g_havok_memory_always_system)
-        g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_runtime;
+        g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_runtime;
     for (long structure_bsp_index = havok_first_active_structure_bsp(); structure_bsp_index != -1;
         structure_bsp_index = havok_next_active_structure_bsp(structure_bsp_index))
         havok_build_environment_surface_mopp(structure_bsp_index);

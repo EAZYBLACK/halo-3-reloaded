@@ -102,7 +102,7 @@ extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d
     }
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_NONE);
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(),
-        rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+        rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
     D3DSURFACE_DESC desc;
     D3DTexture_GetLevelDesc(texture, 0, &desc);
     float width = (float)desc.Width;

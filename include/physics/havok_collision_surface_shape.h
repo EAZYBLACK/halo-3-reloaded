@@ -8,7 +8,7 @@
 struct collision_bsp;
 struct real_matrix4x3;
 class c_global_material_type;
-enum e_soft_surface_sink_class { _soft_surface_sink_class_default = 0, k_soft_surface_sink_class_count = 6 };
+enum e_soft_surface_sink_class { _soft_surface_sink_class_none = 0, k_soft_surface_sink_class_count = 6 };
 
 // Leaf convex shape wrapping a single collision surface.
 class c_collision_surface_shape : public phys_convex_shape {

@@ -200,7 +200,7 @@ const char *c_string_verify_task::get_context_string() const
 // @address 0x4bc4e0 ??_Ec_invite_task@@UAAPAXI@Z
 // @address 0x4bc4e0 ??_Gc_invite_task@@UAAPAXI@Z
 c_invite_task::c_invite_task() :
-    c_overlapped_task(__FILE__, __LINE__), m_controller_index(_controller_index_none), m_target_xuid(0)
+    c_overlapped_task(__FILE__, __LINE__), m_controller_index(k_no_controller), m_target_xuid(0)
 {
 }
 
@@ -393,7 +393,7 @@ unsigned long online_guide_show_virtual_keyboard_ui(e_controller_index controlle
 static __forceinline bool online_session_search_by_id_initiate(const s_transport_secure_identifier *session_id, e_controller_index controller_index)
 {
     bool result = false;
-    if (online_session_search_by_id_get_status() != _online_session_search_status_pending)
+    if (online_session_search_by_id_get_status() != _online_session_search_in_progress)
     {
         online_session_search_globals.session_search_by_id_overlapped_task->initialize(session_id, controller_index);
         result = overlapped_task_start_internal(
@@ -794,20 +794,20 @@ extern "C" void online_guide_update_get_service_record(void)
             if (g_online_guide_globals.service_record_mode == 1)
             {
                 void *identity = network_blf_buffer_reader_find_chunk(
-                    session_data->m_buffer, session_data->m_buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
+                    session_data->m_buffer, session_data->m_buffer_length, 0x73726964, 2, _blf_file_authentication_type_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_service_record(
                     g_online_guide_globals.controller_index, 0, &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, true);
             }
             else
             {
                 void *identity = network_blf_buffer_reader_find_chunk(
-                    session_data->m_buffer, session_data->m_buffer_length, 0x73726964, 2, _blf_file_authentication_none, 0);
+                    session_data->m_buffer, session_data->m_buffer_length, 0x73726964, 2, _blf_file_authentication_type_none, 0);
                 c_start_menu_screen_widget::load_start_menu_for_file_share(g_online_guide_globals.controller_index, 0,
         &g_online_guide_globals.xuid, (const s_service_record_identity *)identity, -1, true);
             }
             if (screen != 0)
             {
-                screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
         }
         else if (state == 3 || state == 4)
@@ -823,7 +823,7 @@ extern "C" void online_guide_update_get_service_record(void)
             }
             if (screen != 0)
             {
-                screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
         }
         else
@@ -907,6 +907,6 @@ void online_guide_update_get_game_details(void)
     if (old_state != 0 && g_online_guide_globals.player_details_pending == 0) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress);
         if (screen)
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
     }
 }

@@ -655,7 +655,7 @@ short clump_calculate_postombat_result(int clump_index)
     float actor_count = 0.0f;
     float death_count = 0.0f;
     short team = clump_get(clump_index)->team_index;
-    short player_side = (team == _game_team_player || game_team_is_ally((e_game_team)team, _game_team_player)) ? (short)0 : (short)1;
+    short player_side = (team == _campaign_team_player || game_team_is_ally((e_game_team)team, _campaign_team_player)) ? (short)0 : (short)1;
     clump_actor_cursor iterator;
     if (ai_globals->ai_initialized_for_map) {
         iterator.iterator.data = clump_data;
@@ -675,7 +675,7 @@ short clump_calculate_postombat_result(int clump_index)
             break;
         if (clump->active) {
             short clump_team = clump->team_index;
-            short side = (clump_team == _game_team_player || game_team_is_ally((e_game_team)clump_team, _game_team_player)) ? (short)0 : (short)1;
+            short side = (clump_team == _campaign_team_player || game_team_is_ally((e_game_team)clump_team, _campaign_team_player)) ? (short)0 : (short)1;
             if (side == player_side) {
                 actor_count += clump->num_members;
                 death_count += clump->death_count;

@@ -98,7 +98,7 @@ public:
     bool pick_teams(const c_network_team_picker_group &group, long team_count, long minimum_team_size, long maximum_team_size,
         long maximum_team_imbalance, bool force_squads_on_same_team, bool randomize_final_teams, bool enforce_team_imbalance, bool improve_teams_with_trades);
 private:
-    enum e_squad_break_up_type { _break_up_multiple_peers, _squad_break_up_by_players, k_squad_break_up_type_count };
+    enum e_squad_break_up_type { _squad_break_up_by_peers, _squad_break_up_by_players, k_squad_break_up_type_count };
     bool get_squad_to_break_up(e_squad_break_up_type type, long *team_index_out, long *squad_index_out);
     void distribute_group_to_teams(long round_index, c_network_team_picker_group &group);
     bool m_teams_valid;
@@ -283,7 +283,7 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
     distribute_group_to_teams(2, group);
 
     if (!teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance) && !force_squads_on_same_team) {
-        e_squad_break_up_type break_up_type = _break_up_multiple_peers;
+        e_squad_break_up_type break_up_type = _squad_break_up_by_peers;
         while (!teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance)) {
             long break_up_team_index = -1;
             long break_up_squad_index = -1;
@@ -453,7 +453,7 @@ bool c_round_team_picker::get_squad_to_break_up(e_squad_break_up_type type, long
             long player_count = squad.get_player_count();
             if (player_count > 1) {
                 switch (type) {
-                case _break_up_multiple_peers: {
+                case _squad_break_up_by_peers: {
                     long peer_index = -1;
                     for (long player_index = 0; player_index < player_count; ++player_index) {
                         if (peer_index == -1) {

@@ -11,7 +11,7 @@ enum e_ai_information_type
     _ai_information_target_knowledge,
     _ai_information_flee,
     _ai_information_death_scream,
-    k_number_of_ai_information_types
+    NUMBER_OF_AI_INFORMATION_TYPES
 };
 
 // An allegiance incident between two teams, passed to game_allegiance_incident.

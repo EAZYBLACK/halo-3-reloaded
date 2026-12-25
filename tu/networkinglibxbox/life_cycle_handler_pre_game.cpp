@@ -80,12 +80,12 @@ union s_pre_game_out_of_sync_storage {
 
 // host_update_countdown callees
 
-enum e_pre_game_hopper_type
+enum e_hopper_type
 {
-    _pre_game_hopper_type_ffa_unranked = 0,
-    _pre_game_hopper_type_ffa_ranked = 1,
-    _pre_game_hopper_type_team_unranked = 2,
-    _pre_game_hopper_type_team_ranked = 3,
+    _hopper_type_unranked_ffa = 0,
+    _hopper_type_ranked_ffa = 1,
+    _hopper_type_unranked_teams = 2,
+    _hopper_type_ranked_teams = 3,
 };
 
 static __forceinline bool life_cycle_handler_pre_game_level_hidden(const s_level_datum *level)
@@ -392,7 +392,7 @@ bool c_network_session_parameter_game_start_status::set(const s_network_session_
 // @address 0x3f7eb8 ?update_for_state_transition@c_life_cycle_state_handler_pre_game@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     e_network_session_mode session_mode;
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *squad_session = manager->get_active_squad_session();
@@ -401,7 +401,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_f
     {
     case _network_session_mode_end_game:
         manager->request_state_change(_life_cycle_state_end_game_write_stats, 0, NULL);
-        transition = _life_cycle_state_transition_change;
+        transition = _life_cycle_state_transition_change_requested;
         break;
     case _network_session_mode_setup:
     case _network_session_mode_in_game:
@@ -443,7 +443,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_f
             }
             if (joining && render_is_loading_complete(1))
             {
-                transition = _life_cycle_state_transition_change;
+                transition = _life_cycle_state_transition_change_requested;
                 manager->request_state_change(_life_cycle_state_start_game, 0, NULL);
             }
             else if (failed)
@@ -472,7 +472,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_pre_game::update_f
     case _network_session_mode_matchmaking_slave:
         manager->request_state_change(_life_cycle_state_matchmaking_start, sizeof(k_default_matchmaking_start_data),
             k_default_matchmaking_start_data);
-        transition = _life_cycle_state_transition_change;
+        transition = _life_cycle_state_transition_change_requested;
         break;
     }
     return transition;

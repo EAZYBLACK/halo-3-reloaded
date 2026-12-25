@@ -303,7 +303,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
                 "", m_file_share_slot.server_identifier,
                 m_owner_xuid, m_share_xuid, m_slot_index, false);
             m_prepare_to_download_state = 0;
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             break;
         }
         default:
@@ -366,7 +366,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
             switch (selected) {
             case _file_share_action_recommend:
                 gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(this);
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
                 break;
             case _file_share_action_delete: {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
@@ -451,10 +451,10 @@ extern "C" bool file_share_item_selected_get_category_text(
         case _language_german: string_id = _start_menu_string_recommend_game_variant_german; break;
         case _language_french: string_id = _start_menu_string_recommend_game_variant_french; break;
         case _language_spanish: string_id = _start_menu_string_recommend_game_variant_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_game_variant_mexican; break;
+        case _language_mexican_spanish: string_id = _start_menu_string_recommend_game_variant_mexican; break;
         case _language_italian: string_id = _start_menu_string_recommend_game_variant_italian; break;
         case _language_korean: string_id = _start_menu_string_recommend_game_variant_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_game_variant_chinese; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_game_variant_chinese; break;
         case _language_portuguese: string_id = _start_menu_string_recommend_game_variant_portuguese; break;
         default: string_id = _start_menu_string_recommend_game_variant_english; break;
         }
@@ -467,10 +467,10 @@ extern "C" bool file_share_item_selected_get_category_text(
         case _language_german: string_id = _start_menu_string_recommend_map_variant_german; break;
         case _language_french: string_id = _start_menu_string_recommend_map_variant_french; break;
         case _language_spanish: string_id = _start_menu_string_recommend_map_variant_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_map_variant_mexican; break;
+        case _language_mexican_spanish: string_id = _start_menu_string_recommend_map_variant_mexican; break;
         case _language_italian: string_id = _start_menu_string_recommend_map_variant_italian; break;
         case _language_korean: string_id = _start_menu_string_recommend_map_variant_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_map_variant_chinese; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_map_variant_chinese; break;
         case _language_portuguese: string_id = _start_menu_string_recommend_map_variant_portuguese; break;
         default: string_id = _start_menu_string_recommend_map_variant_english; break;
         }
@@ -483,10 +483,10 @@ extern "C" bool file_share_item_selected_get_category_text(
         case _language_german: string_id = _start_menu_string_recommend_film_german; break;
         case _language_french: string_id = _start_menu_string_recommend_film_french; break;
         case _language_spanish: string_id = _start_menu_string_recommend_film_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_film_mexican; break;
+        case _language_mexican_spanish: string_id = _start_menu_string_recommend_film_mexican; break;
         case _language_italian: string_id = _start_menu_string_recommend_film_italian; break;
         case _language_korean: string_id = _start_menu_string_recommend_film_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_film_chinese; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_film_chinese; break;
         case _language_portuguese: string_id = _start_menu_string_recommend_film_portuguese; break;
         default: string_id = _start_menu_string_recommend_film_english; break;
         }
@@ -499,10 +499,10 @@ extern "C" bool file_share_item_selected_get_category_text(
         case _language_german: string_id = _start_menu_string_recommend_film_clip_german; break;
         case _language_french: string_id = _start_menu_string_recommend_film_clip_french; break;
         case _language_spanish: string_id = _start_menu_string_recommend_film_clip_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_film_clip_mexican; break;
+        case _language_mexican_spanish: string_id = _start_menu_string_recommend_film_clip_mexican; break;
         case _language_italian: string_id = _start_menu_string_recommend_film_clip_italian; break;
         case _language_korean: string_id = _start_menu_string_recommend_film_clip_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_film_clip_chinese; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_film_clip_chinese; break;
         case _language_portuguese: string_id = _start_menu_string_recommend_film_clip_portuguese; break;
         default: string_id = _start_menu_string_recommend_film_clip_english; break;
         }
@@ -515,10 +515,10 @@ extern "C" bool file_share_item_selected_get_category_text(
         case _language_german: string_id = _start_menu_string_recommend_screenshot_german; break;
         case _language_french: string_id = _start_menu_string_recommend_screenshot_french; break;
         case _language_spanish: string_id = _start_menu_string_recommend_screenshot_spanish; break;
-        case _language_mexican: string_id = _start_menu_string_recommend_screenshot_mexican; break;
+        case _language_mexican_spanish: string_id = _start_menu_string_recommend_screenshot_mexican; break;
         case _language_italian: string_id = _start_menu_string_recommend_screenshot_italian; break;
         case _language_korean: string_id = _start_menu_string_recommend_screenshot_korean; break;
-        case _language_chinese_traditional: case _language_chinese_simplified: string_id = _start_menu_string_recommend_screenshot_chinese; break;
+        case _language_traditional_chinese: case _language_simplified_chinese: string_id = _start_menu_string_recommend_screenshot_chinese; break;
         case _language_portuguese: string_id = _start_menu_string_recommend_screenshot_portuguese; break;
         default: string_id = _start_menu_string_recommend_screenshot_english; break;
         }
@@ -581,10 +581,10 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recomm
                     case _language_german: id = _start_menu_string_recommend_file_view_file_german; break;
                     case _language_french: id = _start_menu_string_recommend_file_view_file_french; break;
                     case _language_spanish: id = _start_menu_string_recommend_file_view_file_spanish; break;
-                    case _language_mexican: id = _start_menu_string_recommend_file_view_file_mexican; break;
+                    case _language_mexican_spanish: id = _start_menu_string_recommend_file_view_file_mexican; break;
                     case _language_italian: id = _start_menu_string_recommend_file_view_file_italian; break;
                     case _language_korean: id = _start_menu_string_recommend_file_view_file_korean; break;
-                    case _language_chinese_traditional: case _language_chinese_simplified: id = _start_menu_string_recommend_file_view_file_chinese; break;
+                    case _language_traditional_chinese: case _language_simplified_chinese: id = _start_menu_string_recommend_file_view_file_chinese; break;
                     case _language_portuguese: id = _start_menu_string_recommend_file_view_file_portuguese; break;
                     default: id = _start_menu_string_recommend_file_view_file_english; break;
                     }
@@ -628,7 +628,7 @@ static __forceinline bool file_share_item_selected_online(e_controller_index con
 static __forceinline void file_share_selected_screen_dismiss(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
 {
     screen->m_prepare_to_download_state = 0;
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 static __forceinline wchar_t *file_share_item_selected_ustrncpy(wchar_t *dest, const wchar_t *source, long count)
@@ -684,7 +684,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
         e_game_content_type type = saved_game_file_type_to_game_content_type(file_type);
         e_controller_index controller = screen->get_any_responding_controller();
         bool exists = false;
-        if (type != _game_content_type_none)
+        if (type != _game_content_type_unknown)
             exists = content_catalogues().user_catalogues[controller]
                          .find_content_item_index_from_name_and_type(screen->m_requested_display_name, type) != -1;
         if (exists)
@@ -728,7 +728,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
 
     if (m_deletion_running)
     {
-        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _start_menu_string_in_progress));
+        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _start_menu_string_in_progress));
         if (m_deleter.m_request_cookie != 0)
         {
             if (!child)
@@ -748,12 +748,12 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
         else
         {
             if (child)
-                child->transition_out_with_transition_type(0, _screen_transition_normal);
+                child->transition_out_with_transition_type(0, _screen_transition_type_normal);
             c_online_file_manager *manager = c_online_file_manager::get();
             manager->m_upload_directory_dirty = false;
             manager->m_active_transfer_tracker.m_need_refresh = true;
             manager->m_active_transfer_tracker.m_file_share_changed_dirty_token++;
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             m_deletion_running = false;
         }
     }
@@ -763,10 +763,10 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
     {
         bool was_upload = state == 2;
         m_prepare_to_download_state = 0;
-        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _start_menu_string_in_progress));
+        c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _start_menu_string_in_progress));
         if (child)
-            child->transition_out_with_transition_type(0, _screen_transition_normal);
-        if (m_find_friend_task.get_task_state() != _overlapped_task_state_success)
+            child->transition_out_with_transition_type(0, _screen_transition_type_normal);
+        if (m_find_friend_task.get_task_state() != _overlapped_task_state_succeeded)
         {
             g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_friends_check_failed, 0, 0, m_find_friend_task.get_controller_index(), false, true);
         }
@@ -791,7 +791,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
             {
                 file_share_item_selected_ustrncpy(m_requested_display_name, m_file_share_slot.description.metadata.display_name, 16);
                 m_prepare_to_download_state = was_upload ? 4 : 3;
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
             else
             {
@@ -805,5 +805,5 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
 
     bool online = file_share_item_selected_online(get_any_responding_controller());
     if (!online)
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
 }

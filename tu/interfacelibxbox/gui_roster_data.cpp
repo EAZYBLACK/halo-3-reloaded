@@ -365,8 +365,8 @@ static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, in
         s->session_player_index = -1;
         s->skill = 0;
         s->experience = 0;
-        s->local_controller_index = _controller_none;
-        s->voice_state = c_gui_roster_data::_voice_not_talking;
+        s->local_controller_index = k_no_controller;
+        s->voice_state = c_gui_roster_data::_voice_state_none;
         s->party_bar_length = 0;
         s->special_status = 0;
         s->in_matchmaking = false;
@@ -529,7 +529,7 @@ void c_gui_squad_roster_data::update_press_a_to_join_slots()
         row->skill = 0;
         row->experience = 0;
         row->local_controller_index = (e_controller_index)controller_index;
-        row->voice_state = _voice_not_talking;
+        row->voice_state = _voice_state_none;
         row->party_bar_length = 0;
         row->special_status = 0;
         row->in_matchmaking = false;
@@ -682,7 +682,7 @@ static __forceinline bool gui_roster_data_voice_player_away_in_private_chat(long
 // @address 0x503548 ?get_voice_for_player@c_gui_roster_data@@SA?AW4e_voice_talking_state@1@W4e_controller_index@@J@Z
 c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player(e_controller_index driving_controller_index, long session_player_index)
 {
-    e_voice_talking_state voice = _voice_not_talking;
+    e_voice_talking_state voice = _voice_state_none;
     if (gui_roster_data_voice_get_session() == 1 || gui_roster_data_voice_get_session() == 2) {
         bool communication = false;
         if (driving_controller_index == 255) {
@@ -693,16 +693,16 @@ c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player
             }
         }
         if (communication) {
-            if (gui_roster_data_voice_player_away_in_private_chat(session_player_index)) voice = _voice_private_chat;
+            if (gui_roster_data_voice_player_away_in_private_chat(session_player_index)) voice = _voice_state_away_in_private_chat;
             if (voice_player_has_voice(session_player_index)) {
-                if (voice == _voice_not_talking)
-                    voice = voice_player_is_talking(session_player_index) ? _voice_talking : _voice_state_has_voice;
+                if (voice == _voice_state_none)
+                    voice = voice_player_is_talking(session_player_index) ? _voice_state_talking : _voice_state_has_voice;
                 if (driving_controller_index == 255) {
-                    if (voice_any_local_player_muting(session_player_index)) voice = _voice_muted;
+                    if (voice_any_local_player_muting(session_player_index)) voice = _voice_state_muted;
                 } else {
                     if (driving_controller_index != -1) {
                         long local_player_index = voice_get_controller_player_index(driving_controller_index);
-                        if (local_player_index != -1 && voice_get_mute(local_player_index, session_player_index)) voice = _voice_muted;
+                        if (local_player_index != -1 && voice_get_mute(local_player_index, session_player_index)) voice = _voice_state_muted;
                     }
                 }
             }
@@ -816,7 +816,7 @@ void c_gui_squad_roster_data::update()
         if (user_interface_session_is_player_valid(player_index))
         {
             long special_status = 0;
-            e_controller_index controller_index = _controller_none;
+            e_controller_index controller_index = k_no_controller;
             if (gui_roster_data_interactive_session_is_squad_1())
             {
                 if (game_start_status == 7 && ((1 << player_index) & error_players) != 0)
@@ -835,7 +835,7 @@ void c_gui_squad_roster_data::update()
             if (user_interface_session_is_local_player(player_index))
                 controller_index = (e_controller_index)user_interface_session_get_controller_index(player_index);
             // TU2 (12070): rows remember whether the squad is in the matchmaking lobby.
-            bool matchmaking = network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_mode_matchmaking;
+            bool matchmaking = network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_setup_mode_matchmaking;
 
             c_gui_roster_data::s_player_row *row = add_player_internal(
                 c_gui_roster_data::_player_row_player,

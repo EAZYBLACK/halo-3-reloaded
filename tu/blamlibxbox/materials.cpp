@@ -16,7 +16,7 @@
 const c_global_material_type k_global_material_type_invalid = c_global_material_type::_invalid;
 
 // @address 0xa65194 ?k_global_material_type_default@@3Vc_global_material_type@@B
-const c_global_material_type k_global_material_type_default = c_global_material_type::_default;
+const c_global_material_type k_global_material_type_default = c_global_material_type::_base_type_default;
 
 static __forceinline bool global_material_is_type(c_global_material_type material, c_global_material_type type)
 {

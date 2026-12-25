@@ -134,8 +134,8 @@ void c_gui_start_menu_hq_service_record_insignia_datasource::set_sub_value(long 
 void c_gui_start_menu_hq_service_record_pane::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    for (c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color); child != 0;
-        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget))
+    for (c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color); child != 0;
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap))
     {
         if (child->m_name == _start_menu_string_base_color)
             tint_widget_to_change_color(child, m_service_record_identity.appearance.change_color_index[0], false);
@@ -237,14 +237,14 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
             gui_screen_widget_set_text_widget_text((c_gui_screen_widget *)this, _string_id_message, wide_text);
         }
     }
-    c_gui_custom_bitmap_widget *image_widget = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_flavor_image);
+    c_gui_custom_bitmap_widget *image_widget = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_flavor_image);
     if (g_utility_drive_mounted == 0 || image_widget == 0)
     {
         m_image_applied = false;
-        c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
+        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(false);
-        c_gui_widget *busy = get_child_widget(_gui_bitmap_widget, _string_id_file_share_bungie);
+        c_gui_widget *busy = get_child_widget(_gui_bitmap, _string_id_file_share_bungie);
         if (busy != 0)
             busy->set_visible(true);
     }
@@ -264,7 +264,7 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
             if (!m_image_applied)
             {
                 gui_custom_bitmap_widget_load_from_buffer(image_widget, true, image_data, image_size, 0);
-                image_widget->start_animation_at_time(_animation_state_custom0, 0xffffffff, true);
+                image_widget->start_animation_at_time(_custom_animation0, 0xffffffff, true);
                 m_image_applied = true;
             }
         }
@@ -273,11 +273,11 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
             m_image_applied = false;
         }
         bool loading = (image_status == 1 || image_widget->m_async_task_id != -1) ? true : false;
-        c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
+        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(loading);
         bool failed = (image_status == 3 || image_status == 4) ? true : false;
-        c_gui_widget *busy = get_child_widget(_gui_bitmap_widget, _string_id_file_share_bungie);
+        c_gui_widget *busy = get_child_widget(_gui_bitmap, _string_id_file_share_bungie);
         if (busy != 0)
             busy->set_visible(failed);
     }
@@ -338,12 +338,12 @@ void c_gui_start_menu_hq_service_record_pane::initialize()
     }
 
     bool is_owner = get_owner_xuid() == get_target_xuid() ? true : false;
-    c_gui_widget *owner_group = get_child_widget(_gui_group_widget, _string_id_owner);
+    c_gui_widget *owner_group = get_child_widget(_gui_group, _string_id_owner);
     if (owner_group != 0)
         owner_group->set_visible(is_owner);
 
     bool is_not_owner = get_owner_xuid() != get_target_xuid() ? true : false;
-    c_gui_widget *visitor_group = get_child_widget(_gui_group_widget, _string_id_not_owner);
+    c_gui_widget *visitor_group = get_child_widget(_gui_group, _string_id_not_owner);
     if (visitor_group != 0)
         visitor_group->set_visible(is_not_owner);
 }
@@ -363,7 +363,7 @@ static __forceinline bool get_global_string(long string_id, c_static_wchar_strin
 
 static __forceinline void set_named_text_widget(c_gui_widget *screen, long name, const wchar_t *text)
 {
-    c_gui_text_widget *widget = static_cast<c_gui_text_widget *>(screen->get_child_widget(_gui_text_widget, name));
+    c_gui_text_widget *widget = static_cast<c_gui_text_widget *>(screen->get_child_widget(_gui_text, name));
     if (widget != 0)
         widget->set_text(text);
 }
@@ -407,11 +407,11 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         set_named_text_widget(this, _string_id_service_tag, model_and_service_tag.get_string());
     }
 
-    c_gui_model_widget *model = static_cast<c_gui_model_widget *>(get_child_widget(_gui_model_widget, _string_id_player_model));
+    c_gui_model_widget *model = static_cast<c_gui_model_widget *>(get_child_widget(_gui_model, _string_id_player_model));
     if (model != 0)
         model->set_player_appearance(&dynamic_identity->appearance, -1);
 
-    c_gui_bitmap_widget *rank_bitmap = static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _string_id_experience));
+    c_gui_bitmap_widget *rank_bitmap = static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap, _string_id_experience));
     if (rank_bitmap != 0)
     {
         long rank_image = -1;
@@ -421,11 +421,11 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
             rank_image = g_experience_rank_icon_element_handles[rank][grade];
         rank_bitmap->set_sprite_frame(rank_image);
     }
-    c_gui_bitmap_widget *skill_bitmap = static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _string_id_skill_level));
+    c_gui_bitmap_widget *skill_bitmap = static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap, _string_id_skill_level));
     if (skill_bitmap != 0)
         skill_bitmap->set_sprite_frame(dynamic_identity->highest_skill);
 
-    c_gui_text_widget *rank_text = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text_widget, _string_id_player_rank_and_grade));
+    c_gui_text_widget *rank_text = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text, _string_id_player_rank_and_grade));
     if (rank_text != 0)
     {
         c_static_wchar_string<1024> rank_string;
@@ -437,7 +437,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         else
             rank_text->set_visible(false);
     }
-    c_gui_text_widget *experience_text = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text_widget, _string_id_total_xp));
+    c_gui_text_widget *experience_text = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text, _string_id_total_xp));
     if (experience_text != 0)
     {
         c_static_wchar_string<1024> experience_string;
@@ -449,7 +449,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         else
             experience_text->set_visible(false);
     }
-    c_gui_text_widget *next_rank_text = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text_widget, _string_id_next_rating));
+    c_gui_text_widget *next_rank_text = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text, _string_id_next_rating));
     if (next_rank_text != 0)
     {
         c_static_wchar_string<1024> next_rank_string;
@@ -478,7 +478,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
             break;
         }
     }
-    c_gui_widget *list = get_child_widget(_gui_list_widget, _string_id_insignia_data);
+    c_gui_widget *list = get_child_widget(_gui_list, _string_id_insignia_data);
     if (insignia_data != 0 && list != 0)
     {
         s_player_profile_summary profile;
@@ -498,12 +498,12 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         insignia_data->set_sub_value(2, skill_value);
         insignia_data->set_sub_value(3, color_index);
         list->set_visible(true);
-        c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
+        c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
         while (item != 0)
         {
             for (long i = 0; i < 4; ++i)
             {
-                c_gui_bitmap_widget *bitmap = static_cast<c_gui_bitmap_widget *>(item->get_child_widget(_gui_bitmap_widget, insignia_data->get_image_id(i)));
+                c_gui_bitmap_widget *bitmap = static_cast<c_gui_bitmap_widget *>(item->get_child_widget(_gui_bitmap, insignia_data->get_image_id(i)));
                 if (bitmap != 0)
                 {
                     long name = bitmap->get_name();
@@ -518,7 +518,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
                 }
             }
             gui_widget_set_use_alternate_ambient_state(item, !insignia_data->get_insignia_enabled(item->get_element_handle()));
-            item = gui_widget_get_next_widget_of_type(item, _gui_list_item_widget);
+            item = gui_widget_get_next_widget_of_type(item, _gui_list_item);
         }
     }
 }

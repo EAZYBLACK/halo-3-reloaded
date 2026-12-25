@@ -144,14 +144,14 @@ public:
         port_settings_prepare(category);
         if (rows->get_current_item_count() > list->get_item_count(false))
             add_scroll_indicators();
-        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
+        if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text, _string_id_title)) {
             title->definition.value_identifier = PORT_SETTINGS_TITLE_ID + category;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
         // Keep the two-column skin, but read live text rather than localized string IDs.
         for (auto *item = list->get_children(); item; item = item->get_next()) {
             for (auto *child = item->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_text_widget) continue;
+                if (child->get_type() != _gui_text) continue;
                 auto *text = (c_gui_text_widget *)child;
                 if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
@@ -252,9 +252,9 @@ public:
             }
         }
         c_start_menu_pane_screen_widget::update(time);
-        auto *group = m_current_display_group_widgets[_display_group_type_group];
+        auto *group = m_current_display_group_widgets[_display_group_type_default];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text));
             if (help) {
                 help->definition.value_override_list = k_items;
                 help->definition.value_identifier = k_hint;
@@ -267,12 +267,12 @@ public:
         // Dim the text on recycled rows. The item and its focus bar need both focus transitions.
         if (rows) {
             for (auto *child = list->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_list_item_widget) continue;
+                if (child->get_type() != _gui_list_item) continue;
                 auto *item = static_cast<c_gui_list_item_widget *>(child);
                 port_settings_row row;
                 if (!rows->read(item->get_element_handle(), row)) continue;
                 for (auto *text = item->get_children(); text; text = text->get_next()) {
-                    if (text->get_type() == _gui_text_widget && text->get_enabled() != !!row.enabled)
+                    if (text->get_type() == _gui_text && text->get_enabled() != !!row.enabled)
                         text->set_enabled(row.enabled);
                 }
             }
@@ -284,10 +284,10 @@ public:
         c_start_menu_pane_screen_widget::update_render_state(time);
         if (!rows) return;
         for (auto *item = list->get_children(); item; item = item->get_next()) {
-            if (item->get_type() != _gui_list_item_widget) continue;
+            if (item->get_type() != _gui_list_item) continue;
             c_gui_text_widget *label = nullptr, *value = nullptr;
             for (auto *child = item->get_children(); child; child = child->get_next()) {
-                if (child->get_type() != _gui_text_widget || child->get_enabled()) continue;
+                if (child->get_type() != _gui_text || child->get_enabled()) continue;
                 auto *text = static_cast<c_gui_text_widget *>(child);
                 if (text->definition.value_identifier == _string_id_name) label = text;
                 if (text->definition.value_identifier == k_value) value = text;
@@ -319,11 +319,11 @@ private:
                 list->m_definition.next_indicator_bitmap_reference_index = donor->next_indicator_bitmap_reference.index;
                 list->create_and_add_additional_items_indicators_bitmaps();
                 for (auto *item = list->get_children(); item; item = item->get_next()) {
-                    if (item->get_type() != _gui_list_item_widget) continue;
+                    if (item->get_type() != _gui_list_item) continue;
                     long index = static_cast<c_gui_list_item_widget *>(item)->get_list_item_index();
                     auto *indicator = index == 0 ? list->get_more_items_preceeding_indicator() :
                         index == list->get_item_count(false) - 1 ? list->get_more_items_following_indicator() : nullptr;
-                    auto *bar = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget);
+                    auto *bar = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap);
                     if (!bar || !indicator) continue;
                     auto *core = indicator->get_core_definition();
                     const auto &row = bar->get_core_definition()->authored_bounds;
@@ -334,7 +334,7 @@ private:
                     bounds.x1 = bounds.x0 + width;
                     bounds.y1 = bounds.y0 + height;
                     core->runtime_bounds = bounds;
-                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap_widget, &core->runtime_bounds,
+                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap, &core->runtime_bounds,
                         static_cast<e_widget_anchoring>(core->scaled_anchoring));
                 }
                 return;
@@ -588,7 +588,7 @@ void controls_map_update()
     memset(&view, 0, sizeof(view));
     view.focused_action = view.capture_action = -1;
     c_gui_screen_widget *page = controls_page();
-    c_gui_widget *title = page ? page->get_child_widget(_gui_text_widget, _string_id_title) : nullptr;
+    c_gui_widget *title = page ? page->get_child_widget(_gui_text, _string_id_title) : nullptr;
     if (title) {
         static s_gui_text_widget_extra_large_render_data data;
         {
@@ -607,8 +607,8 @@ void controls_map_update()
                 view.button_preset =
                     controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset();
             // Halo 3's own hint gives its room to the controller and its labels (the mockup's page has none)
-            c_gui_group_widget *group = page->m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_group];
-            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget))
+            c_gui_group_widget *group = page->m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_default];
+            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text))
                                : nullptr;
             if (help) {
                 if (help->get_visible())

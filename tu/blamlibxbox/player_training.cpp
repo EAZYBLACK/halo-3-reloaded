@@ -374,7 +374,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
             }
             switch (training_index)
             {
-            case _player_training_vehicle_look:
+            case _player_training_vehicle_look_stick:
                 if (!inl_cinematic_in_progress() && unit->unit.parent_seat_index != NONE &&
                     unit->object.parent_object_index != NONE
                     && unit_in_driving_seat(player->unit_index, NONE, true))
@@ -384,7 +384,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         user->look.initialized = false;
                 }
                 break;
-            case _player_training_vehicle_move:
+            case _player_training_vehicle_move_stick:
                 if (!inl_cinematic_in_progress() && unit->unit.parent_seat_index != NONE &&
                     unit->object.parent_object_index != NONE
                     && unit_in_driving_seat(player->unit_index, NONE, true))
@@ -394,19 +394,19 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         user->move.initialized = false;
                 }
                 break;
-            case _player_training_look:
+            case _player_training_look_stick:
                 if (!inl_cinematic_in_progress() && unit->object.parent_object_index == NONE)
                 {
                     result = true;
-                    if (user->current_active_training_index != _player_training_look)
+                    if (user->current_active_training_index != _player_training_look_stick)
                         user->look.initialized = false;
                 }
                 break;
-            case _player_training_move:
+            case _player_training_move_stick:
                 if (!inl_cinematic_in_progress() && unit->object.parent_object_index == NONE)
                 {
                     result = true;
-                    if (user->current_active_training_index != _player_training_move)
+                    if (user->current_active_training_index != _player_training_move_stick)
                         user->move.initialized = false;
                 }
                 break;
@@ -417,8 +417,8 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_look_left_and_right:
-                if (!inl_cinematic_in_progress() && training_is_completed(input_user_index, _player_training_look) &&
+            case _player_training_look_stick_long:
+                if (!inl_cinematic_in_progress() && training_is_completed(input_user_index, _player_training_look_stick) &&
                     unit->object.parent_object_index == NONE)
                 {
                     result = true;
@@ -463,13 +463,13 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     }
                 }
                 break;
-            case _player_training_weapon_kill:
+            case _player_training_primary_trigger:
                 if (player_training_primary_weapon_value(player->unit_index) != NONE && !enemies_nearby)
                     result = true;
                 break;
-            case _player_training_headshot_kill:
+            case _player_training_melee_attack:
                 if ((player_training_primary_weapon_value(player->unit_index) != NONE && !enemies_nearby &&
-                    training_is_completed(input_user_index, _player_training_weapon_kill))
+                    training_is_completed(input_user_index, _player_training_primary_trigger))
                     || player_training_is_active(input_user_index, training_index))
                     result = true;
                 break;
@@ -495,12 +495,12 @@ bool training_is_triggerable(long input_user_index, long training_index)
             case _player_training_jump:
                 result = (user->scripted_training & 16) != 0;
                 break;
-            case _player_training_grenade_kill:
+            case _player_training_grenades:
                 if (unit->unit.parent_seat_index == NONE && player_training_secondary_weapon_value(player->unit_index) == NONE
                     && (user->recent_grenade_pickup_timer || player_training_is_active(input_user_index, training_index)))
                     result = true;
                 break;
-            case _player_training_voice_chat:
+            case _player_training_team_chat:
                 if (tls_game_globals()->options.game_mode == 2 || game_is_cooperative())
                 {
                     long state;
@@ -510,7 +510,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_assassination:
+            case _player_training_rear_melee:
                 if (unit->object.parent_object_index == NONE && unit->unit.aim_assist_data.object_index != NONE)
                 {
                     unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(unit->unit.aim_assist_data.object_index, ~0UL);
@@ -540,7 +540,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         user->zoom.initialized = false;
                 }
                 break;
-            case _player_training_vehicle_boarding:
+            case _player_training_board_vehicle:
                 if (unit->unit.parent_seat_index == NONE)
                 {
                     bool boardable = false;
@@ -551,7 +551,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_reload_primary_weapon:
+            case _player_training_reload_when_safe:
                 if (!enemies_nearby && player_training_primary_weapon(player->unit_index) != NONE)
                 {
                     weapon_interface_state state;
@@ -562,7 +562,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_reload_secondary_weapon:
+            case _player_training_reload_left_when_safe:
                 if (!enemies_nearby && player_training_secondary_weapon(player->unit_index) != NONE)
                 {
                     weapon_interface_state state;
@@ -573,7 +573,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_fire_secondary_weapon:
+            case _player_training_fire_both_weapons:
                 if (player_training_secondary_weapon(player->unit_index) != NONE &&
                     weapon_can_be_fired(player_training_secondary_weapon(player->unit_index)))
                     result = true;
@@ -585,7 +585,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 break;
             case _player_training_banshee_boost:
             case _player_training_banshee_bomb:
-            case _player_training_vehicle_trick:
+            case _player_training_banshee_trick:
                 if (unit_in_driving_seat(player->unit_index, 4, false))
                     result = true;
                 break;
@@ -593,12 +593,12 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 if (unit_in_driving_seat(player->unit_index, 1, false))
                     result = true;
                 break;
-            case _player_training_shield_depleted:
+            case _player_training_low_shields_take_cover:
                 if (player_training_is_active(input_user_index, training_index) ||
                     (unit->object.shield_vitality < 0.25f && !(bool)(_rotl(unit->object.damage_flags, 22) & 1)))
                     result = true;
                 break;
-            case _player_training_shield_recharge:
+            case _player_training_shields_recharging_take_cover:
                 if (player_training_is_active(input_user_index, training_index) ||
                     ((bool)(_rotl(unit->object.damage_flags, 22) & 1) && unit->object.shield_vitality < 0.25f))
                     result = true;
@@ -658,8 +658,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
             unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003));
             switch (training_index)
             {
-            case _player_training_vehicle_look:
-                if (user->current_active_training_index == _player_training_vehicle_look)
+            case _player_training_vehicle_look_stick:
+                if (user->current_active_training_index == _player_training_vehicle_look_stick)
                 {
                     if (!user->look.initialized)
                     {
@@ -683,8 +683,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     }
                 }
                 break;
-            case _player_training_vehicle_move:
-                if (user->current_active_training_index == _player_training_vehicle_move)
+            case _player_training_vehicle_move_stick:
+                if (user->current_active_training_index == _player_training_vehicle_move_stick)
                 {
                     if (!user->move.initialized)
                     {
@@ -701,8 +701,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     }
                 }
                 break;
-            case _player_training_look:
-                if (user->current_active_training_index == _player_training_look)
+            case _player_training_look_stick:
+                if (user->current_active_training_index == _player_training_look_stick)
                 {
                     if (!user->look.initialized)
                     {
@@ -726,8 +726,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     }
                 }
                 break;
-            case _player_training_move:
-                if (user->current_active_training_index == _player_training_move)
+            case _player_training_move_stick:
+                if (user->current_active_training_index == _player_training_move_stick)
                 {
                     if (!user->move.initialized)
                     {
@@ -747,8 +747,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 if (unit_get_zoom_level(player->unit_index) == NONE)
                     result = true;
                 break;
-            case _player_training_look_left_and_right:
-                if (user->current_active_training_index == _player_training_look_left_and_right)
+            case _player_training_look_stick_long:
+                if (user->current_active_training_index == _player_training_look_stick_long)
                 {
                     if (!user->look.initialized)
                     {
@@ -779,14 +779,14 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 if (user->recent_actions.did_player_recently_perform_action(13, game_tick_rate()))
                     result = true;
                 break;
-            case _player_training_weapon_kill:
+            case _player_training_primary_trigger:
                 if (user->recent_weapon_kill_timer > 0)
                 {
                     result = true;
                     user->recent_weapon_kill_timer = 0;
                 }
                 break;
-            case _player_training_headshot_kill:
+            case _player_training_melee_attack:
                 if (user->recent_melee_kill_timer > 0)
                 {
                     result = true;
@@ -828,14 +828,14 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     user->scripted_training &= ~16;
                 }
                 break;
-            case _player_training_grenade_kill:
+            case _player_training_grenades:
                 if (user->recent_grenade_kill_timer > 0)
                 {
                     result = true;
                     user->recent_grenade_kill_timer = 0;
                 }
                 break;
-            case _player_training_assassination:
+            case _player_training_rear_melee:
                 if (user->recent_stealth_melee_kill_timer > 0)
                 {
                     result = true;
@@ -844,7 +844,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 break;
             case 3:
                 break;
-            case _player_training_voice_chat:
+            case _player_training_team_chat:
                 if (tls_game_globals()->options.game_mode == 2 || game_is_cooperative())
                 {
                     long state;
@@ -873,11 +873,11 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     }
                 }
                 break;
-            case _player_training_vehicle_boarding:
+            case _player_training_board_vehicle:
                 if (user->recent_actions.did_player_recently_perform_action(16, game_tick_rate()))
                     result = true;
                 break;
-            case _player_training_reload_primary_weapon:
+            case _player_training_reload_when_safe:
                 if (player_training_primary_weapon(player->unit_index) != NONE)
                 {
                     weapon_interface_state state;
@@ -888,7 +888,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_reload_secondary_weapon:
+            case _player_training_reload_left_when_safe:
                 if (player_training_secondary_weapon(player->unit_index) != NONE)
                 {
                     weapon_interface_state state;
@@ -899,7 +899,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                         result = true;
                 }
                 break;
-            case _player_training_fire_secondary_weapon:
+            case _player_training_fire_both_weapons:
                 if ((user->current_action.control_flags & 0x800000) != 0)
                     result = true;
                 break;
@@ -907,7 +907,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 if ((user->current_action.control_flags & 0x40000) != 0)
                     result = true;
                 break;
-            case _player_training_vehicle_trick:
+            case _player_training_banshee_trick:
                 if (unit_in_driving_seat(player->unit_index, 4, false) && vehicle_is_running_trick(unit->object.parent_object_index))
                     result = true;
                 break;
@@ -924,11 +924,11 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 if ((user->current_action.control_flags & 0x800) != 0)
                     result = true;
                 break;
-            case _player_training_shield_depleted:
+            case _player_training_low_shields_take_cover:
                 if ((bool)(_rotl(((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.damage_flags, 22) & 1))
                     result = true;
                 break;
-            case _player_training_shield_recharge:
+            case _player_training_shields_recharging_take_cover:
                 if (((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.shield_vitality >= 0.9999f)
                     result = true;
                 break;
@@ -1305,9 +1305,9 @@ void player_training_update_player(long player_index)
                     {
                     case _player_training_activate_device_hold: case _player_training_enter_vehicle_hold:
                     case _player_training_weapon_swap_hold: case _player_training_dual_wield_hold:
-                    case _player_training_fire_secondary_weapon:
-                    case _player_training_unzoom: case _player_training_assassination: case _player_training_vehicle_boarding:
-                    case _player_training_shield_recharge: case _player_training_shield_depleted:
+                    case _player_training_fire_both_weapons:
+                    case _player_training_unzoom: case _player_training_rear_melee: case _player_training_board_vehicle:
+                    case _player_training_shields_recharging_take_cover: case _player_training_low_shields_take_cover:
                         eligible = true;
                         break;
                     }
@@ -1423,9 +1423,9 @@ void player_training_update_player(long player_index)
                 bool eligible = false;
                 switch (training_index)
                 {
-                case _player_training_fire_secondary_weapon: case _player_training_weapon_kill: case _player_training_grenade_kill:
-                case _player_training_headshot_kill: case _player_training_assassination: case _player_training_reload_primary_weapon:
-                case _player_training_voice_chat: case _player_training_equipment:
+                case _player_training_fire_both_weapons: case _player_training_primary_trigger: case _player_training_grenades:
+                case _player_training_melee_attack: case _player_training_rear_melee: case _player_training_reload_when_safe:
+                case _player_training_team_chat: case _player_training_equipment:
                     eligible = true;
                     break;
                 }

@@ -71,7 +71,7 @@ void c_saved_film_director::update(float elapsed_time)
                 if (game_is_authoritative_playback())
                     show_menu = true;
                 else
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
             }
             if (game_is_authoritative_playback() && saved_film_manager_globals.saved_film.get_ticks_remaining() == 0 && saved_film_manager_get_snippet_state() == 0)
             {
@@ -123,7 +123,7 @@ void c_saved_film_director::update(float elapsed_time)
                         saved_film_manager_set_playback_game_speed(0.0f);
                 }
                 else
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
             }
             bool input_inhibited = player_control_machinima_available() && player_control_globals->machinima_camera_enabled;
             if (!input_inhibited && input->abstract_gamepad_buttons[2].down_amount() == 0.0f && input->abstract_gamepad_buttons[3].down_amount() == 0.0f)
@@ -133,14 +133,14 @@ void c_saved_film_director::update(float elapsed_time)
                     if (game_is_authoritative_playback() && saved_film_manager_can_revert(1))
                         saved_film_manager_request_revert(1);
                     else
-                        user_interface_play_sound(_ui_sound_error, -1);
+                        user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 else if (input->abstract_gamepad_buttons[5].down_frames() == 1)
                 {
                     if (game_is_authoritative_playback() && saved_film_manager_can_revert(2))
                         saved_film_manager_request_revert(2);
                     else
-                        user_interface_play_sound(_ui_sound_error, -1);
+                        user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
             }
         }

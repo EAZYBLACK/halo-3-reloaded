@@ -68,13 +68,13 @@ void c_rasterizer_LUT_control::compute_LUT(_D3DGAMMARAMP &ramp)
     float (*get_linear_buffer_value)(long, long, float) = 0;
     switch (m_buffer_gamma_curve)
     {
-    case _gamma_ramp_true_sRGB:
+    case _buffer_gamma_true_sRGB:
         get_linear_buffer_value = get_linear_buffer_value_from_true_sRGB;
         break;
-    case _gamma_ramp_piecewise_linear_sRGB:
+    case _buffer_gamma_piecewise_linear_sRGB:
         get_linear_buffer_value = get_linear_buffer_value_from_piecewise_linear_sRGB;
         break;
-    case _gamma_ramp_7e3:
+    case _buffer_gamma_7e3:
         get_linear_buffer_value = get_linear_buffer_value_from_7e3;
         break;
     }
@@ -104,13 +104,13 @@ void c_rasterizer_LUT_control::compute_LUT(_D3DPWLGAMMA &ramp)
     float (*get_linear_buffer_value)(long, long, float) = 0;
     switch (m_buffer_gamma_curve)
     {
-    case _gamma_ramp_true_sRGB:
+    case _buffer_gamma_true_sRGB:
         get_linear_buffer_value = get_linear_buffer_value_from_true_sRGB;
         break;
-    case _gamma_ramp_piecewise_linear_sRGB:
+    case _buffer_gamma_piecewise_linear_sRGB:
         get_linear_buffer_value = get_linear_buffer_value_from_piecewise_linear_sRGB;
         break;
-    case _gamma_ramp_7e3:
+    case _buffer_gamma_7e3:
         get_linear_buffer_value = get_linear_buffer_value_from_7e3;
         break;
     }

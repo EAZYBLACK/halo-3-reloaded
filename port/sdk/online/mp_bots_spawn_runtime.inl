@@ -40,7 +40,7 @@ static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
         if (obj->multiplayer_data_offset == NONE) continue;
         const auto *mp = (const s_multiplayer_object_properties *)((const char *)obj +
             obj->multiplayer_properties.offset);
-        if (mp->type != _multiplayer_object_type_spawn_point) continue;
+        if (mp->type != _player_spawn_location) continue;
         out = obj->relative_position;
         return true;
     }

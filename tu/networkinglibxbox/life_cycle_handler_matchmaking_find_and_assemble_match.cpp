@@ -59,7 +59,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
     c_life_cycle_state_manager *m_manager = this->m_manager;
     c_network_session *squad = m_manager->m_active_squad_session;
     c_network_session *group = m_manager->m_group_session;
-    e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     if (squad->is_host()) {
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case 7:
@@ -69,18 +69,18 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
             {
                 int start_mode = 0;
                 m_manager->request_state_change(_life_cycle_state_matchmaking_start, 4, &start_mode);
-                result = _life_cycle_state_transition_change;
+                result = _life_cycle_state_transition_change_requested;
             }
             break;
         case 9:
             m_manager->request_state_change(_life_cycle_state_matchmaking_assemble_match, 0, 0);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         }
         if (result == _life_cycle_state_transition_unchanged && group->is_host() && group->get_session_parameters()->m_parameters.session_mode.get() == 10) {
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
             m_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
         }
     }
     return result;

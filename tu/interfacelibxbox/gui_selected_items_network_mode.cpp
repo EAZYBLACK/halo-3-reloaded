@@ -56,11 +56,11 @@ bool c_gui_network_mode_category_datasource::initialize(long name)
 {
     m_name = name;
     add_category(_string_id_network_mode_xbox_live_private, _string_id_network_mode_xbox_live_private_description,
-        _network_mode_category_xbox_live_private, k_network_mode_choice_count, true);
+        _network_mode_xbox_live_private, k_network_mode_choice_count, true);
     add_category(_string_id_network_mode_system_link, _string_id_network_mode_system_link_description,
-        _network_mode_category_system_link, k_network_mode_choice_count, true);
+        _network_mode_system_link, k_network_mode_choice_count, true);
     add_category(_string_id_network_mode_offline, _string_id_network_mode_offline_description,
-        _network_mode_category_offline, k_network_mode_choice_count, false);
+        _network_mode_offline, k_network_mode_choice_count, false);
     return true;
 }
 
@@ -111,20 +111,20 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::initialize(long name
         if (category == 1)
         {
             add_subitem(_string_id_network_mode_system_link_advertise, _string_id_network_mode_system_link_advertise_description,
-                _network_mode_category_system_link, _network_mode_choice_system_link_advertise);
+                _network_mode_system_link, _network_mode_choice_system_link_advertise);
             add_subitem(_string_id_network_mode_system_link_browse, _string_id_network_mode_system_link_browse_description,
-                _network_mode_category_system_link, _network_mode_choice_system_link_browse);
+                _network_mode_system_link, _network_mode_choice_system_link_browse);
         }
     }
     else
     {
         add_subitem(_string_id_network_mode_xbox_live_advertise_anyone, _string_id_network_mode_xbox_live_advertise_anyone_description,
-            _network_mode_category_xbox_live_private, _network_mode_choice_xbox_live_advertise_anyone);
+            _network_mode_xbox_live_private, _network_mode_choice_xbox_live_advertise_public);
         if (!get_alpha_is_internal_beta())
             add_subitem(_string_id_network_mode_xbox_live_advertise_friends, _string_id_network_mode_xbox_live_advertise_friends_description,
-                _network_mode_category_xbox_live_private, _network_mode_choice_xbox_live_advertise_friends);
+                _network_mode_xbox_live_private, _network_mode_choice_xbox_live_advertise_friends);
         add_subitem(_string_id_network_mode_xbox_live_advertise_invite_only, _string_id_network_mode_xbox_live_advertise_invite_only_description,
-            _network_mode_category_xbox_live_private, _network_mode_choice_xbox_live_advertise_invite_only);
+            _network_mode_xbox_live_private, _network_mode_choice_xbox_live_advertise_invite_only);
     }
     return true;
 }

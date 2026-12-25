@@ -233,9 +233,9 @@ static __forceinline const s_variant_object_datum *scenario_map_variant_game_opt
 void apply_map_variant_multiplayer_object_properties_to_scenario_object_properties(const s_variant_multiplayer_object_properties_definition *properties, s_scenario_multiplayer_object_properties *placement)
 {
   placement->game_engine_placement_flags.set_unsafe(properties->game_engine_flags.get_unsafe());
-  bool symmetric = properties->flags.test(_variant_placement_symmetric_bit);
-  if (symmetric && properties->flags.test(_variant_placement_asymmetric_bit))
-    placement->game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
+  bool symmetric = properties->flags.test(_map_variant_symmetric_placement);
+  if (symmetric && properties->flags.test(_map_variant_asymmetric_placement))
+    placement->game_engine_symmetric_placement = _game_engine_disregard_symmetry_for_placement;
   else
     placement->game_engine_symmetric_placement = (e_game_engine_symmetric_placement)(!symmetric + 1);
   placement->spawn_flags.set(_placement_unique_spawn_bit, properties->flags.test(_map_variant_unique_spawn_bit));
@@ -319,7 +319,7 @@ void c_map_variant::initialize_for_scenario()
   m_original_map_signature_hash = crc_checksum_buffer(-1, g_cache_file_globals.header.signature, sizeof(g_cache_file_globals.header.signature));
   m_number_of_variant_objects = 0;
 
-  for (e_object_type object_type = _object_type_first; object_type < k_object_type_count; object_type = e_object_type(object_type + 1))
+  for (e_object_type object_type = _object_type_first; object_type < k_object_types_count; object_type = e_object_type(object_type + 1))
   {
     if (scenario_map_variant_collect_object_type(object_type))
     {
@@ -405,7 +405,7 @@ bool map_variant_lossily_compare_to(c_map_variant *map_variant, c_map_variant *o
       object->object_index = 0;
       object->reuse_timeout = 0;
       if (!object->flags.is_empty()) {
-        if (!object->flags.test(_variant_object_placement_edited_bit) && variant_object_index < map_variant->m_number_of_scenario_objects) {
+        if (!object->flags.test(_map_variant_object_edited) && variant_object_index < map_variant->m_number_of_scenario_objects) {
           memset(&object->multiplayer_game_object_properties, 0, sizeof(object->multiplayer_game_object_properties));
         } else {
           result = result && simulation_compare_quantized_positions(&object->position, &other_object->position, 16, &map_variant->m_variant_scenario_bounds);
@@ -454,7 +454,7 @@ bool map_variant_can_place_scenario_object(c_map_variant *map_variant, e_object_
     if (object_index != -1) {
       s_variant_object_datum *variant_object = &map_variant->m_variant_objects[object_index + scenario_datum_index];
       if (!variant_object->flags.is_empty() && !variant_object->flags.test(_map_variant_never_created_scenario_object)) {
-        result = !variant_object->flags.test(_variant_object_placement_scenario_object_removed_bit);
+        result = !variant_object->flags.test(_map_variant_scenario_object_removed);
         if (properties != 0)
           *properties = variant_object->multiplayer_game_object_properties;
       }
@@ -555,17 +555,17 @@ void c_map_variant::apply_multiplayer_properties(struct s_variant_multiplayer_ob
     data->boundary_negative_height = multiplayer_properties->boundary_negative_height;
     data->boundary_positive_height = multiplayer_properties->boundary_positive_height;
     data->boundary_width_or_radius = multiplayer_properties->boundary_width;
-    data->flags.set(_multiplayer_object_unique_spawn_bit, multiplayer_properties->flags.test(_map_variant_unique_spawn_bit));
-    data->flags.set(_multiplayer_object_not_initially_placed_bit, multiplayer_properties->flags.test(_map_variant_not_initially_placed_bit));
+    data->flags.set(_unique_spawn_bit, multiplayer_properties->flags.test(_map_variant_unique_spawn_bit));
+    data->flags.set(_not_initially_placed_bit, multiplayer_properties->flags.test(_map_variant_not_initially_placed_bit));
     unsigned int symmetric = (multiplayer_properties->flags.get_unsafe() >> 2) & 1;
     unsigned int asymmetric = (multiplayer_properties->flags.get_unsafe() >> 3) & 1;
     if (symmetric != asymmetric) {
       if (symmetric)
-        data->game_engine_symmetric_placement = _game_engine_symmetric_placement_symmetric;
+        data->game_engine_symmetric_placement = _game_engine_symmetric_placement;
       else
-        data->game_engine_symmetric_placement = _game_engine_symmetric_placement_asymmetric;
+        data->game_engine_symmetric_placement = _game_engine_asymmetric_placement;
     } else
-      data->game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
+      data->game_engine_symmetric_placement = _game_engine_disregard_symmetry_for_placement;
     data->spawn_order = multiplayer_properties->shared_storage;
     data->team_designator = (e_multiplayer_team_designator)(e_variant_team_designator)multiplayer_properties->team_affiliation;
     data->teleporter_channel = (e_teleporter_channel)multiplayer_properties->shared_storage;
@@ -594,20 +594,20 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
     variant_object->multiplayer_game_object_properties.initialize_to_default();
     variant_object->multiplayer_game_object_properties.game_engine_flags.set_unsafe(data->game_engine_placement_flags.get_unsafe());
     variant_object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)data->shape;
-    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_unique_spawn_bit, data->flags.test(_multiplayer_object_unique_spawn_bit));
-    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_not_initially_placed_bit, data->flags.test(_multiplayer_object_not_initially_placed_bit));
-    variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
-    variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
-    if (data->game_engine_symmetric_placement == _game_engine_symmetric_placement_symmetric)
-      variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
-    else if (data->game_engine_symmetric_placement == _game_engine_symmetric_placement_asymmetric)
-      variant_object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
+    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_unique_spawn_bit, data->flags.test(_unique_spawn_bit));
+    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_not_initially_placed_bit, data->flags.test(_not_initially_placed_bit));
+    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
+    variant_object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
+    if (data->game_engine_symmetric_placement == _game_engine_symmetric_placement)
+      variant_object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, false);
+    else if (data->game_engine_symmetric_placement == _game_engine_asymmetric_placement)
+      variant_object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
     variant_object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)(e_multiplayer_team_designator)data->team_designator;
     if (data->spawn_time_seconds >= 0 && data->spawn_time_seconds < 255)
       variant_object->multiplayer_game_object_properties.spawn_time_in_seconds = (unsigned char)data->spawn_time_seconds;
     else
       variant_object->multiplayer_game_object_properties.spawn_time_in_seconds = 0;
-    if (variant_object->multiplayer_game_object_properties.shape != _multiplayer_object_boundary_shape_unused) {
+    if (variant_object->multiplayer_game_object_properties.shape != _shape_unused) {
       variant_object->multiplayer_game_object_properties.boundary_box_length = (float)fabs(data->boundary_box_length);
       variant_object->multiplayer_game_object_properties.boundary_negative_height = (float)fabs(data->boundary_negative_height);
       variant_object->multiplayer_game_object_properties.boundary_positive_height = (float)fabs(data->boundary_positive_height);
@@ -720,8 +720,8 @@ bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_
       }
       if (*update_mask & (1 << (i * 4 + 2))) {
         if (!map_variant->m_variant_objects[variant_object_index].flags.is_empty() &&
-            !map_variant->m_variant_objects[variant_object_index].flags.test(_variant_object_placement_scenario_object_removed_bit) &&
-            (map_variant->m_variant_objects[variant_object_index].flags.test(_variant_object_placement_edited_bit) ||
+            !map_variant->m_variant_objects[variant_object_index].flags.test(_map_variant_scenario_object_removed) &&
+            (map_variant->m_variant_objects[variant_object_index].flags.test(_map_variant_object_edited) ||
                 map_variant->m_variant_objects[variant_object_index].flags.test(_map_variant_object_suspended)))
             {
           if (state_data[i].game_engine_flags != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.game_engine_flags.get_unsafe() ||
@@ -827,7 +827,7 @@ void c_map_variant::recalculate_quota(long definition_index, long affect_runtime
   long object_type_end = scenario_object_count;
   long object_type_start_index = m_object_type_start_index[object_type];
   e_object_type type = (e_object_type)(object_type + 1);
-  while (type < k_object_type_count) {
+  while (type < k_object_types_count) {
     if (m_object_type_start_index[type] != -1) {
       object_type_end = m_object_type_start_index[type];
       break;
@@ -838,7 +838,7 @@ void c_map_variant::recalculate_quota(long definition_index, long affect_runtime
   for (long index = object_type_start_index; index < object_type_end; ++index) {
     s_variant_object_datum *object = &m_variant_objects[index];
     if (object->definition_index == definition_index && !object->flags.is_empty() &&
-        !object->flags.test(_variant_object_placement_scenario_object_removed_bit) &&
+        !object->flags.test(_map_variant_scenario_object_removed) &&
         !object->flags.test(_map_variant_object_suspended))
       ++active_object_count;
   }
@@ -873,16 +873,16 @@ bool c_map_variant::register_scenario_object(long object_index, bool edited)
     object->map_variant_index = (short)variant_object_index;
     s_variant_object_datum *variant_object = &m_variant_objects[variant_object_index];
     variant_object->object_index = object_index;
-    if (!variant_object->flags.test(_variant_object_placement_edited_bit)) {
-      if (!variant_object->flags.test(_variant_object_placement_spawn_from_object_bit)) {
+    if (!variant_object->flags.test(_map_variant_object_edited)) {
+      if (!variant_object->flags.test(_map_variant_spawns_attached)) {
         ::object_get_orientation(object_index, &variant_object->forward, &variant_object->up);
         object_get_origin(object_index, &variant_object->position);
       }
       if (edited) {
         const s_variant_object_datum *original = scenario_map_variant_game_options_variant_object_get(variant_object_index);
-        if (original->flags.test(_variant_object_placement_spawn_from_object_bit)) {
+        if (original->flags.test(_map_variant_spawns_attached)) {
           variant_object->spawn_attached_to = original->spawn_attached_to;
-          variant_object->flags.set(_variant_object_placement_spawn_from_object_bit, true);
+          variant_object->flags.set(_map_variant_spawns_attached, true);
           variant_object->flags.set(_map_variant_hard_attachment, original->flags.test(_map_variant_hard_attachment));
           variant_object->position = original->position;
           variant_object->forward = original->forward;
@@ -890,7 +890,7 @@ bool c_map_variant::register_scenario_object(long object_index, bool edited)
         }
       }
     }
-    if (variant_object->flags.test(_variant_object_placement_spawn_from_object_bit)) {
+    if (variant_object->flags.test(_map_variant_spawns_attached)) {
       if (variant_object->flags.test(_map_variant_hard_attachment)) {
         long parent = object_index;
         long ultimate_parent = -1;
@@ -934,15 +934,15 @@ bool c_map_variant::register_scenario_object(long object_index, bool edited)
       }
       quotas[variant_object->definition_index] = quota;
     }
-    if (!variant_object->flags.test(_variant_object_placement_edited_bit) || game_simulation::game_is_predicted())
+    if (!variant_object->flags.test(_map_variant_object_edited) || game_simulation::game_is_predicted())
       setup_object_properties(variant_object);
     (this)->apply_multiplayer_properties/*0x1d4480*/(variant_object_index, object_index);
     variant_object->flags.set(_map_variant_object_suspended, false);
-    variant_object->flags.set(_variant_object_placement_scenario_object_removed_bit, false);
-    variant_object->flags.set(_variant_object_placement_occupied_slot_bit, true);
+    variant_object->flags.set(_map_variant_scenario_object_removed, false);
+    variant_object->flags.set(_map_variant_occupied_slot, true);
     variant_object->flags.set(_map_variant_scenario_object_bit, true);
     if (edited)
-      variant_object->flags.set(_variant_object_placement_edited_bit, true);
+      variant_object->flags.set(_map_variant_object_edited, true);
     ::map_variant_create_helper_object(variant_object_index);
   }
   return result;
@@ -989,21 +989,21 @@ void c_map_variant::register_object(long object_index, long map_variant_index)
   if (map_variant_index != -1) {
     s_variant_object_datum *slot = &m_variant_objects[map_variant_index];
     slot->object_index = object_index;
-    slot->flags.set(_variant_object_placement_occupied_slot_bit, true);
+    slot->flags.set(_map_variant_occupied_slot, true);
     slot->definition_index = map_variant_get_map_variant_index_for_definition_index(this, object->definition_index);
     if (slot->flags.test(_map_variant_object_suspended))
       slot->flags.set(_map_variant_object_suspended, false);
     object->map_variant_index = (short)map_variant_index;
-    if (!slot->flags.test(_variant_object_placement_edited_bit) || game_simulation::game_is_predicted())
+    if (!slot->flags.test(_map_variant_object_edited) || game_simulation::game_is_predicted())
       setup_object_properties(slot);
     ::object_get_orientation(object_index, &slot->forward, &slot->up);
-    if (slot->flags.test(_variant_object_placement_spawn_from_object_bit)) {
+    if (slot->flags.test(_map_variant_spawns_attached)) {
       map_variant_handle_local_physics_attachment(this, map_variant_index);
     } else {
       object_get_origin(object_index, &slot->position);
       ::object_get_orientation(object_index, &slot->forward, &slot->up);
     }
-    slot->flags.set(_variant_object_placement_edited_bit, true);
+    slot->flags.set(_map_variant_object_edited, true);
     ::map_variant_create_helper_object(map_variant_index);
   } else {
     object->map_variant_index = -1;
@@ -1017,9 +1017,9 @@ void map_variant_remove_scenario_object(c_map_variant *map_variant, e_object_typ
   if (scenario_map_variant_collect_object_type(object_type)) {
     long variant_object_index = map_variant->m_object_type_start_index[object_type] + scenario_index;
     s_variant_object_datum *variant_object = &map_variant->m_variant_objects[variant_object_index];
-    variant_object->flags.set(_variant_object_placement_occupied_slot_bit, true);
+    variant_object->flags.set(_map_variant_occupied_slot, true);
     variant_object->flags.set(_map_variant_scenario_object_bit, true);
-    variant_object->flags.set(_variant_object_placement_scenario_object_removed_bit, true);
+    variant_object->flags.set(_map_variant_scenario_object_removed, true);
     if (properties) {
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties = *properties;
     }
@@ -1129,7 +1129,7 @@ void map_variant_get_variant_object_spawn_location(c_map_variant *map_variant, l
     real_point3d object_position = variant_object->position;
     real_vector3d object_forward = variant_object->forward;
     real_vector3d object_up = variant_object->up;
-    if (variant_object->flags.test(_variant_object_placement_spawn_from_object_bit) && (unsigned char)variant_object->spawn_attached_to.m_type != 0xff) {
+    if (variant_object->flags.test(_map_variant_spawns_attached) && (unsigned char)variant_object->spawn_attached_to.m_type != 0xff) {
       long parent_object_index = variant_object->spawn_attached_to.find_object_index();
       if (parent_object_index != -1) {
         real_point3d parent_origin;
@@ -1203,8 +1203,8 @@ extern "C" void process_early_mover_attachment_for_scenario_attachments(long obj
       matrix4x3_inverse_transform_vector(&parent_matrix, &offset, &offset);
       matrix4x3_inverse_transform_vector(&parent_matrix, &object_forward, &placement.forward);
       matrix4x3_inverse_transform_vector(&parent_matrix, &object_up, &placement.up);
-      c_flags<e_variant_object_placement_flags, unsigned short, k_variant_object_placement_flags_count> placement_flags = placement.flags;
-      placement_flags.set(_variant_object_placement_spawn_from_object_bit, true);
+      c_flags<e_variant_object_placement_flags, unsigned short, k_number_of_map_variant_object_placement_flags> placement_flags = placement.flags;
+      placement_flags.set(_map_variant_spawns_attached, true);
       placement.flags = placement_flags;
       placement.position.x = offset.i;
       placement.position.y = offset.j;
@@ -1236,7 +1236,7 @@ static __forceinline long scenario_map_variant_object_index_from_name(short name
 extern "C" void map_variant_process_attachment_for_scenario_object(c_map_variant *map_variant, long map_variant_index)
 {
   s_variant_object_datum *placement = &map_variant->m_variant_objects[map_variant_index];
-  if (placement->flags.test(_map_variant_scenario_object_bit) && !placement->flags.test(_variant_object_placement_spawn_from_object_bit)) {
+  if (placement->flags.test(_map_variant_scenario_object_bit) && !placement->flags.test(_map_variant_spawns_attached)) {
     long object_index = placement->object_index;
     if (object_index != -1) {
       e_object_type object_type;
@@ -1274,12 +1274,12 @@ extern "C" void map_variant_process_attachment_for_all_scenario_objects(c_map_va
         c_map_variant *original = &globals->options.map_variant;
         if (map_variant_is_valid((const s_map_variant_validation *)original)) {
           long original_index = original->get_scenario_object_reserved_map_variant_index(object_type, scenario_index);
-          if (original_index != -1 && scenario_map_variant_try_get_object(globals, original_index)->flags.test(_variant_object_placement_edited_bit))
+          if (original_index != -1 && scenario_map_variant_try_get_object(globals, original_index)->flags.test(_map_variant_object_edited))
             update_attachment = false;
         }
       }
     }
-    if (update_attachment && !map_variant->m_variant_objects[index].flags.test(_variant_object_placement_edited_bit))
+    if (update_attachment && !map_variant->m_variant_objects[index].flags.test(_map_variant_object_edited))
       map_variant_process_attachment_for_scenario_object(map_variant, index);
   }
 }
@@ -1291,7 +1291,7 @@ void c_map_variant::set_variant_object_datum(long map_variant_index, const s_var
     s_variant_object_datum *object = &m_variant_objects[map_variant_index];
     *object = *variant_object;
     if (!object->flags.is_empty() && mark_as_edited) {
-      object->flags.set(_variant_object_placement_edited_bit, true);
+      object->flags.set(_map_variant_object_edited, true);
       m_built_in = false;
     }
     if (object->object_index != -1) {
@@ -1310,10 +1310,10 @@ void c_map_variant::save_to(c_map_variant *destination) const
     s_variant_object_datum *object = &destination->m_variant_objects[variant_object_index];
     if (object->flags.test(_map_variant_object_suspended)) {
       object->flags.set(_map_variant_object_suspended, false);
-      object->flags.set(_variant_object_placement_occupied_slot_bit, true);
+      object->flags.set(_map_variant_occupied_slot, true);
     }
     object->helper_object_index = -1;
-    if (object->flags.test(_variant_object_placement_edited_bit)) {
+    if (object->flags.test(_map_variant_object_edited)) {
       bool invalid = false;
       if (scenario_map_variant_distance_squared_from_origin3d(&object->position) < k_scenario_map_variant_real_epsilon) {
         if (object->object_index != -1)
@@ -1333,7 +1333,7 @@ void c_map_variant::save_to(c_map_variant *destination) const
         invalid = true;
       if (invalid) {
         if (object->flags.test(_map_variant_scenario_object_bit))
-          object->flags.set(_variant_object_placement_scenario_object_removed_bit, true);
+          object->flags.set(_map_variant_scenario_object_removed, true);
         else
           object->flags.clear();
       }
@@ -1419,7 +1419,7 @@ void c_map_variant::encode(c_bitstream *packet) const
       packet->write_bool("variant-object-exists", true);
       packet->write_integer("variant-object-flags", object->flags.get_unsafe(), 16);
       packet->write_integer("variant-object-quota-index", object->definition_index, 32);
-      if (object->flags.test(_variant_object_placement_spawn_from_object_bit)) {
+      if (object->flags.test(_map_variant_spawns_attached)) {
         packet->write_bool("variant-object-parent-exists", true);
 #if defined(_XBOX) && !defined(__clang__)
         packet->write_raw_data("variant-object-parent", &object->spawn_attached_to, 64);
@@ -1431,7 +1431,7 @@ void c_map_variant::encode(c_bitstream *packet) const
       } else {
         packet->write_bool("variant-object-parent-exists", false);
       }
-      if ((object->flags.test(_variant_object_placement_edited_bit) || (object_index >= m_number_of_scenario_objects))) {
+      if ((object->flags.test(_map_variant_object_edited) || (object_index >= m_number_of_scenario_objects))) {
         packet->write_bool("variant-object-position-exists", true);
         simulation_write_quantized_position(packet, &object->position, 16, false, &m_variant_scenario_bounds);
         packet->write_axes("variant-object-axes", &object->forward, &object->up);
@@ -1583,7 +1583,7 @@ void c_map_variant::remove_object(long variant_object_index, e_object_removal_or
       delete_child = true;
     if (entry->flags.test(_map_variant_scenario_object_bit)) {
       if (!entry->flags.test(_map_variant_object_suspended) && remove_permanently)
-        entry->flags.set(_variant_object_placement_scenario_object_removed_bit, true);
+        entry->flags.set(_map_variant_scenario_object_removed, true);
     } else if (!entry->flags.test(_map_variant_object_suspended) && remove_permanently) {
       long saved_quota_index = entry->definition_index;
       memset(entry, 0, sizeof(*entry));
@@ -1627,20 +1627,20 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
     if (type == 15 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
       if (properties)
         teams |= 1 << properties->team_designator;
-      if (!object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
+      if (!object->flags.test(_map_variant_scenario_object_removed)) {
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement))
           flag_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement))
           flag_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
     if (type == 17 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
       if (properties)
         teams |= 1 << properties->team_designator;
-      if (!object->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
+      if (!object->flags.test(_map_variant_scenario_object_removed)) {
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement))
           bomb_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement))
           bomb_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
@@ -1651,16 +1651,16 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
       signed char type = (signed char)object->multiplayer_game_object_properties.cached_object_type;
       if (type == 15 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
         teams |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement))
           flag_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement))
           flag_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
       if (type == 17 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
         teams |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement))
           bomb_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
-        if (object->multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit))
+        if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement))
           bomb_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
@@ -1683,14 +1683,14 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 2)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
             if (properties->game_engine_symmetric_placement == 0) {
               flag_symmetric |= team_mask;
             } else if (properties->game_engine_symmetric_placement == 2) {
-              object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
             } else {
-              object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, false);
             }
             break;
           }
@@ -1708,13 +1708,13 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 1)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
             if (properties->game_engine_symmetric_placement != 0) {
               if (properties->game_engine_symmetric_placement == 2)
-                object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
               else
-                object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, false);
             }
             break;
           }
@@ -1742,14 +1742,14 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 2)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
             if (properties->game_engine_symmetric_placement == 0) {
               bomb_symmetric |= team_mask;
             } else if (properties->game_engine_symmetric_placement == 2) {
-              object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
             } else {
-              object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
+              object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, false);
             }
             break;
           }
@@ -1769,13 +1769,13 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           if (properties && team == properties->team_designator && (properties->game_engine_symmetric_placement == 0 || properties->game_engine_symmetric_placement == 1)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & 0xffd6) | 9);
             object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)team;
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, true);
-            object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
+            object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
             if (properties->game_engine_symmetric_placement != 0) {
               if (properties->game_engine_symmetric_placement == 2)
-                object->multiplayer_game_object_properties.flags.set(_variant_placement_symmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
               else
-                object->multiplayer_game_object_properties.flags.set(_variant_placement_asymmetric_bit, false);
+                object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, false);
             }
             break;
           }
@@ -1857,9 +1857,9 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
         else
           map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_scenario_object_bit, false);
         if ((bool)(_rotl(state_data[i].variant_flags, 27) & 1))
-          map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_scenario_object_removed_bit, true);
+          map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_scenario_object_removed, true);
         else
-          map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_scenario_object_removed_bit, false);
+          map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_scenario_object_removed, false);
         long parent_entity_index = state_data[i].parent_gamestate_index;
         if (parent_entity_index != -1) {
           long parent_object_index = simulation_gamestate_entity_get_object_index(parent_entity_index);
@@ -1890,9 +1890,9 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
       memcpy(&map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, state_data[i].shape_data, sizeof(state_data[i].shape_data));
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)state_data[i].shape;
       if ((bool)(_rotl(state_data[i].variant_flags, 31) & 1))
-        map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_edited_bit, true);
+        map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_object_edited, true);
       else
-        map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_edited_bit, false);
+        map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_object_edited, false);
       if ((bool)(_rotl(state_data[i].variant_flags, 26) & 1))
         map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_object_suspended, true);
       else
@@ -1902,9 +1902,9 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
       else
         map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_scenario_object_bit, false);
       if ((bool)(_rotl(state_data[i].variant_flags, 27) & 1))
-        map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_scenario_object_removed_bit, true);
+        map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_scenario_object_removed, true);
       else
-        map_variant->m_variant_objects[variant_object_index].flags.set(_variant_object_placement_scenario_object_removed_bit, false);
+        map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_scenario_object_removed, false);
       c_map_variant *game_variant = &tls_game_engine_globals()->runtime_map_variant;
       s_variant_object_datum local_datum;
       game_variant->get_variant_object_datum(variant_object_index, &local_datum);
@@ -2103,7 +2103,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
           bool being_deleted = (object_header_get(iterator.get_index())->flags & 0x10) != 0;
           s_variant_object_datum *variant = &map_variant->m_variant_objects[variant_index];
           if (!variant->flags.is_empty() &&
-              !variant->flags.test(_variant_object_placement_scenario_object_removed_bit) &&
+              !variant->flags.test(_map_variant_scenario_object_removed) &&
               !variant->flags.test(_map_variant_never_created_scenario_object)) {
             if (variant->object_index == iterator.get_index()) {
               if (being_deleted)
@@ -2144,7 +2144,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
     if (!variant->flags.is_empty()) {
       bool removed = false;
       if (variant->flags.test(_map_variant_scenario_object_bit) &&
-          !variant->flags.test(_variant_object_placement_scenario_object_removed_bit)) {
+          !variant->flags.test(_map_variant_scenario_object_removed)) {
         if (variant->object_index != -1) {
           long object_index = variant->object_index;
           if (object_get(object_index)->scenario_datum_index == -1) {
@@ -2158,7 +2158,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
       if (removed)
         continue;
 
-      if (variant->flags.test(_variant_object_placement_edited_bit) || variant->object_index != -1) {
+      if (variant->flags.test(_map_variant_object_edited) || variant->object_index != -1) {
         real_vector3d forward;
         real_vector3d up;
         if (variant->object_index != -1) {
@@ -2181,7 +2181,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
             !variant->flags.test(_map_variant_scenario_object_bit) &&
             variant->object_index == -1) {
           if (variant->definition_index != -1)
-            variant->flags.set(_variant_object_placement_occupied_slot_bit, true);
+            variant->flags.set(_map_variant_occupied_slot, true);
           else
             variant_object_datum_initialize(variant);
         }
@@ -2207,7 +2207,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
     s_variant_object_datum *variant = &map_variant->m_variant_objects[index];
     if (!variant->flags.is_empty() &&
         variant->definition_index != -1 &&
-        !variant->flags.test(_variant_object_placement_scenario_object_removed_bit) &&
+        !variant->flags.test(_map_variant_scenario_object_removed) &&
         !variant->flags.test(_map_variant_never_created_scenario_object)) {
       s_variant_quota *quota = &map_variant->quotas[variant->definition_index];
       unsigned char placed_on_map = quota->placed_on_map;
@@ -2239,7 +2239,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
           continue;
         const s_variant_object_datum *original = scenario_map_variant_game_options_variant_object_get(index);
         s_object_datum *object = object_get(object_index);
-        if (object->object_type == 6 && original != 0 && original->flags.test(_variant_object_placement_edited_bit)) {
+        if (object->object_type == 6 && original != 0 && original->flags.test(_map_variant_object_edited)) {
           if (object->parent_object_index != -1) {
             object_detach(object_index);
             object_set_position_direct(variant->object_index, &original->position, &original->forward, &original->up, 0, false);

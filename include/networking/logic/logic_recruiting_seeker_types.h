@@ -38,11 +38,11 @@ enum e_recruiting_seeker_flags {
     _recruiting_seeker_online_search_failed_bit,
     _recruiting_seeker_online_search_results_being_tracked_bit,
     _recruiting_seeker_search_failed_bit,
-    k_recruiting_seeker_flags_count
+    k_recruiting_seeker_search_flags_count
 };
 class c_recruiting_seeker {
 public:
- c_flags<e_recruiting_seeker_flags, unsigned char, k_recruiting_seeker_flags_count> flags;
+ c_flags<e_recruiting_seeker_flags, unsigned char, k_recruiting_seeker_search_flags_count> flags;
  long m_squad_search_flags;
  e_controller_index m_controller_index;
  long m_session_search_count,m_current_session_search_index,m_total_session_search_failures,m_total_session_searches,m_total_sessions_found,m_current_sessions_contacted_count,m_total_session_contacted_count;

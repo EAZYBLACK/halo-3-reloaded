@@ -292,7 +292,7 @@ bool c_session_tracker::add_session(const char *session_name, const s_transport_
         tracked_session->flags.set(_session_tracker_session_unsuitable_bit,
             session_is_unsuitable(&session_description->secure_identifier));
         if (tracked_session->flags.test(_session_tracker_session_unsuitable_bit)) {
-            tracked_session->unsuitable_reason = _session_previously_unsuitable;
+            tracked_session->unsuitable_reason = _session_unsuitable_previously_marked_unsuitable;
         }
         tracked_session->flags.set(_session_tracker_session_valid_bit, true);
         ++m_session_count;
@@ -469,7 +469,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                     tracked_session->qos_target_status = target_status;
                     switch (target_status) {
                     case _transport_qos_target_status_pending:
-                    case _transport_qos_target_probing:
+                    case _transport_qos_target_status_in_progress_wait:
                     case _transport_qos_target_status_in_progress_partial:
                         finished = false;
                         break;
@@ -484,7 +484,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                             qos_attempt->qos_index, tracked_session->qos_attempt_target_index,
                             &tracked_session->qos_status);
                         if (!got_result) {
-                            mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_result_failed);
+                            mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_failed_to_get_result);
                         } else if (tracked_session->qos_status.data_block_size == 0) {
                             mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_payload_empty);
                         } else {
@@ -512,11 +512,11 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                     }
                                 } else {
                                     mark_tracked_session_unsuitable(tracked_session,
-                                        _session_unsuitable_qos_version_incompatible);
+                                        _session_unsuitable_qos_incompatible_version);
                                 }
                             } else {
                                 mark_tracked_session_unsuitable(tracked_session,
-                                    _session_unsuitable_qos_decode_failed);
+                                    _session_unsuitable_qos_payload_failed_to_decode);
                             }
                             tracked_session->qos_status.data_block_size = 0;
                             tracked_session->qos_status.data_block = 0;
@@ -547,7 +547,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                     && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_unsuitable_bit))
                     && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_undesirable_bit))) {
                     if (timed_out) {
-                        mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_timed_out);
+                        mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_timeout);
                     }
                     tracked_session->qos_attempt_index = -1;
                     tracked_session->qos_attempt_target_index = -1;

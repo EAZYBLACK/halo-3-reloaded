@@ -586,7 +586,7 @@ void c_oddball_engine::player_killed_player(
         ((((unsigned long)special_kill_flags & 1) != 0) || (unsigned char)(((unsigned long)special_kill_flags >> 1) & 1) != 0))
     {
         long team = game_engine_has_teams() ? ((player_datum *)tls_player_data()->data)[absolute_index].configuration.host.team_index : -1;
-        game_results_statistic_increment(absolute_index, (e_game_team)team, _game_results_statistic_oddball_kills_as_carrier, 1);
+        game_results_statistic_increment(absolute_index, (e_game_team)team, _game_results_statistic_oddball_kills_with_ball, 1);
         int event = 0;
         ::game_engine_award_medal(50, absolute_index, killing_player_index, dead_player_index, (int *)(&event));
         if (ball_kill_points)
@@ -702,7 +702,7 @@ void oddball_update_ball(long ball_index)
         simulation_action_game_engine_globals_update(512);
         if (carrier_player_index != -1)
         {
-            game_results_insert_carry_event(carrier_player_index, _game_results_event_carry_type_oddball, tracker->multiplayer_weapon_identifier);
+            game_results_insert_carry_event(carrier_player_index, _game_results_event_carry_type_ball, tracker->multiplayer_weapon_identifier);
             long absolute_player_index = datum_index_to_absolute_index(carrier_player_index);
             long team_index = game_engine_has_teams() ? ((player_datum
                 *)tls_player_data()->data)[absolute_player_index].configuration.host.team_index : -1;

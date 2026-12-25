@@ -751,25 +751,25 @@ bool online_stats_query_initiate(long user_index, long user_count, unsigned __in
 e_online_stats_query_status online_stats_query_get_status(long user_index)
 {
     short task_state = g_online_statistics_globals.user_stat_queries[user_index]->get_task_state();
-    e_online_stats_query_status result = _online_stats_query_status_none;
+    e_online_stats_query_status result = _online_stats_query_none;
     switch (task_state)
     {
     case 1:
     case 2:
     case 3:
-        result = _online_stats_query_status_pending;
+        result = _online_stats_query_in_progress;
         break;
     case 4:
         result = _online_stats_query_complete;
         break;
     case 5:
-        result = _online_stats_query_status_failure;
+        result = _online_stats_query_failed;
         break;
     case 0:
-        result = _online_stats_query_status_none;
+        result = _online_stats_query_none;
         break;
     default:
-        result = _online_stats_query_status_none;
+        result = _online_stats_query_none;
         break;
     }
     return result;

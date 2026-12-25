@@ -245,17 +245,17 @@ bool c_active_transfers_datasource::get_text_value(long element_handle, long val
 void c_gui_start_menu_hq_transfers::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *list_widget = get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
+    c_gui_widget *list_widget = get_child_widget(_gui_list, _start_menu_string_sidebar);
     if (list_widget == 0)
         return;
     c_gui_data *data = ((c_gui_list_widget *)list_widget)->get_data();
     if (data == 0)
         return;
-    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list_widget, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list_widget, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
         float scale = 0.0f;
         if (data->get_real_value(item->get_element_handle(), _start_menu_string_progress, &scale)) {
-            c_gui_widget *animated = item->get_child_widget(_gui_bitmap_widget, _start_menu_string_progress);
-            item->set_child_visible(_gui_bitmap_widget, _start_menu_string_progress_border, scale > 0.0f);
+            c_gui_widget *animated = item->get_child_widget(_gui_bitmap, _start_menu_string_progress);
+            item->set_child_visible(_gui_bitmap, _start_menu_string_progress_border, scale > 0.0f);
             if (animated != 0) {
                 s_animation_transform state = animated->m_animated_state;
                 state.scale.i = state.scale.i * scale;
@@ -306,45 +306,45 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     c_gui_widget *screen = this;
-    c_gui_widget *list = screen->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
+    c_gui_widget *list = screen->get_child_widget(_gui_list, _start_menu_string_sidebar);
     c_gui_data *data;
     if (list != 0)
         data = ((c_gui_list_widget *)list)->get_data();
     else
         data = 0;
     const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
-    screen->set_child_visible(_gui_group_widget, _start_menu_string_empty, transfers->get_transfer_count() == 0);
-    screen->set_child_visible(_gui_text_widget, _start_menu_string_empty, transfers->get_transfer_count() == 0);
-    screen->set_child_visible(_gui_group_widget, _start_menu_string_pause,
+    screen->set_child_visible(_gui_group, _start_menu_string_empty, transfers->get_transfer_count() == 0);
+    screen->set_child_visible(_gui_text, _start_menu_string_empty, transfers->get_transfer_count() == 0);
+    screen->set_child_visible(_gui_group, _start_menu_string_pause,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
-    screen->set_child_visible(_gui_text_widget, _start_menu_string_pause,
+    screen->set_child_visible(_gui_text, _start_menu_string_pause,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
-    screen->set_child_visible(_gui_group_widget, _start_menu_string_failed,
+    screen->set_child_visible(_gui_group, _start_menu_string_failed,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
         && !c_online_file_manager::get()->m_failed_last_attempt);
-    screen->set_child_visible(_gui_text_widget, _start_menu_string_failed,
+    screen->set_child_visible(_gui_text, _start_menu_string_failed,
         transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
         && !c_online_file_manager::get()->m_failed_last_attempt);
     if (list != 0 && data != 0) {
-        c_gui_widget *selected_group = screen->get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
-        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
+        c_gui_widget *selected_group = screen->get_child_widget(_gui_group, _start_menu_string_file_info_block);
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_custom_bitmap_widget *progress_bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(
-                _gui_bitmap_widget, _start_menu_string_map);
+                _gui_bitmap, _start_menu_string_map);
             s_queued_work_item_status status;
             bool valid = transfers->get_transfer_status(item->get_element_handle(), &status);
-            item->set_child_visible(_gui_bitmap_widget, _start_menu_string_transfers, valid);
+            item->set_child_visible(_gui_bitmap, _start_menu_string_transfers, valid);
             long frame = valid && gui_start_menu_hq_transfers_is_in_progress(status.status_state);
             c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)item->get_child_widget(
-                _gui_bitmap_widget, _start_menu_string_transfers);
+                _gui_bitmap, _start_menu_string_transfers);
             if (icon != 0)
                 icon->set_sprite_frame(frame);
-            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap_widget, _start_menu_string_transfers, valid && status.status_state != 1 && status.status_state != 5);
+            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap, _start_menu_string_transfers, valid && status.status_state != 1 && status.status_state != 5);
             if (progress_bitmap != 0)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(progress_bitmap, data, item->get_element_handle(), 1);
         }
         if (selected_group != 0) {
             c_gui_custom_bitmap_widget *selected_bitmap = (c_gui_custom_bitmap_widget *)selected_group->get_child_widget(
-                _gui_bitmap_widget, _start_menu_string_map);
+                _gui_bitmap, _start_menu_string_map);
             if (selected_bitmap != 0)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
                     selected_bitmap, data, ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);

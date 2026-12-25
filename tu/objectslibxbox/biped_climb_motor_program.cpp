@@ -90,10 +90,10 @@ void biped_climb_get_state_animation_from_physics(long biped_index,
         case 7: *state_desired = _string_id_stunned_left; break;
         case 8: *state_desired = _string_id_stunned_front; break;
         case 9: *state_desired = _string_id_stunned_back; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_up: *state_desired = _string_id_climb_up; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_down: *state_desired = _string_id_climb_down; break;
+        case s_character_physics_update_output_datum::_state_climb_up: *state_desired = _string_id_climb_up; break;
+        case s_character_physics_update_output_datum::_state_climb_down: *state_desired = _string_id_climb_down; break;
         }
-        if (animation_state != s_character_physics_update_output_datum::_animation_state_none) *state_is_urgent = physics_state_urgent;
+        if (animation_state != s_character_physics_update_output_datum::_state_none) *state_is_urgent = physics_state_urgent;
         if (*state_desired == _string_id_idle && !*state_is_urgent)
         {
             c_animation_channel *channel = motor_animation_resource_get_channel(biped_index, _motor_resource_state);
@@ -235,13 +235,13 @@ e_motor_program biped_climb_move(long biped_index, c_motor_request *new_program_
     {
         if (biped_climb_ground_plane_k(unit) > 0.71f)
         {
-            result = _motor_program_ground;
+            result = _motor_program_biped_ground;
         }
         else
         {
             c_biped_climb_state *motor_state = biped_climb_motor_state_get(unit);
             if (motor_state->airborne_ticks > biped_climb_game_seconds_to_ticks_round(0.25f))
-                result = _motor_program_airborne;
+                result = _motor_program_biped_airborne;
         }
     }
     return result;

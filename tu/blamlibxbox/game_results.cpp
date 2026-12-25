@@ -565,7 +565,7 @@ void game_results_notify_active_teams_changed()
 {
     if (game_results_get_game_recording() && !game_results_get_game_finalized()) {
         c_game_results *game_results = &g_current_game_results;
-        for (e_game_team team = _game_team_default; team < 16; team = (e_game_team)(team + 1)) {
+        for (e_game_team team = _campaign_team_default; team < 16; team = (e_game_team)(team + 1)) {
             s_game_results_team_data *team_data = &game_results->teams.team[team];
             bool team_active = game_engine_is_team_ever_active(team);
             if (team_active && !team_data->exists)
@@ -843,7 +843,7 @@ long game_results_count_damage_statistic(long absolute_player_index, e_game_resu
   if (stats_available()) {
     const unsigned short *values = g_current_game_results.statistics.player[absolute_player_index].values;
     for (long i = 0; i < 61; i++) {
-      if (breakdown_type == _game_results_damage_breakdown_type_all || g_game_results_damage_type_descriptions[i].breakdown_type == breakdown_type)
+      if (breakdown_type == _game_results_damage_breakdown_type_any || g_game_results_damage_type_descriptions[i].breakdown_type == breakdown_type)
         result += values[159 + damage_statistic + i * 6] >> 1;
     }
   }
@@ -1001,7 +1001,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
     {
         switch (g_pgcr_sort_game_results->game_variant.get_game_engine_index())
         {
-        case _game_engine_ctf:
+        case _game_engine_type_ctf:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_ctf_flag_scores);
             if (result == 0)
             {
@@ -1020,7 +1020,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_slayer:
+        case _game_engine_type_slayer:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_kills);
             if (result == 0)
             {
@@ -1035,7 +1035,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_oddball:
+        case _game_engine_type_oddball:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_oddball_time_with_ball);
             if (result == 0)
             {
@@ -1046,7 +1046,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_king:
+        case _game_engine_type_king:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_king_time_in_hill);
             if (result == 0)
             {
@@ -1057,7 +1057,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_vip:
+        case _game_engine_type_vip:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_vip_takedowns);
             if (result == 0)
             {
@@ -1072,12 +1072,12 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_juggernaut:
-            result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_juggernaut_kills);
+        case _game_engine_type_juggernaut:
+            result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_juggernaut_juggernaut_kills);
             break;
 
-        case _game_engine_territories:
-            result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_territories_captures);
+        case _game_engine_type_territories:
+            result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_territories_captured);
             if (result == 0)
             {
                 result = carnage_players_compare_teamplay_performance(
@@ -1087,7 +1087,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_assault:
+        case _game_engine_type_assault:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_assault_bomb_detonations);
             if (result == 0)
             {
@@ -1102,7 +1102,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             }
             break;
 
-        case _game_engine_infection:
+        case _game_engine_type_infection:
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_infection_zombie_kills);
             if (result == 0)
                 result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_kills);
@@ -1214,7 +1214,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
         return;
     // TU2: the game results only keep the original 49 achievements; the map pack and Vidmaster ones
     // are not recorded.
-    if ((unsigned long)achievement > _achievement_used_car_salesman)
+    if ((unsigned long)achievement > _achievement_full_vehicle_kill)
         return;
     if (!g_game_results_globals.recording || g_game_results_globals.recording_paused)
         return;
@@ -1629,9 +1629,9 @@ static __forceinline e_achievement operator++(e_achievement &achievement, int)
 static __forceinline void game_results_apply_achievement_update(long player_index, const s_integer_statistic *update)
 {
     // TU2 still sends the 49 original achievements in a results update (statistics_49; 0x82257768 compares with
-    // 0x31). Running to k_number_of_achievements (79 since TU2) read 30 entries past it, into the damage statistics,
+    // 0x31). Running to k_launch_and_dlc_achievement_count (79 since TU2) read 30 entries past it, into the damage statistics,
     // and granted map-pack and Vidmaster achievements to players who joined a match but never earned them.
-    for (e_achievement achievement = _achievement_landfall; achievement < 49; achievement++)
+    for (e_achievement achievement = _achievement_complete_mission_jungle; achievement < 49; achievement++)
     {
         if (update[achievement].flag && update[achievement].value)
             game_results_respond_to_single_achievement_update(player_index, achievement);
@@ -1940,19 +1940,19 @@ static void game_results_update_legendary_achievements(long absolute_player_inde
     const s_game_results_player_statistics *statistics = &results->statistics.player[absolute_player_index];
     e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(absolute_player_index)->machine_controller_index;
     if (game_results_medal_count(statistics, 2) >= 2)
-        game_grant_achievement_to_local_player(controller_index, _achievement_double_double, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_double_double, true);
     if (game_results_medal_count(statistics, 50) >= 3)
-        game_grant_achievement_to_local_player(controller_index, _achievement_alas_poor_yorick, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_alas_poor_yorick, true);
     if (game_results_medal_count(statistics, 42) >= 3)
-        game_grant_achievement_to_local_player(controller_index, _achievement_came_from_behind, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_came_from_behind, true);
     if (game_results_medal_count(statistics, 53) >= 1)
-        game_grant_achievement_to_local_player(controller_index, _achievement_defend_this, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_defend_this, true);
     if (game_results_medal_count(statistics, 52) >= 2)
-        game_grant_achievement_to_local_player(controller_index, _achievement_flag_dropped, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_flag_dropped, true);
     if (game_results_damage_kills(statistics, 48) + game_results_damage_kills(statistics, 47) >= 5)
-        game_grant_achievement_to_local_player(controller_index, _achievement_road_rage, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_road_rage, true);
     if (game_results_medal_count(statistics, 21) >= 1)
-        game_grant_achievement_to_local_player(controller_index, _achievement_look_both_ways, true);
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_look_both_ways, true);
 }
 
 // TU2 (12070), guessed name: whether the player carries one of the Mythic maps' hidden skulls (a ball-type
@@ -1994,63 +1994,63 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
         {
         case 490: // Assembly
             if (game_results_damage_kills(statistics, 26) >= 5)
-                game_grant_achievement_to_local_player(controller_index, _achievement_hammer_time, true);
+                game_grant_achievement_to_local_player(controller_index, _achievement_dlc_hammer_time, true);
             break;
         case 740: // Citadel
             if (game_results_medal_count(statistics, 19) >= 1)
-                game_grant_achievement_to_local_player(controller_index, _achievement_pull, true);
+                game_grant_achievement_to_local_player(controller_index, _achievement_dlc_pull, true);
             break;
         case 720: // Heretic
             if (game_results_medal_count(statistics, 23) >= 1)
-                game_grant_achievement_to_local_player(controller_index, _achievement_blades_of_fury, true);
+                game_grant_achievement_to_local_player(controller_index, _achievement_dlc_blades_of_fury, true);
             break;
         case 440: // Longshore
             if (game_results_damage_kills(statistics, _damage_reporting_type_ghost) >= 3)
-                game_grant_achievement_to_local_player(controller_index, _achievement_ghost_patrol, true);
+                game_grant_achievement_to_local_player(controller_index, _achievement_dlc_ghost_patrol, true);
             break;
         case 500: // Orbital
             if (game_results_medal_count(statistics, 37) >= 2)
-                game_grant_achievement_to_local_player(controller_index, _achievement_post_mortem, true);
+                game_grant_achievement_to_local_player(controller_index, _achievement_dlc_post_mortem, true);
             break;
         }
         if (game_results_medal_count(statistics, 33) >= 1)
-            game_grant_achievement_to_local_player(controller_index, _achievement_get_the_horns, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_get_the_horns, true);
         if (game_results_medal_count(statistics, 38) >= 1)
-            game_grant_achievement_to_local_player(controller_index, _achievement_awww_too_bad, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_awww_too_bad, true);
         if (game_results_medal_count(statistics, 5) >= 1)
-            game_grant_achievement_to_local_player(controller_index, _achievement_killtacular, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_killtacular, true);
         if (game_results_medal_count(statistics, 0) >= 1)
-            game_grant_achievement_to_local_player(controller_index, _achievement_have_fun_respawning, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_have_fun_respawning, true);
         if (game_results_medal_count(statistics, 1) >= 1)
-            game_grant_achievement_to_local_player(controller_index, _achievement_save_this_film, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_save_this_film, true);
         if (statistics->game_statistics[_game_results_statistic_infection_infections].value >= 2)
-            game_grant_achievement_to_local_player(controller_index, _achievement_delicious_brains, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_delicious_brains, true);
         if (statistics->game_statistics[_game_results_statistic_infection_zombie_kills].value >= 2)
-            game_grant_achievement_to_local_player(controller_index, _achievement_zombie_repeller, true);
+            game_grant_achievement_to_local_player(controller_index, _achievement_dlc_zombie_repeller, true);
         return;
     }
 
     if (!game_engine_is_sandbox())
         return;
-    e_achievement skull_achievement = _achievement_none;
+    e_achievement skull_achievement = k_invalid_achievement;
     switch (results->map_id)
     {
-    case 490: skull_achievement = _achievement_assembly_skull; break;
-    case 740: skull_achievement = _achievement_citadel_skull; break;
-    case 720: skull_achievement = _achievement_heretic_skull; break;
-    case 440: skull_achievement = _achievement_longshore_skull; break;
-    case 500: skull_achievement = _achievement_orbital_skull; break;
-    case 730: skull_achievement = _achievement_sandbox_skull; break; // Sandbox
+    case 490: skull_achievement = _achievement_dlc_assembly_skull; break;
+    case 740: skull_achievement = _achievement_dlc_citadel_skull; break;
+    case 720: skull_achievement = _achievement_dlc_heretic_skull; break;
+    case 440: skull_achievement = _achievement_dlc_longshore_skull; break;
+    case 500: skull_achievement = _achievement_dlc_orbital_skull; break;
+    case 730: skull_achievement = _achievement_dlc_sandbox_skull; break; // Sandbox
     }
-    if (skull_achievement != _achievement_none && game_results_player_holding_achievement_oddball(absolute_player_index))
+    if (skull_achievement != k_invalid_achievement && game_results_player_holding_achievement_oddball(absolute_player_index))
         game_grant_achievement_to_local_player(controller_index, skull_achievement, true);
-    if (gamer_has_achievement(controller_index, _achievement_assembly_skull) &&
-        gamer_has_achievement(controller_index, _achievement_citadel_skull) &&
-        gamer_has_achievement(controller_index, _achievement_heretic_skull) &&
-        gamer_has_achievement(controller_index, _achievement_longshore_skull) &&
-        gamer_has_achievement(controller_index, _achievement_orbital_skull) &&
-        gamer_has_achievement(controller_index, _achievement_sandbox_skull))
-        game_grant_achievement_to_local_player(controller_index, _achievement_vidmaster_brainpan, true);
+    if (gamer_has_achievement(controller_index, _achievement_dlc_assembly_skull) &&
+        gamer_has_achievement(controller_index, _achievement_dlc_citadel_skull) &&
+        gamer_has_achievement(controller_index, _achievement_dlc_heretic_skull) &&
+        gamer_has_achievement(controller_index, _achievement_dlc_longshore_skull) &&
+        gamer_has_achievement(controller_index, _achievement_dlc_orbital_skull) &&
+        gamer_has_achievement(controller_index, _achievement_dlc_sandbox_skull))
+        game_grant_achievement_to_local_player(controller_index, _achievement_dlc_vidmaster_challenge_beta, true);
 }
 
 // TU2 (12070), guessed name: runs the map pack achievement checks for every local player in the results.

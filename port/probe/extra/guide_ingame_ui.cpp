@@ -385,7 +385,7 @@ static void measure(const s_frame *frame, const wchar_t *text, long font, float 
     draw.set_font((e_font_id)font);
     draw.m_justification = _text_justification_left;
     draw.m_scale = frame->text_scale;
-    draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, wrap_width > 0.0f);
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, wrap_width > 0.0f);
     real_rectangle2d bounds;
     bounds.x0 = 0.0f;
     bounds.y0 = 0.0f;
@@ -895,11 +895,11 @@ static void draw_footer(const s_frame *frame, float x0, float y0, float x1, floa
     const float y_center = (y0 + y1) * 0.5f;
     float x = x0 + k_padding;
     if (has_select) {
-        const float w = draw_prompt(frame, kbm, _ui_character_a_button, "Select", x, y_center, k_white);
+        const float w = draw_prompt(frame, kbm, _unicode_private_font_icon_a_button, "Select", x, y_center, k_white);
         add_hit(frame, x - 6.0f, y0 + 4.0f, x + w + 6.0f, y1 - 4.0f, GUIDE_TARGET_ACCEPT, -1, -1);
         x += w + 28.0f;
     }
-    const float bw = draw_prompt(frame, kbm, _ui_character_b_button, closes ? "Close" : "Back", x, y_center, k_white);
+    const float bw = draw_prompt(frame, kbm, _unicode_private_font_icon_b_button, closes ? "Close" : "Back", x, y_center, k_white);
     add_hit(frame, x - 6.0f, y0 + 4.0f, x + bw + 6.0f, y1 - 4.0f, GUIDE_TARGET_BACK, -1, -1);
 }
 
@@ -911,8 +911,8 @@ static void draw_tabs(const s_frame *frame, const guide_view_pane *pane, float x
     rule(frame, x0, x1, y1 - 1.0f, k_rule);
     const bool kbm = port_input_last_source_is_kbm() != 0;
     const float left = x0 + k_padding, right = x1 - k_padding;
-    const wchar_t lb[] = { guide_prompt_character(kbm, _ui_character_left_bumper), 0 };
-    const wchar_t rb[] = { guide_prompt_character(kbm, _ui_character_right_bumper), 0 };
+    const wchar_t lb[] = { guide_prompt_character(kbm, _unicode_private_font_icon_left_bumper), 0 };
+    const wchar_t rb[] = { guide_prompt_character(kbm, _unicode_private_font_icon_right_bumper), 0 };
     const float lb_width = text_width(frame, lb, k_font_body), rb_width = text_width(frame, rb, k_font_body);
     const float glyph_top = y0 + (k_tabs_height - k_line_body) * 0.5f - 1.0f;
     text(frame, lb, k_font_body, left, glyph_top, left + lb_width + 8.0f, glyph_top + k_line_body + 4.0f, k_white,
@@ -1192,7 +1192,7 @@ static void draw_signin_grid(s_frame *frame, const guide_view *view, float x0, f
             if (focused) {
                 const float action_y = py1 - 22.0f;
                 const char *action = (vp->item_count > 0 && vp->items[0].text[0] != 0) ? vp->items[0].text : "Sign In";
-                draw_prompt(frame, kbm, _ui_character_a_button, action, px0 + 16.0f, action_y, k_white);
+                draw_prompt(frame, kbm, _unicode_private_font_icon_a_button, action, px0 + 16.0f, action_y, k_white);
                 if (vp->hint[0] != 0)
                     text_line(frame, vp->hint, k_font_small, px0 + 16.0f, action_y - k_line_small - 14.0f,
                               px1 - 16.0f, k_line_small + 4.0f, k_amber, _text_justification_left, false);
@@ -1243,9 +1243,9 @@ static void draw_signin_grid(s_frame *frame, const guide_view *view, float x0, f
         if (focused) {
             const char *action = (vp->item_count > 0 && vp->items[0].text[0] != 0) ? vp->items[0].text
                                                                                    : (signed_in ? "Manage" : "Sign In");
-            const float aw = draw_prompt(frame, kbm, _ui_character_a_button, action, tx0, action_y, k_white);
+            const float aw = draw_prompt(frame, kbm, _unicode_private_font_icon_a_button, action, tx0, action_y, k_white);
             if (signed_in)
-                draw_prompt(frame, kbm, _ui_character_y_button, "Sign Out", tx0 + aw + 20.0f, action_y, k_hilite);
+                draw_prompt(frame, kbm, _unicode_private_font_icon_y_button, "Sign Out", tx0 + aw + 20.0f, action_y, k_hilite);
         }
 
         // Whole quadrant is hoverable and clickable

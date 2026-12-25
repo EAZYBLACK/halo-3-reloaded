@@ -45,8 +45,8 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         }
         c_gui_widget *footer = (c_gui_widget *)m_current_display_group_widgets
                                    [c_gui_screen_widget::_display_group_type_button_key]; // c_gui_group_widget: no shared header yet
-        c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_alert_icon);
-        c_gui_widget *buttons = get_child_widget(_gui_group_widget, _string_id_common_spinner);
+        c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_alert_icon);
+        c_gui_widget *buttons = get_child_widget(_gui_group, _string_id_common_spinner);
         const wchar_t *title = queued_error->get_custom_title();
         const wchar_t *message = queued_error->get_custom_message();
         if (title && wcslen(title))
@@ -100,12 +100,12 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         if (delay != -1 && current_milliseconds - m_creation_time_milliseconds > (unsigned long)delay && !queued_error->requires_resolution)
         {
             g_gui_error_manager.clear_error(m_error.error_name, m_error.controller_index, m_error.get_custom_message());
-            transition_out_with_transition_type(1, _screen_transition_normal);
+            transition_out_with_transition_type(1, _screen_transition_type_normal);
         }
     }
     else
     {
-        transition_out_with_transition_type(1, _screen_transition_normal);
+        transition_out_with_transition_type(1, _screen_transition_type_normal);
     }
     c_gui_screen_widget::update(current_milliseconds);
     if (m_name == _string_id_gui_alert_nonblocking)
@@ -131,7 +131,7 @@ bool c_gui_alert_screen_widget::handle_controller_input_message(const c_controll
                 if (resolved)
                 {
                     g_gui_error_manager.clear_error(m_error.error_name, m_error.controller_index, m_error.get_custom_message());
-                    transition_out_with_transition_type(1, _screen_transition_normal);
+                    transition_out_with_transition_type(1, _screen_transition_type_normal);
                 }
                 handled = true;
                 if (message->get_component() == _controller_component_button_start && resolved)

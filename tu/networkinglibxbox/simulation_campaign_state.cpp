@@ -813,7 +813,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         pose.sequence_hi = (unsigned char)(last.sequence >> 8);
         pose.period = (unsigned char)periods[i];
     }
-    view->send_message(_network_message_type_test, (long)offsetof(s_pose_message, poses) +
+    view->send_message(_network_message_test, (long)offsetof(s_pose_message, poses) +
         count * (long)sizeof(s_pose), &message, false);
 }
 
@@ -836,8 +836,8 @@ void send_log(bool urgent)
             while (recipient->pending.count && sent < 4) {
                 auto &action = recipient->pending.front();
                 if (network_time_get() - action.arrived <= 250) {
-                    if (view->observer_channel_backlogged(_network_message_type_test)) break;
-                    view->send_message(_network_message_type_test, sizeof(action), &action, false);
+                    if (view->observer_channel_backlogged(_network_message_test)) break;
+                    view->send_message(_network_message_test, sizeof(action), &action, false);
                     ++sent;
                 }
                 recipient->pending.pop();
@@ -846,8 +846,8 @@ void send_log(bool urgent)
         const long behind = g_campaign_state.log.count - recipient->cursor;
         const long batches = behind > 2 * (long)(sizeof(s_batch_message::data) / sizeof(campaign_protocol::word)) ? k_batches_catching_up : k_batches_per_update;
         for (long batch = 0; (urgent || batch < batches) && recipient->cursor < g_campaign_state.log.count; ++batch) {
-            if (!urgent && view->observer_channel_backlogged(_network_message_type_test)) {
-                view->observer_channel_set_waiting_on_backlog(_network_message_type_test);
+            if (!urgent && view->observer_channel_backlogged(_network_message_test)) {
+                view->observer_channel_set_waiting_on_backlog(_network_message_test);
                 break;
             }
             s_batch_message message;
@@ -862,12 +862,12 @@ void send_log(bool urgent)
                 break;
             campaign_protocol::translate_entities(message.data, message.words, entity_from_gamestate);
             const long size = (long)offsetof(s_batch_message, data) + message.words * 4;
-            view->send_message(_network_message_type_test, size, &message, false);
+            view->send_message(_network_message_test, size, &message, false);
             NETWORK_TRACE("S send view=%ld start=%ld words=%ld", view->get_world_view_index(), message.start, message.words);
             recipient->cursor += message.words;
         }
         if (!urgent && recipient->cursor == g_campaign_state.log.count &&
-            !view->observer_channel_backlogged(_network_message_type_test)) {
+            !view->observer_channel_backlogged(_network_message_test)) {
             send_world_updates(view, *recipient);
         }
     }
@@ -884,7 +884,7 @@ void send_moment(c_simulation_world *world, const void *message, long size)
         s_recipient *recipient = recipient_for(view);
         if (!recipient || !recipient->requested) continue;
         const bool action = ((const s_network_message_test *)message)->identifier == k_action_identifier;
-        if (view->observer_channel_backlogged(_network_message_type_test) || (action && recipient->pending.count)) {
+        if (view->observer_channel_backlogged(_network_message_test) || (action && recipient->pending.count)) {
             if (action) {
                 s_action_message pending = *(const s_action_message *)message;
                 pending.arrived = network_time_get();
@@ -892,7 +892,7 @@ void send_moment(c_simulation_world *world, const void *message, long size)
             }
             continue;
         }
-        view->send_message(_network_message_type_test, size, message, false);
+        view->send_message(_network_message_test, size, message, false);
     }
 }
 
@@ -1249,14 +1249,14 @@ static void check_motion(const unit_datum *unit, long entity)
             now - sample.requested, now - g_campaign_state.last_request)) return;
     c_simulation_world *world = campaign_state_world();
     c_simulation_view *view = world ? world->get_authority_view() : 0;
-    if (!view || !view->established() || view->observer_channel_backlogged(_network_message_type_test)) return;
+    if (!view || !view->established() || view->observer_channel_backlogged(_network_message_test)) return;
     s_refresh_message hint = {};
     hint.header.identifier = k_refresh_identifier;
     hint.header.in_sequence = true;
     hint.game_instance = tls_game_globals()->options.game_instance;
     hint.generation = g_campaign_state.generation;
     hint.entity = entity;
-    view->send_message(_network_message_type_test, sizeof(hint), &hint, false);
+    view->send_message(_network_message_test, sizeof(hint), &hint, false);
     PD_EVENT(PD_COOP, 9, entity, age, sample.attached);
     sample.pending = true;
     sample.requested = g_campaign_state.last_request = now;
@@ -1284,7 +1284,7 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
     }
     // Never override a live control stream, an action or a player.
     if (unit->unit.simulation_actor_datum_index == -1 && unit->unit.predicted_simulation_actor_index == -1 &&
-        !unit->unit.m_unit_flags.test(_unit_flag_running_blindly) &&
+        !unit->unit.m_unit_flags.test(_unit_running_blindly_bit) &&
         !unit->unit.m_unit_flags.test(_unit_possessed_by_recording_bit)) {
         unit->unit.throttle.i = remote.pose.x / 127.0f;
         unit->unit.throttle.j = remote.pose.y / 127.0f;
@@ -1306,7 +1306,7 @@ bool simulation_campaign_state_send_cutscene_skip()
         request.header.in_sequence = true;
         request.header.identifier = k_skip_identifier;
         request.game_instance = tls_game_globals()->options.game_instance;
-        view->send_message(_network_message_type_test, sizeof(request), &request, false);
+        view->send_message(_network_message_test, sizeof(request), &request, false);
         g_campaign_state.skip_sent = now;
     }
     return true;
@@ -1460,7 +1460,7 @@ void simulation_campaign_state_apply()
         request.header.in_sequence = true;
         request.header.identifier = k_request_identifier;
         request.game_instance = tls_game_globals()->options.game_instance;
-        view->send_message(_network_message_type_test, sizeof(request), &request, false);
+        view->send_message(_network_message_test, sizeof(request), &request, false);
         state.requested = true;
         state.requested_connection = view->get_connection_identifier();
     }

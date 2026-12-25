@@ -13,8 +13,8 @@ static inline unsigned port_kbm_glyph_control(long glyph)
         PORT_XINPUT_DPAD_UP, PORT_XINPUT_DPAD_DOWN, PORT_XINPUT_DPAD_LEFT, PORT_XINPUT_DPAD_RIGHT,
         PORT_XINPUT_START, PORT_XINPUT_BACK, PORT_XINPUT_LEFT_THUMB, PORT_XINPUT_RIGHT_THUMB
     };
-    if (glyph >= _ui_character_a_button && glyph <= _ui_character_right_thumb)
-        return controls[glyph - _ui_character_a_button];
+    if (glyph >= _unicode_private_font_icon_a_button && glyph <= _unicode_private_font_icon_right_thumb)
+        return controls[glyph - _unicode_private_font_icon_a_button];
     if (glyph >= _unicode_private_font_icon_animating_left_thumbstick0 &&
         glyph <= _unicode_private_font_icon_animating_left_thumbstick2)
         return PORT_XINPUT_LEFT_THUMB;

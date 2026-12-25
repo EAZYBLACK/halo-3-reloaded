@@ -23,7 +23,7 @@ enum e_bitmap_format
     _bitmap_format_a4r4g4b4_font,
     _bitmap_format_unused7,
     _bitmap_format_unused8,
-    _bitmap_format_rgbfp32,
+    _bitmap_format_SOFTWARE_rgbfp32,
     _bitmap_format_unused9,
     _bitmap_format_v8u8,
     _bitmap_format_g8b8,
@@ -38,10 +38,10 @@ enum e_bitmap_format
     _bitmap_format_dxt3a_1111,
     _bitmap_format_dxn,
     _bitmap_format_ctx1,
-    _bitmap_format_dxt3a_alpha,
-    _bitmap_format_dxt3a_mono,
-    _bitmap_format_dxt5a_alpha,
-    _bitmap_format_dxt5a_mono,
+    _bitmap_format_dxt3a_alpha_only,
+    _bitmap_format_dxt3a_monochrome_only,
+    _bitmap_format_dxt5a_alpha_only,
+    _bitmap_format_dxt5a_monochrome_only,
     _bitmap_format_dxn_mono_alpha,
 
     k_bitmap_format_count

@@ -863,7 +863,7 @@ void objects_recycling_update(e_recycling_methods method)
     workspace->group_count = 0;
     char reason[512];
     bool more;
-    if (method != _recycling_normal) {
+    if (method != _recycle_normally) {
         objects_recycling_update_membership(workspace);
         prepare_recycling_group_list(workspace);
         long flags;

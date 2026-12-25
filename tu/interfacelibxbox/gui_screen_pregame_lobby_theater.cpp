@@ -121,14 +121,14 @@ bool c_gui_screen_pregame_lobby_theater::handle_list_item_chosen(
         long selected = -1;
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_theater_string_target, &selected))
         {
-            e_gui_selected_item_type type = _gui_selected_item_none;
+            e_gui_selected_item_type type = _gui_selection_type_none;
             switch (selected)
             {
             case _pregame_lobby_theater_string_film:
-                type = _gui_selected_item_film;
+                type = _gui_selection_type_film;
                 break;
             }
-            if (type != _gui_selected_item_none)
+            if (type != _gui_selection_type_none)
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
                 if (memory)
@@ -256,12 +256,12 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long current_millisecon
 
     c_gui_screen_pregame_lobby::update(current_milliseconds);
 
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_difficulty_image, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_map_image, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, _pregame_lobby_theater_string_game_name, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, _pregame_lobby_theater_string_theater_no_film, false);
-    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, _pregame_lobby_theater_string_theater_invalid_film, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _pregame_lobby_theater_string_gametype_image, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _pregame_lobby_theater_string_difficulty_image, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _pregame_lobby_theater_string_map_image, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, _pregame_lobby_theater_string_game_name, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, _pregame_lobby_theater_string_theater_no_film, false);
+    gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, _pregame_lobby_theater_string_theater_invalid_film, false);
 
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
@@ -281,7 +281,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long current_millisecon
             {
                 if (film->campaign_id == -1)
                 {
-                    c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image);
+                    c_gui_widget *sprite = get_child_widget(_gui_bitmap, _pregame_lobby_theater_string_gametype_image);
                     const c_game_variant *variant = gui_pregame_lobby_get_current_variant();
                     if (sprite != 0 && variant != 0)
                     {
@@ -291,7 +291,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long current_millisecon
                 }
                 else
                 {
-                    c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _pregame_lobby_theater_string_difficulty_image);
+                    c_gui_widget *sprite = get_child_widget(_gui_bitmap, _pregame_lobby_theater_string_difficulty_image);
                     if (sprite != 0)
                     {
                         sprite->set_visible(true);
@@ -299,10 +299,10 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long current_millisecon
                             user_interface_game_settings_get_campaign_difficulty());
                     }
                 }
-                gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_map_image, true);
+                gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap, _pregame_lobby_theater_string_map_image, true);
                 text_name = _pregame_lobby_theater_string_game_name;
             }
-            gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text_widget, text_name, true);
+            gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_text, text_name, true);
         }
     }
 

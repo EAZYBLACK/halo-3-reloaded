@@ -1984,7 +1984,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
                     {
                         if (range_sounds[r] != -1)
                         {
-                            looping_sound_process_stop_detached(range_sounds[r], _sound_event_stop_reason_killed_by_loop);
+                            looping_sound_process_stop_detached(range_sounds[r], _sound_stopped_killed_by_loop);
                             range_sounds[r] = -1;
                         }
                     }
@@ -2295,7 +2295,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
         properties.source.gain_db = sound_definition_map_gain_db(definition, fade_db + gain + sound->source.gain, scale);
         properties.source.effect_type = track_definition->output_effect;
         if (properties.source.effect_type)
-            properties.source.flags.set(_platform_sound_source_bit_first, true);
+            properties.source.flags.set(_platform_sound_source_suppress_default_output_bit, true);
         if (loop_definition->flags & (1 << 5))
             properties.source.hardware_synch_id = loop->playback_controller_index;
         else

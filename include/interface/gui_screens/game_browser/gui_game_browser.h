@@ -4,13 +4,13 @@
 #include "interface/c_gui_screen_widget.h"
 #include "interface/user_interface_messages.h"
 
-enum e_browser_type { _browser_type_default = 0 };
+enum e_browser_type { _browse_system_link = 0 };
 
 class c_gui_game_browser : public c_gui_screen_widget
 {
 public:
     __forceinline c_gui_game_browser(long name) :
-        c_gui_screen_widget(name), m_squad_search_flags(0), m_browser_type(_browser_type_default)
+        c_gui_screen_widget(name), m_squad_search_flags(0), m_browser_type(_browse_system_link)
     {
     }
 

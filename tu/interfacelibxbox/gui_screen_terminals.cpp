@@ -182,12 +182,12 @@ static short terminal_page_index(short page_number)
 
 static c_gui_widget *terminal_get_child_group_widget(c_gui_screen_terminal *terminal, long name)
 {
-    return ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, name);
+    return ((c_gui_widget *)terminal)->get_child_widget(_gui_group, name);
 }
 
 static c_gui_text_widget *terminal_get_child_text_widget(c_gui_screen_terminal *terminal, long name)
 {
-    return (c_gui_text_widget *)((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, name);
+    return (c_gui_text_widget *)((c_gui_widget *)terminal)->get_child_widget(_gui_text, name);
 }
 
 // @address 0x4ad280 gui_screen_terminal_update_text_scroll
@@ -587,7 +587,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         } else {
             text_id = _string_id_main;
         }
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, text_id);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, text_id);
         if (child == 0) break;
         if (terminal->m_state == 3 || terminal->m_state == 1) {
             long sound_index = definition->translation_sound.index;
@@ -600,8 +600,8 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         terminal->m_screen_index = selected_index;
         terminal->m_screen_timer = 0;
     } while (false);
-    widget_a = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_a_next);
-    widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_b_done);
+    widget_a = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_a_next);
+    widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_b_done);
     visible_a = false;
     visible_b = false;
     if (terminal->m_state == 1) {
@@ -700,10 +700,10 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         // match: 0x4adf20: unreachable hint omits dead branch check
         __assume(0);
     }
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, _string_id_main);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, _string_id_main);
     child->set_visible(show_text);
     if (state != 2) {
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_start_icon);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_start_icon);
         icon_flags = 0;
         if (show_icons && display) {
             if (state == 1)
@@ -714,7 +714,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         if (child)
             child->set_visible(show_icons);
         for (i = 0; i < 3; i++) {
-            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, k_gui_screen_terminals_icon_names_a[i]);
+            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group, k_gui_screen_terminals_icon_names_a[i]);
             if (child)
                 child->set_visible(((1 << i) & (short)icon_flags) != 0);
         }
@@ -723,25 +723,25 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
             unmasked = icon_flags & 0x3f8;
         icon_mask = (short)unmasked;
         for (i = 0; i < 10; i++) {
-            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, k_gui_screen_terminals_icon_names_b[i]);
+            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, k_gui_screen_terminals_icon_names_b[i]);
             if (child)
                 child->set_visible(((1 << i) & icon_mask) != 0);
         }
     }
     if (show_progress) {
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, _string_id_error_window0);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group, _string_id_error_window0);
         if (child)
             child->set_visible(true);
     } else {
         for (i = 0; i < 5; i++) {
-            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, k_gui_screen_terminals_progress_names[i]);
+            child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group, k_gui_screen_terminals_progress_names[i]);
             if (child)
                 child->set_visible(false);
         }
     }
     if (!display)
         return;
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _terminals_string_images);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _terminals_string_images);
     if (!child)
         return;
     image_widget = (c_gui_custom_bitmap_widget *)child;
@@ -814,7 +814,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
         gui_screen_terminal_set_state(this, 0);
         m_reset = 0;
         m_played_untranslation = 0;
-        c_gui_widget *widget = this->get_child_widget(_gui_bitmap_widget, _string_id_start_icon);
+        c_gui_widget *widget = this->get_child_widget(_gui_bitmap, _string_id_start_icon);
         if (widget != 0)
             widget->set_visible(true);
     }
@@ -831,7 +831,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
             m_prescreen_delay_ticks = countdown;
             if (countdown == 0)
             {
-                c_gui_widget *widget = this->get_child_widget(_gui_text_widget, _string_id_main);
+                c_gui_widget *widget = this->get_child_widget(_gui_text, _string_id_main);
                 widget->set_visible(true);
             }
         }
@@ -866,7 +866,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
 
     if (!players_globals->reading_terminal)
     {
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
     }
 }
 

@@ -974,7 +974,7 @@ extern "C" void main_render_update_loading_screen()
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
         long estimate = (long)cache_file_map_progress_helper(
-            _scenario_type_campaign, level.scenario_file, _cache_file_megabytes_remaining);
+            _scenario_type_solo, level.scenario_file, _cache_file_megabytes_remaining);
         unsigned long remaining = ((unsigned long)estimate >> 2) * 1000;
         if (g_thread_owning_device.value != g_registered_thread_index || g_main_render_loading_globals.owner_thread != g_registered_thread_index)
             return;
@@ -1021,7 +1021,7 @@ class c_view;
 
 static __forceinline bool main_render_pregame_frame_has_text(e_main_pregame_frame frame)
 {
-    return frame == _main_pregame_frame_crash || frame == _main_pregame_frame_crash_upload_succeeded;
+    return frame == _main_pregame_frame_crash_uploading || frame == _main_pregame_frame_crash_done;
 }
 
 static __forceinline bool main_render_bink_active()
@@ -1037,7 +1037,7 @@ extern "C" void main_render_first_frame(void)
     c_fullscreen_view view;
     view.setup_camera(NULL);
     c_view::begin(&view);
-    c_fullscreen_view::render_blank_frame(&global_real_argb_colors[_real_argb_black].rgb);
+    c_fullscreen_view::render_blank_frame(&global_real_argb_colors[_global_color_black].rgb);
     view.render();
     c_view::end();
 }
@@ -1057,7 +1057,7 @@ void main_render_pregame(e_main_pregame_frame pregame_frame_type, const char *pr
     style.text_color = &k_main_pregame_frame_colors[pregame_frame_type].text;
     style.shadow_color = &k_main_pregame_frame_colors[pregame_frame_type].shadow;
     style.font_scale = g_main_pregame_frame_scales[pregame_frame_type];
-    if (pregame_frame_type != _main_pregame_frame_crash && pregame_frame_type != _main_pregame_frame_crash_upload_succeeded)
+    if (pregame_frame_type != _main_pregame_frame_crash_uploading && pregame_frame_type != _main_pregame_frame_crash_done)
         draw_text = false;
     if (draw_text)
         render_fullscreen_text(&style, main_render_pregame_frame_has_text(pregame_frame_type));

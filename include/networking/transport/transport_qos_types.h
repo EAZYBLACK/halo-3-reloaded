@@ -12,7 +12,7 @@ enum e_transport_qos_type
 enum e_transport_qos_target_status
 {
     _transport_qos_target_status_pending,
-    _transport_qos_target_probing,
+    _transport_qos_target_status_in_progress_wait,
     _transport_qos_target_status_in_progress_partial,
     _transport_qos_target_status_unreachable,
     _transport_qos_target_status_refused,

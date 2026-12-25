@@ -3,7 +3,7 @@
 
 enum e_statborg_entry
 {
-    _statborg_entry_score = 0,
+    _statborg_entry_round_score = 0,
     _statborg_entry_total_score = 1,
     _statborg_entry_kills = 2,
     _statborg_entry_deaths = 3,
@@ -14,9 +14,9 @@ enum e_statborg_entry
     _statborg_entry_territories_owned = 8,
     _statborg_entry_territories_captures = 9,
     _statborg_entry_territories_ousts = 10,
-    _statborg_entry_infection_time_as_human = 8,
-    _statborg_entry_infection_infections = 9,
-    _statborg_entry_infection_zombie_kills = 10
+    _statborg_entry_infection_round_time_as_human = 8,
+    _statborg_entry_infection_round_infections = 9,
+    _statborg_entry_infection_round_zombie_kills = 10
 };
 
 #endif // GAME_STATBORG_ENTRY_TYPES_H

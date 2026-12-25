@@ -73,8 +73,8 @@ void c_gui_screen_pregame_lobby_mapeditor::post_initialize()
     setup.mapeditor.dirtied_in_game = false;
     memcpy(&setup.multiplayer.map_variant_settings, &setup.mapeditor.map_variant_settings, sizeof(setup.multiplayer.map_variant_settings));
     global_preferences_set_last_game_setup(&setup);
-    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_mode_multiplayer);
-    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_mode_mapeditor);
+    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_setup_mode_multiplayer);
+    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_setup_mode_mapeditor);
 }
 
 // @address 0x4dea80 ?update@c_gui_screen_pregame_lobby_mapeditor@@UAAXK@Z
@@ -111,14 +111,14 @@ bool c_gui_screen_pregame_lobby_mapeditor::handle_list_item_chosen(
         long selected = -1;
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_target, &selected))
         {
-            e_gui_selected_item_type type = _gui_selected_item_none;
+            e_gui_selected_item_type type = _gui_selection_type_none;
             switch (selected)
             {
             case _pregame_lobby_mapeditor_string_map:
-                type = _gui_selected_item_map;
+                type = _gui_selection_type_map;
                 break;
             }
-            if (type != _gui_selected_item_none)
+            if (type != _gui_selection_type_none)
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
                 if (memory)

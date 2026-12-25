@@ -229,14 +229,14 @@ void c_start_menu_game_campaign::initialize_datasource()
 void c_start_menu_game_campaign::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
-    c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_map_image);
+    c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_map_image);
     bool show_widget;
     if (game_time_globals->initialized) {
         show_widget = (bool)((game_time_globals->paused_flags >> 2) & 1);
     } else {
         show_widget = false;
     }
-    c_gui_widget *widget = get_child_widget(_gui_group_widget, _string_id_pause);
+    c_gui_widget *widget = get_child_widget(_gui_group, _string_id_pause);
     if (widget) {
         widget->set_visible(show_widget);
     }
@@ -274,7 +274,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
         case _start_menu_string_in_campaign_revert_to_last_save:
             if (dialog_result_message->get_dialog_result() == 0)
             {
-                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_revert_map);
+                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_revert_map);
                 close_start_menu();
             }
             handled = true;
@@ -354,8 +354,8 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
                 auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
                 if (menu)
                 {
-                    menu->load_pane(BLAM_CATEGORIES, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
-                    item->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
+                    menu->load_pane(BLAM_CATEGORIES, false, _screen_transition_type_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
+                    item->start_animation_at_time(_custom_animation0, (unsigned long)-1, true);
                 }
                 handled = true;
 #else

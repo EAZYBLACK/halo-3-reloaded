@@ -13,7 +13,7 @@ extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data
 
 class c_chud_motion_sensor {
     friend void ::chud_persistent_user_data_initialize(c_chud_persistent_user_data *data, long user_index);
-    enum e_blip_type { _blip_none, _blip_self, _blip_friendly, _blip_enemy, _blip_type_neutral };
+    enum e_blip_type { _blip_type_none, _blip_type_self, _blip_type_friend, _blip_type_enemy, _blip_type_neutral };
     e_blip_type object_get_blip_type(long object_index);
     struct s_motion_sensor_tracked_entity { long tracked_object_index; float squared_distance; long ping_timer; };
     struct s_motion_sensor_blip { union { float x; long x_bits; }; union { float y; long y_bits; }; long : 32;
@@ -36,7 +36,7 @@ class c_chud_motion_sensor {
     float m_tracking_distance;
     float m_radar_distance;
     float m_oo_radar_distance;
-    enum e_blip_size { _blip_size_none };
+    enum e_blip_size { _blip_size_normal };
     __forceinline e_blip_size object_get_blip_size(long object_index);
     __forceinline bool object_is_moving(long object_index);
     bool entity_create_blip(long tracked_entity_index, s_motion_sensor_blip *dest_blip, real_point3d *sensor_origin, real_point2d *optional_position,

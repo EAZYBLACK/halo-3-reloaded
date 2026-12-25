@@ -103,7 +103,7 @@ static __forceinline e_game_team voice_get_player_team_index(long player_index) 
     return team_index;
 }
 static __forceinline e_controller_index voice_player_get_controller_index(long player_index) {
-    e_controller_index controller_index = _controller_none;
+    e_controller_index controller_index = k_no_controller;
     if (g_voice_interface_globals.initialized) {
         if (voice_player_get_state(player_index)->status_flags.test(_voice_player_local)) {
             s_voice_player_state *player_state = voice_player_get_state(player_index);
@@ -215,7 +215,7 @@ void voice_initialize(void) {
     g_voice_interface_globals.matchmaking_state = 0;
     for (long player_index = 0; player_index < 16; ++player_index)
         voice_interface_reset_player(player_index);
-    for (e_controller_index controller_index = first_controller(); controller_index != _controller_none; controller_index = next_controller(controller_index))
+    for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller; controller_index = next_controller(controller_index))
         voice_interface_reset_controller(controller_index);
     voice_interface_initialize_player_speaker_states();
     xenon_voice_engine_initialize((char *)&g_voice_engine);
@@ -223,7 +223,7 @@ void voice_initialize(void) {
     g_voice_routing.initialize();
     g_voice_queue.initialize();
     g_voice_observer.initialize();
-    for (e_controller_index controller_index = first_controller(); controller_index != _controller_none; controller_index = next_controller(controller_index)) {
+    for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller; controller_index = next_controller(controller_index)) {
         voice_interface_register_local_player(controller_index, false);
     }
     g_voice_interface_globals.initialized = true;
@@ -234,7 +234,7 @@ bool voice_player_is_talking(long player_index) {
     if (g_voice_interface_globals.initialized) {
         if (voice_player_get_state(player_index)->status_flags.test(_voice_player_local)) {
             e_controller_index controller_index = voice_get_player_controller_index(player_index);
-            if (controller_index != _controller_none)
+            if (controller_index != k_no_controller)
                 talking = g_voice_engine.local_user_talking(controller_index);
         } else {
             unsigned __int64 xuid = (__int64)player_index | 0xBEEFCAFE00000000ui64;
@@ -288,7 +288,7 @@ bool voice_any_local_player_muting(long remote_player_index) {
     bool muting = false;
     for (long local_player_index = 0; local_player_index < 16; ++local_player_index) {
         e_controller_index controller_index = voice_player_get_controller_index(local_player_index);
-        if (controller_index != _controller_none && voice_get_mute_inline(local_player_index, remote_player_index)) {
+        if (controller_index != k_no_controller && voice_get_mute_inline(local_player_index, remote_player_index)) {
             muting = true;
             break;
         }
@@ -333,9 +333,9 @@ bool voice_players_are_allies(long first_player_index, long second_player_index)
 
 void voice_queue_received_packet(long sender, const void *data, long size, e_voice_data_type type) {
     // match: 0x3d6db0: without it c2 re-tests type (cmpwi r6,0 + bne) and swaps r9/r10 colors
-    __assume(type == _voice_data_chat);
+    __assume(type == _voice_data_type_default);
     if (g_voice_interface_globals.initialized && voice_lifecycle_valid() && voice_player_has_voice(sender)) {
-        e_voice_data_type expected_type = _voice_data_chat;
+        e_voice_data_type expected_type = _voice_data_type_default;
         long expected_size = 10;
         if (type == expected_type && size == expected_size) {
             s_voice_player_state *player_state = voice_player_get_state(sender);
@@ -535,7 +535,7 @@ void voice_interface_update_controller_network_properties(e_controller_index con
         e_controller_index network_controller_index;
         unsigned long voice_settings;
         voice_settings = 0;
-        network_controller_index = _controller_none;
+        network_controller_index = k_no_controller;
         if (network_session_interface_get_local_user_properties(user_index, &network_controller_index, &configuration, &voice_settings)) {
             voice_settings = voice_get_controller_settings(controller_index);
             network_session_interface_set_local_user_properties(user_index, controller_index, &configuration, voice_settings);
@@ -640,7 +640,7 @@ void voice_update_poll_for_local_chat_data(void) {
     for (long player_index = 0; player_index < 16; player_index++) {
         s_voice_player_state *player_state = voice_player_get_state(player_index);
         if (player_state->status_flags.test(_voice_player_local) && player_state->status_flags.test(_voice_player_has_voice)) {
-            e_controller_index controller_index = _controller_none;
+            e_controller_index controller_index = k_no_controller;
             if (g_voice_interface_globals.initialized) controller_index = player_state->controller_index;
             bool ready = false;
             if (g_voice_engine.initialized) {
@@ -660,7 +660,7 @@ void voice_update_poll_for_local_chat_data(void) {
                         success = true;
                     }
                 }
-                if (success) network_queue_local_voice_packet_for_sending(controller_index, packet_data, packet_size, packet_count, _voice_data_chat);
+                if (success) network_queue_local_voice_packet_for_sending(controller_index, packet_data, packet_size, packet_count, _voice_data_type_default);
             }
         }
     }
@@ -874,7 +874,7 @@ void voice_interface_update_player_voice_registration(void) {
         if ((*player_status_flags & FLAG(_voice_player_in_session)) && !(*player_status_flags & FLAG(_voice_player_registered))) {
             bool registered;
             e_controller_index controller_index = voice_player_get_controller_index(player_index);
-            if (controller_index != _controller_none)
+            if (controller_index != k_no_controller)
                 registered = voice_interface_register_local_player(controller_index, true);
             else
                 registered = voice_interface_register_remote_player(player_index);
@@ -946,7 +946,7 @@ bool voice_interface_set_player_processing_mode(long player_index, e_voice_proce
     e_voice_processing_mode current_mode = player_state->processing_mode;
     if (current_mode != voice_processing_mode) {
         e_controller_index controller_index = voice_player_get_controller_index(player_index);
-        bool local = controller_index != _controller_none;
+        bool local = controller_index != k_no_controller;
         if (current_mode != _voice_processing_mode_none) {
             if (local) voice_xenon_local_stop(controller_index, current_mode);
             else voice_xenon_remote_stop(player_index, current_mode);
@@ -1102,7 +1102,7 @@ void voice_interface_update_lifecycle(void) {
 static __forceinline void voice_interface_reset_player(long i) {
     s_voice_player_state *p = voice_register_player_state(i);
     memset(p, 0, sizeof(*p));
-    p->controller_index = _controller_none; p->team_index = _game_team_none; p->session_peer_index = -1;
+    p->controller_index = k_no_controller; p->team_index = _game_team_none; p->session_peer_index = -1;
 }
 static __forceinline void voice_interface_reset_controller(long i) {
     s_voice_controller_state *c = &g_voice_interface_globals.controller_states[i];

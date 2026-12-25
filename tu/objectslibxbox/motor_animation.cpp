@@ -323,7 +323,7 @@ inline c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_base_cha
 c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_animation_channel_settings::compare_settings(const c_animation_channel_settings &other) const
 {
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> result = compare_base_settings(other);
-    result.set(_new_pause_setting, m_flags.test(_channel_settings_paused_bit) != other.m_flags.test(_channel_settings_paused_bit));
+    result.set(_new_pause_setting, m_flags.test(k_animation_channel_settings_paused) != other.m_flags.test(k_animation_channel_settings_paused));
     result.set(_new_playback_ratio, (float)fabs(m_playback_ratio - other.m_playback_ratio) >= 0.0001f);
     result.set(_new_playback_speed, (float)fabs(m_playback_speed - other.m_playback_speed) >= 0.0001f);
     for (long i = 0; i < 2; i++)
@@ -389,7 +389,7 @@ static __forceinline void motor_animation_get_interruption_context(
     context->clear();
     c_animation_channel *channel = motor_animation_resource_get_channel(object_index, resource);
     c_flags_no_init<e_animation_frame_event_types, unsigned short, 13> event_flags = channel->get_past_event_flags();
-    context->set(_action_interruption_context_animation_damage_keyframe_past_bit, event_flags.test(_animation_frame_event_type_primary_keyframe));
+    context->set(_action_interruption_context_animation_damage_keyframe_past_bit, event_flags.test(_animation_frame_event_primary_key_frame_bit));
     context->set(_action_interruption_context_animation_allow_interruption_keyframe_past_bit, event_flags.test(_animation_frame_event_allow_interruption_bit));
 }
 
@@ -972,7 +972,7 @@ void motor_animation_posture_exit_end(long unit_index, long mode_name, long weap
     if (object->object.object_type != 0 || object->biped.physics.m_mode != 4)
     {
         motor_animation_set_mode_weapons_and_state(unit_index, mode_name, weapon_class, weapon_type, state_name, 0.0f, 2, 29, false);
-        if (!object->object.m_physics_flags.test(_object_physics_connected_bit))
+        if (!object->object.m_physics_flags.test(_object_connected_to_physics_bit))
             object_reconnect_to_physics(unit_index);
         return;
     }
@@ -1276,7 +1276,7 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
                 actor_handle_seat_entry(unit->unit.actor_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
             if (unit->unit.player_index != NONE)
                 ai_player_handle_seat_entry(unit->unit.player_index, unit->object.parent_object_index, unit->unit.parent_seat_index);
-            if (unit->unit.player_index != NONE && seat->test_flag(_unit_seat_driver_bit))
+            if (unit->unit.player_index != NONE && seat->test_flag(_unit_seat_is_driver_bit))
                 player_set_facing(unit->unit.player_index, &parent->unit.facing_vector);
             result = true;
             if (force_entry) {
@@ -1606,7 +1606,7 @@ bool motor_animation_execute_state_change_settings(long mover_index, const s_ani
     if (!force_update && same)
         result = true;
     else if (changed.goal_flags.is_empty() && changed.state_flags.get_unsafe() == 32) {
-        manager->pause_state_channel(state_change_settings->state.m_flags.test(_channel_settings_paused_bit));
+        manager->pause_state_channel(state_change_settings->state.m_flags.test(k_animation_channel_settings_paused));
         result = true;
     } else {
         long *motor = (long *)((char *)object + object->unit.motor_state.offset);
@@ -1765,7 +1765,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
     }
 
     unit_update_driver_and_gunner(parent_index);
-    if (unit_seat_test_flag(parent_index, seat_index, _unit_seat_driver_bit)) {
+    if (unit_seat_test_flag(parent_index, seat_index, _unit_seat_is_driver_bit)) {
         s_damage_owner damage_owner;
         damage_compute_damage_owner_from_object_index(unit_index, &damage_owner);
         object_set_damage_owner(parent_index, &damage_owner, false);
@@ -1921,9 +1921,9 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
     if (build) {
         if (state == 0x341) {
             if ((unsigned short)state_change_settings->state.m_primary_animation_id.m_animation_index < 0x8000)
-                state_change_settings->state.m_flags.set(_channel_settings_paused_bit, true);
+                state_change_settings->state.m_flags.set(k_animation_channel_settings_paused, true);
             if ((unsigned short)state_change_settings->transition.m_primary_animation_id.m_animation_index < 0x8000)
-                state_change_settings->transition.m_flags.set(_channel_settings_paused_bit, true);
+                state_change_settings->transition.m_flags.set(k_animation_channel_settings_paused, true);
         } else {
             long flags = control->animation_flags;
             if ((FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(mover_index)].object_type) & 0x1003) != 0

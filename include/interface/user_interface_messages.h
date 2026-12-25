@@ -49,16 +49,16 @@ enum e_controller_component {
     _controller_component_button_b = 1,
     _controller_component_button_x = 2,
     _controller_component_button_y = 3,
-    _controller_component_dpad_up = 8,
-    _controller_component_dpad_down = 9,
-    _controller_component_dpad_left = 10,
-    _controller_component_dpad_right = 11,
+    _controller_component_button_dpad_up = 8,
+    _controller_component_button_dpad_down = 9,
+    _controller_component_button_dpad_left = 10,
+    _controller_component_button_dpad_right = 11,
     _controller_component_button_start = 12,
     _controller_component_button_back = 13,
     _controller_component_button_left_thumb = 14,
     _controller_component_button_right_thumb = 15,
-    _controller_component_left_stick = 16,
-    _controller_component_right_stick = 17,
+    _controller_component_stick_left_thumb = 16,
+    _controller_component_stick_right_thumb = 17,
 };
 
 enum e_gui_dialog_choice {

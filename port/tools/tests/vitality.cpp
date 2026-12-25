@@ -152,7 +152,7 @@ void aim_at_head() {
 void absorption_matrix() {
     // Independent expectation in absolute vitality units, over a range of trait pairs.
     struct choice { int setting; float factor; };
-    const choice outgoing[] = {{_damage_modifier_zero,0}, {_damage_modifier_50_percent,0.5f},
+    const choice outgoing[] = {{_damage_modifier_0_percent,0}, {_damage_modifier_50_percent,0.5f},
                                {_e_damage_modifier_percentage_setting_default,1}, {_damage_modifier_200_percent,2}};
     const choice incoming[] = {{_damage_resistance_50_percent,0.5f},
                                {_e_damage_resistance_percentage_setting_default,1},
@@ -571,7 +571,7 @@ void recovery(int rate) {
     advance(rate + rate/2);
     assert(near(victim.shield_vitality,0.5f));
     reset(rate);
-    defence.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_zero;
+    defence.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_0_percent;
     fire(40);
     advance(3*rate);
     assert(victim.shield_vitality == 0 && victim.shield_stun_ticks == 0);

@@ -132,7 +132,7 @@ void c_animation_manager::reset_facial_animation_channels()
     settings.m_graph_index = this->m_graph_tag_index;
     settings.m_primary_animation_id = aiming_channel_find_facial_animation_overlay(this);
     settings.m_playback_flags.clear();
-    settings.m_graph_location = _animation_location_none;
+    settings.m_graph_location = _animation_graph_unknown_location;
 
     component->initialize();
     if (settings.m_graph_index != -1 && settings.m_primary_animation_id.valid()) {

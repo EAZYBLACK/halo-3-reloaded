@@ -641,22 +641,22 @@ static __forceinline void game_engine_sandbox_update_player_screens(long player_
 {
   c_gui_screen_widget *screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_objects_menu);
   if (screen)
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
   screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_objects_menu_splitscreen);
   if (screen)
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
   screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_object_properties_panel);
   if (screen)
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
   screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_object_properties_panel_splitscreen);
   if (screen)
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
   screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_budget_screen);
   if (screen)
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
   screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_budget_screen_splitscreen);
   if (screen)
-    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 void c_sandbox_engine::player_hump(long user_index) const
@@ -1217,7 +1217,7 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
     s_simulation_queue_sandbox_event_data &action = *new (&datum) s_simulation_queue_sandbox_event_data;
     action.properties.game_engine_flags = 0;
     action.properties.flags = 12;
-    action.properties.shape = _multiplayer_object_boundary_shape_unused;
+    action.properties.shape = _shape_unused;
     action.properties.spawn_time_in_seconds = 0;
     action.properties.shared_storage = 0;
     action.properties.boundary_negative_height = k_real_zero_storage;
@@ -1432,7 +1432,7 @@ void player_drop_object(long object_index, float throw_force)
   action.properties.game_engine_flags = 0;
   action.properties.boundary_negative_height = k_real_zero_storage;
   action.properties.boundary_positive_height = k_real_zero_storage;
-  action.properties.shape = _multiplayer_object_boundary_shape_unused;
+  action.properties.shape = _shape_unused;
   action.properties.boundary_box_length = k_real_zero_storage;
   action.properties.spawn_time_in_seconds = 0;
   action.properties.boundary_width = k_real_zero_storage;
@@ -1461,7 +1461,7 @@ bool c_sandbox_engine::initialize_for_new_map() const
     sandbox->edited_object_properties.s_variant_multiplayer_object_properties_definition::s_variant_multiplayer_object_properties_definition();
   memset(sandbox, 0, sizeof(*sandbox));
   c_game_variant *object = game_engine_sandbox_variant_get();
-  ((const c_game_engine_base_variant *)object->m_variant_storage)->can_be_cast_to(_game_engine_sandbox, (const void **)&sandbox_variant);
+  ((const c_game_engine_base_variant *)object->m_variant_storage)->can_be_cast_to(_game_engine_type_sandbox, (const void **)&sandbox_variant);
   ((s_game_engine_globals *)game_engine_globals)->sandbox.player_role_bit_array = 0;
   long *owner = ((s_game_engine_globals *)game_engine_globals)->sandbox.edited_object_ids;
   long count = 16;
@@ -1563,7 +1563,7 @@ void c_sandbox_engine::update(void) const
           if (variant_object.multiplayer_game_object_properties.shape.get() != 0) {
             multiplayer_object_calculate_boundary_geometry(object_index, &variant_object, 0);
             multiplayer_object_submit_boundary((const s_multiplayer_object_boundary_geometry_data *)&variant_object,
-                &global_real_argb_colors[_real_argb_white], object_index);
+                &global_real_argb_colors[_global_color_white], object_index);
           }
         }
       }
@@ -2099,7 +2099,7 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long object_defi
 bool c_sandbox_engine::handle_incoming_simulation_event(e_simulation_event_type event_type, const void *payload) const
 {
   bool result = false;
-  if (event_type == _simulation_event_type_player_editor_request) {
+  if (event_type == _simulation_event_type_player_edit_request) {
     const s_player_editor_request_event_data *data = (const s_player_editor_request_event_data *)payload;
     long player_index = player_try_and_get_player_index_from_absolute_player_index(data->requesting_player_absolute_index);
     if (player_index != -1) {
@@ -2416,7 +2416,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
         simulation_queue_sandbox_event_insert(&action);
         c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, _string_id_sandbox_object_properties_panel);
         if (screen)
-          screen->transition_out_with_transition_type(0, _screen_transition_normal);
+          screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
       }
     }
   }

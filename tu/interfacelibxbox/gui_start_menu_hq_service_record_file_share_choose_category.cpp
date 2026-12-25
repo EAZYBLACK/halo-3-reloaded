@@ -118,14 +118,14 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::initialize()
 void c_gui_start_menu_hq_service_record_file_share_choose_category::update(unsigned long current_milliseconds)
 {
     gui_screen_widget_update(this, current_milliseconds);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_category);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_category);
     if (list)
     {
         long datasource_name = list->m_datasource_name;
         set_text_widget_string_id_from_datasource(_string_id_description, datasource_name, list->get_focused_element_handle(), _string_id_description);
     }
     if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 // 0x4b23a8: choosing a category opens its file share choose-item screen, or the device guide when no catalogue is ready
@@ -209,7 +209,7 @@ bool gui_start_menu_hq_service_record_file_share_choose_category_remaining_size_
 void c_gui_start_menu_hq_service_record_file_share_choose_category::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_progress);
+    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_progress);
     if (m_quota_used != NONE && bitmap)
     {
         float ratio = MIN(MAX(gui_start_menu_hq_service_record_file_share_choose_category_progress_ratio(this), 0.0f), 1.0f);

@@ -49,7 +49,7 @@ typedef char runtime_group_widget_definition_size[(sizeof(s_runtime_group_widget
 
 class c_gui_group_widget : public c_gui_widget {
 public:
-    __forceinline c_gui_group_widget() : c_gui_widget(_gui_group_widget), m_dispose_as_display_group(false) {}
+    __forceinline c_gui_group_widget() : c_gui_widget(_gui_group), m_dispose_as_display_group(false) {}
     __forceinline c_gui_group_widget(e_gui_widget_type type) : c_gui_widget(type), m_dispose_as_display_group(false) {}
     virtual ~c_gui_group_widget() {}                                                                       // slot 1
     virtual s_runtime_core_widget_definition *get_core_definition() { return &m_definition; }                // slot 9

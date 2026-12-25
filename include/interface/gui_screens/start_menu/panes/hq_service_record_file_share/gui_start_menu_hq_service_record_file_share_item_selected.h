@@ -31,7 +31,7 @@ public:
         m_deletion_running(false),
         m_find_friend_task(),
         m_keyboard(c_virtual_keyboard_task::get_instance(k_file_share_keyboard_task_name, 135,
-            _controller_index_none, 0, 0, 0, 256, 0)),
+            k_no_controller, 0, 0, 0, 256, 0)),
         m_prepare_to_download_state(0)
     {
     }

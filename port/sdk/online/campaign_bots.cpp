@@ -300,7 +300,7 @@ extern "C" void port_campaign_bots_tick(void)
     if (!network_life_cycle_in_squad_session(&squad) || squad == 0 || !squad->established())
         return;
     const e_network_session_class session = squad->session_class();
-    if (!requested || !squad->is_host() || network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_campaign ||
+    if (!requested || !squad->is_host() || network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_setup_mode_campaign ||
         !network_life_cycle_squad_local_peer_is_leader() ||
         (session != _network_session_class_offline && session != _network_session_class_system_link &&
             session != _network_session_class_xbox_live)) {

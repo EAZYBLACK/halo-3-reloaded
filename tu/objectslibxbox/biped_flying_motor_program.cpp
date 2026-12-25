@@ -83,7 +83,7 @@ e_motor_result biped_flying_land_submit(long unit_index, const c_motor_request *
         if (submit != _motor_failed) {
             biped_datum *unit = biped_flying_unit_get(unit_index);
             c_motor_program_state *state_block = (c_motor_program_state *)((char *)unit + unit->unit.motor_offset);
-            state_block->set_program(unit_index, _motor_program_ground);
+            state_block->set_program(unit_index, _motor_program_biped_ground);
         }
         result = submit;
     }
@@ -144,8 +144,8 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(long
         case 7: *state_desired = 65; break;
         case 8: *state_desired = 63; break;
         case 9: *state_desired = 64; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_up: *state_desired = 29; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_down: *state_desired = 30; break;
+        case s_character_physics_update_output_datum::_state_climb_up: *state_desired = 29; break;
+        case s_character_physics_update_output_datum::_state_climb_down: *state_desired = 30; break;
         }
         if (animation_state != 0)
             *state_is_urgent = physics_state_urgent;

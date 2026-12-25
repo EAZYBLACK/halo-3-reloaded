@@ -1191,48 +1191,48 @@ bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
             if (properties) {
                 unsigned long match_flags = m_iteration_match_flags;
                 if (result && (match_flags & (1 << 0)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_none);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _ordinary_object);
                 if (result && (match_flags & (1 << 2)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_spawn_point) &&
-                        properties->flags.test(_multiplayer_object_valid_initial_player_spawn_bit);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _player_spawn_location) &&
+                        properties->flags.test(_valid_initial_player_spawn_bit);
                 if (result && (match_flags & (1 << 1)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_spawn_point) &&
-                        !properties->flags.test(_multiplayer_object_valid_initial_player_spawn_bit);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _player_spawn_location) &&
+                        !properties->flags.test(_valid_initial_player_spawn_bit);
                 if (result && (match_flags & (1 << 3)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_respawn_zone);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _player_respawn_zone);
                 if (result && (match_flags & ((1 << 4) | (1 << 5) | (1 << 6)))) {
                     switch (properties->type.get()) {
-                    case _multiplayer_object_type_teleporter_2way: result = true; break;
-                    case _multiplayer_object_type_teleporter_sender: result = (match_flags >> 5) & 1; break;
-                    case _multiplayer_object_type_teleporter_receiver: result = (match_flags >> 4) & 1; break;
+                    case _teleporter_2way: result = true; break;
+                    case _teleporter_sender: result = (match_flags >> 5) & 1; break;
+                    case _teleporter_receiver: result = (match_flags >> 4) & 1; break;
                     default: result = false; break;
                     }
                 }
                 if (result && (match_flags & (1 << 7)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_oddball_ball_spawn_point);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _oddball_spawn_location);
                 if (result && (match_flags & (1 << 8)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_flag_or_bomb_spawn_point);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _ctf_flag_spawn_location);
                 if (result && (match_flags & (1 << 9)))
                     result &= objects_multiplayer_object_type_equals(properties->type, 16);
                 if (result && (match_flags & (1 << 10)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_flag_return_or_bomb_goal_area);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _ctf_flag_return_area);
                 if (result && (match_flags & (1 << 11)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_koth_hill);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _koth_hill_area);
                 if (result && (match_flags & (1 << 12)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_infection_haven);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _infection_safe_area);
                 if (result && (match_flags & (1 << 13)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_territory);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _territory_area);
                 if (result && (match_flags & (1 << 14)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_vip_boundary);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _vip_influence_area);
                 if (result && (match_flags & (1 << 15)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_vip_destination);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _vip_destination_zone);
                 if (result && (match_flags & (1 << 16)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_juggernaut_destination);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _juggernaut_destination_zone);
                 if (result && (match_flags & (1 << 17)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, _multiplayer_object_type_grenade) ||
+                    result &= objects_multiplayer_object_type_equals(properties->type, _grenade_object) ||
                         objects_multiplayer_object_type_equals(properties->type, 3);
                 if (result && (match_flags & (1 << 18)))
-                    result &= properties->flags.test(_multiplayer_object_active_goal_area_bit);
+                    result &= properties->flags.test(_active_goal_area_bit);
             } else {
                 result = false;
             }
@@ -1273,7 +1273,7 @@ bool object_get_change_color(long object_index, long change_color_reference, rea
     bool result = false;
     if (change_color_reference == 0)
     {
-        *color = global_real_argb_colors[_real_argb_white].rgb;
+        *color = global_real_argb_colors[_global_color_white].rgb;
     }
     else
     {
@@ -5216,7 +5216,7 @@ extern "C" bool collision_test_sphere(
                     long material = objects23_collision_global_structure_bsp_get(index)->breakable_surface_sets.count;
                     s_breakable_surface_set *breakable = ::breakable_surface_get_first_set(index, -1);
                     c_collision_bsp_test_sphere_flags flags;
-                    flags.set(_collision_bsp_test_sphere_leaves_bit, true);
+                    flags.set(_collision_bsp_test_sphere_test_leaves_bit, true);
                     flags.set(_collision_bsp_test_sphere_test_geometry_bit, true);
                     bool tested = collision_bsp_test_sphere(bsp, flags, material, breakable, center, radius, &sphere);
                     if (!tested) {
@@ -6275,7 +6275,7 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
     data->change_color_override_mask = 0;
     data->ai_state_type = -1;
     char *policy = &data->bsp_placement_policy;
-    *policy = _object_bsp_placement_policy_default;
+    *policy = _scenario_object_bsp_placement_default;
     object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(creator_object_index, ~0UL);
     if (owner)
     {
@@ -6325,7 +6325,7 @@ void objects_garbage_collection(void)
     if (object_globals->force_garbage_collection)
         objects_recycling_update((e_recycling_methods)((object_globals->garbage_collection_unsafe != 0) + 1));
     else
-        objects_recycling_update(_recycling_normal);
+        objects_recycling_update(_recycle_normally);
     object_globals->force_garbage_collection = false;
     object_globals->garbage_collection_unsafe = 0;
 }
@@ -6986,7 +6986,7 @@ static __forceinline long objects_attachments_effect_new_looping(s_attachment_ef
     creation_data.definition_index = parameters.definition_index;
     creation_data.object_index = object_index;
     creation_data.m_flags.set(_effect_creation_create_looping_bit, true);
-    creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
+    creation_data.m_flags.set(_effect_creation_create_deterministic_bit, true);
     creation_data.m_flags.set(_effect_creation_create_attached_bit, true);
     creation_data.input_marker_name = parameters.marker_name;
     creation_data.scale_a_function_reference = parameters.primary_scale;
@@ -7571,7 +7571,7 @@ long object_new(object_placement_data *data)
                         object->multiplayer_properties.offset);
                     properties->initialize_from_object_definition_and_scenario_placement(data->definition_index,
                         (const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address, &data->multiplayer_placement_data);
-                    if (properties->flags.test(_multiplayer_object_only_visible_in_editor_bit) && !game_engine_is_sandbox())
+                    if (properties->flags.test(_only_visible_in_editor_bit) && !game_engine_is_sandbox())
                         hide = true;
                 }
                 if (definition->attachments.count > 0) {

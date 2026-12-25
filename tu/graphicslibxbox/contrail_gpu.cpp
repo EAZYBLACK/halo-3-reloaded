@@ -1034,7 +1034,7 @@ static __forceinline void particle_gpu_set_spawn_shader_pair(s_particle_spawn_sh
     s_gpu_vertex_shader<c_particle_emitter_gpu::s_spawn_vertex_shader_constant_list> *vertex = &pair->vertex_shader;
     ((s_gpu_constant_table_base *)&vertex->constants)->own_constants();
     c_rasterizer::set_vertex_shader((const c_rasterizer_vertex_shader *)tag_get(0x76747368, vertex->shader_reference->index),
-        (e_vertex_type)vertex->vertex_type, _transfer_vector_vertex_none, _entry_point_default);
+        (e_vertex_type)vertex->vertex_type, _transfer_vertex_none, _entry_point_default);
     s_gpu_pixel_shader<s_gpu_empty_constant_list> *pixel = &pair->pixel_shader;
     ((s_gpu_constant_table_base *)&pixel->constants)->own_constants();
     c_rasterizer::set_pixel_shader((const c_rasterizer_pixel_shader *)tag_get(0x7069786c, pixel->shader_reference->index), _entry_point_default);
@@ -1146,7 +1146,7 @@ static __forceinline void light_volume_gpu_frame_set_shader_pair()
 {
     g_light_volume_gpu_update_shader.vertex_shader.constants.own_constants();
     c_rasterizer::set_vertex_shader((const c_rasterizer_vertex_shader *)tag_get(0x76747368, g_light_volume_gpu_update_shader.vertex_shader.shader_reference->index),
-        (e_vertex_type)g_light_volume_gpu_update_shader.vertex_shader.vertex_type, _transfer_vector_vertex_none, _entry_point_default);
+        (e_vertex_type)g_light_volume_gpu_update_shader.vertex_shader.vertex_type, _transfer_vertex_none, _entry_point_default);
     ((s_gpu_constant_table_base *)&g_light_volume_gpu_update_shader.pixel_shader.constants)->own_constants();
     c_rasterizer::set_pixel_shader(
         (const c_rasterizer_pixel_shader *)tag_get(0x7069786c, g_light_volume_gpu_update_shader.pixel_shader.shader_reference->index),
@@ -1321,7 +1321,7 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
     if (render_method_submit(((c_contrail_system *)((s_data_array *)g_contrail_system_data)->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(
         ((c_contrail_location *)((s_data_array *)g_contrail_location_data)->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(contrail->m_parent_location_index)]
         .m_parent_system_index)].definition_index, render_method, _vertex_type_contrail,
-        _transfer_vector_vertex_none, _entry_point_default, false))
+        _transfer_vertex_none, _entry_point_default, false))
     {
         if (strip_count != 0)
         {

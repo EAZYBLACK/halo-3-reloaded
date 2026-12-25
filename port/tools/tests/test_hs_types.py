@@ -64,7 +64,7 @@ class TypeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             hs.types(self.header.replace("_hs_type_ai = 19", "_hs_type_ai = 20"))
         _, values = hs.types(self.header)
-        altered = self.runtime.replace("type < k_hs_type_count", "type <= k_hs_type_count")
+        altered = self.runtime.replace("type < NUMBER_OF_HS_NODE_TYPES", "type <= NUMBER_OF_HS_NODE_TYPES")
         with self.assertRaises(ValueError):
             hs.registrations(altered, values)
         with self.assertRaises(ValueError):

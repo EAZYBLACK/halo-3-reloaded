@@ -16,7 +16,7 @@ struct s_game_engine_miscellaneous_options_definition;
 struct s_game_engine_respawn_options_definition;
 struct s_game_engine_social_options_definition;
 struct s_game_engine_map_override_options_definition;
-enum e_team_changing_type { _game_engine_team_changing_default = 1 };
+enum e_team_changing_type { _team_changing_enabled = 1 };
 
 // Option classes shared by every game-engine base variant.
 // game/game_engine_traits.cpp rather than a header; this leaf isolates the variant classes.
@@ -32,26 +32,26 @@ public:
     void set_early_victory_win_count(unsigned char value) { if (value <= 5) m_early_victory_win_count = value; else m_early_victory_win_count = 2; }
     enum e_game_engine_miscellaneous_option_flags
     {
-        _game_engine_miscellaneous_option_teams_enabled = 0,
-        _game_engine_miscellaneous_option_round_reset_players,
-        _game_engine_miscellaneous_option_round_reset_map,
-        k_game_engine_miscellaneous_option_flags
+        _teams_enabled_bit = 0,
+        _round_reset_players_bit,
+        _round_reset_map_bit,
+        k_number_of_game_engine_miscellaneous_option_flags
     };
 
     void set_teams_enabled(bool teams_enabled)
     {
-        m_flags.set(_game_engine_miscellaneous_option_teams_enabled, teams_enabled);
+        m_flags.set(_teams_enabled_bit, teams_enabled);
     }
 
-    bool get_teams_enabled() const { return m_flags.test(_game_engine_miscellaneous_option_teams_enabled); }
-    bool get_round_reset_players() const { return m_flags.test(_game_engine_miscellaneous_option_round_reset_players); }
-    bool get_round_reset_map() const { return m_flags.test(_game_engine_miscellaneous_option_round_reset_map); }
+    bool get_teams_enabled() const { return m_flags.test(_teams_enabled_bit); }
+    bool get_round_reset_players() const { return m_flags.test(_round_reset_players_bit); }
+    bool get_round_reset_map() const { return m_flags.test(_round_reset_map_bit); }
     unsigned char get_round_time_limit_minutes() const { return m_round_time_limit_minutes; }
     unsigned char get_round_limit() const { return m_round_limit; }
     unsigned char get_early_victory_win_count() const { return m_early_victory_win_count; }
 
 public:
-    c_flags_no_init<e_game_engine_miscellaneous_option_flags, unsigned char, k_game_engine_miscellaneous_option_flags> m_flags;
+    c_flags_no_init<e_game_engine_miscellaneous_option_flags, unsigned char, k_number_of_game_engine_miscellaneous_option_flags> m_flags;
     unsigned char m_round_time_limit_minutes;
     unsigned char m_round_limit;
     unsigned char m_early_victory_win_count;
@@ -66,17 +66,17 @@ public:
     void set(const s_game_engine_respawn_options_definition *definition, bool force);
     enum e_game_engine_respawn_option_flags
     {
-        _game_engine_respawn_option_inherit_respawn_time = 0,
-        _game_engine_respawn_option_respawn_with_teammate,
-        _game_engine_respawn_option_respawn_at_location,
-        _game_engine_respawn_option_respawn_on_kills,
-        k_game_engine_respawn_option_flags
+        _inherit_respawn_time_bit = 0,
+        _respawn_with_teammate_bit,
+        _respawn_at_location_bit,
+        _respawn_on_kills_bit,
+        k_number_of_game_engine_respawn_option_flags
     };
 
-    bool get_inherit_respawn_time_enabled() const { return m_flags.test(_game_engine_respawn_option_inherit_respawn_time); }
-    bool get_respawn_with_teammate_enabled() const { return m_flags.test(_game_engine_respawn_option_respawn_with_teammate); }
-    bool get_respawn_at_location_enabled() const { return m_flags.test(_game_engine_respawn_option_respawn_at_location); }
-    bool get_respawn_on_kills_enabled() const { return m_flags.test(_game_engine_respawn_option_respawn_on_kills); }
+    bool get_inherit_respawn_time_enabled() const { return m_flags.test(_inherit_respawn_time_bit); }
+    bool get_respawn_with_teammate_enabled() const { return m_flags.test(_respawn_with_teammate_bit); }
+    bool get_respawn_at_location_enabled() const { return m_flags.test(_respawn_at_location_bit); }
+    bool get_respawn_on_kills_enabled() const { return m_flags.test(_respawn_on_kills_bit); }
     unsigned char get_lives_per_round() const { return m_lives_per_round; }
     unsigned char get_team_lives_per_round() const { return m_team_lives_per_round; }
     unsigned char get_respawn_time_seconds() const { return m_respawn_time_seconds; }
@@ -87,7 +87,7 @@ public:
     const c_player_traits *get_respawn_player_traits() const { return &m_respawn_player_traits; }
 
 public:
-    c_flags_no_init<e_game_engine_respawn_option_flags, unsigned char, k_game_engine_respawn_option_flags> m_flags;
+    c_flags_no_init<e_game_engine_respawn_option_flags, unsigned char, k_number_of_game_engine_respawn_option_flags> m_flags;
     unsigned char m_lives_per_round;
     unsigned char m_team_lives_per_round;
     unsigned char m_respawn_time_seconds;
@@ -107,24 +107,24 @@ public:
     void set(const s_game_engine_social_options_definition *definition, bool force);
     enum e_game_engine_social_options_flags
     {
-        _game_engine_social_options_friendly_fire_enabled = 0,
-        _game_engine_social_options_betrayal_booting_enabled,
-        _game_engine_social_options_enemy_voice_enabled,
-        _game_engine_social_options_open_channel_voice_enabled,
-        _game_engine_social_options_dead_player_voice_enabled,
-        k_game_engine_social_options_flags
+        _friendly_fire_enabled_bit = 0,
+        _betrayal_booting_enabled_bit,
+        _enemy_voice_enabled_bit,
+        _open_channel_voice_enabled_bit,
+        _dead_player_voice_enabled_bit,
+        k_number_of_game_engine_social_options_flags
     };
 
     bool get_observers_enabled() const { return false; }
     short get_team_changing_setting() const { return m_team_change_setting; }
-    bool get_friendly_fire_enabled() const { return m_flags.test(_game_engine_social_options_friendly_fire_enabled); }
-    bool get_betrayal_booting_enabled() const { return m_flags.test(_game_engine_social_options_betrayal_booting_enabled); }
-    bool get_enemy_voice_enabled() const { return m_flags.test(_game_engine_social_options_enemy_voice_enabled); }
-    bool get_open_channel_voice_enabled() const { return m_flags.test(_game_engine_social_options_open_channel_voice_enabled); }
-    bool get_dead_player_voice_enabled() const { return m_flags.test(_game_engine_social_options_dead_player_voice_enabled); }
+    bool get_friendly_fire_enabled() const { return m_flags.test(_friendly_fire_enabled_bit); }
+    bool get_betrayal_booting_enabled() const { return m_flags.test(_betrayal_booting_enabled_bit); }
+    bool get_enemy_voice_enabled() const { return m_flags.test(_enemy_voice_enabled_bit); }
+    bool get_open_channel_voice_enabled() const { return m_flags.test(_open_channel_voice_enabled_bit); }
+    bool get_dead_player_voice_enabled() const { return m_flags.test(_dead_player_voice_enabled_bit); }
 
 public:
-    c_flags_no_init<e_game_engine_social_options_flags, short, k_game_engine_social_options_flags> m_flags;
+    c_flags_no_init<e_game_engine_social_options_flags, short, k_number_of_game_engine_social_options_flags> m_flags;
     c_enum<e_team_changing_type, short, 0, 3> m_team_change_setting;
 };
 
@@ -141,13 +141,13 @@ public:
     void set_vehicle_set_absolute_index(short vehicle_set_absolute_index);
     enum e_game_engine_map_override_option_flags
     {
-        _game_engine_map_override_option_grenades_on_map = 0,
-        _game_engine_map_override_option_indestructible_vehicles,
-        k_game_engine_map_override_option_flags
+        _grenades_on_map_bit = 0,
+        _indestructible_vehicles_bit,
+        k_number_of_game_engine_map_override_option_flags
     };
 
-    bool get_grenades_on_map_enabled() const { return m_flags.test(_game_engine_map_override_option_grenades_on_map); }
-    bool get_indestructible_vehicles_enabled() const { return m_flags.test(_game_engine_map_override_option_indestructible_vehicles); }
+    bool get_grenades_on_map_enabled() const { return m_flags.test(_grenades_on_map_bit); }
+    bool get_indestructible_vehicles_enabled() const { return m_flags.test(_indestructible_vehicles_bit); }
     const c_player_traits *get_base_player_traits() const { return &m_player_traits; }
     short get_weapon_set_absolute_index() const { return m_weapon_set_absolute_index; }
     short get_vehicle_set_absolute_index() const { return m_vehicle_set_absolute_index; }
@@ -159,7 +159,7 @@ public:
     unsigned char get_yellow_powerup_duration_seconds() const { return m_yellow_powerup_duration_seconds; }
 
 public:
-    c_flags_no_init<e_game_engine_map_override_option_flags, long, k_game_engine_map_override_option_flags> m_flags;
+    c_flags_no_init<e_game_engine_map_override_option_flags, long, k_number_of_game_engine_map_override_option_flags> m_flags;
     c_player_traits m_player_traits;
     short m_weapon_set_absolute_index;
     short m_vehicle_set_absolute_index;
@@ -173,8 +173,8 @@ public:
 };
 
 enum e_base_variant_flags {
-    _base_variant_flags_built_in = 0,
-    k_base_variant_flags = 1
+    _built_in_variant_bit = 0,
+    k_number_of_base_variant_flags = 1
 };
 
 #pragma pack(push, 4)
@@ -207,8 +207,8 @@ public:
     e_team_scoring_method get_team_scoring_method() const { return (e_team_scoring_method)m_team_scoring_method; }
     void set_team_scoring_method(e_team_scoring_method method);
 
-    bool get_built_in() const { return m_flags.test(_base_variant_flags_built_in); }
-    void set_built_in(bool built_in) { m_flags.set(_base_variant_flags_built_in, built_in); }
+    bool get_built_in() const { return m_flags.test(_built_in_variant_bit); }
+    void set_built_in(bool built_in) { m_flags.set(_built_in_variant_bit, built_in); }
     const c_game_engine_miscellaneous_options *get_miscellaneous_options() const { return &m_miscellaneous_options; }
     const c_game_engine_respawn_options *get_respawn_options() const { return &m_respawn_options; }
     const c_game_engine_social_options *get_social_options() const { return &m_social_options; }
@@ -224,7 +224,7 @@ public:
     c_game_engine_respawn_options m_respawn_options;
     c_game_engine_social_options m_social_options;
     c_game_engine_map_override_options m_map_override_options;
-    c_flags<e_base_variant_flags, unsigned short, k_base_variant_flags> m_flags;
+    c_flags<e_base_variant_flags, unsigned short, k_number_of_base_variant_flags> m_flags;
     short m_team_scoring_method;
 };
 #pragma pack(pop)

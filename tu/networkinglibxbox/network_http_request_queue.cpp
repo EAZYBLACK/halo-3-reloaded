@@ -56,7 +56,7 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
     service.print(k_http_request_queue_name_format, description->get_url()->get_string());
     e_online_lsp_server_acquire_result acquire_result = g_online_lsp_manager.acquire_server(
         request_item->get_service_type(), &m_lsp_connection_token, &m_server_ip, &m_server_port, service.m_string);
-    if (acquire_result == acquire_success) {
+    if (acquire_result == _online_lsp_server_acquire_result_success) {
         e_http_request_type request_type = description->get_request_type();
         c_http_stream *stream = 0;
         c_static_string<256> url;
@@ -75,7 +75,7 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
             request_item->set_request_state(_network_http_request_state_running);
             result = _network_http_request_result_pending;
         }
-    } else if (acquire_result == acquire_pending) {
+    } else if (acquire_result == _online_lsp_server_acquire_result_pending) {
         result = _network_http_request_result_pending;
     }
     return result;

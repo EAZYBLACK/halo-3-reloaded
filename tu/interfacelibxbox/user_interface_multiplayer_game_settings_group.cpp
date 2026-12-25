@@ -44,7 +44,7 @@ const s_multiplayer_variant_settings_interface_definition *multiplayer_variant_s
 e_game_variant_parameter get_player_trait_parameter_from_template_parameter(
     e_game_engine_category trait_category, e_game_variant_parameter template_parameter)
 {
-    e_game_variant_parameter parameter = _game_variant_parameter_none;
+    e_game_variant_parameter parameter = k_invalid_parameter;
     const long first_template_parameter = _template_shld_dmg_resistance;
     const long last_template_parameter = _template_forced_change_colors;
     if (template_parameter >= first_template_parameter && template_parameter <= last_template_parameter)
@@ -52,172 +52,172 @@ e_game_variant_parameter get_player_trait_parameter_from_template_parameter(
         long trait_parameter_offset = template_parameter - first_template_parameter;
         switch (trait_category)
         {
-        case _game_engine_category_player_traits:
-        case _game_engine_category_player_traits_shields:
-        case _game_engine_category_player_traits_weapons:
-        case _game_engine_category_player_traits_movement:
-        case _game_engine_category_player_traits_sensors:
-        case _game_engine_category_player_traits_appearance:
+        case _base_player_traits:
+        case _base_player_traits_shields:
+        case _base_player_traits_weapons:
+        case _base_player_traits_movement:
+        case _base_player_traits_sensors:
+        case _base_player_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _player_shld_dmg_resistance);
             break;
-        case _game_engine_category_respawn_traits:
-        case _game_engine_category_respawn_traits_shields:
-        case _game_engine_category_respawn_traits_weapons:
-        case _game_engine_category_respawn_traits_movement:
-        case _game_engine_category_respawn_traits_sensors:
-        case _game_engine_category_respawn_traits_appearance:
+        case _respawn_traits:
+        case _respawn_traits_shields:
+        case _respawn_traits_weapons:
+        case _respawn_traits_movement:
+        case _respawn_traits_sensors:
+        case _respawn_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _respawn_shld_dmg_resistance);
             break;
-        case _game_engine_category_red_powerup_traits:
-        case _game_engine_category_red_powerup_traits_shields:
-        case _game_engine_category_red_powerup_traits_weapons:
-        case _game_engine_category_red_powerup_traits_movement:
-        case _game_engine_category_red_powerup_traits_sensors:
-        case _game_engine_category_red_powerup_traits_appearance:
+        case _red_powerup_traits:
+        case _red_powerup_traits_shields:
+        case _red_powerup_traits_weapons:
+        case _red_powerup_traits_movement:
+        case _red_powerup_traits_sensors:
+        case _red_powerup_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _red_powerup_shld_dmg_resistance);
             break;
-        case _game_engine_category_blue_powerup_traits:
-        case _game_engine_category_blue_powerup_traits_shields:
-        case _game_engine_category_blue_powerup_traits_weapons:
-        case _game_engine_category_blue_powerup_traits_movement:
-        case _game_engine_category_blue_powerup_traits_sensors:
-        case _game_engine_category_blue_powerup_traits_appearance:
+        case _blue_powerup_traits:
+        case _blue_powerup_traits_shields:
+        case _blue_powerup_traits_weapons:
+        case _blue_powerup_traits_movement:
+        case _blue_powerup_traits_sensors:
+        case _blue_powerup_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _blue_powerup_shld_dmg_resistance);
             break;
-        case _game_engine_category_yellow_powerup_traits:
-        case _game_engine_category_yellow_powerup_traits_shields:
-        case _game_engine_category_yellow_powerup_traits_weapons:
-        case _game_engine_category_yellow_powerup_traits_movement:
-        case _game_engine_category_yellow_powerup_traits_sensors:
-        case _game_engine_category_yellow_powerup_traits_appearance:
+        case _yellow_powerup_traits:
+        case _yellow_powerup_traits_shields:
+        case _yellow_powerup_traits_weapons:
+        case _yellow_powerup_traits_movement:
+        case _yellow_powerup_traits_sensors:
+        case _yellow_powerup_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _yellow_powerup_shld_dmg_resistance);
             break;
-        case _game_engine_category_slayer_leader_traits:
-        case _game_engine_category_slayer_leader_traits_shields:
-        case _game_engine_category_slayer_leader_traits_weapons:
-        case _game_engine_category_slayer_leader_traits_movement:
-        case _game_engine_category_slayer_leader_traits_sensors:
-        case _game_engine_category_slayer_leader_traits_appearance:
+        case _slayer_leader_traits:
+        case _slayer_leader_traits_shields:
+        case _slayer_leader_traits_weapons:
+        case _slayer_leader_traits_movement:
+        case _slayer_leader_traits_sensors:
+        case _slayer_leader_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _slayer_leader_shld_dmg_resistance);
             break;
-        case _game_engine_category_ball_carrier_traits:
-        case _game_engine_category_ball_carrier_traits_shields:
-        case _game_engine_category_ball_carrier_traits_weapons:
-        case _game_engine_category_ball_carrier_traits_movement:
-        case _game_engine_category_ball_carrier_traits_sensors:
-        case _game_engine_category_ball_carrier_traits_appearance:
+        case _oddball_carrier_traits:
+        case _oddball_carrier_traits_shields:
+        case _oddball_carrier_traits_weapons:
+        case _oddball_carrier_traits_movement:
+        case _oddball_carrier_traits_sensors:
+        case _oddball_carrier_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _ball_carrier_shld_dmg_resistance);
             break;
-        case _game_engine_category_assault_carrier_traits:
-        case _game_engine_category_assault_carrier_traits_shields:
-        case _game_engine_category_assault_carrier_traits_weapons:
-        case _game_engine_category_assault_carrier_traits_movement:
-        case _game_engine_category_assault_carrier_traits_sensors:
-        case _game_engine_category_assault_carrier_traits_appearance:
+        case _assault_carrier_traits:
+        case _assault_carrier_traits_shields:
+        case _assault_carrier_traits_weapons:
+        case _assault_carrier_traits_movement:
+        case _assault_carrier_traits_sensors:
+        case _assault_carrier_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _assault_carrier_shld_dmg_resistance);
             break;
-        case _game_engine_category_flag_carrier_traits:
-        case _game_engine_category_flag_carrier_traits_shields:
-        case _game_engine_category_flag_carrier_traits_weapons:
-        case _game_engine_category_flag_carrier_traits_movement:
-        case _game_engine_category_flag_carrier_traits_sensors:
-        case _game_engine_category_flag_carrier_traits_appearance:
+        case _ctf_carrier_traits:
+        case _ctf_carrier_traits_shields:
+        case _ctf_carrier_traits_weapons:
+        case _ctf_carrier_traits_movement:
+        case _ctf_carrier_traits_sensors:
+        case _ctf_carrier_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _flag_carrier_shld_dmg_resistance);
             break;
-        case _game_engine_category_juggernaut_traits:
-        case _game_engine_category_juggernaut_traits_shields:
-        case _game_engine_category_juggernaut_traits_weapons:
-        case _game_engine_category_juggernaut_traits_movement:
-        case _game_engine_category_juggernaut_traits_sensors:
-        case _game_engine_category_juggernaut_traits_appearance:
+        case _juggernaut_traits:
+        case _juggernaut_traits_shields:
+        case _juggernaut_traits_weapons:
+        case _juggernaut_traits_movement:
+        case _juggernaut_traits_sensors:
+        case _juggernaut_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _juggernaut_shld_dmg_resistance);
             break;
-        case _game_engine_category_on_hill_traits:
-        case _game_engine_category_on_hill_traits_shields:
-        case _game_engine_category_on_hill_traits_weapons:
-        case _game_engine_category_on_hill_traits_movement:
-        case _game_engine_category_on_hill_traits_sensors:
-        case _game_engine_category_on_hill_traits_appearance:
+        case _king_hill_traits:
+        case _king_hill_traits_shields:
+        case _king_hill_traits_weapons:
+        case _king_hill_traits_movement:
+        case _king_hill_traits_sensors:
+        case _king_hill_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _on_hill_shld_dmg_resistance);
             break;
-        case _game_engine_category_zombie_traits:
-        case _game_engine_category_zombie_traits_shields:
-        case _game_engine_category_zombie_traits_weapons:
-        case _game_engine_category_zombie_traits_movement:
-        case _game_engine_category_zombie_traits_sensors:
-        case _game_engine_category_zombie_traits_appearance:
+        case _zombie_traits:
+        case _zombie_traits_shields:
+        case _zombie_traits_weapons:
+        case _zombie_traits_movement:
+        case _zombie_traits_sensors:
+        case _zombie_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _zombie_shld_dmg_resistance);
             break;
-        case _game_engine_category_first_zombie_traits:
-        case _game_engine_category_first_zombie_traits_shields:
-        case _game_engine_category_first_zombie_traits_weapons:
-        case _game_engine_category_first_zombie_traits_movement:
-        case _game_engine_category_first_zombie_traits_sensors:
-        case _game_engine_category_first_zombie_traits_appearance:
+        case _first_zombie_traits:
+        case _first_zombie_traits_shields:
+        case _first_zombie_traits_weapons:
+        case _first_zombie_traits_movement:
+        case _first_zombie_traits_sensors:
+        case _first_zombie_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _first_zombie_shld_dmg_resistance);
             break;
-        case _game_engine_category_haven_defender_traits:
-        case _game_engine_category_haven_defender_traits_shields:
-        case _game_engine_category_haven_defender_traits_weapons:
-        case _game_engine_category_haven_defender_traits_movement:
-        case _game_engine_category_haven_defender_traits_sensors:
-        case _game_engine_category_haven_defender_traits_appearance:
+        case _safe_haven_traits:
+        case _safe_haven_traits_shields:
+        case _safe_haven_traits_weapons:
+        case _safe_haven_traits_movement:
+        case _safe_haven_traits_sensors:
+        case _safe_haven_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _haven_defender_shld_dmg_resistance);
             break;
-        case _game_engine_category_last_human_traits:
-        case _game_engine_category_last_human_traits_shields:
-        case _game_engine_category_last_human_traits_weapons:
-        case _game_engine_category_last_human_traits_movement:
-        case _game_engine_category_last_human_traits_sensors:
-        case _game_engine_category_last_human_traits_appearance:
+        case _infection_last_human_traits:
+        case _infection_last_human_traits_shields:
+        case _infection_last_human_traits_weapons:
+        case _infection_last_human_traits_movement:
+        case _infection_last_human_traits_sensors:
+        case _infection_last_human_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _last_human_shld_dmg_resistance);
             break;
-        case _game_engine_category_territory_defender_traits:
-        case _game_engine_category_territory_defender_traits_shields:
-        case _game_engine_category_territory_defender_traits_weapons:
-        case _game_engine_category_territory_defender_traits_movement:
-        case _game_engine_category_territory_defender_traits_sensors:
-        case _game_engine_category_territory_defender_traits_appearance:
+        case _territory_defender_traits:
+        case _territory_defender_traits_shields:
+        case _territory_defender_traits_weapons:
+        case _territory_defender_traits_movement:
+        case _territory_defender_traits_sensors:
+        case _territory_defender_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _territory_defender_shld_dmg_resistance);
             break;
-        case _game_engine_category_territory_attacker_traits:
-        case _game_engine_category_territory_attacker_traits_shields:
-        case _game_engine_category_territory_attacker_traits_weapons:
-        case _game_engine_category_territory_attacker_traits_movement:
-        case _game_engine_category_territory_attacker_traits_sensors:
-        case _game_engine_category_territory_attacker_traits_appearance:
+        case _territory_attacker_traits:
+        case _territory_attacker_traits_shields:
+        case _territory_attacker_traits_weapons:
+        case _territory_attacker_traits_movement:
+        case _territory_attacker_traits_sensors:
+        case _territory_attacker_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _territory_attacker_shld_dmg_resistance);
             break;
-        case _game_engine_category_vip_team_traits:
-        case _game_engine_category_vip_team_traits_shields:
-        case _game_engine_category_vip_team_traits_weapons:
-        case _game_engine_category_vip_team_traits_movement:
-        case _game_engine_category_vip_team_traits_sensors:
-        case _game_engine_category_vip_team_traits_appearance:
+        case _vip_team_traits:
+        case _vip_team_traits_shields:
+        case _vip_team_traits_weapons:
+        case _vip_team_traits_movement:
+        case _vip_team_traits_sensors:
+        case _vip_team_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _vip_team_shld_dmg_resistance);
             break;
-        case _game_engine_category_vip_influence_traits:
-        case _game_engine_category_vip_influence_traits_shields:
-        case _game_engine_category_vip_influence_traits_weapons:
-        case _game_engine_category_vip_influence_traits_movement:
-        case _game_engine_category_vip_influence_traits_sensors:
-        case _game_engine_category_vip_influence_traits_appearance:
+        case _vip_influence_traits:
+        case _vip_influence_traits_shields:
+        case _vip_influence_traits_weapons:
+        case _vip_influence_traits_movement:
+        case _vip_influence_traits_sensors:
+        case _vip_influence_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _vip_influence_shld_dmg_resistance);
             break;
-        case _game_engine_category_vip_traits:
-        case _game_engine_category_vip_traits_shields:
-        case _game_engine_category_vip_traits_weapons:
-        case _game_engine_category_vip_traits_movement:
-        case _game_engine_category_vip_traits_sensors:
-        case _game_engine_category_vip_traits_appearance:
+        case _vip_traits:
+        case _vip_traits_shields:
+        case _vip_traits_weapons:
+        case _vip_traits_movement:
+        case _vip_traits_sensors:
+        case _vip_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _vip_shld_dmg_resistance);
             break;
-        case _game_engine_category_sandbox_editor_traits:
-        case _game_engine_category_sandbox_editor_traits_shields:
-        case _game_engine_category_sandbox_editor_traits_weapons:
-        case _game_engine_category_sandbox_editor_traits_movement:
-        case _game_engine_category_sandbox_editor_traits_sensors:
-        case _game_engine_category_sandbox_editor_traits_appearance:
+        case _sandbox_editor_traits:
+        case _sandbox_editor_traits_shields:
+        case _sandbox_editor_traits_weapons:
+        case _sandbox_editor_traits_movement:
+        case _sandbox_editor_traits_sensors:
+        case _sandbox_editor_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _sandbox_editor_shld_dmg_resistance);
             break;
         default:
@@ -330,7 +330,7 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
     bool result;
     switch (pair->type)
     {
-    case _text_value_pair_parameter_integer:
+    case _integer_value:
         result = variant->get_integer_game_engine_setting(game_parameter, &pair->integer_value);
         break;
     case _text_value_pair_parameter_string_id:
@@ -353,7 +353,7 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
                 bool equal;
                 switch (pair->type)
                 {
-                case _text_value_pair_parameter_integer:
+                case _integer_value:
                     equal = value->integer_value == pair->integer_value;
                     break;
                 case _text_value_pair_parameter_string_id:

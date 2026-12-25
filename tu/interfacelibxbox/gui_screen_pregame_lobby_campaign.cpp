@@ -79,7 +79,7 @@ long c_gui_screen_pregame_lobby_campaign::get_lobby_title()
 // @address 0x1c3400 ?get_gui_game_mode@c_gui_screen_pregame_lobby_campaign@@UAAJXZ
 long c_gui_screen_pregame_lobby_campaign::get_gui_game_mode()
 {
-    return _gui_game_mode_campaign;
+    return _gui_game_setup_mode_campaign;
 }
 
 // @address 0x549f8 ??_7c_load_campaign_select_level_screen_message@@6B@
@@ -117,13 +117,13 @@ static const wchar_t *gui_screen_pregame_lobby_campaign_mythic_players_text()
         return L"Ein oder mehr Spieler k\u00f6nnen nicht an der Kampagne teilnehmen, da sie HALO 3: MYTHIC verwenden.\r";
     case _language_french:
         return L"Un ou plusieurs joueurs ne peuvent se joindre \u00e0 la campagne : ils utilisent HALO 3 : MYTHIC.\r";
-    case _language_mexican:
+    case _language_mexican_spanish:
         return L"Uno o m\u00e1s jugadores no pueden participar en la Campa\u00f1a porque usan HALO 3: MYTHIC.\r";
     case _language_italian:
         return L"Uno o pi\u00f9 giocatori non possono partecipare alla Campagna perch\u00e9 stanno usando HALO 3: MYTHIC.\r";
     case _language_korean:
         return L"\ud55c \uba85 \uc774\uc0c1\uc758 \ud50c\ub808\uc774\uc5b4\uac00 HALO 3: MYTHIC \ud655\uc7a5 \ud329\uc744 \uc0ac\uc6a9\ud558\uace0 \uc788\uae30 \ub54c\ubb38\uc5d0 \ucea0\ud398\uc778\uc5d0 \ucc38\uac00\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.\r";
-    case _language_chinese_traditional:
+    case _language_traditional_chinese:
         return L"\u90e8\u5206\u73a9\u5bb6\u7121\u6cd5\u52a0\u5165\u6230\u5f79\u904a\u6232\uff0c\u56e0\u70ba\u4f7f\u7528 HALO 3\uff1aMYTHIC\u3002\r";
     case _language_portuguese:
         return L"Um ou mais jogadores n\u00e3o podem participar em Campanha porque est\u00e3o usando HALO 3: MYTHIC.\r";
@@ -137,7 +137,7 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
     const unsigned long k_player_on_alternate_title_flag = 0x80000000; // TU2: high bit of client +0x54
 
     c_gui_text_widget *start_text =
-        (c_gui_text_widget *)get_child_widget(_gui_text_widget, _pregame_lobby_string_lobby_status);
+        (c_gui_text_widget *)get_child_widget(_gui_text, _pregame_lobby_string_lobby_status);
     c_gui_widget *start_item = gui_screen_widget_find_list_item((c_gui_widget *)this,
         _pregame_lobby_string_lobby_list, _pregame_lobby_string_name, _pregame_lobby_string_start_game);
     unsigned long blocking_players = 0;
@@ -332,12 +332,12 @@ static __forceinline bool gui_screen_pregame_lobby_campaign_content_ready(const 
 // @address 0x4dcb88 ?update@c_gui_screen_pregame_lobby_campaign@@UAAXK@Z
 void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseconds)
 {
-    e_controller_index controller = _controller_index_none;
+    e_controller_index controller = k_no_controller;
     c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
         c_gui_bitmap_widget *difficulty =
-            static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _pregame_lobby_campaign_string_difficulty_image));
+            static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap, _pregame_lobby_campaign_string_difficulty_image));
         if (difficulty)
             difficulty->set_sprite_frame(user_interface_game_settings_get_campaign_difficulty());
         long player_count = user_interface_squad_get_player_count();
@@ -359,13 +359,13 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
             {
                 gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 0);
                 controller = user_interface_networking_get_saved_game_controller();
-                if (controller == _controller_index_none) {
-                    m_use_saved_game_from_controller = _controller_index_none;
+                if (controller == k_no_controller) {
+                    m_use_saved_game_from_controller = k_no_controller;
                     __lwsync();
                     _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
                 }
             } else {
-                m_use_saved_game_from_controller = _controller_index_none;
+                m_use_saved_game_from_controller = k_no_controller;
                 __lwsync();
                 _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
             }
@@ -386,7 +386,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
             if (gui_screen_pregame_lobby_campaign_content_ready(catalogue))
             {
                 user_interface_initialize_coop_game_settings(this, (e_controller_index)saved_controller);
-                m_use_saved_game_from_controller = _controller_index_none;
+                m_use_saved_game_from_controller = k_no_controller;
             }
             else
                 loading = true;
@@ -416,10 +416,10 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
     }
     else if (was_loading)
     {
-        c_gui_screen_widget *screen = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _pregame_lobby_campaign_string_in_progress));
+        c_gui_screen_widget *screen = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _pregame_lobby_campaign_string_in_progress));
         if (screen && !screen->transitioning_out() && gui_screen_pregame_lobby_campaign_milliseconds() - m_progress_dialog_start_time_milliseconds >= 3000)
         {
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             m_progress_dialog_start_time_milliseconds = 0;
         }
     }

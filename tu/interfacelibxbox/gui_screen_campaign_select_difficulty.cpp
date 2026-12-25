@@ -69,10 +69,10 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
 {
     c_gui_screen_widget::update(current_milliseconds);
     c_gui_data *data = find_data(_string_id_difficulty, 0);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_difficulty);
-    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_difficulty_image);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_difficulty);
+    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_difficulty_image);
     {
-        c_gui_list_widget *focused_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_difficulty);
+        c_gui_list_widget *focused_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_difficulty);
         if (focused_list) {
             long datasource = focused_list->get_datasource_name();
             set_text_widget_text_from_datasource(670, datasource, focused_list->get_focused_element_handle(), 670);
@@ -116,7 +116,7 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
 void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_controller_index controller_index)
 {
     c_gui_data *data = find_data(_string_id_difficulty, 0);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_difficulty);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_difficulty);
     if (data && list) {
         const c_gui_difficulty_selected_item *item = (const c_gui_difficulty_selected_item *)data->get_gui_selected_item(list->get_focused_element_handle());
         if (item) {
@@ -149,7 +149,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                 break;
             case 2:
                 g_gui_pregame_setup_manager.set_selected_item(controller_index, (c_gui_selected_item const *)item, false, -1);
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
                 break;
             }
         }

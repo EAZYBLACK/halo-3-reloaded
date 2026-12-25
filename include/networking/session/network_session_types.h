@@ -62,10 +62,10 @@ enum e_session_creation_flags
 {
     _session_creation_master_bit = 0,
     _session_creation_uses_presence_bit,
-    _session_creation_flag_matchmaking,
+    _session_creation_uses_matchmaking_bit,
     _session_creation_uses_arbitration_bit,
 
-    k_session_creation_flag_count
+    k_session_creation_flags_count
 };
 
 // Why a host refuses a join (c_network_session::acknowledge_join_request, can_accept_player_join_request; March
@@ -80,15 +80,15 @@ enum e_network_join_refuse_reason
     _network_join_refuse_reason_none = 0,
     _network_join_refuse_reason_tried_to_join_self = 1,  // not in March (its peer-joining code sets no reason);
                                                          // change_local_state_peer_joining: the host address is our own
-    _network_join_refuse_reason_could_not_connect = 2,   // not in March; idle_peer_joining: no secure connection in time
+    _network_join_refuse_reason_unable_to_connect = 2,   // not in March; idle_peer_joining: no secure connection in time
     _network_join_refuse_reason_join_timed_out = 3,      // not in March; idle_peer_joining: no initial updates in time
     _network_join_refuse_reason_session_full = 7,         // no March name (not in its table); user_interface_session.cpp
     _network_join_refuse_reason_session_disbanded = 9,
-    _network_join_refuse_reason_session_booted = 10,
+    _network_join_refuse_reason_session_boot = 10,
     _network_join_refuse_reason_address_invalid = 11,   // March name table entry 8 "address-invalid", shifted by 3 like its neighbours
-    _network_join_refuse_reason_address_failed = 12,    // March name table entry 9 "address-failed", shifted by 3 like its neighbours
+    _network_join_refuse_reason_address_decode_failed = 12,    // March name table entry 9 "address-failed", shifted by 3 like its neighbours
     _network_join_refuse_reason_too_many_observers = 13, // March name table entry 10 "too-many-observers", shifted by 3 like its neighbours
-    _network_join_refuse_reason_aborted = 14,
+    _network_join_refuse_reason_abort_successful = 14,
     _network_join_refuse_reason_abort_ignored = 15,
     _network_join_refuse_reason_wrong_payload_type = 16, // March name table entry 13 "wrong-payload-type", shifted by 3 like its neighbours
     _network_join_refuse_reason_no_reservation = 17,    // March name table entry 14 "no-reservation", shifted by 3 like its neighbours
@@ -97,8 +97,8 @@ enum e_network_join_refuse_reason
     _network_join_refuse_reason_player_not_online_enabled = 20, // March name table entry 17 "player-not-online-enabled", shifted by 3 like its neighbours
     _network_join_refuse_reason_player_add_pending = 21,        // March name table entry 18 "player-add-pending", shifted by 3 like its neighbours
     _network_join_refuse_reason_player_add_failed = 22,         // March name table entry 19 "player-add-failed", shifted by 3 like its neighbours
-    _network_join_refuse_reason_host_time_out = 23,
-    _network_join_refuse_reason_rejected_by_host = 24,   // March name table entry 21 "rejected-by-host", shifted by 3 like its neighbours
+    _network_join_refuse_reason_host_timed_out = 23,
+    _network_join_refuse_reason_rejected = 24,   // March name table entry 21 "rejected-by-host", shifted by 3 like its neighbours
     _network_join_refuse_reason_peer_version_too_low = 25,
     _network_join_refuse_reason_host_version_too_low = 26,
     _network_join_refuse_reason_holding_in_queue = 27,

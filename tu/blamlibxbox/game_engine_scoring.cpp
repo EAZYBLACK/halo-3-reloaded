@@ -100,18 +100,18 @@ extern "C" long game_engine_scoring_get_team_compound_rank(long team_index, long
 #if !defined(_XBOX) || defined(__clang__)
 const char k_game_engine_scoring_keys_default[] = {'\xff'};
 const char k_game_engine_scoring_keys_mode0[] = {
-    _game_engine_score_key_player_playing, _game_engine_score_key_player_alive,
-    _game_engine_score_key_player_reserved, _game_engine_score_key_team_active,
-    _game_engine_score_key_team_score, _game_engine_score_key_team_index,
-    _game_engine_score_key_player_score, '\xff'};
+    _game_engine_rank_compare_key_left_game, _game_engine_rank_compare_key_out_of_lives,
+    _game_engine_rank_compare_key_observer, _game_engine_rank_compare_key_team_active,
+    _game_engine_rank_compare_key_team_round_score, _game_engine_rank_compare_key_team_index,
+    _game_engine_rank_compare_key_round_score, '\xff'};
 const char k_game_engine_scoring_keys_mode1[] = {
-    _game_engine_score_key_player_playing, _game_engine_score_key_player_reserved,
-    _game_engine_score_key_team_active, _game_engine_score_key_team_stat_1,
-    _game_engine_score_key_player_alive, _game_engine_score_key_team_index,
-    _game_engine_score_key_player_stat_1, _game_engine_score_key_team_engine,
-    _game_engine_score_key_team_round_score, _game_engine_score_key_player_round_score,
-    _game_engine_score_key_player_engine, _game_engine_score_key_player_kills,
-    _game_engine_score_key_player_deaths, _game_engine_score_key_player_assists, '\xff'};
+    _game_engine_rank_compare_key_left_game, _game_engine_rank_compare_key_observer,
+    _game_engine_rank_compare_key_team_active, _game_engine_rank_compare_key_team_total_score,
+    _game_engine_rank_compare_key_out_of_lives, _game_engine_rank_compare_key_team_index,
+    _game_engine_rank_compare_key_total_score, _game_engine_rank_compare_key_game_type_custom_team,
+    _game_engine_rank_compare_key_team_rounds_won, _game_engine_rank_compare_key_rounds_won,
+    _game_engine_rank_compare_key_game_type_custom_player, _game_engine_rank_compare_key_kills,
+    _game_engine_rank_compare_key_deaths, _game_engine_rank_compare_key_assists, '\xff'};
 #endif
 
 static __forceinline const char *game_engine_scoring_get_keys(unsigned long mode)
@@ -251,45 +251,45 @@ long game_engine_scoring_compare_players_by_key(long player_index_a, long player
     long result = 0;
     switch (key)
     {
-    case _game_engine_score_key_player_playing:
+    case _game_engine_rank_compare_key_left_game:
         if (!game_engine_has_teams())
             result = ((second_player->flags & 2) == 0) - ((first_player->flags & 2) == 0);
         break;
-    case _game_engine_score_key_player_active:
+    case _game_engine_rank_compare_key_connecting_to_game:
         result = ((second_player->flags & 1) != 0) - ((first_player->flags & 1) != 0);
         break;
-    case _game_engine_score_key_player_alive:
+    case _game_engine_rank_compare_key_out_of_lives:
     {
         bool first_alive = !game_engine_player_is_out_of_lives(player_index_a);
         bool second_alive = !game_engine_player_is_out_of_lives(player_index_b);
         result = second_alive - first_alive;
         break;
     }
-    case _game_engine_score_key_player_reserved:
+    case _game_engine_rank_compare_key_observer:
         result = 0;
         break;
-    case _game_engine_score_key_player_round_score:
+    case _game_engine_rank_compare_key_rounds_won:
         result = statborg->get_player_stat(player_index_b, 7) - statborg->get_player_stat(player_index_a, 7);
         break;
-    case _game_engine_score_key_player_score:
+    case _game_engine_rank_compare_key_round_score:
         result = statborg->get_player_stat(player_index_b, 0) - statborg->get_player_stat(player_index_a, 0);
         break;
-    case _game_engine_score_key_player_stat_1:
+    case _game_engine_rank_compare_key_total_score:
         result = statborg->get_player_stat(player_index_b, 1) - statborg->get_player_stat(player_index_a, 1);
         break;
-    case _game_engine_score_key_player_kills:
+    case _game_engine_rank_compare_key_kills:
         if (building_list_for_display)
             result = statborg->get_player_stat(player_index_b, 2) - statborg->get_player_stat(player_index_a, 2);
         break;
-    case _game_engine_score_key_player_deaths:
+    case _game_engine_rank_compare_key_deaths:
         if (building_list_for_display)
             result = statborg->get_player_stat(player_index_a, 3) - statborg->get_player_stat(player_index_b, 3);
         break;
-    case _game_engine_score_key_player_assists:
+    case _game_engine_rank_compare_key_assists:
         if (building_list_for_display)
             result = statborg->get_player_stat(player_index_b, 6) - statborg->get_player_stat(player_index_a, 6);
         break;
-    case _game_engine_score_key_player_engine:
+    case _game_engine_rank_compare_key_game_type_custom_player:
         if (building_list_for_display)
         {
             const c_game_engine *engine = current_game_engine();
@@ -297,16 +297,16 @@ long game_engine_scoring_compare_players_by_key(long player_index_a, long player
                 result = engine->compare_players(player_index_a, player_index_b);
         }
         break;
-    case _game_engine_score_key_team_active:
-    case _game_engine_score_key_team_alive:
-    case _game_engine_score_key_team_round_score:
-    case _game_engine_score_key_team_score:
-    case _game_engine_score_key_team_stat_1:
-    case _game_engine_score_key_team_kills:
-    case _game_engine_score_key_team_deaths:
-    case _game_engine_score_key_team_assists:
-    case _game_engine_score_key_team_index:
-    case _game_engine_score_key_team_engine:
+    case _game_engine_rank_compare_key_team_active:
+    case _game_engine_rank_compare_key_team_out_of_lives:
+    case _game_engine_rank_compare_key_team_rounds_won:
+    case _game_engine_rank_compare_key_team_round_score:
+    case _game_engine_rank_compare_key_team_total_score:
+    case _game_engine_rank_compare_key_team_kills:
+    case _game_engine_rank_compare_key_team_deaths:
+    case _game_engine_rank_compare_key_team_assists:
+    case _game_engine_rank_compare_key_team_index:
+    case _game_engine_rank_compare_key_game_type_custom_team:
         result = game_engine_scoring_compare_teams_by_key(
             (e_game_team)first_player->configuration.host.team_index,
             (e_game_team)second_player->configuration.host.team_index, key, building_list_for_display);
@@ -327,42 +327,42 @@ long game_engine_scoring_compare_teams_by_key(e_game_team team_index_a, e_game_t
     {
         switch (key)
         {
-        case _game_engine_score_key_team_active:
+        case _game_engine_rank_compare_key_team_active:
         {
             bool first_active = ::game_engine_is_team_active((e_game_team)(unsigned int)first);
             bool second_active = ::game_engine_is_team_active((e_game_team)(unsigned int)second);
             result = !!second_active - !!first_active;
             break;
         }
-        case _game_engine_score_key_team_alive:
+        case _game_engine_rank_compare_key_team_out_of_lives:
             result = !game_engine_team_is_out_of_lives(second) - !game_engine_team_is_out_of_lives(first);
             break;
-        case _game_engine_score_key_team_round_score:
+        case _game_engine_rank_compare_key_team_rounds_won:
             result = statborg->get_team_stat(second, 7) - statborg->get_team_stat(first, 7);
             break;
-        case _game_engine_score_key_team_score:
+        case _game_engine_rank_compare_key_team_round_score:
             result = statborg->get_team_stat(second, 0) - statborg->get_team_stat(first, 0);
             break;
-        case _game_engine_score_key_team_stat_1:
+        case _game_engine_rank_compare_key_team_total_score:
             result = statborg->get_team_stat(second, 1) - statborg->get_team_stat(first, 1);
             break;
-        case _game_engine_score_key_team_kills:
+        case _game_engine_rank_compare_key_team_kills:
             if (building_list_for_display)
                 result = statborg->get_team_stat(second, 2) - statborg->get_team_stat(first, 2);
             break;
-        case _game_engine_score_key_team_deaths:
+        case _game_engine_rank_compare_key_team_deaths:
             if (building_list_for_display)
                 result = statborg->get_team_stat(first, 3) - statborg->get_team_stat(second, 3);
             break;
-        case _game_engine_score_key_team_assists:
+        case _game_engine_rank_compare_key_team_assists:
             if (building_list_for_display)
                 result = statborg->get_team_stat(second, 6) - statborg->get_team_stat(first, 6);
             break;
-        case _game_engine_score_key_team_index:
+        case _game_engine_rank_compare_key_team_index:
             if (building_list_for_display)
                 result = first - second;
             break;
-        case _game_engine_score_key_team_engine:
+        case _game_engine_rank_compare_key_game_type_custom_team:
             if (building_list_for_display)
             {
                 const c_game_engine *engine = current_game_engine();

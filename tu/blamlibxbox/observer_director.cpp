@@ -496,7 +496,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
         if (k_observer_director_camera_modes[m_current_camera_mode_index] == camera_type)
             m_current_camera_mode_index = (m_current_camera_mode_index - 1) & 1;
         if (k_observer_director_camera_modes[m_current_camera_mode_index] == _camera_mode_flying && !fix_flying_camera_position(&focus)) {
-            ::user_interface_play_sound(_ui_sound_error, -1);
+            ::user_interface_play_sound(_ui_global_sound_effect_failure, -1);
             failed = true;
             m_current_camera_mode_index = previous;
         }

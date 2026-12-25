@@ -753,7 +753,7 @@ void c_player_view::render_albedo_decals(bool render_object_decals, bool render_
         g_rasterizer_device->SetVertexShaderConstantF(228, &transform.x, 1);
         ::c_object_renderer::render_object_contexts(_entry_point_default, 32);
     }
-    if (render_structure_decals) c_decal_system::render_all(c_decal_definition::_pass_default);
+    if (render_structure_decals) c_decal_system::render_all(c_decal_definition::_pass_post_albedo);
 }
 
 extern "C" {
@@ -795,7 +795,7 @@ void c_player_view::submit_occlusion_tests(bool occlusion, bool conditional)
 // @address 0x463cb0 player_view_draw_static_lighting_composite
 extern "C" void player_view_draw_static_lighting_composite(const c_player_view *params)
 {
-    if (c_rasterizer::set_explicit_shaders(68, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default)) {
+    if (c_rasterizer::set_explicit_shaders(68, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)8);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)13);
         c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)14);
@@ -813,15 +813,15 @@ extern "C" void player_view_draw_static_lighting_composite(const c_player_view *
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)13);
         c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
             (c_rasterizer::e_sampler_address_mode)(1));
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)14);
         c_rasterizer::set_sampler_address_mode(1, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
             (c_rasterizer::e_sampler_address_mode)(1));
-        c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(2, (c_rasterizer::e_surface)8);
         c_rasterizer::set_sampler_address_mode(2, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
             (c_rasterizer::e_sampler_address_mode)(1));
-        c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_point);
         c_rasterizer::draw_fullscreen_quad();
         // match: 0x463cb0: preserve accepted sampler temporary lifetimes through the canonical ABI adapter.
         rasterizer_set_sampler_texture_reference(0, c_rasterizer_texture_ref());
@@ -1213,10 +1213,10 @@ void c_object_renderer::render_static_lighting(long mesh_part_flags)
     D3DDevice_SetRenderState_CullMode(g_rasterizer_device, 2);
     D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
     g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
-    c_object_renderer::render_object_contexts(_entry_point_static_prt_quadratic, mesh_part_flags);
+    c_object_renderer::render_object_contexts(_entry_point_static_lighting_prt_quadratic, mesh_part_flags);
     render_method_submit_reset_cached_state();
-    c_object_renderer::render_object_widgets(_entry_point_static_sh);
-    c_object_renderer::render_unattached_widgets(_entry_point_static_sh);
+    c_object_renderer::render_object_widgets(_entry_point_static_lighting_sh);
+    c_object_renderer::render_unattached_widgets(_entry_point_static_lighting_sh);
 }
 
 // @address 0x18f840 player_view_render_first_person_albedo
@@ -2445,12 +2445,12 @@ void c_player_view::render_static_lighting()
         if (render_debug_depth_render < 0)
             set_alpha_blend_mode_cached(1);
         long shader = abs(render_debug_depth_render) == 1 ? 54 : 59;
-        if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default))
+        if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
         {
             c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
             c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1,
                 (c_rasterizer::e_sampler_address_mode)1);
-            c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+            c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
             real_vector4d constants;
             constants.n[0] = (float)pow(2.0, (double)render_debug_depth_render_scale_r);
             constants.n[1] = (float)pow(2.0, (double)render_debug_depth_render_scale_g);

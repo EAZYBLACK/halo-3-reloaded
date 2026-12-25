@@ -8,8 +8,8 @@
 
 enum e_hs_destination_type {
     _hs_destination_none,
-    _hs_destination_thread_stack,
-    _hs_destination_global,
+    _hs_destination_stack,
+    _hs_destination_runtime_global,
     _hs_destination_thread_result
 };
 

@@ -42,8 +42,8 @@ __forceinline bool gui_selected_items_hopper_get_hopper_description(unsigned sho
 }
 
 c_gui_hopper_selected_item::c_gui_hopper_selected_item() :
-    c_gui_simple_selected_item(_gui_selected_item_none, L"", L"", c_gui_selected_item::_special_item_type_none,
-        _gui_selected_item_location_none, 0, 0)
+    c_gui_simple_selected_item(_gui_selection_type_none, L"", L"", c_gui_selected_item::_special_item_type_none,
+        _gui_stored_item_location_none, 0, 0)
 {
     memset(&m_information, 0, sizeof(m_information));
 }

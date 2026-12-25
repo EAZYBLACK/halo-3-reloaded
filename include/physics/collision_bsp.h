@@ -35,12 +35,12 @@ typedef char collision_materials_extant_flags_size[(sizeof(s_collision_materials
 enum e_collision_bsp_test_sphere_flag
 {
     _collision_bsp_test_sphere_early_out_bit = 0,
-    _collision_bsp_test_sphere_leaves_bit,
+    _collision_bsp_test_sphere_test_leaves_bit,
     _collision_bsp_test_sphere_test_geometry_bit,
-    k_collision_bsp_test_sphere_flag_count
+    k_collision_bsp_test_sphere_flags_count
 };
 
-typedef c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> c_collision_bsp_test_sphere_flags;
+typedef c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flags_count> c_collision_bsp_test_sphere_flags;
 
 // Functions defined in tu/blamlibxbox/collision_bsp.cpp.
 

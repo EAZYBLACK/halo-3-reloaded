@@ -90,7 +90,7 @@ const phys_shape *character_physics_definition_get_shape(const s_character_physi
     const phys_shape *shape = NULL;
     if (character_physics_definition->pills.count)
         shape = &TAG_BLOCK_GET_ELEMENT(&character_physics_definition->pills, shape_type, pill_definition)->pill;
-    else if (!character_physics_definition_test_flag(character_physics_definition, s_character_physics_definition::_use_spheres))
+    else if (!character_physics_definition_test_flag(character_physics_definition, s_character_physics_definition::_centered_at_origin_bit))
         shape = &TAG_BLOCK_GET_ELEMENT(&character_physics_definition->spheres, shape_type, sphere_definition)->transform;
     else
         shape = &TAG_BLOCK_GET_ELEMENT(&character_physics_definition->spheres, shape_type, sphere_definition)->sphere;

@@ -15,10 +15,10 @@ enum e_saved_film_category
 {
     _saved_film_category_none = 0,
     _saved_film_category_recent_films = 1,
-    _saved_film_category_film_clip = 2,
-    _saved_film_category_campaign_film = 3,
-    _saved_film_category_multiplayer_film = 4,
-    _saved_film_category_editor_film = 5,
+    _saved_film_category_film_clips = 2,
+    _saved_film_category_campaign = 3,
+    _saved_film_category_multiplayer = 4,
+    _saved_film_category_editor = 5,
 };
 
 // String ids of the values the saved-film datasources answer.

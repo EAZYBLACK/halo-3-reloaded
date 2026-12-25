@@ -67,16 +67,16 @@ public:
 
 enum e_dynamic_spawn_influencer_type
 {
-    _dynamic_spawn_influencer_type_enemy_forbid = 0,
-    _dynamic_spawn_influencer_type_enemy_bias,
-    _dynamic_spawn_influencer_type_ally_bias,
+    _spawn_influencer_type_enemy_forbid = 0,
+    _spawn_influencer_type_enemy_bias,
+    _spawn_influencer_type_ally_bias,
     _spawn_influencer_type_selected_ally_bias,
-    _dynamic_spawn_influencer_type_dead_teammate,
-    _dynamic_spawn_influencer_type_respawn_zone,
-    _dynamic_spawn_influencer_type_weapon,
-    _dynamic_spawn_influencer_type_vehicle,
-    _dynamic_spawn_influencer_type_projectile,
-    _dynamic_spawn_influencer_type_equipment,
+    _spawn_influencer_type_dead_teammate,
+    _spawn_influencer_type_respawn_zone,
+    _spawn_influencer_type_weapon,
+    _spawn_influencer_type_vehicle,
+    _spawn_influencer_type_projectile,
+    _spawn_influencer_type_equipment,
     _spawn_influencer_type_koth_hill,
     _spawn_influencer_type_oddball,
     _spawn_influencer_type_ctf_flag_away,
@@ -406,21 +406,21 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
     real_matrix4x3 matrix;
     switch (type)
     {
-    case _dynamic_spawn_influencer_type_enemy_forbid:
+    case _spawn_influencer_type_enemy_forbid:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<0, &s_multiplayer_constants::ally_bias_influence>();
             if (influence)
                 result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
-    case _dynamic_spawn_influencer_type_enemy_bias:
+    case _spawn_influencer_type_enemy_bias:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<1, &s_multiplayer_constants::enemy_bias_influence>();
             if (influence)
                 result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
-    case _dynamic_spawn_influencer_type_ally_bias:
+    case _spawn_influencer_type_ally_bias:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<2, &s_multiplayer_constants::vehicle_spawn_influencers>();
             if (influence)
@@ -434,26 +434,26 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
                 result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
-    case _dynamic_spawn_influencer_type_dead_teammate:
+    case _spawn_influencer_type_dead_teammate:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_dead_teammate_influence(out_duration_seconds);
             if (influence)
                 result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
-    case _dynamic_spawn_influencer_type_respawn_zone:
+    case _spawn_influencer_type_respawn_zone:
         result = game_engine_build_respawn_zone_influencer(object_index, out_influencer);
         break;
-    case _dynamic_spawn_influencer_type_weapon:
+    case _spawn_influencer_type_weapon:
         result = game_engine_build_weapon_spawn_influencer(object_index, out_influencer);
         break;
-    case _dynamic_spawn_influencer_type_vehicle:
+    case _spawn_influencer_type_vehicle:
         result = game_engine_build_vehicle_spawn_influencer(object_index, out_influencer);
         break;
-    case _dynamic_spawn_influencer_type_projectile:
+    case _spawn_influencer_type_projectile:
         result = game_engine_build_projectile_spawn_influencer(object_index, out_influencer);
         break;
-    case _dynamic_spawn_influencer_type_equipment:
+    case _spawn_influencer_type_equipment:
         result = game_engine_build_equipment_spawn_influencer(object_index, out_influencer);
         break;
     case _spawn_influencer_type_koth_hill:
@@ -831,7 +831,7 @@ void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index,
         if (other_player->unit_index != -1 && game_engine_players_are_enemies(player_index, iterator.get_index()))
         {
             s_dynamic_spawn_influencer influencer;
-            if (game_engine_spawn_influencer_build(_dynamic_spawn_influencer_type_enemy_forbid, other_player->unit_index, &influencer, 0))
+            if (game_engine_spawn_influencer_build(_spawn_influencer_type_enemy_forbid, other_player->unit_index, &influencer, 0))
             {
                 if ((unsigned short)spawn_influencer_collection->count < 222)
                 {

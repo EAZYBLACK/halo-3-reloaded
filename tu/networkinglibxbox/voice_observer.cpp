@@ -303,7 +303,7 @@ e_voice_destination c_voice_observer::get_voice_actual_destination(long local_pl
         }
         if (actual_destination != _voice_destination_none) {
             e_controller_index controller_index = voice_get_player_controller_index(local_player_index);
-            if (controller_index == _controller_none)
+            if (controller_index == k_no_controller)
                 actual_destination = _voice_destination_none;
             else if (voice_observer_controller_output_preference(controller_index) == 1)
                 actual_destination = _voice_destination_none;
@@ -1137,7 +1137,7 @@ static __forceinline long voice_observer_sound_output_preference(long controller
 }
 static __forceinline e_controller_index voice_observer_sound_player_controller(long player_index)
 {
-    e_controller_index controller_index = _controller_none;
+    e_controller_index controller_index = k_no_controller;
     if (g_voice_interface_globals.initialized) {
         if (g_voice_interface_globals.player_states[player_index].status_flags.test(_voice_player_local)) {
             voice_observer_compiler_barrier();
@@ -1156,7 +1156,7 @@ extern "C" long voice_observer_local_player_play_sound_through_headset(long play
 {
     long result = -1;
     e_controller_index controller_index = voice_observer_sound_player_controller(player_index);
-    if (controller_index != _controller_none && voice_observer_sound_output_preference(controller_index) == 0 &&
+    if (controller_index != k_no_controller && voice_observer_sound_output_preference(controller_index) == 0 &&
         user_interface_controller_voice_allowed(controller_index)) {
         if (!voice_observer_sound_has_voice(player_index)) {
             if (looping)

@@ -66,8 +66,8 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
     c_controller_interface *controller = controller_get(controller_index);
     c_player_profile_interface *profile = get_player_profile_interface(controller);
     s_emblem_info emblem = profile->m_appearance.emblem_info;
-    c_gui_widget *foreground_list = get_child_widget(_gui_list_widget, _emblem_foreground);
-    c_gui_widget *background_list = get_child_widget(_gui_list_widget, _emblem_background);
+    c_gui_widget *foreground_list = get_child_widget(_gui_list, _emblem_foreground);
+    c_gui_widget *background_list = get_child_widget(_gui_list, _emblem_background);
     if (foreground_list != 0 && background_list != 0) {
         ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(_string_id_image_index, emblem.foreground_emblem_index, true);
         ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(_string_id_image_index, emblem.background_emblem_index, true);
@@ -95,10 +95,10 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
     long color = *(int *)((char *)g_controller_globals.controllers + offsetof(c_controller_interface, m_player_profile) +
         offsetof(c_player_profile_interface, m_appearance.primary_change_color) + controller_index * sizeof(s_controller));
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
+    c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color);
     while (child != 0) {
         if (child->m_name == _start_menu_string_base_color) tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap);
     }
 }
 // @address 0x4d4040 ?handle_list_item_chosen@c_start_menu_settings_appearance_emblem@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -142,9 +142,9 @@ bool c_start_menu_settings_appearance_emblem::handle_controller_input_message(co
             if (list) {
                 c_gui_widget *next_list = 0;
                 if (message->get_event_type() == 2)
-                    next_list = gui_widget_get_previous_widget_of_type(list, _gui_list_widget);
+                    next_list = gui_widget_get_previous_widget_of_type(list, _gui_list);
                 else if (message->get_event_type() == 4)
-                    next_list = gui_widget_get_next_widget_of_type(list, _gui_list_widget);
+                    next_list = gui_widget_get_next_widget_of_type(list, _gui_list);
                 if (next_list) {
                     long element = ((c_gui_list_widget *)next_list)->get_focused_element_handle();
                     if (element != -1) {

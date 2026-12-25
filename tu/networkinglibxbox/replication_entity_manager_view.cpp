@@ -70,10 +70,10 @@ struct c_replication_entity_status_record {
 };
 enum e_replication_entity_request_type
 {
-    _replication_entity_request_none,
-    _replication_entity_request_creation,
-    _replication_entity_request_deletion,
-    _replication_entity_request_update
+    _replication_entity_packet_code_done,
+    _replication_entity_packet_code_creation,
+    _replication_entity_packet_code_deletion,
+    _replication_entity_packet_code_update
 };
 static __forceinline void unlink_entity_update(c_replication_entity_packet_record *packets,
     c_replication_entity_packet_record *packet, long entity_index, c_replication_entity_update_record *update)
@@ -262,7 +262,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
         } else {
             m_fatal_error = true;
         }
-        m_entity_data[entity_slot].flags.set(_creation_sent_bit, true);
+        m_entity_data[entity_slot].flags.set(_replication_entity_view_data_entity_creation_sent_flag, true);
         set_state(entity_index, _replication_entity_view_state_replicating);
         if (written_mask)
             record_entity_update(entity_index, written_mask);
@@ -377,17 +377,17 @@ static __forceinline void replication_entity_manager_view_process_update(c_repli
 e_network_read_result c_replication_entity_manager_view::read_from_packet(
     long packet_sequence_number, c_bitstream *packet, long maximum_number_of_requests, s_replication_incoming_request *requests, long *out_number_of_requests)
 {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     long count = 0;
     if (m_fatal_error) result = _network_read_result_discard;
-    while (result == _network_read_result_success) {
+    while (result == _network_read_result_ok) {
         unsigned long code = packet->read_integer("code", 3);
         long entity_count;
         if (code < 4) entity_count = code != 0;
         else result = _network_read_result_corrupt;
-        if (result == _network_read_result_success && count >= maximum_number_of_requests && entity_count > 0)
+        if (result == _network_read_result_ok && count >= maximum_number_of_requests && entity_count > 0)
             result = _network_read_result_corrupt;
-        if (result != _network_read_result_success || !entity_count) break;
+        if (result != _network_read_result_ok || !entity_count) break;
         s_replication_entity_request_data data;
         memset(&data, 0, sizeof(data));
         long block_count = 0;
@@ -416,7 +416,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
             result = _network_read_result_corrupt;
             break;
         }
-        if (result == _network_read_result_success) {
+        if (result == _network_read_result_ok) {
             s_replication_incoming_request *request = &requests[count++];
             request->request_type = code;
             request->entity_index = data.entity_index;

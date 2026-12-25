@@ -289,7 +289,7 @@ void c_gui_location_manager::update()
         {
             if (screen->transitioning_out())
                 return;
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             screen = g_window_manager.get_screen_below(_console_window, screen);
         }
     }

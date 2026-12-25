@@ -31,7 +31,7 @@ public:
     __forceinline c_gui_screen_pregame_lobby_campaign(long name) : c_gui_screen_pregame_lobby(name), m_last_player_count(NONE)
     {
         memset(&m_last_player_identifiers, 0, sizeof(m_last_player_identifiers));
-        m_use_saved_game_from_controller = _controller_index_none;
+        m_use_saved_game_from_controller = k_no_controller;
         m_progress_dialog_start_time_milliseconds = 0;
     }
     virtual bool handle_controller_input_message(const c_controller_input_message *message);

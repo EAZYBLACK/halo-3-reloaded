@@ -209,7 +209,7 @@ static __forceinline bool user_interface_controller_xbox_live_is_guest_account(e
 
 e_controller_index user_interface_controller_get_first_xbox_live_signed_in_non_guest(void)
 {
-  e_controller_index result = _controller_none;
+  e_controller_index result = k_no_controller;
   for (long index = 0; index != -1; index = controller_next(index)) {
     if (user_interface_controller_xbox_live_account_signed_in((e_controller_index)index) &&
         !user_interface_controller_xbox_live_is_guest_account((e_controller_index)index)) {
@@ -820,10 +820,10 @@ long c_main_menu_screen_widget::get_in_use_controller_count(e_controller_index *
 {
   long count = 0;
   if (out_first_in_use_controller)
-    *out_first_in_use_controller = _controller_none;
+    *out_first_in_use_controller = k_no_controller;
   for (long index = 0; index < 4; index++) {
     if (controller_in_use(controller_get((e_controller_index)index))) {
-      if (out_first_in_use_controller && *out_first_in_use_controller == _controller_none)
+      if (out_first_in_use_controller && *out_first_in_use_controller == k_no_controller)
         *out_first_in_use_controller = (e_controller_index)index;
       count++;
     }

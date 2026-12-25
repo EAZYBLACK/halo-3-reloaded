@@ -26,13 +26,13 @@ def types(header):
     values = {}
     names = []
     for line in body.strip().splitlines():
-        m = re.fullmatch(r"(_hs_type_\w+|k_hs_type_count) = (\w+),?", line.strip())
+        m = re.fullmatch(r"(_hs_type_\w+|NUMBER_OF_HS_NODE_TYPES) = (\w+),?", line.strip())
         if not m or m[1] in values:
             raise ValueError(f"Unexpected HS type: {line}")
         key, value = m.groups()
         if value.isdecimal():
             values[key] = int(value)
-            if key != "k_hs_type_count":
+            if key != "NUMBER_OF_HS_NODE_TYPES":
                 if int(value) != len(names):
                     raise ValueError(f"Non-contiguous HS type {key}")
                 names.append(key.removeprefix("_hs_type_"))
@@ -40,7 +40,7 @@ def types(header):
             values[key] = values[value]
         else:
             raise ValueError(f"Unresolved HS type {value}")
-    if values.get("k_hs_type_count") != len(names):
+    if values.get("NUMBER_OF_HS_NODE_TYPES") != len(names):
         raise ValueError("HS type count mismatch")
     return names, values
 
@@ -70,8 +70,8 @@ def registrations(text, values):
         desired = values[m[1]]
         for actual in pending or [values[m[2]]]:
             pair = actual, desired
-            if pair in result or not (0 <= actual < values["k_hs_type_count"] and
-                                      0 <= desired < values["k_hs_type_count"]):
+            if pair in result or not (0 <= actual < values["NUMBER_OF_HS_NODE_TYPES"] and
+                                      0 <= desired < values["NUMBER_OF_HS_NODE_TYPES"]):
                 raise ValueError(f"Duplicate or out-of-range conversion at {number}")
             result[pair] = m[3], number
         pending = None

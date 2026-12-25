@@ -54,7 +54,7 @@ static __forceinline bool life_cycle_handler_in_match_in_group_session(c_network
 // @address 0x4036e8 ?update_for_state_transition@c_life_cycle_state_handler_in_match@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_in_match::update_for_state_transition()
 {
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *session = manager->get_group_session();
     c_network_session_parameters *parameters = session->get_session_parameters();
@@ -72,7 +72,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_in_match::update_f
             break;
         default:
             manager->request_state_change(_life_cycle_state_end_match_write_stats, 0, 0);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -98,8 +98,8 @@ void c_life_cycle_state_handler_in_match::enter(c_life_cycle_state_handler *prev
 #endif
     }
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking) network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match) network_join_flush_join_queue();
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }
 
 // @address 0x403888 ?exit@c_life_cycle_state_handler_in_match@@UAAXPAVc_life_cycle_state_handler@@@Z
@@ -117,7 +117,7 @@ void c_life_cycle_state_handler_in_match::exit(c_life_cycle_state_handler *next)
 #endif
     }
     if (game_in_progress_inline() && tls_game_globals()->options.game_instance == m_match_game_instance)
-        simulation_abort_immediate(_simulation_abort_reason_leaving_match);
+        simulation_abort_immediate(_simulation_abort_reason_exiting_in_match);
     if (active_squad_session->is_host())
     {
 #ifdef HALO3_64BIT

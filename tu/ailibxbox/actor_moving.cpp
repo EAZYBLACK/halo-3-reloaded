@@ -149,7 +149,7 @@ struct moving_prop_ref_iterator
 {
     long next_index;
 };
-enum e_deceleration_obstacle_results { _deceleration_obstacle_none };
+enum e_deceleration_obstacle_results { _deceleration_result_none };
 union path_refresh_scratch
 {
     s_hint_penalty_cache reserved;
@@ -1448,7 +1448,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
             switch (task->follow_type)
             {
             case 3:
-                if (!game_team_is_enemy((e_game_team)actor->team_index, _game_team_player))
+                if (!game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))
                 {
                     float distance = task->follow_radius > 0.0f ? task->follow_radius : 10.0f;
                     if (actor->in_front_distance > distance)
@@ -1896,7 +1896,7 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
     long team = actor->team_index;
     if (game_mode == 2)
     {
-        enemy_team = game_engine_team_is_enemy((e_game_team)team, _game_team_player);
+        enemy_team = game_engine_team_is_enemy((e_game_team)team, _campaign_team_player);
     }
     else if (team == 1)
     {
@@ -2207,7 +2207,7 @@ long actor_get_movement_type(long actor_index)
     else if (movement != 145)
         return movement;
     else if ((actor->flags & 1) == 0 &&
-        (game_globals->options.game_mode != 1 || (actor->team_index != 1 && game_team_is_enemy((e_game_team)actor->team_index, _game_team_player))))
+        (game_globals->options.game_mode != 1 || (actor->team_index != 1 && game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))))
         movement = 138;
     return movement;
 }
@@ -3475,7 +3475,7 @@ e_movement_result actor_move_calculate_climbing_movement(
     float step_distance = 3.4028234663852886e38f;
     path_step *step = NULL;
     pathfinding_hint *hint = NULL;
-    e_movement_result movement_result = _movement_result_none;
+    e_movement_result movement_result = _movement_ongoing;
     real_vector3d facing = actor->facing_vector;
     real_vector3d climb_vector = *global_zero_vector3d;
     actor->flags &= ~FLAG(9);

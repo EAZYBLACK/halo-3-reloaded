@@ -62,45 +62,45 @@ static __forceinline void assault_traits_enable_teams(unsigned char *flags)
 
 static __forceinline void assault_traits_initialize_shield_vitality(c_player_trait_shield_vitality *traits)
 {
-    traits->m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-    traits->m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-    traits->m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+    traits->m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+    traits->m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+    traits->m_vampirism_percentage_setting = _vampirism_unchanged;
+    traits->m_headshot_immunity_setting = _headshot_immunity_unchanged;
+    traits->m_shield_multiplier_setting = _shield_multiplier_unchanged;
     memset(traits->m_padding, 0, sizeof(traits->m_padding));
 }
 
 static __forceinline void assault_traits_initialize_weapon(c_player_trait_weapons *traits)
 {
-    traits->m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
     traits->m_initial_primary_weapon_absolute_index = -2;
     traits->m_initial_secondary_weapon_absolute_index = -2;
-    traits->m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
-    traits->m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-    traits->m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-    traits->m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+    traits->m_initial_grenade_count_setting = _grenade_count_unchanged;
+    traits->m_recharging_grenades_setting = _recharging_grenades_unchanged;
+    traits->m_infinite_ammo_setting = _infinite_ammo_unchanged;
+    traits->m_weapon_pickup_setting = _weapon_pickup_unchanged;
 }
 
 static __forceinline void assault_traits_initialize_movement(c_player_trait_movement *traits)
 {
-    traits->m_speed_setting = _player_speed_setting_unchanged;
-    traits->m_gravity_setting = _player_gravity_setting_unchanged;
-    traits->m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+    traits->m_speed_setting = _player_speed_unchanged;
+    traits->m_gravity_setting = _player_gravity_unchanged;
+    traits->m_vehicle_usage_setting = _vehicle_use_unchanged;
     traits->m_padding = 0;
 }
 
 static __forceinline void assault_traits_initialize_appearance(c_player_trait_appearance *traits)
 {
-    traits->m_active_camo_setting = _active_camo_setting_unchanged;
-    traits->m_waypoint_setting = _waypoint_setting_unchanged;
-    traits->m_aura_setting = _aura_setting_unchanged;
-    traits->m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+    traits->m_active_camo_setting = _active_camo_unchanged;
+    traits->m_waypoint_setting = _waypoint_unchanged;
+    traits->m_aura_setting = _aura_unchanged;
+    traits->m_forced_change_color_setting = _forced_change_color_unchanged;
 }
 
 static __forceinline void assault_traits_initialize_sensor(c_player_trait_sensors *traits)
 {
-    traits->m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-    traits->m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+    traits->m_motion_tracker_setting = _motion_tracker_unchanged;
+    traits->m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
 }
 
 static __forceinline void assault_traits_initialize_player_traits(c_player_traits *traits)
@@ -119,9 +119,9 @@ void c_game_engine_assault_variant::initialize()
     assault_traits_enable_teams(&m_miscellaneous_options.m_flags.m_storage);
     m_assault_flags.clear();
     m_assault_flags.set(0, false);
-    m_game_type = _assault_game_type_default;
-    m_respawn = _assault_respawn_default;
-    m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_default;
+    m_game_type = _game_type_multi;
+    m_respawn = _assault_respawn_disabled;
+    m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_when_not_carried_by_enemy;
     m_score_to_win = 3;
     m_sudden_death_time = 0;
     m_bomb_arming_time = 5;
@@ -181,7 +181,7 @@ void c_game_engine_assault_variant::encode(c_bitstream *packet) const
 // @address 0x27d210 ?set@c_game_engine_juggernaut_variant@@QAAXPBUs_game_engine_juggernaut_variant_definition@@@Z
 void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_variant_definition *definition)
 {
-    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_juggernaut);
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_type_juggernaut);
     m_miscellaneous_options.m_flags.m_storage &= ~1;
     short *reserved = &m_pad1b2;
     *reserved = 0;
@@ -265,7 +265,7 @@ static __forceinline short assault_traits_lookup_sudden_death_time(short index)
 // @address 0x27dae8 ?set@c_game_engine_assault_variant@@QAAXPBUs_game_engine_assault_variant_definition@@@Z
 void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_definition *variant_definition)
 {
-    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_assault);
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_type_assault);
     m_miscellaneous_options.m_flags.m_storage |= 1;
     set_game_type(variant_definition->game_type);
     set_respawn(variant_definition->respawn_type);
@@ -320,7 +320,7 @@ void c_game_engine_assault_variant::decode(c_bitstream *packet)
     if (enemy_bomb_waypoint <= 3)
         m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)(short)enemy_bomb_waypoint;
     else
-        m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_default;
+        m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_when_not_carried_by_enemy;
     set_score_to_win((short)packet->read_integer("assault-score-to-win", 6));
     set_sudden_death_time((short)packet->read_signed_integer("assault-sudden-death-time", 9));
     short bomb_arming_time = (short)packet->read_integer("assault-bomb-arming-time", 5);

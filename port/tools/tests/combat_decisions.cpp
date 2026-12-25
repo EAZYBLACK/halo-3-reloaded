@@ -25,9 +25,9 @@ float normalize3d(real_vector3d *v) {
     return d;
 }
 
-enum { _weapon_definition_cannot_fire_at_maximum_age,
+enum { _weapon_cannot_fire_at_maximum_age_bit,
        _weapon_cannot_fire_if_parent_dead_bit,
-       _weapon_definition_cannot_fire_while_boosting };
+       _weapon_cannot_fire_while_boosting_bit };
 bool bit_test(int word,int bit) { return (word & (1<<bit))!=0; }
 struct bits { int value; bool test(int i) const { return bit_test(value,i); } };
 struct weapon_datum {
@@ -89,7 +89,7 @@ int main() {
     recovering[1]=false;
     assert(allowed());
     boosting=true;
-    def.m_flags.value=1<<_weapon_definition_cannot_fire_while_boosting;
+    def.m_flags.value=1<<_weapon_cannot_fire_while_boosting_bit;
     assert(!allowed());
 
     real_point3d origin{}, target{3,4,0}, aim{};

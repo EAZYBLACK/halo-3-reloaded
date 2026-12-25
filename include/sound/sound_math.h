@@ -12,11 +12,11 @@ void calculate_positional_speaker_gain_internal(const real_vector3d *localized_a
 
 enum e_sound_speaker
 {
-    _sound_speaker_front_left = 0,
-    _sound_speaker_front_right,
-    _sound_speaker_back_left,
-    _sound_speaker_back_right,
-    _sound_speaker_center,
+    _speaker_front_left = 0,
+    _speaker_front_right,
+    _speaker_back_left,
+    _speaker_back_right,
+    _speaker_center,
     k_number_of_positional_speakers_plus_center
 };
 

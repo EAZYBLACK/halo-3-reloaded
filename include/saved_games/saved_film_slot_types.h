@@ -7,13 +7,13 @@ class c_saved_film_scratch_memory
 public:
     enum e_system
     {
-        _system_saved_film_history = 0,
-        _system_take_screenshot,
-        k_number_of_systems
+        _system_film_history = 0,
+        _system_screenshot,
+        k_system_count
     };
     enum e_system_state
     {
-        _system_state_unused = 0,
+        _system_state_none = 0,
         _system_state_acquired
     };
     struct s_system_data
@@ -49,7 +49,7 @@ public:
     bool m_initialized;
     void *m_buffer[1];
     long m_buffer_length;
-    s_system_data m_systems[k_number_of_systems];
+    s_system_data m_systems[k_system_count];
 };
 
 typedef char saved_film_async_state_size[(sizeof(void *) != 4 || ((sizeof(c_saved_film_scratch_memory::s_system_data) == 0x98))) ? 1 : -1];

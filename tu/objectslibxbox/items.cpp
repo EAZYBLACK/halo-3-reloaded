@@ -482,7 +482,7 @@ bool item_update(long item_index)
     if (items_object_flag_test(item, _object_connected_to_map_bit)) {
         item_fix_position(item_index);
         if (havok_object_has_contact_points(item_index) ||
-            item->object.m_physics_flags.test(_object_physics_in_water_bit) ||
+            item->object.m_physics_flags.test(_object_in_water_bit) ||
             item->object.m_physics_flags.test(_object_at_rest_bit))
             item->ignore_object_index = -1;
         object_in_early_mover_physics_update(item_index);

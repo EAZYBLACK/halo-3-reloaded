@@ -417,7 +417,7 @@ float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *
         scenario_type = _scenario_type_multiplayer;
         map_weight = 100.0f;
     }
-    else if (scenario_type == _scenario_type_campaign)
+    else if (scenario_type == _scenario_type_solo)
         map_weight = 280.0f;
     else if (scenario_type == _scenario_type_multiplayer)
         map_weight = 100.0f;
@@ -431,17 +431,17 @@ float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *
     total = 0.0f;
     switch (scenario_type)
     {
-    case _scenario_type_campaign:
+    case _scenario_type_solo:
         total = global_invalid_dead_point.z;
         completed = campaign_progress * total;
     case _scenario_type_multiplayer:
     case _scenario_type_single_player_shared:
         total += 200.0f;
         completed = multiplayer_progress * 200.0f + completed;
-    case _scenario_type_shared:
+    case _scenario_type_multiplayer_shared:
         total += 80.0f;
         completed = menu_progress * 80.0f + completed;
-    case _scenario_type_mainmenu:
+    case _scenario_type_main_menu:
         total += map_weight;
         completed = map_progress * map_weight + completed;
     }

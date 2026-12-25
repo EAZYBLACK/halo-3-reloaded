@@ -1146,7 +1146,7 @@ bool unit_action_weapon_drop_submit(long unit_index, const action_request *reque
             }
             else
             {
-                drop_type = _unit_drop_type_drop;
+                drop_type = _unit_drop_type_default;
                 thrown = !request->weapon_drop.dont_ready_next_weapon;
             }
         }
@@ -1316,12 +1316,12 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
                     if (primary_weapon)
                     {
                         message = _unit_message_ready_primary;
-                        if (overheated) message = _unit_message_ready_overheated_primary;
+                        if (overheated) message = _unit_message_ready_primary_overheated;
                     }
                     else
                     {
                         message = _unit_message_ready_secondary;
-                        if (overheated) message = _unit_message_ready_overheated_secondary;
+                        if (overheated) message = _unit_message_ready_secondary_overheated;
                     }
                     unit_action_send_message_to_first_person(unit_index, message);
                 }
@@ -1360,7 +1360,7 @@ static __forceinline bool weapon_actions_weapon_prevents_grenade_throwing(long w
     if (weapon_index != -1) {
         weapon_datum *weapon = (weapon_datum *)object_get(weapon_index);
         weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->definition_index);
-        const bool &flags_prevent = definition->m_flags.test(_weapon_definition_prevents_grenade_throwing);
+        const bool &flags_prevent = definition->m_flags.test(_weapon_prevents_grenade_throwing_bit);
         long weapon_type = weapon->state;
         bool in_range = weapon_type >= 5 && weapon_type <= 10;
         const bool &range_result = in_range;

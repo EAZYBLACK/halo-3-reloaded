@@ -397,9 +397,9 @@ void _distriubuite_vector_in_cone3d(unsigned long *seed,const char *,const char 
     *out=*axis;
 }
 
-enum e_effect_type { _effect_type_impact, _effect_type_fizzle, _effect_type_overpenetrate,
-                     _effect_type_attach, _effect_type_bounce, _effect_type_ricochet };
-enum { _effect_non_deterministic,_effect_deterministic,_string_id_forward };
+enum e_effect_type { _material_effect_impact, _material_effect_fizzle, _material_effect_overpenetrate,
+                     _material_effect_attach, _material_effect_bounce, _material_effect_ricochet };
+enum { _effect_not_deterministic,_effect_deterministic,_string_id_forward };
 struct s_effect_vector { real_vector3d forward; real_point3d position; long name; };
 struct s_effect_creation_data {
     bits m_flags;

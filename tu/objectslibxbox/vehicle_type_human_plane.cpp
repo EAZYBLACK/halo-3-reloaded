@@ -182,7 +182,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     const real_vector3d *forward = &vehicle->unit.facing_vector;
     real_vector3d linear_velocity, angular_velocity;
     object_get_velocities(vehicle_index, &linear_velocity, &angular_velocity);
-    if (vehicle->unit.m_unit_flags.test(_unit_flag_crouching))
+    if (vehicle->unit.m_unit_flags.test(_unit_crouching_bit))
         vehicle->unit.throttle.k = -1.0f;
     // match: 0x101b90: zero-bit rotate preserves 32-bit GPR value
     else if (TEST_BIT(((((_rotl(_rotl(vehicle->unit.control_flags, 0), 0))))), 1))

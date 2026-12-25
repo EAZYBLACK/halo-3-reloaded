@@ -27,7 +27,7 @@ enum e_sound_effect_source_type
 
 enum e_sound_identifier_type
 {
-    _sound_identifier_type_effect = 2
+    _sound_identifier_output_effect = 2
 };
 
 static __forceinline unsigned short generate_sound_identifier_salt(e_sound_identifier_type identifier_type)
@@ -63,7 +63,7 @@ struct s_sound_effect_datum
 inline long s_sound_effect_datum::get_identifier(long sound_effect_index) const
 {
     if (source_type == _sound_effect_source_manual)
-        return create_sound_identifier(sound_effect_index, _sound_identifier_type_effect);
+        return create_sound_identifier(sound_effect_index, _sound_identifier_output_effect);
     else
         return source_sound_identifier;
 }

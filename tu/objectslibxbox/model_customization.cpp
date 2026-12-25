@@ -22,10 +22,10 @@ s_multiplayer_customized_model_character *get_multiplayer_customized_model_chara
 
     switch (player_model_choice)
     {
-    case spartan:
+    case _player_model_choice_spartan:
         character_name = 197;
         break;
-    case elite:
+    case _player_model_choice_elite:
         character_name = 198;
         break;
     default:

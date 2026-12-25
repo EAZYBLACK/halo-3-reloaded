@@ -173,12 +173,12 @@ e_vehicle_trick_type c_vehicle_type_alien_fighter::compute_new_trick_type(long v
       float angle = (float)fmod((double)(alien_fighter_arctangent(vehicle->unit.throttle.j,
     vehicle->unit.throttle.i) + 12.566371f), k_alien_fighter_trick_angle_period);
       if (angle >= k_alien_fighter_backward_trick_minimum_angle && angle <= k_alien_fighter_backward_trick_maximum_angle)
-        trick_type = _vehicle_trick_type_backward;
+        trick_type = _vehicle_trick_type_back_loop;
       else if (angle >= k_alien_fighter_roll_trick_minimum_angle && angle <= k_alien_fighter_roll_trick_maximum_angle) {
         if (angle >= 0.0f && angle <= k_alien_fighter_backward_trick_minimum_angle)
-          trick_type = _vehicle_trick_type_roll_left;
+          trick_type = _vehicle_trick_type_left_barrel_roll;
         else
-          trick_type = _vehicle_trick_type_roll_right;
+          trick_type = _vehicle_trick_type_right_barrel_roll;
       }
     }
   }
@@ -272,7 +272,7 @@ void c_vehicle_type_alien_fighter::update_control(long vehicle_index)
     }
     if (vehicle_update_boost(vehicle_index, (unsigned char)running_trick) != 0 && (unsigned char)running_trick != 0) {
       signed char trick = m_trick_type;
-      if (trick == _vehicle_trick_type_roll_left) {
+      if (trick == _vehicle_trick_type_left_barrel_roll) {
         const real_matrix4x3 *identity = &k_negative_identity4x3;
         identity -= 1;
         // match: 0x388908: value range assumption guides branch lowering
@@ -283,7 +283,7 @@ void c_vehicle_type_alien_fighter::update_control(long vehicle_index)
           speed = -speed;
         m_slide = speed;
       }
-      else if (trick == _vehicle_trick_type_roll_right) {
+      else if (trick == _vehicle_trick_type_right_barrel_roll) {
         object->unit.throttle = k_negative_identity4x3.left;
         float speed = alien_fighter->slide.maximum_reverse_speed;
         if (speed < 0.0f)
@@ -359,21 +359,21 @@ bool c_vehicle_type_alien_fighter::compute_reference_and_trick_rotation(
   if (running) {
     *trick_rotation = *reference_rotation;
     switch (m_trick_type) {
-    case _vehicle_trick_type_roll_left: {
+    case _vehicle_trick_type_left_barrel_roll: {
       float angle = -t * 6.086836f + 0.19634955f;
       float cosine = alien_fighter_cosine(angle);
       float sine = alien_fighter_sine(angle);
       alien_fighter_yaw_vectors(&trick_rotation->up, &trick_rotation->forward, sine, cosine);
       break;
     }
-    case _vehicle_trick_type_roll_right: {
+    case _vehicle_trick_type_right_barrel_roll: {
       float angle = t * 6.086836f - 0.19634955f;
       float cosine = alien_fighter_cosine(angle);
       float sine = alien_fighter_sine(angle);
       alien_fighter_yaw_vectors(&trick_rotation->up, &trick_rotation->forward, sine, cosine);
       break;
     }
-    case _vehicle_trick_type_backward: {
+    case _vehicle_trick_type_back_loop: {
       float angle = t * 6.2831855f;
       float cosine = alien_fighter_cosine(angle);
       float sine = alien_fighter_sine(angle);

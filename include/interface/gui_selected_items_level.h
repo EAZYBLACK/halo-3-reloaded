@@ -12,8 +12,8 @@ public:
     __forceinline long get_sort_key() const { return m_campaign_id; }
     __forceinline e_map_id get_map_id() const { return m_map_id; }
     __forceinline c_gui_level_selected_item() :
-        c_gui_simple_selected_item(_gui_selected_item_none, L"", L"",
-            c_gui_selected_item::_special_item_type_none, _gui_selected_item_location_none, 0, 0)
+        c_gui_simple_selected_item(_gui_selection_type_none, L"", L"",
+            c_gui_selected_item::_special_item_type_none, _gui_stored_item_location_none, 0, 0)
     {
         m_campaign_id = -1;
         m_map_id = _map_id_none;

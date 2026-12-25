@@ -146,11 +146,11 @@ public:
  };
  enum e_voice_talking_state
  {
-  _voice_none = 0,
+  _voice_state_none = 0,
   _voice_state_has_voice,
-  _voice_talking,
-  _voice_private_chat,
-  _voice_muted
+  _voice_state_talking,
+  _voice_state_away_in_private_chat,
+  _voice_state_muted
  };
  c_gui_scoreboard_data(e_controller_index driving_controller) : m_current_scoreboard_mode(0), m_player_count(0), m_driving_controller(driving_controller) {}
  void update_for_scoreboard_mode(bool use_session, bool include_score);

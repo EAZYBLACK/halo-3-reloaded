@@ -159,7 +159,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *user_data
     float scroll = seconds / 3.0f;
     float phase = scroll - floor(scroll);
 
-    if (c_rasterizer::set_explicit_shaders(64, _vertex_type_implicit, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(64, _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_default))
     {
         D3DDevice *device = g_rasterizer_device;
         device->SetIndices(NULL);
@@ -167,7 +167,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *user_data
         {
             render_method_submit(primitive->render_method_index,
                 (const c_render_method *)tag_get('rm  ', primitive->render_method_index),
-                _vertex_type_implicit, _transfer_vector_vertex_none, _entry_point_static_sh, true);
+                _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_static_lighting_sh, true);
         }
 
         BOOL not_box = primitive->type != _implicit_geometry_box;

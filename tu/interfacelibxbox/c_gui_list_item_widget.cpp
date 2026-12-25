@@ -46,7 +46,7 @@ struct s_button_key_definition;
 struct s_model_widget_block;
 
 
-c_gui_list_item_widget::c_gui_list_item_widget() : c_gui_widget(_gui_list_item_widget)
+c_gui_list_item_widget::c_gui_list_item_widget() : c_gui_widget(_gui_list_item)
 {
     m_list_item_index = -1;
 }
@@ -135,14 +135,14 @@ bool c_gui_list_item_widget::handle_widget_back_out()
     if (list != 0 && list->m_is_submenu)
     {
         c_gui_widget *outer = gui_widget_get_parent_list(list_widget);
-        outer->start_animation_at_time(_animation_state_unload_submenu_focused, -1, false);
+        outer->start_animation_at_time(_unload_submenu_focused, -1, false);
         for (c_gui_widget *child = outer->m_children.get_value(); child != 0; child = child->m_next.get_value())
         {
             child->start_animation_at_time(
-                (e_animation_state)(_animation_state_unload_submenu_focused +
+                (e_animation_state)(_unload_submenu_focused +
                     (child != ((c_gui_list_widget *)outer)->m_submenu_item)), -1, true);
         }
-        list_widget->start_animation_at_time(_animation_state_unload_as_submenu, -1, true);
+        list_widget->start_animation_at_time(_unload_as_submenu, -1, true);
         result = true;
     }
     return result;

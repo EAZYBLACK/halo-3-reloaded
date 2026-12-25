@@ -630,7 +630,7 @@ static __forceinline void u_networkinglibxbox_simulation_game_interface_apply_pr
     const real_vector3d *forward, const real_vector3d *up, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity)
 {
     e_simulation_game_position_update_result result = simulation_evaluate_position_update(object_index,
-        _simulation_game_position_update_context_client_prediction,
+        _position_update_context_predicted,
         position, forward, up, linear_velocity, angular_velocity);
     simulation_apply_position_update(object_index, 2, result, position, forward, up, linear_velocity, angular_velocity);
 }

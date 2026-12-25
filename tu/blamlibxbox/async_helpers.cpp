@@ -1245,15 +1245,15 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
     if (async_helpers_async_usable())
     {
         c_synchronized_long done(0);
-        e_file_open_disposition open_disposition = _file_open_disposition_none;
+        e_file_open_disposition open_disposition = k_open_disposition_none;
         unsigned long access = (unsigned long)-1;
         switch (disposition)
         {
-        case _async_buffer_disposition_create:
-            open_disposition = _file_open_disposition_create_always;
+        case _async_buffer_disposition_create_always:
+            open_disposition = _open_disposition_open_create_always;
             break;
-        case _async_buffer_disposition_open:
-            open_disposition = _file_open_disposition_open_existing;
+        case _async_buffer_disposition_open_existing:
+            open_disposition = _open_disposition_open_existing;
             break;
         default:
             // match: 0x1fe540: unreachable hint omits dead branch check
@@ -1290,7 +1290,7 @@ bool c_async_double_buffer::open_file(const char *file_path, e_async_buffer_file
             {
                 bool size_valid = false;
                 state = file_access;
-                if (disposition == _async_buffer_disposition_open)
+                if (disposition == _async_buffer_disposition_open_existing)
                 {
                     volatile unsigned long file_size = 0;
                     c_synchronized_long size_done(0);

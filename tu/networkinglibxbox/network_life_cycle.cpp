@@ -82,7 +82,7 @@ enum e_life_cycle_state_handler_flags {
     _life_cycle_state_handler_group_session_disconnect_leaves_squad_bit,
     _life_cycle_state_handler_group_session_disconnect_recreates_group_bit,
     _life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit,
-    k_life_cycle_state_handler_flag_count
+    k_life_cycle_state_handler_flags_count
 };
 
 #include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"

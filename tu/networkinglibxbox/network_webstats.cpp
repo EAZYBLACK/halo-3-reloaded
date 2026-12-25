@@ -82,7 +82,7 @@ static __forceinline bool network_webstats_runtime_data_compress(const void *buf
 {
     bool success = false;
     if (capacity >= 4) {
-        s_memory_pool *pool = fixed_memory_pool_new("zlib pool", scratch_buffer, scratch_size, _memory_pool_callback_list_none);
+        s_memory_pool *pool = fixed_memory_pool_new("zlib pool", scratch_buffer, scratch_size, k_memory_pool_no_callback);
         if (pool) {
             s_blam_zlib_memory memory;
             blam_zlib_initialize(pool, &memory);
@@ -113,7 +113,7 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
             long scratch_size = 307200;
             char scratch_buffer[307200];
             if (network_webstats_runtime_data_compress(buffer, buffer_size, &g_webstats_globals.upload_buffer,
-                (unsigned long *)&g_webstats_globals.upload_buffer_count, 40952, _zlib_compression_level_fast, scratch_size, scratch_buffer)) {
+                (unsigned long *)&g_webstats_globals.upload_buffer_count, 40952, k_zlib_compression_good, scratch_size, scratch_buffer)) {
                 c_http_post_source source;
                 s_webstats_upload_buffer *upload = &g_webstats_globals.upload_buffer;
                 upload->size = g_webstats_globals.upload_buffer_count + 8;
@@ -230,9 +230,9 @@ bool update_lsp(void)
                 e_online_lsp_server_acquire_result result = g_online_lsp_manager.acquire_server(
                     (e_online_lsp_service_type)g_webstats_globals.service_type,
                     &g_webstats_globals.connection_token, &ip_address, &port, "webstats");
-                if (result == acquire_pending) {
+                if (result == _online_lsp_server_acquire_result_pending) {
                     acquired = true;
-                } else if (result == acquire_success) {
+                } else if (result == _online_lsp_server_acquire_result_success) {
                     if (g_webstats_globals.http_client.start(&g_webstats_globals.upload_input_stream,
                         ip_address, port, "/upload_server/stats.ashx", false)) {
                         acquired = true;

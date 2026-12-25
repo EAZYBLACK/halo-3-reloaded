@@ -77,7 +77,7 @@ class c_gui_screen_widget : public c_gui_widget {
     friend void gui_game_details_initialize(c_gui_screen_widget *screen);
 public:
     enum e_display_group_type {
-        _display_group_type_group = 0,
+        _display_group_type_default = 0,
         _display_group_type_button_key,
         k_display_group_type_count
     };

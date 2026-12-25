@@ -157,7 +157,7 @@ void c_start_menu_screen_widget::post_initialize()
 {
     c_controller_interface *controller = controller_get(get_any_responding_controller());
     c_gui_text_widget *text = get_child_text_widget(_string_id_player_name);
-    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_ring_of_light);
+    c_gui_bitmap_widget *bitmap = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_ring_of_light);
     c_gui_screen_widget::post_initialize();
     update_pane();
     if (text)
@@ -185,11 +185,11 @@ void c_start_menu_screen_widget::update_pane()
 {
     c_gui_screen_widget *pane = 0;
     if (m_pane != -1)
-        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
+        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
     if (m_pane == -1) {
         long pane_name;
         if (m_breadcrumbs.count() == 0) {
-            c_gui_widget *sidebar = get_child_widget(_gui_list_widget, _start_menu_string_top_menu);
+            c_gui_widget *sidebar = get_child_widget(_gui_list, _start_menu_string_top_menu);
             m_is_rooted = true;
             if (!sidebar)
                 return;
@@ -213,10 +213,10 @@ void c_start_menu_screen_widget::update_pane()
             ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
         float fade_out = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
             ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
-        load_pane(pane_name, false, _screen_transition_normal, -1, -1, fade_in, fade_out);
+        load_pane(pane_name, false, _screen_transition_type_normal, -1, -1, fade_in, fade_out);
     } else if (pane && pane->get_focused_widget() && m_breadcrumb_to_load_valid) {
         c_gui_widget *focused = pane->get_focused_widget();
-        if (focused->m_type == _gui_list_item_widget) {
+        if (focused->m_type == _gui_list_item) {
             c_gui_widget *parent = gui_widget_get_parent_list(focused);
             if (parent->m_name == _start_menu_string_sidebar)
                 focused->start_animation_at_time(static_cast<e_animation_state>(k_start_menu_sidebar_focus_animation), (unsigned long)-1, true);
@@ -234,10 +234,10 @@ void c_start_menu_screen_widget::clean_up_old_panes(void)
 {
     long focused_handle = m_pane;
     if (focused_handle != -1) {
-        c_gui_widget *focused = get_child_widget(_gui_screen_widget, focused_handle);
+        c_gui_widget *focused = get_child_widget(_gui_screen, focused_handle);
         if (focused && !static_cast<c_gui_screen_widget *>(focused)->transitioning_out()) {
-            for (c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(this, _gui_screen_widget); widget;
-                widget = gui_widget_get_next_widget_of_type(widget, _gui_screen_widget))
+            for (c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(this, _gui_screen); widget;
+                widget = gui_widget_get_next_widget_of_type(widget, _gui_screen))
             {
                 if (widget != focused && !static_cast<c_gui_screen_widget *>(widget)->transitioning_out())
                     static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_type_custom1);
@@ -262,7 +262,7 @@ static c_gui_screen_widget *start_menu_pc_outgoing_pane(c_gui_widget *first, lon
     {
         for (c_gui_widget *next = pane->get_next(); next; next = next->get_next())
         {
-            if (next->get_type() == _gui_screen_widget && next->get_name() == pane->get_name() &&
+            if (next->get_type() == _gui_screen && next->get_name() == pane->get_name() &&
                 !static_cast<c_gui_screen_widget *>(next)->transitioning_out())
                 return static_cast<c_gui_screen_widget *>(next);
         }
@@ -278,7 +278,7 @@ void c_start_menu_screen_widget::load_pane(long pane_to_load, bool is_top_level_
 {
     c_gui_screen_widget *current = 0;
     if (m_pane != -1)
-        current = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
+        current = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
 #if !defined(_XBOX) || defined(__clang__)
     current = start_menu_pc_outgoing_pane(current, pane_to_load);
 #endif
@@ -300,7 +300,7 @@ void c_start_menu_screen_widget::load_pane(long pane_to_load, bool is_top_level_
                 c_gui_widget *focused = current->get_focused_widget();
                 if (focused)
                 {
-                    c_gui_widget *list_item = focused->m_type == _gui_list_item_widget ? focused : gui_widget_get_parent_list_item(focused);
+                    c_gui_widget *list_item = focused->m_type == _gui_list_item ? focused : gui_widget_get_parent_list_item(focused);
                     index = list_item ? list_item->get_element_handle() : -1;
                 }
             }
@@ -319,7 +319,7 @@ void c_start_menu_screen_widget::load_pane_direct(long pane_to_load, e_screen_tr
 {
     c_gui_widget *old_pane = 0;
     if (m_pane != -1)
-        old_pane = get_child_widget(_gui_screen_widget, m_pane);
+        old_pane = get_child_widget(_gui_screen, m_pane);
 #if !defined(_XBOX) || defined(__clang__)
     old_pane = start_menu_pc_outgoing_pane(old_pane, pane_to_load);
 #endif
@@ -369,8 +369,8 @@ static __forceinline bool game_time_get_paused_inline()
 // @address 0x4afad0 ?transition_out_with_transition_type@c_start_menu_screen_widget@@UAAXJW4e_screen_transition_type@@@Z
 void c_start_menu_screen_widget::transition_out_with_transition_type(long transition_out_type, e_screen_transition_type transition_type)
 {
-    for (c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(this, _gui_screen_widget); widget;
-        widget = gui_widget_get_next_widget_of_type(widget, _gui_screen_widget))
+    for (c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(this, _gui_screen); widget;
+        widget = gui_widget_get_next_widget_of_type(widget, _gui_screen))
     {
         if (!static_cast<c_gui_screen_widget *>(widget)->transitioning_out())
             static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(transition_out_type, (e_screen_transition_type)transition_type);
@@ -452,7 +452,7 @@ bool c_start_menu_screen_widget::load_start_menu_internal(e_controller_index con
         if (!already_loaded || load_even_if_already_present)
         {
             if (screen)
-                screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             void *storage = user_interface_malloc_tracked(sizeof(c_load_start_menu_screen_message), 0, 0);
             c_load_start_menu_screen_message *message = storage ? new (storage) c_load_start_menu_screen_message(
                 controller_index, window, _string_id_top_most, target_player_identifier, target_player_xuid, service_record_identity, initial_breadcrumbs, initial_breadcrumb_count) : 0;
@@ -517,7 +517,7 @@ void c_start_menu_screen_widget::initialize()
         ->get_player_identifier(&state->m_owner_player_identifier);
     bool target_missing = state->m_owner_player_identifier.is_empty();
     if (target_missing)
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
     bool secondary_missing = state->m_owner_player_id.is_empty();
     if (secondary_missing)
         ((const c_controller_interface *)controller)
@@ -595,12 +595,12 @@ c_start_menu_screen_widget::c_start_menu_screen_widget(long name)
 void c_start_menu_screen_widget::back_out_current_pane()
 {
     if (m_breadcrumbs.count() <= 1) {
-        transition_out_with_transition_type(1, _screen_transition_normal);
+        transition_out_with_transition_type(1, _screen_transition_type_normal);
         return;
     }
     c_gui_screen_widget *pane = 0;
     if (m_pane != -1) {
-        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
+        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
         if (pane)
             pane->transition_out_with_transition_type(0, _screen_transition_type_custom1);
     }
@@ -668,15 +668,15 @@ void c_start_menu_screen_widget::update(unsigned long current_milliseconds)
             if (message)
                 ::user_interface_messaging_post(message);
         }
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
     } else {
         c_controller_interface *controller = controller_get(get_any_responding_controller());
         s_player_identifier player;
         controller->get_player_identifier(&player);
         if (!controller->in_use()) {
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
         } else if (memcmp(&player, &m_owner_player_identifier, sizeof(player))) {
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
         } else {
             update_pane();
             clean_up_old_panes();
@@ -695,7 +695,7 @@ void c_start_menu_screen_widget::update(unsigned long current_milliseconds)
 void c_start_menu_screen_widget::update_render_state(unsigned long current_milliseconds)
 {
     e_controller_index controller = get_any_responding_controller();
-    c_gui_widget *header = get_child_widget(_gui_text_widget, _string_id_player_name);
+    c_gui_widget *header = get_child_widget(_gui_text, _string_id_player_name);
     long color = controller_get(controller)->get_player_profile_interface()->get_primary_change_color();
     c_gui_widget::update_render_state(current_milliseconds);
     if (header)
@@ -707,15 +707,15 @@ void c_start_menu_screen_widget::update_render_state(unsigned long current_milli
 #endif
     for (c_gui_widget *child = get_children(); child; child = child->get_next())
     {
-        c_gui_widget *widget = child->get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
+        c_gui_widget *widget = child->get_child_widget(_gui_bitmap, _start_menu_string_base_color);
         if (widget)
         {
             for (;;)
             {
                 tint_widget_to_change_color(widget, color, false);
-                c_gui_widget *next = gui_widget_get_next_widget_of_type(widget, _gui_bitmap_widget);
+                c_gui_widget *next = gui_widget_get_next_widget_of_type(widget, _gui_bitmap);
                 while (next && next->m_name != _start_menu_string_base_color)
-                    next = gui_widget_get_next_widget_of_type(next, _gui_bitmap_widget);
+                    next = gui_widget_get_next_widget_of_type(next, _gui_bitmap);
                 if (!next)
                     break;
                 widget = next;
@@ -734,13 +734,13 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
     if (event == _event_type_button_press && component == 12)
     {
         if (!transitioning_out())
-            transition_out_with_transition_type(1, _screen_transition_normal);
+            transition_out_with_transition_type(1, _screen_transition_type_normal);
         handled = true;
     }
     else if (event == _event_type_button_press && component == 1)
     {
         if (m_breadcrumbs.count() == 1)
-            transition_out_with_transition_type(1, _screen_transition_normal);
+            transition_out_with_transition_type(1, _screen_transition_type_normal);
         else
             back_out_current_pane();
         handled = true;
@@ -768,7 +768,7 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
         {
             c_gui_screen_widget *pane = 0;
             if (m_pane != -1)
-                pane = (c_gui_screen_widget *)get_child_widget(_gui_screen_widget, m_pane);
+                pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
             float translation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
             float rotation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)

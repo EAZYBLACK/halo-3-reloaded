@@ -397,7 +397,7 @@ extern "C" void content_catalogue_content_item_unmount(c_content_catalogue *cata
 // @address 0x295ca8 ?content_catalogue_content_item_get_game_content_type@@YA?AW4e_game_content_type@@PAVc_content_catalogue@@J@Z
 e_game_content_type content_catalogue_content_item_get_game_content_type(c_content_catalogue *catalogue, long content_item_index)
 {
-    e_game_content_type game_content_type = _game_content_type_none;
+    e_game_content_type game_content_type = _game_content_type_unknown;
     c_saved_game_scope_lock lock;
     if (content_catalogue_has_storage_device(catalogue)) {
         s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
@@ -425,7 +425,7 @@ extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_ite
 {
     bool success = false;
     e_game_content_type content_type = content_item->get_game_content_type();
-    if (content_type != _game_content_type_savegame && content_type != _game_content_type_personal) {
+    if (content_type != _game_content_type_savegame && content_type != _game_content_personal_files) {
         c_saved_game_scope_lock lock;
         if (content_item->is_valid()) {
             bool was_open = content_item->is_open();

@@ -70,7 +70,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_assemb
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *groupSession = manager->get_group_session();
     c_network_session *squadSession = manager->get_active_squad_session();
-    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unhandled;
     switch (groupSession->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_matchmaking_gathering:
         transition = _life_cycle_state_transition_unchanged;
@@ -83,18 +83,18 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_assemb
         break;
     case _network_session_mode_matchmaking_arbitrating:
         manager->request_state_change(_life_cycle_state_matchmaking_arbitration, 0, 0);
-        transition = _life_cycle_state_transition_change;
+        transition = _life_cycle_state_transition_change_requested;
         break;
     }
     if (transition == _life_cycle_state_transition_unchanged) {
-        transition = _life_cycle_state_transition_none;
+        transition = _life_cycle_state_transition_unhandled;
         switch (squadSession->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
             transition = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
             manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -141,7 +141,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::exit(c_life_cycle_st
     c_network_session *squad_session = manager->get_active_squad_session();
     c_network_session *group_session = manager->get_group_session();
     if (g_network_join_data.join_queue_mode != 4) network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
     if (squad_session->is_host()) {
         unsigned long start_time = m_gather_start_time;
         c_matchmaking_quality *quality = manager->get_matchmaking_quality();
@@ -725,7 +725,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
             s_networking_join_data *join_data = &g_network_join_data;
             if (join_data->join_queue_mode != 4)
                 network_join_flush_join_queue();
-            join_data->join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+            join_data->join_queue_mode = _network_join_queue_closed_while_in_match;
             // match: 0x3ffcc0: the unsigned-long evict-mask setter shares this campaign-difficulty COMDAT.
             ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&group->get_session_parameters()
                     ->m_parameters.matchmaking_assembly_peer_evict_mask)

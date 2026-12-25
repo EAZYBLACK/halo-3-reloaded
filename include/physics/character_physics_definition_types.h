@@ -43,8 +43,8 @@ struct s_character_physics_flying_definition
 
 struct s_character_physics_definition
 {
-    enum e_flag { _use_spheres = 0, _no_rigid_body = 5, _force_group = 6, k_flag_count = 8 };
-    enum e_shape_type { _shape_standing, _shape_crouching };
+    enum e_flag { _centered_at_origin_bit = 0, _not_physical_bit = 5, _always_dead_character_collision_group_bit = 6, k_flag_count = 8 };
+    enum e_shape_type { _shape_type_standing, _shape_type_crouching };
 
     unsigned long flags;
     float collision_height_standing;

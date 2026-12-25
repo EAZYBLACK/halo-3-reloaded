@@ -28,7 +28,7 @@ static const real_bounds k_reverb_rear_left_azimuth_bounds[3] = {
 static const real_bounds k_reverb_rear_right_azimuth_bounds[3] = {
     { 2.3561945f, 5.49778748f }, { -3.92699099f, -0.785398185f }, { 0.0f, 0.0f }
 };
-static const real_bounds *const k_speaker_ranges[k_reverb_speaker_count] = {
+static const real_bounds *const k_speaker_ranges[k_number_of_reverb_speakers] = {
     k_reverb_front_left_azimuth_bounds,
     k_reverb_front_right_azimuth_bounds,
     k_reverb_rear_left_azimuth_bounds,
@@ -72,13 +72,13 @@ void c_xenon_audio_reverb_manager::update_reverb(long index, const s_platform_so
     {
         XAUDIOCHANNELVOLUMEENTRY channels[5];
         channels[0].EntryIndex = 0;
-        channels[0].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_front_left, &reverb->azimuth_image);
+        channels[0].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_front_left, &reverb->azimuth_image);
         channels[1].EntryIndex = 1;
-        channels[1].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_front_right, &reverb->azimuth_image);
+        channels[1].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_front_right, &reverb->azimuth_image);
         channels[2].EntryIndex = 4;
-        channels[2].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_left, &reverb->azimuth_image);
+        channels[2].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_back_left, &reverb->azimuth_image);
         channels[3].EntryIndex = 5;
-        channels[3].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_right, &reverb->azimuth_image);
+        channels[3].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_back_right, &reverb->azimuth_image);
         channels[4].EntryIndex = 3;
         channels[4].Volume = reverb->gain;
         XAUDIOCHANNELVOLUME destination = { 5, channels };

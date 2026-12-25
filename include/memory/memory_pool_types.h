@@ -8,7 +8,7 @@ class c_allocation_base;
 
 enum e_memory_pool_callback_list
 {
-    _memory_pool_callback_list_none = 0,
+    k_memory_pool_no_callback = 0,
 };
 
 struct s_memory_pool_block

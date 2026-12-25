@@ -15,39 +15,39 @@ class c_particle_system;
 class c_particle_system_definition;
 class c_particle_location;
 
-enum e_particle_state
+enum e_particle_state_input
 {
     _particle_age = 0,
     _system_age = 1,
-    _particle_random_1 = 4,
-    _particle_random_2 = 5,
-    _particle_random_3 = 6,
-    _particle_random_4 = 7,
-    _system_random_1 = 8,
-    _system_random_2 = 9,
-    _particle_correlation_1 = 10,
+    _particle_random_seed_1 = 4,
+    _particle_random_seed_2 = 5,
+    _particle_random_seed_3 = 6,
+    _particle_random_seed_4 = 7,
+    _system_random_seed_1 = 8,
+    _system_random_seed_2 = 9,
+    _particle_emit_time = 10,
     _location_lod = 11,
     _game_time = 12,
     _effect_a_scale = 13,
     _effect_b_scale = 14,
-    _physics_rotation = 15,
-    _location_random = 16,
-    _distance_from_emitter = 18,
-    _particle_scale = 19,
+    _particle_rotation = 15,
+    _location_random_seed_1 = 16,
+    _particle_rotation_dot_eye_forward = 18,
+    _particle_rotation_dot_eye_left = 19,
     _particle_states_zero = 20,
-    _particle_random_5 = 21,
-    _particle_random_6 = 22,
-    _particle_random_7 = 23,
-    _particle_random_8 = 24,
-    _system_random_3 = 25,
-    _system_random_4 = 26,
+    _particle_random_seed_5 = 21,
+    _particle_random_seed_6 = 22,
+    _particle_random_seed_7 = 23,
+    _particle_random_seed_8 = 24,
+    _system_random_seed_3 = 25,
+    _system_random_seed_4 = 26,
 
     k_total_particle_states = 27
 };
 
 const unsigned long k_particle_states_mask = 0x1ee84f1;
 const unsigned long k_system_states_mask = 0x6006302;
-const unsigned long k_location_states_mask = (1 << _location_lod) | (1 << _location_random);
+const unsigned long k_location_states_mask = (1 << _location_lod) | (1 << _location_random_seed_1);
 
 class c_particle_state_list {
   real m_state_values[k_total_particle_states];

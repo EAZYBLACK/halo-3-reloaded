@@ -155,7 +155,7 @@ e_motor_program biped_airborne_move(long biped_index, c_motor_request *new_progr
         real_vector3d camera_velocity;
         biped_get_velocity_from_root_movement(biped_index, &velocity, &camera_velocity);
         new_program_motor_request->setup_land(_action_none, 0, 0, landing_velocity);
-        result = _motor_program_ground;
+        result = _motor_program_biped_ground;
     }
     else if (!biped_airborne_game_is_predicted())
         biped_falling_damage(biped_index);

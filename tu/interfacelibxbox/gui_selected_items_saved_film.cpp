@@ -104,7 +104,7 @@ struct s_saved_film_scratch { s_saved_game_item_enumeration_data item; char trai
 c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item(const s_saved_game_item_metadata *metadata,
     const char *author_name, unsigned __int64 creation_date, unsigned __int64 file_size,
     e_gui_selected_item_location, long controller_index, const s_file_reference *file_reference, bool corrupt) :
-    c_gui_simple_selected_item(_gui_selected_item_screenshot, metadata, _gui_stored_item_location_saved_game_file, corrupt, false)
+    c_gui_simple_selected_item(_gui_selection_type_screenshot, metadata, _gui_stored_item_location_saved_game_file, corrupt, false)
 {
     m_controller_index = controller_index;
     memset(&m_file_reference, 0, sizeof(m_file_reference));
@@ -116,8 +116,8 @@ c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item(const
 }
 
 c_gui_saved_film_selected_item::c_gui_saved_film_selected_item() :
-    c_gui_simple_selected_item(_gui_selected_item_none, L"", L"",
-        c_gui_selected_item::_special_item_type_none, _gui_selected_item_location_none, 0, 0)
+    c_gui_simple_selected_item(_gui_selection_type_none, L"", L"",
+        c_gui_selected_item::_special_item_type_none, _gui_stored_item_location_none, 0, 0)
 {
     controller_index = -1;
     memset(&file_reference, 0, sizeof(file_reference));
@@ -127,8 +127,8 @@ c_gui_saved_film_selected_item::c_gui_saved_film_selected_item() :
 
 // @address 0x232750 ??0c_gui_saved_screenshot_selected_item@@QAA@XZ
 c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item() :
-    c_gui_simple_selected_item(_gui_selected_item_none, L"", L"",
-        c_gui_selected_item::_special_item_type_none, _gui_selected_item_location_none, 0, 0)
+    c_gui_simple_selected_item(_gui_selection_type_none, L"", L"",
+        c_gui_selected_item::_special_item_type_none, _gui_stored_item_location_none, 0, 0)
 {
     m_controller_index = -1;
     memset(&m_file_reference, 0, sizeof(m_file_reference));
@@ -139,7 +139,7 @@ c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item() :
 c_gui_saved_film_selected_item::c_gui_saved_film_selected_item(const s_saved_game_item_metadata *metadata,
     e_saved_film_category category, e_gui_selected_item_location location, long controller,
     const s_file_reference *reference, long, bool corrupt, bool is_new) :
-    c_gui_simple_selected_item(_gui_selected_item_film, metadata, location, corrupt, is_new)
+    c_gui_simple_selected_item(_gui_selection_type_film, metadata, location, corrupt, is_new)
 {
     controller_index = controller;
     memset(&file_reference, 0, sizeof(file_reference));
@@ -208,13 +208,13 @@ bool c_gui_saved_film_category_datasource::initialize(long datasource_name)
   }
   internal_beta = get_alpha_is_internal_beta();
   if (internal_beta == '\0') {
-    ds->add_category(_string_id_film_clip, _string_id_film_clip_description, _saved_film_category_film_clip, 2);
-    ds->add_category(_string_id_campaign_film, _string_id_campaign_film_description, _saved_film_category_campaign_film, 2);
+    ds->add_category(_string_id_film_clip, _string_id_film_clip_description, _saved_film_category_film_clips, 2);
+    ds->add_category(_string_id_campaign_film, _string_id_campaign_film_description, _saved_film_category_campaign, 2);
   }
-  ds->add_category(_string_id_multiplayer_film, _string_id_multiplayer_film_description, _saved_film_category_multiplayer_film, 2);
+  ds->add_category(_string_id_multiplayer_film, _string_id_multiplayer_film_description, _saved_film_category_multiplayer, 2);
   internal_beta = get_alpha_is_internal_beta();
   if (internal_beta == '\0') {
-    ds->add_category(_string_id_editor_film, _string_id_editor_film_description, _saved_film_category_editor_film, 2);
+    ds->add_category(_string_id_editor_film, _string_id_editor_film_description, _saved_film_category_editor, 2);
   }
   return 1;
 }

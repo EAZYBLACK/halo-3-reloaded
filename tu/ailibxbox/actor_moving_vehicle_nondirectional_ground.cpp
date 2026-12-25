@@ -83,7 +83,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     actor_path *path = &actor->path;
     bool desired_flag14 = false;
     bool desired_flag13 = true;
-    e_movement_result result = _movement_result_none;
+    e_movement_result result = _movement_ongoing;
     actor->flags = flags;
     if (iteration_index == 0)
     {

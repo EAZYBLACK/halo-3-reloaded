@@ -5,7 +5,7 @@
 #include "cseries/cseries_wrapped.h"
 #include "networking/replication/replication_scheduler_client.h"
 #include "networking/replication/replication_entity_view_state_types.h"
-enum e_replication_entity_view_data_entity_flags { _creation_sent_bit = 0 };
+enum e_replication_entity_view_data_entity_flags { _replication_entity_view_data_entity_creation_sent_flag = 0 };
 struct s_replication_entity_view_data
 {
     c_flags<e_replication_entity_view_data_entity_flags, short, 1> flags;
@@ -13,7 +13,7 @@ struct s_replication_entity_view_data
     long entity_index;
     unsigned long update_mask;
     long update_timestamp;
-    __forceinline bool creation_sent() const { return flags.test(_creation_sent_bit); }
+    __forceinline bool creation_sent() const { return flags.test(_replication_entity_view_data_entity_creation_sent_flag); }
 };
 struct s_replication_entity_manager_view_statistics
 {

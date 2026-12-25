@@ -341,7 +341,7 @@ extern "C" void update_objects_before_teleporters()
         long object_index = objects.get_index();
         s_multiplayer_object_properties *properties = teleporter_try_multiplayer_inline(object_index);
         if (properties)
-            properties->flags.set(_multiplayer_object_in_teleporter, false);
+            properties->flags.set(_object_standing_in_teleporter_bit, false);
     }
 }
 // @address 0x2adfb0 update_objects_after_teleporters
@@ -353,7 +353,7 @@ extern "C" void update_objects_after_teleporters()
         long object_index = objects.get_index();
         s_multiplayer_object_properties *properties = teleporter_try_multiplayer_inline(object_index);
         if (properties && !(_rotl(properties->flags, 23) & 1))
-            properties->flags.set(_multiplayer_object_teleported, false);
+            properties->flags.set(_object_standing_in_teleporter_teleported_bit, false);
     }
 }
 
@@ -369,9 +369,9 @@ extern "C" void teleporter_area_update(c_teleporter_area *area)
             skip_teleporter_updates = true;
         if (!skip_teleporter_updates) {
             const c_flags_no_init<e_teleporter_passability, unsigned char, 5> passability = area->get_multiplayer_properties()->teleporter_passability;
-            if (passability.test(_multiplayer_object_boundary_passability_light_land_vehicles) ||
-            passability.test(_multiplayer_object_boundary_passability_heavy_land_vehicles) ||
-            passability.test(_multiplayer_object_boundary_passability_flying_vehicles))
+            if (passability.test(_teleporter_allow_light_land_vehicles_bit) ||
+            passability.test(_teleporter_allow_heavy_land_vehicles_bit) ||
+            passability.test(_teleporter_allow_flying_vehicles_bit))
                 area->update_vehicles();
             if (area->can_teleport_projectiles())
                 area->update_projectiles();
@@ -486,7 +486,7 @@ void c_teleporter_area::update_projectiles()
             object_get_origin(object_index, &origin);
             if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)this))
                 continue;
-            multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
+            multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
             cant_send = 1;
             if (!(_rotl(multiplayer->flags, 22) & 1))
             {
@@ -524,7 +524,7 @@ void c_teleporter_area::update_vehicles()
             object_get_origin(object_index, &origin);
             if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)this))
                 continue;
-            multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
+            multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
             cant_send = 1;
             if (!(_rotl(multiplayer->flags, 22) & 1))
             {
@@ -779,8 +779,8 @@ void teleporter_flag_object_as_having_teleported_recursive(long parent_object_in
     unit_datum *object = teleporter_get_object_datum(parent_object_index);
     if (multiplayer)
     {
-        multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
-        multiplayer->flags.set(_multiplayer_object_teleported, true);
+        multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
+        multiplayer->flags.set(_object_standing_in_teleporter_teleported_bit, true);
     }
     if ((1 << object->object.identifier.m_type) & 4099)
     {

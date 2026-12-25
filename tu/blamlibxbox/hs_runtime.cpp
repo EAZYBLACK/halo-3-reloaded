@@ -522,9 +522,9 @@ extern "C" long *hs_destination(hs_thread *thread, hs_destination_pointer destin
     {
     case _hs_destination_none:
         return 0;
-    case _hs_destination_thread_stack:
+    case _hs_destination_stack:
         return (long *)(thread->stack_data + destination.stack_offset);
-    case _hs_destination_global:
+    case _hs_destination_runtime_global:
         return &hs_runtime_global_get(destination.stack_offset)->value.long_value;
     case _hs_destination_thread_result:
         return &thread->result;
@@ -544,7 +544,7 @@ static const short k_hs_object_cast_type_masks[10] =
 
 // @address 0x347c8 hs_type_sizes
 #if !defined(_XBOX) || defined(__clang__)
-const short hs_type_sizes[k_hs_type_count] =
+const short hs_type_sizes[NUMBER_OF_HS_NODE_TYPES] =
 {
     0, 0, 0, 0, 0, 1, 4, 2, 4, 4, 2, 4, 4, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 4, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 2, 2,
@@ -671,10 +671,10 @@ void hs_evaluate_inequality(short function_index, long thread_index, bool initia
             float a = arguments[0].real_value;
             float b = arguments[1].real_value;
             switch (function_index) {
-            case _hs_function_greater: result = a > b; break;
-            case _hs_function_less: result = a < b; break;
-            case _hs_function_greater_or_equal: result = a >= b; break;
-            case _hs_function_less_or_equal: result = a <= b; break;
+            case _hs_function_gt: result = a > b; break;
+            case _hs_function_lt: result = a < b; break;
+            case _hs_function_gte: result = a >= b; break;
+            case _hs_function_lte: result = a <= b; break;
             default: result = false; break;
             }
             break;
@@ -683,10 +683,10 @@ void hs_evaluate_inequality(short function_index, long thread_index, bool initia
             float a = (float)arguments[0].long_value;
             float b = (float)arguments[1].long_value;
             switch (function_index) {
-            case _hs_function_greater: result = a > b; break;
-            case _hs_function_less: result = a < b; break;
-            case _hs_function_greater_or_equal: result = a >= b; break;
-            case _hs_function_less_or_equal: result = a <= b; break;
+            case _hs_function_gt: result = a > b; break;
+            case _hs_function_lt: result = a < b; break;
+            case _hs_function_gte: result = a >= b; break;
+            case _hs_function_lte: result = a <= b; break;
             default: result = false; break;
             }
             break;
@@ -695,10 +695,10 @@ void hs_evaluate_inequality(short function_index, long thread_index, bool initia
             float a = (float)(short)arguments[0].short_value;
             float b = (float)(short)arguments[1].short_value;
             switch (function_index) {
-            case _hs_function_greater: result = a > b; break;
-            case _hs_function_less: result = a < b; break;
-            case _hs_function_greater_or_equal: result = a >= b; break;
-            case _hs_function_less_or_equal: result = a <= b; break;
+            case _hs_function_gt: result = a > b; break;
+            case _hs_function_lt: result = a < b; break;
+            case _hs_function_gte: result = a >= b; break;
+            case _hs_function_lte: result = a <= b; break;
             default: result = false; break;
             }
             break;
@@ -966,9 +966,9 @@ void hs_evaluate_arithmetic(short function_index, long thread_index, bool initia
                 *result = argument_value;
             else {
                 switch (function_index) {
-                case _hs_function_add: *result = *result + argument_value; break;
-                case _hs_function_subtract: *result = *result - argument_value; break;
-                case _hs_function_multiply: *result = *result * argument_value; break;
+                case _hs_function_plus: *result = *result + argument_value; break;
+                case _hs_function_minus: *result = *result - argument_value; break;
+                case _hs_function_times: *result = *result * argument_value; break;
                 case _hs_function_divide: *result = *result / argument_value; break;
                 case _hs_function_min: *result = *result > argument_value ? argument_value : *result; break;
                 case _hs_function_max: *result = *result > argument_value ? *result : argument_value; break;
@@ -1136,7 +1136,7 @@ void hs_inspect_enum(short type, long value, char *buffer, long buffer_size)
 {
     hs_value argument;
     argument.long_value = value;
-    strncpy(buffer, hs_enum_table[type - _hs_type_enum_first].identifiers[(short)argument.short_value], buffer_size);
+    strncpy(buffer, hs_enum_table[type - FIRST_HS_ENUM_TYPE].identifiers[(short)argument.short_value], buffer_size);
     buffer[buffer_size - 1] = 0;
 }
 
@@ -1562,7 +1562,7 @@ long hs_data_to_void(long)
 extern "C" void hs_typecasting_table_initialize()
 {
     long type;
-    for (type = _hs_type_void + 1; type < k_hs_type_count; type++)
+    for (type = _hs_type_void + 1; type < NUMBER_OF_HS_NODE_TYPES; type++)
         g_typecasting_procedures[_hs_type_void][type] = hs_data_to_void;
     g_typecasting_procedures[_hs_type_boolean][_hs_type_real] = hs_long_to_boolean;
     g_typecasting_procedures[_hs_type_boolean][_hs_type_short_integer] = hs_short_to_boolean;
@@ -1570,7 +1570,7 @@ extern "C" void hs_typecasting_table_initialize()
     g_typecasting_procedures[_hs_type_boolean][_hs_type_string] = hs_string_to_boolean;
     g_typecasting_procedures[_hs_type_real][_hs_type_short_integer] = hs_short_to_real;
     g_typecasting_procedures[_hs_type_real][_hs_type_long_integer] = hs_long_to_real;
-    for (type = _hs_type_enum_first; type <= _hs_type_enum_last; type++)
+    for (type = FIRST_HS_ENUM_TYPE; type <= LAST_HS_ENUM_TYPE; type++)
         g_typecasting_procedures[_hs_type_real][type] = hs_enum_to_real;
     g_typecasting_procedures[_hs_type_short_integer][_hs_type_real] = hs_real_to_short;
     g_typecasting_procedures[_hs_type_short_integer][_hs_type_long_integer] = hs_long_to_short;
@@ -1599,14 +1599,14 @@ void hs_global_reconcile_read(short global_designator)
             break;
        
         case _hs_type_short_integer:
-        case _hs_type_mp_team:
-        case _hs_type_controller:
-        case _hs_type_button_preset:
-        case _hs_type_joystick_preset:
-        case _hs_type_player_color:
-        case _hs_type_voice_output_setting:
-        case _hs_type_subtitle_setting:
-        case _hs_type_character_physics:
+        case _hs_type_enum_mp_team:
+        case _hs_type_enum_controller:
+        case _hs_type_enum_button_preset:
+        case _hs_type_enum_joystick_preset:
+        case _hs_type_enum_player_color:
+        case _hs_type_enum_voice_output_setting:
+        case _hs_type_enum_subtitle_setting:
+        case _hs_type_enum_character_physics_override:
             global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 0;
             break;
        
@@ -1632,11 +1632,11 @@ void hs_global_reconcile_read(short global_designator)
         case _hs_type_starting_profile:
         case _hs_type_conversation:
         case _hs_type_zone_set:
-        case _hs_type_enum_first:
-        case _hs_type_team:
-        case _hs_type_actor_type:
-        case _hs_type_model_state:
-        case _hs_type_event:
+        case FIRST_HS_ENUM_TYPE:
+        case _hs_type_enum_team:
+        case _hs_type_enum_actor_type:
+        case _hs_type_enum_model_state:
+        case _hs_type_enum_event:
         case _hs_type_object_name:
             global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : -1;
             break;
@@ -1646,14 +1646,14 @@ void hs_global_reconcile_read(short global_designator)
             global->value.long_value = definition->pointer ? *(long *)definition->pointer : 0;
             break;
        
-        case _hs_type_player_character_type:
+        case _hs_type_enum_player_character_type:
             global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 2;
             break;
        
         case _hs_type_unit_seat_mapping:
         case _hs_type_device_group:
         case _hs_type_ai_line:
-        case _hs_type_point_reference:
+        case _hs_type_point_ref:
         case _hs_type_style:
         case _hs_type_object_list:
         case _hs_type_folder:
@@ -1667,9 +1667,9 @@ void hs_global_reconcile_read(short global_designator)
         case _hs_type_object_definition:
         case _hs_type_bitmap:
         case _hs_type_shader:
-        case _hs_type_render_model:
-        case _hs_type_structure_definition:
-        case _hs_type_lightmap_definition:
+        case _hs_type_render_model_definition:
+        case _hs_type_structure_bsp_definition:
+        case _hs_type_structure_lightmap_definition:
         case _hs_type_cinematic_definition:
         case _hs_type_cinematic_scene_definition:
         case _hs_type_bink_definition:
@@ -1692,11 +1692,11 @@ void hs_global_reconcile_read(short global_designator)
        
         case _hs_type_cinematic_lightprobe:
        
-        case _hs_type_animation_budget_reference:
+        case _hs_type_budget_reference_animation_graph:
        
-        case _hs_type_looping_sound_budget_reference:
+        case _hs_type_budget_reference_looping_sound:
        
-        case _hs_type_sound_budget_reference:
+        case _hs_type_budget_reference_sound:
             global->value.long_value = definition->pointer ? *(long *)definition->pointer : -1;
             break;
         }
@@ -1759,36 +1759,36 @@ void hs_global_reconcile_write(short global_designator)
        
         case _hs_type_zone_set:
        
-        case _hs_type_enum_first:
+        case FIRST_HS_ENUM_TYPE:
        
-        case _hs_type_team:
+        case _hs_type_enum_team:
        
-        case _hs_type_mp_team:
+        case _hs_type_enum_mp_team:
        
-        case _hs_type_controller:
+        case _hs_type_enum_controller:
        
-        case _hs_type_actor_type:
+        case _hs_type_enum_actor_type:
        
-        case _hs_type_model_state:
+        case _hs_type_enum_model_state:
        
-        case _hs_type_event:
+        case _hs_type_enum_event:
        
-        case _hs_type_enum_last:
+        case LAST_HS_ENUM_TYPE:
        
         case _hs_type_object_name:
             if (definition->pointer)
                 *(unsigned short *)definition->pointer = global->value.short_value;
             break;
        
-        case _hs_type_button_preset:
-        case _hs_type_joystick_preset:
-        case _hs_type_player_color:
-        case _hs_type_voice_output_setting:
-        case _hs_type_subtitle_setting:
+        case _hs_type_enum_button_preset:
+        case _hs_type_enum_joystick_preset:
+        case _hs_type_enum_player_color:
+        case _hs_type_enum_voice_output_setting:
+        case _hs_type_enum_subtitle_setting:
             global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 0;
             break;
        
-        case _hs_type_player_character_type:
+        case _hs_type_enum_player_character_type:
             global->value.short_value = definition->pointer ? *(unsigned short *)definition->pointer : 2;
             break;
        
@@ -1806,7 +1806,7 @@ void hs_global_reconcile_write(short global_designator)
        
         case _hs_type_ai_line:
        
-        case _hs_type_point_reference:
+        case _hs_type_point_ref:
        
         case _hs_type_style:
        
@@ -1824,9 +1824,9 @@ void hs_global_reconcile_write(short global_designator)
         case _hs_type_object_definition:
         case _hs_type_bitmap:
         case _hs_type_shader:
-        case _hs_type_render_model:
-        case _hs_type_structure_definition:
-        case _hs_type_lightmap_definition:
+        case _hs_type_render_model_definition:
+        case _hs_type_structure_bsp_definition:
+        case _hs_type_structure_lightmap_definition:
         case _hs_type_cinematic_definition:
        
         case _hs_type_cinematic_scene_definition:
@@ -1851,10 +1851,10 @@ void hs_global_reconcile_write(short global_designator)
        
         case _hs_type_cinematic_lightprobe:
        
-        case _hs_type_animation_budget_reference:
+        case _hs_type_budget_reference_animation_graph:
        
-        case _hs_type_looping_sound_budget_reference:
-        case _hs_type_sound_budget_reference:
+        case _hs_type_budget_reference_looping_sound:
+        case _hs_type_budget_reference_sound:
             if (definition->pointer)
                 *(long *)definition->pointer = global->value.long_value;
             break;
@@ -1908,7 +1908,7 @@ void hs_runtime_initialize_for_new_map()
         thread->script_index = -1;
         hs_destination_pointer destination;
         memset(&destination, 0, sizeof(destination));
-        destination.destination_type = _hs_destination_global;
+        destination.destination_type = _hs_destination_runtime_global;
         destination.stack_offset = (short)index;
         hs_runtime_main_frame_get((hs_thread *)thread)->size = 0;
         hs_evaluate(thread_index, global->initialization_expression_index, destination, 0);

@@ -110,7 +110,7 @@ void c_game_engine_vip_variant::decode(c_bitstream *packet)
 {
     initialize();
     c_game_engine_base_variant::decode(packet);
-    m_variant_flags.set(_vip_variant_single_vip, packet->read_bool("vip-single-vip"));
+    m_variant_flags.set(_vip_single_vip_bit, packet->read_bool("vip-single-vip"));
     m_variant_flags.set(_vip_variant_destination_zones_enabled, packet->read_bool("vip-destination-zones-enabled"));
     m_variant_flags.set(_vip_variant_end_round_on_vip_death, packet->read_bool("vip-end-round-on-vip-death"));
 
@@ -169,7 +169,7 @@ static __forceinline void game_engine_vip_traits_set_order(short *order, short v
 // @address 0x27bd40 ?set@c_game_engine_territories_variant@@QAAXPBUs_game_engine_territories_variant_definition@@@Z
 void c_game_engine_territories_variant::set(const s_game_engine_territories_variant_definition *definition)
 {
-    game_engine_base_variant_set((c_game_engine_base_variant *)this, (const s_game_engine_base_variant_definition *)definition, _game_engine_territories);
+    game_engine_base_variant_set((c_game_engine_base_variant *)this, (const s_game_engine_base_variant_definition *)definition, _game_engine_type_territories);
     m_miscellaneous_options.m_flags.m_storage = m_miscellaneous_options.m_flags.m_storage | 1;
     set_one_sided((definition->flags & 1) != 0);
     set_lock_after_first_capture(((definition->flags >> 1) & 1) != 0);
@@ -186,45 +186,45 @@ void c_game_engine_territories_variant::set(const s_game_engine_territories_vari
 
 static __forceinline void game_engine_vip_traits_initialize_shield_vitality(c_player_trait_shield_vitality *traits)
 {
-    traits->m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-    traits->m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-    traits->m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+    traits->m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+    traits->m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+    traits->m_vampirism_percentage_setting = _vampirism_unchanged;
+    traits->m_headshot_immunity_setting = _headshot_immunity_unchanged;
+    traits->m_shield_multiplier_setting = _shield_multiplier_unchanged;
     memset(traits->m_padding, 0, sizeof(traits->m_padding));
 }
 
 static __forceinline void game_engine_vip_traits_initialize_weapons(c_player_trait_weapons *traits)
 {
-    traits->m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
     traits->m_initial_primary_weapon_absolute_index = -2;
     traits->m_initial_secondary_weapon_absolute_index = -2;
-    traits->m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
-    traits->m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-    traits->m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-    traits->m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+    traits->m_initial_grenade_count_setting = _grenade_count_unchanged;
+    traits->m_recharging_grenades_setting = _recharging_grenades_unchanged;
+    traits->m_infinite_ammo_setting = _infinite_ammo_unchanged;
+    traits->m_weapon_pickup_setting = _weapon_pickup_unchanged;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_movement(c_player_trait_movement *traits)
 {
-    traits->m_speed_setting = _player_speed_setting_unchanged;
-    traits->m_gravity_setting = _player_gravity_setting_unchanged;
-    traits->m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+    traits->m_speed_setting = _player_speed_unchanged;
+    traits->m_gravity_setting = _player_gravity_unchanged;
+    traits->m_vehicle_usage_setting = _vehicle_use_unchanged;
     traits->m_padding = 0;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_appearance(c_player_trait_appearance *traits)
 {
-    traits->m_active_camo_setting = _active_camo_setting_unchanged;
-    traits->m_waypoint_setting = _waypoint_setting_unchanged;
-    traits->m_aura_setting = _aura_setting_unchanged;
-    traits->m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+    traits->m_active_camo_setting = _active_camo_unchanged;
+    traits->m_waypoint_setting = _waypoint_unchanged;
+    traits->m_aura_setting = _aura_unchanged;
+    traits->m_forced_change_color_setting = _forced_change_color_unchanged;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_sensors(c_player_trait_sensors *traits)
 {
-    traits->m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-    traits->m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+    traits->m_motion_tracker_setting = _motion_tracker_unchanged;
+    traits->m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_player(c_player_traits *traits)
@@ -250,7 +250,7 @@ void c_game_engine_vip_variant::initialize()
     c_game_engine_base_variant::initialize();
     game_engine_vip_traits_set_teams(&m_miscellaneous_options.m_flags.m_storage, true);
     m_variant_flags.m_storage = 0;
-    m_variant_flags.set(_vip_variant_single_vip, false);
+    m_variant_flags.set(_vip_single_vip_bit, false);
     m_variant_flags.set(_vip_variant_destination_zones_enabled, false);
     m_variant_flags.set(_vip_variant_end_round_on_vip_death, false);
     m_score_to_win_round = 15;

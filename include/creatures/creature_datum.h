@@ -20,11 +20,11 @@ struct s_creature_control_data {
 };
 
 enum e_creature_flags {
-    _creature_flag_actively_controlled = 0,  // creature_set_actively_controlled
+    _creature_actively_controlled_bit = 0,  // creature_set_actively_controlled
     _creature_action_playing_bit = 1,
     _creature_action_looping_bit = 2,
     _creature_ignore_translation_bit = 3,
-    _creature_flag_airborne = 5,             // creature ground motor program: not on the ground
+    _creature_airborne_bit = 5,             // creature ground motor program: not on the ground
     _creature_no_contact_with_ground_bit = 7
 };
 

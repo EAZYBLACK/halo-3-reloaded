@@ -1849,7 +1849,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long objec
                     const unsigned long owner_flags = (unsigned short)additional_variant_flags;
                     map_variant->m_variant_objects[desired_map_variant_index].flags.set_unsafe(map_variant->m_variant_objects[desired_map_variant_index].flags.get_unsafe() | owner_flags);
                 }
-                map_variant->m_variant_objects[desired_map_variant_index].flags.set(_variant_object_placement_occupied_slot_bit, false);
+                map_variant->m_variant_objects[desired_map_variant_index].flags.set(_map_variant_occupied_slot, false);
             }
             map_variant_register_object(object_index, desired_map_variant_index, creation_origin);
             if (object->map_variant_index != -1) {

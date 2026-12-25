@@ -3,7 +3,7 @@
 
 enum e_simulation_entity_type
 {
-    _simulation_entity_type_none = -1,
+    k_simulation_entity_type_none = -1,
     _simulation_entity_type_slayer_engine_globals = 0,
     _simulation_entity_type_ctf_engine_globals = 1,
     _simulation_entity_type_assault_engine_globals = 2,
@@ -15,7 +15,7 @@ enum e_simulation_entity_type
     _simulation_entity_type_infection_engine_globals = 8,
     _simulation_entity_type_vip_engine_globals = 9,
     _simulation_entity_type_game_engine_player = 10,
-    _simulation_entity_type_game_engine_statborg = 11,
+    _simulation_entity_type_game_statborg = 11,
     _simulation_entity_type_breakable_surface_group = 12,
     _simulation_entity_type_map_variant = 13,
     _simulation_entity_type_unit = 14,

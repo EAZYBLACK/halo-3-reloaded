@@ -3,10 +3,10 @@
 
 enum e_lens_flare_attachment_types
 {
-    _lens_flare_attachment_type_default = 0,
+    _lens_flare_attachment_type_effect = 0,
     _lens_flare_attachment_type_light = 1,
     _lens_flare_attachment_type_object = 2,
-    k_lens_flare_attachment_type_count = 3
+    k_number_of_lens_flare_attachment_types = 3
 };
 
 #endif

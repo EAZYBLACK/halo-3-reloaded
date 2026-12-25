@@ -3,10 +3,10 @@
 
 enum e_network_channel_activity
 {
-    _network_channel_activity_send_packet = 0,
-    _network_channel_activity_send_sequenced_packet = 1,
-    _network_channel_activity_send_voice_packet = 2,
-    _network_channel_activity_receive_packet = 3,
+    _network_channel_activity_send = 0,
+    _network_channel_activity_send_sequenced = 1,
+    _network_channel_activity_send_voice = 2,
+    _network_channel_activity_receive = 3,
     _network_channel_activity_receive_acknowledgement = 4,
     _network_channel_activity_receive_voice = 5
 };

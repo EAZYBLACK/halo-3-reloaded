@@ -128,7 +128,7 @@ static __forceinline bool network_messages_session_protocol_global_stats_decode(
     statistics->valid = stream->read_bool("global-stats-valid");
     if (statistics->valid)
     {
-        if (encoding_type == _player_configuration_encoding_full)
+        if (encoding_type == _player_configuration_encoding_type_full)
         {
             statistics->experience_base = stream->read_integer("global-stats-experience-base", 17);
             unsigned long experience_penalty = stream->read_integer("global-stats-experience-penalty", 18);
@@ -179,7 +179,7 @@ bool c_network_message_join_request::decode(c_bitstream *packet, long message_st
         player->is_online_enabled = packet->read_bool("joining-peer-is-online-enabled");
         player->is_user_created_content_allowed = packet->read_bool("is-user-created-content-allowed");
         player->is_friend_created_content_allowed = packet->read_bool("is-friend-created-content-allowed");
-        success = success && network_messages_session_protocol_global_stats_decode(packet, &player->player_global_statistics, _player_configuration_encoding_full);
+        success = success && network_messages_session_protocol_global_stats_decode(packet, &player->player_global_statistics, _player_configuration_encoding_type_full);
         success = success && player_configuration_client_hopper_stats_decode(packet, &player->player_hopper_statistics);
     }
     message->join_from_recruiting = packet->read_bool("join-from-recruiting");

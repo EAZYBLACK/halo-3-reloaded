@@ -55,7 +55,7 @@ extern "C" bool network_web_event_report_local_cheater(const s_network_web_event
   if(local_player_count>0) memcpy(payload.local_players,local_players,local_player_count*sizeof(s_network_web_event_local_player));
   s_network_web_event event;
   network_web_event_build(&event,0x6c636865,&payload,sizeof(payload));
-  success=network_webstats_submit_buffer(online_lsp_service_webstats,&event,sizeof(event),"application/x-halo3event",-1);
+  success=network_webstats_submit_buffer(_online_lsp_service_type_webstats,&event,sizeof(event),"application/x-halo3event",-1);
  }
  return success;
 }
@@ -75,7 +75,7 @@ extern "C" bool network_web_event_report_remote_cheater(unsigned __int64 game_in
             memcpy(payload.local_players, local_players, local_player_count * sizeof(s_network_web_event_local_player));
         s_network_web_event event;
         network_web_event_build(&event, 0x72636865, &payload, sizeof(payload));
-        success = network_webstats_submit_buffer(online_lsp_service_webstats, &event, sizeof(event), "application/x-halo3event", -1);
+        success = network_webstats_submit_buffer(_online_lsp_service_type_webstats, &event, sizeof(event), "application/x-halo3event", -1);
     }
     return success;
 }

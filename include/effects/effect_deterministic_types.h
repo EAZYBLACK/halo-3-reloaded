@@ -3,7 +3,7 @@
 
 enum e_effect_deterministic
 {
-    _effect_non_deterministic = 0,
+    _effect_not_deterministic = 0,
     _effect_deterministic = 1
 };
 

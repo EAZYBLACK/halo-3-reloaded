@@ -17,7 +17,7 @@ enum e_network_session_matchmaking_composition_flags
     _network_session_matchmaking_composition_session_of_quitters_bit,
     _network_session_matchmaking_composition_mixed_skill_bit,
     _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit,
-    k_network_session_matchmaking_composition_flag_count = 4
+    k_network_session_matchmaking_composition_flags_count = 4
 };
 
 enum e_matchmaking_session_search_query_flags
@@ -40,7 +40,7 @@ enum e_matchmaking_seeker_flags
     _matchmaking_seeker_online_search_results_being_tracked_bit,
     _matchmaking_seeker_online_search_blocked_bit,
     _matchmaking_seeker_search_failed_bit,
-    k_matchmaking_seeker_flag_count
+    k_matchmaking_seeker_search_flags_count
 };
 
 struct s_matchmaking_session_search_query
@@ -100,7 +100,7 @@ struct s_suitable_matchmaking_session;
 class c_matchmaking_seeker
 {
 public:
-    c_flags<e_matchmaking_seeker_flags, unsigned char, k_matchmaking_seeker_flag_count> m_flags;
+    c_flags<e_matchmaking_seeker_flags, unsigned char, k_matchmaking_seeker_search_flags_count> m_flags;
     long m_current_session_search_index;
     long m_search_stage;
     long m_search_stage_round;

@@ -360,7 +360,7 @@ e_network_read_result c_simulation_entity_database::read_update_from_packet(long
           simulation_entity_database_set_block(&blocks[*block_count], entity->state_data_size, 15, state_data);
           simulation_entity_database_set_block(&blocks[*block_count + 1], 4, 11, queue_element);
           *block_count = *block_count + 2;
-          return _network_read_result_success;
+          return _network_read_result_ok;
         }
       } else {
         result = _network_read_result_corrupt;
@@ -446,7 +446,7 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
             state_data = 0;
             gamestate_index = 0;
             queue_element = 0;
-            result = _network_read_result_success;
+            result = _network_read_result_ok;
         } else {
           result = _network_read_result_corrupt;
         }

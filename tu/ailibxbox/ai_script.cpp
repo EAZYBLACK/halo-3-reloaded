@@ -1048,7 +1048,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int ai_index_objective
                 pureform->morph.pending_form_propagate = false;
                 pureform->morph.default_form = 2;
             }
-            actor_morph_impl(iterator.actor_index, _pureform_stalker, false, true);
+            actor_morph_impl(iterator.actor_index, _pureform_stealth, false, true);
         } else if (type == 9) {
             actor_flood_eject_parasite(iterator.actor_index);
             actor_kill(iterator.actor_index, false, true);
@@ -1060,7 +1060,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int ai_index_objective
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
         actor_datum *view = actor;
         if (view->type == 10) {
-            stimulus_register(iterator.actor_index, _behavior_stimulus_flood_disperse, thirty_ticks, 7);
+            stimulus_register(iterator.actor_index, _stimulus_flood_disperse, thirty_ticks, 7);
             script_swarm_iterator creatures;
             script_swarm_new(view->swarm_index, &creatures);
             unit_datum *creature;
@@ -1746,7 +1746,7 @@ void ai_vehicle_enter_internal(long ai_index, long vehicle_index, long hs_unit_s
         ai_index_actor_iterator iterator;
         long actor_indices[k_max_squad_seats];
         unit_seat_source seats[64];
-        short seat_count = (short)hs_get_unit_seats(parent, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupancy_empty, seats, 64);
+        short seat_count = (short)hs_get_unit_seats(parent, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_empty, seats, 64);
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = (actor_datum *)ai_index_actor_iterator_next(&iterator)) != 0) {
@@ -2020,7 +2020,7 @@ bool ai_vehicle_reserve_seat(long vehicle_index,long hs_unit_seat_designator,boo
  bool result=false;
  if(vehicle_index!=-1) {
   unit_seat_source sources[64];
-  short count=(short)hs_get_unit_seats(vehicle_index,hs_unit_seat_designator,_vehicle_seat_desire_any,_unit_seat_occupancy_any,sources,64);
+  short count=(short)hs_get_unit_seats(vehicle_index,hs_unit_seat_designator,_vehicle_seat_desire_any,_unit_seat_dont_care,sources,64);
   if(count>0) {
    for(short i=0;i<count;i++) {
     unit_seat_source *source=&sources[i];

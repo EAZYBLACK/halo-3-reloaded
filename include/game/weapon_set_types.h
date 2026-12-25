@@ -4,7 +4,7 @@
 #include "cseries/cseries_types.h"
 #include "tag_files/tag_types.h"
 
-enum e_weapon_set { _weapon_set_primary, _weapon_set_secondary, k_weapon_set_count };
+enum e_weapon_set { _unit_weapon_set_primary, _unit_weapon_set_secondary, k_unit_weapon_set_count };
 
 enum e_multiplayer_weapon_selection_name
 {

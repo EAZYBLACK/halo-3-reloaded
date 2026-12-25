@@ -420,13 +420,13 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::enter(c_life_cycle_stat
     c_network_session *group = (c_network_session *)owner->m_group_session;
     if (group->is_host())
     {
-        m_flags.set(_matchmaking_prepare_map_started_bit, true);
+        m_flags.set(_matchmaking_prepare_map_initiated_as_host_bit, true);
         m_flags.set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
     }
     ::network_group_session_set_disable_host_election(3);
     if (g_network_join_data.join_queue_mode != 4)
         network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }
 
 
@@ -478,12 +478,12 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_dow
             progress->current_game_map_index = next_game_index;
             flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
         }
-        flag_set(_matchmaking_prepare_map_downloading_bit, false);
+        flag_set(_matchmaking_prepare_map_downloading_files_bit, false);
     }
     else if (complete)
     {
         m_loading_start_time = prepare_map_network_time_get();
-        flag_set(_matchmaking_prepare_map_downloading_bit, false);
+        flag_set(_matchmaking_prepare_map_downloading_files_bit, false);
     }
 }
 
@@ -658,7 +658,7 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
         handler->flag_set(_matchmaking_prepare_map_game_variant_ready_bit, false);
         handler->flag_set(_matchmaking_prepare_map_map_variant_ready_bit, false);
         handler->flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, false);
-        handler->flag_set(_matchmaking_prepare_map_downloading_bit, true);
+        handler->flag_set(_matchmaking_prepare_map_downloading_files_bit, true);
     }
     else
     {
@@ -707,13 +707,13 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update()
     {
         // match: 0x402110: pointer __restrict qualifier prevents alias reload
         t_flags *__restrict flags = &m_flags;
-        if (!prepare_map_flag_test(flags->m_storage, _matchmaking_prepare_map_downloading_bit) &&
+        if (!prepare_map_flag_test(flags->m_storage, _matchmaking_prepare_map_downloading_files_bit) &&
             !prepare_map_flag_test(flags->m_storage, _matchmaking_prepare_map_request_next_game_and_map_bit) &&
             group->is_host() && group->get_session_membership()->all_peers_established())
         {
-            if (!prepare_map_flag_test(flags->m_storage, _matchmaking_prepare_map_started_bit))
+            if (!prepare_map_flag_test(flags->m_storage, _matchmaking_prepare_map_initiated_as_host_bit))
             {
-                m_flags.set(_matchmaking_prepare_map_started_bit, true);
+                m_flags.set(_matchmaking_prepare_map_initiated_as_host_bit, true);
                 m_countdown_start_time = prepare_map_network_time_get();
             }
             switch (progress.state)
@@ -737,7 +737,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update()
         }
         if (flag_test(_matchmaking_prepare_map_request_next_game_and_map_bit))
             request_next_game_and_map(this, progress.current_game_map_index);
-        if (flag_test(_matchmaking_prepare_map_downloading_bit))
+        if (flag_test(_matchmaking_prepare_map_downloading_files_bit))
             update_game_and_map_download(&progress);
         prepare_map_update_progress(this, &progress);
     }

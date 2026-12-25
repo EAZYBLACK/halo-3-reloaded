@@ -721,7 +721,7 @@ bool chud_apply_render_data(s_chud_render_data *render_data, bool fancy)
     if (render_data->pixel_shader_tag_index != NONE && render_data->vertex_shader_tag_index != NONE)
     {
         c_rasterizer::set_vertex_shader(static_cast<const c_rasterizer_vertex_shader *>(tag_get('vtsh', render_data->vertex_shader_tag_index)),
-            fancy ? _vertex_type_chud_fancy : _vertex_type_chud_simple, _transfer_vector_vertex_none, _entry_point_default);
+            fancy ? _vertex_type_chud_fancy : _vertex_type_chud_simple, _transfer_vertex_none, _entry_point_default);
         c_rasterizer::set_pixel_shader(
         static_cast<const c_rasterizer_pixel_shader *>(tag_get('pixl', render_data->pixel_shader_tag_index)),
         _entry_point_default);
@@ -1530,7 +1530,7 @@ static __forceinline long chud_draw_font_to_font_id(short font)
     case _chud_widget_text_font_body_text: result = _body_text_font; break;
     case _chud_widget_text_font_title: result = _title_font; break;
     case _chud_widget_text_font_super_large: result = _super_large_font; break;
-    case _chud_widget_text_font_large_body_text: result = _large_body_font; break;
+    case _chud_widget_text_font_large_body_text: result = _large_body_text_font; break;
     case _chud_widget_text_font_english_body_text: result = _english_body_text_font; break;
     case _chud_widget_text_font_hud_number: result = _hud_number_font; break;
     case _chud_widget_text_font_subtitle: result = _subtitle_font; break;
@@ -1920,7 +1920,7 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
     real_matrix4x3 matrix;
     chud_geometry_build_transform(widget_geometry, &matrix);
     matrix4x3_multiply(anchor_basis, &matrix, &matrix);
-    D3DVertexDeclaration *declaration = rasterizer_get_vertex_declaration(_vertex_type_chud_simple, _transfer_vector_vertex_none, _entry_point_default);
+    D3DVertexDeclaration *declaration = rasterizer_get_vertex_declaration(_vertex_type_chud_simple, _transfer_vertex_none, _entry_point_default);
     D3DDevice_SetVertexDeclaration(g_rasterizer_device, declaration);
     D3DDevice *device = g_rasterizer_device;
     real_vector4d texture_constant;
@@ -2007,7 +2007,7 @@ void c_chud_motion_sensor::draw()
     s_chud_render_data render;
     chud_build_custom_render_data(&render, 8);
     D3DDevice_SetVertexDeclaration(
-        g_rasterizer_device, rasterizer_get_vertex_declaration(_vertex_type_chud_fancy, _transfer_vector_vertex_none, _entry_point_default));
+        g_rasterizer_device, rasterizer_get_vertex_declaration(_vertex_type_chud_fancy, _transfer_vertex_none, _entry_point_default));
     if (chud_apply_render_data(&render, true))
     {
         D3DDevice *device = g_rasterizer_device;
@@ -2501,7 +2501,7 @@ extern "C" bool chud_user_zoomed_with_binoculars(long user_index); // chud.cpp
 static __forceinline float chud_anchor_direction_error(s_observer_globals *observer, long user_index, long anchor)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (anchor == _chud_draw_anchor_crosshair && port_config_centered_crosshair() &&
+    if (anchor == _chud_widget_anchor_crosshair && port_config_centered_crosshair() &&
         chud_user_zoomed_with_binoculars(user_index))
         return (float)tan(0.5f * observer->observers[user_index].result.vertical_field_of_view) *
             global_game_globals->player_control[0].crosshair_location.y;
@@ -2527,41 +2527,41 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
     real_matrix4x3 widget_transform;
     switch (anchor_type)
     {
-    case _chud_draw_anchor_top_left:
+    case _chud_widget_anchor_top_left:
         anchor_point.x = 0.0f;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_grenade_human:
-    case _chud_draw_anchor_grenade_plasma:
-    case _chud_draw_anchor_grenade_brute:
-    case _chud_draw_anchor_grenade_fire:
+    case _chud_widget_anchor_grenade_human:
+    case _chud_widget_anchor_grenade_plasma:
+    case _chud_widget_anchor_grenade_brute:
+    case _chud_widget_anchor_grenade_fire:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index];
-        long index = anchor_type - _chud_draw_anchor_grenade_human;
-        if (user->m_shared_data.firebomb_before_spike != 0 && anchor_type == _chud_draw_anchor_grenade_fire)
+        long index = anchor_type - _chud_widget_anchor_grenade_human;
+        if (user->m_shared_data.firebomb_before_spike != 0 && anchor_type == _chud_widget_anchor_grenade_fire)
             index -= 1;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         anchor_point.x = row->grenade_anchor_offset * (float)index;
         break;
     }
-    case _chud_draw_anchor_top_right:
+    case _chud_widget_anchor_top_right:
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_bottom_right:
+    case _chud_widget_anchor_bottom_right:
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_bottom_left:
+    case _chud_widget_anchor_bottom_left:
         anchor_point.x = 0.0f;
         anchor_point.y = g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_tracked_object:
+    case _chud_widget_anchor_weapon_target:
     {
         s_chud_shared_persistent_user_data *update = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index].m_shared_data;
         if (update->lockable_target_available != 0 && chud_compute_anchor_basis_from_tracker(&update->lockable_target_tracker, basis, true))
@@ -2570,8 +2570,8 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
             break;
         }
     }
-    case _chud_draw_anchor_crosshair:
-    case _chud_draw_anchor_reticle:
+    case _chud_widget_anchor_crosshair:
+    case _chud_widget_anchor_directional_damage:
     {
         s_observer_globals *observer = g_observer_globals;
         rectangle2d *bounds = &camera->window_pixel_bounds;
@@ -2609,22 +2609,22 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         anchor_point.z = 0.0f;
         break;
     }
-    case _chud_draw_anchor_top_center:
+    case _chud_widget_anchor_top_center:
         anchor_point.x = g_chud_draw_globals.virtual_width * 0.5f;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_curvature_origin:
+    case _chud_widget_anchor_top_center_savedfilm:
         anchor_point.x = g_chud_draw_globals.saved_film_bar_position.i;
         anchor_point.y = g_chud_draw_globals.saved_film_bar_position.j;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_bottom_center:
+    case _chud_widget_anchor_bottom_center:
         anchor_point.x = g_chud_draw_globals.virtual_width * 0.5f;
         anchor_point.y = g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_parent:
+    case _chud_widget_anchor_parent:
     {
         anchor_point.x = 0.0f;
         anchor_point.y = 0.0f;
@@ -2633,12 +2633,12 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
             use_widget_transform = 1;
         break;
     }
-    case _chud_draw_anchor_center:
+    case _chud_widget_anchor_center:
         anchor_point.x = g_chud_draw_globals.virtual_width * 0.5f;
         anchor_point.y = g_chud_draw_globals.virtual_height * 0.5f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_backpack_weapon:
+    case _chud_widget_anchor_backpack_weapon:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index];
         anchor_point.x = user->m_shared_data.backpack_horizontal_offset;
@@ -2646,7 +2646,7 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         anchor_point.z = 0.0f;
         break;
     }
-    case _chud_draw_anchor_equipment:
+    case _chud_widget_anchor_equipment:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index];
         anchor_point.x = 0.0f;
@@ -2654,58 +2654,58 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         anchor_point.z = 0.0f;
         break;
     }
-    case _chud_draw_anchor_scoreboard_friendly:
-    case _chud_draw_anchor_scoreboard_friendly_score_offset:
+    case _chud_widget_anchor_scoreboard_friendly:
+    case _chud_widget_anchor_scoreboard_friendly_score_offset:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index];
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.virtual_height - user->m_shared_data.scoreboard_player_leading_fraction * row->scoreboard_spacing;
         anchor_point.z = 0.0f;
-        if (anchor_type == _chud_draw_anchor_scoreboard_friendly_score_offset)
+        if (anchor_type == _chud_widget_anchor_scoreboard_friendly_score_offset)
             anchor_point.x = g_chud_draw_globals.virtual_width - (float)user->m_shared_data.scoreboard_scores_max_width;
         break;
     }
-    case _chud_draw_anchor_scoreboard_enemy:
-    case _chud_draw_anchor_scoreboard_enemy_score_offset:
+    case _chud_widget_anchor_scoreboard_enemy:
+    case _chud_widget_anchor_scoreboard_enemy_score_offset:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw_widget_data->user_index];
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.virtual_height - (1.0f - user->m_shared_data.scoreboard_player_leading_fraction) * row->scoreboard_spacing;
         anchor_point.z = 0.0f;
-        if (anchor_type == _chud_draw_anchor_scoreboard_enemy_score_offset)
+        if (anchor_type == _chud_widget_anchor_scoreboard_enemy_score_offset)
             anchor_point.x = g_chud_draw_globals.virtual_width - (float)user->m_shared_data.scoreboard_scores_max_width;
         break;
     }
-    case _chud_draw_anchor_messaging:
+    case _chud_widget_anchor_messages:
         anchor_point.x = 0.0f;
         anchor_point.y = g_chud_draw_globals.current_curvature_info->message_anchor_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_state_message_right:
+    case _chud_widget_anchor_state_message_right:
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.current_curvature_info->state_message_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_state_message_left:
+    case _chud_widget_anchor_state_message_left:
         anchor_point.x = 0.0f;
         anchor_point.y = g_chud_draw_globals.current_curvature_info->state_message_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_message_bottom_state:
+    case _chud_widget_anchor_state_message_bottom_state:
         anchor_point.x = (float)(g_chud_draw_globals.virtual_width * 0.5);
         anchor_point.y = g_chud_draw_globals.current_curvature_info->bottom_state_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_message_bottom_primary:
+    case _chud_widget_anchor_state_message_bottom_primary:
         anchor_point.x = (float)(g_chud_draw_globals.virtual_width * 0.5);
         anchor_point.y = g_chud_draw_globals.current_curvature_info->bottom_primary_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_medal:
-    case _chud_draw_anchor_medal_slot_one:
-    case _chud_draw_anchor_medal_slot_two:
-    case _chud_draw_anchor_medal_slot_three:
-    case _chud_draw_anchor_medal_slot_four:
+    case _chud_widget_anchor_metagame_bar:
+    case _chud_widget_anchor_metagame_p1:
+    case _chud_widget_anchor_metagame_p2:
+    case _chud_widget_anchor_metagame_p3:
+    case _chud_widget_anchor_metagame_p4:
     {
         float base_offset = chud_globals->metagame_sb_primary_height;
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[g_chud_draw_globals.user_index];
@@ -2717,11 +2717,11 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         float offset = 0.0f;
         switch (anchor_type)
         {
-        case _chud_draw_anchor_medal: offset = scaled + base_offset; break;
-        case _chud_draw_anchor_medal_slot_one: offset = scaled; break;
-        case _chud_draw_anchor_medal_slot_two: offset = scaled - (double)spacing; break;
-        case _chud_draw_anchor_medal_slot_three: offset = scaled - spacing * 2.0; break;
-        case _chud_draw_anchor_medal_slot_four: offset = scaled - spacing * 3.0; break;
+        case _chud_widget_anchor_metagame_bar: offset = scaled + base_offset; break;
+        case _chud_widget_anchor_metagame_p1: offset = scaled; break;
+        case _chud_widget_anchor_metagame_p2: offset = scaled - (double)spacing; break;
+        case _chud_widget_anchor_metagame_p3: offset = scaled - spacing * 2.0; break;
+        case _chud_widget_anchor_metagame_p4: offset = scaled - spacing * 3.0; break;
         }
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.z = 0.0f;
@@ -3091,7 +3091,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     D3DDevice_SetStreamSource(c_rasterizer::get_device(), 0, loading_screen->buffers[1], 0, 20, 1);
     D3DDevice_SetRenderState_PointSpriteEnable(c_rasterizer::get_device(), 1);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 0, loading_screen->textures[3], 0x80000000);
-    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
         c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     for (long segment = 0; segment < 32; ++segment)
@@ -3131,18 +3131,18 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     chud_draw_set_shaders(2);
     D3DDevice_SetStreamSource(c_rasterizer::get_device(), 0, loading_screen->buffers[0], 0, 8, 1);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 0, loading_screen->textures[0], 0x80000000);
-    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 1, loading_screen->textures[1], 0x40000000);
-    c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_point);
+    c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
     c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_border,
         c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_border);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 2, loading_screen->textures[2], 0x20000000);
-    c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_mode_bilinear);
+    c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::set_sampler_address_mode(2, c_rasterizer::_sampler_address_clamp,
         c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 3, loading_screen->detail_texture, 0x10000000);
-    c_rasterizer::set_sampler_filter_mode(3, c_rasterizer::_sampler_filter_mode_point);
+    c_rasterizer::set_sampler_filter_mode(3, c_rasterizer::_sampler_filter_point);
     c_rasterizer::set_sampler_address_mode(3, c_rasterizer::_sampler_address_border,
         c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_border);
     float scroll = 4.94686f;
@@ -3194,7 +3194,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)17, 0, 0, 0, 0);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)1);
     c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)17);
-    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
         c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 1, 0, 0x40000000);
@@ -3206,7 +3206,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     chud_draw_loading_blend(0);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_NONE);
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(),
-        rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+        rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
     rasterizer_vertex_screen quad[4];
     quad[0].x = -1.0f; quad[0].y = -1.0f;
     quad[1].x = 1.0f; quad[1].y = -1.0f;
@@ -3225,7 +3225,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)67);
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         D3DDevice_SetTexture(c_rasterizer::get_device(), 1, 0, 0x40000000);
@@ -3500,41 +3500,41 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
     real_matrix4x3 widget_transform;
     switch (anchor)
     {
-    case _chud_draw_anchor_top_left:
+    case _chud_widget_anchor_top_left:
         anchor_point.x = 0.0f;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_grenade_human:
-    case _chud_draw_anchor_grenade_plasma:
-    case _chud_draw_anchor_grenade_brute:
-    case _chud_draw_anchor_grenade_fire:
+    case _chud_widget_anchor_grenade_human:
+    case _chud_widget_anchor_grenade_plasma:
+    case _chud_widget_anchor_grenade_brute:
+    case _chud_widget_anchor_grenade_fire:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw->user_index];
-        long index = anchor - _chud_draw_anchor_grenade_human;
-        if (user->m_shared_data.firebomb_before_spike != 0 && anchor == _chud_draw_anchor_grenade_fire)
+        long index = anchor - _chud_widget_anchor_grenade_human;
+        if (user->m_shared_data.firebomb_before_spike != 0 && anchor == _chud_widget_anchor_grenade_fire)
             index -= 1;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         anchor_point.x = row->grenade_anchor_offset * (float)index;
         break;
     }
-    case _chud_draw_anchor_top_right:
+    case _chud_widget_anchor_top_right:
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_bottom_right:
+    case _chud_widget_anchor_bottom_right:
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_bottom_left:
+    case _chud_widget_anchor_bottom_left:
         anchor_point.x = 0.0f;
         anchor_point.y = g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_tracked_object:
+    case _chud_widget_anchor_weapon_target:
     {
         s_chud_shared_persistent_user_data *update = &c_chud_manager::x_persistent_user_data[draw->user_index].m_shared_data;
         if (update->lockable_target_available != 0 && chud_compute_anchor_basis_from_tracker(&update->lockable_target_tracker, basis, true))
@@ -3543,8 +3543,8 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
             break;
         }
     }
-    case _chud_draw_anchor_crosshair:
-    case _chud_draw_anchor_reticle:
+    case _chud_widget_anchor_crosshair:
+    case _chud_widget_anchor_directional_damage:
     {
         s_observer_globals *observer = g_observer_globals;
         rectangle2d *bounds = &camera->window_pixel_bounds;
@@ -3583,22 +3583,22 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         anchor_point.z = 0.0f;
         break;
     }
-    case _chud_draw_anchor_top_center:
+    case _chud_widget_anchor_top_center:
         anchor_point.x = g_chud_draw_globals.virtual_width * 0.5f;
         anchor_point.y = 0.0f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_curvature_origin:
+    case _chud_widget_anchor_top_center_savedfilm:
         anchor_point.x = g_chud_draw_globals.saved_film_bar_position.i;
         anchor_point.y = g_chud_draw_globals.saved_film_bar_position.j;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_bottom_center:
+    case _chud_widget_anchor_bottom_center:
         anchor_point.x = g_chud_draw_globals.virtual_width * 0.5f;
         anchor_point.y = g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_parent:
+    case _chud_widget_anchor_parent:
     {
         anchor_point.x = 0.0f;
         anchor_point.y = 0.0f;
@@ -3607,12 +3607,12 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
             use_widget_transform = 1;
         break;
     }
-    case _chud_draw_anchor_center:
+    case _chud_widget_anchor_center:
         anchor_point.x = g_chud_draw_globals.virtual_width * 0.5f;
         anchor_point.y = g_chud_draw_globals.virtual_height * 0.5f;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_backpack_weapon:
+    case _chud_widget_anchor_backpack_weapon:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw->user_index];
         anchor_point.x = user->m_shared_data.backpack_horizontal_offset;
@@ -3620,7 +3620,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         anchor_point.z = 0.0f;
         break;
     }
-    case _chud_draw_anchor_equipment:
+    case _chud_widget_anchor_equipment:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw->user_index];
         anchor_point.x = 0.0f;
@@ -3628,58 +3628,58 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         anchor_point.z = 0.0f;
         break;
     }
-    case _chud_draw_anchor_scoreboard_friendly:
-    case _chud_draw_anchor_scoreboard_friendly_score_offset:
+    case _chud_widget_anchor_scoreboard_friendly:
+    case _chud_widget_anchor_scoreboard_friendly_score_offset:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw->user_index];
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.virtual_height - user->m_shared_data.scoreboard_player_leading_fraction * row->scoreboard_spacing;
         anchor_point.z = 0.0f;
-        if (anchor == _chud_draw_anchor_scoreboard_friendly_score_offset)
+        if (anchor == _chud_widget_anchor_scoreboard_friendly_score_offset)
             anchor_point.x = g_chud_draw_globals.virtual_width - (float)user->m_shared_data.scoreboard_scores_max_width;
         break;
     }
-    case _chud_draw_anchor_scoreboard_enemy:
-    case _chud_draw_anchor_scoreboard_enemy_score_offset:
+    case _chud_widget_anchor_scoreboard_enemy:
+    case _chud_widget_anchor_scoreboard_enemy_score_offset:
     {
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[draw->user_index];
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.virtual_height - (1.0f - user->m_shared_data.scoreboard_player_leading_fraction) * row->scoreboard_spacing;
         anchor_point.z = 0.0f;
-        if (anchor == _chud_draw_anchor_scoreboard_enemy_score_offset)
+        if (anchor == _chud_widget_anchor_scoreboard_enemy_score_offset)
             anchor_point.x = g_chud_draw_globals.virtual_width - (float)user->m_shared_data.scoreboard_scores_max_width;
         break;
     }
-    case _chud_draw_anchor_messaging:
+    case _chud_widget_anchor_messages:
         anchor_point.x = 0.0f;
         anchor_point.y = g_chud_draw_globals.current_curvature_info->message_anchor_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_state_message_right:
+    case _chud_widget_anchor_state_message_right:
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.y = g_chud_draw_globals.current_curvature_info->state_message_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_state_message_left:
+    case _chud_widget_anchor_state_message_left:
         anchor_point.x = 0.0f;
         anchor_point.y = g_chud_draw_globals.current_curvature_info->state_message_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_message_bottom_state:
+    case _chud_widget_anchor_state_message_bottom_state:
         anchor_point.x = (float)(g_chud_draw_globals.virtual_width * 0.5);
         anchor_point.y = g_chud_draw_globals.current_curvature_info->bottom_state_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_message_bottom_primary:
+    case _chud_widget_anchor_state_message_bottom_primary:
         anchor_point.x = (float)(g_chud_draw_globals.virtual_width * 0.5);
         anchor_point.y = g_chud_draw_globals.current_curvature_info->bottom_primary_vertical_offset * g_chud_draw_globals.virtual_height;
         anchor_point.z = 0.0f;
         break;
-    case _chud_draw_anchor_medal:
-    case _chud_draw_anchor_medal_slot_one:
-    case _chud_draw_anchor_medal_slot_two:
-    case _chud_draw_anchor_medal_slot_three:
-    case _chud_draw_anchor_medal_slot_four:
+    case _chud_widget_anchor_metagame_bar:
+    case _chud_widget_anchor_metagame_p1:
+    case _chud_widget_anchor_metagame_p2:
+    case _chud_widget_anchor_metagame_p3:
+    case _chud_widget_anchor_metagame_p4:
     {
         float base_offset = chud_globals->metagame_sb_primary_height;
         c_chud_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[g_chud_draw_globals.user_index];
@@ -3691,11 +3691,11 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         float offset = 0.0f;
         switch (anchor)
         {
-        case _chud_draw_anchor_medal: offset = scaled + base_offset; break;
-        case _chud_draw_anchor_medal_slot_one: offset = scaled; break;
-        case _chud_draw_anchor_medal_slot_two: offset = scaled - (double)spacing; break;
-        case _chud_draw_anchor_medal_slot_three: offset = scaled - spacing * 2.0; break;
-        case _chud_draw_anchor_medal_slot_four: offset = scaled - spacing * 3.0; break;
+        case _chud_widget_anchor_metagame_bar: offset = scaled + base_offset; break;
+        case _chud_widget_anchor_metagame_p1: offset = scaled; break;
+        case _chud_widget_anchor_metagame_p2: offset = scaled - (double)spacing; break;
+        case _chud_widget_anchor_metagame_p3: offset = scaled - spacing * 2.0; break;
+        case _chud_widget_anchor_metagame_p4: offset = scaled - spacing * 3.0; break;
         }
         anchor_point.x = g_chud_draw_globals.virtual_width;
         anchor_point.z = 0.0f;
@@ -3853,7 +3853,7 @@ void c_chud_messaging_manager::draw(long user_index)
                 real_matrix4x3 basis;
                 if (game_globals->options.game_mode == 1)
                 {
-                    chud_compute_anchor_basis(user_index, 0, _chud_draw_anchor_medal, &basis);
+                    chud_compute_anchor_basis(user_index, 0, _chud_widget_anchor_metagame_bar, &basis);
                     medal_geometry.origin_offset.x += chud_globals->metagame_medal_horizontal_offset;
                     medal_geometry.origin_offset.y += chud_globals->metagame_medal_vertical_offset;
                 }
@@ -3915,7 +3915,7 @@ void c_chud_directional_damage::draw(long user_index)
             s_chud_draw_widget_data draw;
             draw.user_index = user_index;
             real_matrix4x3 basis;
-            chud_draw_directional_anchor(user_index, &draw, _chud_draw_anchor_reticle, &basis);
+            chud_draw_directional_anchor(user_index, &draw, _chud_widget_anchor_directional_damage, &basis);
             real_rectangle2d bounds;
             set_real_rectangle2d(&bounds, -40.0f, 40.0f, 0.0f, 40.0f);
             real_rectangle2d texture_bounds;

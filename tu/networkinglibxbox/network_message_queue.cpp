@@ -145,7 +145,7 @@ void c_network_message_queue::reset() {
     m_incoming_payload_bytes = 0;
 }
 e_network_read_result c_network_message_queue::read_from_packet(long *packet_sequence_number, c_bitstream *packet) {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     long previous_sequence = -1;
     bool reading = true;
     if (*packet_sequence_number != -1) {
@@ -186,7 +186,7 @@ e_network_read_result c_network_message_queue::read_from_packet(long *packet_seq
                         result = _network_read_result_corrupt;
                 }
             }
-            if (reading && result == _network_read_result_success) {
+            if (reading && result == _network_read_result_ok) {
                 previous_sequence = sequence;
                 bool completes_message = packet->read_bool("completes-message");
                 long fragment_size_bits;
@@ -204,7 +204,7 @@ e_network_read_result c_network_message_queue::read_from_packet(long *packet_seq
                     !handle_fragment(sequence, completes_message, fragment_size_bits, fragment_size_bytes, fragment_data))
                     result = _network_read_result_discard;
             }
-        } while (reading && result == _network_read_result_success);
+        } while (reading && result == _network_read_result_ok);
     }
     return result;
 }
@@ -314,7 +314,7 @@ void network_message_queue_send_message_in_first_fragment(c_network_message_queu
         c_bitstream packet;
         bitstream_construct(&packet, g_network_connect_establish_buffer.encoded_message_storage, sizeof(g_network_connect_establish_buffer.encoded_message_storage));
         packet.begin_writing(1, 0, false);
-        queue->m_message_types->encode_message(&packet, _network_message_type_connect_establish, sizeof(s_network_message_connect_establish), raw_message_payload);
+        queue->m_message_types->encode_message(&packet, _network_message_connect_establish, sizeof(s_network_message_connect_establish), raw_message_payload);
         packet.finish_writing(0);
         long total_bits = packet.get_space_used_in_bits() + 32;
         g_network_connect_establish_buffer.crc = (unsigned long)-1;
@@ -543,7 +543,7 @@ bool c_network_message_queue::handle_fragment(
         packet.begin_reading();
         e_network_message_type message_type;
         long message_size;
-        if (m_message_types->decode_message_header(&packet, &message_type, &message_size) && message_type == _network_message_type_connect_establish) {
+        if (m_message_types->decode_message_header(&packet, &message_type, &message_size) && message_type == _network_message_connect_establish) {
             reset_for_channel_connection();
             m_establishment_received = true;
         }

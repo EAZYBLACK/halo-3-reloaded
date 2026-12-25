@@ -1046,7 +1046,7 @@ bool c_rasterizer_draw_string::begin_rendering()
         }
         D3DDevice_SetRenderState_CullMode(c_rasterizer::g_device, D3DCULL_NONE);
         D3DDevice_SetVertexDeclaration(c_rasterizer::g_device,
-            rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+            rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
         return true;
     }
     return false;

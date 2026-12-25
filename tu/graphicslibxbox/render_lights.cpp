@@ -370,7 +370,7 @@ static __forceinline void render_lights_compute_collection(c_visibility_collecti
     const visibility_projection *projections, long count,
     const real_point3d *center, float radius, long region_index, s_cluster_reference cluster, long option0, long option1)
 {
-    collection.compute(_collection_type_light, 0, projections, count, center, radius, region_index, cluster, option0, option1);
+    collection.compute(_visibility_collection_type_light, 0, projections, count, center, radius, region_index, cluster, option0, option1);
     c_visibility_collection::postprocess_filter_unlight_non_visible_items();
 }
 

@@ -15,22 +15,22 @@ struct s_achievment_bit_vector;
 // (parse_controller_button_string); NUMBER_OF_GAMEPAD_BUTTONS is the count.
 enum e_gamepad_button
 {
-    _gamepad_button_left_trigger = 0,
-    _gamepad_button_right_trigger,
-    _gamepad_button_dpad_up,
-    _gamepad_button_dpad_down,
-    _gamepad_button_dpad_left,
-    _gamepad_button_dpad_right,
-    _gamepad_button_start,
-    _gamepad_button_back,
-    _gamepad_button_left_thumb,
-    _gamepad_button_right_thumb,
-    _gamepad_button_a,
-    _gamepad_button_b,
-    _gamepad_button_x,
-    _gamepad_button_y,
-    _gamepad_button_left_bumper,
-    _gamepad_button_right_bumper,
+    _gamepad_analog_button_left_trigger = 0,
+    _gamepad_analog_button_right_trigger,
+    _gamepad_binary_button_dpad_up,
+    _gamepad_binary_button_dpad_down,
+    _gamepad_binary_button_dpad_left,
+    _gamepad_binary_button_dpad_right,
+    _gamepad_binary_button_start,
+    _gamepad_binary_button_back,
+    _gamepad_binary_button_left_thumb,
+    _gamepad_binary_button_right_thumb,
+    _gamepad_binary_button_a,
+    _gamepad_binary_button_b,
+    _gamepad_binary_button_x,
+    _gamepad_binary_button_y,
+    _gamepad_binary_button_left_bumper,
+    _gamepad_binary_button_right_bumper,
     NUMBER_OF_GAMEPAD_BUTTONS
 };
 enum e_achievement;
@@ -65,12 +65,12 @@ public:
     bool is_signed_in_to_live() const;
     bool is_silver_or_gold_live() const;
     bool is_guest() const;
-    bool is_unsigned_in_user() const { return m_state_flags.test(_controller_state_temporary_bit); }
-    bool is_attached() const { return m_state_flags.test(_controller_state_attached); }
-    bool get_storage_device_selection_performed() { return m_state_flags.test(_controller_state_storage_device_selected); }
+    bool is_unsigned_in_user() const { return m_state_flags.test(_temporary_bit); }
+    bool is_attached() const { return m_state_flags.test(_attached_bit); }
+    bool get_storage_device_selection_performed() { return m_state_flags.test(_storage_device_selection_performed_bit); }
     void set_storage_device_selection_performed(bool performed)
     {
-        m_state_flags.set(_controller_state_storage_device_selected, performed);
+        m_state_flags.set(_storage_device_selection_performed_bit, performed);
     }
     bool is_allowed_online_multiplayer_gaming() const;
     bool is_allowed_communications(bool *friends_only) const;

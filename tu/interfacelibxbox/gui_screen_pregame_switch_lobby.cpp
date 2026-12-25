@@ -97,7 +97,7 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
                     user_interface_matchmaking_squad_set_search_preference(0);
                 user_interface_networking_enter_pregame_location(game_mode);
             }
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             handled = true;
         }
     }

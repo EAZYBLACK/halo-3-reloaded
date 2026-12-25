@@ -261,13 +261,13 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *dialogue_globa
             {
                 switch (record->ai_packet.dialogue_index)
                 {
-                case _dialogue_event_curse:
-                case _dialogue_event_threaten:
-                case _dialogue_event_strike:
-                case _dialogue_event_gloat:
-                case _dialogue_event_betray:
-                case _dialogue_event_forgive:
-                case _dialogue_event_reanimate:
+                case _dialogue_curse:
+                case _dialogue_threaten:
+                case _dialogue_strike:
+                case _dialogue_gloat:
+                case _dialogue_betray:
+                case _dialogue_forgive:
+                case _dialogue_reanimate:
                     unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(record->ai_packet.listener_object_index, -1);
                     if (!object || (unsigned char)((object->object.damage_flags >> 2) & 1))
                         result = false;

@@ -1307,7 +1307,7 @@ FLOAT* xm_convert_half_to_float_stream
 
 void c_structure_renderer::render_transparent_cluster_mesh_part(const void *user_data, long context)
 {
-    render_cluster_mesh_part(context, _entry_point_static_per_pixel, 4);
+    render_cluster_mesh_part(context, _entry_point_static_lighting_per_pixel, 4);
 }
 
 void c_structure_renderer::initialize_for_new_map()
@@ -1584,7 +1584,7 @@ extern "C" void structure_renderer_render_static_lighting()
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
-    ::c_structure_renderer::render_cluster_parts(_entry_point_static_per_pixel, 3);
+    ::c_structure_renderer::render_cluster_parts(_entry_point_static_lighting_per_pixel, 3);
     render_method_submit_reset_cached_state();
 }
 
@@ -1860,14 +1860,14 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             }
             if (++g_breakable_surface_stencil_ref == 0)
                 g_breakable_surface_stencil_ref = 1;
-            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_write, g_breakable_surface_stencil_ref);
+            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_glass_decals_write, g_breakable_surface_stencil_ref);
         }
         __int64 mesh_part_key = ((__int64)(short)instance_part->part_index << 16) + (short)definition->mesh_index;
         unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
         render_method_submit_draw_mesh_part(key, geometry, mesh, (const s_part *)part, mode, selection, materials);
         if (materials[part->render_method_index].breakable_surface_set_index != 255 && (instance->flags & 2) == 0)
         {
-            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_read, g_breakable_surface_stencil_ref);
+            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_glass_decals_read, g_breakable_surface_stencil_ref);
             breakable_surface_render_cracks(instance_part->structure_bsp_index, instance_part->structure_instance_index,
                 materials[part->render_method_index].breakable_surface_set_index);
         }
@@ -2177,7 +2177,7 @@ void c_structure_renderer::render_cluster_mesh_part(long render_cluster_part_ind
             }
             if (entry_point == 3 && (render_structure_get_lightmap_bsp_data(bsp_index) == 0 || (unsigned long)material->render_method.group_tag == 'rmfl'))
             {
-                entry_point = _entry_point_static_sh;
+                entry_point = _entry_point_static_lighting_sh;
                 c_lighting_interface::setup_default_lighting();
             }
             long identifier = (bsp_index << 4) + (cluster_part->cluster_reference.cluster_index << 8) + cluster_part->part_index * 255;
@@ -2217,11 +2217,11 @@ void setup_wind_constants(const s_wind_definition *wind)
     }
     c_rasterizer::set_sampler_texture(20, texture);
     c_rasterizer::set_sampler_address_mode(20, c_rasterizer::_sampler_address_wrap);
-    if (g_rasterizer_sampler_filter_modes[20] != c_rasterizer::_sampler_filter_mode_bilinear)
+    if (g_rasterizer_sampler_filter_modes[20] != c_rasterizer::_sampler_filter_bilinear)
     {
-        g_rasterizer_sampler_filter_modes[20] = c_rasterizer::_sampler_filter_mode_bilinear;
-        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 20, c_rasterizer::_sampler_filter_mode_bilinear,
-            c_rasterizer::_sampler_filter_mode_bilinear);
+        g_rasterizer_sampler_filter_modes[20] = c_rasterizer::_sampler_filter_bilinear;
+        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 20, c_rasterizer::_sampler_filter_bilinear,
+            c_rasterizer::_sampler_filter_bilinear);
     }
     c_rasterizer::get_device()->SetVertexShaderConstantF(243, &g_wind_values.texture_x, 1);
     c_rasterizer::get_device()->SetVertexShaderConstantF(244, &g_wind_values.velocity_x, 1);
@@ -2320,7 +2320,7 @@ void c_structure_renderer::render_decorators()
                 continue;
 
             c_rasterizer::set_explicit_shaders(k_decorator_explicit_shaders[set->render_shader], _vertex_type_decorator,
-                _transfer_vector_vertex_none, _entry_point_default);
+                _transfer_vertex_none, _entry_point_default);
             const float fade_scale = 0.7f / (fade_start - fade_end);
             const real_vector4d fade = {{fade_scale, 1.0f - fade_scale * fade_start, 0.0f, 0.0f}};
             c_rasterizer::set_vertex_shader_constant(245, 1, &fade);
@@ -2335,7 +2335,7 @@ void c_structure_renderer::render_decorators()
             d3d9_set_vertex_shader_bounds(static_cast<const s_compression_info *>(geometry.compression_infos.address));
             render_method_submit_set_texture(0, set->texture.index, 0);
             c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_wrap);
-            c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+            c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
 
             const c_rasterizer_vertex_buffer *instance_buffer = render_geometry_get_vertex_buffer(
                 &bsp->decorator_instance_buffers, group.instance_buffer_index);

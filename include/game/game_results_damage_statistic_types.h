@@ -3,7 +3,7 @@
 
 enum e_game_results_damage_statistic
 {
-    _game_results_damage_statistic_none = 0,
+    _game_results_damage_statistic_kills = 0,
     _game_results_damage_statistic_headshots = 4
 };
 

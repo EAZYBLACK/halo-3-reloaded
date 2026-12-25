@@ -108,7 +108,7 @@ extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int
   long parent_index = datum->object.parent_object_index;
   long child_index = datum->object.first_child_object_index;
   if (parent_index == -1 || (((1 << header->object_type) & 0x1003) != 0 && (unsigned short)datum->unit.parent_seat_index != 0xffff &&
-                             !::unit_seat_test_flag(parent_index, (unsigned short)datum->unit.parent_seat_index, _unit_seat_boarding_seat_bit))) {
+                             !::unit_seat_test_flag(parent_index, (unsigned short)datum->unit.parent_seat_index, _unit_seat_boarding_bit))) {
     int &count = indices[0];
     if (count != 512) {
       int slot = count++;
@@ -530,7 +530,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     if (definition->material_effects.index != NONE && havok_collision_damage_test_physics_flag(object->physics_flags, 7)) {
       real_vector3d direction = object->translational_velocity;
       normalize3d_with_default(&direction, global_up3d);
-      havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _effect_type_collision_damage, _sweetener_size_large,
+      havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _material_effect_collision_damage, _large_sweetener,
           material_type_b, true, origin, &direction, &direction, &object->location, damage.scale);
     }
     result = true;
@@ -690,7 +690,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
           if (havok_collision_damage_index_is_valid(definition->material_effects.index) && havok_collision_damage_test_physics_flag(object->physics_flags, 7)) {
             real_vector3d direction = velocity;
             normalize3d_with_default(&direction, global_up3d);
-            havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _effect_type_collision_damage,
+            havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _material_effect_collision_damage,
                 (e_sweetener_size)PIN((unsigned char)other_definition->sweetener_size, 0, 2), material_type_b, true, point, &direction,
                     &direction, &object->location, damage.scale);
           }

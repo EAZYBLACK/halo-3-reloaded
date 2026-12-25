@@ -230,7 +230,7 @@ static bool bot_ctf_flag_at_home_to_score(void)
     const c_game_variant *gv = current_game_variant();
     const c_game_engine_base_variant *base = gv ? gv->get_active_variant() : 0;
     const c_game_engine_ctf_variant *v = 0;
-    if (base && base->can_be_cast_to(_game_engine_ctf, (const void **)&v) && v)
+    if (base && base->can_be_cast_to(_game_engine_type_ctf, (const void **)&v) && v)
         return (((unsigned char)v->m_flags.m_storage) & 1) != 0;
     return true; // standard Halo 3 CTF requires own flag at home
 }
@@ -242,7 +242,7 @@ static bool bot_ctf_carrier_slower_than_normal(void)
     const c_game_variant *gv = current_game_variant();
     const c_game_engine_base_variant *base = gv ? gv->get_active_variant() : 0;
     const c_game_engine_ctf_variant *v = 0;
-    if (base && base->can_be_cast_to(_game_engine_ctf, (const void **)&v) && v) {
+    if (base && base->can_be_cast_to(_game_engine_type_ctf, (const void **)&v) && v) {
         e_player_speed_setting sp = v->get_carrier_traits()->get_movement_traits()->m_speed_setting;
         if (sp >= _e_player_speed_setting_default) // 100% or faster: don't juggle!
             return false;
@@ -356,12 +356,12 @@ static const c_area *bot_king_next_ordered_hill(long *out_ticks_left, bool *out_
     if (out_ticks_left) *out_ticks_left = -1;
     if (out_is_random) *out_is_random = false;
     s_game_engine_globals *ge = game_engine_globals;
-    if (!ge || ge->game_engine_index != _game_engine_king)
+    if (!ge || ge->game_engine_index != _game_engine_type_king)
         return 0;
     const c_game_variant *gv = current_game_variant();
     const c_game_engine_base_variant *base = gv ? gv->get_active_variant() : 0;
     const c_game_engine_king_variant *kv = 0;
-    if (!base || !base->can_be_cast_to(_game_engine_king, (const void **)&kv) || !kv)
+    if (!base || !base->can_be_cast_to(_game_engine_type_king, (const void **)&kv) || !kv)
         return 0;
     if (kv->m_moving_hill == 0)
         return 0; // stationary hill

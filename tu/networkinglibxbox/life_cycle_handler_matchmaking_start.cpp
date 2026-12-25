@@ -64,7 +64,7 @@
 // @address 0x27778 k_achievement_name_ids
 // @rdata 0x82027778..0x820278b4
 extern "C" {
-const long k_achievement_name_ids[k_number_of_achievements] = {
+const long k_achievement_name_ids[k_launch_and_dlc_achievement_count] = {
     0x00060000, 0x00060001, 0x00060002, 0x00060003, 0x00060004, 0x00060005, 0x00060006,
     0x00060007, 0x00060008, 0x00060009, 0x0006000A, 0x0006000B, 0x0006000C, 0x0006000D,
     0x0006000E, 0x0006000F, 0x00060010, 0x00060011, 0x00060012, 0x00060013, 0x00060014,
@@ -354,7 +354,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
     c_network_session_parameters *parameters = squad->get_session_parameters();
-    e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     switch (parameters->m_parameters.session_mode.get())
     {
     case _network_session_mode_matchmaking_start:
@@ -366,7 +366,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
         else
         {
             manager->request_state_change(_life_cycle_state_matchmaking_find_match_client, 0, 0);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
         }
         break;
     case _network_session_mode_matchmaking_searching:
@@ -374,11 +374,11 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
         {
         case 0:
             manager->request_state_change(_life_cycle_state_matchmaking_find_match_client, 0, 0);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         case 1:
             manager->request_state_change(_life_cycle_state_matchmaking_find_match, 0, 0);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         default:
         {
@@ -390,7 +390,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
                 request.initial_desperation_session_search_count = m_entry_data.initial_session_search_count;
             }
             manager->request_state_change(_life_cycle_state_matchmaking_find_and_assemble_match, sizeof(request), &request);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         }
         }
@@ -466,8 +466,8 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
         }
     }
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking) network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match) network_join_flush_join_queue();
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }
 
 static __forceinline bool matchmaking_start_test_flag(const unsigned char &flags, long bit)
@@ -547,7 +547,7 @@ __forceinline void c_life_cycle_state_handler_matchmaking_start::update_squad_re
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad_session = manager->m_active_squad_session;
     const c_network_session_membership *squad_membership = squad_session->get_session_membership();
-    if (squad_membership->peer_property_flag_test(_peer_property_flag_test_all, _network_session_peer_properties_status_match_ready_to_start_bit))
+    if (squad_membership->peer_property_flag_test(_peer_property_flag_test_all_peers, _network_session_peer_properties_status_match_ready_to_start_bit))
         matchmaking_start_set_flag(&m_flags, 1, true);
 }
 

@@ -736,14 +736,14 @@ static __forceinline void joint_invitation_iterator_new(long actor_index, short 
 static __forceinline void objective_task_request_search(short objective_index, short task_index)
 {
     s_task_record *record = objective_get_task_record(objective_index, task_index);
-    if (!record->flags.test(_task_record_search_allowed) && !record->flags.test(_task_record_search_requested))
-        record->flags.set(_task_record_search_requested, true);
+    if (!record->flags.test(_task_record_search_allowed_bit) && !record->flags.test(_task_record_search_requested_bit))
+        record->flags.set(_task_record_search_requested_bit, true);
 }
 static __forceinline short objective_task_search_allowed(short objective_index, short task_index)
 {
     s_task_record *record = objective_get_task_record(objective_index, task_index);
     short result = 1;
-    if (record->leader != NONE && !record->flags.test(_task_record_search_allowed))
+    if (record->leader != NONE && !record->flags.test(_task_record_search_allowed_bit))
         result = 0;
     else if (record->tracker_time != NONE && game_time_globals->time - record->tracker_time < game_seconds_to_ticks_round(1.0f))
         result = 2;
@@ -3323,7 +3323,7 @@ void behavior_flee_control(long actor_index, c_behavior_state *data)
             return;
         }
         if (actor->path_error_stage > 4 || game_globals->options.game_mode != 1
-            || (unsigned char)game_team_is_enemy((e_game_team)actor->team_index, _game_team_player))
+            || (unsigned char)game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))
         {
             if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE))
             {
@@ -4538,7 +4538,7 @@ short coverme_investigate_get_impulse(long actor_index, c_behavior_state *new_da
                 friend_actor->cover_friend_actor_index = actor_index;
                 friend_actor->cover_friend_behavior_index = 58;
                 friend_actor->cover_friend_dialogue_type = 80;
-                stimulus_register(best_index, _behavior_stimulus_cover_friend, (short)game_seconds_integer_to_ticks(1), 3);
+                stimulus_register(best_index, _stimulus_cover_friend, (short)game_seconds_integer_to_ticks(1), 3);
             }
         }
     }
@@ -5510,7 +5510,7 @@ bool behavior_pickup_player_activate(long actor_index, c_behavior_state *data)
 {
     bool did_activate = false;
     if (game_globals->options.game_mode != 1
-        || !(unsigned char)game_team_is_enemy(BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index)->team_index, _game_team_player))
+        || !(unsigned char)game_team_is_enemy(BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index)->team_index, _campaign_team_player))
     {
         behavior_actor_path_clear(actor_index);
         did_activate = true;
@@ -7731,10 +7731,10 @@ short behavior_flank_next(long actor_index, c_behavior_state *data, c_behavior_s
     if (actor->shield_vitality <= 0.0f) {
         result = NONE;
     } else if (view && view->awareness_of_me < 0.5f && view->quantized_facing > 2) {
-        stimulus_register(actor_index, _behavior_stimulus_just_flanked, (short)game_time_seconds_to_ticks_round(k_behavior2_flank_stimulus_seconds), 3);
+        stimulus_register(actor_index, _stimulus_flanked, (short)game_time_seconds_to_ticks_round(k_behavior2_flank_stimulus_seconds), 3);
         result = NONE;
     } else if (flank->perceived_ticks > game_time_seconds_to_ticks_round(k_behavior2_flank_timeout_seconds)) {
-        stimulus_register(actor_index, _behavior_stimulus_just_flanked, (short)game_time_seconds_to_ticks_round(k_behavior2_flank_stimulus_seconds), 3);
+        stimulus_register(actor_index, _stimulus_flanked, (short)game_time_seconds_to_ticks_round(k_behavior2_flank_stimulus_seconds), 3);
         result = NONE;
     }
     return result;
@@ -8093,7 +8093,7 @@ void behavior_fight_control(long actor_index, c_behavior_state *data)
     if (actor_path_finished(actor_index) || fight->use_current_position) {
         if (fight->firing_position_timer > 0) {
             --fight->firing_position_timer;
-        } else if ((unsigned char)game_team_is_enemy((e_game_team)actor->team_index, _game_team_player)) {
+        } else if ((unsigned char)game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player)) {
             if (fight->use_current_position) {
                 fight->use_current_position = false;
             } else if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE) && !actor->current_position_found_outside_range) {
@@ -8384,7 +8384,7 @@ short vehicle_exit_get_impulse(long actor_index, c_behavior_state *new_data)
         return -1;
     }
     if (game_globals->options.game_mode != 1
-        || !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, _game_team_player)) {
+        || !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player)) {
         c_data_iterator<player_datum> scan;
         scan.begin(player_data);
         while (scan.next()) {
@@ -9104,7 +9104,7 @@ short behavior_board_get_desire(long actor_index, const s_behavior_input *input,
                 long vehicle_index = unit->object.parent_object_index;
                 if (vehicle_index != NONE &&
                     BEHAVIOR_DATUM_GET(object_header_data, s_object_header, vehicle_index)->object_type == 1 &&
-                    !unit_seat_test_flag(vehicle_index, unit->unit.parent_seat_index, _unit_seat_boarding_seat_bit) &&
+                    !unit_seat_test_flag(vehicle_index, unit->unit.parent_seat_index, _unit_seat_boarding_bit) &&
                     boarding_find_seat(actor_index, state->vehicle_index, 0, 0, 0, 0))
                 {
                     desire = 3;
@@ -9989,7 +9989,7 @@ void behavior_cover_control(long actor_index, c_behavior_state *data)
             if (path_active) {
             if (!actor_has_ranged_weapon(actor_index))
                 cover->cover_face_state = 1;
-            else if (game_team_is_enemy((e_game_team)actor->team_index, _game_team_player)) {
+            else if (game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player)) {
 #if defined(_XBOX) && !defined(__clang__)
                 if (actor->since_any_target_visible_timer > behavior13_round_ticks(literal_0_95f[2143]))
 #else
@@ -10493,7 +10493,7 @@ short dive_get_impulse(long actor_index, c_behavior_state *new_data)
                         Behavior_header *header = global_behavior_info[175].pointer;
                         if (header->disallowed != g_action_selection_nonce &&
                             (header->condition_flags & global_condition_flags) == global_condition_flags && bit_vector_test(global_style_vector, 175))
-                            stimulus_register(actor_index, _behavior_stimulus_turtle,
+                            stimulus_register(actor_index, _stimulus_turtle,
                                 (short)game_seconds_to_ticks_round(real_random_range(get_random_seed_address(), 5.0f, 9.0f)), 3);
                     }
                 }
@@ -11763,7 +11763,7 @@ bool behavior_cover_perform(long actor_index, c_behavior_state *data)
         {
             result = behavior_cover_find_cover_point(actor_index, cover);
             if (!result)
-                stimulus_register(actor_index, _behavior_stimulus_cover_failed, (short)behavior_cover_round_ticks(behavior_cover_failure_time), 3);
+                stimulus_register(actor_index, _stimulus_cover_failed, (short)behavior_cover_round_ticks(behavior_cover_failure_time), 3);
         }
     }
     return result;
@@ -12075,7 +12075,7 @@ short impulse_evasion_get_impulse(long actor_index, class c_behavior_state *new_
         return NONE;
     if (actor->target_prop_index == NONE)
         return NONE;
-    if (!game_team_is_enemy((enum e_game_team)actor->team_index, _game_team_player))
+    if (!game_team_is_enemy((enum e_game_team)actor->team_index, _campaign_team_player))
         return NONE;
     float threshold = evasion->evasion_danger_threshold_attacking;
     prop_ref_datum *ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
@@ -13139,7 +13139,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
             && !motor_animation_busy(actor->unit_index)
             && ((1 << (short)actor->type) & 0x700000) != 0)
         {
-            e_pureform form = target->line_of_sight >= 1 ? _pureform_ranged : _pureform_stalker;
+            e_pureform form = target->line_of_sight >= 1 ? _pureform_ranged : _pureform_stealth;
             data->timeout_ticks = (short)game_seconds_to_ticks_round(1.0f);
             if (actor_allowed_to_morph(actor_index, false, form))
             {
@@ -13148,7 +13148,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
                 // match: 0x563010: breaking here redirects both firing-position branches from 0x54934c to 0x5492f8.
                 return;
             }
-            form = form == _pureform_stalker ? _pureform_ranged : _pureform_stalker;
+            form = form == _pureform_stealth ? _pureform_ranged : _pureform_stealth;
             if (actor_allowed_to_morph(actor_index, false, form))
             {
                 actor_morph_impl(actor_index, form, false, false);
@@ -14406,7 +14406,7 @@ bool behavior_vehicle_pickup_perform(long actor_index, c_behavior_state *state)
             unit_get_all_seats_internal(actor->root_vehicle_index, (unit_seat_source *)seats, &seat_count, 64, false);
             for (short i = 0; i < seat_count; i++)
             {
-                if (unit_seat_test_flag(seats[i].unit_index, seats[i].seat_index, _unit_seat_gunner_bit)
+                if (unit_seat_test_flag(seats[i].unit_index, seats[i].seat_index, _unit_seat_is_gunner_bit)
                     && unit_seat_get_occupant(seats[i].unit_index, seats[i].seat_index) == NONE)
                 {
                     seat_free = true;
@@ -14584,7 +14584,7 @@ bool behavior_cure_isolation_perform(long actor_index, c_behavior_state *state)
     if (!(actor->flags & 32) && !actor->in_midair)
     {
         if (actor_get_current_form(actor_index) == _pureform_ranged && !motor_animation_busy(actor->unit_index))
-            actor_morph_impl(actor_index, _pureform_stalker, false, false);
+            actor_morph_impl(actor_index, _pureform_stealth, false, false);
         data->flags &= ~32;
         if (actor->pathfinding_timeslice)
         {

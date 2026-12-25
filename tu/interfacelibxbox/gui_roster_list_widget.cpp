@@ -70,32 +70,32 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
     update_team_mode();
     if (data)
     {
-        for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); list_item;
+        for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item); list_item;
             list_item = gui_widget_get_next_list_item_widget(list_item, 1))
         {
-            c_gui_bitmap_widget *base_color_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
-            c_gui_bitmap_widget *rank_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
-            c_gui_text_widget *name_text = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, _string_id_name);
-            c_gui_text_widget *name_text_focused = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, 0x10000 + 949);
-            c_gui_bitmap_widget *status_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 11);
-            c_gui_widget *searching_text = list_item->get_child_widget(_gui_text_widget, _string_id_press_a_to_join);
-            c_gui_widget *searching_bitmap = list_item->get_child_widget(_gui_bitmap_widget, _string_id_press_a_to_join);
-            c_gui_widget *joining_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 962);
-            c_gui_widget *joining_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 962);
-            c_gui_widget *joining_bitmap_1 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 963);
-            c_gui_widget *joining_bitmap_2 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 964);
-            c_gui_widget *empty_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 965);
-            c_gui_widget *empty_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 965);
-            c_gui_widget *voice_talking_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 984);
-            c_gui_bitmap_widget *voice_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 985);
-            c_gui_widget *player_bitmap_0 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 950);
-            c_gui_widget *player_bitmap_1 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 951);
-            c_gui_bitmap_widget *skill_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 954);
-            c_gui_bitmap_widget *skill_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 955);
-            c_gui_bitmap_widget *experience_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 956);
-            c_gui_bitmap_widget *experience_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 957);
-            c_gui_bitmap_widget *player_bitmap_2 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 966);
-            c_gui_bitmap_widget *player_bitmap_3 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 967);
+            c_gui_bitmap_widget *base_color_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 295);
+            c_gui_bitmap_widget *rank_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 952);
+            c_gui_text_widget *name_text = (c_gui_text_widget *)list_item->get_child_widget(_gui_text, _string_id_name);
+            c_gui_text_widget *name_text_focused = (c_gui_text_widget *)list_item->get_child_widget(_gui_text, 0x10000 + 949);
+            c_gui_bitmap_widget *status_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 11);
+            c_gui_widget *searching_text = list_item->get_child_widget(_gui_text, _string_id_press_a_to_join);
+            c_gui_widget *searching_bitmap = list_item->get_child_widget(_gui_bitmap, _string_id_press_a_to_join);
+            c_gui_widget *joining_text = list_item->get_child_widget(_gui_text, 0x10000 + 962);
+            c_gui_widget *joining_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 962);
+            c_gui_widget *joining_bitmap_1 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 963);
+            c_gui_widget *joining_bitmap_2 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 964);
+            c_gui_widget *empty_text = list_item->get_child_widget(_gui_text, 0x10000 + 965);
+            c_gui_widget *empty_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 965);
+            c_gui_widget *voice_talking_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 984);
+            c_gui_bitmap_widget *voice_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 985);
+            c_gui_widget *player_bitmap_0 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 950);
+            c_gui_widget *player_bitmap_1 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 951);
+            c_gui_bitmap_widget *skill_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 954);
+            c_gui_bitmap_widget *skill_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 955);
+            c_gui_bitmap_widget *experience_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 956);
+            c_gui_bitmap_widget *experience_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 957);
+            c_gui_bitmap_widget *player_bitmap_2 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 966);
+            c_gui_bitmap_widget *player_bitmap_3 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 967);
             long element_handle = list_item->get_element_handle();
             long team_index = -1;
             long player_state = 0;
@@ -289,14 +289,14 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
     if (!data)
         return;
 
-    for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); list_item;
+    for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item); list_item;
         list_item = gui_widget_get_next_list_item_widget(list_item, 1))
     {
-        c_gui_widget *base_color_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
-        c_gui_widget *rank_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
-        c_gui_bitmap_widget *party_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 969);
-        c_gui_widget *name_text = list_item->get_child_widget(_gui_text_widget, _string_id_name);
-        c_gui_widget *service_tag_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 973);
+        c_gui_widget *base_color_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 295);
+        c_gui_widget *rank_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 952);
+        c_gui_bitmap_widget *party_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 969);
+        c_gui_widget *name_text = list_item->get_child_widget(_gui_text, _string_id_name);
+        c_gui_widget *service_tag_text = list_item->get_child_widget(_gui_text, 0x10000 + 973);
         long element_handle = list_item->get_element_handle();
         long team_index = -1;
         long player_missing = 0;
@@ -336,9 +336,9 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
 #if !defined(_XBOX) || defined(__clang__)
             if (!team_game && player_color_needs_custom_tint(color)) {
                 // Both name layers are visible during a focus transition.
-                c_gui_widget *focused = list_item->get_child_widget(_gui_text_widget, 0x10000 + 949);
+                c_gui_widget *focused = list_item->get_child_widget(_gui_text, 0x10000 + 949);
                 tint_widget_to_change_color(focused, color, false);
-                c_gui_widget *status = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 11);
+                c_gui_widget *status = list_item->get_child_widget(_gui_bitmap, 0x10000 + 11);
                 if (status) {
                     real_argb_color ink;
                     status->get_animated_state()->color.rgb = get_tint_color(0, color, &ink)->rgb;

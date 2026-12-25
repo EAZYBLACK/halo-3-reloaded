@@ -185,7 +185,7 @@ const phys_shape *c_collision_geometry_shape::get_child_shape(unsigned int key, 
         enabled = c_environment_surface_shape::is_key_alive(m_structure_bsp_index, -1, false, surface_key);
     }
     return new (buffer) c_collision_surface_shape(
-        -1, m_structure_bsp_index, m_bsp, m_scale, false, !enabled, m_model_definition_index, key, 0, _soft_surface_sink_class_default, 0.0f);
+        -1, m_structure_bsp_index, m_bsp, m_scale, false, !enabled, m_model_definition_index, key, 0, _soft_surface_sink_class_none, 0.0f);
 }
 
 

@@ -578,31 +578,31 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 result = true;
                 break;
             case _carnage_report_string_killbreakdown_weapon:
-                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none, _game_results_damage_breakdown_type_weapon);
+                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills, _game_results_damage_breakdown_type_weapon);
                 result = true;
                 break;
             case _carnage_report_string_killbreakdown_melee:
-                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none, _game_results_damage_breakdown_type_melee);
+                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills, _game_results_damage_breakdown_type_melee);
                 result = true;
                 break;
             case _carnage_report_string_killbreakdown_grenade:
-                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none, _game_results_damage_breakdown_type_grenade);
+                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills, _game_results_damage_breakdown_type_grenade);
                 result = true;
                 break;
             case _carnage_report_string_killbreakdown_other:
-                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none,
-                        _game_results_damage_breakdown_type_all)
-                    - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none,
+                *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills,
+                        _game_results_damage_breakdown_type_any)
+                    - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills,
                         _game_results_damage_breakdown_type_weapon)
-                    - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none,
+                    - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills,
                         _game_results_damage_breakdown_type_melee)
-                    - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_none,
+                    - game_results_count_damage_statistic(player_index, _game_results_damage_statistic_kills,
                         _game_results_damage_breakdown_type_grenade);
                 result = true;
                 break;
             case _carnage_report_string_fieldstats_headshots:
                 *value = game_results_count_damage_statistic(player_index, _game_results_damage_statistic_headshots,
-                    _game_results_damage_breakdown_type_all);
+                    _game_results_damage_breakdown_type_any);
                 result = true;
                 break;
             case _carnage_report_string_fieldstats_bestspree:
@@ -617,31 +617,31 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 break;
             case _carnage_report_string_objectives_1:
                 switch (results->game_variant.get_game_engine_index()) {
-                case _game_engine_ctf:
+                case _game_engine_type_ctf:
                     *value = statistics->statistics[15].value;
                     result = true;
                     break;
-                case _game_engine_slayer:
+                case _game_engine_type_slayer:
                     *value = statistics->statistics[8].value;
                     result = true;
                     break;
-                case _game_engine_oddball:
-                case _game_engine_king:
-                case _game_engine_sandbox:
+                case _game_engine_type_oddball:
+                case _game_engine_type_king:
+                case _game_engine_type_sandbox:
                     break;
-                case _game_engine_vip:
+                case _game_engine_type_vip:
                     *value = statistics->statistics[34].value;
                     result = true;
                     break;
-                case _game_engine_territories:
+                case _game_engine_type_territories:
                     *value = statistics->statistics[45].value;
                     result = true;
                     break;
-                case _game_engine_assault:
+                case _game_engine_type_assault:
                     *value = statistics->statistics[22].value;
                     result = true;
                     break;
-                case _game_engine_juggernaut:
+                case _game_engine_type_juggernaut:
                     *value = statistics->statistics[39].value;
                     result = true;
                     break;
@@ -649,38 +649,38 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 break;
             case _carnage_report_string_objectives_2:
                 switch (results->game_variant.get_game_engine_index()) {
-                case _game_engine_ctf:
+                case _game_engine_type_ctf:
                     *value = statistics->statistics[16].value;
                     result = true;
                     break;
-                case _game_engine_slayer:
+                case _game_engine_type_slayer:
                     *value = statistics->statistics[12].value;
                     result = true;
                     break;
-                case _game_engine_oddball:
+                case _game_engine_type_oddball:
                     *value = statistics->statistics[25].value;
                     result = true;
                     break;
-                case _game_engine_king:
-                case _game_engine_sandbox:
+                case _game_engine_type_king:
+                case _game_engine_type_sandbox:
                     break;
-                case _game_engine_vip:
+                case _game_engine_type_vip:
                     *value = statistics->statistics[35].value;
                     result = true;
                     break;
-                case _game_engine_territories:
+                case _game_engine_type_territories:
                     *value = statistics->statistics[46].value;
                     result = true;
                     break;
-                case _game_engine_assault:
+                case _game_engine_type_assault:
                     *value = statistics->statistics[19].value;
                     result = true;
                     break;
-                case _game_engine_infection:
+                case _game_engine_type_infection:
                     *value = statistics->statistics[48].value;
                     result = true;
                     break;
-                case _game_engine_juggernaut:
+                case _game_engine_type_juggernaut:
                     *value = statistics->statistics[40].value;
                     result = true;
                     break;
@@ -688,29 +688,29 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 break;
             case _carnage_report_string_objectives_3:
                 switch (results->game_variant.get_game_engine_index()) {
-                case _game_engine_ctf:
+                case _game_engine_type_ctf:
                     *value = statistics->statistics[18].value;
                     result = true;
                     break;
-                case _game_engine_slayer:
+                case _game_engine_type_slayer:
                     *value = statistics->statistics[11].value;
                     result = true;
                     break;
-                case _game_engine_oddball:
+                case _game_engine_type_oddball:
                     *value = statistics->statistics[26].value;
                     result = true;
                     break;
-                case _game_engine_king:
-                case _game_engine_sandbox:
-                case _game_engine_vip:
-                case _game_engine_juggernaut:
-                case _game_engine_territories:
+                case _game_engine_type_king:
+                case _game_engine_type_sandbox:
+                case _game_engine_type_vip:
+                case _game_engine_type_juggernaut:
+                case _game_engine_type_territories:
                     break;
-                case _game_engine_assault:
+                case _game_engine_type_assault:
                     *value = statistics->statistics[21].value;
                     result = true;
                     break;
-                case _game_engine_infection:
+                case _game_engine_type_infection:
                     *value = statistics->statistics[49].value;
                     result = true;
                     break;
@@ -1348,8 +1348,8 @@ extern "C" int player_identifier_to_player_index(const unsigned char *player_id)
 void c_gui_screen_carnage_report::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_list_widget *first_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_player_list);
-    c_gui_list_widget *second_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _carnage_report_string_teams_list);
+    c_gui_list_widget *first_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_list);
+    c_gui_list_widget *second_list = (c_gui_list_widget *)get_child_widget(_gui_list, _carnage_report_string_teams_list);
     if (first_list != 0)
         update_render_state_for_list(first_list);
     if (second_list != 0)
@@ -1677,7 +1677,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                 }
             }
         } else {
-            ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
+            ::user_interface_play_sound(_ui_global_sound_effect_failure, this->m_definition.sound_override_reference_index);
         }
     }
     if ((unsigned char)handled == 0)
@@ -1713,18 +1713,18 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
         long current_report_type = m_mode;
         if (current_report_type == 0)
         {
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
         else if (current_report_type == 1)
         {
             const c_game_results *results = user_interface_networking_get_final_game_results();
-            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_player_list);
-            c_gui_list_widget *teams_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _carnage_report_string_teams_list);
+            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_list);
+            c_gui_list_widget *teams_list = (c_gui_list_widget *)get_child_widget(_gui_list, _carnage_report_string_teams_list);
             c_gui_data *columns_data = find_data(_carnage_report_string_page_columns, 0);
-            c_gui_model_widget *model_widget = (c_gui_model_widget *)get_child_widget(_gui_model_widget, _carnage_report_string_player_model);
+            c_gui_model_widget *model_widget = (c_gui_model_widget *)get_child_widget(_gui_model, _carnage_report_string_player_model);
             if (results == 0)
             {
-                transition_out_with_transition_type(0, _screen_transition_normal);
+                transition_out_with_transition_type(0, _screen_transition_type_normal);
             }
             else if (players_list != 0 && teams_list != 0 && columns_data != 0)
             {
@@ -1743,11 +1743,11 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                     long first_handle = player_data != 0 ? player_data->get_first_element_handle() : -1;
                     (this)->transfer_focus_to_list(players_list, first_handle, false, false);
                 }
-                c_gui_widget *header_group = get_child_widget(_gui_group_widget, _carnage_report_string_game_summary);
+                c_gui_widget *header_group = get_child_widget(_gui_group, _carnage_report_string_game_summary);
                 if (header_group != 0)
                 {
-                    c_gui_widget *teams_header = header_group->get_child_widget(_gui_text_widget, _carnage_report_string_mvp);
-                    c_gui_widget *players_header = header_group->get_child_widget(_gui_text_widget, _carnage_report_string_victor);
+                    c_gui_widget *teams_header = header_group->get_child_widget(_gui_text, _carnage_report_string_mvp);
+                    c_gui_widget *players_header = header_group->get_child_widget(_gui_text, _carnage_report_string_victor);
                     header_group->set_visible(current_page_name == _carnage_report_string_page_results);
                     teams_header->set_visible(show_teams);
                     players_header->set_visible(!show_teams);
@@ -1780,7 +1780,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 if (progress.type == 5)
                     show_rematch_timer = progress.countdown_started;
             }
-            c_gui_widget *rematch_widget = get_child_widget(_gui_text_widget, _carnage_report_string_timer_next_match);
+            c_gui_widget *rematch_widget = get_child_widget(_gui_text, _carnage_report_string_timer_next_match);
             if (rematch_widget != 0)
                 rematch_widget->set_visible(show_rematch_timer);
 
@@ -1795,10 +1795,10 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
         }
         else if (current_report_type == 2)
         {
-            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_player_list);
+            c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _player_select_string_player_list);
             players_list->set_visible(true);
             gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
-            c_gui_widget *summary_group = get_child_widget(_gui_group_widget, _carnage_report_string_game_summary);
+            c_gui_widget *summary_group = get_child_widget(_gui_group, _carnage_report_string_game_summary);
             if (summary_group != 0)
             {
                 bool show_summary = current_page_name == _carnage_report_string_campaign_results;
@@ -1806,11 +1806,11 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 if (show_summary)
                 {
                     c_gui_bitmap_widget *difficulty_bitmap = (c_gui_bitmap_widget *)get_child_widget(
-                        _gui_bitmap_widget, _carnage_report_string_difficulty_image);
+                        _gui_bitmap, _carnage_report_string_difficulty_image);
                     if (difficulty_bitmap != 0)
                         difficulty_bitmap->set_sprite_frame(carnage_report_get_campaign_difficulty());
                     c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(
-                        _gui_bitmap_widget, _carnage_report_string_map_image);
+                        _gui_bitmap, _carnage_report_string_map_image);
                     if (map_bitmap != 0)
                         map_bitmap->set_map_image(_custom_map_image_type_normal, (e_map_id)game_globals->options.map_id, true);
                 }

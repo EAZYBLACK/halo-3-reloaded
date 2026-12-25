@@ -309,7 +309,7 @@ long prop_get_target_object_index(long prop_ref_index)
       unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != -1) {
     vehicle_definition *vehicle = TAG_GET('vehi', vehicle_definition, object_get(unit->object.parent_object_index)->definition_index);
     unit_seat *seat = &((unit_seat *)vehicle->seats.address)[unit->unit.parent_seat_index];
-    bool boarding_seat = (seat->flags >> _unit_seat_boarding_seat_bit) & 1;
+    bool boarding_seat = (seat->flags >> _unit_seat_boarding_bit) & 1;
     if (boarding_seat)
       return object_index;
   }

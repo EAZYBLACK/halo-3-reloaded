@@ -130,7 +130,7 @@ namespace custom_presets
 
     static void append(c_gui_game_variant_subitem_selectable_item_datasource *data)
     {
-        if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_multiplayer)
+        if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_setup_mode_multiplayer)
             return;
         for (long i = 0; i < count && data->m_game_variant_count < NUMBEROF(data->m_game_variants); ++i)
         {
@@ -174,21 +174,21 @@ long game_engine_tag_defined_variant_get_default_variant_count(e_game_engine_typ
         case _game_engine_type_ctf: result = settings->ctf_definitions.count; break;
         case _game_engine_type_slayer: result = settings->slayer_definitions.count; break;
         case _game_engine_type_oddball: result = settings->oddball_definitions.count; break;
-        case _game_engine_type_koth: result = settings->king_definitions.count; break;
+        case _game_engine_type_king: result = settings->king_definitions.count; break;
         case _game_engine_type_sandbox: result = settings->sandbox_definitions.count; break;
         case _game_engine_type_vip: result = settings->vip_definitions.count; break;
-        case _game_engine_type_jugg: result = settings->juggernaut_definitions.count; break;
-        case _game_engine_type_terries: result = settings->territories_definitions.count; break;
+        case _game_engine_type_juggernaut: result = settings->juggernaut_definitions.count; break;
+        case _game_engine_type_territories: result = settings->territories_definitions.count; break;
         case _game_engine_type_assault: result = settings->assault_definitions.count; break;
-        case _game_engine_type_zombiez: result = settings->infection_definitions.count; break;
+        case _game_engine_type_infection: result = settings->infection_definitions.count; break;
         }
     }
     return result;
 }
 
 c_gui_game_variant_selected_item::c_gui_game_variant_selected_item() :
-    c_gui_simple_selected_item(_gui_selected_item_none, L"", L"", c_gui_selected_item::_special_item_type_none,
-        _gui_selected_item_location_none, 0, 0)
+    c_gui_simple_selected_item(_gui_selection_type_none, L"", L"", c_gui_selected_item::_special_item_type_none,
+        _gui_stored_item_location_none, 0, 0)
 {
     m_controller_index = -1;
     m_variant_index = -1;
@@ -199,7 +199,7 @@ c_gui_game_variant_selected_item::c_gui_game_variant_selected_item() :
 c_gui_game_variant_selected_item::c_gui_game_variant_selected_item(const s_ui_saved_game_item_metadata *metadata,
     e_gui_selected_item_location location, long controller_index, const s_file_reference *file_reference, long variant_index, long sort_order, bool corrupt,
     bool is_new) :
-    c_gui_simple_selected_item(_gui_selected_item_game_variant, metadata, location, corrupt, is_new)
+    c_gui_simple_selected_item(_gui_selection_type_game_variant, metadata, location, corrupt, is_new)
 {
     this->m_controller_index = controller_index;
     this->m_variant_index = variant_index;

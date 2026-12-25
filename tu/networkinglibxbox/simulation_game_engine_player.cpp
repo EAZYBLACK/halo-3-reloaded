@@ -1013,7 +1013,7 @@ void c_simulation_player_respawn_request_event_definition::prepare_event_data_fo
 // @address 0x4409b0 ?event_type@c_simulation_player_editor_request_event_definition@@UAA?AW4e_simulation_event_type@@XZ
 e_simulation_event_type c_simulation_player_editor_request_event_definition::event_type()
 {
-    return _simulation_event_type_player_editor_request;
+    return _simulation_event_type_player_edit_request;
 }
 
 // @address 0x1c3400 ?number_of_entity_references@c_simulation_player_editor_request_event_definition@@UAAJXZ

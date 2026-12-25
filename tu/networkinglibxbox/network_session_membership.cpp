@@ -674,7 +674,7 @@ bool c_network_session_membership::peer_property_flag_test(e_peer_property_flag_
             const s_network_session_peer *peer = get_peer(peer_index);
             bool test = true;
             switch (test_type) {
-            case _peer_property_flag_test_all:
+            case _peer_property_flag_test_all_peers:
                 test = true;
                 break;
             case _peer_property_flag_test_host:

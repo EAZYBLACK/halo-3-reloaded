@@ -696,20 +696,20 @@ static __forceinline void saved_game_files_delete_ustrnzcpy(unsigned short *dest
 static __forceinline e_game_content_type saved_game_files_file_type_to_content_type(e_saved_game_file_type file_type)
 {
     switch (file_type) {
-    case _saved_game_variant_ctf: return _game_content_type_ctf;
-    case _saved_game_variant_slayer: return _game_content_type_slayer;
-    case _saved_game_variant_oddball: return _game_content_type_oddball;
-    case _saved_game_variant_king: return _game_content_type_koth;
-    case _saved_game_variant_juggernaut: return _game_content_type_jugg;
-    case _saved_game_variant_territories: return _game_content_type_terries;
-    case _saved_game_variant_assault: return _game_content_type_assault;
-    case _saved_game_variant_infection: return _game_content_type_zombiez;
-    case _saved_game_variant_vip: return _game_content_type_vip;
-    case _saved_game_map_variant: return _game_content_type_map;
-    case _saved_game_film: return _game_content_type_film;
-    case _saved_game_film_clip: return _game_content_type_clip;
-    case _saved_game_screen_shot: return _game_content_type_shot;
-    default: return _game_content_type_none;
+    case _saved_game_variant_ctf: return _game_content_game_variant_ctf;
+    case _saved_game_variant_slayer: return _game_content_game_variant_slayer;
+    case _saved_game_variant_oddball: return _game_content_game_variant_oddball;
+    case _saved_game_variant_king: return _game_content_game_variant_king;
+    case _saved_game_variant_juggernaut: return _game_content_game_variant_juggernaut;
+    case _saved_game_variant_territories: return _game_content_game_variant_territories;
+    case _saved_game_variant_assault: return _game_content_game_variant_assault;
+    case _saved_game_variant_infection: return _game_content_game_variant_infection;
+    case _saved_game_variant_vip: return _game_content_game_variant_vip;
+    case _saved_game_map_variant: return _game_content_map_variant;
+    case _saved_game_film: return _game_content_saved_film;
+    case _saved_game_film_clip: return _game_content_saved_film_clip;
+    case _saved_game_screen_shot: return _game_content_saved_screen_shot;
+    default: return _game_content_type_unknown;
     }
 }
 
@@ -864,7 +864,7 @@ bool saved_game_read_metadata_from_file(s_file_reference *file, s_saved_game_ite
 extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, const s_saved_game_item_metadata *metadata, int file_type)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (file_type == _game_content_type_map && metadata->file_type == _saved_game_map_variant) {
+    if (file_type == _game_content_map_variant && metadata->file_type == _saved_game_map_variant) {
         char path[256];
         file_location_get_full_path(reference->location, reference->path, path, sizeof(path));
         return saved_game_metadata_is_valid(metadata) && port_forge_rewrite(path, path, metadata);
@@ -885,51 +885,51 @@ extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, co
 e_game_content_type saved_game_file_type_to_game_content_type(e_saved_game_file_type saved_game_file_type)
 {
     switch (saved_game_file_type) {
-    case _saved_game_variant_ctf: return _game_content_type_ctf;
-    case _saved_game_variant_slayer: return _game_content_type_slayer;
-    case _saved_game_variant_oddball: return _game_content_type_oddball;
-    case _saved_game_variant_king: return _game_content_type_koth;
-    case _saved_game_variant_juggernaut: return _game_content_type_jugg;
-    case _saved_game_variant_territories: return _game_content_type_terries;
-    case _saved_game_variant_assault: return _game_content_type_assault;
-    case _saved_game_variant_infection: return _game_content_type_zombiez;
-    case _saved_game_variant_vip: return _game_content_type_vip;
-    case _saved_game_map_variant: return _game_content_type_map;
-    case _saved_game_film: return _game_content_type_film;
-    case _saved_game_film_clip: return _game_content_type_clip;
-    case _saved_game_screen_shot: return _game_content_type_shot;
-    default: return _game_content_type_none;
+    case _saved_game_variant_ctf: return _game_content_game_variant_ctf;
+    case _saved_game_variant_slayer: return _game_content_game_variant_slayer;
+    case _saved_game_variant_oddball: return _game_content_game_variant_oddball;
+    case _saved_game_variant_king: return _game_content_game_variant_king;
+    case _saved_game_variant_juggernaut: return _game_content_game_variant_juggernaut;
+    case _saved_game_variant_territories: return _game_content_game_variant_territories;
+    case _saved_game_variant_assault: return _game_content_game_variant_assault;
+    case _saved_game_variant_infection: return _game_content_game_variant_infection;
+    case _saved_game_variant_vip: return _game_content_game_variant_vip;
+    case _saved_game_map_variant: return _game_content_map_variant;
+    case _saved_game_film: return _game_content_saved_film;
+    case _saved_game_film_clip: return _game_content_saved_film_clip;
+    case _saved_game_screen_shot: return _game_content_saved_screen_shot;
+    default: return _game_content_type_unknown;
     }
 }
 
 e_saved_game_file_type game_content_type_to_saved_game_file_type(e_game_content_type game_content_type)
 {
     switch (game_content_type) {
-    case _game_content_type_map:
+    case _game_content_map_variant:
         return _saved_game_map_variant;
-    case _game_content_type_film:
+    case _game_content_saved_film:
         return _saved_game_film;
-    case _game_content_type_clip:
+    case _game_content_saved_film_clip:
         return _saved_game_film_clip;
-    case _game_content_type_shot:
+    case _game_content_saved_screen_shot:
         return _saved_game_screen_shot;
-    case _game_content_type_ctf:
+    case _game_content_game_variant_ctf:
         return _saved_game_variant_ctf;
-    case _game_content_type_slayer:
+    case _game_content_game_variant_slayer:
         return _saved_game_variant_slayer;
-    case _game_content_type_oddball:
+    case _game_content_game_variant_oddball:
         return _saved_game_variant_oddball;
-    case _game_content_type_koth:
+    case _game_content_game_variant_king:
         return _saved_game_variant_king;
-    case _game_content_type_jugg:
+    case _game_content_game_variant_juggernaut:
         return _saved_game_variant_juggernaut;
-    case _game_content_type_terries:
+    case _game_content_game_variant_territories:
         return _saved_game_variant_territories;
-    case _game_content_type_assault:
+    case _game_content_game_variant_assault:
         return _saved_game_variant_assault;
-    case _game_content_type_vip:
+    case _game_content_game_variant_vip:
         return _saved_game_variant_vip;
-    case _game_content_type_zombiez:
+    case _game_content_game_variant_infection:
         return _saved_game_variant_infection;
     default:
         return k_saved_game_file_type_none;
@@ -943,12 +943,12 @@ e_saved_game_file_type game_engine_index_to_saved_game_file_type(e_game_engine_t
     case _game_engine_type_ctf: return _saved_game_variant_ctf;
     case _game_engine_type_slayer: return _saved_game_variant_slayer;
     case _game_engine_type_oddball: return _saved_game_variant_oddball;
-    case _game_engine_type_koth: return _saved_game_variant_king;
+    case _game_engine_type_king: return _saved_game_variant_king;
     case _game_engine_type_vip: return _saved_game_variant_vip;
-    case _game_engine_type_jugg: return _saved_game_variant_juggernaut;
-    case _game_engine_type_terries: return _saved_game_variant_territories;
+    case _game_engine_type_juggernaut: return _saved_game_variant_juggernaut;
+    case _game_engine_type_territories: return _saved_game_variant_territories;
     case _game_engine_type_assault: return _saved_game_variant_assault;
-    case _game_engine_type_zombiez: return _saved_game_variant_infection;
+    case _game_engine_type_infection: return _saved_game_variant_infection;
     default: return k_saved_game_file_type_none;
     }
 }
@@ -959,16 +959,16 @@ e_saved_game_file_type game_engine_index_to_saved_game_file_type(e_game_engine_t
 e_game_content_type game_engine_index_to_game_content_type(e_game_engine_type engine_type)
 {
     switch (engine_type) {
-    case _game_engine_type_ctf: return _game_content_type_ctf;
-    case _game_engine_type_slayer: return _game_content_type_slayer;
-    case _game_engine_type_oddball: return _game_content_type_oddball;
-    case _game_engine_type_koth: return _game_content_type_koth;
-    case _game_engine_type_vip: return _game_content_type_vip;
-    case _game_engine_type_jugg: return _game_content_type_jugg;
-    case _game_engine_type_terries: return _game_content_type_terries;
-    case _game_engine_type_assault: return _game_content_type_assault;
-    case _game_engine_type_zombiez: return _game_content_type_zombiez;
-    default: return _game_content_type_none;
+    case _game_engine_type_ctf: return _game_content_game_variant_ctf;
+    case _game_engine_type_slayer: return _game_content_game_variant_slayer;
+    case _game_engine_type_oddball: return _game_content_game_variant_oddball;
+    case _game_engine_type_king: return _game_content_game_variant_king;
+    case _game_engine_type_vip: return _game_content_game_variant_vip;
+    case _game_engine_type_juggernaut: return _game_content_game_variant_juggernaut;
+    case _game_engine_type_territories: return _game_content_game_variant_territories;
+    case _game_engine_type_assault: return _game_content_game_variant_assault;
+    case _game_engine_type_infection: return _game_content_game_variant_infection;
+    default: return _game_content_type_unknown;
     }
 }
 
@@ -977,15 +977,15 @@ e_game_content_type game_engine_index_to_game_content_type(e_game_engine_type en
 e_game_engine_type game_content_type_to_game_engine_index(e_game_content_type content_type)
 {
     switch (content_type) {
-    case _game_content_type_ctf: return _game_engine_type_ctf;
-    case _game_content_type_slayer: return _game_engine_type_slayer;
-    case _game_content_type_oddball: return _game_engine_type_oddball;
-    case _game_content_type_koth: return _game_engine_type_koth;
-    case _game_content_type_vip: return _game_engine_type_vip;
-    case _game_content_type_jugg: return _game_engine_type_jugg;
-    case _game_content_type_terries: return _game_engine_type_terries;
-    case _game_content_type_assault: return _game_engine_type_assault;
-    case _game_content_type_zombiez: return _game_engine_type_zombiez;
+    case _game_content_game_variant_ctf: return _game_engine_type_ctf;
+    case _game_content_game_variant_slayer: return _game_engine_type_slayer;
+    case _game_content_game_variant_oddball: return _game_engine_type_oddball;
+    case _game_content_game_variant_king: return _game_engine_type_king;
+    case _game_content_game_variant_vip: return _game_engine_type_vip;
+    case _game_content_game_variant_juggernaut: return _game_engine_type_juggernaut;
+    case _game_content_game_variant_territories: return _game_engine_type_territories;
+    case _game_content_game_variant_assault: return _game_engine_type_assault;
+    case _game_content_game_variant_infection: return _game_engine_type_infection;
     default: return _game_engine_type_none;
     }
 }
@@ -1345,7 +1345,7 @@ long saved_game_files_compute_film_type(const s_saved_game_item_metadata *metada
             return 0;
         }
     }
-    if (metadata->game_engine_index >= _game_engine_type_ctf && metadata->game_engine_index <= _game_engine_type_zombiez) {
+    if (metadata->game_engine_index >= _game_engine_type_ctf && metadata->game_engine_index <= _game_engine_type_infection) {
         result = 2;
         if (metadata->hopper_id != static_cast<unsigned short>(NONE)) {
             return 1;
@@ -2060,14 +2060,14 @@ extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *f
                         if (size == sizeof(s_blffile_game_variant) && file_read(file, size, false, buffer)) {
                             unsigned long bytes = 0;
                             char *payload = (char *)network_blf_buffer_reader_find_chunk(
-                                (const char *)buffer, size, 'mpvr', 3, _blf_file_authentication_none, &bytes);
+                                (const char *)buffer, size, 'mpvr', 3, _blf_file_authentication_type_none, &bytes);
                             if (payload && saved_game_files_update_blf_rules(payload, bytes, metadata)
                                 && file_set_position(file, 0, false) && file_write(file, size, buffer))
                                 result = 1;
                         }
 #else
                         if (file_read(file, size, false, (void *)buffer)
-                            && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mpvr', 3, _blf_file_authentication_none, 0)) {
+                            && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mpvr', 3, _blf_file_authentication_type_none, 0)) {
                             (&((s_blffile_game_variant *)buffer)->variant.game_variant)->recreate_variant_vtable_for_game_engine_index(
                                 (e_game_engine_type)metadata->game_engine_index);
                             saved_game_files_apply_variant_metadata(
@@ -2094,7 +2094,7 @@ extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *f
                 size = (int)file_size;
                 if ((unsigned long)size >= 0xe1f0) size = 0xe1f0;
                 if (file_read(file, size, false, (void *)buffer)
-                    && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mapv', 12, _blf_file_authentication_none, 0)) {
+                    && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mapv', 12, _blf_file_authentication_type_none, 0)) {
                     map_variant_set_metadata(&((s_blffile_map_variant *)buffer)->variant.map_variant, metadata);
                     if (file_set_position(file, 0, false) && file_write(file, 0xe1f0, (void *)buffer))
                         result = 1;
@@ -2994,7 +2994,7 @@ extern "C" long saved_game_files_read(long controller_index, long content_item_i
     if (content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
         if (saved_game_files_get_content_item_file_path(controller_index, content_item_index, path, 256)) {
 #if !defined(_XBOX) || defined(__clang__)
-            if (content_catalogue_content_item_get_game_content_type(catalogue, content_item_index) == _game_content_type_map)
+            if (content_catalogue_content_item_get_game_content_type(catalogue, content_item_index) == _game_content_map_variant)
                 return saved_game_forge_io(path, buffer, buffer_size, false, success, done);
 #endif
             result = async_read_entire_file(path, buffer, buffer_size, 0, _async_category_saved_games, _async_priority_important_non_blocking, success, done);
@@ -3074,7 +3074,7 @@ extern "C" e_async_completion saved_game_files_create_callback(s_async_task *tas
     s_saved_game_delete_task *create_task = (s_saved_game_delete_task *)task;
     bool success = false;
     e_game_content_type content_type = saved_game_files_file_type_to_content_type((e_saved_game_file_type)create_task->file_type);
-    if (content_type != _game_content_type_none) {
+    if (content_type != _game_content_type_unknown) {
         const char *file_name = (const char *)::saved_game_files_get_saved_game_file_name((e_saved_game_file_type)create_task->file_type);
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[create_task->controller_index];
         s_file_reference file;
@@ -3108,7 +3108,7 @@ extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_sav
                 s_saved_game_item_metadata *metadata = task->metadata;
                 long file_type = metadata->file_type;
                 e_game_content_type content_type = saved_game_file_type_to_game_content_type((e_saved_game_file_type)file_type);
-                if ((unsigned long)content_type <= (unsigned long)_game_content_type_shot) {
+                if ((unsigned long)content_type <= (unsigned long)_game_content_saved_screen_shot) {
                     const char *file_name = (const char *)::saved_game_files_get_saved_game_file_name((e_saved_game_file_type)metadata->file_type);
                     saved_game_files_uniquify_name(controller_index, file_type, metadata->display_name, 16);
                     if (saved_game_files_create_saved_game_file_reference(task->controller_index, content_type, task->metadata->display_name, file_name,
@@ -3338,7 +3338,7 @@ long c_player_marketplace::update_assets_enumerate(c_controller_interface *contr
 {
     if (signed_in) {
         short task_state = m_enumerate_assets_task.get_task_state();
-        if (task_state == _overlapped_task_state_success) {
+        if (task_state == _overlapped_task_state_succeeded) {
             for (long index = 0; index < m_enumerate_assets_task.m_result_count; index++) {
                 if (m_enumerate_assets_task.m_results[index].quantity > 0) {
                     g_gui_error_manager.clear_error(_string_id_bnet_bought_subscription_wait_for_download, m_purchase_task.m_controller_index, 0);
@@ -3348,7 +3348,7 @@ long c_player_marketplace::update_assets_enumerate(c_controller_interface *contr
                 }
             }
             state = m_asset_to_consume_valid ? _marketplace_state_asset_consume_pre_updating_website : _marketplace_state_none;
-        } else if (task_state == _overlapped_task_state_failure) {
+        } else if (task_state == _overlapped_task_state_failed) {
             state = _marketplace_state_none;
         }
     } else {
@@ -3518,9 +3518,9 @@ __forceinline long c_player_marketplace::update_asset_consume(long state)
 {
     // Bungie's own slip: this looks at the task that listed the assets, which finished long ago, not at m_consume_asset_task.
     short task_state = m_enumerate_assets_task.get_task_state();
-    if (task_state == _overlapped_task_state_success)
+    if (task_state == _overlapped_task_state_succeeded)
         state = _marketplace_state_asset_consume_post_updating_website;
-    else if (task_state == _overlapped_task_state_failure)
+    else if (task_state == _overlapped_task_state_failed)
         state = _marketplace_state_none;
     return state;
 }
@@ -3710,7 +3710,7 @@ extern "C" long saved_game_files_create_content_item_and_copy_file(
     if (buffer != 0) {
         char path[256];
         if (content_catalogue_has_storage_device(catalogue) && content_catalogue_get_free_slots_for_content(catalogue, 13, 1) > 0) {
-            e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type(_game_content_type_clip);
+            e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type(_game_content_saved_film_clip);
             long content_item_index;
             {
                 wchar_t name[128];
@@ -3754,7 +3754,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
         if (content_catalogue_has_storage_device(catalogue))
         {
             saved_game_files_uniquify_name(controller_index, 13, task->display_name, 16);
-            if (saved_game_files_create_saved_game_file_reference(task->controller_index, _game_content_type_shot, task->display_name,
+            if (saved_game_files_create_saved_game_file_reference(task->controller_index, _game_content_saved_screen_shot, task->display_name,
                 (const char *)::saved_game_files_get_saved_game_file_name(_saved_game_screen_shot), task->file, task->content_item_index) &&
                     *task->content_item_index != -1 &&
                 content_catalogue_content_item_mount(catalogue, *task->content_item_index, true) &&

@@ -29,7 +29,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
     short turn_index = NONE;
     bool last_step = false;
-    e_movement_result result = _movement_result_none;
+    e_movement_result result = _movement_ongoing;
 
     actor->flags &= ~FLAG(9);
     if (iteration_index == 0)

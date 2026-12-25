@@ -42,7 +42,7 @@ struct c_player_with_unit_iterator {
 struct weapon_definition { long weapon_class_name; };
 struct Tag { weapon_definition *definition; } global_tag_instances[1];
 bool notifications_kill_unit_is_action(s_object_header *) { return false; }
-constexpr int _unit_seat_driver_bit=0;
+constexpr int _unit_seat_is_driver_bit=0;
 bool unit_seat_test_flag(long,short,int) { return false; }
 short unit_get_driver_seat(long) { return NONE; }
 long unit_seat_get_occupant(long,short) { return NONE; }

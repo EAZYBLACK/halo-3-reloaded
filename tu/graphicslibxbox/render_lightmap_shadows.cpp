@@ -613,7 +613,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
     c_view::end();
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     render_lightmap_shadows_color_write(7);
-    if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_default))
     {
         render_mesh_submit_rigid_matrix(&view->m_projection_bounds.m_transform);
         real_vector4d bounds[2];
@@ -674,7 +674,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
     real_vector4d fade;
     render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);
     c_rasterizer::set_pixel_shader_constant(11, 1, &fade);
-    if (c_rasterizer::set_explicit_shaders(53, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_albedo))
+    if (c_rasterizer::set_explicit_shaders(53, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_albedo))
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
@@ -850,11 +850,11 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(2, (c_rasterizer::e_surface)19);
         c_rasterizer::set_sampler_address_mode(
             2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_point);
         render_lightmap_shadows_draw_bounds();
     }
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
@@ -950,7 +950,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 7);
-    if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_default))
     {
         render_mesh_submit_rigid_matrix(&m_projection_bounds.m_transform);
         real_vector4d constants[2];
@@ -994,8 +994,8 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
     real_vector4d fade;
     render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);
     c_rasterizer::set_pixel_shader_constant(11, 1, &fade);
-    if (c_rasterizer::set_explicit_shaders(k_lightmap_shadows_quality_shader_indices[quality], _vertex_type_tiny_position,
-            _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(k_lightmap_shadows_quality_shader_indices[quality], _vertex_type_tiny_position_only,
+            _transfer_vertex_none, _entry_point_default))
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
@@ -1121,15 +1121,15 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
         c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)2);
         c_rasterizer::set_sampler_address_mode(
             1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(2, (c_rasterizer::e_surface)19);
         c_rasterizer::set_sampler_address_mode(
             2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_point);
 #if !defined(_XBOX) || defined(__clang__)
         if (shadow_quality == _port_shadow_quality_soft && !g_debug_shadow_bounds_solid)
         {

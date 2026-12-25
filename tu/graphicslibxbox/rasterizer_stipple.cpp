@@ -37,7 +37,7 @@ struct s_rasterizer_stipple_textures
 
 void rasterizer_stipple_initialize(void)
 {
-    if (c_rasterizer::set_explicit_shaders(89, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default)) {
+    if (c_rasterizer::set_explicit_shaders(89, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
         if (c_rasterizer::g_current_alpha_blend_mode != 0) {
             c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
             c_rasterizer::g_device->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
@@ -63,7 +63,7 @@ void rasterizer_stipple_initialize(void)
         reinterpret_cast<rasterizer_sampler_texture_reference_call>(&c_rasterizer::set_sampler_texture)(0, (const c_rasterizer_texture_ref &)textures.sampler);
         c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
             (c_rasterizer::e_sampler_address_mode)(1));
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
         long height = c_rasterizer::get_surface_height((c_rasterizer::e_surface)8);
         long width = c_rasterizer::get_surface_width((c_rasterizer::e_surface)8);
         c_rasterizer::draw_fullscreen_quad(height, width);

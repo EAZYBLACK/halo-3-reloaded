@@ -681,7 +681,7 @@ long player_get_first_output_user(long index)
 real_rgb_color *player_profile_get_rgb_color(real_rgb_color * __restrict color, long index)
 {
   void *scenario = global_scenario;
-  *color = global_real_argb_colors[_real_argb_white].rgb;
+  *color = global_real_argb_colors[_global_color_white].rgb;
   if (scenario) {
     s_game_globals *globals = ((s_game_globals *)global_game_globals);
 #if !defined(_XBOX) || defined(__clang__)
@@ -1549,7 +1549,7 @@ bool unit_is_arbiter(long unit_index)
     bool result = false;
     object_datum *object = object_get(unit_index);
     if (((unit_datum *)object)->unit.player_index == NONE && ((unit_datum *)object)->unit.actor_index != NONE &&
-        !game_team_is_enemy((e_game_team)((unit_datum *)object)->unit.team, _game_team_player)) {
+        !game_team_is_enemy((e_game_team)((unit_datum *)object)->unit.team, _campaign_team_player)) {
         s_game_globals *globals = ((s_game_globals *)global_game_globals);
         if (globals && globals->player_representation.count() > 1) {
             long reference_index = globals->player_representation[1].third_person_unit.index;
@@ -2249,7 +2249,7 @@ void players_update_activation(void)
                         s_simulation_queue_player_event_data data;
                         memset(&data.respawn_target_absolute_player_index, 0, sizeof(data.respawn_target_absolute_player_index));
                         data.active_in_game = active;
-                        simulation_queue_player_event_insert(_simulation_queue_player_event_active, iterator.iterator.index, &data);
+                        simulation_queue_player_event_insert(_simulation_queue_player_event_activation_status, iterator.iterator.index, &data);
                     } else {
                         if (active) p->flags = flags | 1; else p->flags = flags & ~1;
                         if (active) game_engine_player_activated(iterator.iterator.index);
@@ -3502,7 +3502,7 @@ void players_set_local_machine(const s_machine_identifier *local_machine_identif
 
 static __forceinline e_controller_index players_remap_next_controller(e_controller_index controller_index)
 {
-    e_controller_index result = _controller_none;
+    e_controller_index result = k_no_controller;
     if ((unsigned long)controller_index <= 2)
         result = (e_controller_index)(controller_index + 1);
     return result;
@@ -3768,10 +3768,10 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
                 {
                     if (!TEST_BIT(local_user_mask, user_index))
                     {
-                    e_controller_index controller_index = _controller_none;
-                    for (long controller_pass = 0; controller_pass < 3 && controller_index == _controller_none; controller_pass++)
+                    e_controller_index controller_index = k_no_controller;
+                    for (long controller_pass = 0; controller_pass < 3 && controller_index == k_no_controller; controller_pass++)
                     {
-                        for (e_controller_index candidate = _controller0; candidate != _controller_none; candidate = players_remap_next_controller(candidate))
+                        for (e_controller_index candidate = _controller0; candidate != k_no_controller; candidate = players_remap_next_controller(candidate))
                         {
                             if (!TEST_BIT(local_controller_mask, candidate)
                                 && (controller_pass >= 1 || candidate == player_controllers[player_absolute_index])
@@ -7211,7 +7211,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
                 if (globals->options.game_mode == 2)
                     team = (e_game_team)(game_engine_has_teams() ? player->configuration.host.team_index : NONE);
                 else
-                    team = _game_team_default;
+                    team = _campaign_team_default;
                 real_rgb_color colors[4];
                 bool valid;
                 const s_player_appearance *appearance = &player->configuration.client.appearance;

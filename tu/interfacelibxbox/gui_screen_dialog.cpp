@@ -109,7 +109,7 @@ void c_sandbox_object_menu_screen_widget::update(unsigned long current_milliseco
         }
         list->set_enabled(true);
         c_gui_placeable_object_datasource *source = ((c_gui_placeable_object_datasource *)list->get_data());
-        for (c_gui_widget *child = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); child; child = gui_widget_get_next_list_item_widget(child, true))
+        for (c_gui_widget *child = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); child; child = gui_widget_get_next_list_item_widget(child, true))
         {
             long index = child->get_element_handle();
             update_placeable_object(child, index, source);
@@ -148,7 +148,7 @@ bool c_gui_dialog_screen_widget::handle_controller_input_message(const c_control
     if (message->m_event_type == _event_type_button_press && message->m_component == 1)
     {
         if (m_b_button_action != 1)
-            transition_out_with_transition_type(1, _screen_transition_normal);
+            transition_out_with_transition_type(1, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)
@@ -163,7 +163,7 @@ bool c_gui_dialog_screen_widget::handle_list_item_chosen(
     if (list_name == _gui_dialog_string_dialog_items)
     {
         send_dialog_result(message->get_controller(), (e_gui_dialog_choice)list_item_widget->get_element_handle());
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
         result = true;
     }
     if (!result)

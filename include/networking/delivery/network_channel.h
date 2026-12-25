@@ -214,7 +214,7 @@ public:
     void set_connection_packet_timeout(long timeout_msec) { m_connection.m_current_timeout_msec = timeout_msec; }
     e_network_channel_closure_reason closure_reason() const
     {
-        e_network_channel_closure_reason reason = _network_channel_closure_reason_none;
+        e_network_channel_closure_reason reason = _network_channel_reason_none;
         if (closed())
             reason = m_channel_closure_reason;
         return reason;

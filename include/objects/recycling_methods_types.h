@@ -1,6 +1,6 @@
 #ifndef OBJECTS_RECYCLING_METHODS_TYPES_H
 #define OBJECTS_RECYCLING_METHODS_TYPES_H
 
-enum e_recycling_methods { _recycling_normal, _recycle_everything_ready_excluding_visible, _recycle_everything_ready_including_visible };
+enum e_recycling_methods { _recycle_normally, _recycle_everything_ready_excluding_visible, _recycle_everything_ready_including_visible };
 
 #endif // OBJECTS_RECYCLING_METHODS_TYPES_H

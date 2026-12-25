@@ -3,7 +3,7 @@
 
 enum e_synchronization_semaphore
 {
-    semaphore_none = -1,
+    k_invalid_semaphore = -1,
     k_semaphore_resource_threading_access_rw_lock = 2,
     k_semaphore_simple_resource_cache_publish_rw_lock = 3
 };

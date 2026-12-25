@@ -149,12 +149,12 @@ enum e_game_browser_column
 
 enum e_browser_list_sort_column
 {
-    _browser_list_sort_column_name = 0,
-    _browser_list_sort_column_mode,
-    _browser_list_sort_column_game,
-    _browser_list_sort_column_map,
-    _browser_list_sort_column_player_count,
-    _browser_list_sort_column_connectivity
+    _browser_list_sort_name = 0,
+    _browser_list_sort_mode,
+    _browser_list_sort_game,
+    _browser_list_sort_map,
+    _browser_list_sort_player_count,
+    _browser_list_sort_connection_quality
 };
 
 
@@ -604,7 +604,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                     gui_game_browser_global_string_get(234, buffer);
                     result = true;
                     break;
-                case _game_engine_infection:
+                case _game_engine_type_infection:
                     gui_game_browser_global_string_get(241, buffer);
                     result = true;
                     break;
@@ -721,22 +721,22 @@ void c_games_datasource::update()
         int (*sort_proc)(const void *, const void *);
         switch ((e_browser_list_sort_column)m_sort)
         {
-        case _browser_list_sort_column_name:
+        case _browser_list_sort_name:
             sort_proc = (int (*)(const void *, const void *))name_sort_proc;
             break;
-        case _browser_list_sort_column_mode:
+        case _browser_list_sort_mode:
             sort_proc = (int (*)(const void *, const void *))mode_sort_proc;
             break;
-        case _browser_list_sort_column_game:
+        case _browser_list_sort_game:
             sort_proc = (int (*)(const void *, const void *))game_sort_proc;
             break;
-        case _browser_list_sort_column_map:
+        case _browser_list_sort_map:
             sort_proc = (int (*)(const void *, const void *))map_sort_proc;
             break;
-        case _browser_list_sort_column_player_count:
+        case _browser_list_sort_player_count:
             sort_proc = (int (*)(const void *, const void *))player_count_sort_proc;
             break;
-        case _browser_list_sort_column_connectivity:
+        case _browser_list_sort_connection_quality:
             sort_proc = (int (*)(const void *, const void *))connectivity_sort_proc;
             break;
         default:
@@ -827,15 +827,15 @@ void c_gui_game_browser::update(unsigned long current_milliseconds)
         }
     }
 
-    c_gui_widget *list = get_child_widget(_gui_list_widget, _string_id_game_browser);
+    c_gui_widget *list = get_child_widget(_gui_list, _string_id_game_browser);
     if (datasource && list)
     {
-        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
              item;
              item = gui_widget_get_next_list_item_widget(item, true))
         {
-            c_gui_widget *first = item->get_child_widget(_gui_bitmap_widget, _player_select_string_base_color);
-            c_gui_widget *second = item->get_child_widget(_gui_bitmap_widget, _player_select_string_base_color_hilite);
+            c_gui_widget *first = item->get_child_widget(_gui_bitmap, _player_select_string_base_color);
+            c_gui_widget *second = item->get_child_widget(_gui_bitmap, _player_select_string_base_color_hilite);
             long row = item->get_element_handle();
             long value = 0;
             if (first && second && datasource->get_integer_value(row, _string_id_enabled, &value))
@@ -866,11 +866,11 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
             }
         }
     }
-    c_gui_widget *list = get_child_widget(_gui_list_widget, wanted);
+    c_gui_widget *list = get_child_widget(_gui_list, wanted);
     if (games != 0 && list != 0) {
         for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, 5); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
-            c_gui_widget *first_tint = item->get_child_widget(_gui_bitmap_widget, _string_id_base_color);
-            c_gui_widget *second_tint = item->get_child_widget(_gui_bitmap_widget, _string_id_base_color_hilite);
+            c_gui_widget *first_tint = item->get_child_widget(_gui_bitmap, _string_id_base_color);
+            c_gui_widget *second_tint = item->get_child_widget(_gui_bitmap, _string_id_base_color_hilite);
             long element_handle = item->get_element_handle();
             long squad_index;
             s_player_appearance appearance;
@@ -955,12 +955,12 @@ bool c_gui_game_browser::handle_list_item_chosen(
                                         &details->session_id,
                                         &details->secure_address,
                                         &details->session_key);
-                                    transition_out_with_transition_type(0, _screen_transition_normal);
+                                    transition_out_with_transition_type(0, _screen_transition_type_normal);
                                 } else {
-                                    ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                                    ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                                 }
                             } else {
-                                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                             }
                         }
                     }
@@ -981,7 +981,7 @@ void c_gui_game_browser::show_list_item_details(e_controller_index controller_in
         c_gui_widget *focused = this->m_current_focused_widget;
         if (focused != 0) {
             c_gui_widget *list = gui_widget_get_parent_list(focused);
-            if (focused->m_type != _gui_list_item_widget)
+            if (focused->m_type != _gui_list_item)
                 focused = 0;
             if (list != 0 && focused != 0) {
                 if (focused->get_enabled()) {

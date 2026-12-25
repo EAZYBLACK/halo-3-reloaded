@@ -1131,7 +1131,7 @@ void c_object_renderer::render_transparent_object_mesh_part(const void *user_dat
   s_render_object_globals *globals = g_render_object_globals;
   lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, 5);
   rasterizer_set_shadow_stencil_ref(context->lod_transparency.model_alpha, 0, 1, 0);
-  render_object_context_mesh_part(&globals->context_mesh_parts[user_context], _entry_point_static_prt_quadratic, 4, false);
+  render_object_context_mesh_part(&globals->context_mesh_parts[user_context], _entry_point_static_lighting_prt_quadratic, 4, false);
   if (g_render_static_lighting_active == 0)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
 }
@@ -1435,7 +1435,7 @@ void c_object_renderer::render_active_camo_object_context(const void *user_data,
     if (active_camo_value < 255)
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
-        render_object_context(context_index, _entry_point_static_prt_quadratic, 4, true);
+        render_object_context(context_index, _entry_point_static_lighting_prt_quadratic, 4, true);
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     }
     else
@@ -1962,7 +1962,7 @@ void c_object_renderer::render_shield_impact_mesh_part(const void *user_data, lo
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[part->mesh_index];
         c_object_renderer::setup_shared_state_for_mesh_part(part, _entry_point_default);
-        c_rasterizer::set_explicit_shaders(61, static_cast<e_vertex_type>(mesh->vertex_type), _transfer_vector_vertex_none, _entry_point_default);
+        c_rasterizer::set_explicit_shaders(61, static_cast<e_vertex_type>(mesh->vertex_type), _transfer_vertex_none, _entry_point_default);
         render_method_submit_set_texture(0, shield->m_shield_impact_noise_texture1.index, 0);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
@@ -2063,7 +2063,7 @@ void c_object_renderer::render_object_context_instances(
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[model->instance_mesh_index];
         if (entry_point == 8)
-            entry_point = _entry_point_static_sh;
+            entry_point = _entry_point_static_lighting_sh;
         render_mesh_submit_compression((const s_compression_info *)geometry->compression_infos.address);
         render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
             context_part->info->render_info);

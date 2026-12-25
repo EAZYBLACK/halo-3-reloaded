@@ -91,7 +91,7 @@ static unsigned diag_input_slot(const void *key)
 e_network_read_result c_replication_control_view::read_from_packet(
     long packet_index, c_bitstream *packet, long maximum_requests, s_replication_incoming_request *requests, long *request_count)
 {
-    e_network_read_result result = _network_read_result_success;
+    e_network_read_result result = _network_read_result_ok;
     long count = 0;
     s_replication_incoming_request *request = requests;
     do {
@@ -124,7 +124,7 @@ e_network_read_result c_replication_control_view::read_from_packet(
                 result = _network_read_result_discard;
             }
         }
-        if (result == _network_read_result_success) {
+        if (result == _network_read_result_ok) {
             if (motion_exists || prediction_exists) {
                 ++count;
                 s_replication_incoming_request *current_request = request;
@@ -153,9 +153,9 @@ e_network_read_result c_replication_control_view::read_from_packet(
             ::network_heap_free_block(motion);
         if (prediction)
             ::network_heap_free_block(prediction);
-        if (result != _network_read_result_success)
+        if (result != _network_read_result_ok)
             break;
-    } while (result == _network_read_result_success);
+    } while (result == _network_read_result_ok);
     *request_count = count;
     return result;
 }

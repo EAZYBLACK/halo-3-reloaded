@@ -11,9 +11,9 @@ struct s_havok_vehicle_physics_instance;
 
 enum e_vehicle_trick_type {
   _vehicle_trick_type_none = 0,
-  _vehicle_trick_type_roll_left = 1,
-  _vehicle_trick_type_roll_right = 2,
-  _vehicle_trick_type_backward = 3,
+  _vehicle_trick_type_left_barrel_roll = 1,
+  _vehicle_trick_type_right_barrel_roll = 2,
+  _vehicle_trick_type_back_loop = 3,
   k_vehicle_trick_type_count = 4,
 };
 

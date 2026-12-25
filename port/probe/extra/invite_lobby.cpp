@@ -77,7 +77,7 @@ extern "C" void invite_lobby_update(void)
         s_transport_session_description description;
         e_transport_platform platform;
         if (squad != NULL && squad->established() && squad->session_class() != _network_session_class_offline &&
-            squad->session_class() != _network_session_class_none &&
+            squad->session_class() != k_network_session_class_none &&
             managed_session_get_security_information(squad->managed_session_index(), false, &description, &platform) &&
             platform == _transport_platform_xenon) {
             memcpy(lobby.session, &description, sizeof(description));

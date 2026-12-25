@@ -109,7 +109,7 @@ void game_engine_render_fade_to_black(long user_index)
         locals.bounds.y0 = 0;
         locals.bounds.y1 = height;
         locals.bounds.x1 = width;
-        locals.color.rgb = global_real_argb_colors[_real_argb_black].rgb;
+        locals.color.rgb = global_real_argb_colors[_global_color_black].rgb;
         c_rasterizer::begin_high_quality_blend();
         draw_quad(&locals.bounds, real_argb_color_to_pixel32(&locals.color));
     }
@@ -316,7 +316,7 @@ long g_game_engine_display_user_flags;
 
 // @address 0x3b290 global_real_argb_colors
 #if !defined(_XBOX) || defined(__clang__)
-const real_argb_color global_real_argb_colors[k_global_real_argb_color_count] =
+const real_argb_color global_real_argb_colors[k_number_of_global_colors] =
 {
     { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 0.5f, 0.5f, 0.5f },

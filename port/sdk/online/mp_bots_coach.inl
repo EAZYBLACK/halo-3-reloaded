@@ -8,9 +8,9 @@ static void director_broadcast(long now, const s_director_member *members)
     bool changed = false;
     auto *ge = game_engine_globals;
     int count = 0;
-    const bool ball_mode = ge && ge->game_engine_index == _game_engine_oddball;
+    const bool ball_mode = ge && ge->game_engine_index == _game_engine_type_oddball;
     const bool public_delivery = ge && !(bot_sim_ab_mask() & _bot_ab_team) &&
-        (ge->game_engine_index == _game_engine_ctf || ge->game_engine_index == _game_engine_assault);
+        (ge->game_engine_index == _game_engine_type_ctf || ge->game_engine_index == _game_engine_type_assault);
     if (ball_mode || public_delivery) {
         // Read the current tracker, not the slower world summary. Never
         // refresh a loose position after pickup or a marker after a drop.
@@ -336,7 +336,7 @@ static s_director_trace director_evidence(int self, int c, int item, long now, b
     auto t = shared ? d.radio[d.sides[self]][c] : d.personal[self][c];
     if (d.marker[c].tick > t.last.tick)
         director_remember(t, d.marker[c]);
-    if (item >= 0 && g_game.engine == _game_engine_oddball && d.loose[item].tick > t.last.tick)
+    if (item >= 0 && g_game.engine == _game_engine_type_oddball && d.loose[item].tick > t.last.tick)
         t = {d.loose[item], {}};
     if (!director_fresh(now, t.last.tick, director_memory_ticks(t.last.source)))
         return {};
@@ -378,13 +378,13 @@ static void director_coach(long now, const s_director_member *members)
             continue;
         }
         const bool tactics = shared && !(bot_sim_ab_mask() & _bot_ab_team);
-        const bool slayer = g_game.engine == _game_engine_slayer;
-        const bool hill = g_game.engine == _game_engine_king && g_world.hill;
-        const bool ball = g_game.engine == _game_engine_oddball;
+        const bool slayer = g_game.engine == _game_engine_type_slayer;
+        const bool hill = g_game.engine == _game_engine_type_king && g_world.hill;
+        const bool ball = g_game.engine == _game_engine_type_oddball;
         int carrier = -1, item = -1;
         for (int i = 0; i < (ball ? d.ball_count : g_world.item_count); ++i) {
             if (!ball && (g_world.items[i].armed ||
-                (g_game.engine == _game_engine_ctf && g_world.items[i].id != side)))
+                (g_game.engine == _game_engine_type_ctf && g_world.items[i].id != side)))
                 continue;
             int c = ball ? d.holders[i] : g_world.items[i].carrier;
             if (c < 0 || c >= 16)

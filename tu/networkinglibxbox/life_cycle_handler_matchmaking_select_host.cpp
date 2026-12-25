@@ -23,7 +23,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
     c_network_session *squad = manager->get_active_squad_session();
-    e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     switch (group->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_setup:
         result = _life_cycle_state_transition_unchanged;
@@ -37,18 +37,18 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
     case _network_session_mode_in_game:
     case _network_session_mode_matchmaking_choosing_game:
         manager->request_state_change(_life_cycle_state_matchmaking_prepare_map, 0, 0);
-        result = _life_cycle_state_transition_change;
+        result = _life_cycle_state_transition_change_requested;
         break;
     }
     if (result == 1) {
-        result = _life_cycle_state_transition_none;
+        result = _life_cycle_state_transition_unhandled;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
             result = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
             manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
-            result = _life_cycle_state_transition_change;
+            result = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -126,7 +126,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::enter(c_life_cycle_stat
     this->attempted_delegation = false;
     this->flags = 0;
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }

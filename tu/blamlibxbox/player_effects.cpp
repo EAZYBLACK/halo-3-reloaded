@@ -165,7 +165,7 @@ void player_effect_initialize_for_new_map()
     memset(globals, 0, sizeof(s_player_effect_globals));
     globals->screen_fade_ticks = NONE;
     globals->reference_time = game_time_get();
-    const real_rgb_color *black = &global_real_argb_colors[_real_argb_black].rgb;
+    const real_rgb_color *black = &global_real_argb_colors[_global_color_black].rgb;
     g_screen_fade_color = *black;
 }
 

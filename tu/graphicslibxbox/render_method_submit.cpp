@@ -1643,7 +1643,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
     case 2:
         if (TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         {
-            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_dynamic);
+            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_dynamic_accumulation);
             result = true;
         }
         break;

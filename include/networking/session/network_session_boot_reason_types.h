@@ -5,7 +5,7 @@ enum e_network_session_boot_reason
 {
     _network_session_boot_reason_none = -1,
     _network_session_boot_user_request_in_game = 0,
-    _network_session_boot_reason_in_game_join_timed_out = 1,
+    _network_session_boot_join_timeout = 1,
     _network_session_boot_failed_to_load_map = 2,
     _network_session_boot_blocking_stats_write = 3,
     _network_session_boot_from_ui = 4,

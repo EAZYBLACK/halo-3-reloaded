@@ -94,7 +94,7 @@ void c_gui_list_widget::post_initialize()
 static void list_indicator_end_no_additional_items(c_gui_bitmap_widget *indicator, bool has_more)
 {
     if (indicator != 0 && has_more)
-        indicator->get_animated_state()->state_flags &= ~(1ui64 << _animation_state_indicator_activated_no_additional_items);
+        indicator->get_animated_state()->state_flags &= ~(1ui64 << _indicator_activated_no_additional_items);
 }
 #endif
 
@@ -237,10 +237,10 @@ void c_gui_list_widget::create_and_add_additional_items_indicators_bitmaps()
 long c_gui_list_widget::get_item_count(bool include_empty_items)
 {
     int count = 0;
-    c_gui_widget *object = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
+    c_gui_widget *object = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item);
     while (object) {
         if (include_empty_items || object->get_element_handle() != -1) count++;
-        c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)object, _gui_list_item_widget);
+        c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)object, _gui_list_item);
         if (next && !include_empty_items && next->get_element_handle() == -1) next = 0;
         object = next;
     }
@@ -264,7 +264,7 @@ long c_gui_list_widget::get_selectable_item_count()
 // @address 0x4fc490 ?list_has_more_elements_preceeding@c_gui_list_widget@@QAA_NXZ
 bool c_gui_list_widget::list_has_more_elements_preceeding()
 {
-    c_gui_widget *item = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
+    c_gui_widget *item = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item);
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
     long index = item ? item->get_element_handle() : -1;
     return data && data->get_previous_element_handle(index) != -1;
@@ -272,7 +272,7 @@ bool c_gui_list_widget::list_has_more_elements_preceeding()
 
 __forceinline c_gui_widget *c_gui_list_widget_next_valid_item(c_gui_widget *item)
 {
-    c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)item, _gui_list_item_widget);
+    c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)item, _gui_list_item);
     if (next && next->get_element_handle() == -1)
         next = 0;
     return next;
@@ -282,7 +282,7 @@ bool c_gui_list_widget::list_has_more_elements_following()
     bool result = false;
     c_gui_widget *last_item = 0;
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
-    for (c_gui_widget *item = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
+    for (c_gui_widget *item = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item);
         item != 0; item = c_gui_list_widget_next_valid_item(item))
         last_item = item;
     if (last_item != 0 && data != 0)
@@ -435,12 +435,12 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *submenu_defini
             if (item && item->type == 5 && item->m_parent.get_value() == (c_gui_widget *)submenu) {
                 screen->transfer_focus_without_animations((c_gui_widget *)item, true, false);
                 submenu->post_initialize();
-                this->start_animation_at_time(_animation_state_load_submenu_focused, (unsigned long)-1, false);
+                this->start_animation_at_time(_load_submenu_focused, (unsigned long)-1, false);
                 for (c_gui_widget *child = this->m_children.get_value(); child;
                     child = child->m_next.get_value())
                     ((c_gui_widget *)child)->start_animation_at_time(
-                        (e_animation_state)(_animation_state_load_submenu_focused + ((c_gui_widget *)child != focused)), (unsigned long)-1, true);
-                ((c_gui_widget *)submenu)->start_animation_at_time(_animation_state_load_as_submenu, (unsigned long)-1, true);
+                        (e_animation_state)(_load_submenu_focused + ((c_gui_widget *)child != focused)), (unsigned long)-1, true);
+                ((c_gui_widget *)submenu)->start_animation_at_time(_load_as_submenu, (unsigned long)-1, true);
                 submenu->m_is_submenu = true;
                 this->m_submenu_item = (c_gui_list_item_widget *)focused;
                 screen->submenu_invoked(submenu);
@@ -606,7 +606,7 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
         bool is_last_item = gui_widget_get_next_list_item_widget((c_gui_widget *)item, true) == 0;
         bool in_last_row = false;
         long item_index = 0;
-        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); widget != 0 && widget != (c_gui_widget *)item;
+        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item); widget != 0 && widget != (c_gui_widget *)item;
              widget = gui_widget_get_next_list_item_widget(widget, false))
             item_index++;
         if (rows > 1)
@@ -630,7 +630,7 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
         bool is_first_item = gui_widget_get_previous_list_item_widget((c_gui_widget *)item, true) == 0;
         bool in_first_row = false;
         long item_index = 0;
-        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget); widget != 0 && widget != (c_gui_widget *)item;
+        for (c_gui_widget *widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item); widget != 0 && widget != (c_gui_widget *)item;
              widget = gui_widget_get_next_list_item_widget(widget, false))
             item_index++;
         if (rows > 1)
@@ -735,7 +735,7 @@ void c_gui_list_widget::initialize(const s_list_widget_block *template_and_overr
 
 // @address 0x4fb530 ??0c_gui_list_widget@@QAA@XZ
 c_gui_list_widget::c_gui_list_widget()
-    : c_gui_widget(_gui_list_widget), m_definition(), m_datasource_name(-1), m_more_items_preceeding_bitmap(0),
+    : c_gui_widget(_gui_list), m_definition(), m_datasource_name(-1), m_more_items_preceeding_bitmap(0),
       m_more_items_following_bitmap(0), m_focused_item_index(0), m_current_scroll_direction(0), m_scroll_position(0),
       m_selectable_item_cap(-1), m_submenu_item(0), m_is_submenu(false), m_is_submenu_needs_disposal(false)
 {

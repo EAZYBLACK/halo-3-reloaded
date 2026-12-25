@@ -124,7 +124,7 @@ extern "C" void material_effect_new(long material_effects_index, long user_index
     material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid, material_type, underwater,
         effect_type, sweetener_size, effects);
     if (effects[6] != NONE && interaction &&
-        active_user_close_to_point_not_deterministic(position, 40.0f, _adjust_for_fov_scale_none) && g_restricted_address[1])
+        active_user_close_to_point_not_deterministic(position, 40.0f, _dont_adjust_for_fov_scale) && g_restricted_address[1])
         c_water_renderer::game_interation_event_add(effects[6], position, &interaction->water_interaction_velocity, &interaction->water_velocity);
 #ifdef HALO3_64BIT
     material_effect_create_effects(effects, position, normal, direction, location, (const void *)(uintptr_t)(unsigned long)flags);
@@ -816,7 +816,7 @@ bool water_physics_update(long object_index)
                                                 water_physcis_model_sphere_should_create_rippple(
                                                     &model, object_index, depth, speed, sphere_sequence, model.total_sphere_count) &&
                                                 active_user_close_to_point_not_deterministic(
-                                                    &surface_position, k_water_physics_update_ripple_radius, _adjust_for_fov_scale_none))
+                                                    &surface_position, k_water_physics_update_ripple_radius, _dont_adjust_for_fov_scale))
                                                 c_water_renderer::game_interation_event_add(ripple_effect, &surface_position,
                                                     &surface_velocity, &result.water_velocity);
                                             if (fraction < k_water_physics_update_one)

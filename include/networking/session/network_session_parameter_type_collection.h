@@ -37,7 +37,7 @@ public:
         long change_request_size)
     {
         s_parameter_type *parameter = &m_session_parameter_types[session_parameter_type];
-        if (session_parameter_type == _network_session_parameter_type_session_size)
+        if (session_parameter_type == _network_session_parameter_session_size)
             m_session_parameter_types[0].name = session_parameter_name;
         else
             parameter->name = session_parameter_name;

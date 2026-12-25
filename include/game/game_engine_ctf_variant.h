@@ -27,7 +27,7 @@ enum e_ctf_respawn_settings
     _respawn_on_any_capture,
     k_number_of_ctf_respawn_settings
 };
-enum e_ctf_variant_flags { _flag_at_home_to_score_bit = 0, k_ctf_variant_flags = 1 };
+enum e_ctf_variant_flags { _flag_at_home_to_score_bit = 0, k_number_of_ctf_variant_flags = 1 };
 
 class c_game_engine_ctf_variant : public c_game_engine_base_variant
 {
@@ -51,7 +51,7 @@ public:
 #else
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
 #endif
-    c_flags_no_init<e_ctf_variant_flags, signed char, k_ctf_variant_flags> m_flags;
+    c_flags_no_init<e_ctf_variant_flags, signed char, k_number_of_ctf_variant_flags> m_flags;
     c_enum<e_ctf_home_flag_waypoint_settings, signed char, 0, 301> m_home_flag_waypoint;
     c_enum<e_ctf_game_type_settings, signed char, 0, 301> m_game_type;
     c_enum<e_ctf_respawn_settings, signed char, 0, 301> m_respawn;

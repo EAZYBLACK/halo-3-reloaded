@@ -653,10 +653,10 @@ long player_get_composite_score(long player_index)
         if (game_engine_has_teams())
         {
             if (player->configuration.host.team_index != -1)
-                score = game_engine_util_get_team_stat(statborg, (e_game_team)player->configuration.host.team_index, _statborg_entry_score);
+                score = game_engine_util_get_team_stat(statborg, (e_game_team)player->configuration.host.team_index, _statborg_entry_round_score);
         }
         else
-            score = game_engine_util_get_player_stat(statborg, player_index, _statborg_entry_score);
+            score = game_engine_util_get_player_stat(statborg, player_index, _statborg_entry_round_score);
     }
     return score;
 }

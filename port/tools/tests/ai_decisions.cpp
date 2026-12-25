@@ -38,7 +38,7 @@ struct s_objective_datum {
 } objectives[3];
 struct storage { void *data; } objective_store{objectives}, squad_store{&squad};
 storage *g_objectives_data = &objective_store, *squad_data = &squad_store;
-enum flag { _task_record_broken, _task_record_activated, _task_record_active_latched, _task_record_latched_off_bit };
+enum flag { _task_record_broken_bit, _task_record_has_been_active_bit, _task_record_latched_on_bit, _task_record_latched_off_bit };
 struct s_task_record {
     struct {
         bool values[4]{};

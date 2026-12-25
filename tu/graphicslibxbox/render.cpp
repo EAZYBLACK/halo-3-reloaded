@@ -244,7 +244,7 @@ void render_fullscreen_text_internal(const s_render_fullscreen_text_context *sty
     const real_rgb_color *color = style->text_color;
     if (!color)
     {
-        color = &global_real_argb_colors[_real_argb_white].rgb;
+        color = &global_real_argb_colors[_global_color_white].rgb;
     }
     real_argb_color color_argb;
     color_argb.alpha = 1.0f;
@@ -367,7 +367,7 @@ extern "C" void render_initialize_loading_screen(void)
     memset(g_main_render_loading_globals.history, 0, sizeof(g_main_render_loading_globals.history));
     g_main_render_loading_globals.history_index = 0;
     c_screen_postprocess::setup_rasterizer_for_postprocess(false);
-    void *declaration = rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+    void *declaration = rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default);
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), (D3DVertexDeclaration *)declaration);
     D3DDevice_SetPixelShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.pixel_shaders[7]);
     D3DDevice_SetVertexShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.vertex_shaders[7]);

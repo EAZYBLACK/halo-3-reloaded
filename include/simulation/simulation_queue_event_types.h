@@ -39,7 +39,7 @@ enum e_simulation_event_type
     _simulation_event_type_unit_equipment_pickup = 30,
     _simulation_event_type_projectile_supercombine_request = 31,
     _simulation_event_type_object_refresh = 32,
-    _simulation_event_type_player_editor_request = 33,
+    _simulation_event_type_player_edit_request = 33,
     k_simulation_event_type_count = 34
 };
 

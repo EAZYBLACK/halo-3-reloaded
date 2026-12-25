@@ -95,7 +95,7 @@ bool c_rasterizer::set_vertex_shader(
     g_render_method_submit_cache = k_default_render_method_submit_cache;
     if (shader) {
         D3DVertexShader *d3d_shader = shader->get_d3d_shader(vertex_type, entry, 0);
-        return c_vertex_declaration_table::set(vertex_type, _transfer_vector_vertex_none, entry) && d3d_shader && g_device->SetVertexShader(d3d_shader) >= 0;
+        return c_vertex_declaration_table::set(vertex_type, _transfer_vertex_none, entry) && d3d_shader && g_device->SetVertexShader(d3d_shader) >= 0;
     } else {
         return g_device->SetVertexShader(0) == 0;
     }
@@ -278,7 +278,7 @@ void c_rasterizer::set_stencil_mode(e_stencil_mode mode)
             g_device->SetRenderState(D3DRS_HISTENCILREF, 64);
             g_device->SetRenderState(D3DRS_HISTENCILFUNC, D3DHSCMP_NOTEQUAL);
             break;
-        case _stencil_mode_clear_hi:
+        case _stencil_mode_volume_clear_hi_stencil:
             g_device->SetRenderState(D3DRS_STENCILENABLE, TRUE);
             g_device->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
             g_device->SetRenderState(D3DRS_STENCILREF, 0);
@@ -590,25 +590,25 @@ void c_rasterizer::set_separate_alpha_blend_mode(e_separate_alpha_blend_mode mod
         case c_rasterizer::_separate_alpha_blend_off:
             g_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 0);
             break;
-        case c_rasterizer::_separate_alpha_blend_one_zero:
+        case c_rasterizer::_separate_alpha_blend_opaque:
             g_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 1);
             g_device->SetRenderState(D3DRS_BLENDOPALPHA, 0);
             g_device->SetRenderState(D3DRS_SRCBLENDALPHA, 1);
             g_device->SetRenderState(D3DRS_DESTBLENDALPHA, 0);
             break;
-        case c_rasterizer::_separate_alpha_blend_one_one:
+        case c_rasterizer::_separate_alpha_blend_additive:
             g_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 1);
             g_device->SetRenderState(D3DRS_BLENDOPALPHA, 0);
             g_device->SetRenderState(D3DRS_SRCBLENDALPHA, 1);
             g_device->SetRenderState(D3DRS_DESTBLENDALPHA, 1);
             break;
-        case c_rasterizer::_separate_alpha_blend_dest_alpha_zero:
+        case c_rasterizer::_separate_alpha_blend_multiply:
             g_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 1);
             g_device->SetRenderState(D3DRS_BLENDOPALPHA, 0);
             g_device->SetRenderState(D3DRS_SRCBLENDALPHA, 10);
             g_device->SetRenderState(D3DRS_DESTBLENDALPHA, 0);
             break;
-        case c_rasterizer::_separate_alpha_blend_constant_alpha:
+        case c_rasterizer::_separate_alpha_blend_to_constant:
             g_device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, 1);
             g_device->SetRenderState(D3DRS_BLENDOPALPHA, 0);
             g_device->SetRenderState(D3DRS_SRCBLENDALPHA, 14);
@@ -686,12 +686,12 @@ extern "C" void rasterizer_device_set_sampler_filter_modes(D3DDevice *device, lo
     __assume((unsigned long)filter_mode <= 7);
     switch (filter_mode)
     {
-    case c_rasterizer::_sampler_filter_mode_trilinear:
+    case c_rasterizer::_sampler_filter_trilinear:
         device->SetSamplerState(sampler, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
         break;
-    case c_rasterizer::_sampler_filter_mode_point:
+    case c_rasterizer::_sampler_filter_point:
         device->SetSamplerState(sampler, D3DSAMP_MINFILTER, D3DTEXF_POINT);
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_POINT);
@@ -705,7 +705,7 @@ extern "C" void rasterizer_device_set_sampler_filter_modes(D3DDevice *device, lo
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MAXANISOTROPY, anisotropy_mode - 2);
         break;
-    case c_rasterizer::_sampler_filter_mode_bilinear:
+    case c_rasterizer::_sampler_filter_bilinear:
         device->SetSamplerState(sampler, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_POINT);
@@ -749,7 +749,7 @@ bool c_rasterizer::set_explicit_shaders(long explicit_shader_index, e_vertex_typ
             const c_rasterizer_vertex_shader *vertex_shader = TAG_GET('vtsh', c_rasterizer_vertex_shader, entry->vertex_shader.index);
             const c_rasterizer_pixel_shader *pixel_shader = TAG_GET('pixl', c_rasterizer_pixel_shader, entry->pixel_shader.index);
             bool first = c_rasterizer::set_vertex_shader(
-                vertex_shader, vertex_type, _transfer_vector_vertex_none, entry_point);
+                vertex_shader, vertex_type, _transfer_vertex_none, entry_point);
             bool second = c_rasterizer::set_pixel_shader(pixel_shader, entry_point);
             result = second & first;
         }
@@ -879,7 +879,7 @@ void c_rasterizer::set_pixel_shader_constant(long constant_index, long _sym_p1, 
 // @address 0x45f4e8 rasterizer_rebuild_hierarchical_z_buffer
 void rasterizer_rebuild_hierarchical_z_buffer(void)
 {
-  c_rasterizer::set_explicit_shaders(0x33, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+  c_rasterizer::set_explicit_shaders(0x33, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
   g_render_method_submit_cache = k_default_render_method_submit_cache;
   D3DDevice_SetPixelShader(c_rasterizer::get_device(),0);
   D3DDevice_SetRenderState_ZEnable(c_rasterizer::get_device(),1);
@@ -899,8 +899,8 @@ void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, u
     if (mode != c_rasterizer::g_current_stencil_mode) {
         c_rasterizer::g_current_stencil_mode = mode;
         c_rasterizer::g_current_stencil_value = value;
-        if (mode != c_rasterizer::_stencil_mode_decal_write) {
-            if (mode != c_rasterizer::_stencil_mode_decal_read) {
+        if (mode != c_rasterizer::_stencil_mode_glass_decals_write) {
+            if (mode != c_rasterizer::_stencil_mode_glass_decals_read) {
                 if (mode == c_rasterizer::_stencil_mode_object_rendering) {
                     D3DDevice_SetRenderState_StencilEnable(c_rasterizer::get_device(), 1);
                     D3DDevice_SetRenderState_StencilFunc(c_rasterizer::get_device(), 6);

@@ -6,8 +6,8 @@
 
 enum e_infection_variant_flags
 {
-    _infection_variant_flags_respawn_on_haven_move = 0,
-    k_infection_variant_flags
+    _respawn_on_haven_move_bit = 0,
+    k_number_of_infection_variant_flags
 };
 
 class c_infection_variant_flags

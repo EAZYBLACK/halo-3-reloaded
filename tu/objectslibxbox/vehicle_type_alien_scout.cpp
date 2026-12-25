@@ -154,7 +154,7 @@ static __forceinline void vehicle_type_alien_scout_initialize_creation_data(s_ef
   creation_data->location_constraint_plane = plane;
   alien_scout_clear_creation_flags(&creation_data->flags);
   if (deterministic == _effect_deterministic)
-    alien_scout_set_creation_flag(&creation_data->flags, _effect_creation_deterministic_bit, true);
+    alien_scout_set_creation_flag(&creation_data->flags, _effect_creation_create_deterministic_bit, true);
   if (hint)
     creation_data->location = *hint;
 }

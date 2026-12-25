@@ -24,7 +24,7 @@ enum e_projectile_flags
     _projectile_super_combine_from_networking_bit = 17,
     _projectile_ran_first_translate_bit = 18,
     _projectile_do_not_delete_bit = 19,
-    _projectile_oriented_bit = 20,
+    _projectile_brute_grenade_oriented_bit = 20,
     _projectile_collided_with_invalid_material_bit = 21
 };
 #endif

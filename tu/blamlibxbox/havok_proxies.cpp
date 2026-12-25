@@ -113,7 +113,7 @@ bool havok_proxy_aquire_internal(long object_index, bool allocate_datum)
                 s_havok_proxy_datum *havok_proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, havok_proxy_index);
                 phys_transform transform;
                 if (allocate_datum) {
-                    ASSERT(!object->m_physics_flags.test(_object_physics_has_havok_proxy_bit));
+                    ASSERT(!object->m_physics_flags.test(_object_has_proxy_bit));
                     component->get_rigid_body_transform(rigid_body_index, &havok_proxy->transform);
                     havok_proxy->creation_time = game_time_get();
                 }
@@ -122,7 +122,7 @@ bool havok_proxy_aquire_internal(long object_index, bool allocate_datum)
                 havok_proxy->object_index = object_index;
                 havok_proxy->rigid_body = component->construct_proxy_rigid_body(rigid_body_index);
                 havok_proxy->rigid_body->set_transform(transform);
-                object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, true);
+                object->m_physics_flags.set(_object_has_proxy_bit, true);
                 havok_world_add_entity(havok_proxy->rigid_body, object->m_physics_flags.test(_object_at_rest_bit));
                 result = true;
             }
@@ -145,7 +145,7 @@ void havok_proxy_release_internal(long object_index, bool release_datum)
             havok_proxy->rigid_body = 0;
         }
         if (release_datum) {
-            object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, false);
+            object->m_physics_flags.set(_object_has_proxy_bit, false);
             ::datum_delete(g_havok_proxy_data, havok_proxy_index);
         }
     }
@@ -184,7 +184,7 @@ long object_get_havok_proxy_index(long object_index)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
     long havok_proxy_index = NONE;
-    if (object->m_physics_flags.test(_object_physics_has_havok_proxy_bit)) {
+    if (object->m_physics_flags.test(_object_has_proxy_bit)) {
         c_data_iterator<s_havok_proxy_datum> iterator;
         iterator.begin(g_havok_proxy_data);
         while (iterator.next()) {
@@ -476,7 +476,7 @@ void havok_proxies_update()
         bool requires_proxy = (object->m_physics_flags.m_storage & (1 << 7)) != 0;
         bool damaged = (object->damage_flags & (1 << 2)) != 0;
         long object_index = objects.get_index();
-        if (object->m_physics_flags.test(_object_physics_has_havok_proxy_bit)) {
+        if (object->m_physics_flags.test(_object_has_proxy_bit)) {
             long proxy_index = object_get_havok_proxy_index(object_index);
             s_havok_proxy_datum *proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, proxy_index);
             if (!active || !requires_proxy || damaged)
@@ -486,7 +486,7 @@ void havok_proxies_update()
                 havok_proxy_release_internal(object_index, true);
         } else if (active && requires_proxy && !damaged) {
             if (free_proxies > 2 || (free_proxies != 0 && is_player_controlled_object(object_index))) {
-                if (!((object_datum *)header->datum)->m_physics_flags.test(_object_physics_has_havok_proxy_bit))
+                if (!((object_datum *)header->datum)->m_physics_flags.test(_object_has_proxy_bit))
                     havok_proxy_aquire_internal(object_index, true);
             }
         }

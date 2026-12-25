@@ -70,7 +70,7 @@ void bonuses() {
     slayer.m_headshot_points=4; slayer.m_killing_spree_points=5;
     award(1,0xf0,5); assert(points(1)==15); // both elimination flags count once
     start(false); slayer.m_elimination_points=3;
-    award(1,1<<_game_engine_kill_flag_solo_elimination); assert(points(1)==4);
+    award(1,1<<_game_engine_special_kill_ffa_elimination_bit); assert(points(1)==4);
     start(); slayer.m_headshot_points=5; award(4,16,1,true); assert(points(4)==-1);
     start(); slayer.m_headshot_points=5; award(0,16,1,false); assert(points(0)==-1);
     start(); slayer.m_headshot_points=5; roster[0].flags=2;
@@ -97,7 +97,7 @@ void gates() {
 void team_rules() {
     start(); game_engine_adjust_team_score_for_composition(blue);
     assert(!logbook.changes && !logbook.custom);
-    start(); rules.team_scoring_method=_team_scoring_method_none;
+    start(); rules.team_scoring_method=_team_scoring_method_custom;
     finish(1);
     assert(points(1)==1 && total(blue)==0 && tracker.get_team_stat(blue,_statborg_entry_kills)==1);
     for (int sign:{1,-1}) {

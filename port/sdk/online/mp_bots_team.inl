@@ -6,7 +6,7 @@ static void team_player_tick(int p, const unit_datum *unit, long now)
     const auto &member = g_obj_players[p];
     data = {};
     data.reserved = member.bot && (bot_order_holds(p) || bot_ab_off(p, _bot_ab_objective));
-    data.regrab = member.bot && g_game.engine == _game_engine_ctf && now < g_brains[p].juggle_regrab_until;
+    data.regrab = member.bot && g_game.engine == _game_engine_type_ctf && now < g_brains[p].juggle_regrab_until;
     float body = clampf(unit->object.body_vitality, 0.0f, 1.0f);
     float shield = clampf(unit->object.shield_vitality, 0.0f, 1.0f);
     data.fitness = 0.15f + body*0.40f + shield*0.45f;
@@ -152,7 +152,7 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     auto *ge = game_engine_globals;
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)side);
     if (des < 0 || des >= 8 || !ge || !game_engine_in_round()) return false;
-    const bool bomb = ge->game_engine_index == _game_engine_assault;
+    const bool bomb = ge->game_engine_index == _game_engine_type_assault;
     const long rate = game_time_globals && game_time_globals->tick_rate > 0 ?
         game_time_globals->tick_rate : 30;
     const c_game_variant *variant = current_game_variant();
@@ -160,9 +160,9 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     const c_game_engine_ctf_variant *ctf = nullptr;
     const c_game_engine_assault_variant *assault = nullptr;
     if (bomb) {
-        if (!base || !base->can_be_cast_to(_game_engine_assault, (const void **)&assault) || !assault)
+        if (!base || !base->can_be_cast_to(_game_engine_type_assault, (const void **)&assault) || !assault)
             return false;
-    } else if (!base || !base->can_be_cast_to(_game_engine_ctf, (const void **)&ctf) || !ctf)
+    } else if (!base || !base->can_be_cast_to(_game_engine_type_ctf, (const void **)&ctf) || !ctf)
         return false;
 
     live.defuse = nullptr;
@@ -382,7 +382,7 @@ static real_point3d team_project(int p, const s_team_frame &f, const s_team_plan
 
 static bool team_strategy(int side, int self, const s_director_view &view, long now)
 {
-    if (side < 0 || side >= 8 || (g_game.engine != _game_engine_ctf && g_game.engine != _game_engine_assault))
+    if (side < 0 || side >= 8 || (g_game.engine != _game_engine_type_ctf && g_game.engine != _game_engine_type_assault))
         return false;
     auto &d = g_director_live;
     auto &live = d.strategy[side];

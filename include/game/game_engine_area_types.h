@@ -8,7 +8,7 @@
 #include "game/game_engine_vip.h"
 #include "cseries/global_real_argb_colors.h"
 
-static __forceinline const real_argb_color &game_engine_area_color(e_global_real_argb_color color)
+static __forceinline const real_argb_color &game_engine_area_color(e_global_color color)
 {
     return global_real_argb_colors[color];
 }
@@ -20,7 +20,7 @@ class c_area
 public:
     __forceinline c_area() : m_object_index(-1)
     {
-        m_area_color = game_engine_area_color(_real_argb_grey);
+        m_area_color = game_engine_area_color(_global_color_grey);
     }
 
     void set_selected(bool selected);

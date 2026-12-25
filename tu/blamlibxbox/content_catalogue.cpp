@@ -135,46 +135,46 @@ const char *content_catalogue_build_new_saved_game_file_type_container_name(e_ga
     ++x_session_unique_number;
     switch (content_type)
     {
-    case _game_content_type_map:
+    case _game_content_map_variant:
         csnzprintf(buffer, buffer_length, "usermap%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_personal:
+    case _game_content_personal_files:
         csnzprintf(buffer, buffer_length, "personal%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_ctf:
+    case _game_content_game_variant_ctf:
         csnzprintf(buffer, buffer_length, "ctf%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_slayer:
+    case _game_content_game_variant_slayer:
         csnzprintf(buffer, buffer_length, "slayer%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_oddball:
+    case _game_content_game_variant_oddball:
         csnzprintf(buffer, buffer_length, "oddball%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_koth:
+    case _game_content_game_variant_king:
         csnzprintf(buffer, buffer_length, "koth%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_jugg:
+    case _game_content_game_variant_juggernaut:
         csnzprintf(buffer, buffer_length, "juggernaut%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_terries:
+    case _game_content_game_variant_territories:
         csnzprintf(buffer, buffer_length, "territories%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_assault:
+    case _game_content_game_variant_assault:
         csnzprintf(buffer, buffer_length, "assault%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_vip:
+    case _game_content_game_variant_vip:
         csnzprintf(buffer, buffer_length, "vip%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_zombiez:
+    case _game_content_game_variant_infection:
         csnzprintf(buffer, buffer_length, "infection%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_film:
+    case _game_content_saved_film:
         csnzprintf(buffer, buffer_length, "film%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_clip:
+    case _game_content_saved_film_clip:
         csnzprintf(buffer, buffer_length, "clip%016lX%lX", time, x_session_unique_number);
         break;
-    case _game_content_type_shot:
+    case _game_content_saved_screen_shot:
         csnzprintf(buffer, buffer_length, "screenshot%016lX%lX", time, x_session_unique_number);
         break;
     default:
@@ -186,32 +186,32 @@ const char *content_catalogue_build_new_saved_game_file_type_container_name(e_ga
 e_game_content_type content_catalogue_get_saved_game_file_type_from_container_name(const char *container_name)
 {
     if (strncmp(container_name, "usermap", 7) == 0)
-        return _game_content_type_map;
+        return _game_content_map_variant;
     if (strncmp(container_name, "personal", 8) == 0)
-        return _game_content_type_personal;
+        return _game_content_personal_files;
     if (strncmp(container_name, "ctf", 3) == 0)
-        return _game_content_type_ctf;
+        return _game_content_game_variant_ctf;
     if (strncmp(container_name, "slayer", 6) == 0)
-        return _game_content_type_slayer;
+        return _game_content_game_variant_slayer;
     if (strncmp(container_name, "oddball", 7) == 0)
-        return _game_content_type_oddball;
+        return _game_content_game_variant_oddball;
     if (strncmp(container_name, "koth", 4) == 0)
-        return _game_content_type_koth;
+        return _game_content_game_variant_king;
     if (strncmp(container_name, "juggernaut", 10) == 0)
-        return _game_content_type_jugg;
+        return _game_content_game_variant_juggernaut;
     if (strncmp(container_name, "territories", 11) == 0)
-        return _game_content_type_terries;
+        return _game_content_game_variant_territories;
     if (strncmp(container_name, "assault", 7) == 0)
-        return _game_content_type_assault;
+        return _game_content_game_variant_assault;
     if (strncmp(container_name, "vip", 3) == 0)
-        return _game_content_type_vip;
+        return _game_content_game_variant_vip;
     if (strncmp(container_name, "infection", 9) == 0)
-        return _game_content_type_zombiez;
+        return _game_content_game_variant_infection;
     if (strncmp(container_name, "film", 4) == 0)
-        return _game_content_type_film;
+        return _game_content_saved_film;
     if (strncmp(container_name, "clip", 4) == 0)
-        return _game_content_type_clip;
-    return strncmp(container_name, "screenshot", 10) == 0 ? _game_content_type_shot : _game_content_type_none;
+        return _game_content_saved_film_clip;
+    return strncmp(container_name, "screenshot", 10) == 0 ? _game_content_saved_screen_shot : _game_content_type_unknown;
 }
 
 
@@ -353,7 +353,7 @@ void c_content_catalogue::content_enumeration_success(_XCONTENT_DATA *xcontent_d
                 switch (content_catalogue_enumeration_range(index, user_content_item_count, total_count)) {
                 case 0: {
                     e_game_content_type type = content_catalogue_get_saved_game_file_type_from_container_name(data->szFileName);
-                    if ((unsigned long)type <= _game_content_type_shot) {
+                    if ((unsigned long)type <= _game_content_saved_screen_shot) {
                         item->create_from_enumeration(type, this, data);
                         created = true;
                     }
@@ -439,9 +439,9 @@ extern "C" void content_catalogue_initialize_for_new_map()
     {
         for (long type = 0; type < 15; ++type) {
             if (cooperative) {
-                if (type == _game_content_type_film)
+                if (type == _game_content_saved_film)
                     continue;
-                if (type == _game_content_type_clip)
+                if (type == _game_content_saved_film_clip)
                     continue;
             }
             if (types[type] == 0)
@@ -470,7 +470,7 @@ extern "C" void content_catalogue_storage_devices_changed()
     {
         c_content_catalogue *catalogue = content_catalogue_get(controller_index);
         c_controller_state_flags *state_flags = (c_controller_state_flags *)controller_get(controller_index);
-        state_flags->set(_controller_state_storage_device_selected, false);
+        state_flags->set(_storage_device_selection_performed_bit, false);
         catalogue->dispose();
     }
     ++g_saved_game_personal_storage_generation;
@@ -971,7 +971,7 @@ extern "C" int content_catalogue_retrieve_content_item_metadata_callback(s_conte
                     }
                 } else if (enumeration_task->state == 1) {
                     e_game_content_type type = content_catalogue_content_item_get_game_content_type(catalogue, content_item_index);
-                    if (type != _game_content_type_savegame && type != _game_content_type_personal
+                    if (type != _game_content_type_savegame && type != _game_content_personal_files
                         && !content_catalogue_content_item_retrieve_saved_game_metadata_internal(catalogue, enumeration_task->content_item_index)) {
                         wchar_t item_display_name[128];
                         content_catalogue_content_item_get_display_name(catalogue, enumeration_task->content_item_index,
@@ -1159,27 +1159,27 @@ extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *c
 extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue *catalogue, long game_content_type, long post_error)
 {
     c_saved_game_scope_lock lock;
-    long remaining = game_content_type != _game_content_type_shot ? 100 : 50;
+    long remaining = game_content_type != _game_content_saved_screen_shot ? 100 : 50;
     if (content_catalogue_has_storage_device(catalogue) && catalogue->m_flags.test(1) && catalogue->m_content_item_data_array != 0 && catalogue->m_content_item_data_array->valid) {
         for (long index = content_catalogue_first_content_item_index(catalogue); index != -1; index = content_catalogue_next_content_item_index(catalogue, index)) {
             s_saved_game_item_metadata metadata;
             if (!content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
                 continue;
-            if (game_content_type == _game_content_type_shot) {
-                if (metadata.file_type == _game_content_type_clip)
+            if (game_content_type == _game_content_saved_screen_shot) {
+                if (metadata.file_type == _game_content_saved_film_clip)
                     --remaining;
-            } else if ((unsigned long)(game_content_type - 1) <= 13 && metadata.file_type != _game_content_type_clip) {
+            } else if ((unsigned long)(game_content_type - 1) <= 13 && metadata.file_type != _game_content_saved_film_clip) {
                 --remaining;
             }
         }
     }
     if (remaining <= 0) {
-        if (game_content_type != _game_content_type_shot)
+        if (game_content_type != _game_content_saved_screen_shot)
             g_gui_error_manager.post_error_with_custom_message(_string_id_content_out_of_slots, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
         else
             g_gui_error_manager.post_error_with_custom_message(_string_id_content_out_of_slots_for_screenshot, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
     } else if (remaining <= 6) {
-        if (game_content_type != _game_content_type_shot)
+        if (game_content_type != _game_content_saved_screen_shot)
             g_gui_error_manager.post_error_with_custom_message(_string_id_content_almost_out_of_slots, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
         else
             g_gui_error_manager.post_error_with_custom_message(_string_id_content_almost_out_of_slots_for_screenshot, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);

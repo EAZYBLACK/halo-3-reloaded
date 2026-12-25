@@ -35,7 +35,7 @@ For three objectives with cursor 2, a rejected 2 followed by accepted 0 leaves c
 | Result | First matching case |
 | --- | --- |
 | −1 | Wrong type, invalid objective (signed low 16 bits) or task (bits 16–28) |
-| 0 | No `_task_record_activated` history |
+| 0 | No `_task_record_has_been_active_bit` history |
 | 1 | An actor iterator returns an actor, even if the record is exhausted |
 | 2 | Activation test succeeds |
 | 4 | Activation test fails and reports exhaustion |

@@ -142,7 +142,7 @@ struct s_player_profile_voice_settings
 struct s_player_profile_controls
 {
     s_player_profile_controls() :
-        button_preset(button_preset_default),
+        button_preset(_button_preset_standard),
         joystick_preset(joystick_preset_default),
         look_sensitivity(0)
     {
@@ -507,7 +507,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_player_model_choice_inline(e_player_model_choice choice, bool dirty)
     {
-        if (choice != spartan && choice != elite) {
+        if (choice != _player_model_choice_spartan && choice != _player_model_choice_elite) {
             return;
         }
         unsigned int mode = m_appearance.player_model_choice;

@@ -1173,7 +1173,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             if (peer_hopper_identifier == hopper_identifier)
                 check->have_downloaded_files |= player_mask;
             if (peer_hopper_identifier == 0xffff)
-                check->game_start_error = _session_game_start_error_player_missing_files;
+                check->game_start_error = _session_game_start_match_error_player_missing_files;
             if (peer->properties.game_start_error != 0 && (check->game_start_error == 0 || peer->properties.game_start_error < check->game_start_error))
                 check->game_start_error = peer->properties.game_start_error;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1348,7 +1348,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 }
             }
             if (found_gold)
-                error = _session_game_start_error_must_connect_to_live_for_match;
+                error = _session_game_start_match_error_must_connect_to_live_for_match;
         }
         if (error == 0)
         {
@@ -1369,7 +1369,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                     if (!session_membership->get_player(player_index)->player_data.client.is_online_enabled)
                         player_error_mask |= (unsigned short)(1 << player_index);
                 }
-                error = _session_game_start_error_must_have_online_enabled_profiles_for_match;
+                error = _session_game_start_match_error_must_have_online_enabled_profiles_for_match;
             }
             else
             {
@@ -1380,7 +1380,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
     if (error == 0 && is_matchmaking)
         error = multiplayer_game_hopper_check_required_files(is_matchmaking, (0xffff - hopper_identifier) != 0);
     if (error == 0 && is_matchmaking && (hopper_identifier == 0xffff || configuration == NULL))
-        error = _session_game_start_error_invalid_hopper;
+        error = _session_game_start_match_error_invalid_hopper;
     if (error == 0 && is_live_game)
     {
         for (long player_index = (session_membership)->get_first_player(); player_index != -1;
@@ -1420,21 +1420,21 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
     {
         unsigned __int64 start_time = configuration->m_configuration.hopper_start_time;
         if (start_time != 0 && start_time > current_time)
-            error = _session_game_start_error_not_yet_start_time;
+            error = _session_game_start_match_error_not_yet_start_time;
     }
     if (error == 0 && hopper_identifier != 0xffff)
     {
         unsigned __int64 end_time = configuration->m_configuration.hopper_end_time;
         if (end_time != 0 && end_time < current_time)
-            error = _session_game_start_error_end_time_has_passed;
+            error = _session_game_start_match_error_end_time_has_passed;
     }
     if (error == 0 && hopper_identifier != 0xffff)
     {
         long player_count = session_membership->get_player_count();
         if (player_count < ((const s_hopper_universal_configuration *)configuration)->minimum_party_size)
-            error = _session_game_start_error_squad_too_small;
+            error = _session_game_start_match_error_squad_too_small;
         else if (player_count > ((const s_hopper_universal_configuration *)configuration)->maximum_party_size)
-            error = _session_game_start_error_squad_too_large;
+            error = _session_game_start_match_error_squad_too_large;
     }
     {
         while (error == 0 && configuration != NULL)
@@ -1454,19 +1454,19 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             }
             if ((check.match_required_multiplayer_maps ^ check.player_mask) != 0)
             {
-                error = _session_game_start_error_player_missing_required_maps;
+                error = _session_game_start_match_error_player_missing_required_maps;
                 player_error_mask = (unsigned short)(check.player_mask & ~check.match_required_multiplayer_maps);
                 break;
             }
             if ((check.allowed_in_matchmaking ^ check.player_mask) != 0)
             {
-                error = _session_game_start_error_player_banned_from_matchmaking;
+                error = _session_game_start_match_error_player_banned_from_matchmaking;
                 player_error_mask = (unsigned short)(check.player_mask & ~check.allowed_in_matchmaking);
                 break;
             }
             if ((check.have_stats ^ check.player_mask) != 0)
             {
-                error = _session_game_start_error_player_stats_pending;
+                error = _session_game_start_match_error_player_stats_pending;
                 player_error_mask = (unsigned short)(check.player_mask & ~check.have_stats);
                 break;
             }
@@ -1474,13 +1474,13 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             {
                 if ((check.match_games_played_minimum ^ check.player_mask) != 0)
                 {
-                    error = _session_game_start_error_games_played_too_low;
+                    error = _session_game_start_match_error_games_played_too_low;
                     player_error_mask = (unsigned short)(check.player_mask & ~check.match_games_played_minimum);
                     break;
                 }
                 if ((check.match_games_played_maximum ^ check.player_mask) != 0)
                 {
-                    error = _session_game_start_error_games_played_too_high;
+                    error = _session_game_start_match_error_games_played_too_high;
                     player_error_mask = (unsigned short)(check.player_mask & ~check.match_games_played_maximum);
                     break;
                 }
@@ -1489,13 +1489,13 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             {
                 if (check.match_games_played_minimum == 0)
                 {
-                    error = _session_game_start_error_games_played_too_low;
+                    error = _session_game_start_match_error_games_played_too_low;
                     player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
                 if (check.match_games_played_maximum == 0)
                 {
-                    error = _session_game_start_error_games_played_too_high;
+                    error = _session_game_start_match_error_games_played_too_high;
                     player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
@@ -1504,13 +1504,13 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             {
                 if ((check.match_experience_minimum ^ check.player_mask) != 0)
                 {
-                    error = _session_game_start_error_experience_too_low;
+                    error = _session_game_start_match_error_experience_too_low;
                     player_error_mask = (unsigned short)(check.player_mask & ~check.match_experience_minimum);
                     break;
                 }
                 if ((check.match_experience_maximum ^ check.player_mask) != 0)
                 {
-                    error = _session_game_start_error_experience_too_high;
+                    error = _session_game_start_match_error_experience_too_high;
                     player_error_mask = (unsigned short)(check.player_mask & ~check.match_experience_maximum);
                     break;
                 }
@@ -1519,13 +1519,13 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             {
                 if (check.match_experience_minimum == 0)
                 {
-                    error = _session_game_start_error_experience_too_low;
+                    error = _session_game_start_match_error_experience_too_low;
                     player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
                 if (check.match_experience_maximum == 0)
                 {
-                    error = _session_game_start_error_experience_too_high;
+                    error = _session_game_start_match_error_experience_too_high;
                     player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
@@ -1536,14 +1536,14 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 {
                     if ((check.match_access_bits ^ check.player_mask) != 0)
                     {
-                        error = _session_game_start_error_access_bit_not_set;
+                        error = _session_game_start_match_error_access_bit_not_set;
                         player_error_mask = (unsigned short)(check.player_mask & ~check.match_access_bits);
                         break;
                     }
                 }
                 else if (check.match_access_bits == 0)
                 {
-                    error = _session_game_start_error_access_bit_not_set;
+                    error = _session_game_start_match_error_access_bit_not_set;
                     player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
@@ -1552,7 +1552,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             {
                 if ((check.match_live_access ^ check.player_mask) != 0)
                 {
-                    error = _session_game_start_error_unpaid_in_paid_hopper +
+                    error = _session_game_start_match_error_unpaid_in_paid_hopper +
                         (((const s_hopper_universal_configuration *)configuration)->account_type_access != 0);
                     player_error_mask = (unsigned short)(check.player_mask & ~check.match_live_access);
                     break;
@@ -1560,20 +1560,20 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             }
             else if (check.match_live_access == 0)
             {
-                error = _session_game_start_error_unpaid_in_paid_hopper +
+                error = _session_game_start_match_error_unpaid_in_paid_hopper +
                     (((const s_hopper_universal_configuration *)configuration)->account_type_access != 0);
                 player_error_mask = check.player_mask;
                 break;
             }
             if ((check.match_region ^ check.player_mask) != 0)
             {
-                error = _session_game_start_error_player_not_in_required_region;
+                error = _session_game_start_match_error_player_not_in_required_region;
                 player_error_mask = (unsigned short)(check.player_mask & ~check.match_region);
                 break;
             }
             if (!((const s_hopper_universal_configuration *)configuration)->guests_allowed && check.guest != 0)
             {
-                error = _session_game_start_error_guest_player_when_not_allowed;
+                error = _session_game_start_match_error_guest_player_when_not_allowed;
                 player_error_mask = (unsigned short)check.guest;
                 break;
             }
@@ -1920,9 +1920,9 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
     else if (g_network_banhammer_globals.map_signatures.valid)
         signatures_status = 2;
     if (!error && signatures_status == 1)
-        error = _session_game_start_error_banhammer_pending;
+        error = _session_game_start_match_error_banhammer_pending;
     else if (!failure && signatures_status == 3)
-        failure = _session_game_start_error_banhammer_unavailable;
+        failure = _session_game_start_match_error_banhammer_unavailable;
 
     long banhammer_status = 2;
     long banhammer_count = 0;
@@ -1945,25 +1945,25 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
     if (banhammer_status == 2 && banhammer_count == 0)
         banhammer_status = 3;
     if (!error && banhammer_status == 1)
-        error = _session_game_start_error_banhammer_pending;
+        error = _session_game_start_match_error_banhammer_pending;
     else if (!failure && banhammer_status == 3)
-        failure = _session_game_start_error_banhammer_unavailable;
+        failure = _session_game_start_match_error_banhammer_unavailable;
 
     if (is_matchmaking)
     {
         long hopper_status = multiplayer_game_hopper_catalog_load_status();
         if (!error && hopper_status == 1)
-            error = _session_game_start_error_master_hopper_file_pending;
+            error = _session_game_start_match_error_master_hopper_file_pending;
         else if (!failure && hopper_status == 3)
-            failure = _session_game_start_error_master_hopper_file_unavailable;
+            failure = _session_game_start_match_error_master_hopper_file_unavailable;
 
         if (has_hopper)
         {
             long composition_status = multiplayer_game_hopper_game_set_load_status();
             if (!error && composition_status == 1)
-                error = _session_game_start_error_hopper_specific_file_pending;
+                error = _session_game_start_match_error_hopper_specific_file_pending;
             else if (!failure && composition_status == 3)
-                failure = _session_game_start_error_hopper_specific_file_unavailable;
+                failure = _session_game_start_match_error_hopper_specific_file_unavailable;
 
             long leaderboard_status = 2;
             for (long user_index = 0; user_index < 4; user_index++)
@@ -1984,9 +1984,9 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
                 }
             }
             if (!error && leaderboard_status == 1)
-                error = _session_game_start_error_player_stats_pending;
+                error = _session_game_start_match_error_player_stats_pending;
             else if (!failure && leaderboard_status == 3)
-                failure = _session_game_start_error_player_stats_unavailable;
+                failure = _session_game_start_match_error_player_stats_unavailable;
 
             long user_file_status = 2;
             long user_file_count = 0;
@@ -2009,9 +2009,9 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
             if (user_file_status == 2 && user_file_count == 0)
                 user_file_status = 3;
             if (!error && user_file_status == 1)
-                error = _session_game_start_error_banhammer_pending;
+                error = _session_game_start_match_error_banhammer_pending;
             else if (!failure && user_file_status == 3)
-                failure = _session_game_start_error_banhammer_unavailable;
+                failure = _session_game_start_match_error_banhammer_unavailable;
         }
     }
 

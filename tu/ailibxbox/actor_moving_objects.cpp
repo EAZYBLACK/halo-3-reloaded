@@ -33,8 +33,8 @@ __forceinline void c_recent_obstacle::set(long index, float delay, bool successf
     clear();
     object_index = index;
     ticks = (short)game_seconds_to_ticks_round(delay);
-    flags.set(_recent_obstacle_successful, successful);
-    flags.set(_recent_obstacle_valid, true);
+    flags.set(_recent_obstacle_successful_bit, successful);
+    flags.set(_recent_obstacle_valid_bit, true);
 }
 
 

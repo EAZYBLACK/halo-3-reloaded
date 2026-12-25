@@ -39,7 +39,7 @@ enum e_cache_copy_finish_reason
 {
     _cache_copy_finish_reason_invalid = 0,
     _cache_copy_finish_reason_copied = 1,
-    _cache_copy_finish_reason_cancelled = 2,
+    _cache_copy_finish_reason_canceled = 2,
     _cache_copy_finish_reason_failed = 3
 };
 

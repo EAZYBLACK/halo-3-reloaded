@@ -237,7 +237,7 @@ static __forceinline bool following_camera_unit_desires_tight_camera_track(long 
     bool tight = false;
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
     if (unit != 0)
-        tight = unit->unit.m_unit_flags.test(_unit_flag_prefer_tight_camera_track);
+        tight = unit->unit.m_unit_flags.test(_unit_desires_tight_camera_track);
     return tight || game_is_playback();
 }
 

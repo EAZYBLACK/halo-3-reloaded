@@ -4,7 +4,7 @@
 // The shader tag's sort layer field uses the same values: invalid, pre-pass, normal, post-pass.
 enum e_transparent_sort_layer
 {
-    _transparent_sort_layer_default = 0,
+    _transparent_sort_layer_invalid = 0,
     _transparent_sort_layer_normal = 2
 };
 

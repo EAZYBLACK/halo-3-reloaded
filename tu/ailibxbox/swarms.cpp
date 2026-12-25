@@ -1603,7 +1603,7 @@ void swarm_creature_update(long actor_index, long creature_index)
                 real_vector3d toward;
                 vector_from_points3d(&state->position, &target_point, &toward);
                 float planar_dist2 = swarms_update_magnitude_squared2d(&toward);
-                if (normalize3d(&toward) > 0.0f && !state->jump_targeted && !creature->creature.m_flags.test(_creature_flag_airborne)) {
+                if (normalize3d(&toward) > 0.0f && !state->jump_targeted && !creature->creature.m_flags.test(_creature_airborne_bit)) {
                     if (state->attack_delay_ticks <= 0) {
                         state->desired_forward = toward;
                         state->throttle = *global_forward3d;

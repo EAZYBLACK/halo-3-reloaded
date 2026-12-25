@@ -331,7 +331,7 @@ e_gui_network_session_advertisement_mode user_interface_networking_get_session_a
         long privacy_mode = ((long)::network_squad_session_get_privacy_mode());
         if (session_class == _network_session_class_xbox_live) {
             if (privacy_mode == 0)
-                result = _network_advertise_xbox_live_open;
+                result = _network_advertise_xbox_live_public;
             else if (privacy_mode == 1)
                 result = _network_advertise_xbox_live_friends_only;
             else if (privacy_mode == 2)
@@ -514,7 +514,7 @@ extern "C" void user_interface_sanitize_game_setup_preferences_for_remote_squad_
 {
     s_gui_game_setup_storage last_game_setup;
     user_interface_networking_get_last_game_setup(&last_game_setup);
-    last_game_setup.theater.location = _gui_selected_item_location_none;
+    last_game_setup.theater.location = _gui_stored_item_location_none;
     global_preferences_set_last_game_setup(&last_game_setup);
 }
 
@@ -590,7 +590,7 @@ extern "C" long user_interface_networking_get_current_location(void)
                 }
             }
             break;
-        case _session_game_mode_in_game:
+        case _session_game_mode_ingame:
             result = 4;
             break;
         case _session_game_mode_postgame:
@@ -762,7 +762,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
         long new_privacy = 0;
         success = true;
         switch (advertisement_mode) {
-        case _network_advertise_xbox_live_open: new_class = 2; new_privacy = 0; break;
+        case _network_advertise_xbox_live_public: new_class = 2; new_privacy = 0; break;
         case _network_advertise_xbox_live_friends_only: new_class = 2; new_privacy = 1; break;
         case _network_advertise_xbox_live_invite_only: new_class = 2; new_privacy = 2; break;
         case _network_advertise_system_link: new_class = 1; new_privacy = 0; break;
@@ -803,7 +803,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
         success = false;
     }
     if (!success)
-        ::user_interface_play_sound(_ui_sound_error, -1);
+        ::user_interface_play_sound(_ui_global_sound_effect_failure, -1);
     return success;
 }
 
@@ -828,7 +828,7 @@ bool user_interface_networking_should_show_teams(void)
         uinl_networking_globals_from_progress()->last_known_good_matchmaking_team_setting = result;
     } else {
         e_gui_game_mode game_mode = ::network_life_cycle_squad_session_get_ui_game_mode();
-        if (game_mode == _gui_game_mode_multiplayer || game_mode == _gui_game_mode_mapeditor) {
+        if (game_mode == _gui_game_setup_mode_multiplayer || game_mode == _gui_game_setup_mode_mapeditor) {
             const c_game_variant *variant = user_interface_game_settings_get_game_variant();
             result = variant && (variant->flags & 1) != 0;
         }
@@ -944,9 +944,9 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
                 }
             }
             break;
-        case _session_game_mode_in_game:
+        case _session_game_mode_ingame:
             switch (::network_life_cycle_squad_session_get_ui_game_mode()) {
-            case _gui_game_mode_campaign:
+            case _gui_game_setup_mode_campaign:
                 if (no_remote_players)
                     dialog_name = _user_interface_networking_string_join_party_while_in_local_campaign;
                 else if (leader_with_same_class)
@@ -954,7 +954,7 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
                 else
                     dialog_name = _user_interface_networking_string_join_party_from_party_member_in_campaign;
                 break;
-            case _gui_game_mode_matchmaking:
+            case _gui_game_setup_mode_matchmaking:
                 {
                     s_hopper_information information;
                     if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &information)) {
@@ -978,8 +978,8 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
                     }
                 }
                 break;
-            case _gui_game_mode_multiplayer:
-            case _gui_game_mode_mapeditor:
+            case _gui_game_setup_mode_multiplayer:
+            case _gui_game_setup_mode_mapeditor:
                 if (no_remote_players)
                     dialog_name = _user_interface_networking_string_join_party_while_in_local_game;
                 else if (leader_with_same_class)
@@ -987,7 +987,7 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
                 else
                     dialog_name = _user_interface_networking_string_join_party_from_party_member;
                 break;
-            case _gui_game_mode_theater:
+            case _gui_game_setup_mode_theater:
                 if (no_remote_players)
                     dialog_name = _user_interface_networking_string_join_party_while_in_local_theater;
                 else if (leader_with_same_class)
@@ -1111,7 +1111,7 @@ static __forceinline bool uinl_start_game_peers_established(void)
         // local peer is never established and the loading screen stayed up. Start as Campaign > Start Game does.
         const long index = session->managed_session_index();
         if (!result && index != -1 && session->get_session_membership()->m_shared_network_membership.peer_count == 1 &&
-            online_session_manager_globals.sessions[index].managed_flags.test(_online_managed_session_create_failed_bit))
+            online_session_manager_globals.sessions[index].managed_flags.test(_online_managed_session_creation_failed_bit))
             result = true;
 #endif
     }
@@ -1185,7 +1185,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
         if (state >= c_start_menu_custom_message::_message_type_replace_current_pane) {
             if (state != c_start_menu_custom_message::_message_type_replace_current_pane) {
                 if (state <= c_start_menu_custom_message::_message_type_close_start_menu) {
-                    self->transition_out_with_transition_type(0, _screen_transition_normal);
+                    self->transition_out_with_transition_type(0, _screen_transition_type_normal);
                     result = 1;
                 }
             } else {
@@ -1195,7 +1195,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
                 // default
                 float translation;
                 if (pane_name != -1) {
-                    widget = self->get_child_widget(_gui_screen_widget, pane_name);
+                    widget = self->get_child_widget(_gui_screen, pane_name);
                 }
                 translation = widget && gui_screen_widget_is_start_menu_pane_screen(widget) != 0
                     ? static_cast<c_start_menu_pane_screen_widget *>(widget)->m_appearance_camera_zoom
@@ -1378,7 +1378,7 @@ void user_interface_network_dialogs_update()
     if (globals.active_dialog != -1 && (uinl_dialog_id_copy(globals.active_dialog).value != dialog || globals.current_error_controller_index != controller_index)) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, globals.current_screen_name);
         if (screen) {
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             globals.do_not_reset_errored_users_on_dialog_close = true;
             globals.active_dialog = -1;
             globals.current_error_priority_state = _network_session_interface_user_state_none;

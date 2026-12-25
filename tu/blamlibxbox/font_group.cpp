@@ -163,7 +163,7 @@ extern "C" void font_load(s_font_loading_state *loading_state, long font_index, 
     s_async_task task;
     memset(&task, 0, sizeof(task));
     task.font_loading_task.loading_state = loading_state;
-    loading_state->task_id = async_task_add_ex(priority, &task, _async_category_fonts,
+    loading_state->task_id = async_task_add_ex(priority, &task, _async_category_text,
         font_load_callback, &loading_state->finished, true);
     if (blocking)
         font_block_until_load_completes(loading_state);
@@ -256,50 +256,50 @@ extern "C" bool font_package_file_header_validate(const s_font_package_file_head
 // @rdata 0x82039960..0x82039a68
 static const long k_font_header_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte,
-        _byte_swap_array_start, 32,
+    _begin_bs_array, 1,
+        _4byte,
+        _begin_bs_array, 32,
             1,
-        _byte_swap_array_end,
-        _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte,
-        _byte_swap_4byte, _byte_swap_4byte,
-        _byte_swap_array_start, 256,
+        _end_bs_array,
+        _2byte, _2byte, _2byte, _2byte,
+        _4byte, _4byte,
+        _begin_bs_array, 256,
             1,
-        _byte_swap_array_end,
-        _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte,
-        _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte,
-    _byte_swap_array_end
+        _end_bs_array,
+        _4byte, _4byte, _4byte, _4byte, _4byte,
+        _4byte, _4byte, _4byte, _4byte, _4byte,
+    _end_bs_array
 };
 
 // @address 0x3994c k_kerning_pair_swap_codes
 static const long k_kerning_pair_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
+    _begin_bs_array, 1,
         1, 1,
-    _byte_swap_array_end
+    _end_bs_array
 };
 
 // @address 0x399d0 k_font_package_entry_swap_codes
 static const long k_font_package_entry_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte, _byte_swap_4byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _4byte, _4byte,
+    _end_bs_array
 };
 
 // @address 0x39a00 k_font_package_header_swap_codes
 static const long k_font_package_header_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte, _byte_swap_4byte,
-        _byte_swap_array_start, 16,
-            _byte_swap_4byte, _byte_swap_4byte, _byte_swap_2byte, _byte_swap_2byte,
-        _byte_swap_array_end,
-        _byte_swap_array_start, 16,
-            _byte_swap_4byte,
-        _byte_swap_array_end,
-        _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _4byte, _4byte,
+        _begin_bs_array, 16,
+            _4byte, _4byte, _2byte, _2byte,
+        _end_bs_array,
+        _begin_bs_array, 16,
+            _4byte,
+        _end_bs_array,
+        _4byte, _4byte, _4byte, _4byte,
+    _end_bs_array
 };
 // @rdata-end
 

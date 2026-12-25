@@ -63,10 +63,10 @@ bool bitmap_format_is_compressed(short format) {
  case _bitmap_format_dxt3a_1111:
  case _bitmap_format_dxn:
  case _bitmap_format_ctx1:
- case _bitmap_format_dxt3a_alpha:
- case _bitmap_format_dxt3a_mono:
- case _bitmap_format_dxt5a_alpha:
- case _bitmap_format_dxt5a_mono:
+ case _bitmap_format_dxt3a_alpha_only:
+ case _bitmap_format_dxt3a_monochrome_only:
+ case _bitmap_format_dxt5a_alpha_only:
+ case _bitmap_format_dxt5a_monochrome_only:
  case _bitmap_format_dxn_mono_alpha:
   result = true;
   break;
@@ -76,7 +76,7 @@ bool bitmap_format_is_compressed(short format) {
 bool bitmap_format_is_default_srgb(short format) {
  bool result = true;
  switch (format) {
- case _bitmap_format_rgbfp32:
+ case _bitmap_format_SOFTWARE_rgbfp32:
  case _bitmap_format_v8u8:
  case _bitmap_format_abgrfp32:
  case _bitmap_format_abgrfp16:

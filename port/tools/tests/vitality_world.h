@@ -46,7 +46,7 @@ struct globals { game_options options; } game, *game_globals = &game;
 struct game_time_globals_definition { int tick_rate; float tick_length; int time; } time_data, *game_time_globals = &time_data;
 auto damage_update_get_game_time() { return game_time_globals; }
 using e_game_team = int;
-constexpr int _game_team_player = 1, _game_team_none = -1;
+constexpr int _campaign_team_player = 1, _game_team_none = -1;
 bool editing, passengers;
 bool game_is_multiplayer() { return game.options.game_mode == 2; }
 bool game_is_predicted() { return game.options.game_simulation == 4; }
@@ -185,8 +185,8 @@ struct c_multi_unit_passenger_iterator {
     void begin(long) { assert(false); }
     bool next() { return false; }
 };
-constexpr int _unit_seat_boarding_seat_bit = 1;
-constexpr int _achievement_we_re_in_for_some_chop = 1, _achievement_used_car_salesman = 2;
+constexpr int _unit_seat_boarding_bit = 1;
+constexpr int _achievement_tripmine_vehicle_kill = 1, _achievement_full_vehicle_kill = 2;
 struct observations {
     long shot_owner, shot_victim, shot_identifier;
     int shots, kills, section_depletions, model_changes, updates[2], wakes;

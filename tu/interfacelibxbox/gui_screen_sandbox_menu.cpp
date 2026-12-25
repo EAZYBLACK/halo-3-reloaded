@@ -227,7 +227,7 @@ long local_last_selected_element_handle = -1;
 
 static __forceinline c_gui_list_widget *gui_screen_sandbox_menu_get_child_list_widget(c_gui_screen_widget *screen, long name)
 {
-    return (c_gui_list_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, name);
+    return (c_gui_list_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_list, name);
 }
 
 // @address 0x4be490 ?post_initialize@c_sandbox_budget_summary_screen_widget@@UAAXXZ
@@ -598,7 +598,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
             handled = true;
             local_last_selected_category = m_category;
             local_last_selected_element_handle = list_item_widget->get_element_handle();
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
     }
     return handled;
@@ -1064,7 +1064,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                 {
                     const long submenu_name = _sandbox_menu_string_common_spinner;
                     ((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)list_item_widget))->invoke_submenu(submenu_name, element_value, false);
-                    c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list_widget, submenu_name);
+                    c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list, submenu_name);
                     if (child)
                     {
                         if (m_object_definition_index != -1)
@@ -1078,7 +1078,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                 }
                 else
                 {
-                    user_interface_play_sound(_ui_sound_error, -1);
+                    user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 handled = true;
             }

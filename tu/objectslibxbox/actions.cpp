@@ -857,7 +857,7 @@ bool action_custom_animation_submit(long unit_index, const action_request *reque
         c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->motor_state.offset);
         c_motor_request motor_request;
         motor_task_interrupt(unit_index, 15, 0);
-        if (state->m_program_type != _motor_program_custom_animation) result = state->set_program(unit_index, _motor_program_custom_animation);
+        if (state->m_program_type != _motor_program_unit_custom_animation) result = state->set_program(unit_index, _motor_program_unit_custom_animation);
         else result = true;
         if (result)
         {
@@ -1331,7 +1331,7 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                 &parent_definition->seats, unit->unit.parent_seat_index, sizeof(unit_seat));
 
             if (!action_executing(unit_index, _action_vehicle_board) &&
-                actions_seat_test_flag(seat, _unit_seat_boarding_seat_bit) &&
+                actions_seat_test_flag(seat, _unit_seat_boarding_bit) &&
                 seat->boarding_seat != -1 &&
                 unit_allowed_to_launch_board(unit_index, parent_index, seat->boarding_seat))
             {
@@ -1392,7 +1392,7 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                     {
                         unit_seat *boarding_seat = (unit_seat *)tag_block_get_element_with_size(
                             &parent_definition->seats, seat->boarding_seat, sizeof(unit_seat));
-                        if (actions_seat_test_flag(boarding_seat, _unit_seat_driver_bit))
+                        if (actions_seat_test_flag(boarding_seat, _unit_seat_is_driver_bit))
                         {
                             unit_seat_try_opening(parent_index, seat->boarding_seat, false, false, false);
                             if (unit->unit.player_index != -1)
@@ -1441,7 +1441,7 @@ bool unit_action_vehicle_board_update(long unit_index, e_action action_type)
             unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
             unit_seat *seat = (unit_seat *)tag_block_get_element_with_size(
                 &parent_definition->seats, unit->unit.parent_seat_index, sizeof(unit_seat));
-            if (actions_seat_test_flag(seat, _unit_seat_boarding_seat_bit))
+            if (actions_seat_test_flag(seat, _unit_seat_boarding_bit))
             {
                 if (seat->boarding_seat != -1)
                 {
@@ -1684,7 +1684,7 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
                 weapon_get_deterministic_first_person_animation(weapon_index, _string_id_melee_1sthit, 0) != 0)
             {
                 melee_animation = _string_id_melee_1sthit;
-                unit_message = _unit_message_melee_1st_hit;
+                unit_message = _unit_message_melee_1sthit;
                 first_person_animation = _string_id_melee_1sthit;
             }
             if (melee_animation == -1)
@@ -1699,26 +1699,26 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
         if (melee_player_type == 1)
         {
             melee_animation = _string_id_melee_2ndhit;
-            unit_message = _unit_message_melee_2nd_hit;
+            unit_message = _unit_message_melee_2ndhit;
             first_person_animation = _string_id_melee_2ndhit;
         }
         else
         {
             melee_animation = _string_id_melee_1sthit2idle;
-            unit_message = _unit_message_melee_1st_hit_to_idle;
+            unit_message = _unit_message_melee_1sthit2idle;
         }
         break;
     case _string_id_melee_2ndhit:
         if (melee_player_type == 1)
         {
-            unit_message = _unit_message_melee_3rd_hit;
+            unit_message = _unit_message_melee_3rdhit;
             melee_animation = _string_id_melee_3rdhit;
             first_person_animation = _string_id_melee_3rdhit;
         }
         else
         {
             melee_animation = _string_id_melee_2ndhit2idle;
-            unit_message = _unit_message_melee_2nd_hit_to_idle;
+            unit_message = _unit_message_melee_2ndhit2idle;
         }
         break;
     case _string_id_melee_dash:

@@ -179,7 +179,7 @@ e_locale get_e_locale_from_xbox_locale(long xbox_locale)
     case XC_LOCALE_CHILE: result = _locale_chile; break;
     case XC_LOCALE_CHINA: result = _locale_china; break;
     case XC_LOCALE_COLOMBIA: result = _locale_colombia; break;
-    case XC_LOCALE_CZECH_REPUBLIC: result = _locale_czech_republic; break;
+    case XC_LOCALE_CZECH_REPUBLIC: result = _locale_czechoslovakia; break;
     case XC_LOCALE_DENMARK: result = _locale_denmark; break;
     case XC_LOCALE_FINLAND: result = _locale_finland; break;
     case XC_LOCALE_FRANCE: result = _locale_france; break;
@@ -193,13 +193,13 @@ e_locale get_e_locale_from_xbox_locale(long xbox_locale)
     case XC_LOCALE_JAPAN: result = _locale_japan; break;
     case XC_LOCALE_KOREA: result = _locale_korea; break;
     case XC_LOCALE_MEXICO: result = _locale_mexico; break;
-    case XC_LOCALE_NETHERLANDS: result = _locale_netherlands; break;
+    case XC_LOCALE_NETHERLANDS: result = _local_netherlands; break;
     case XC_LOCALE_NEW_ZEALAND: result = _locale_new_zealand; break;
     case XC_LOCALE_NORWAY: result = _locale_norway; break;
     case XC_LOCALE_POLAND: result = _locale_poland; break;
     case XC_LOCALE_PORTUGAL: result = _locale_portugal; break;
     case XC_LOCALE_SINGAPORE: result = _locale_singapore; break;
-    case XC_LOCALE_SLOVAK_REPUBLIC: result = _locale_slovak_republic; break;
+    case XC_LOCALE_SLOVAK_REPUBLIC: result = _locale_slovakia; break;
     case XC_LOCALE_SOUTH_AFRICA: result = _locale_south_africa; break;
     case XC_LOCALE_SPAIN: result = _locale_spain; break;
     case XC_LOCALE_SWEDEN: result = _locale_sweden; break;
@@ -324,11 +324,11 @@ const char *get_language_iso_639_1_name(e_language language)
     case _language_german: result = "de-DE"; break;
     case _language_french: result = "fr-FR"; break;
     case _language_spanish: result = "es-ES"; break;
-    case _language_mexican: result = "es-MX"; break;
+    case _language_mexican_spanish: result = "es-MX"; break;
     case _language_italian: result = "it-IT"; break;
     case _language_korean: result = "ko-KR"; break;
-    case _language_chinese_traditional: result = "zh-TW"; break;
-    case _language_chinese_simplified: result = "zh-CN"; break;
+    case _language_traditional_chinese: result = "zh-TW"; break;
+    case _language_simplified_chinese: result = "zh-CN"; break;
     case _language_portuguese: result = "pt-PT"; break;
     case _language_polish: result = "pl-PL"; break;
     }
@@ -473,7 +473,7 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
     case _locale_colombia:
     case _locale_mexico:
     case _locale_default:
-      return _language_mexican;
+      return _language_mexican_spanish;
     default:
       return _language_spanish;
     }
@@ -482,9 +482,9 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
   case XC_LANGUAGE_KOREAN:
     return _language_korean;
   case XC_LANGUAGE_TCHINESE:
-    return _language_chinese_traditional;
+    return _language_traditional_chinese;
   case XC_LANGUAGE_SCHINESE:
-    return _language_chinese_simplified;
+    return _language_simplified_chinese;
   case XC_LANGUAGE_PORTUGUESE:
     return _language_portuguese;
   default:
@@ -501,11 +501,11 @@ const char *get_language_suffix(e_language language, bool english_is_empty)
     case _language_german: return "de";
     case _language_french: return "fr";
     case _language_spanish: return "sp";
-    case _language_mexican: return "mx";
+    case _language_mexican_spanish: return "mx";
     case _language_italian: return "it";
     case _language_korean: return "kor";
-    case _language_chinese_traditional: return "cht";
-    case _language_chinese_simplified: return "chs";
+    case _language_traditional_chinese: return "cht";
+    case _language_simplified_chinese: return "chs";
     case _language_portuguese: return "pt";
     case _language_polish: return "pl";
     // match: 0x1ceb08: without __assume(0) the jump table gains a cmplwi r3,11 + bgtlr range check and the shared blr moves

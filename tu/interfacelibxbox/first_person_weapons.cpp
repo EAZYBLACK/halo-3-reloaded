@@ -134,7 +134,7 @@ long first_person_weapon_state_from_message(short message_type)
 {
     int result = -1;
     switch (message_type) {
-    case _unit_message_idle:
+    case _unit_message_weapon_idle:
         return _string_id_idle;
     case _unit_message_weapon_primary_fire:
         return _string_id_fire_1;
@@ -144,25 +144,25 @@ long first_person_weapon_state_from_message(short message_type)
         return _string_id_misfire_1;
     case _unit_message_weapon_secondary_misfire:
         return _string_id_misfire_2;
-    case _unit_message_light_on:
+    case _unit_message_weapon_light_on:
         return _string_id_light_on;
-    case _unit_message_light_off:
+    case _unit_message_weapon_light_off:
         return _string_id_light_off;
-    case _unit_message_reload_empty:
+    case _unit_message_weapon_reload_while_empty:
         return _string_id_reload_empty;
-    case _unit_message_reload_full:
+    case _unit_message_weapon_reload_while_full:
         return _string_id_reload_full;
     case _unit_message_weapon_charged:
         return _string_id_overcharged;
     case _unit_message_weapon_overheating:
         return _string_id_overheating;
-    case _unit_message_overheat_exit:
+    case _unit_message_weapon_overheated_exit:
         return _string_id_o_h_exit;
-    case _unit_message_reload_enter:
+    case _unit_message_weapon_reload_continuous_enter:
         return _string_id_reload_enter;
-    case _unit_message_reload_continue_empty:
+    case _unit_message_weapon_reload_continuous_while_empty:
         return _string_id_reload_continue_empty;
-    case _unit_message_reload_continue_full:
+    case _unit_message_weapon_reload_continuous_while_full:
         return _string_id_reload_continue_full;
     case _unit_message_weapon_reload_continuous_exit:
         return _string_id_reload_exit;
@@ -174,24 +174,24 @@ long first_person_weapon_state_from_message(short message_type)
     case _unit_message_ready_primary:
     case _unit_message_ready_secondary:
         return _string_id_ready;
-    case _unit_message_ready_overheated_primary:
-    case _unit_message_ready_overheated_secondary:
+    case _unit_message_ready_primary_overheated:
+    case _unit_message_ready_secondary_overheated:
         return _string_id_ready_overheated;
     case _unit_message_throw_grenade:
         return _string_id_throw_grenade;
-    case _unit_message_throw_overheated:
+    case _unit_message_throw_grenade_overheated:
         return _string_id_throw_overheated;
     case _unit_message_throw_equipment:
         return _string_id_throw_equipment;
-    case _unit_message_melee_1st_hit:
+    case _unit_message_melee_1sthit:
         return _string_id_melee_1sthit;
-    case _unit_message_melee_1st_hit_to_idle:
+    case _unit_message_melee_1sthit2idle:
         return _string_id_melee_1sthit2idle;
-    case _unit_message_melee_2nd_hit:
+    case _unit_message_melee_2ndhit:
         return _string_id_melee_2ndhit;
-    case _unit_message_melee_2nd_hit_to_idle:
+    case _unit_message_melee_2ndhit2idle:
         return _string_id_melee_2ndhit2idle;
-    case _unit_message_melee_3rd_hit:
+    case _unit_message_melee_3rdhit:
         return _string_id_melee_3rdhit;
     case _unit_message_melee_strike_1:
         return _string_id_melee_strike_1;
@@ -400,7 +400,7 @@ extern "C" void first_person_weapons_initialize_for_new_map(){
   }
   c_interpolator_control *control = (c_interpolator_control *)&fp->elapsed;
   control->disable();
-  control->set_interpolation_type(_interpolation_type_ease_in_ease_out);
+  control->set_interpolation_type(k_light_ease_in_out_interpolation);
   fp->unknown_index=-1;fp->unknown_index2=-1;fp->id.clear();
   fpw_transition *t=(fpw_transition *)fp->camera_transition; transition_reset(t);transition_set_type(t,transition_types);
  }
@@ -1648,7 +1648,7 @@ void first_person_weapon_handle_message(long unit_index, long weapon_index, e_un
             }
             bool suppress = weapon->current_sound_index != -1 && weapon->current_sound_state != state;
             long message_value = unit_message;
-            if (message_value >= _unit_message_reload_continue_empty && message_value <= _unit_message_weapon_reload_continuous_exit)
+            if (message_value >= _unit_message_weapon_reload_continuous_while_empty && message_value <= _unit_message_weapon_reload_continuous_exit)
                 suppress = false;
             if (state != -1)
                 first_person_weapon_set_state(user_index, weapon_slot, state, suppress);

@@ -137,8 +137,8 @@ struct s_data_array;
 struct s_sound_permutation_chunk;
 
 enum e_sound_promotion_result {
-    _sound_promotion_result_promoted = 0,
-    _sound_promotion_result_suppressed = 1,
+    _sound_promotion_do = 0,
+    _sound_promotion_dont_play = 1,
 };
 
 // 0x1a53c8: how much a sound's class keeps its priority at a distance
@@ -386,7 +386,7 @@ void platform_sound_build_playback_submit_parameters(long definition_index, long
 // @address 0x1b3f80 ?sound_definition_promote@@YA?AW4e_sound_promotion_result@@JPAJ@Z
 e_sound_promotion_result sound_definition_promote(long definition_index, long *out_promotion_rule_index)
 {
-    e_sound_promotion_result result = _sound_promotion_result_promoted;
+    e_sound_promotion_result result = _sound_promotion_do;
     const s_cache_file_sound_definition *definition = TAG_GET('snd!', const s_cache_file_sound_definition, definition_index);
     s_sound_promotion_parameters *promotion = definition->promotion_index != -1 ? &g_sound_cache_file_gestalt.sound_gestalt->promotions[definition->promotion_index] : 0;
     if (promotion) {
@@ -413,8 +413,8 @@ e_sound_promotion_result sound_definition_promote(long definition_index, long *o
         long current_rule = promotion->runtime_active_promotion_index;
         *out_promotion_rule_index = rule_index;
         if (rule_index <= current_rule && g_sound_manager_globals->render_time < promotion->runtime_suppression_timeout)
-            result = _sound_promotion_result_suppressed;
-        if (rule_index >= current_rule && result == _sound_promotion_result_promoted) {
+            result = _sound_promotion_dont_play;
+        if (rule_index >= current_rule && result == _sound_promotion_do) {
             promotion->runtime_active_promotion_index = rule_index;
             promotion->runtime_suppression_timeout = (long)(promotion->rules[rule_index].playback_suppression_time * 1000.0f + (float)g_sound_manager_globals->render_time);
         }
@@ -1785,7 +1785,7 @@ bool channel_touch(short channel_index)
     }
     if (!result)
     {
-        sound_manager_sound_stop_detached(channel->sound_index, _sound_event_stop_reason_no_free_channel);
+        sound_manager_sound_stop_detached(channel->sound_index, _sound_stopped_no_free_channel);
         channel_stop(channel_index);
     }
     return result;
@@ -2007,16 +2007,16 @@ void refresh_sounds(void)
             sound_stop(sound_index, (e_sound_event_stop_reason)sound->pending_stop_reason);
         else if (sound->flags.test(9) && sound->flags.test(6)
             && sound_manager_channel_get_state(sound->playing_channel_index) <= 1)
-            sound_stop_and_notify(sound_index, _sound_event_stop_reason_ended);
+            sound_stop_and_notify(sound_index, _sound_stopped_ended);
         else if (promotion && sound->promotion_rule_index != -1 && sound->promotion_rule_index < promotion->runtime_active_promotion_index
             && sound->start_time == promotion->runtime_last_promotion_time && sound->start_time < promotion->runtime_suppression_timeout)
-            sound_stop_and_notify(sound_index, _sound_event_stop_reason_promotion);
+            sound_stop_and_notify(sound_index, _sound_stopped_promotion_suppressed);
         else if (!refresh_sound(sound_index))
         {
             if (sound_manager_source_test(&sound_manager_sound_get(sound_index)->source, 15))
                 sound_manager_sound_start_fade_out(0, 3.0f, sound_index);
             else
-                sound_stop_and_notify(sound_index, _sound_event_stop_reason_refresh_stopped);
+                sound_stop_and_notify(sound_index, _sound_stopped_refresh_stopped);
         }
         else
         {
@@ -2270,7 +2270,7 @@ extern "C" void stop_impulse_sounds_by_sound_class(long sound_class)
                 sound->playing_channel_index = -1;
             }
             sound_datum_unlock(sound);
-            sound_stop(sound_index, _sound_event_stop_reason_cinematic_skipped);
+            sound_stop(sound_index, _sound_stopped_cinematic_skipped);
         }
     }
 }
@@ -2437,7 +2437,7 @@ extern "C" short sound_find_best_channel(long sound_index, e_sound_event_stop_re
     float distance = source_distance_squared(sound->listener_index, &sound->source);
     short channel_index = 0;
     long channel_count = sound_manager_globals_view_get()->channel_count;
-    *out_stop_reason = _sound_event_stop_reason_unknown;
+    *out_stop_reason = _sound_stopped_unknown;
     if (channel_count > 0)
     {
         float best_distance;
@@ -2456,7 +2456,7 @@ extern "C" short sound_find_best_channel(long sound_index, e_sound_event_stop_re
                 {
                     if (best_channel == -1 || sound_preempts_sound(best_sound, other_index, best_distance))
                     {
-                        *out_stop_reason = _sound_event_stop_reason_preempted_less_important;
+                        *out_stop_reason = _sound_stopped_preempted_less_important;
                         best_channel = channel_index;
                         best_sound = other_index;
                         const sound_datum *other = datum_get(sounds, other_index);
@@ -2645,7 +2645,7 @@ void prioritize_sounds(void)
                     sound->tracker->notify_channel_proc(sound->source_identifier, sound->definition_index, sound_index, sound->track_data);
                 continue;
             }
-            sound_stop_and_notify(sound_index, _sound_event_stop_reason_no_free_channel);
+            sound_stop_and_notify(sound_index, _sound_stopped_no_free_channel);
         }
         else if (permutation_pending)
         {
@@ -2668,7 +2668,7 @@ void prioritize_sounds(void)
                 if (!sound_class_get(definition->class_index)->is_deterministic() &&
                     pitch_range->get_discarded_permutation_index(definition) == -1)
                     pitch_range->set_discarded_permutation_index(definition, view->permutation_index);
-                sound_stop_and_notify(sound_index, _sound_event_stop_reason_not_cached);
+                sound_stop_and_notify(sound_index, _sound_stopped_not_cached);
                 break;
             }
             case _sound_cache_miss_mode_postpone:
@@ -2683,7 +2683,7 @@ void prioritize_sounds(void)
 short sound_find_channel(long sound_index, e_sound_event_stop_reason *__restrict out_stop_reason)
 {
     sound_datum *sound = sound_manager_sound_get(sound_index);
-    *out_stop_reason = _sound_event_stop_reason_unknown;
+    *out_stop_reason = _sound_stopped_unknown;
     short channel_index = sound->playing_channel_index;
     if (channel_index == -1) {
         const s_cache_file_sound_definition *definition = TAG_GET('snd!', const s_cache_file_sound_definition, sound->definition_index);
@@ -2705,7 +2705,7 @@ short sound_find_channel(long sound_index, e_sound_event_stop_reason *__restrict
                                 same_type = false;
                             if (same_type) {
                                 matching_channel = index;
-                                *out_stop_reason = _sound_event_stop_reason_preempted_speech;
+                                *out_stop_reason = _sound_stopped_preempted_speech;
                                 sound->source.current_spatialization = other->source.current_spatialization;
                                 break;
                             }
@@ -2721,13 +2721,13 @@ short sound_find_channel(long sound_index, e_sound_event_stop_reason *__restrict
                 short *channels = 0;
                 sound_channel_summary summary;
                 sound_channel_summary_build(&summary, sound_index);
-                e_sound_event_stop_reason stop_reason = _sound_event_stop_reason_unknown;
+                e_sound_event_stop_reason stop_reason = _sound_stopped_unknown;
                 if (summary.like_source_count >= summary.maximum_source_instance_count) {
-                    stop_reason = _sound_event_stop_reason_too_many_same_attached_to_object;
+                    stop_reason = _sound_stopped_too_many_same_attached_to_object;
                     channels = summary.like_source_channels;
                     count = summary.like_source_count;
                 } else if (summary.like_definition_count >= summary.maximum_instance_count) {
-                    stop_reason = _sound_event_stop_reason_too_many_same_playing;
+                    stop_reason = _sound_stopped_too_many_same_playing;
                     channels = summary.like_definition_channels;
                     count = summary.like_definition_count;
                 }
@@ -2739,7 +2739,7 @@ short sound_find_channel(long sound_index, e_sound_event_stop_reason *__restrict
                 if (matching_channel != -1) {
                     if (replacement_sound != -1) sound_stop_and_notify(replacement_sound, stop_reason);
                     if (other_sound_index != -1 && replacement_sound != -1) sound_stop_and_notify(other_sound_index,
-                        _sound_event_stop_reason_preempted_speech);
+                        _sound_stopped_preempted_speech);
                     if (other_channel_index != -1) channel_stop(other_channel_index);
                 }
                 return matching_channel;
@@ -2748,15 +2748,15 @@ short sound_find_channel(long sound_index, e_sound_event_stop_reason *__restrict
         sound_channel_summary summary;
         sound_channel_summary_build(&summary, sound_index);
         if (summary.like_source_any_other_sound_started_playing_this_tick) {
-            *out_stop_reason = _sound_event_stop_reason_too_many_same_attached_to_object;
+            *out_stop_reason = _sound_stopped_too_many_same_attached_to_object;
             return -1;
         }
         if (summary.like_source_count >= summary.maximum_source_instance_count) {
-            *out_stop_reason = _sound_event_stop_reason_too_many_same_attached_to_object;
+            *out_stop_reason = _sound_stopped_too_many_same_attached_to_object;
             return sound_find_like_channel(sound_index, summary.like_source_channels, summary.like_source_count);
         }
         if (summary.like_definition_count >= summary.maximum_instance_count) {
-            *out_stop_reason = _sound_event_stop_reason_too_many_same_playing;
+            *out_stop_reason = _sound_stopped_too_many_same_playing;
             return sound_find_like_channel(sound_index, summary.like_definition_channels, summary.like_definition_count);
         }
         channel_index = sound_find_best_channel(sound_index, out_stop_reason);
@@ -3041,7 +3041,7 @@ void sound_stop_all(long game_state_proc_flags)
                 }
             }
             if (should_stop)
-                sound_stop_and_notify((unsigned long)sound_index, _sound_event_stop_reason_all);
+                sound_stop_and_notify((unsigned long)sound_index, _sound_stopped_all);
             else
                 sound->start_time = -1;
         }
@@ -3112,7 +3112,7 @@ void sound_idle(void)
                         do {
                             sound_channel_datum *channel = channel_get((short)channel_index);
                             if (channel->sound_index != -1 && !channel->paused && !refresh_sound(channel->sound_index))
-                                sound_stop_and_notify((unsigned long)channel->sound_index, _sound_event_stop_reason_refresh_stopped);
+                                sound_stop_and_notify((unsigned long)channel->sound_index, _sound_stopped_refresh_stopped);
                             channel_index++;
                         } while (channel_index < sound_manager_globals_view_get()->channel_count);
                     }
@@ -3823,7 +3823,7 @@ void update_channels(void)
             }
             bool faded_out = (current + sound->source.gain) <= k_minimum_sound_gain_db;
             if (faded_out && sound_manager_sound_fade_finished(channel->sound_index)) {
-                sound_stop_and_notify((unsigned long)channel->sound_index, _sound_event_stop_reason_fade_out);
+                sound_stop_and_notify((unsigned long)channel->sound_index, _sound_stopped_fade_out);
             } else {
                 sound_datum *fade_sound = sound_manager_sound_get(channel->sound_index);
                 if (fade_sound->flags.test(7)

@@ -675,7 +675,7 @@ bool c_assault_engine::initialize_for_new_map() const
 {
     game_options *options = &tls_game_globals()->options;
     const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
-    variant->get_active_variant()->can_be_cast_to(_game_engine_assault, (const void **)&assault_variant);
+    variant->get_active_variant()->can_be_cast_to(_game_engine_type_assault, (const void **)&assault_variant);
 
     s_assault_globals *globals = assault_globals_get();
     if (globals != 0)
@@ -730,29 +730,29 @@ static __forceinline const c_game_variant *game_powerups_current_game_variant()
 
 static __forceinline void game_powerups_player_traits_clear(c_player_traits *traits)
 {
-    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
-    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
-    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_unchanged;
+    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_unchanged;
+    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_unchanged;
+    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_unchanged;
+    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_unchanged;
     memset(traits->m_shield_vitality.m_padding, 0, sizeof(traits->m_shield_vitality.m_padding));
-    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_unchanged;
     traits->m_weapons.m_initial_primary_weapon_absolute_index = -2;
     traits->m_weapons.m_initial_secondary_weapon_absolute_index = -2;
-    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
-    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
-    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
-    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
-    traits->m_movement.m_speed_setting = _player_speed_setting_unchanged;
-    traits->m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
-    traits->m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_unchanged;
+    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_unchanged;
+    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_unchanged;
+    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_unchanged;
+    traits->m_movement.m_speed_setting = _player_speed_unchanged;
+    traits->m_movement.m_gravity_setting = _player_gravity_unchanged;
+    traits->m_movement.m_vehicle_usage_setting = _vehicle_use_unchanged;
     traits->m_movement.m_padding = 0;
-    traits->m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
-    traits->m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
-    traits->m_appearance.m_aura_setting = _aura_setting_unchanged;
-    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
-    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
-    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
+    traits->m_appearance.m_active_camo_setting = _active_camo_unchanged;
+    traits->m_appearance.m_waypoint_setting = _waypoint_unchanged;
+    traits->m_appearance.m_aura_setting = _aura_unchanged;
+    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_unchanged;
+    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_unchanged;
+    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_unchanged;
 }
 
 void game_get_powerup_traits(e_multiplayer_powerup_flavor powerup_flavor, c_player_traits *powerup_traits)
@@ -762,13 +762,13 @@ void game_get_powerup_traits(e_multiplayer_powerup_flavor powerup_flavor, c_play
         const c_game_variant *game_variant = game_powerups_current_game_variant();
         const c_game_engine_base_variant *active_variant = game_variant->get_active_variant();
         switch (powerup_flavor) {
-        case _multiplayer_powerup_flavor_red:
+        case _powerup_flavor_red:
             powerup_traits->set(active_variant->get_map_override_options()->get_red_powerup_traits(), false);
             break;
-        case _multiplayer_powerup_flavor_blue:
+        case _powerup_flavor_blue:
             powerup_traits->set(active_variant->get_map_override_options()->get_blue_powerup_traits(), false);
             break;
-        case _multiplayer_powerup_flavor_yellow:
+        case _powerup_flavor_yellow:
             powerup_traits->set(active_variant->get_map_override_options()->get_yellow_powerup_traits(), false);
             break;
         }
@@ -1054,7 +1054,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
         if (!assault_game_is_predicted())
         {
             if (has_carrier)
-                game_results_insert_carry_event(object_tracker->owner_player_index, _game_results_event_carry_type_assault, object_tracker->multiplayer_weapon_identifier);
+                game_results_insert_carry_event(object_tracker->owner_player_index, _game_results_event_carry_type_bomb, object_tracker->multiplayer_weapon_identifier);
             if (!armed)
             {
                 if (has_carrier || flag_bit0_clear)

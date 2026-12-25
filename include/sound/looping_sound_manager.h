@@ -41,10 +41,7 @@ enum e_looping_sound_refresh_state
     _looping_sound_refresh_start = 0,
     _looping_sound_refresh_loop = 1,
     _looping_sound_refresh_stop = 2,
-    _looping_sound_refresh_inaudible = _looping_sound_refresh_start,
-    _looping_sound_refresh_audible = _looping_sound_refresh_loop,
-    _looping_sound_refresh_stopped = _looping_sound_refresh_stop,
-    _looping_sound_refresh_3 = 3
+    NUMBER_OF_LOOPING_SOUND_REFRESH_STATES = 3
 };
 
 bool sound_refresh_looping(long definition_index, unsigned long flags, long identifier, long controller_identifier, long playback_designator,

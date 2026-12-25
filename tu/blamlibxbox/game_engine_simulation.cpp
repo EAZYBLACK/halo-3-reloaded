@@ -55,17 +55,17 @@ typedef char multiplayer_event_response_sound_offset_check[(offsetof(s_multiplay
 
 enum e_game_engine_event_response_category
 {
-    _game_engine_event_response_general = 0,
-    _game_engine_event_response_flavor = 1,
-    _game_engine_event_response_slayer = 2,
-    _game_engine_event_response_ctf = 3,
-    _game_engine_event_response_oddball = 4,
-    _game_engine_event_response_king = 6,
-    _game_engine_event_response_vip = 7,
-    _game_engine_event_response_juggernaut = 8,
-    _game_engine_event_response_territories = 9,
-    _game_engine_event_response_assault = 10,
-    _game_engine_event_response_infection = 11,
+    _game_engine_event_type_general = 0,
+    _game_engine_event_type_flavor = 1,
+    _game_engine_event_type_slayer = 2,
+    _game_engine_event_type_ctf = 3,
+    _game_engine_event_type_oddball = 4,
+    _game_engine_event_type_king = 6,
+    _game_engine_event_type_vip = 7,
+    _game_engine_event_type_juggernaut = 8,
+    _game_engine_event_type_territories = 9,
+    _game_engine_event_type_assault = 10,
+    _game_engine_event_type_infection = 11,
 };
 
 struct s_game_engine_simulation_wchar_string
@@ -98,7 +98,7 @@ static __forceinline c_game_engine *active_engine_for_gamestate(void)
 
 e_simulation_entity_type game_engine_globals_get_simulation_entity_type(void)
 {
-  e_simulation_entity_type result = _simulation_entity_type_none;
+  e_simulation_entity_type result = k_simulation_entity_type_none;
   if (active_engine_for_gamestate())
     result = active_engine_for_gamestate()->get_simulation_entity_type();
   return result;
@@ -456,17 +456,17 @@ s_multiplayer_event_response_definition *find_event_response(long player_index, 
             game_engine_simulation_get_game_globals()->multiplayer_globals_index)->runtime.address;
 #endif
     switch (event_data->event_type) {
-    case _game_engine_event_response_general: responses = &runtime->general_events; break;
-    case _game_engine_event_response_slayer: responses = &runtime->slayer_events; break;
-    case _game_engine_event_response_ctf: responses = &runtime->ctf_events; break;
-    case _game_engine_event_response_oddball: responses = &runtime->oddball_events; break;
-    case _game_engine_event_response_king: responses = &runtime->king_events; break;
-    case _game_engine_event_response_flavor: responses = &runtime->flavor_events; break;
-    case _game_engine_event_response_juggernaut: responses = &runtime->juggernaut_events; break;
-    case _game_engine_event_response_territories: responses = &runtime->territories_events; break;
-    case _game_engine_event_response_assault: responses = &runtime->assault_events; break;
-    case _game_engine_event_response_infection: responses = &runtime->infection_events; break;
-    case _game_engine_event_response_vip: responses = &runtime->vip_events; break;
+    case _game_engine_event_type_general: responses = &runtime->general_events; break;
+    case _game_engine_event_type_slayer: responses = &runtime->slayer_events; break;
+    case _game_engine_event_type_ctf: responses = &runtime->ctf_events; break;
+    case _game_engine_event_type_oddball: responses = &runtime->oddball_events; break;
+    case _game_engine_event_type_king: responses = &runtime->king_events; break;
+    case _game_engine_event_type_flavor: responses = &runtime->flavor_events; break;
+    case _game_engine_event_type_juggernaut: responses = &runtime->juggernaut_events; break;
+    case _game_engine_event_type_territories: responses = &runtime->territories_events; break;
+    case _game_engine_event_type_assault: responses = &runtime->assault_events; break;
+    case _game_engine_event_type_infection: responses = &runtime->infection_events; break;
+    case _game_engine_event_type_vip: responses = &runtime->vip_events; break;
     }
 #if !defined(_XBOX) || defined(__clang__)
     if (!responses || !responses->address)

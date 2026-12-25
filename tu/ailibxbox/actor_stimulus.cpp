@@ -241,7 +241,7 @@ void actor_stimulus_surprise(long actor_index, short surprise_level, long prop_i
                 prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_index);
                 object_index = prop_ref->object_index;
             }
-            stimulus_register(actor_index, _behavior_stimulus_surprise, 1, 3);
+            stimulus_register(actor_index, _stimulus_surprise, 1, 3);
             actor_dialogue_event(actor_index, 19, object_index, 0);
             if (surprise_vector && actor->unit_index != NONE && !motor_animation_busy(actor->unit_index)) {
                 real_vector2d direction = surprise_vector->xy;
@@ -357,7 +357,7 @@ void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
                 }
             }
         }
-        stimulus_register(actor_index, _behavior_stimulus_friend_body, (short)game_seconds_to_ticks_round(2.0f), 3);
+        stimulus_register(actor_index, _stimulus_friendly_body, (short)game_seconds_to_ticks_round(2.0f), 3);
         if (!success)
             actor_stimulus_force_combat_status(actor_index, 3);
     }
@@ -480,7 +480,7 @@ void actor_stimulus_damage(long actor_index, short, long damage_aftermath_flags,
         }
     }
     if (damage_aftermath_flags & 2)
-        stimulus_register(actor_index, _behavior_stimulus_shield_depleted, 1, 3);
+        stimulus_register(actor_index, _stimulus_shield_depleted, 1, 3);
     if (!prop_ref || actor_stimulus_prop_get(prop_ref->prop_index)->enemy) {
         if (actor->state_mode < 4)
             actor_stimulus_surprise(actor_index, 2, prop_index, direction);
@@ -550,9 +550,9 @@ void actor_stimulus_prop_just_killed(long actor_index, long prop_ref_index, long
                 _prop_stimulus_shooting, (short)game_seconds_to_ticks_round(1.0f), NONE, NONE, NONE);
         if (distance_squared3d(&killed->position.body_position, &actor->position.body_position) < 64.0f) {
             if (actor->squad_index != NONE && squad_get_leader((short)actor->squad_index) == actor_source_index)
-                stimulus_register(actor_index, _behavior_stimulus_leader_killed, 1, 3);
+                stimulus_register(actor_index, _stimulus_leader_dead, 1, 3);
             else if (killed->type == actor->type)
-                stimulus_register(actor_index, _behavior_stimulus_peer_killed_nearby, 1, 3);
+                stimulus_register(actor_index, _stimulus_peer_dead, 1, 3);
         }
         if (killed->type == actor->type)
             stimulus_register(actor_index, _stimulus_last_man, 1, 3);

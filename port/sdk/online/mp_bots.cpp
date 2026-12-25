@@ -491,7 +491,7 @@ static void sync_virtual_bot_peer_properties(c_network_session *session)
 // as few as possible, until no team in play is more than one player bigger than another.
 static void balance_custom_bot_teams(c_network_session *session, const c_game_variant *variant)
 {
-    if (!variant || (unsigned long)variant->m_game_engine_index >= k_game_engine_type_count || !variant->has_teams())
+    if (!variant || (unsigned long)variant->m_game_engine_index >= k_number_of_game_engine_types || !variant->has_teams())
         return;
     const c_network_session_membership *membership = session->get_session_membership();
     if (!membership || !membership->has_membership())
@@ -2771,7 +2771,7 @@ static unsigned long bot_map_layout_hash(const c_map_variant *variant)
     unsigned long h = 2166136261ul;
     for (int i = 0; i < 640; i++) {
         const s_variant_object_datum &o = variant->m_variant_objects[i];
-        if (!o.flags.test(_variant_object_placement_occupied_slot_bit))
+        if (!o.flags.test(_map_variant_occupied_slot))
             continue;
         long definition = (o.definition_index >= 0 && o.definition_index < 256) ? variant->quotas[o.definition_index].object_definition_index : -1;
         h = bot_map_hash_bytes(h, &definition, sizeof(definition));
@@ -2811,8 +2811,8 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
         // and go with the game type, and the ground is the same.)
         const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
             (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
-        if (mp && mp->type >= _multiplayer_object_type_spawn_point &&
-            mp->type <= _multiplayer_object_type_juggernaut_destination)
+        if (mp && mp->type >= _player_spawn_location &&
+            mp->type <= _juggernaut_destination_zone)
             continue;
         long key[4] = {
             (long)(obj->definition_index & 0xFFFF),
@@ -5316,11 +5316,11 @@ static float bot_style_positional(const player_datum *pl, int abs)
 static int obj_side_of(int abs, const player_datum *pl)
 {
     s_game_engine_globals *ge = game_engine_globals;
-    if (ge && ge->game_engine_index == _game_engine_infection) {
+    if (ge && ge->game_engine_index == _game_engine_type_infection) {
         const s_infection_globals &inf = ((game_engine_infection_engine_globals *)ge)->infection;
         return (inf.zombies & (1 << abs)) != 0 ? 100 : 101;
     }
-    if (ge && ge->game_engine_index == _game_engine_juggernaut && juggernaut_variant &&
+    if (ge && ge->game_engine_index == _game_engine_type_juggernaut && juggernaut_variant &&
         juggernaut_variant->get_allied_against_juggernaut())
     {
         const s_juggernaut_globals &js = ge->juggernaut();
@@ -5378,7 +5378,7 @@ static void obj_update_roster(long now_tick, s_data_array *players)
         o.unit = pl->unit_index;
         o.respawn_ticks = pl->respawn_timer;
         // Same enemy permission as c_game_engine::should_draw_nav_point.
-        o.public_waypoint = pl->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_everyone;
+        o.public_waypoint = pl->player_traits.get_appearance_traits()->get_waypoint_setting() == _waypoint_all;
         o.alive = o.standing = false;
         o.vel.i = o.vel.j = o.vel.k = 0.0f;
         const object_datum *u = (o.unit != NONE)
@@ -5547,7 +5547,7 @@ static const s_multiplayer_weapon_tracker *bot_carried_objective(long player_han
     if (!ge)
         return 0;
     long engine = ge->game_engine_index;
-    if (engine != _game_engine_ctf && engine != _game_engine_assault && engine != _game_engine_oddball)
+    if (engine != _game_engine_type_ctf && engine != _game_engine_type_assault && engine != _game_engine_type_oddball)
         return 0;
     long count = ge->multiplayer_weapon_count;
     if (count > 8)
@@ -6101,7 +6101,7 @@ static void obj_choose_territories(int abs, const real_point3d &my_pos, s_bot_ta
     {
         const c_game_variant *gv = current_game_variant();
         const c_game_engine_territories_variant *v = 0;
-        if (gv && gv->get_active_variant()->can_be_cast_to(_game_engine_territories, (const void **)&v) && v)
+        if (gv && gv->get_active_variant()->can_be_cast_to(_game_engine_type_territories, (const void **)&v) && v)
             one_sided = v->get_one_sided();
     }
     int owned = 0;
@@ -6429,14 +6429,14 @@ static void bot_choose_task(int abs, long my_handle, const real_point3d &my_pos,
     if (!ge || !game_engine_in_round() || abs < 0 || abs >= 16 || !g_obj_players[abs].present)
         return;
     switch (ge->game_engine_index) {
-    case _game_engine_ctf: obj_choose_ctf(abs, my_handle, my_pos, now_tick, t); break;
-    case _game_engine_assault: obj_choose_assault(abs, my_handle, my_pos, now_tick, t); break;
-    case _game_engine_oddball: obj_choose_oddball(abs, my_handle, my_pos, now_tick, t); break;
-    case _game_engine_king: obj_choose_king(abs, my_pos, now_tick, t); break;
-    case _game_engine_territories: obj_choose_territories(abs, my_pos, t); break;
-    case _game_engine_vip: obj_choose_vip(abs, my_handle, my_pos, now_tick, t); break;
-    case _game_engine_juggernaut: obj_choose_juggernaut(abs, now_tick, t); break;
-    case _game_engine_infection: obj_choose_infection(abs, my_pos, now_tick, t); break;
+    case _game_engine_type_ctf: obj_choose_ctf(abs, my_handle, my_pos, now_tick, t); break;
+    case _game_engine_type_assault: obj_choose_assault(abs, my_handle, my_pos, now_tick, t); break;
+    case _game_engine_type_oddball: obj_choose_oddball(abs, my_handle, my_pos, now_tick, t); break;
+    case _game_engine_type_king: obj_choose_king(abs, my_pos, now_tick, t); break;
+    case _game_engine_type_territories: obj_choose_territories(abs, my_pos, t); break;
+    case _game_engine_type_vip: obj_choose_vip(abs, my_handle, my_pos, now_tick, t); break;
+    case _game_engine_type_juggernaut: obj_choose_juggernaut(abs, now_tick, t); break;
+    case _game_engine_type_infection: obj_choose_infection(abs, my_pos, now_tick, t); break;
     default: break;
     }
 }
@@ -6510,7 +6510,7 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
         return false;
     out->valid = true;
     out->melee_only = melee_only;
-    out->support = wd->m_flags.test(_weapon_definition_support_weapon) || wd->m_flags.test(_weapon_definition_must_be_readied);
+    out->support = wd->m_flags.test(_weapon_support_bit) || wd->m_flags.test(_weapon_must_be_readied_bit);
     if (melee_only) {
         if (wd->multiplayer_weapon_type != 0) {
             out->melee_class = _bot_melee_objective;
@@ -7034,7 +7034,7 @@ static bool bot_motor_airborne(const unit_datum *unit)
     if (ref.offset <= 0 || ref.size < (short)sizeof(c_motor_program_state))
         return false;
     const auto *state = (const c_motor_program_state *)((const unsigned char *)unit + ref.offset);
-    return state->m_program_type == _motor_program_airborne;
+    return state->m_program_type == _motor_program_biped_airborne;
 }
 
 #include "mp_bots_sim_journey.inl"
@@ -7806,7 +7806,7 @@ extern "C" void port_bots_session_idle(void *network_session)
         const c_network_session_membership *membership = session->get_session_membership();
         int cur_bots = count_virtual_bot_peers(membership);
 
-        if (*ui_mode != _gui_game_mode_multiplayer) {
+        if (*ui_mode != _gui_game_setup_mode_multiplayer) {
             // Left Custom Games (e.g. switched to Matchmaking, Campaign, Forge, or Theater): remove Custom Games bots!
             if (cur_bots > 0)
                 remove_all_virtual_bot_peers(session);
@@ -7828,7 +7828,7 @@ extern "C" void port_bots_session_idle(void *network_session)
             desired_bots = cur_bots;
         int humans = count_human_players(membership);
         if (desired_bots && (!variant || variant->m_game_engine_index <= _game_engine_type_none ||
-            variant->m_game_engine_index >= k_game_engine_type_count || !humans))
+            variant->m_game_engine_index >= k_number_of_game_engine_types || !humans))
             return;
         long slots = membership->m_shared_network_membership.public_slot_count +
                      membership->m_shared_network_membership.private_slot_count;
@@ -8017,7 +8017,7 @@ extern "C" void port_bot_sim_director_tick(void)
             static int mm_stage = 0;
             char line[128];
             if (mm_stage == 0) {
-                bool ok = user_interface_networking_enter_pregame_location(_gui_game_mode_matchmaking);
+                bool ok = user_interface_networking_enter_pregame_location(_gui_game_setup_mode_matchmaking);
                 csnzprintf(line, sizeof(line), "botsim D ev=open_matchmaking ok=%d\n", ok ? 1 : 0);
                 port_write_error(line);
                 mm_open_ms = now_ms;
@@ -8029,7 +8029,7 @@ extern "C" void port_bot_sim_director_tick(void)
                 mm_open_ms = now_ms;
                 mm_stage = 2;
             } else if (mm_stage == 2 && now_ms - mm_open_ms > 4000) {
-                bool ok = user_interface_squad_start_countdown_timer(_controller_index0, 6, 4);
+                bool ok = user_interface_squad_start_countdown_timer(_controller0, 6, 4);
                 csnzprintf(line, sizeof(line), "botsim D ev=start_search ok=%d\n", ok ? 1 : 0);
                 port_write_error(line);
                 mm_open_ms = now_ms;
@@ -8045,7 +8045,7 @@ extern "C" void port_bot_sim_director_tick(void)
         g_sim_lobby_full_since_ms = 0;
         if (last_open_ms == 0 || now_ms - last_open_ms > 8000) {
             last_open_ms = now_ms;
-            bool ok = user_interface_networking_enter_pregame_location(_gui_game_mode_multiplayer);
+            bool ok = user_interface_networking_enter_pregame_location(_gui_game_setup_mode_multiplayer);
             port_write_error(ok ? "botsim D ev=open_lobby ok=1\n" : "botsim D ev=open_lobby ok=0\n");
         }
         return;
@@ -8065,7 +8065,7 @@ extern "C" void port_bot_sim_director_tick(void)
         for (const char *e = getenv("HALO3_BOT_SIM_ENGINE"); e && *e >= '0' && *e <= '9'; e++)
             engine_id = engine_id * 10 + (*e - '0');
         const c_game_variant *current = user_interface_game_settings_get_game_variant();
-        if (engine_id > 0 && engine_id < k_game_engine_type_count && engine_id != _game_engine_sandbox) {
+        if (engine_id > 0 && engine_id < k_number_of_game_engine_types && engine_id != _game_engine_type_sandbox) {
             static c_game_variant variant;
             build_default_game_variant(&variant, engine_id);
             if (teams && teams[0] && variant.has_teams() != (teams[0] != '0'))
@@ -8139,7 +8139,7 @@ extern "C" void port_bot_sim_director_tick(void)
         return;
     }
     if (setup_applied && g_sim_lobby_full_since_ms != 0 && now_ms - g_sim_lobby_full_since_ms > 7000) {
-        if (user_interface_squad_start_countdown_timer(_controller_index0, 6, 4))
+        if (user_interface_squad_start_countdown_timer(_controller0, 6, 4))
             port_write_error("botsim D ev=countdown\n");
     }
 }

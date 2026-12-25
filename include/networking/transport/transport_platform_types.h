@@ -11,7 +11,7 @@ enum e_transport_platform
 // address is not an Xbox address.
 enum e_transport_secure_connection
 {
-    _transport_secure_connection_idle,
+    _transport_secure_connection_none,
     _transport_secure_connection_connecting,
     _transport_secure_connection_established,
     _transport_secure_connection_lost,

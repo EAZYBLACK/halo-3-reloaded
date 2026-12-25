@@ -63,13 +63,13 @@
 // @address 0x70abd4 __savevmx_124
 // @address 0x70ae6c __restvmx_124
 
-enum e_animation_blend_mode
+enum e_blend_methods
 {
- _animation_blend_mode_replace = 0,
- _animation_blend_mode_blend,
- _animation_blend_mode_overlay,
- _animation_blend_mode_weighted_overlay,
- _animation_blend_mode_object_space_correction,
+ k_no_blend = 0,
+ k_interpolate_blend,
+ k_overlay_blend,
+ k_weighted_overlay_blend,
+ k_retargeted_replacement_blend,
 };
 
 struct tag_reference_ref {
@@ -653,7 +653,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
   {
    real_orientation *destination_orientation = &destination[remapped_node_index];
    const real_orientation *source_orientation = &source[node_index];
-   if (k_blend_mode == _animation_blend_mode_weighted_overlay)
+   if (k_blend_mode == k_weighted_overlay_blend)
    {
     const real_orientation *source_node = source_orientation;
     real_orientation *destination_node = destination_orientation;
@@ -661,7 +661,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
     __vector4 weighted = animation_compute_orientations_weighted_quaternion(rotation, ratio);
     animation_compute_orientations_quaternion_multiply(&destination_node->rotation, weighted, &destination_node->rotation);
    }
-   else if (k_blend_mode == _animation_blend_mode_object_space_correction)
+   else if (k_blend_mode == k_retargeted_replacement_blend)
    {
     if (correction_flags->rotation.test(node_index))
      animation_compute_orientations_quaternion_multiply(&corrections[node_index].rotation,
@@ -669,17 +669,17 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
     else
      __stvx(__lvx(&source_orientation->rotation, 0), &destination_orientation->rotation, 0);
    }
-   else if (k_blend_mode == _animation_blend_mode_blend)
+   else if (k_blend_mode == k_interpolate_blend)
    {
     animation_compute_orientations_short_arc_interpolate_and_normalize(&destination_orientation->rotation,
      &source_orientation->rotation, ratio, &destination_orientation->rotation);
    }
-   else if (k_blend_mode == _animation_blend_mode_replace)
+   else if (k_blend_mode == k_no_blend)
    {
     const real_orientation *source_node = source_orientation;
     animation_compute_orientations_copy_rotation(destination_orientation, source_node);
    }
-   else if (k_blend_mode == _animation_blend_mode_overlay)
+   else if (k_blend_mode == k_overlay_blend)
    {
     const real_orientation *source_node = source_orientation;
     animation_compute_orientations_quaternion_multiply(&destination_orientation->rotation,
@@ -693,7 +693,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
    long remapped_node_index = ((const short *)inheritance->node_remap.address)[node_index];
    if (remapped_node_index != -1)
    {
-    if (k_blend_mode == _animation_blend_mode_weighted_overlay)
+    if (k_blend_mode == k_weighted_overlay_blend)
     {
      const real_orientation *source_node = &source[node_index];
      real_orientation *destination_node = &destination[remapped_node_index];
@@ -704,19 +704,19 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
      destination_node->translation.y = y * ratio + destination_node->translation.y;
      destination_node->translation.z = z * ratio + destination_node->translation.z;
     }
-    else if (k_blend_mode == _animation_blend_mode_overlay)
+    else if (k_blend_mode == k_overlay_blend)
     {
      const real_orientation *source_node = &source[node_index];
      destination[remapped_node_index].translation.x = source_node->translation.x + destination[remapped_node_index].translation.x;
      destination[remapped_node_index].translation.y = source_node->translation.y + destination[remapped_node_index].translation.y;
      destination[remapped_node_index].translation.z = source_node->translation.z + destination[remapped_node_index].translation.z;
     }
-    else if (k_blend_mode == _animation_blend_mode_replace)
+    else if (k_blend_mode == k_no_blend)
     {
      const real_orientation *source_node = &source[node_index];
      XMemCpy(&destination[remapped_node_index].translation, &source_node->translation, sizeof(real_point3d));
     }
-    else if (k_blend_mode == _animation_blend_mode_object_space_correction)
+    else if (k_blend_mode == k_retargeted_replacement_blend)
     {
      real_orientation *destination_node = &destination[remapped_node_index];
      if (correction_flags->translation.test(node_index))
@@ -728,7 +728,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
      else
       XMemCpy(&destination_node->translation, &source[node_index].translation, sizeof(real_point3d));
     }
-    else if (k_blend_mode == _animation_blend_mode_blend)
+    else if (k_blend_mode == k_interpolate_blend)
     {
      const real_orientation *source_node = &source[node_index];
      animation_compute_orientations_interpolate_translation(&destination[remapped_node_index], source_node, ratio);
@@ -737,11 +737,11 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
   }
   else
   {
-   if (k_blend_mode == _animation_blend_mode_weighted_overlay)
+   if (k_blend_mode == k_weighted_overlay_blend)
    {
     animation_compute_orientations_add_weighted_translation(&destination[node_index], &source[node_index], ratio);
    }
-   else if (k_blend_mode == _animation_blend_mode_overlay)
+   else if (k_blend_mode == k_overlay_blend)
    {
     real x = source[node_index].translation.x;
     real y = source[node_index].translation.y;
@@ -750,13 +750,13 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
     destination[node_index].translation.y = y + destination[node_index].translation.y;
     destination[node_index].translation.z = z + destination[node_index].translation.z;
    }
-   else if (k_blend_mode == _animation_blend_mode_replace)
+   else if (k_blend_mode == k_no_blend)
    {
     const real_orientation *source_node = &source[node_index];
     real_orientation *destination_node = &destination[node_index];
     XMemCpy(&destination_node->translation, &source_node->translation, sizeof(real_point3d));
    }
-   else if (k_blend_mode == _animation_blend_mode_object_space_correction)
+   else if (k_blend_mode == k_retargeted_replacement_blend)
    {
     const real_orientation *source_node = &source[node_index];
     real_orientation *destination_node = &destination[node_index];
@@ -769,7 +769,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
     else
      XMemCpy(&destination_node->translation, &source_node->translation, sizeof(real_point3d));
    }
-   else if (k_blend_mode == _animation_blend_mode_blend)
+   else if (k_blend_mode == k_interpolate_blend)
    {
     const real_orientation *source_node = &source[node_index];
     real_orientation *destination_node = &destination[node_index];
@@ -792,7 +792,7 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
   }
   real_orientation *destination_orientation = &destination[remapped_node_index];
   const real_orientation *source_orientation = &source[node_index];
-  if (k_blend_mode == _animation_blend_mode_object_space_correction)
+  if (k_blend_mode == k_retargeted_replacement_blend)
   {
    const real_orientation *source_node = source_orientation;
    real_orientation *destination_node = destination_orientation;
@@ -801,24 +801,24 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
    else
     destination_node->scale = source_node->scale;
   }
-  else if (k_blend_mode == _animation_blend_mode_weighted_overlay)
+  else if (k_blend_mode == k_weighted_overlay_blend)
   {
    const real_orientation *source_node = source_orientation;
    real scale = source_node->scale;
    destination_orientation->scale = ((scale - 1.0f) * ratio + 1.0f) * destination_orientation->scale;
   }
-  else if (k_blend_mode == _animation_blend_mode_overlay)
+  else if (k_blend_mode == k_overlay_blend)
   {
    real scale = source_orientation->scale;
    destination_orientation->scale = scale * destination_orientation->scale;
   }
-  else if (k_blend_mode == _animation_blend_mode_blend)
+  else if (k_blend_mode == k_interpolate_blend)
   {
    real_orientation *destination_node = destination_orientation;
    real scale = source_orientation->scale;
    destination_node->scale = (scale - destination_node->scale) * ratio + destination_node->scale;
   }
-  else if (k_blend_mode == _animation_blend_mode_replace)
+  else if (k_blend_mode == k_no_blend)
   {
    destination_orientation->scale = source_orientation->scale;
   }
@@ -828,17 +828,17 @@ void animation_blend_node_orientations(long, const s_animation_inheritence *inhe
 #define ANIMATION_BLEND_INSTANCE(MODE, REMAP) template void animation_blend_node_orientations<MODE, REMAP>(long, \
  const s_animation_inheritence *, const c_node_component_flags *, const real_orientation *, const c_node_component_flags *, \
  const real_orientation *, long, real_orientation *__restrict, real, real);
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_blend, false)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_replace, false)
+ANIMATION_BLEND_INSTANCE(k_interpolate_blend, false)
+ANIMATION_BLEND_INSTANCE(k_no_blend, false)
 
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_overlay, false)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_weighted_overlay, false)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_object_space_correction, false)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_replace, true)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_blend, true)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_overlay, true)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_weighted_overlay, true)
-ANIMATION_BLEND_INSTANCE(_animation_blend_mode_object_space_correction, true)
+ANIMATION_BLEND_INSTANCE(k_overlay_blend, false)
+ANIMATION_BLEND_INSTANCE(k_weighted_overlay_blend, false)
+ANIMATION_BLEND_INSTANCE(k_retargeted_replacement_blend, false)
+ANIMATION_BLEND_INSTANCE(k_no_blend, true)
+ANIMATION_BLEND_INSTANCE(k_interpolate_blend, true)
+ANIMATION_BLEND_INSTANCE(k_overlay_blend, true)
+ANIMATION_BLEND_INSTANCE(k_weighted_overlay_blend, true)
+ANIMATION_BLEND_INSTANCE(k_retargeted_replacement_blend, true)
 
 // 0x307ae8: mask the rotation, translation and scale flags.
 // @address 0x31d920 ?animation_mask_node_flags@@YAXPAUc_node_component_flags@@PBUflags256@@@Z
@@ -1223,7 +1223,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
        blend_frame_b, blend_fraction, 1.0f - blend_fraction,
     interpolate, root_only, &animated_node_flags, &requested_nodes, &animated_flags,
     blend_destination);
-   animation_blend_node_orientations<_animation_blend_mode_blend, false>(cca, inheritance, &correction_flags, 0,
+   animation_blend_node_orientations<k_interpolate_blend, false>(cca, inheritance, &correction_flags, 0,
     &animated_flags, blend_destination, cca, destination, dual_blend_rate, 1.0f - dual_blend_rate);
   }
  }
@@ -1248,23 +1248,23 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   switch (blend_mode)
   {
   case 0:
-  animation_blend_node_orientations<_animation_blend_mode_replace, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
+  animation_blend_node_orientations<k_no_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 1:
-  animation_blend_node_orientations<_animation_blend_mode_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
+  animation_blend_node_orientations<k_interpolate_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 2:
-  animation_blend_node_orientations<_animation_blend_mode_overlay, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
+  animation_blend_node_orientations<k_overlay_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 3:
-  animation_blend_node_orientations<_animation_blend_mode_weighted_overlay, false>(cca, inheritance, &correction_flags,
+  animation_blend_node_orientations<k_weighted_overlay_blend, false>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 4:
-  animation_blend_node_orientations<_animation_blend_mode_object_space_correction, false>(cca, inheritance, &correction_flags,
+  animation_blend_node_orientations<k_retargeted_replacement_blend, false>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   // match: 0x317a08: unreachable hint omits dead branch check
@@ -1276,23 +1276,23 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   switch (blend_mode)
   {
   case 0:
-  animation_blend_node_orientations<_animation_blend_mode_replace, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
+  animation_blend_node_orientations<k_no_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 1:
-  animation_blend_node_orientations<_animation_blend_mode_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
+  animation_blend_node_orientations<k_interpolate_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 2:
-  animation_blend_node_orientations<_animation_blend_mode_overlay, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
+  animation_blend_node_orientations<k_overlay_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 3:
-  animation_blend_node_orientations<_animation_blend_mode_weighted_overlay, true>(cca, inheritance, &correction_flags,
+  animation_blend_node_orientations<k_weighted_overlay_blend, true>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 4:
-  animation_blend_node_orientations<_animation_blend_mode_object_space_correction, true>(cca, inheritance, &correction_flags,
+  animation_blend_node_orientations<k_retargeted_replacement_blend, true>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   // match: 0x317a08: unreachable hint omits dead branch check

@@ -44,7 +44,7 @@ extern "C" void start_menu_screen_widget_close_start_menu(void)
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_start_menu);
     if (screen != 0) {
         if (screen->transitioning_out() == 0) {
-            screen->transition_out_with_transition_type(1, _screen_transition_normal);
+            screen->transition_out_with_transition_type(1, _screen_transition_type_normal);
         }
     }
 }

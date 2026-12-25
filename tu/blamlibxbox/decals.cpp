@@ -1872,7 +1872,7 @@ void c_decal_system::render_all(c_decal_definition::e_pass pass)
     c_rasterizer::begin_high_quality_blend();
     D3DDevice_SetRenderState_PrimitiveResetEnable(c_rasterizer::get_device(), TRUE);
     D3DDevice_SetRenderState_PrimitiveResetIndex(c_rasterizer::get_device(), 0xffff);
-    if (pass == c_decal_definition::_pass_default)
+    if (pass == c_decal_definition::_pass_post_albedo)
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)19);
     else
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(),

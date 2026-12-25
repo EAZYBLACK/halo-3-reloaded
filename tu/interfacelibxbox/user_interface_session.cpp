@@ -129,7 +129,7 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
   bool result = false;
   do
   {
-    long player_index = controller_index != _controller_none
+    long player_index = controller_index != k_no_controller
         ? ::user_interface_session_get_player_at_local_controller(controller_index) : -1;
     if (player_index != -1)
     {
@@ -244,11 +244,11 @@ bool user_interface_squad_set_start_mode(enum e_network_game_start_mode start_mo
 e_squad_join_permission user_interface_squad_get_join_permission(void)
 {
     if (user_interface_networking_get_closed())
-        return _squad_join_permission_closed;
+        return _permission_game_closed;
     long privacy_mode = ((long)::network_squad_session_get_privacy_mode());
     if (privacy_mode == 2)
-        return _squad_join_permission_invite;
-    return privacy_mode == 1 ? _squad_join_permission_friends : _squad_join_permission_open;
+        return _permission_game_invite;
+    return privacy_mode == 1 ? _permission_game_friends : _permission_game_open;
 }
 
 const c_game_variant *user_interface_game_settings_get_game_variant(void)
@@ -407,13 +407,13 @@ bool user_interface_squad_is_booting_allowed(void)
 long user_interface_squad_get_join_mode(void)
 {
   switch (user_interface_squad_get_join_permission()) {
-  case _squad_join_permission_open:
+  case _permission_game_open:
     return 0;
-  case _squad_join_permission_friends:
+  case _permission_game_friends:
     return 1;
-  case _squad_join_permission_invite:
+  case _permission_game_invite:
     return 2;
-  case _squad_join_permission_closed:
+  case _permission_game_closed:
     return 3;
   default:
     // match: 0x4825d0: without it a cmplwi 3 / bgt range check guards the join-permission jump table
@@ -556,7 +556,7 @@ long user_interface_session_get_player_at_local_controller(enum e_controller_ind
 e_controller_index user_interface_squad_get_controller_index(long player_index)
 {
   unsigned long absolute_index = player_index & 0xffff;
-  e_controller_index controller_index = _controller_none;
+  e_controller_index controller_index = k_no_controller;
   unsigned long player_valid_mask;
   const s_network_session_player *players;
   if (network_squad_session_get_membership(0,
@@ -1065,19 +1065,19 @@ bool user_interface_session_parameters_are_valid_for_ui_game_mode(class c_networ
   bool valid = false;
   switch (*session_parameters->m_parameters.ui_game_mode.get())
   {
-  case _gui_game_mode_campaign:
+  case _gui_game_setup_mode_campaign:
     valid = session_parameters->parameters_valid(0x7ff80);
     break;
-  case _gui_game_mode_matchmaking:
+  case _gui_game_setup_mode_matchmaking:
     valid = session_parameters->parameters_valid(0xbfffc000000ui64);
     break;
-  case _gui_game_mode_multiplayer:
+  case _gui_game_setup_mode_multiplayer:
     valid = session_parameters->parameters_valid(0x182780);
     break;
-  case _gui_game_mode_theater:
+  case _gui_game_setup_mode_theater:
     valid = session_parameters->parameters_valid(0x600080);
     break;
-  case _gui_game_mode_mapeditor:
+  case _gui_game_setup_mode_mapeditor:
     valid = session_parameters->parameters_valid(0x182780);
     break;
   }
@@ -1098,7 +1098,7 @@ bool user_interface_session_can_new_user_join(long user_index)
   if (result == true)
   {
     for (e_controller_index controller_index = first_controller();
-      controller_index != _controller_none;
+      controller_index != k_no_controller;
       controller_index = next_controller(controller_index))
     {
       if (input_has_gamepad((short)controller_index))
@@ -1245,11 +1245,11 @@ static __forceinline long user_interface_controller_get_next_controller(long con
   long next;
   switch (controller_index)
   {
-  case _controller_none: next = _controller0; break;
+  case k_no_controller: next = _controller0; break;
   case _controller0: next = _controller1; break;
   case _controller1: next = _controller2; break;
   case _controller2: next = _controller3; break;
-  default: next = _controller_none; break;
+  default: next = k_no_controller; break;
   }
   return next;
 }
@@ -1278,7 +1278,7 @@ extern "C" int user_interface_create_new_squad(int session_class)
       case _controller1: next_controller = _controller1; break;
       case _controller2: next_controller = _controller2; break;
       case _controller3: next_controller = _controller3; break;
-      default: next_controller = _controller_none; break;
+      default: next_controller = k_no_controller; break;
       }
       controller = next_controller;
     } while (controller != -1);
@@ -1392,7 +1392,7 @@ static __forceinline bool user_interface_session_global_string(long id, c_static
 
 static __forceinline c_game_engine_base_variant *user_interface_session_game_writeable(c_game_variant *variant)
 {
-  ((c_game_engine_base_variant *)variant->m_variant_storage)->m_flags.set(_base_variant_flags_built_in, false);
+  ((c_game_engine_base_variant *)variant->m_variant_storage)->m_flags.set(_built_in_variant_bit, false);
   return (c_game_engine_base_variant *)variant->m_variant_storage;
 }
 
@@ -1451,7 +1451,7 @@ extern "C" void user_interface_session_string_verify_update()
         {
           bool error_posted = false;
           const c_game_variant *source =
-              mode == _gui_game_mode_multiplayer ? &preferences->multiplayer.game_variant_settings.variant : 0;
+              mode == _gui_game_setup_mode_multiplayer ? &preferences->multiplayer.game_variant_settings.variant : 0;
           if (source)
           {
             c_game_variant variant;
@@ -1495,8 +1495,8 @@ extern "C" void user_interface_session_string_verify_update()
         {
           bool error_posted = false;
           const c_map_variant *source =
-              mode == _gui_game_mode_multiplayer ? &preferences->multiplayer.map_variant_settings.map_variant :
-              mode == _gui_game_mode_mapeditor ? &preferences->mapeditor.map_variant_settings.map_variant : 0;
+              mode == _gui_game_setup_mode_multiplayer ? &preferences->multiplayer.map_variant_settings.map_variant :
+              mode == _gui_game_setup_mode_mapeditor ? &preferences->mapeditor.map_variant_settings.map_variant : 0;
           if (source)
           {
             c_map_variant variant;
@@ -1624,7 +1624,7 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
 extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *variant)
 {
   bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live &&
-                 !(((const c_game_engine_base_variant *)variant->m_variant_storage)->m_flags.test(_base_variant_flags_built_in));
+                 !(((const c_game_engine_base_variant *)variant->m_variant_storage)->m_flags.test(_built_in_variant_bit));
   return user_interface_squad_set_game_variant_internal(variant, enabled);
 }
 // @address 0x483c40 user_interface_squad_set_multiplayer_map_internal
@@ -1753,7 +1753,7 @@ bool user_interface_remote_squad_contains_local_peer(const s_network_squad_statu
         for (long player_index = 0; player_index < game_data->game_details.player_count && !result; player_index++)
         {
             const s_player_information *player = &game_data->game_details.players[player_index];
-            for (e_controller_index index = first_controller(); index != _controller_none && !result;
+            for (e_controller_index index = first_controller(); index != k_no_controller && !result;
                 index = next_controller(index))
             {
                 const c_controller_interface *controller = (const c_controller_interface *)&g_controller_globals.controllers[index];

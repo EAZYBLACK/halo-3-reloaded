@@ -8,7 +8,7 @@ enum e_observer_state
     _observer_state_idle,
     _observer_state_securing,
     _observer_state_waiting,
-    _observer_state_ready,
+    _observer_state_connect_ready,
     _observer_state_connecting,
     _observer_state_connected,
     _observer_state_reconnecting,

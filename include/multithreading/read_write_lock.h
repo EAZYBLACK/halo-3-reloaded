@@ -10,11 +10,11 @@
 class c_read_write_lock
 {
 public:
-    __forceinline c_read_write_lock() : m_write_lock(section_none), m_read_lock(semaphore_none), m_max_readers(-1) {}
+    __forceinline c_read_write_lock() : m_write_lock(k_invalid_critical_section), m_read_lock(k_invalid_semaphore), m_max_readers(-1) {}
     __forceinline ~c_read_write_lock()
     {
-        m_write_lock = section_none;
-        m_read_lock = semaphore_none;
+        m_write_lock = k_invalid_critical_section;
+        m_read_lock = k_invalid_semaphore;
         m_max_readers = -1;
     }
 

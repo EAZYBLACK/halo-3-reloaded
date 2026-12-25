@@ -178,7 +178,7 @@ c_controller_input_message::c_controller_input_message(long screen_name, e_contr
 
 // @address 0x49a498 ??0c_xenon_message@@QAA@W4e_controller_index@@W4e_xenon_message_type@0@J@Z
 c_xenon_message::c_xenon_message(e_controller_index controller, e_xenon_message_type xenon_message_type, long event_value)
-    : c_message(_message_type_xenon, -1, _controller_none, _window_none)
+    : c_message(_message_type_xenon, -1, k_no_controller, k_no_window)
 {
     m_xenon_message_type = xenon_message_type;
     m_event_value = event_value;
@@ -187,7 +187,7 @@ c_xenon_message::c_xenon_message(e_controller_index controller, e_xenon_message_
 c_load_screen_message::c_load_screen_message(long screen_name, e_controller_index controller, e_window_index window, long layered_position)
     : c_message(_message_type_load_screen, screen_name, controller, window)
 {
-    m_transition_type = _screen_transition_normal;
+    m_transition_type = _screen_transition_type_normal;
     m_respond_to_controller_events = true;
     m_focus_on_load_name = -1;
     m_focus_on_load_element_handle = -1;
@@ -298,14 +298,14 @@ void c_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget 
 static __forceinline void user_interface_messages_ignore_notification(long) {}
 static __forceinline c_xenon_message *user_interface_messages_make_xenon(long type, long value)
 {
-    return new(0, 0, _ui_allocation_marker_dummy) c_xenon_message(_controller_none, (c_xenon_message::e_xenon_message_type)type, value);
+    return new(0, 0, _ui_allocation_marker_dummy) c_xenon_message(k_no_controller, (c_xenon_message::e_xenon_message_type)type, value);
 }
 static __forceinline void user_interface_messages_content_changed(c_window_manager *window_manager)
 {
     content_catalogue_storage_devices_changed();
     c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, _string_id_pregame_selection);
     if (screen)
-        screen->transition_out_with_transition_type(0, _screen_transition_normal);
+        screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 // PC (port/GAME-CHANGES.md, "Game invites and lobby codes"): the console's XAM delivers invites only to Xbox Live
 // sessions (an online peer XNKID), which the invite joins as Xbox Live; the port's lobby codes also carry System Link
@@ -350,12 +350,12 @@ void update_xenon_messages()
                 if (parameter)
                 {
                     globals->m_xbox_guide_active = true;
-                    network_session_interface_handle_message(_session_network_message_guide_opened);
+                    network_session_interface_handle_message(_network_message_network_interface_guide_opened);
                 }
                 else
                 {
                     globals->m_xbox_guide_active = false;
-                    network_session_interface_handle_message(_session_network_message_guide_closed);
+                    network_session_interface_handle_message(_network_message_network_interface_guide_closed);
                 }
                 break;
             case XN_SYS_SIGNINCHANGED:

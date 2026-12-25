@@ -1946,7 +1946,7 @@ fire_decided:
      long actor_root = actor_combat_update_ultimate_parent(actor->unit_index);
      long squad_index;
      short squad_team;
-     if (target_root != actor_root && unit_seat_test_flag(vehicle_index, target->unit.parent_seat_index, _unit_seat_boarding_seat_bit))
+     if (target_root != actor_root && unit_seat_test_flag(vehicle_index, target->unit.parent_seat_index, _unit_seat_boarding_bit))
      {
       squad_index = ((vehicle_datum *)vehicle_header->datum)->vehicle.squad_index;
       if (squad_index != -1)

@@ -171,9 +171,9 @@ bool c_gui_gametype_category_datasource::initialize(long name)
     if (success)
     {
         short number_of_gametypes = 0;
-        for (e_game_engine_type type = _game_engine_none; type < k_game_engine_type_count; type = static_cast<e_game_engine_type>(type + 1))
+        for (e_game_engine_type type = _game_engine_type_none; type < k_number_of_game_engine_types; type = static_cast<e_game_engine_type>(type + 1))
         {
-            if (type != _game_engine_unused)
+            if (type != _game_engine_type_sandbox)
             {
                 m_available_gametypes[number_of_gametypes] = type;
                 number_of_gametypes++;
@@ -202,7 +202,7 @@ bool c_gui_gametype_category_datasource::get_text_value(long element_handle, lon
 {
     c_static_wchar_string_1024 *value = (c_static_wchar_string_1024 *)buffer;
     e_game_engine_type gametype = m_available_gametypes[element_handle];
-    if (gametype != _game_engine_none)
+    if (gametype != _game_engine_type_none)
     {
         c_game_variant variant;
         build_default_game_variant(&variant, gametype);
@@ -261,7 +261,7 @@ extern "C" void start_menu_game_editor_post_save_map(c_start_menu_game_editor *p
 {
     c_content_catalogue *catalogue = start_menu_game_editor_catalogue(message->m_controller);
     const wchar_t *variant_name = start_menu_game_editor_variant_name(start_menu_game_editor_game_variant());
-    if (catalogue->find_content_item_index_from_name_and_type(variant_name, _game_content_type_map) != -1)
+    if (catalogue->find_content_item_index_from_name_and_type(variant_name, _game_content_map_variant) != -1)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory != 0)
@@ -372,10 +372,10 @@ extern "C" void gui_start_menu_hq_screenshots_options_update_progress(c_gui_star
     if (editor->m_progress_dialog_show_time_milliseconds == -1
         || start_menu_game_editor_milliseconds() > (unsigned long)(editor->m_progress_dialog_show_time_milliseconds + 3000))
     {
-        c_gui_screen_widget *message_screen = g_window_manager.get_screen_by_name(_screenshot_console_window, _string_id_in_progress);
+        c_gui_screen_widget *message_screen = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
         editor->m_progress_dialog_show_time_milliseconds = -1;
         if (message_screen != 0)
-            message_screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            message_screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
     }
     if (progress_running != 0)
         *progress_running = editor->m_progress_dialog_start_time_milliseconds != -1 || editor->m_progress_dialog_show_time_milliseconds != -1;
@@ -392,10 +392,10 @@ c_start_menu_game_editor::c_start_menu_game_editor(long name) :
     m_asynchronous_operation(0),
     m_confirmation_action(NONE),
     m_confirmation_result(0),
-    m_asynchronous_operation_controller(_controller_index_none),
+    m_asynchronous_operation_controller(k_no_controller),
     m_keyboard_task(c_virtual_keyboard_task::get_instance(
         "..\\interface\\gui_screens\\start_menu\\panes\\game_editor\\start_menu_game_editor.cpp",
-        52, _controller_index_none, 0, 0, 0, 256, 0)),
+        52, k_no_controller, 0, 0, 0, 256, 0)),
     m_async_success(c_synchronized_long::s_defer_initialization()),
     m_async_complete(c_synchronized_long::s_defer_initialization()),
     m_content_item_index(c_synchronized_long::s_defer_initialization())
@@ -505,7 +505,7 @@ void c_start_menu_game_editor::initialize_datasource()
         if (network_squad_session_get_session_class() != 2)
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_in_game_change_network_privacy);
         e_controller_index controller_index = get_any_responding_controller();
-        if (controller_index != _controller_index_none)
+        if (controller_index != k_no_controller)
         {
             controller = &g_controller_globals.controllers[controller_index];
             if (((c_controller_interface *)controller)->is_guest() || controller->is_unsigned_in_user())
@@ -571,10 +571,10 @@ void c_start_menu_game_editor::update(unsigned long current_milliseconds)
     }
     switch (m_asynchronous_operation) {
     case 0: {
-        c_gui_widget *widget = get_child_widget(_gui_screen_widget, _string_id_in_progress);
+        c_gui_widget *widget = get_child_widget(_gui_screen, _string_id_in_progress);
         if (widget && !((c_gui_screen_widget *)widget)->transitioning_out()) {
             if (start_menu_game_editor_milliseconds() - m_progress_dialog_start_time_milliseconds >= 3000)
-                ((c_gui_screen_widget *)widget)->transition_out_with_transition_type(0, _screen_transition_normal);
+                ((c_gui_screen_widget *)widget)->transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
         break;
     }
@@ -618,7 +618,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         s_simulation_queue_sandbox_event_data action;
                         action.properties.flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
-                        action.properties.shape = _multiplayer_object_boundary_shape_unused;
+                        action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
                         action.properties.shared_storage = 0;
                         action.properties.cached_object_type = 0;
@@ -810,7 +810,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                             s_simulation_queue_sandbox_event_data action;
                             action.properties.flags.set_unsafe(12);
                             action.properties.game_engine_flags.clear();
-                            action.properties.shape = _multiplayer_object_boundary_shape_unused;
+                            action.properties.shape = _shape_unused;
                             action.properties.spawn_time_in_seconds = 0;
                             action.properties.shared_storage = 0;
                             action.properties.cached_object_type = 0;
@@ -868,7 +868,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         s_simulation_queue_sandbox_event_data action;
                         action.properties.flags.set_unsafe(12);
                         action.properties.game_engine_flags.clear();
-                        action.properties.shape = _multiplayer_object_boundary_shape_unused;
+                        action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
                         action.properties.shared_storage = 0;
                         action.properties.cached_object_type = 0;
@@ -890,7 +890,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         case 6: game_engine = 7; break;
                         case 3: game_engine = 2; break;
                         case 8: game_engine = 5; break;
-                        case _game_engine_infection: game_engine = _game_engine_territories; break;
+                        case _game_engine_type_infection: game_engine = _game_engine_type_territories; break;
                         case 7: game_engine = 4; break;
                         case 0: game_engine = 10; break;
                         // match: 0x4c4790: unreachable hint omits dead branch check
@@ -958,12 +958,12 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     {
         memset(&request, 0, sizeof(request));
         e_map_id default_map = variant->m_map_id;
-        request.game_mode = _gui_game_mode_mapeditor;
+        request.game_mode = _gui_game_setup_mode_mapeditor;
         request.mapeditor().map_variant_settings.map_variant.create_default(default_map);
         s_gui_game_setup_storage::s_only_local *only_local = &request.mapeditor().map_variant_settings.only_local;
         memset(only_local, 0, sizeof(*only_local));
         only_local->valid = true;
-        only_local->location = _gui_selected_item_location_none;
+        only_local->location = _gui_stored_item_location_none;
         request.mapeditor().valid = true;
         global_preferences_update_last_game_setup(&request);
     }
@@ -1044,7 +1044,7 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
             {
                 s_gui_single_game_setup_storage request;
                 const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
-                request.game_mode = _gui_game_mode_mapeditor;
+                request.game_mode = _gui_game_setup_mode_mapeditor;
                 memcpy(request.mapeditor_storage, &preferences->mapeditor, sizeof(request.mapeditor_storage));
                 start_menu_game_editor_game_variant()->save_to(&request.mapeditor().map_variant_settings.map_variant);
                 map_variant_validate_for_all_engines(&request.mapeditor().map_variant_settings.map_variant);
@@ -1122,7 +1122,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                 }
             }
             screen->m_keyboard_task->reset();
-            screen->m_keyboard_task->m_controller_index = _controller_index_none;
+            screen->m_keyboard_task->m_controller_index = k_no_controller;
         }
     }
     else if (screen->m_confirmation_action == 1)
@@ -1196,7 +1196,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                     {
                         s_gui_single_game_setup_storage request;
                         const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
-                        request.game_mode = _gui_game_mode_mapeditor;
+                        request.game_mode = _gui_game_setup_mode_mapeditor;
                         memcpy(request.mapeditor_storage, &preferences->mapeditor, sizeof(request.mapeditor_storage));
                         s_gui_game_setup_storage::s_only_local *only_local = &request.mapeditor().map_variant_settings.only_local;
                         content_catalogue_content_item_get_game_file_path(catalogue, screen->m_content_item_index.peek(), only_local->file_path, 256);

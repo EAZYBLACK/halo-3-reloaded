@@ -9,58 +9,58 @@
 // Multiplayer object data uses twelve flag bits.
 enum e_multiplayer_object_data_flags
 {
-    _multiplayer_object_only_visible_in_editor_bit = 0,
-    _multiplayer_object_valid_initial_player_spawn_bit = 1,
-    _multiplayer_object_unique_spawn_bit = 6,
-    _multiplayer_object_not_initially_placed_bit = 7,
-    _multiplayer_object_active_goal_area_bit = 8,
-    _multiplayer_object_in_teleporter = 9,
-    _multiplayer_object_teleported = 10,
+    _only_visible_in_editor_bit = 0,
+    _valid_initial_player_spawn_bit = 1,
+    _unique_spawn_bit = 6,
+    _not_initially_placed_bit = 7,
+    _active_goal_area_bit = 8,
+    _object_standing_in_teleporter_bit = 9,
+    _object_standing_in_teleporter_teleported_bit = 10,
     k_multiplayer_object_data_flags_count = 12
 };
 enum e_multiplayer_object_type
 {
-    _multiplayer_object_type_none = 0,
-    _multiplayer_object_type_weapon = 1,
-    _multiplayer_object_type_grenade = 2,
-    _multiplayer_object_type_powerup = 4,
-    _multiplayer_object_type_equipment = 5,
-    _multiplayer_object_type_light_land_vehicle = 6,
-    _multiplayer_object_type_heavy_land_vehicle = 7,
-    _multiplayer_object_type_flying_vehicle = 8,
-    _multiplayer_object_type_teleporter_2way = 9,
-    _multiplayer_object_type_teleporter_sender = 10,
-    _multiplayer_object_type_teleporter_receiver = 11,
-    _multiplayer_object_type_spawn_point = 12,
-    _multiplayer_object_type_respawn_zone = 13,
-    _multiplayer_object_type_oddball_ball_spawn_point = 14,
-    _multiplayer_object_type_flag_or_bomb_spawn_point = 15,
-    _multiplayer_object_type_target_spawn_location = 16,
-    _multiplayer_object_type_flag_return_or_bomb_goal_area = 17,
-    _multiplayer_object_type_koth_hill = 18,
-    _multiplayer_object_type_infection_haven = 19,
-    _multiplayer_object_type_territory = 20,
-    _multiplayer_object_type_vip_boundary = 21,
-    _multiplayer_object_type_vip_destination = 22,
-    _multiplayer_object_type_juggernaut_destination = 23,
+    _ordinary_object = 0,
+    _weapon_object = 1,
+    _grenade_object = 2,
+    _powerup_object = 4,
+    _equipment_object = 5,
+    _light_land_vehicle = 6,
+    _heavy_land_vehicle = 7,
+    _flying_vehicle = 8,
+    _teleporter_2way = 9,
+    _teleporter_sender = 10,
+    _teleporter_receiver = 11,
+    _player_spawn_location = 12,
+    _player_respawn_zone = 13,
+    _oddball_spawn_location = 14,
+    _ctf_flag_spawn_location = 15,
+    _target_spawn_location = 16,
+    _ctf_flag_return_area = 17,
+    _koth_hill_area = 18,
+    _infection_safe_area = 19,
+    _territory_area = 20,
+    _vip_influence_area = 21,
+    _vip_destination_zone = 22,
+    _juggernaut_destination_zone = 23,
     k_multiplayer_object_type_count = 24
 };
 enum e_multiplayer_object_remapping_policy { _object_remapping_default = 0 };
-enum e_teleporter_channel { _teleporter_channel_default = 0 };
+enum e_teleporter_channel { _channel_alpha = 0 };
 enum e_game_engine_symmetric_placement {
-    _game_engine_symmetric_placement_default = 0,
-    _game_engine_symmetric_placement_symmetric = 1,
-    _game_engine_symmetric_placement_asymmetric = 2
+    _game_engine_disregard_symmetry_for_placement = 0,
+    _game_engine_symmetric_placement = 1,
+    _game_engine_asymmetric_placement = 2
 };
 enum e_teleporter_passability {
-    _multiplayer_object_boundary_passability_disallow_players = 0,
-    _multiplayer_object_boundary_passability_light_land_vehicles = 1,
-    _multiplayer_object_boundary_passability_heavy_land_vehicles = 2,
-    _multiplayer_object_boundary_passability_flying_vehicles = 3,
-    _multiplayer_object_boundary_passability_projectiles = 4,
-    k_multiplayer_object_boundary_passability_count = 5
+    _teleporter_disallow_players_bit = 0,
+    _teleporter_allow_light_land_vehicles_bit = 1,
+    _teleporter_allow_heavy_land_vehicles_bit = 2,
+    _teleporter_allow_flying_vehicles_bit = 3,
+    _teleporter_allow_projectiles_bit = 4,
+    k_teleporter_passability_count = 5
 };
-enum e_multiplayer_object_spawn_timer_type { _multiplayer_object_spawn_timer_default = 0 };
+enum e_multiplayer_object_spawn_timer_type { _timer_starts_on_death = 0 };
 enum e_multiplayer_object_placement_spawn_flags
 {
     _placement_unique_spawn_bit = 0,

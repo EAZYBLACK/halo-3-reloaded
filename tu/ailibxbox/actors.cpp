@@ -599,8 +599,8 @@ void actor_set_team(long actor_index, short team_index)
   }
   if (actor->attached_vehicle_index != -1) {
     if (old_team != team_index) {
-      bool new_team_ally = (team_index == _game_team_player || game_team_is_ally((e_game_team)team_index, _game_team_player));
-      bool old_team_ally = (old_team == _game_team_player || game_team_is_ally((e_game_team)old_team, _game_team_player));
+      bool new_team_ally = (team_index == _campaign_team_player || game_team_is_ally((e_game_team)team_index, _campaign_team_player));
+      bool old_team_ally = (old_team == _campaign_team_player || game_team_is_ally((e_game_team)old_team, _campaign_team_player));
       if (new_team_ally != old_team_ally)
         ai_vehicle_handle_allegiance_change(actor_index);
     }
@@ -972,7 +972,7 @@ void actor_break(long actor_index, bool broken)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   if (broken)
-    ::stimulus_register(actor_index, _behavior_stimulus_broken, 1, 3);
+    ::stimulus_register(actor_index, _stimulus_broken, 1, 3);
   actor->broken = broken;
 }
 
@@ -3344,7 +3344,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
         } while (child != -1);
       }
       if (count >= threshold)
-        stimulus_register(actor_index, _behavior_stimulus_super_detonation, 1, 3);
+        stimulus_register(actor_index, _stimulus_super_detonation, 1, 3);
     }
   }
 }
@@ -4204,7 +4204,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             if (actor->unit_index != -1) {
                 switch (movement_mode) {
                 case 1:
-                    actors_place_motor(unit_index, _motor_program_climb);
+                    actors_place_motor(unit_index, _motor_program_biped_climb);
                     if (object_header_get(unit_index)->object_type == 0) {
                         biped_datum *unit = (biped_datum *)object_get(unit_index);
                         real_point3d position;
@@ -4218,7 +4218,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 case 2:
                     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
                     if (movement && (movement->flags & (1 << 9))) {
-                        actors_place_motor(unit_index, _motor_program_flying);
+                        actors_place_motor(unit_index, _motor_program_biped_flying);
                         if (force_airborne) {
                             action_request request = {};
                             actors_place_origin(object_get_origin, actor->unit_index, &request);

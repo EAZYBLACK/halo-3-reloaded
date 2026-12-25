@@ -8,7 +8,7 @@
 enum e_terminal_state
 {
     _terminal_state_default,
-    _terminal_state_activating,
+    _terminal_state_fly_in,
     _terminal_state_ui,
     k_terminal_state_count
 };

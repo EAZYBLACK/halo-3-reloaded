@@ -299,7 +299,7 @@ c_physical_memory_allocation g_saved_film_storage_allocator = c_physical_memory_
 
 enum e_saved_film_game_state_load_source
 {
-    _saved_film_game_state_load_source_core_load = 0,
+    _saved_film_game_state_load_source_core = 0,
     k_number_of_saved_film_game_state_load_sources
 };
 
@@ -1190,7 +1190,7 @@ extern "C" void screenshots_uploader_end_progress_spinner(c_screenshots_uploader
     if (uploader->m_progress_spinner_active != 0) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress_mini);
         if (screen != 0)
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
         uploader->m_progress_spinner_active = 0;
     }
 }
@@ -1328,7 +1328,7 @@ bool c_saved_film::restore_variant_vtable()
     // Only the current process can supply the dispatch pointer.
     c_game_variant &variant = m_film_header.film_header.options.multiplayer_variant;
     long engine_type = variant.get_game_engine_index();
-    if ((unsigned long)engine_type >= k_game_engine_type_count)
+    if ((unsigned long)engine_type >= k_number_of_game_engine_types)
         return false;
     c_game_variant local;
     local.recreate_variant_vtable_for_game_engine_index((e_game_engine_type)engine_type);
@@ -1354,7 +1354,7 @@ bool saved_film_open_for_read(c_saved_film *film, const char *filename, long con
         }
     }
     if (!failed) {
-        success = film->m_async_double_buffer.open_file(filename, _async_buffer_file_access_read, _async_buffer_disposition_open);
+        success = film->m_async_double_buffer.open_file(filename, _async_buffer_file_access_read, _async_buffer_disposition_open_existing);
         if (success) {
             film->m_film_state = 0;
             success = film->read_data(&film->m_film_header, sizeof(film->m_film_header));
@@ -1619,7 +1619,7 @@ c_saved_film_scratch_memory::s_system_data *c_saved_film_scratch_memory::try_and
         } else {
             bool busy = false;
             for (long i = 0; i < 2; i++) {
-                if (m_systems[i].state != _system_state_unused) {
+                if (m_systems[i].state != _system_state_none) {
                     busy = true;
                     break;
                 }
@@ -1641,7 +1641,7 @@ c_saved_film_scratch_memory::s_system_data *c_saved_film_scratch_memory::try_and
 extern "C" bool saved_film_history_ready_for_revert_or_reset(void)
 {
     bool result = false;
-    if (g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_saved_film_history)) {
+    if (g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_film_history)) {
         long count = g_saved_film_scratch_memory.m_systems[0].reference_count - 1;
         g_saved_film_scratch_memory.m_systems[0].reference_count = count;
         if (count == 0)
@@ -1655,7 +1655,7 @@ extern "C" bool saved_film_history_ready_for_revert_or_reset(void)
 extern "C" c_async_double_buffer *saved_film_history_buffer_acquire(void)
 {
     c_async_double_buffer *result = 0;
-    c_saved_film_scratch_memory::s_system_data *slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_saved_film_history);
+    c_saved_film_scratch_memory::s_system_data *slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_film_history);
     if (slot)
     {
         result = &slot->buffer_set;
@@ -1665,7 +1665,7 @@ extern "C" c_async_double_buffer *saved_film_history_buffer_acquire(void)
         c_saved_film_scratch_memory::s_system_data *slots = g_saved_film_scratch_memory.m_systems;
         for (long i = 0; i < 2; i++)
             slots[i].buffer_set.block_until_not_busy();
-        slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_saved_film_history);
+        slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_film_history);
         if (slot)
             result = &slot->buffer_set;
     }
@@ -1689,7 +1689,7 @@ extern "C" void saved_film_manager_memory_initialize(e_map_memory_configuration 
         g_saved_film_scratch_memory.m_systems[0].reference_count = count;
         if (count == 0)
             g_saved_film_scratch_memory.m_systems[0].state = count;
-        buffer->open_file("cache1:\\sf_history.blob", _async_buffer_file_access_read_write, _async_buffer_disposition_create);
+        buffer->open_file("cache1:\\sf_history.blob", _async_buffer_file_access_read_write, _async_buffer_disposition_create_always);
         if (saved_film_snippet_globals.camera_file.allocate_storage(&g_saved_film_allocator, 0x1000))
         {
             saved_film_snippet_globals.destination_film.reset_internal_state();
@@ -2006,7 +2006,7 @@ extern "C" bool saved_film_snippet_start_recording(void)
     long tick = g_universal_saved_film_tick;
     bool result = false;
     if (saved_film_snippet_globals.camera_file.open_file(
-            "cache1:\\sf_camera.blob", _async_buffer_file_access_read_write, _async_buffer_disposition_create) &&
+            "cache1:\\sf_camera.blob", _async_buffer_file_access_read_write, _async_buffer_disposition_create_always) &&
         saved_film_open_for_write(&saved_film_snippet_globals.destination_film, "cache1:\\sf_snippet.film",
                                  &game_globals->options, controller_get_first_non_guest_signed_in_controller()) &&
         saved_film_manager_rewind_and_seek_to_film_tick(tick, 0))
@@ -2151,7 +2151,7 @@ extern "C" void dispose_progress_spinner_if_active(void)
     if (saved_film_snippet_globals.progress_spinner_active != 0) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress_mini);
         if (screen != 0)
-            screen->transition_out_with_transition_type(0, _screen_transition_normal);
+            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
         saved_film_snippet_globals.progress_spinner_active = 0;
     }
 }
@@ -2574,7 +2574,7 @@ static __forceinline void saved_film_network_build_identifiers(long *network_ver
 // @address 0x28fb90 saved_film_open_for_write
 extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *filename, const game_options *options, e_controller_index controller_index)
 {
-    bool success = film->m_async_double_buffer.open_file(filename, _async_buffer_file_access_write, _async_buffer_disposition_create);
+    bool success = film->m_async_double_buffer.open_file(filename, _async_buffer_file_access_write, _async_buffer_disposition_create_always);
     if (success)
     {
         s_blf_saved_film *header = &film->m_film_header;
@@ -2765,7 +2765,7 @@ extern "C" unsigned char saved_film_snippet_update()
         if (!task->busy()) {
             bool valid_name = false;
             bool cancelled = false;
-            if (task->get_task_state() == _overlapped_task_state_success) {
+            if (task->get_task_state() == _overlapped_task_state_succeeded) {
                 saved_film_snippet_globals.snippet_name.set(task->m_result_text);
                 saved_film_snippet_globals.snippet_name.trim();
                 c_content_catalogue *catalogue = &content_catalogues().user_catalogues[(e_controller_index)saved_film_snippet_globals.controller_index];
@@ -2776,13 +2776,13 @@ extern "C" unsigned char saved_film_snippet_update()
                     valid_name = true;
                     saved_film_snippet_globals.current_state = _saved_film_snippet_state_commiting_invoking_description_keyboard;
                 }
-            } else if (task->get_task_state() == _overlapped_task_state_failure) {
+            } else if (task->get_task_state() == _overlapped_task_state_failed) {
                 cancelled = true;
             }
             if (cancelled) {
                 if (saved_film_snippet_globals.camera_file.open_file("cache1:\\sf_camera.blob",
                                                                           _async_buffer_file_access_read_write,
-                                                                          _async_buffer_disposition_open))
+                                                                          _async_buffer_disposition_open_existing))
                 {
                     saved_film_snippet_dispose_virtual_keyboard_task();
                     saved_film_snippet_globals.current_state = _saved_film_snippet_state_recorded_and_ready;
@@ -2832,18 +2832,18 @@ extern "C" unsigned char saved_film_snippet_update()
         if (!task->busy()) {
             bool got_description = false;
             bool cancelled = false;
-            if (task->get_task_state() == _overlapped_task_state_success) {
+            if (task->get_task_state() == _overlapped_task_state_succeeded) {
                 got_description = true;
                 saved_film_snippet_globals.snippet_description.set(task->m_result_text);
                 saved_film_snippet_dispose_virtual_keyboard_task();
                 saved_film_snippet_globals.current_state = _saved_film_snippet_state_commiting_initiate_creation;
-            } else if (task->get_task_state() == _overlapped_task_state_failure) {
+            } else if (task->get_task_state() == _overlapped_task_state_failed) {
                 cancelled = true;
             }
             if (cancelled) {
                 if (!saved_film_snippet_globals.camera_file.open_file("cache1:\\sf_camera.blob",
                                                                            _async_buffer_file_access_read_write,
-                                                                           _async_buffer_disposition_open))
+                                                                           _async_buffer_disposition_open_existing))
                 {
                     result = false;
                 }

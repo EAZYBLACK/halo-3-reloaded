@@ -9,16 +9,16 @@ class c_gui_difficulty_selected_item : public c_gui_simple_selected_item
 {
 public:
     c_gui_difficulty_selected_item()
-        : c_gui_simple_selected_item(_gui_selected_item_none, L"", L"",
-            _special_item_type_none, _gui_selected_item_location_none, 0, 0),
+        : c_gui_simple_selected_item(_gui_selection_type_none, L"", L"",
+            _special_item_type_none, _gui_stored_item_location_none, 0, 0),
           m_difficulty(NONE)
     {
     }
 
     c_gui_difficulty_selected_item(const wchar_t *name, const wchar_t *description,
         e_campaign_difficulty_level difficulty, e_special_item_type special_type)
-        : c_gui_simple_selected_item(_gui_selected_item_difficulty, name, description,
-            special_type, _gui_selected_item_location_none, 0, 0),
+        : c_gui_simple_selected_item(_gui_selection_type_difficulty, name, description,
+            special_type, _gui_stored_item_location_none, 0, 0),
           m_difficulty(difficulty)
     {
     }

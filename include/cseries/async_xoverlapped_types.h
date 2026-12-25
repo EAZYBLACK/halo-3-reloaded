@@ -10,8 +10,8 @@ enum e_overlapped_task_state
     _overlapped_task_state_starting,
     _overlapped_task_state_pending,
     _overlapped_task_state_completing,
-    _overlapped_task_state_success,
-    _overlapped_task_state_failure
+    _overlapped_task_state_succeeded,
+    _overlapped_task_state_failed
 };
 
 // March c_overlapped_task: methods and wrapper types read from all owned bodies.

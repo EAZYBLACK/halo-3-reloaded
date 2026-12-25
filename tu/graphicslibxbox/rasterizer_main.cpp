@@ -993,7 +993,7 @@ bool c_rasterizer::initialize_after_device_creation_or_reset()
         g_samplers[sampler].filter_mode = 1;
         c_rasterizer::set_sampler_address_mode(
             sampler, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-        c_rasterizer::set_sampler_filter_mode(sampler, c_rasterizer::_sampler_filter_mode_trilinear);
+        c_rasterizer::set_sampler_filter_mode(sampler, c_rasterizer::_sampler_filter_trilinear);
     }
     c_dynamic_render_targets::initialize();
     rasterizer_occlusion_initialize();

@@ -321,7 +321,7 @@ void c_network_session::idle_peer_joining()
     if (!secure) {
         if (elapsed > g_network_configuration.join_secure_connection_timeout_msec) {
             abort_join = true;
-            m_join_refuse_reason = _network_join_refuse_reason_could_not_connect;
+            m_join_refuse_reason = _network_join_refuse_reason_unable_to_connect;
         }
         send_request = true;
     } else {
@@ -337,7 +337,7 @@ void c_network_session::idle_peer_joining()
             long channel = m_session_membership.m_local_peer_state[m_session_membership.m_shared_network_membership.host_peer_index].observer_channel_index;
             if (channel != -1)
                 m_observer->observer_channel_send_message(
-                    (e_network_observer_owner)m_session_index, channel, false, _network_message_type_peer_establish, sizeof(message), &message);
+                    (e_network_observer_owner)m_session_index, channel, false, _network_message_peer_establish, sizeof(message), &message);
         } else if (elapsed > g_network_configuration.join_initial_update_timeout_msec) {
             abort_join = true;
             m_join_refuse_reason = _network_join_refuse_reason_join_timed_out;
@@ -658,7 +658,7 @@ void c_network_session::idle_election()
                     if (network_session_state_decode_election_address(&state->peers[peer], &description, &address)) {
                         e_transport_secure_connection status = transport_secure_connection_status(&address);
                         switch (status) {
-                        case _transport_secure_connection_idle:
+                        case _transport_secure_connection_none:
                         case _transport_secure_connection_lost: {
                             in_addr insecure;
                             if (transport_address_get_insecure_xbox_address(&address, &insecure))
@@ -666,7 +666,7 @@ void c_network_session::idle_election()
                             break;
                         }
                         case _transport_secure_connection_established:
-                            m_message_gateway->send_message_directed(&address, _network_message_type_election, sizeof(message), &message);
+                            m_message_gateway->send_message_directed(&address, _network_message_election, sizeof(message), &message);
                             break;
                         }
                     }
@@ -796,7 +796,7 @@ void c_network_session::idle_host_handoff()
             managed_session_get_id(m_managed_session_index, &message.session_id);
             message.peer_index = (unsigned short)peer_index;
             memcpy(&message.address, &m_session_membership.m_shared_network_membership.peers[peer_index].secure_address, sizeof(message.address));
-            send_message_to_all_peers(_session_message_reliable, _network_message_type_host_handoff, sizeof(message), &message);
+            send_message_to_all_peers(_session_message_reliable, _network_message_host_handoff, sizeof(message), &message);
             state->handoff_initiated = true;
             state->handoff_initiated_timestamp = network_session_state_time_get();
             state->handoff_initiate_acknowledged_peer_flags = 1 << m_session_membership.m_local_peer_index;
@@ -831,7 +831,7 @@ void c_network_session::idle_host_handoff()
                 long channel = m_session_membership.m_local_peer_state[state->handoff_peer_index].observer_channel_index;
                 if (channel != -1)
                     m_observer->observer_channel_send_message((e_network_observer_owner)m_session_index, channel, false,
-                        _network_message_type_host_transition, sizeof(transition_id), &transition_id);
+                        _network_message_host_transition, sizeof(transition_id), &transition_id);
                 state->handoff_transition_sent = true;
                 state->handoff_transition_timestamp = network_session_state_time_get();
                 m_session_membership.m_host_transition_peer_index = state->handoff_peer_index;

@@ -64,7 +64,7 @@ struct s_game_results_mapping { e_statborg_entry statborg_value; e_game_results_
 extern "C" {
 // @address 0x332a8 k_game_results_mapping
 const s_game_results_mapping k_game_results_mapping[14] = {
-    { _statborg_entry_score, _game_results_statistic_in_round_score, 0 },
+    { _statborg_entry_round_score, _game_results_statistic_in_round_score, 0 },
     { _statborg_entry_total_score, _game_results_statistic_in_game_total_score, 0 },
     { _statborg_entry_kills, _game_results_statistic_kills, 0 },
     { _statborg_entry_deaths, _game_results_statistic_deaths, 0 },
@@ -72,11 +72,11 @@ const s_game_results_mapping k_game_results_mapping[14] = {
     { _statborg_entry_betrayals, _game_results_statistic_betrayals, 0 },
     { _statborg_entry_assists, _game_results_statistic_assists, 0 },
     { _statborg_entry_rounds_won, _game_results_statistic_rounds_won, 0 },
-    { _statborg_entry_infection_time_as_human, _game_results_statistic_infection_time_as_human, 10 },
-    { _statborg_entry_infection_infections, _game_results_statistic_infection_infections, 10 },
-    { _statborg_entry_infection_zombie_kills, _game_results_statistic_infection_zombie_kills, 10 },
+    { _statborg_entry_infection_round_time_as_human, _game_results_statistic_infection_time_as_human, 10 },
+    { _statborg_entry_infection_round_infections, _game_results_statistic_infection_infections, 10 },
+    { _statborg_entry_infection_round_zombie_kills, _game_results_statistic_infection_zombie_kills, 10 },
     { _statborg_entry_territories_owned, _game_results_statistic_territories_owned, 8 },
-    { _statborg_entry_territories_captures, _game_results_statistic_territories_captures, 8 },
+    { _statborg_entry_territories_captures, _game_results_statistic_territories_captured, 8 },
     { _statborg_entry_territories_ousts, _game_results_statistic_territories_ousts, 8 },
 };
 }
@@ -227,7 +227,7 @@ static void check_player_for_tankdropper_achievement(long player_index)
     levels_map_is_mythic_dlc(tls_game_globals()->options.map_id)) {
   long controller_index=tls_player_mapping_globals()->player_input_controller_mapping[(unsigned short)player_index];
   if(controller_index!=-1)
-   game_grant_achievement_to_local_player((e_controller_index)controller_index,_achievement_tank_dropper,true);
+   game_grant_achievement_to_local_player((e_controller_index)controller_index,_achievement_dlc_tank_dropper,true);
  }
 }
 void c_game_statborg::record_player_kill(long killing_player_index, long dead_player_index, long multiple_kill_cutoff, unsigned char damage_reporting_info)
@@ -285,8 +285,8 @@ void c_game_statborg::record_player_kill(long killing_player_index, long dead_pl
  case _damage_reporting_type_beam_rifle:
   if(damage_modifier==0 || damage_modifier==1) stats[absolute].weapon_streak[0]++;
   break;
- case _damage_reporting_type_13: stats[absolute].weapon_streak[1]++; break;
- case _damage_reporting_type_25: stats[absolute].weapon_streak[2]++; break;
+ case _damage_reporting_type_shotgun: stats[absolute].weapon_streak[1]++; break;
+ case _damage_reporting_type_energy_blade: stats[absolute].weapon_streak[2]++; break;
  default:
   if(damage_type==2 || damage_modifier==3) stats[absolute].weapon_streak[3]++;
   break;

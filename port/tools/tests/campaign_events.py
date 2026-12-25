@@ -33,7 +33,7 @@ bool loaded;
 """
 checks = r"""
 int main() {
-    event.event_type = _game_engine_event_response_flavor;
+    event.event_type = _game_engine_event_type_flavor;
     event.event = 42;
     auto find = [] { return find_event_response(0, &event, 2); };
     assert(!find());
@@ -53,7 +53,7 @@ int main() {
     globals.multiplayer_globals_index = 0;
     event.event_type = 5; // unused category
     assert(!find());
-    event.event_type = _game_engine_event_response_slayer;
+    event.event_type = _game_engine_event_type_slayer;
     runtime.slayer_events = {1, &response};
     assert(find() == &response);
 }

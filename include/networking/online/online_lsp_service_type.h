@@ -5,7 +5,7 @@ enum e_online_lsp_service_type
 {
     online_lsp_service_none = -1,
     _online_lsp_service_type_mass_storage = 2,
-    online_lsp_service_webstats = 3,
+    _online_lsp_service_type_webstats = 3,
     online_lsp_service_netdebug = 4
 };
 

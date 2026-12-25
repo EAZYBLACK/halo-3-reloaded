@@ -163,7 +163,7 @@ void c_start_menu_game_multiplayer::initialize_datasource()
                         game_engine = 0;
                     }
                     result = game_engine->get_type();
-                    if (result == _game_engine_sandbox) {
+                    if (result == _game_engine_type_sandbox) {
                         in_game = 1;
                     }
                     if (!in_game) {
@@ -208,7 +208,7 @@ void c_start_menu_game_multiplayer::update(unsigned long current_milliseconds)
             break;
         }
     }
-    widget = this->get_child_widget(_gui_bitmap_widget, _string_id_map_image);
+    widget = this->get_child_widget(_gui_bitmap, _string_id_map_image);
     if (data)
     {
         const c_game_variant *variant = user_interface_game_settings_get_game_variant();
@@ -277,7 +277,7 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
 #ifdef HALO3_64BIT
     // A directly launched Forge map can be active before a squad mode exists.
     if (screen->get_name() == _start_menu_string_start_menu_game_editor && game_engine_is_sandbox())
-        mode = _gui_game_mode_mapeditor;
+        mode = _gui_game_setup_mode_mapeditor;
 #endif
     switch (mode)
     {
@@ -286,18 +286,18 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
         else if (unsigned_in_user) dialog = _start_menu_string_in_game_leave_game_more_players_no_profile;
         else dialog = _start_menu_string_in_game_leave_game_more_players_with_profile;
         break;
-    case _gui_game_mode_theater:
+    case _gui_game_setup_mode_theater:
         if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task) dialog = _start_menu_string_screenshot_uploading_leave_session;
         else if (single_player) dialog = _start_menu_string_in_theater_leave_game_one_profile;
         else if (unsigned_in_user) dialog = _start_menu_string_in_theater_leave_game_temp_profile;
         else dialog = _start_menu_string_in_theater_leave_game_multi_profile;
         break;
-    case _gui_game_mode_mapeditor:
+    case _gui_game_setup_mode_mapeditor:
         if (single_player) dialog = _start_menu_string_in_forge_leave_game_one_profile;
         else if (unsigned_in_user) dialog = _start_menu_string_in_forge_leave_game_temp_profile;
         else dialog = _start_menu_string_in_forge_leave_game_multi_profile;
         break;
-    case _gui_game_mode_matchmaking:
+    case _gui_game_setup_mode_matchmaking:
     {
         s_hopper_information hopper_information;
         if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information))
@@ -539,7 +539,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
                         user_interface_networking_set_session_advertisement(2);
                         break;
                     case 0:
-                        advertisement = _network_advertise_xbox_live_open;
+                        advertisement = _network_advertise_xbox_live_public;
                         // fall through
                     default:
                         user_interface_networking_set_session_advertisement(advertisement);
@@ -555,7 +555,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
                     s_gui_single_game_setup_storage setup;
 #if !defined(_XBOX) || defined(__clang__)
                     // The original never says which lobby these settings belong to.
-                    setup.game_mode = _gui_game_mode_mapeditor;
+                    setup.game_mode = _gui_game_setup_mode_mapeditor;
 #endif
                     memcpy(setup.mapeditor_storage, &global_preferences_get_game_setup_storage()->mapeditor, sizeof(setup.mapeditor_storage));
                     tls_game_engine_globals()->runtime_map_variant.save_to(&setup.mapeditor().map_variant_settings.map_variant);

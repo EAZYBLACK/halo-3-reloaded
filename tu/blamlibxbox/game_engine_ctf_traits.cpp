@@ -45,7 +45,7 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
     unsigned short score_to_win;
     unsigned short ball_spawn_delay;
     unsigned short ball_inactive_respawn_delay;
-    game_engine_base_variant_set(this, definition, _game_engine_oddball);
+    game_engine_base_variant_set(this, definition, _game_engine_type_oddball);
     team_scoring_setting = ((short)definition->team_scoring);
     if (!(((unsigned int)team_scoring_setting > 3))) {
         m_team_scoring_method = team_scoring_setting;

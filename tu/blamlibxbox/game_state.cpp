@@ -819,7 +819,7 @@ extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_ga
     bool result = false;
     e_zlib_compression_level compression_level;
     if (flags >= 1)
-        compression_level = _zlib_compression_level_best;
+        compression_level = k_zlib_compression_best;
     else
     {
         // match: 0x1ac460: zero-bit rotate preserves 32-bit GPR value
@@ -985,7 +985,7 @@ bool runtime_data_decompress(const void *compressed_buffer,
     unsigned long compressed_size, void *decompressed_buffer, unsigned long *decompressed_size, long maximum_decompressed_size, long scratch_size, void *scratch_buffer)
 {
     bool success=false;
-    s_memory_pool *pool=fixed_memory_pool_new("zlib pool",scratch_buffer,scratch_size,_memory_pool_callback_list_none);
+    s_memory_pool *pool=fixed_memory_pool_new("zlib pool",scratch_buffer,scratch_size,k_memory_pool_no_callback);
     if(pool) {
         s_blam_zlib_memory memory;
         blam_zlib_initialize(pool,&memory);
@@ -1775,7 +1775,7 @@ extern "C" void main_game_change_update()
             if (game_is_playback()) {
                 c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_carnage_report);
                 if (screen != 0)
-                    screen->transition_out_with_transition_type(0, _screen_transition_normal);
+                    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
             } else {
                 if (tls_game_globals() != 0 && game_state_is_local_saveable_campaign(&tls_game_globals()->options))
                     game_state_delete_campaign_session_autosave(&tls_game_globals()->options);

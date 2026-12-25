@@ -55,7 +55,7 @@ void network_broadcast_search_update()
             address.address.ipv4_address = 0xffffffff;
             message.search_nonce = g_broadcast_search_globals.search_nonce;
             address.port = 1001;
-            g_broadcast_search_globals.message_gateway->send_message_directed(&address, _network_message_type_broadcast_search, sizeof(message), &message);
+            g_broadcast_search_globals.message_gateway->send_message_directed(&address, _network_message_broadcast_search, sizeof(message), &message);
             g_broadcast_search_globals.last_broadcast_message_sent = network_time_get();
         }
         for (long session_index = 0; session_index < g_broadcast_search_globals.maximum_session_count; ++session_index) {

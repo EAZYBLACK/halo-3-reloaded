@@ -1661,13 +1661,13 @@ extern "C" void bink_setup_rasterizer(long index)
 
     c_rasterizer::set_sampler_texture_direct(0, &bink_globals.runtime.video_frame.texture_sets[index].y);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    bink_playback_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    bink_playback_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::set_sampler_texture_direct(1, &bink_globals.runtime.video_frame.texture_sets[index].cr);
     c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    bink_playback_set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_bilinear);
+    bink_playback_set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::set_sampler_texture_direct(2, &bink_globals.runtime.video_frame.texture_sets[index].cb);
     c_rasterizer::set_sampler_address_mode(2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    bink_playback_set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_mode_bilinear);
+    bink_playback_set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::e_alpha_blend_mode alpha_blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
     if (frame_buffers->frames[index].alpha.Allocate != 0 || TEST_BIT(bink_globals.playback_flags, 8))
     {
@@ -1689,7 +1689,7 @@ extern "C" void bink_setup_rasterizer(long index)
         c_rasterizer::set_sampler_texture(3, texture_ref);
     }
     c_rasterizer::set_sampler_address_mode(3, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    bink_playback_set_sampler_filter_mode(3, c_rasterizer::_sampler_filter_mode_bilinear);
+    bink_playback_set_sampler_filter_mode(3, c_rasterizer::_sampler_filter_bilinear);
 
     float alpha_multiplier = c_rasterizer::get_render_target_alpha_multiplier(0);
     real_vector4d *constants = g_bink_pixel_shader_constants;

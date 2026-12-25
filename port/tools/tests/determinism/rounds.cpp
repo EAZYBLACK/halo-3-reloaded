@@ -76,7 +76,7 @@ static long game_time_get() { return clock_data.time; }
 static long game_tick_rate() { return clock_data.tick_rate; }
 static float game_tick_length() { return 1.0f / game_tick_rate(); }
 static long game_engine_choose_winner_index() { return -1; }
-enum { game_engine_end_condition_round_end_time_ran_out, game_engine_end_condition_game_end_exceeded_maximum_rounds };
+enum { _game_engine_round_end_time_ran_out, _game_engine_game_end_exceeded_maximum_rounds };
 static void game_engine_end_game(long) { std::abort(); }
 void game_engine_end_round_internal(bool);
 static void game_engine_end_round_with_winner(long, bool, long) { game_engine_end_round_internal(false); }

@@ -28,12 +28,12 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_joining::update_fo
         if (m_previous_state == _life_cycle_state_post_match)
         {
             manager->request_state_change(_life_cycle_state_post_match, 0, 0);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
         }
         else
         {
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);
-            transition = _life_cycle_state_transition_change;
+            transition = _life_cycle_state_transition_change_requested;
         }
     }
     return transition;
@@ -123,7 +123,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_leaving::update_fo
             manager->request_state_change(_life_cycle_state_none, 0, 0);
         else
             manager->request_state_change(_life_cycle_state_pre_game, 0, 0);
-        transition = _life_cycle_state_transition_change;
+        transition = _life_cycle_state_transition_change_requested;
     }
     return transition;
 }

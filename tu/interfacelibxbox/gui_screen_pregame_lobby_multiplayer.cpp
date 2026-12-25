@@ -72,13 +72,13 @@ bool c_gui_screen_pregame_lobby_multiplayer::handle_list_item_chosen(const c_con
  if(list_name==_pregame_lobby_string_lobby_list) {
   long selected=-1;
   if(datasource->get_string_id_value(list_item_widget->get_element_handle(),_pregame_lobby_string_target,&selected)) {
-   e_gui_selected_item_type type=_gui_selected_item_none;
+   e_gui_selected_item_type type=_gui_selection_type_none;
    switch (selected)
    {
-   case _pregame_selection_game_variant: type = _gui_selected_item_game_variant; break;
-   case _pregame_selection_map: type = _gui_selected_item_map; break;
+   case _pregame_selection_game_variant: type = _gui_selection_type_game_variant; break;
+   case _pregame_selection_map: type = _gui_selection_type_map; break;
    }
-   if(type!=_gui_selected_item_none) {
+   if(type!=_gui_selection_type_none) {
     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
     if(memory) {
      long layer = m_name;
@@ -139,7 +139,7 @@ void c_gui_screen_pregame_lobby_multiplayer::update(unsigned long current_millis
     c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
-        c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image);
+        c_gui_widget *sprite = get_child_widget(_gui_bitmap, _pregame_lobby_theater_string_gametype_image);
         // The current variant belongs to the session and does not depend on the widget.
         const c_game_variant *variant = ((c_gui_screen_pregame_lobby_multiplayer *)sprite)->get_current_variant();
         if (sprite != 0 && variant != 0)

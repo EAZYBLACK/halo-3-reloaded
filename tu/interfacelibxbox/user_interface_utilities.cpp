@@ -155,10 +155,10 @@ void tint_widget_to_change_color(c_gui_widget *widget, long change_color_index, 
     if (widget) {
         long tint_type = -1;
         switch (widget->get_type()) {
-        case _gui_text_widget:
+        case _gui_text:
             tint_type = change_color_is_team_color ? 1 : 0;
             break;
-        case _gui_bitmap_widget:
+        case _gui_bitmap:
             tint_type = (change_color_is_team_color ? 1 : 0) + 2;
             break;
         }
@@ -172,7 +172,7 @@ void tint_widget_to_change_color(c_gui_widget *widget, long change_color_index, 
 real_argb_color *get_tint_color(int tint_color_type, int change_color_index, real_argb_color *tint_color)
 {
     s_user_interface_shared_globals *definition = ((s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
-    const real_argb_color &default_color = global_real_argb_colors[_real_argb_white];
+    const real_argb_color &default_color = global_real_argb_colors[_global_color_white];
     *tint_color = default_color;
 #if !defined(_XBOX) || defined(__clang__)
     if ((tint_color_type == 0 || tint_color_type == 2) && change_color_index == k_old_white) change_color_index = 2;
@@ -763,11 +763,11 @@ void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, 
                 case _language_german: name = _user_interface_utilities_string_german; break;
                 case _language_french: name = _user_interface_utilities_string_french; break;
                 case _language_spanish: name = _user_interface_utilities_string_spanish; break;
-                case _language_mexican: name = _user_interface_utilities_string_mexican; break;
+                case _language_mexican_spanish: name = _user_interface_utilities_string_mexican; break;
                 case _language_italian: name = _user_interface_utilities_string_italian; break;
                 case _language_korean: name = _user_interface_utilities_string_korean; break;
-                case _language_chinese_traditional: name = _user_interface_utilities_string_chinese; break;
-                case _language_chinese_simplified: name = _user_interface_utilities_string_chinese; break;
+                case _language_traditional_chinese: name = _user_interface_utilities_string_chinese; break;
+                case _language_simplified_chinese: name = _user_interface_utilities_string_chinese; break;
                 case _language_portuguese: name = _user_interface_utilities_string_portuguese; break;
                 case _language_polish: name = _user_interface_utilities_string_polish; break;
                 }

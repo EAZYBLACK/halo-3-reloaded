@@ -57,7 +57,7 @@ extern "C" void start_menu_pane_screen_widget_handle_controller_input(c_start_me
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
 {
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_sidebar);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_sidebar);
     if (list && list->within_focus_chain()) {
         c_gui_data *source = list->get_data();
         long value = -1;
@@ -67,11 +67,11 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
     if (m_automatic_button_key != -1) {
         c_gui_group_widget *button_key_group = m_current_display_group_widgets[_display_group_type_button_key];
         bool selected = false;
-        for (c_gui_widget *column = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget); column && !selected;
-            column = gui_widget_get_next_widget_of_type(column, _gui_group_widget))
+        for (c_gui_widget *column = gui_widget_get_first_child_widget_by_type(this, _gui_group); column && !selected;
+            column = gui_widget_get_next_widget_of_type(column, _gui_group))
         {
-            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(column, _gui_list_widget); item;
-                item = gui_widget_get_next_widget_of_type(item, _gui_list_widget)) {
+            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(column, _gui_list); item;
+                item = gui_widget_get_next_widget_of_type(item, _gui_list)) {
                 if (static_cast<c_gui_list_widget *>(item)->m_submenu_item) {
                     selected = true;
                     break;
@@ -131,7 +131,7 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
                 long event = message->m_event_type;
                 long component = message->m_component;
                 if (parent->m_pane != -1) {
-                    c_gui_widget *child = parent->get_child_widget(_gui_screen_widget, parent->m_pane);
+                    c_gui_widget *child = parent->get_child_widget(_gui_screen, parent->m_pane);
 #if defined(_XBOX) && !defined(__clang__)
                     // match: 0x502718: the slot-50 call leaves r4 as it is; passing message adds
                     // `mr r4,r30` before the bctrl and a sixth saved register (__savegprlr_27).
@@ -164,8 +164,8 @@ bool c_start_menu_pane_screen_widget::handle_list_item_chosen(const c_controller
             if (datasource->get_string_id_value(element, _string_id_target, &name) && name != -1 && name != 0) {
                 c_start_menu_screen_widget *screen = (c_start_menu_screen_widget *)get_parent_screen();
                 if (screen) {
-                    screen->load_pane(name, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
-                    list_item_widget->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
+                    screen->load_pane(name, false, _screen_transition_type_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
+                    list_item_widget->start_animation_at_time(_custom_animation0, (unsigned long)-1, true);
                 }
                 handled = true;
             } else if (datasource->get_string_id_value(element, _string_id_spinner, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {

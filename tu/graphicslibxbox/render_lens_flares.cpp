@@ -348,7 +348,7 @@ extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_
             render_lens_flares_scale_rgb_color(&actual_color, 1.0f / max_color, &actual_color);
             scale *= max_color;
         }
-        if (attachment_type == _lens_flare_attachment_type_default && !(definition->flags & 128))
+        if (attachment_type == _lens_flare_attachment_type_effect && !(definition->flags & 128))
             render_lens_flares_scale_rgb_color(&actual_color, 1.0f - age_function_input, &actual_color);
         flare->color = render_lens_flares_rgb_color_to_pixel32(&actual_color);
         flare->position = *position;
@@ -378,7 +378,7 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int rendering_typ
 {
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
-    c_rasterizer::set_explicit_shaders(17, _vertex_type_world, _transfer_vector_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(17, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
     g_render_method_submit_cache = k_default_render_method_submit_cache;
     D3DDevice_SetPixelShader(c_rasterizer::get_device(), 0);
     if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
@@ -424,7 +424,7 @@ void lens_flares_render(long user_index)
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
     ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
-    c_rasterizer::set_explicit_shaders(46, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(46, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
     for (long index = table->iterator_next(-1); index != -1; index = table->iterator_next(index)) {
         long occlusion[2];
         occlusion[0] = 0;

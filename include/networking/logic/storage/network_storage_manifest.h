@@ -21,7 +21,7 @@ struct s_online_file_manifest {
 };
 class c_network_storage_manifest {
 public:
-    enum e_entry_state { _entry_state_none, _entry_tracked, _entry_state_untracked_success, _entry_state_untracked_file_not_found, _entry_state_no_manifest };
+    enum e_entry_state { _entry_state_none, _entry_state_tracked, _entry_state_untracked_success, _entry_state_untracked_file_not_found, _entry_state_no_manifest };
     struct s_untracked_manifest_entry {
         e_entry_state state;
         s_network_storage_cache_key cache_key;

@@ -105,7 +105,7 @@ e_motor_result external_biped_posture_submit(long unit_index,const c_motor_reque
         }
         if(result!=_motor_failed) {
             void *state=(char*)biped+biped->motor_state.offset;
-            if(!((c_motor_program_state*)state)->set_program(unit_index,_motor_program_posture)) result=_motor_failed;
+            if(!((c_motor_program_state*)state)->set_program(unit_index,_motor_program_biped_posture)) result=_motor_failed;
         }
     }
     return result;
@@ -123,7 +123,7 @@ e_motor_program biped_posture_move(long biped_index, c_motor_request *new_progra
     motor_system_biped_move(biped_index, false, false, false, false, &output);
     if (state->active) {
         motor_animation_posture_exit_end(biped_index, 138, 226, 226, 31);
-        result = _motor_program_airborne;
+        result = _motor_program_biped_airborne;
     }
     return result;
 }

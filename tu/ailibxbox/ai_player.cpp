@@ -202,8 +202,8 @@ void actor_player_update_vehicle_interest(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->unit_index != -1 && actor->attached_vehicle_index != -1 &&
-        (!game_is_campaign() || actor->team_index == _game_team_player || !game_team_is_enemy((e_game_team)actor->team_index,
-            _game_team_player)) &&
+        (!game_is_campaign() || actor->team_index == _campaign_team_player || !game_team_is_enemy((e_game_team)actor->team_index,
+            _campaign_team_player)) &&
         ((1 << vehicle_get_type(actor->attached_vehicle_index)) & 0x10b) != 0)
     {
         c_data_iterator<player_datum> iterator;
@@ -484,7 +484,7 @@ extern "C" void ai_player_state_update()
         clump_datum *clump;
         while ((clump = ai_player_clump_iterator_next(&clumps)) != 0)
         {
-            if (!clump->active || !ai_player_team_is_hostile((e_game_team)clump->team_index, _game_team_player))
+            if (!clump->active || !ai_player_team_is_hostile((e_game_team)clump->team_index, _campaign_team_player))
                 continue;
             clump_prop_iterator props;
             clump_prop_iterator_new(&props, datum_get<clump_datum>(clump_data, clumps.index));

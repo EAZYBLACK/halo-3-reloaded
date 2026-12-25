@@ -99,17 +99,17 @@ void c_patchy_fog::set_rasterizer_state(const s_tag_reference *patchy_fog_textur
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
+    c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer_texture_ref texture;
     const bitmap_data *entry;
     texture.clear();
     bitmap_group_get_xenon_hardware_format(patchy_fog_texture->index, 0, &texture, &entry, 0);
     c_rasterizer::set_sampler_texture(0, texture);
     c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_point);
+    c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
     c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)3);
     c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, false);
-    c_rasterizer::set_explicit_shaders(56, _vertex_type_patchy_fog, _transfer_vector_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(56, _vertex_type_patchy_fog, _transfer_vertex_none, _entry_point_default);
 }
 
 static __forceinline real_vector4d *patchy_fog_vector4_to_real(XMVECTOR value, real_vector4d *result)

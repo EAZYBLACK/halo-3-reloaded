@@ -3,14 +3,14 @@
 
 enum e_game_engine_kill_flags
 {
-    _game_engine_kill_flag_melee = 0,
-    _game_engine_kill_flag_assassination,
-    _game_engine_kill_flag_splatter,
-    _game_engine_kill_flag_sticky,
-    _game_engine_kill_flag_headshot,
-    _game_engine_kill_flag_leader,
-    _game_engine_kill_flag_team_elimination,
-    _game_engine_kill_flag_solo_elimination,
+    _game_engine_special_kill_melee_bit = 0,
+    _game_engine_special_kill_assassination_bit,
+    _game_engine_special_kill_collision_bit,
+    _game_engine_special_kill_sticky_grenade_bit,
+    _game_engine_special_kill_headshot_bit,
+    _game_engine_special_kill_leader_killed_bit,
+    _game_engine_special_kill_team_elimination_bit,
+    _game_engine_special_kill_ffa_elimination_bit,
 
     k_number_of_game_engine_kill_flags = 24
 };

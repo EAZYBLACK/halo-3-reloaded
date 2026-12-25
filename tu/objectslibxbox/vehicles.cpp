@@ -275,7 +275,7 @@ short vehicle_get_driver_seat(long vehicle_index, long *vehicle_index_ref)
     for (short seat_index = 0; seat_index < seat_count; ++seat_index)
     {
         const unit_seat *seat = sources[seat_index].seat;
-        if (seat->test_flag(_unit_seat_driver_bit))
+        if (seat->test_flag(_unit_seat_is_driver_bit))
         {
             driver_seat_index = seat_index;
             driver_index = sources[seat_index].unit_index;

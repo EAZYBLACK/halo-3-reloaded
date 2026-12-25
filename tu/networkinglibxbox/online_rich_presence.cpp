@@ -42,8 +42,8 @@ static __forceinline bool online_rich_presence_set_difficulty(c_online_rich_pres
     switch (network_squad_session_get_campaign_difficulty()) {
     case _campaign_difficulty_level_easy: context->setting_campaign_difficulty = 0; valid = true; break;
     case _campaign_difficulty_level_normal: context->setting_campaign_difficulty = 1; valid = true; break;
-    case _campaign_difficulty_level_heroic: context->setting_campaign_difficulty = 2; valid = true; break;
-    case _campaign_difficulty_level_legendary: context->setting_campaign_difficulty = 3; valid = true; break;
+    case _campaign_difficulty_level_hard: context->setting_campaign_difficulty = 2; valid = true; break;
+    case _campaign_difficulty_level_impossible: context->setting_campaign_difficulty = 3; valid = true; break;
     }
     return valid;
 }
@@ -85,11 +85,11 @@ void c_online_rich_presence_manager::update()
             long game_mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
             for (long user = 0; user < k_number_of_controllers; ++user) {
                 switch (game_mode) {
-                case _gui_game_mode_campaign: m_desired_context_values[user].setting_lobby = 0; break;
-                case _gui_game_mode_matchmaking: m_desired_context_values[user].setting_lobby = 1; break;
-                case _gui_game_mode_multiplayer: m_desired_context_values[user].setting_lobby = 2; break;
-                case _gui_game_mode_mapeditor: m_desired_context_values[user].setting_lobby = 3; break;
-                case _gui_game_mode_theater: m_desired_context_values[user].setting_lobby = 4; break;
+                case _gui_game_setup_mode_campaign: m_desired_context_values[user].setting_lobby = 0; break;
+                case _gui_game_setup_mode_matchmaking: m_desired_context_values[user].setting_lobby = 1; break;
+                case _gui_game_setup_mode_multiplayer: m_desired_context_values[user].setting_lobby = 2; break;
+                case _gui_game_setup_mode_mapeditor: m_desired_context_values[user].setting_lobby = 3; break;
+                case _gui_game_setup_mode_theater: m_desired_context_values[user].setting_lobby = 4; break;
                 }
                 m_desired_context_values[user].presence = 1;
             }
@@ -170,7 +170,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
     for (long user = 0; user < k_number_of_controllers; ++user) {
         s_context_values *context = &m_desired_context_values[user];
         switch (game_mode) {
-        case _gui_game_mode_campaign:
+        case _gui_game_setup_mode_campaign:
             if (online_rich_presence_set_difficulty(context)) {
                 long player_count = 0;
                 if (network_squad_session_get_membership(0, 0, 0, 0, 0, 0, 0, &player_count, 0, 0) && player_count > 1)
@@ -179,7 +179,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
                     context->presence = 3;
             }
             break;
-        case _gui_game_mode_matchmaking: {
+        case _gui_game_setup_mode_matchmaking: {
             unsigned short hopper = network_squad_session_get_hopper();
             s_hopper_information information;
             if (hopper != 0xffff && ::user_interface_matchmaking_get_hopper_information(hopper, &information) &&
@@ -192,7 +192,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             }
             break;
         }
-        case _gui_game_mode_multiplayer: {
+        case _gui_game_setup_mode_multiplayer: {
             long engine = -1;
             const c_game_variant *variant = user_interface_game_settings_get_game_variant();
             if (variant) {
@@ -201,20 +201,20 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
                 case _game_engine_type_ctf: engine = 1; break;
                 case _game_engine_type_slayer: engine = 2; break;
                 case _game_engine_type_oddball: engine = 3; break;
-                case _game_engine_type_koth: engine = 4; break;
+                case _game_engine_type_king: engine = 4; break;
                 case _game_engine_type_sandbox: engine = 5; break;
                 case _game_engine_type_vip: engine = 6; break;
-                case _game_engine_type_jugg: engine = 7; break;
-                case _game_engine_type_terries: engine = 8; break;
+                case _game_engine_type_juggernaut: engine = 7; break;
+                case _game_engine_type_territories: engine = 8; break;
                 case _game_engine_type_assault: engine = 9; break;
-                case _game_engine_type_zombiez: engine = 10; break;
+                case _game_engine_type_infection: engine = 10; break;
                 }
                 context->multiplayer_game_engine = engine;
                 context->presence = 6;
             }
             break;
         }
-        case _gui_game_mode_mapeditor: {
+        case _gui_game_setup_mode_mapeditor: {
             long campaign = -1, map = -1;
             char name[128];
             s_level_datum level;
@@ -226,7 +226,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             }
             break;
         }
-        case _gui_game_mode_theater: context->presence = 8; break;
+        case _gui_game_setup_mode_theater: context->presence = 8; break;
         }
     }
 }

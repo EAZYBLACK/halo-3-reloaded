@@ -52,12 +52,12 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
         m_bink_was_active = zero;
     }
     if (now >= m_allow_dismissal_milliseconds) {
-        c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
+        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(false);
         gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _gui_dialog_string_default_button_key);
     } else {
-        c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
+        c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(true);
         gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _start_menu_string_empty);
@@ -65,7 +65,7 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
     if (m_exiting != 0) {
         unsigned long scale_ready = g_window_manager.m_fade_amount == 1.0f;
         if ((unsigned char)scale_ready != 0) {
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             m_exiting = zero;
             g_eula_accepted = 1;
         }
@@ -131,7 +131,7 @@ bool c_gui_screen_alpha_motd::handle_controller_input_message(const c_controller
 {
     bool handled = false;
     if (message->get_event_type() == _event_type_button_press && message->get_component() == 0) {
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)
@@ -152,7 +152,7 @@ bool c_gui_screen_alpha_locked_down::handle_controller_input_message(const c_con
     if (message->get_event_type() == _event_type_button_press) {
         handled = false;
         if ((unsigned long)message->get_component() < 2) {
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             handled = true;
         }
     }
@@ -180,11 +180,11 @@ bool c_gui_screen_forge_legal::handle_controller_input_message(const c_controlle
             else {
                 start_menu_game_editor_post_save_map(m_invoked_from, message);
             }
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             handled = true;
             break;
         case 1:
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             handled = true;
             break;
         }

@@ -4,7 +4,7 @@
 enum e_game_results_damage_breakdown_type
 {
     _game_results_damage_breakdown_type_none = 0,
-    _game_results_damage_breakdown_type_all = 1,
+    _game_results_damage_breakdown_type_any = 1,
     // Carnage kill-breakdown columns count these (killbreakdown_weapon/melee/grenade);
     // ai_dialogue tests grenade kills against _grenade.
     _game_results_damage_breakdown_type_weapon = 2,

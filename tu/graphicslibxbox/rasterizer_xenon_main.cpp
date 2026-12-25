@@ -288,12 +288,12 @@ void c_rasterizer::clear(unsigned long clear_channels, unsigned long clear_color
 // @address 0x7dbfdc g_LUT_control
 extern "C" {
 c_rasterizer_LUT_control g_LUT_control =
-    { _gamma_ramp_7e3, 2.2f, 1.95f, 2, { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f } };
+    { _buffer_gamma_7e3, 2.2f, 1.95f, 2, { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f } };
 }
 // @address 0x7dc004 g_last_LUT_control
 extern "C" {
 c_rasterizer_LUT_control g_last_LUT_control =
-    { (e_gamma_ramp_type)NONE, 0.0f, 0.0f, 2, { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f } };
+    { (e_buffer_gamma_mode)NONE, 0.0f, 0.0f, 2, { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f } };
 }
 
 
@@ -1071,7 +1071,7 @@ void c_rasterizer::update_tiling_configuration()
     {
         c_rasterizer::g_screen_resolution = (e_screen_resolution)PIN(c_rasterizer::g_screen_resolution_debug,
         0,
-        k_screen_resolution_count - 1);
+        k_number_of_screen_resolutions - 1);
         c_rasterizer::g_screen_resolution_debug = c_rasterizer::g_screen_resolution;
         D3DPRESENT_PARAMETERS parameters;
         get_presentation_parameters((presentation_parameters *)&parameters);

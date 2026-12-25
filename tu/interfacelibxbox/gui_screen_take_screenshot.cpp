@@ -196,7 +196,7 @@ bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long buffer_leng
         case 9:
             take_screenshot_global_string_get(234, &string);
             break;
-        case _game_engine_type_zombiez:
+        case _game_engine_type_infection:
             take_screenshot_global_string_get(241, &string);
             break;
         default:
@@ -287,7 +287,7 @@ static __forceinline void gui_screen_take_screenshot_virtual_get_string(void *sc
 
 static __forceinline void gui_screen_take_screenshot_virtual_reset(void *screen)
 {
-    static_cast<c_gui_screen_widget *>(screen)->transition_out_with_transition_type(0, _screen_transition_normal);
+    static_cast<c_gui_screen_widget *>(screen)->transition_out_with_transition_type(0, _screen_transition_type_normal);
 }
 
 typedef char screenshot_capture_row_offset[(sizeof(void *) != 4 || ((offsetof(s_screenshot_capture_storage, row) == 0x2a) )) ? 1 : -1];
@@ -322,7 +322,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
     {
     case 2:
         {
-            c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_screenshot_console_window, _string_id_in_progress);
+            c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
             if (progress) gui_screen_take_screenshot_virtual_reset(progress);
         }
         break;
@@ -711,7 +711,7 @@ extern "C" bool gui_screen_take_screenshot_begin_capture(s_screenshot_capture_st
         storage->height = height;
         if ((unsigned char)saved_film_manager_has_pending_global_state_change() == 0)
         {
-            storage->slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_take_screenshot);
+            storage->slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_screenshot);
             if (storage->slot != 0)
             {
                 const c_saved_film_scratch_memory::s_system_data *slot_state = storage->slot;

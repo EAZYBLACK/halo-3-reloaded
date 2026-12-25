@@ -2815,11 +2815,11 @@ void c_havok_component::build_biped_component()
 void c_havok_component::build_character_component(const s_character_physics_definition *physics_definition, c_character_physics_component *character_physics,
     e_havok_group havok_group, e_havok_group dead_havok_group, bool crouching, bool is_dead, bool very_heavy)
 {
-    if (character_physics_definition_test_flag(physics_definition, s_character_physics_definition::_force_group)) {
+    if (character_physics_definition_test_flag(physics_definition, s_character_physics_definition::_always_dead_character_collision_group_bit)) {
         havok_group = _havok_group_dead_bipeds;
         dead_havok_group = _havok_group_dead_bipeds;
     }
-    if (character_physics_definition_test_flag(physics_definition, s_character_physics_definition::_no_rigid_body)) {
+    if (character_physics_definition_test_flag(physics_definition, s_character_physics_definition::_not_physical_bit)) {
         m_object_postion_controlling_rigid_body_index = -1;
         return;
     }
@@ -2833,7 +2833,7 @@ void c_havok_component::build_character_component(const s_character_physics_defi
     phys_mat3 inertia;
     const phys_shape *shape;
     if (is_dead) {
-        shape = character_physics_definition_test_flag(physics_definition, s_character_physics_definition::_use_spheres)
+        shape = character_physics_definition_test_flag(physics_definition, s_character_physics_definition::_centered_at_origin_bit)
             ? static_cast<const phys_shape *>(&TAG_BLOCK_GET_ELEMENT(&physics_definition->dead_spheres,
                   character_physics->get_mode_dead()->get_dead_size(),
                   s_character_physics_dead_sphere)

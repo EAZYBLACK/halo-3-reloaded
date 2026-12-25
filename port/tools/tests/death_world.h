@@ -2,7 +2,7 @@
 // from the headers. Player handles carry a generation, unit slots are dense.
 constexpr int NONE=-1;
 #include "game/game_types.h"
-constexpr e_game_team red=_game_team_default, blue=_game_team_player;
+constexpr e_game_team red=_campaign_team_default, blue=_campaign_team_player;
 #include "game/statborg_entry_types.h"
 #include "game/team_scoring_method_types.h"
 #include "game/game_engine_score_types.h"

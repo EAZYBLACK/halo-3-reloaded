@@ -3,7 +3,7 @@
 
 enum e_network_read_result
 {
-    _network_read_result_success,
+    _network_read_result_ok,
     _network_read_result_premature_stop,
     _network_read_result_discard,
     _network_read_result_corrupt,

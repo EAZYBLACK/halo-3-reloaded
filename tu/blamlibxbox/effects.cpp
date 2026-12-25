@@ -830,8 +830,8 @@ void effect_stop(long effect_index, bool and_delete)
     effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (effect) {
         effects_stop_looping_sound(effect);
-        effect->flags.set(_effect_stopping_bit, true);
-        if (effect->flags.test(_effect_looping_bit))
+        effect->flags.set(_effect_stopped_bit, true);
+        if (effect->flags.test(_effect_loop_bit))
             effect->flags.set(_effect_delete_on_stop_bit, and_delete);
         else
             effect_delete_internal(effect_index, true);
@@ -886,7 +886,7 @@ void effect_delete_internal(long effect_index, bool detach)
         if (detach)
             effect_detach(effect_index);
         effects_stop_looping_sound(effect);
-        effect->flags.set(_effect_marked_for_deletion_bit, true);
+        effect->flags.set(_effect_deleted_bit, true);
         effect->death_delay = effect->object_index == -1 ? definition->death_delay : definition->local_space_death_delay;
     }
 }
@@ -909,7 +909,7 @@ void effects_notify_unit_user_change(long unit_index, long user_index, bool firs
     {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
         if (first_person) {
-            if (effect->object_index == unit_index && effect->flags.test(_effect_first_person_bit))
+            if (effect->object_index == unit_index && effect->flags.test(_effect_potentially_first_person_bit))
                 effect->first_person_player_user_mask |= 1 << user_index;
         } else if ((effect->first_person_player_user_mask & (1 << user_index)) && effect->object_index == unit_index) {
             effect->first_person_player_user_mask &= ~(1 << user_index);
@@ -957,7 +957,7 @@ extern "C" long event_allocate(const effect_definition *definition)
 {
     bool deterministic = definition->flags.test(_effect_must_be_deterministic_bit);
     long event_count;
-    if (definition->flags.test(_effect_definition_parallel_events_bit))
+    if (definition->flags.test(_effect_parallel_events_bit))
         event_count = definition->events.count;
     else
         event_count = definition->events.count != 0;
@@ -1078,7 +1078,7 @@ long effect_get_next_event_index(effect_datum *effect)
     const event_datum *event = datum_get<event_datum>(g_event_data, effect->event_datum_head);
     long loop_start_event_index = definition->loop_start_index;
     long last_event_index = definition->events.count - 1;
-    long event_index = effect->flags.test(_effect_event_started_bit) ? event->block_index : -1;
+    long event_index = effect->flags.test(_effect_started_bit) ? event->block_index : -1;
     bool done = false;
     if (effect->is_looping() && loop_start_event_index == -1)
         loop_start_event_index = 0;
@@ -1277,7 +1277,7 @@ bool event_update_time(long effect_index, long event_datum_index, float delta_ti
                 event_generate_parts(effect_index, event_datum_index, false);
             }
             if (ended) {
-                if (definition->flags.test(_effect_definition_parallel_events_bit)) {
+                if (definition->flags.test(_effect_parallel_events_bit)) {
                     event->flags.set(_event_stopped_bit, true);
                     finished = true;
                     break;
@@ -1354,12 +1354,12 @@ bool effect_update_visibility(long effect_index)
 bool effect_update_time(long effect_index, float delta_time)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-    if (effect->flags.test(_effect_marked_for_deletion_bit)) {
+    if (effect->flags.test(_effect_deleted_bit)) {
         if (!(effect->death_delay > 0.0f))
             effect_destroy(effect_index, false);
         else
             effect->death_delay -= delta_time;
-    } else if (!effect->flags.test(_effect_stopping_bit)) {
+    } else if (!effect->flags.test(_effect_stopped_bit)) {
         bool all_finished = true;
         for (long event_index = effect->event_datum_head; event_index != -1; ) {
             if (!event_update_time(effect_index, event_index, delta_time))
@@ -1369,7 +1369,7 @@ bool effect_update_time(long effect_index, float delta_time)
         }
         if (all_finished) {
             const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-            if (definition->flags.test(_effect_definition_parallel_events_bit) && effect->is_looping())
+            if (definition->flags.test(_effect_parallel_events_bit) && effect->is_looping())
                 effect_restart_all_events(effect_index);
             else {
                 effect_delete_internal(effect_index, true);
@@ -1422,7 +1422,7 @@ bool effect_ping(long effect_index, long effect_definition_index, float scale_a,
     if (effect && effect->definition_index == effect_definition_index) {
         result = true;
         effect->flags.set(_effect_pinged_bit, true);
-        if (force_restart || effect->flags.test(_effect_marked_for_deletion_bit) || effect->flags.test(_effect_stopping_bit))
+        if (force_restart || effect->flags.test(_effect_deleted_bit) || effect->flags.test(_effect_stopped_bit))
             effect_start(effect_index);
         effect->scale_a = scale_a;
         effect->scale_b = scale_b;
@@ -1687,21 +1687,21 @@ bool effect_update_object(long effect_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-    if (effect->flags.test(_effect_marked_for_deletion_bit) && effect->flags.test(_effect_pinged_bit)) {
+    if (effect->flags.test(_effect_deleted_bit) && effect->flags.test(_effect_pinged_bit)) {
         effect_send_restart_message(effect_index);
-        if (effect->lightprobe_index != -1 && !definition->flags.test(_effect_definition_force_use_own_lightprobe_bit))
+        if (effect->lightprobe_index != -1 && !definition->flags.test(_effect_force_use_own_lightprobe_bit))
             effect_send_sample_lightmap_message(effect_index);
-        effect->flags.set(_effect_marked_for_deletion_bit, false);
+        effect->flags.set(_effect_deleted_bit, false);
     }
     effect->flags.set(_effect_pinged_bit, false);
-    if (!effect->flags.test(_effect_marked_for_deletion_bit)) {
+    if (!effect->flags.test(_effect_deleted_bit)) {
         if (effect->object_index != -1) {
             if (!object_try_and_get_and_verify_type(effect->object_index, 0xffffffff)) {
                 effect_destroy(effect_index, false);
                 effect = 0;
             }
             effect_get_location_from_object(effect);
-            bool started = effect->flags.test(_effect_looping_bit) || effect->flags.test(_effect_dynamic_loop_bit);
+            bool started = effect->flags.test(_effect_loop_bit) || effect->flags.test(_effect_dynamic_loop_bit);
             if (started) {
                 long object_index = effect->object_index;
                 bool value_valid = false;
@@ -1736,10 +1736,10 @@ bool effect_update_object(long effect_index)
                     if (definition->flags.test(_effect_deleted_when_inactive_bit)) {
                         effect_delete_internal(effect_index, true);
                         effect = 0;
-                    } else if (!effect->flags.test(_effect_stopping_bit)) {
+                    } else if (!effect->flags.test(_effect_stopped_bit)) {
                         effect_stop(effect_index, false);
                     }
-                } else if (effect->flags.test(_effect_stopping_bit)) {
+                } else if (effect->flags.test(_effect_stopped_bit)) {
                     if (effect->flags.test(_effect_delete_on_stop_bit)) {
                         effect_delete_internal(effect_index, true);
                         effect = 0;
@@ -1894,13 +1894,13 @@ void effect_start(long effect_index)
     global_batchifier_pointer = &batch;
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-    effect->flags.set(_effect_event_started_bit, false);
-    effect->flags.set(_effect_stopping_bit, false);
+    effect->flags.set(_effect_started_bit, false);
+    effect->flags.set(_effect_stopped_bit, false);
     if (definition->user_random == 0)
         effect->random_seed = effects_local_random();
     else
         effect->random_seed = definition->user_random;
-    if (definition->flags.test(_effect_definition_parallel_events_bit)) {
+    if (definition->flags.test(_effect_parallel_events_bit)) {
         effect_restart_all_events(effect_index);
     } else {
         long next_event_index = effect_get_next_event_index(effect);
@@ -1910,14 +1910,14 @@ void effect_start(long effect_index)
             effect_delete_internal(effect_index, true);
     }
     long sound_definition_index = definition->looping_sound.index;
-    if (sound_definition_index != -1 && definition->looping_sound_location_index != -1 && !effect->flags.test(_effect_no_sound_bit) && effect->looping_sound_index == -1) {
+    if (sound_definition_index != -1 && definition->looping_sound_location_index != -1 && !effect->flags.test(_effect_do_not_make_sounds_bit) && effect->looping_sound_index == -1) {
         long location_index = effect->location_datum_indices[definition->looping_sound_location_index];
         effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, 0);
         if (location)
             effect->looping_sound_index = game_looping_sound_new(sound_definition_index, effect_index);
     }
     global_batchifier_pointer = 0;
-    effect->flags.set(_effect_event_started_bit, true);
+    effect->flags.set(_effect_started_bit, true);
     batch.flush();
 }
 
@@ -2252,8 +2252,8 @@ void effect_handle_deleted_object(long effect_index)
 {
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-    if (effect->flags.test(_effect_stopping_bit)) {
-        effect->flags.set(_effect_marked_for_deletion_bit, true);
+    if (effect->flags.test(_effect_stopped_bit)) {
+        effect->flags.set(_effect_deleted_bit, true);
         effect->death_delay = definition->death_delay;
     } else {
         effect->flags.set(_effect_object_deleted_bit, true);
@@ -2268,7 +2268,7 @@ void effect_handle_deleted_object(long effect_index)
         }
     }
     effect_compute_scenario_location(effect);
-    effect->flags.set(_effect_first_person_bit, false);
+    effect->flags.set(_effect_potentially_first_person_bit, false);
     effect->first_person_player_user_mask = 0;
     effect->first_person_weapon_user_mask = false;
     effect->first_person_weapon_user_index = 0;
@@ -2487,7 +2487,7 @@ long effect_allocate(const s_effect_creation_data *creation_data)
                     effect->impact_size.y = 0.0f;
                     if (creation_data->location_constraint_plane) {
                         effect->location_constraint_plane = *creation_data->location_constraint_plane;
-                        effect->flags.set(_effect_has_plane_bit, true);
+                        effect->flags.set(_effect_has_location_constraint_plane_bit, true);
                     }
                     for (long index = 0; index < 8; index++) effect->location_datum_indices[index] = -1;
                     effect_create_lighting_samples(effect, creation_data);
@@ -3312,7 +3312,7 @@ extern "C" void effect_generate_lens_flares(long effect_index, long user_index)
                                         intensity *= one - transition_function_evaluate(lens_definition->effect_falloff_function, fraction);
                                     }
                                     const bool &first_person = location->node_designator != 0xffff && (location->node_designator & 0x8000);
-                                    lens_flares_create_internal(part->reference.index, _lens_flare_attachment_type_default, effect_index,
+                                    lens_flares_create_internal(part->reference.index, _lens_flare_attachment_type_effect, effect_index,
                                         (unsigned short)(part_index * 8 + instance_key), &position, &direction, &color, fraction, intensity,
                                         one, first_person, user_index);
                                 }
@@ -3418,7 +3418,7 @@ bool effect_ping_from_impact(long effect_index, float scale_a, float scale_b, co
     bool result = false;
     if (effect) {
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-        if (!effect->flags.test(_effect_marked_for_deletion_bit)) effect->flags.set(_effect_dynamic_loop_bit, true);
+        if (!effect->flags.test(_effect_deleted_bit)) effect->flags.set(_effect_dynamic_loop_bit, true);
         if (impact_velocity) effect->velocity = *impact_velocity;
         if (impact_size) effect->impact_size = *impact_size;
         effect->scale_a = scale_a;
@@ -3587,7 +3587,7 @@ void effect_update_lighting_samples(const effect_datum *effect)
             datum_get<s_effect_lightprobe_slot>(g_effect_lightprobe_slot_data, effect->lightprobe_index);
         bool object_valid = slot->object_index != -1 && object_try_and_get_and_verify_type(slot->object_index, 0xffffffff);
         bool sampled = lightprobe->flags.test(1) && !object_valid;
-        if (!sampled && object_valid && !definition->flags.test(_effect_definition_force_use_own_lightprobe_bit))
+        if (!sampled && object_valid && !definition->flags.test(_effect_force_use_own_lightprobe_bit))
         {
             render_lighting *lighting = object_update_cached_render_lighting(slot->object_index, 1000.0f);
             if (lighting)
@@ -3841,7 +3841,7 @@ void event_create_particle_systems(long effect_index, long event_datum_index)
         if (environment_allowed) {
             bool disposition_allowed = effects_particle_disposition_test(
                                            system_definition->m_disposition, effect->flags.test(_effect_nonviolent_bit)) &&
-                (location_type != 1 || effect->flags.test(_effect_first_person_bit));
+                (location_type != 1 || effect->flags.test(_effect_potentially_first_person_bit));
             bool quality_allowed = disposition_allowed && !(low_quality && effects_particle_quality_bit(system_definition->m_flags));
             if (quality_allowed) {
                 s_effect_message create_message(effect_index, event_datum_index, system_definition->m_priority);
@@ -4236,7 +4236,7 @@ bool dangerous_effects_near_player()
     {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-        if (!effect->flags.test(_effect_stopping_bit) && definition->runtime_danger_radius != 0.0f) {
+        if (!effect->flags.test(_effect_stopped_bit) && definition->runtime_danger_radius != 0.0f) {
             player_datum_iterator player_iterator;
             player_iterator.begin(player_data);
             while (player_iterator.next()) {
@@ -4282,7 +4282,7 @@ static __forceinline long effects_vector_find(long marker_name, long vector_coun
 }
 static __forceinline const real_plane3d *effects_effect_get_plane(const effect_datum *effect)
 {
-    return effect->flags.test(_effect_has_plane_bit) ? &effect->location_constraint_plane : 0;
+    return effect->flags.test(_effect_has_location_constraint_plane_bit) ? &effect->location_constraint_plane : 0;
 }
 static __forceinline long effects_location_new(effect_datum *effect, short location_block_index)
 {
@@ -4504,7 +4504,7 @@ void effects_notify_first_person(long user_index, long object_index, bool first_
         signed char *users = &effect->first_person_weapon_user_mask;
         if (first_person) {
             long effect_object_index = effect->object_index;
-            if (effect_object_index == object_index && effect->flags.test(_effect_first_person_bit)) {
+            if (effect_object_index == object_index && effect->flags.test(_effect_potentially_first_person_bit)) {
                 bool was_first_person = effects_notify_was_users(effect);
                 effect->first_person_weapon_user_mask |= 1 << user_index;
                 if (!was_first_person)
@@ -4560,7 +4560,7 @@ extern "C" void effects_render_pass(long user_index, long pass)
             effect_index = inl_data_next_index(::effect_data, effect_index))
         {
             effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
-            if (!effect->flags.test(_effect_stopping_bit) && !effect->flags.test(_effect_invisible_bit) && !effect->flags.test(_effect_marked_for_deletion_bit))
+            if (!effect->flags.test(_effect_stopped_bit) && !effect->flags.test(_effect_invisible_bit) && !effect->flags.test(_effect_deleted_bit))
                 effect_generate_lens_flares(effect_index, user_index);
         }
     }
@@ -4965,7 +4965,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
         if (creation_data->definition_index != -1 &&
             creation_data->object_index != -1 &&
             (TAG_GET('effe', const effect_definition, creation_data->definition_index))
-                ->flags.test(_effect_definition_ages_weapon_bit) &&
+                ->flags.test(_effect_age_creators_primary_weapon_bit) &&
             object &&
             ((1 << object->object_identifier.get_type()) & _object_mask_unit)) {
             const unit_datum *unit =
@@ -4990,9 +4990,9 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 location_invalidate(&effect->location);
                 effect->flags.set(_effect_attached_to_camera_bit, effects_creation_flag_test(creation_data, 3));
                 effect->flags.set(_effect_weather_bit, effects_creation_flag_test(creation_data, 4));
-                effect->flags.set(_effect_no_sound_bit, creation_data->overload_behavior_flags & 1);
+                effect->flags.set(_effect_do_not_make_sounds_bit, creation_data->overload_behavior_flags & 1);
                 if (game_is_multiplayer() && object_definition)
-                    effect->flags.set(_effect_no_objects_bit, (object_definition->flags >> 13) & 1);
+                    effect->flags.set(_effect_does_not_spawn_objects_bit, (object_definition->flags >> 13) & 1);
                 if (effects_creation_flag_test(creation_data, 0)) {
                     effect->object_index = creation_data->object_index;
                     if (object) {
@@ -5000,13 +5000,13 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                             effect->object_index, _object_mask_unit);
                         if (unit && unit->unit.player_index != -1) {
                             long player_index = unit->unit.player_index;
-                            effect->flags.set(_effect_first_person_bit, true);
+                            effect->flags.set(_effect_potentially_first_person_bit, true);
                             for (long user_index = player_get_first_output_user(player_index); user_index != -1;
                                 user_index = player_mapping_get_next_output_user(player_index, user_index))
                                 effect->first_person_player_user_mask |= 1 << user_index;
                         }
                         if (object->object_identifier.get_type() == _object_type_weapon) {
-                            effect->flags.set(_effect_first_person_bit, true);
+                            effect->flags.set(_effect_potentially_first_person_bit, true);
                             long weapon_index = effect->object_index;
                             for (long user_index = first_person_weapon_find_user_index_from_weapon(weapon_index); user_index != -1;
                                 user_index = effects_first_person_weapon_next_user(weapon_index, user_index))
@@ -5018,13 +5018,13 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                     effect->velocity = creation_data->translational_velocity;
                 }
                 if (effects_creation_flag_test(creation_data, 1)) {
-                    effect->flags.set(_effect_looping_bit, true);
+                    effect->flags.set(_effect_loop_bit, true);
                     effect->scale_a_function_reference = creation_data->scale_a_function_reference;
                     effect->scale_b_function_reference = creation_data->scale_b_function_reference;
                 } else {
                     effects_set_scales(effect, creation_data->scale_a, creation_data->scale_b);
                     effect->flags.set(_effect_one_shot_bit,
-                        definition->flags.test(_effect_definition_cannot_be_restarted_bit));
+                        definition->flags.test(_effect_cannot_be_restarted_bit));
                 }
                 if (effect->object_index != -1 && effects_corpse_nonviolent && effects_object_is_nonviolent_corpse(effect->object_index))
                     effect->flags.set(_effect_nonviolent_bit, true);
@@ -5056,7 +5056,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 if (creation_data->collision
                     && creation_data->collision->type != _collision_result_structure
                     && creation_data->collision->type != _collision_result_instanced_geometry)
-                    effect->flags.set(_effect_no_decals_bit, true);
+                    effect->flags.set(_effect_skip_decals_bit, true);
                 if (reuse_mode != 0) {
                     effect_ping(effect_index, creation_data->definition_index, creation_data->scale_a, creation_data->scale_b, reuse_mode == 2);
                     if (reuse_mode == 2)
@@ -5556,7 +5556,7 @@ void event_generate_parts(long effect_index, long event_datum_index, bool state_
 
                     float scale = effects_scale_random_range_value(effect, 1.0f, part->a_scales, part->b_scales, 5);
                     bool generate = !(location->node_designator != 0xffff && (location->node_designator & 0x8000) && part->runtime_tag_reference_base_class_tag != 'beam');
-                    if (effect->flags.test(_effect_no_objects_bit))
+                    if (effect->flags.test(_effect_does_not_spawn_objects_bit))
                     {
                         if (part->runtime_tag_reference_base_class_tag == 'obje' || part->runtime_tag_reference_base_class_tag == 'char')
                             generate = false;
@@ -5599,7 +5599,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
             {
                 real_point3d surface_point;
                 point_from_line3d(&point, global_up3d, result.surface_distance, &surface_point);
-                if (active_user_close_to_point_not_deterministic(&surface_point, k_effects_water_event_distance, _adjust_for_fov_scale_none))
+                if (active_user_close_to_point_not_deterministic(&surface_point, k_effects_water_event_distance, _dont_adjust_for_fov_scale))
                     c_water_renderer::game_interation_event_add(part_definition->reference.index, &surface_point, global_zero_vector3d, &result.water_velocity);
             }
         }
@@ -5706,7 +5706,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
         }
         break;
     case 'snd!':
-        if (!effect->flags.test(_effect_no_sound_bit))
+        if (!effect->flags.test(_effect_do_not_make_sounds_bit))
         {
             if (effect->object_index != -1 && !force_unattached)
                 object_impulse_sound_new(effect->object_index, part_definition->reference.index, effects_real_node_index((short)location->node_designator),
@@ -5737,7 +5737,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
         }
         break;
     case 'decs':
-        if (!effect->flags.test(_effect_no_decals_bit) || effects_part_test_flag(part_definition, 2))
+        if (!effect->flags.test(_effect_skip_decals_bit) || effects_part_test_flag(part_definition, 2))
             event_request_decal_system(effect_index, event_datum_index, part_definition, part_to_world);
         break;
     case 'char':

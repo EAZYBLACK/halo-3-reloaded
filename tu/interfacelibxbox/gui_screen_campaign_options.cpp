@@ -166,7 +166,7 @@ bool c_screenshots_viewer_screen_widget::handle_controller_input_message(const c
             break;
         }
         case 0:
-            transition_out_with_transition_type(1, _screen_transition_normal);
+            transition_out_with_transition_type(1, _screen_transition_type_normal);
             handled = true;
             break;
         case 1:
@@ -310,7 +310,7 @@ extern "C" c_gui_widget *screenshots_file_share_previewer_screen_widget_delete(c
 void c_screenshots_file_share_previewer_screen_widget::update(unsigned long current_milliseconds)
 {
     c_gui_custom_bitmap_widget *bitmap =
-        static_cast<c_gui_custom_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _hq_screenshots_submenu_string_screenshots_preview));
+        static_cast<c_gui_custom_bitmap_widget *>(get_child_widget(_gui_bitmap, _hq_screenshots_submenu_string_screenshots_preview));
     c_gui_screen_widget::update(current_milliseconds);
     screenshots_file_share_previewer_screen_widget_update_download(this);
     bool visible;
@@ -318,7 +318,7 @@ void c_screenshots_file_share_previewer_screen_widget::update(unsigned long curr
         visible = false;
     else
         visible = true;
-    c_gui_widget *widget = get_child_widget(_gui_group_widget, _string_id_in_progress);
+    c_gui_widget *widget = get_child_widget(_gui_group, _string_id_in_progress);
     if (widget)
         widget->set_visible(visible);
 }
@@ -338,7 +338,7 @@ static __forceinline long screenshots_viewer_get_screenshot_count(const c_screen
 void c_screenshots_viewer_screen_widget::update(unsigned long current_milliseconds)
 {
     c_gui_custom_bitmap_widget *bitmap =
-        static_cast<c_gui_custom_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _hq_screenshots_submenu_string_screenshots_preview));
+        static_cast<c_gui_custom_bitmap_widget *>(get_child_widget(_gui_bitmap, _hq_screenshots_submenu_string_screenshots_preview));
     c_gui_screen_widget::update(current_milliseconds);
     screenshots_handler_update(m_screenshots_handler);
     bool visible;
@@ -346,7 +346,7 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
         visible = false;
     else
         visible = true;
-    c_gui_widget *widget = get_child_widget(_gui_group_widget, _string_id_in_progress);
+    c_gui_widget *widget = get_child_widget(_gui_group, _string_id_in_progress);
     if (widget)
         widget->set_visible(visible);
     long index = m_desired_screenshot_index;
@@ -371,7 +371,7 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
                 } else {
                     e_controller_index controller = get_any_responding_controller();
                     g_gui_error_manager.post_error_with_custom_message(_string_id_content_item_corrupt, 0, 0, controller, false, true);
-                    transition_out_with_transition_type(0, _screen_transition_normal);
+                    transition_out_with_transition_type(0, _screen_transition_type_normal);
                     m_desired_screenshot_index = -1;
                 }
             } else {
@@ -380,6 +380,6 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
             }
         }
     } else {
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
     }
 }

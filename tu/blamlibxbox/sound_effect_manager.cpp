@@ -181,13 +181,13 @@ bool sound_effect_track_origin_sound(long source_identifier, long unused_definit
 // 0x1fa6b0
 void sound_effect_on_origin_sound_stop(long source_identifier, long sound_datum_index, e_sound_event_stop_reason stop_reason)
 {
-    if (stop_reason != _sound_event_stop_reason_all)
+    if (stop_reason != _sound_stopped_all)
     {
         sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_datum_index);
         s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound->effect_index);
         if (sound->tracker != 0 && sound->tracker->on_stop_proc != 0)
             sound->tracker->on_stop_proc(source_identifier, sound_datum_index, stop_reason);
-        if (stop_reason != _sound_event_stop_reason_ended)
+        if (stop_reason != _sound_stopped_ended)
         {
             effect->flags |= 2;
             ::sound_effect_stop_internal(sound->effect_index);
@@ -201,7 +201,7 @@ void sound_effect_on_origin_sound_stop(long source_identifier, long sound_datum_
 // 0x1fa770
 void sound_effect_on_origin_sound_scripted_stop(long source_identifier, long sound_datum_index)
 {
-    sound_effect_on_origin_sound_stop(source_identifier, sound_datum_index, _sound_event_stop_reason_scripting);
+    sound_effect_on_origin_sound_stop(source_identifier, sound_datum_index, _sound_stopped_scripting);
     sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_datum_index);
     sound->callbacks = sound->tracker;
     memset(&sound->effect_index, 0, sizeof(sound->effect_index) + sizeof(sound->tracker));
@@ -315,7 +315,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
         sound_effect->playback_controller_index = sound_playback_controller_find_add_reference(impulse_definition->controller_identifier);
     else
     {
-        long identifier = create_sound_identifier(sound_effect_index, _sound_identifier_type_effect);
+        long identifier = create_sound_identifier(sound_effect_index, _sound_identifier_output_effect);
         sound_effect->playback_controller_index = sound_playback_controller_find_or_create(identifier);
         if (sound_effect->playback_controller_index != -1)
         {

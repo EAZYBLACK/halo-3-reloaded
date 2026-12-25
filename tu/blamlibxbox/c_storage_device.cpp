@@ -65,7 +65,7 @@ void c_storage_device_selector_overlapped_task::success(unsigned long return_res
 static __forceinline long c_storage_device_controller_range_bad(long x) { if (x < 0) return 1; if (x >= 4) return 1; return 0; }
 static __forceinline void c_storage_device_clear_controller_flag(long index)
 {
-    controller_get((e_controller_index)index)->m_state_flags.set(_controller_state_storage_device_selected, false);
+    controller_get((e_controller_index)index)->m_state_flags.set(_storage_device_selection_performed_bit, false);
 }
 // @address 0x30b900 ?failure@c_storage_device_selector_overlapped_task@@UAAXKKK@Z
 void c_storage_device_selector_overlapped_task::failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error) {
@@ -102,12 +102,12 @@ void c_storage_device::select_device(unsigned long required_free_space_bytes)
 
 void c_storage_device::storage_device_selection_succeeded(unsigned long return_result)
 {
-    e_storage_device_type device_type = _storage_device_type_none;
+    e_storage_device_type device_type = k_storage_device_unknown;
     unsigned __int64 total_bytes;
     unsigned __int64 free_bytes;
     wchar_t name[128];
     bool success = ((c_storage_device_device_data_query)get_device_data)(m_device_id, &device_type, &total_bytes, &free_bytes, name, 128);
-    if (g_user_interface_is_alpha && device_type != _storage_device_type_hard_drive) {
+    if (g_user_interface_is_alpha && device_type != _storage_device_hard_drive) {
         g_gui_error_manager.post_error_with_custom_message(_string_id_alpha_supports_hard_drive_storage_only, 0, 0, get_controller_index(), false, true);
         c_storage_device_clear_controller_flag(get_controller_index());
         release();
@@ -142,7 +142,7 @@ bool c_storage_device::get_device_data(unsigned long device_id, e_storage_device
             if (storage_device_type) {
                 unsigned long type = data.device_type;
                 if (type != 1) *storage_device_type = (e_storage_device_type)((type == 2) - 1);
-                else *storage_device_type = _storage_device_type_hard_drive;
+                else *storage_device_type = _storage_device_hard_drive;
             }
             if (total_bytes) *total_bytes = data.total_bytes;
             if (free_bytes) *free_bytes = data.free_bytes;

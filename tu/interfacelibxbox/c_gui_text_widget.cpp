@@ -101,7 +101,7 @@ static __forceinline void c_gui_text_widget_set_animated_state_baseline_base(s_a
 class c_font_cache_base;
 
 
-c_gui_text_widget::c_gui_text_widget() : c_gui_widget(_gui_text_widget)
+c_gui_text_widget::c_gui_text_widget() : c_gui_widget(_gui_text)
 {
 }
 
@@ -226,7 +226,7 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
                   real_rectangle2d *positioning_bounds, bool was_templated)
 {
     const s_user_interface_shared_globals *globals = (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
-    c_gui_widget::add_definition_fields(_gui_text_widget, &source_definition->core, &dest_definition->core, positioning_bounds, was_templated);
+    c_gui_widget::add_definition_fields(_gui_text, &source_definition->core, &dest_definition->core, positioning_bounds, was_templated);
     if (source_definition->value_override_list != 0 && source_definition->value_override_list != -1)
         dest_definition->value_override_list = source_definition->value_override_list;
     if (source_definition->value_identifier != 0 && source_definition->value_identifier != -1)
@@ -419,7 +419,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             }
             else
             {
-                named_list = ((c_gui_widget *)parent_screen)->get_child_widget(_gui_list_widget, definition.value_override_list);
+                named_list = ((c_gui_widget *)parent_screen)->get_child_widget(_gui_list, definition.value_override_list);
             }
             if (named_list != 0)
             {
@@ -555,7 +555,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
         switch (m_type)
         {
         case 0:
-            selected_color = &global_real_argb_colors[_real_argb_white];
+            selected_color = &global_real_argb_colors[_global_color_white];
             break;
         case 1:
             selected_color = g_gui_text_widget_color_1;
@@ -568,7 +568,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
             selected_color = global_real_argb_blue;
             break;
         case 5:
-            selected_color = &global_real_argb_colors[_real_argb_cyan];
+            selected_color = &global_real_argb_colors[_global_color_cyan];
             break;
         case 6:
             selected_color = g_gui_text_widget_color_6;
@@ -580,7 +580,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
             selected_color = global_real_argb_orange;
             break;
         default:
-            selected_color = &global_real_argb_colors[_real_argb_grey];
+            selected_color = &global_real_argb_colors[_global_color_grey];
             break;
         }
         color = *selected_color;
@@ -641,7 +641,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     // The PC Guide prompt adds a third shortcut online. Keyboard prompts can be wider than
     // the footer's background, so fit the resolved glyphs with matching side insets.
     c_gui_widget *parent = get_parent();
-    if (parent && parent->m_type == _gui_button_key_widget &&
+    if (parent && parent->m_type == _gui_button_key &&
         (m_text_source_data.name == _main_menu_string_main_menu_online ||
             m_text_source_data.name == _main_menu_string_main_menu_offline))
     {
@@ -651,7 +651,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
             constexpr long k_main_menu_panel_background = 0x2462;
             for (auto *group = screen->get_children(); group; group = group->get_next())
             {
-                c_gui_widget *panel = group->get_child_widget(_gui_bitmap_widget, k_main_menu_panel_background);
+                c_gui_widget *panel = group->get_child_widget(_gui_bitmap, k_main_menu_panel_background);
                 if (!panel)
                     continue;
                 gui_real_rectangle2d panel_bounds;

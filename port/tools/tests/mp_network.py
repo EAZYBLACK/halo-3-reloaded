@@ -68,8 +68,8 @@ def prepare(stage, tmp):
         return slayer_scoring.declarations() + "\n".join(source(slayer_scoring.FUNCTIONS))
     if stage == "results":
         handler = (ROOT / "tu/networkinglibxbox/network_message_handler.cpp").read_text(encoding="utf-8")
-        start = handler.index("    case _network_message_type_distributed_game_results:")
-        end = handler.index("    case _network_message_type_connect_establish:", start)
+        start = handler.index("    case _network_message_distributed_game_results:")
+        end = handler.index("    case _network_message_connect_establish:", start)
         (tmp / "case.inc").write_text(handler[start:end], encoding="utf-8")
         return "\n".join(source({"blamlibxbox/game_results.cpp": (
             "game_results_calculate_statistics_update", "game_results_calculate_incremental_update",

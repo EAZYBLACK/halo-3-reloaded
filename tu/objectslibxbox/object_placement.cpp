@@ -1056,7 +1056,7 @@ static __forceinline void object_placement_filter_engine(bool *allowed, unsigned
     case 7: *allowed &= (flags & (1 << 4)) != 0; break;
     case 8: *allowed &= (flags & (1 << 5)) != 0; break;
     case 9: *allowed &= (flags & (1 << 6)) != 0; break;
-    case _game_engine_infection: *allowed &= (flags & (1 << 8)) != 0; break;
+    case _game_engine_type_infection: *allowed &= (flags & (1 << 8)) != 0; break;
     }
 }
 static __forceinline void object_placement_pixel_to_color(unsigned long pixel, real_rgb_color *color)
@@ -1106,15 +1106,15 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
                     long index = map_variant->get_scenario_object_reserved_map_variant_index(object_type, scenario_datum_index);
                     s_variant_object_datum variant_object;
                     map_variant->get_variant_object_datum(index, &variant_object);
-                    if (variant_object.flags.test(_variant_object_placement_edited_bit))
+                    if (variant_object.flags.test(_map_variant_object_edited))
                         apply_map_variant_multiplayer_object_properties_to_scenario_object_properties(&variant_object.multiplayer_game_object_properties, &properties);
                 }
                 bool symmetric = object_placement_rules_symmetric(object_placement_options_get());
                 bool asymmetric = game_engine_current_game_rules_asymmetric();
                 if (!game_engine_is_sandbox()) {
                     if (properties.game_engine_symmetric_placement) {
-                        if (symmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement_symmetric;
-                        if (asymmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement_asymmetric;
+                        if (symmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement;
+                        if (asymmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_asymmetric_placement;
                     }
                 }
                 if (allowed && (properties.game_engine_placement_flags.get_unsafe() & 0x3ff))
@@ -1193,8 +1193,8 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
                     const s_variant_object_datum *variant_object = 0;
                     if (index >= 0 && index < 640)
                         variant_object = &globals->options.map_variant.m_variant_objects[index];
-                    if (variant_object->flags.test(_variant_object_placement_edited_bit) &&
-                        !variant_object->flags.test(_variant_object_placement_spawn_from_object_bit))
+                    if (variant_object->flags.test(_map_variant_object_edited) &&
+                        !variant_object->flags.test(_map_variant_spawns_attached))
                     {
                         out_placement_data->parent_marker = 0;
                         out_placement_data->child_marker = 0;
@@ -1280,7 +1280,7 @@ void object_placement_create_global_objects(long game_mode, bool test_object_exi
     scenario *scenario_data = global_scenario;
     c_static_flags<5888> created_objects;
     created_objects.clear();
-    for (e_object_type type = _object_type_first; type < k_object_type_count; type = (e_object_type)(type + 1)) {
+    for (e_object_type type = _object_type_first; type < k_object_types_count; type = (e_object_type)(type + 1)) {
         object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
         if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
             long datum_size;
@@ -1371,7 +1371,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
                     existing_objects.set(g_scenario_object_offsets[object->object_type] + object->scenario_datum_index, true);
             }
         }
-        for (e_object_type type = _object_type_first; type < k_object_type_count; type = (e_object_type)(type + 1)) {
+        for (e_object_type type = _object_type_first; type < k_object_types_count; type = (e_object_type)(type + 1)) {
             object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
             if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff) {
                 long datum_size;

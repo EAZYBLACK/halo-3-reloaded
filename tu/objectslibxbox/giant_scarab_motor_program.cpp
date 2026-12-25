@@ -412,7 +412,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
                 }
                 else
                 {
-                    giant->buckling_state = k_giant_buckle_state_buckled;
+                    giant->buckling_state = k_giant_buckle_state_paused;
                     giant->buckling_timeout = buckled_duration;
                     giant_update_buckle_animation_frame(giant_index, (giant_datum *)giant, &slider->m_value, manager, false);
                     long impulse = variant->paused_overlay_animation;
@@ -432,13 +432,13 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
                     }
                 }
             }
-            else if (giant->buckling_state == k_giant_buckle_state_buckled)
+            else if (giant->buckling_state == k_giant_buckle_state_paused)
             {
                 if (slider->active())
                     object_start_interpolation(giant_index, 0.5f);
                 if (giant->buckling_type == 2)
                 {
-                    giant->buckling_state = k_giant_buckle_state_finished;
+                    giant->buckling_state = k_giant_buckle_state_dead;
                     manager->get_mixing_board_animation_channel(3)->reset();
                 }
                 else if (!((bool)(_rotl(giant->unit.unit_flags, 10) & 1)))

@@ -271,7 +271,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
     if (m_preparing_to_upload_state != 1)
         return;
 
-    c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _start_menu_string_in_progress));
+    c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _start_menu_string_in_progress));
     if (m_string_verify_task.get_task_state() == 4)
     {
         if (!m_string_verify_task.string_verify_succeeded(0))
@@ -288,12 +288,12 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
         {
             c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_upload, &m_upload_description, m_upload_filename.get_string(), 0,
                 m_user_xuid, m_share_xuid, m_slot_index, false);
-            transition_out_with_transition_type(0, _screen_transition_normal);
+            transition_out_with_transition_type(0, _screen_transition_type_normal);
             if (get_parent_screen() != 0 && get_parent_screen()->m_name == _start_menu_string_start_menu_hq_service_record_file_share_choose_category)
-                get_parent_screen()->transition_out_with_transition_type(0, _screen_transition_normal);
+                get_parent_screen()->transition_out_with_transition_type(0, _screen_transition_type_normal);
         }
         if (child != 0)
-            child->transition_out_with_transition_type(0, _screen_transition_normal);
+            child->transition_out_with_transition_type(0, _screen_transition_type_normal);
         m_preparing_to_upload_state = 0;
     }
     else if (m_string_verify_task.get_task_state() == 5)
@@ -301,7 +301,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
         e_controller_index controller = get_any_responding_controller();
         g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_string_verify_failed_verify, 0, 0, controller, false, true);
         if (child != 0)
-            child->transition_out_with_transition_type(0, _screen_transition_normal);
+            child->transition_out_with_transition_type(0, _screen_transition_type_normal);
         m_preparing_to_upload_state = 0;
     }
     else if (child == 0)
@@ -488,7 +488,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
     bool handled = false;
     if (list_name == _start_menu_string_sidebar)
     {
-        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_sidebar));
+        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _start_menu_string_sidebar));
         if (m_content_item_datasource != 0 && m_content_item_datasource->get_current_item_count() > 0 && list != 0 && m_preparing_to_upload_state == 0)
         {
             long index = (list)->get_focused_element_handle();
@@ -539,7 +539,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_controlle
     bool handled = false;
     if (message->m_event_type == 13 && message->m_component == 2)
     {
-        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_sidebar));
+        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list, _start_menu_string_sidebar));
         if (list != 0)
         {
             long index = (list)->get_focused_element_handle();
@@ -575,7 +575,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_controlle
 void c_gui_start_menu_hq_service_record_file_share_choose_item::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_bitmap_widget *bitmap = static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap_widget, _start_menu_string_progress));
+    c_gui_bitmap_widget *bitmap = static_cast<c_gui_bitmap_widget *>(get_child_widget(_gui_bitmap, _start_menu_string_progress));
     if (m_quota_used != NONE && bitmap)
     {
         float ratio = MIN(MAX(m_quota_total != 0 ? (float)m_quota_used / (float)m_quota_total : 0.0f, 0.0f), 1.0f);
@@ -717,20 +717,20 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_choose_ite
 void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned long current_milliseconds)
 {
     bool no_items = !m_content_item_datasource || (m_content_item_datasource->m_enumeration_complete && m_content_item_datasource->get_current_item_count() == 0);
-    c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
-    gui_start_menu_hq_service_record_file_share_choose_item_show_child(this, _gui_text_widget, _start_menu_string_list_empty, no_items);
+    c_gui_widget *list = get_child_widget(_gui_list, _start_menu_string_sidebar);
+    gui_start_menu_hq_service_record_file_share_choose_item_show_child(this, _gui_text, _start_menu_string_list_empty, no_items);
     if (m_content_item_datasource && list)
     {
-        c_gui_widget *preview = get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
+        c_gui_widget *preview = get_child_widget(_gui_group, _start_menu_string_file_info_block);
         bool image_requested = false;
-        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true))
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, true))
         {
             long element_handle = item->get_element_handle();
             const s_saved_game_item_metadata *metadata = m_content_item_datasource->get_metadata(element_handle);
             bool fits = metadata && metadata->size_in_bytes <= (unsigned __int64)(m_quota_total - m_quota_used);
-            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
+            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _start_menu_string_map);
             gui_widget_set_use_alternate_ambient_state(item, !fits);
-            gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap_widget, _start_menu_string_map, fits);
+            gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap, _start_menu_string_map, fits);
             if (bitmap && metadata && !image_requested && bitmap->m_async_task_id == -1)
             {
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, (c_gui_data *)m_content_item_datasource, item->get_element_handle(), 1);
@@ -739,7 +739,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
         }
         if (preview)
         {
-            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)preview->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
+            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)preview->get_child_widget(_gui_bitmap, _start_menu_string_map);
             if (bitmap)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, (c_gui_data *)m_content_item_datasource,
                     ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
@@ -772,6 +772,6 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
     update_prepare_to_upload();
     gui_start_menu_hq_service_record_file_share_choose_item_update_rename(this);
     if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
-        transition_out_with_transition_type(0, _screen_transition_normal);
+        transition_out_with_transition_type(0, _screen_transition_type_normal);
     gui_screen_widget_update(this, current_milliseconds);
 }

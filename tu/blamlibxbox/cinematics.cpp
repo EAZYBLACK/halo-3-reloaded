@@ -1802,7 +1802,7 @@ void subtitle_render()
             draw.m_font_id = _subtitle_font;
             draw.m_styled_font_header = font_get_header(_subtitle_font);
             draw.m_justification = _text_justification_center;
-            draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
+            draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, true);
             const s_subtitle *subtitle = &cinematic_globals->subtitle;
             rectangle2d title_safe_bounds;
             if (rasterizer_get_is_widescreen()->fIsWideScreen)
@@ -2072,15 +2072,15 @@ extern "C" void cinematic_render(bool letterbox, bool render_titles)
                                 draw.m_flags.set_unsafe(draw.m_flags.get_unsafe() & ~(FLAG(2) | FLAG(3)));
                                 break;
                             case 2:
-                                draw.m_flags.set(c_draw_string::_text_flag_center_vertically, true);
+                                draw.m_flags.set(c_draw_string::_draw_text_center_vertically_bit, true);
                                 break;
                             case 0:
                             case 3:
-                                draw.m_flags.set(c_draw_string::_text_flag_align_bottom, true);
+                                draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, true);
                                 break;
                             }
                             draw.m_justification = (e_text_justification)definition->justification;
-                            draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, true);
+                            draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, true);
                             draw.set_color_deprecated(&color, false);
                             draw.set_shadow_color(&shadow_color);
                             draw.set_bounds(&bounds);

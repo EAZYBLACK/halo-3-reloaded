@@ -101,21 +101,21 @@ enum e_weapon_overheat_loop_animation_name {
 
 enum e_motor_program {
     _motor_program_none = -1,
-    _motor_program_ground = 0,
-    _motor_program_airborne = 1,
+    _motor_program_biped_ground = 0,
+    _motor_program_biped_airborne = 1,
     // Values 2, 3, 9 from March g_motor_program_names ("biped_dead", "biped_vehicle", "biped_posture");
     // 3 keeps its biped_ prefix to distinguish it from 10 (_motor_program_vehicle, the vehicle itself).
-    _motor_program_dead = 2,
+    _motor_program_biped_dead = 2,
     _motor_program_biped_vehicle = 3,
-    _motor_program_flying = 4,
-    _motor_program_perch = 5,
-    _motor_program_bunker = 6,
-    _motor_program_climb = 7,
-    _motor_program_leap = 8,
-    _motor_program_posture = 9,
+    _motor_program_biped_flying = 4,
+    _motor_program_biped_perch = 5,
+    _motor_program_biped_bunker = 6,
+    _motor_program_biped_climb = 7,
+    _motor_program_biped_leap = 8,
+    _motor_program_biped_posture = 9,
     _motor_program_vehicle = 10,
-    _motor_program_custom_animation = 11,
-    _motor_program_phase = 12,
+    _motor_program_unit_custom_animation = 11,
+    _motor_program_unit_phase = 12,
     _motor_program_creature_ground = 13,
     _motor_program_creature_flying = 14,
     _motor_program_giant_scarab = 15

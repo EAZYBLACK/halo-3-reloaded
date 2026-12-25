@@ -38,7 +38,7 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
         {
             if (key_string.is_equal(m_manifest->entries[entry_index].cache_key.value))
             {
-                result = _entry_tracked;
+                result = _entry_state_tracked;
                 break;
             }
         }
@@ -47,7 +47,7 @@ c_network_storage_manifest::e_entry_state c_network_storage_manifest::get_entry_
             for (unsigned long entry_index = 0; entry_index < 32; ++entry_index)
             {
                 if (m_untracked_entries[entry_index].state != _entry_state_none
-                    && m_untracked_entries[entry_index].state != _entry_tracked
+                    && m_untracked_entries[entry_index].state != _entry_state_tracked
                     && key_string.is_equal(m_untracked_entries[entry_index].cache_key.value))
                 {
                     result = m_untracked_entries[entry_index].state;
@@ -96,7 +96,7 @@ extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *m,
     c_static_string<80> name(cache_key->value);
     long now = GetTickCount();
     c_network_storage_manifest::e_entry_state state = m->get_entry_state(cache_key);
-    if (state == c_network_storage_manifest::_entry_tracked)
+    if (state == c_network_storage_manifest::_entry_state_tracked)
     {
         if (m->m_manifest)
         {

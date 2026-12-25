@@ -674,10 +674,10 @@ extern "C" unsigned char dialogue_category_survives_suppression(short type)
 {
     bool result = false;
     switch (type - 62) {
-    case _dialogue_event_evict_driver - 62: case _dialogue_event_evict_gunner - 62: case _dialogue_event_evict_passenger - 62:
-    case _dialogue_event_player_look - 62: case _dialogue_event_player_look_longtime - 62:
-    case _dialogue_event_weapon_trade_better - 62: case _dialogue_event_weapon_trade_worse - 62: case _dialogue_event_weapon_trade_equal - 62:
-    case _dialogue_event_thank - 62: case _dialogue_event_ok - 62:
+    case _dialogue_vehicle_evict_driver - 62: case _dialogue_vehicle_evict_gunner - 62: case _dialogue_vehicle_evict_passenger - 62:
+    case _dialogue_player_look - 62: case _dialogue_player_look_longtime - 62:
+    case _dialogue_weapon_trade_better - 62: case _dialogue_weapon_trade_worse - 62: case _dialogue_weapon_trade_equal - 62:
+    case _dialogue_thank - 62: case _dialogue_ok - 62:
         result = true;
         break;
     default:
@@ -1426,7 +1426,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
         if (valid && pattern->subject_ai_type_name != 0)
             valid = pattern_match_ai_type_name(event->subject_unit_index, pattern->subject_ai_type_name, &weight);
 
-        if (valid && pattern->spatial_relation != _dialogue_spatial_none)
+        if (valid && pattern->spatial_relation != _pattern_spatial_none)
         {
             valid = false;
             if (event->subject_unit_index != NONE && event->cause_object_index != NONE)
@@ -1442,7 +1442,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
     {
         switch (pattern->speaker_type)
         {
-        case _dialogue_speaker_unit:
+        case _speaker_type_subject:
             if (event->subject_unit_index != NONE)
             {
                 speaker = event->subject_unit_index;
@@ -1451,7 +1451,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
                     player_weight = dialogue_player_weighting(speaker);
             }
             break;
-        case _dialogue_speaker_other_unit:
+        case _speaker_type_cause:
             if (event->cause_unit_index != NONE)
             {
                 speaker = event->cause_unit_index;
@@ -1460,27 +1460,27 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
                     player_weight = dialogue_player_weighting(speaker);
             }
             break;
-        case _dialogue_speaker_nearby_non_enemy:
+        case _speaker_type_friend:
             speaker = dialogue_find_speaker(dialogue_globals, event, pattern, true, false, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_nearby_non_enemy_same_type:
+        case _speaker_type_peer:
             speaker = dialogue_find_speaker(dialogue_globals, event, pattern, true, false, true, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_nearby_enemy:
+        case _speaker_type_enemy:
             speaker = dialogue_find_speaker(dialogue_globals, event, pattern, false, false, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_vehicle_occupant:
+        case _speaker_type_vehicle:
             if (event->subject_unit_index != NONE)
                 speaker = dialogue_find_speaker_vehicle(dialogue_globals, event, pattern, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_joint_member:
+        case _speaker_type_joint:
             if (event->subject_unit_index != NONE)
                 speaker = dialogue_find_speaker_joint(dialogue_globals, event, pattern, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_task_member:
+        case _speaker_type_task:
             speaker = dialogue_task_find_speaker(dialogue_globals, event, pattern, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_squad_leader:
+        case _speaker_type_leader:
             if (event->subject_actor != 0 && event->subject_actor->squad_index != NONE)
             {
                 long leader_index = squad_get_leader((short)event->subject_actor->squad_index);
@@ -1497,13 +1497,13 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
                 }
             }
             break;
-        case _dialogue_speaker_joint_leader:
+        case _speaker_type_joint_leader:
             speaker = dialogue_find_speaker_joint(dialogue_globals, event, pattern, true, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_clump_member:
+        case _speaker_type_clump:
             speaker = dialogue_find_speaker_clump(dialogue_globals, event, pattern, &parameter, &out_vocalization, &factor, &player_weight);
             break;
-        case _dialogue_speaker_none:
+        case _speaker_type_none:
             speaker = NONE;
             player_weight = 0.0f;
             break;
@@ -1683,13 +1683,13 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
                 {
                     switch (vocalization->animation_impulse)
                     {
-                    case _dialogue_action_shakefist:
-                    case _dialogue_action_surprise_front:
-                    case _dialogue_action_surprise_back:
-                    case _dialogue_action_taunt:
-                    case _dialogue_action_brace:
-                    case _dialogue_action_point:
-                    case _dialogue_action_wave:
+                    case _dialogue_animation_shakefist:
+                    case _dialogue_animation_surprise_front:
+                    case _dialogue_animation_surprise_back:
+                    case _dialogue_animation_taunt:
+                    case _dialogue_animation_brace:
+                    case _dialogue_animation_point:
+                    case _dialogue_animation_wave:
                         if (target)
                         {
                             ai_dialogue_actor_look_at(actor, 2.0f, information);
@@ -1697,10 +1697,10 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
                                 g_involuntary_vocalization_names[vocalization->animation_impulse]);
                             break;
                         }
-                    case _dialogue_action_cheer:
-                    case _dialogue_action_hold:
-                    case _dialogue_action_advance:
-                    case _dialogue_action_fallback:
+                    case _dialogue_animation_cheer:
+                    case _dialogue_animation_hold:
+                    case _dialogue_animation_advance:
+                    case _dialogue_animation_fallback:
                         actor_impulse_submit(actor_index, g_involuntary_vocalization_names[vocalization->animation_impulse], 0, 0);
                         break;
                     }
@@ -1776,22 +1776,22 @@ extern "C" bool pattern_match_spatial(long object_index1, long object_index2, sh
     ai_dialogue_range_vector_from_points(&origin, &target, &delta);
     float distance_squared = (delta.j * delta.j + delta.k * delta.k) + delta.i * delta.i;
     switch (spatial_relation) {
-    case _dialogue_spatial_within_1m:
+    case _pattern_spatial_extremely_near:
         result = distance_squared <= ai_dialogue_range_one;
         break;
-    case _dialogue_spatial_within_2_5m:
+    case _pattern_spatial_near:
         result = distance_squared <= 6.25f;
         break;
-    case _dialogue_spatial_2_5m_to_8m:
+    case _pattern_spatial_medium:
         result = distance_squared <= 64.0f && distance_squared > 6.25f;
         break;
-    case _dialogue_spatial_beyond_8m:
+    case _pattern_spatial_far:
         result = distance_squared > 64.0f;
         break;
-    case _dialogue_spatial_beyond_15m:
+    case _pattern_spatial_extremely_far:
         result = distance_squared > 225.0f;
         break;
-    case _dialogue_spatial_in_front_within_3m:
+    case _pattern_spatial_in_front_of:
         if (distance_squared < ai_dialogue_range_nine) {
             real_vector3d facing_delta;
             ai_dialogue_range_vector_from_points(&origin, &target, &facing_delta);
@@ -1806,26 +1806,26 @@ extern "C" bool pattern_match_spatial(long object_index1, long object_index2, sh
             result = partial_dot + facing_i * x > 0.0f;
         }
         break;
-    case _dialogue_spatial_behind_within_3m:
+    case _pattern_spatial_behind:
         if (distance_squared < ai_dialogue_range_nine)
             result = ai_dialogue_range_back_dot(&object->object.forward, &delta) < 0.0f;
         break;
-    case _dialogue_spatial_above:
+    case _pattern_spatial_above:
         if (delta.k > ai_dialogue_range_one)
             result = (float)atan2(delta.k, sqrtf(distance_squared)) > 0.19198622f;
         break;
-    case _dialogue_spatial_below:
+    case _pattern_spatial_below:
         if (delta.k < -1.0f)
             result = (float)atan2(delta.k, sqrtf(distance_squared)) < -0.19198622f;
         break;
-    case _dialogue_spatial_clump_3_or_fewer:
+    case _pattern_spatial_few:
         if (((1 << object->object.type) & 0x1003) && object->unit.actor_index != -1) {
             long clump_index = pattern_actor_get(object->unit.actor_index)->clump_index;
             if (clump_index != -1 && datum_get<clump_datum>(tls_clump_data(), clump_index)->num_members <= 3)
                 result = true;
         }
         break;
-    case _dialogue_spatial_within_weapon_range:
+    case _pattern_spatial_in_combat_range:
         if (((1 << object->object.type) & 0x1003) && object->unit.actor_index != -1) {
             float range;
             if (ai_dialogue_actor_get_range(object->unit.actor_index, &range))
@@ -2034,7 +2034,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             {
                 bool grouped = false;
                 bool group_required = (pattern->flags & 4) != 0;
-                if (game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team, _game_team_player))
+                if (game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team, _campaign_team_player))
                 {
                     grouped = true;
                 }
@@ -2087,58 +2087,58 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             if (valid && (pattern->flags & 32) != 0)
             {
                 if (!(event->cause_unit && event->cause_unit->unit.player_index != NONE)
-                    && !(game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team, _game_team_player)))
+                    && !(game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team, _campaign_team_player)))
                     valid = false;
             }
             if (valid && (pattern->flags & 128) != 0 && event->cause_unit)
                 valid = event->cause_unit->object.parent == NONE;
             if (valid && (pattern->flags & 256) != 0 && event->subject_unit)
                 valid = event->subject_unit->object.parent == NONE;
-            if (valid && actor && pattern->speaker_behavior != _dialogue_speaker_behavior_any)
+            if (valid && actor && pattern->speaker_behavior != _speaker_behavior_any)
             {
                 valid = false;
                 switch (pattern->speaker_behavior)
                 {
-                case _dialogue_speaker_behavior_combat:
+                case _speaker_behavior_combat:
                     valid = (actor_executing_layer(unit->unit.actor_index, 13) != NONE);
                     break;
-                case _dialogue_speaker_behavior_engage:
+                case _speaker_behavior_engage:
                     valid = (actor_executing_layer(unit->unit.actor_index, 25) != NONE) && !actor->suppress_combat;
                     break;
-                case _dialogue_speaker_behavior_search:
+                case _speaker_behavior_search:
                     valid = (actor_executing_layer(unit->unit.actor_index, 56) != NONE) || (actor_executing_layer(unit->unit.actor_index, 46) != NONE);
                     break;
-                case _dialogue_speaker_behavior_cover:
+                case _speaker_behavior_cover:
                     valid = (actor_executing_layer(unit->unit.actor_index, 66) != NONE);
                     break;
-                case _dialogue_speaker_behavior_retreat:
+                case _speaker_behavior_retreat:
                     valid = (actor_executing_layer(unit->unit.actor_index, 82) != NONE) || (actor_executing_layer(unit->unit.actor_index, 84) != NONE);
                     break;
-                case _dialogue_speaker_behavior_follow:
+                case _speaker_behavior_follow:
                     if (actor->squad_index != NONE)
                     {
                         s_task *task = squad_get_task(datum_get<squad_datum>(squad_data, actor->squad_index));
                         valid = task && task->follow_mode == 1;
                     }
                     break;
-                case _dialogue_speaker_behavior_shoot:
+                case _speaker_behavior_shoot:
                     if ((actor_executing_layer(unit->unit.actor_index, 25) != NONE) && !actor->suppress_combat
                         && (unsigned int)(actor->fire_state - 2) <= 1)
                         valid = true;
                     break;
-                case _dialogue_speaker_behavior_clump_idle:
+                case _speaker_behavior_clump_idle:
                     if (actor->clump_index != NONE)
                         valid = datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->behavior_current_state == 0;
                     break;
-                case _dialogue_speaker_behavior_clump_combat:
+                case _speaker_behavior_clump_combat:
                     if (actor->clump_index != NONE)
                         valid = datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->behavior_current_state >= 2;
                     break;
-                case _dialogue_speaker_behavior_fought_brutes:
+                case _speaker_behavior_fought_brutes:
                     if (actor->clump_index != NONE)
                         valid = ((short)datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->fought_flags & 1) != 0;
                     break;
-                case _dialogue_speaker_behavior_fought_flood:
+                case _speaker_behavior_fought_flood:
                     if (actor->clump_index != NONE)
                         valid = ((short)datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->fought_flags & 2) != 0;
                     break;
@@ -2156,7 +2156,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     {
                         valid = true;
                     }
-                    else if (!game_team_is_enemy((e_game_team)unit->unit.team, _game_team_player))
+                    else if (!game_team_is_enemy((e_game_team)unit->unit.team, _campaign_team_player))
                     {
                         long character = player_get_character_type(event->cause_unit->unit.player_index);
                         switch (unit->unit.team)
@@ -2212,7 +2212,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                 vocalization_index = NONE;
                 valid = false;
             }
-            if (valid && pattern->speaker_subject_spatial_relation != _dialogue_spatial_none)
+            if (valid && pattern->speaker_subject_spatial_relation != _pattern_spatial_none)
             {
                 if (event->subject_unit_index != NONE)
                 {
@@ -2225,7 +2225,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     valid = false;
                 }
             }
-            if (valid && pattern->speaker_cause_spatial_relation != _dialogue_spatial_none)
+            if (valid && pattern->speaker_cause_spatial_relation != _pattern_spatial_none)
             {
                 if (event->cause_object_index != NONE)
                 {
@@ -2357,22 +2357,22 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                 {
                     pattern.dialogue_type = -1;
                     pattern.vocalization_index = entry_vocalization;
-                    pattern.speaker_type = _dialogue_speaker_unit;
+                    pattern.speaker_type = _speaker_type_subject;
                     pattern.hostility = 0;
                     pattern.vocalization_name = reply->vocalization_name;
                     pattern.flags = 0;
                     pattern.cause_actor_type = 0;
                     pattern.cause_type = 0;
                     pattern.cause_ai_type_name = 0;
-                    pattern.speaker_behavior = _dialogue_speaker_behavior_any;
+                    pattern.speaker_behavior = _speaker_behavior_any;
                     pattern.danger_level = -1;
                     pattern.attitude = 0;
                     pattern.speaker_object_type = 0;
                     pattern.padding1a = 0;
-                    pattern.speaker_subject_spatial_relation = _dialogue_spatial_none;
-                    pattern.speaker_cause_spatial_relation = _dialogue_spatial_none;
+                    pattern.speaker_subject_spatial_relation = _pattern_spatial_none;
+                    pattern.speaker_cause_spatial_relation = _pattern_spatial_none;
                     pattern.condition_flags = -1;
-                    pattern.spatial_relation = _dialogue_spatial_none;
+                    pattern.spatial_relation = _pattern_spatial_none;
                     pattern.damage_type = 0;
                     pattern.subject_actor_type = 0;
                     pattern.subject_type = 0;
@@ -2380,27 +2380,27 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     switch (reply->response_type)
                     {
                     case 0:
-                        pattern.speaker_type = _dialogue_speaker_nearby_non_enemy;
+                        pattern.speaker_type = _speaker_type_friend;
                         break;
                     case 1:
-                        pattern.speaker_type = _dialogue_speaker_nearby_enemy;
-                        pattern.speaker_subject_spatial_relation = _dialogue_spatial_within_2_5m;
+                        pattern.speaker_type = _speaker_type_enemy;
+                        pattern.speaker_subject_spatial_relation = _pattern_spatial_near;
                         break;
                     case 2:
-                        pattern.speaker_type = _dialogue_speaker_other_unit;
+                        pattern.speaker_type = _speaker_type_cause;
                         break;
                     case 3:
-                        pattern.speaker_type = _dialogue_speaker_joint_member;
+                        pattern.speaker_type = _speaker_type_joint;
                         break;
                     case 4:
-                        pattern.speaker_type = _dialogue_speaker_nearby_non_enemy_same_type;
+                        pattern.speaker_type = _speaker_type_peer;
                         break;
                     case 5:
-                        pattern.speaker_type = _dialogue_speaker_squad_leader;
+                        pattern.speaker_type = _speaker_type_leader;
                         break;
                     case 6:
                         pattern.flags = 512;
-                        pattern.speaker_type = _dialogue_speaker_nearby_non_enemy;
+                        pattern.speaker_type = _speaker_type_friend;
                         break;
                     default:
                         break;

@@ -188,7 +188,7 @@ class c_allocation_base;
 
 // @address 0x49c2b8 ??0c_gui_screen_widget@@QAA@J@Z
 c_gui_screen_widget::c_gui_screen_widget(long name) :
-    c_gui_widget(_gui_screen_widget),
+    c_gui_widget(_gui_screen),
     m_screen_index(-1),
     m_creation_time_milliseconds(g_user_interface_globals.m_current_milliseconds.peek()),
     m_disposal_time_milliseconds(0xffffffff),
@@ -326,7 +326,7 @@ void c_gui_screen_widget::dispose_child_screens()
         disposed_screen = false;
         for (c_gui_widget *child = m_children.get_value(); child != 0; child = child->m_next.get_value())
         {
-            if (child->m_type == _gui_screen_widget)
+            if (child->m_type == _gui_screen)
             {
                 window_manager_get()->dispose_screen((c_gui_screen_widget *)child);
                 disposed_screen = true;
@@ -341,7 +341,7 @@ void c_gui_screen_widget::set_initial_focused_widget()
     if (m_initial_focused_widget != -1)
     {
         c_gui_widget *widget = get_child_list_widget(m_initial_focused_widget);
-        if (widget != 0 && widget->m_type == _gui_list_widget)
+        if (widget != 0 && widget->m_type == _gui_list)
         {
             c_gui_list_widget *list = (c_gui_list_widget *)widget;
             if (m_initial_focused_widget_column_name == -1)
@@ -469,7 +469,7 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
             case 1:
                 if (!(screen->get_core_definition()->flags & 8))
                 {
-                    screen->transition_out_with_transition_type(1, _screen_transition_normal);
+                    screen->transition_out_with_transition_type(1, _screen_transition_type_normal);
                     handled = true;
                 }
                 break;
@@ -527,7 +527,7 @@ bool c_gui_screen_widget::handle_focused_widget_selected(const c_controller_inpu
     if (message != 0 && message->get_event_type() == _event_type_button_press && message->get_component() == 0)
     {
         c_gui_list_widget *list = gui_widget_get_parent_list(widget);
-        c_gui_list_item_widget *list_item = widget->m_type == _gui_list_item_widget ? (c_gui_list_item_widget *)widget : 0;
+        c_gui_list_item_widget *list_item = widget->m_type == _gui_list_item ? (c_gui_list_item_widget *)widget : 0;
         if (list != 0 && list_item != 0)
         {
             if (list_item->get_enabled())
@@ -540,7 +540,7 @@ bool c_gui_screen_widget::handle_focused_widget_selected(const c_controller_inpu
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
+                ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
     }
@@ -569,9 +569,9 @@ void c_gui_screen_widget::transfer_focus_without_animations(c_gui_widget *new_fo
         return;
     c_gui_widget *previous = (c_gui_widget *)m_current_focused_widget;
     if (play_received_animation)
-        new_focused_widget->start_animation_at_time(_animation_state_control_received_focus, 0xffffffff, true);
+        new_focused_widget->start_animation_at_time(_control_received_focus, 0xffffffff, true);
     if (previous != 0 && play_lost_animation)
-        previous->start_animation_at_time(_animation_state_control_lost_focus, 0xffffffff, true);
+        previous->start_animation_at_time(_control_lost_focus, 0xffffffff, true);
     m_current_focused_widget = new_focused_widget;
 }
 
@@ -805,7 +805,7 @@ __forceinline c_gui_group_widget *c_gui_screen_widget::load_display_group_inline
     c_gui_group_widget *result = 0;
     do
     {
-        if (group_type == _display_group_type_group)
+        if (group_type == _display_group_type_default)
         {
             if (group < 0 || group >= definition->group_blocks.count)
                 break;
@@ -898,14 +898,14 @@ extern "C" void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget
         screen->m_previous_display_group_widgets[type] = screen->m_current_display_group_widgets[type];
         screen->m_current_display_group_widgets[type] = 0;
         if (screen->m_previous_display_group_widgets[type])
-            screen->m_previous_display_group_widgets[type]->start_animation_at_time(_animation_state_list_display_group_transition_out, 0xffffffff, true);
+            screen->m_previous_display_group_widgets[type]->start_animation_at_time(_list_display_group_transition_out, 0xffffffff, true);
         screen->m_current_display_group_widgets[type] = screen->load_display_group(
             &screen->m_definition, (c_gui_screen_widget::e_display_group_type)type, index);
         if (screen->m_current_display_group_widgets[type])
         {
             screen->m_current_display_group_indices[type] = index;
             screen->m_current_display_group_widgets[type]->post_initialize();
-            screen->m_current_display_group_widgets[type]->start_animation_at_time(_animation_state_list_display_group_transition_in, 0xffffffff, true);
+            screen->m_current_display_group_widgets[type]->start_animation_at_time(_list_display_group_transition_in, 0xffffffff, true);
         }
         screen->m_current_display_group_indices[type] = index;
     }
@@ -945,7 +945,7 @@ void c_gui_screen_widget::create_and_add_child_widgets_from_definition(s_runtime
     {
         s_group_widget_block *block = &((s_group_widget_block *)definition->group_blocks.address)[group_index];
         if (!c_gui_screen_widget_group_widget_loaded_on_initialization(block))
-            load_display_group_inline(definition, _display_group_type_group, group_index);
+            load_display_group_inline(definition, _display_group_type_default, group_index);
     }
     for (long button_index = 0; button_index < definition->button_key_blocks.count; ++button_index)
     {
